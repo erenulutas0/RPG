@@ -44,9 +44,15 @@ namespace Cryptforge.Tests
     // ROSTER_CONFIRM names the fresh block it reads, "<first>-<last>", for one candidate beside `shipped` and the A/A),
     // FOUNDRY_PARALLEL (the processors), FOUNDRY_OUT (the repository's TestResults), FOUNDRY_REALISM (typical; slow;
     // frame-perfect for none), ROSTER_OPTIONS (comma separated option keys; legacy,shipped by default, "all" for every one;
-    // a key may change a phase-2 candidate's numbers, "p2-c2~saw=5/0.2/2.5~mortar=30", see Named),
+    // a key may change a phase-2 candidate's numbers, "p2-c2~saw=5/0.2/2.5~mortar=30", a gate boss's share,
+    // "shipped~f1=10", or turn the shared weapons' evolutions on, "shipped~evo", see Named),
     // ROSTER_COHORTS (comma separated cohort names; careful, standing, first-card, clumsy, auto-farmer). Writes
     // weapon-roster.md and weapon-roster.csv (a row a run), rewritten after each option.
+    //
+    // docs/63 section 16 (2026-11-25), the roster's companions: the report and the CSV also hold each gate boss's fight on
+    // floors 1-3 (the Forge Warden, the Glass Regent, Rootmother Myrr: FoundryResult.WardenSeconds) and floor 1's
+    // evolutions as the V0.1 gate's synergy row reads them; FOUNDRY_REALISM=frame-perfect with the careful cohort plays the
+    // gate's own pilot (FoundryBatch.Shipped(), whose floor 1 is foundry-gate.md's batch run for run).
     [Explicit("docs/63's measurement: run it by name.")]
     public sealed class WeaponRosterResearch
     {
@@ -257,7 +263,9 @@ namespace Cryptforge.Tests
         // "p2-c2~saw=5/0.2/2.5~mortar=30"). "<base>~warden-f3" puts the Forge Warden back at floor 3's gate
         // (FoundryLevers.GloamWarden), as every read before Rootmother Myrr shipped (docs/64 section 16) played it, so a
         // block read then - section 14's confirmation, main 8921a7b1 - can be read again run for run ("p3-saw8~warden-f3",
-        // "shipped~warden-f3").
+        // "shipped~warden-f3"). docs/63 section 16: "<base>~f1=<share>", "~f2=<share>" and "~f3=<share>" set the gate
+        // bosses' health shares - the Forge Warden's on floor 1, the Glass Regent's on floor 2, Rootmother Myrr's on floor 3
+        // ("shipped~f1=10~f2=9.5") - and "<base>~evo" turns the shared weapons' evolutions on (FoundryLevers.RosterEvolutions).
         private static Option Named(string key)
         {
             Option known = Options().FirstOrDefault(o => o.Key == key);
@@ -272,6 +280,23 @@ namespace Cryptforge.Tests
             for (int i = 1; i < parts.Length; i++)
             {
                 string[] pair = parts[i].Split('=');
+                // docs/63 section 16: "~evo" for the shared weapons' evolutions as designed, "~evo=force/precision/tempo" with
+                // the tomes the Mortar, the Bow and the Saw evolve with named (the 1-200 probe's first pairing).
+                if (pair[0] == "evo")
+                {
+                    string[] tomes = pair.Length == 2 ? pair[1].Split('/').Select(t => "tome_" + t).ToArray() : null;
+                    if (tomes != null && (tomes.Length != 3 || tomes.Any(t => DescentSimulation.Tomes().All(known => known.Id != t))))
+                        throw new ArgumentException($"Option {key}: {parts[i]} names three tomes, the Mortar's, the Bow's and the Saw's.");
+                    changes.Add(l =>
+                    {
+                        l.RosterEvolutions = true;
+                        l.RosterEvolutionTomeIds = tomes;
+                    });
+                    what.Append("; the shared weapons' evolutions (Magma Eruption with " + (tomes != null ? tomes[0] : "Reach") +
+                                ", Shatter Arrow with " + (tomes != null ? tomes[1] : "Precision") + ", Spark Shower with " +
+                                (tomes != null ? tomes[2] : "Tempo") + ")");
+                    continue;
+                }
                 float[] n = pair.Length == 2
                     ? pair[1].Split('/').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray()
                     : new float[0];
@@ -299,9 +324,35 @@ namespace Cryptforge.Tests
                         .Select(w => w.Id == WeaponRoster.MagmaMortarId ? Tuned(w, m => m.Damage = d) : w).ToArray());
                     what.Append(string.Format(CultureInfo.InvariantCulture, "; the Mortar's damage {0}", d));
                 }
+                // docs/63 section 16: each gate boss's health share - the Forge Warden's on floor 1 (WardenHealthShare, the
+                // shipped WardenRule.GateHealthShare 8.5), the Glass Regent's on floor 2 (RegentHealthShare, the shipped
+                // FloorTwoGateShare 7) and Rootmother Myrr's on floor 3 (MyrrHealthShare, the shipped FloorThreeGateShare
+                // 4.7): "shipped~f1=9.5", "shipped~f1=9.5~f3=5".
+                // docs/63 section 16: Magma Eruption's tiers scaled (with "~evo"), for Ilya's guard: "shipped~evo~mortarevo=0.5".
+                else if (pair[0] == "mortarevo" && n.Length == 1 && n[0] > 0f)
+                {
+                    float scale = n[0];
+                    changes.Add(l => l.RosterEvolutionMortarScale = scale);
+                    what.Append(string.Format(CultureInfo.InvariantCulture, "; Magma Eruption's tiers x{0}", scale));
+                }
+                else if ((pair[0] == "f1" || pair[0] == "f2" || pair[0] == "f3") && n.Length == 1 && n[0] > 0f)
+                {
+                    float share = n[0];
+                    string floor = pair[0];
+                    changes.Add(l =>
+                    {
+                        if (floor == "f1")
+                            l.WardenHealthShare = share;
+                        else if (floor == "f2")
+                            l.RegentHealthShare = share;
+                        else
+                            l.MyrrHealthShare = share;
+                    });
+                    what.Append(string.Format(CultureInfo.InvariantCulture, "; floor {0}'s gate boss at share {1}", floor.Substring(1), share));
+                }
                 else
                 {
-                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D or warden-f3.");
+                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D, warden-f3, f1=S, f2=S, f3=S or evo.");
                 }
             }
             return new Option
@@ -414,6 +465,14 @@ namespace Cryptforge.Tests
             public int[] Kills = new int[WeaponIds.Length];
             public int WeaponsAtEnd;
             public int WeaponsAfterFloorOne;
+            // docs/63 section 16: each gate boss's own fight on floors 1-3 (FoundryResult.WardenSeconds, from walking out of
+            // the gate to its fall; -1 where it never fell), and the floor each weapon evolved by (1-4, 0 never). Floor 1's
+            // evolution and its procs' kills, as the V0.1 gate's synergy row reads them (FoundryGate.SynergyRow).
+            public float[] Gate = { -1f, -1f, -1f };
+            public int[] EvolvedFloor = new int[WeaponIds.Length];
+            public bool FloorOneCleared;
+            public bool FloorOneEvolved;
+            public int FloorOneProcKills;
         }
 
         [Test]
@@ -491,6 +550,15 @@ namespace Cryptforge.Tests
                     read.Completed = true;
                 if (floor.Outcome == DescentSimulation.FoundryOutcome.Died)
                     read.DiedOn = index + 1;
+                if (!finale && index < read.Gate.Length && floor.WardenSeconds >= 0f)
+                    read.Gate[index] = floor.WardenSeconds;
+                if (index == 0)
+                {
+                    read.FloorOneCleared = floor.Cleared;
+                    read.FloorOneEvolved = floor.WeaponWork.Any(work => work.EvolvedAt >= 0f);
+                    if (floor.Kills != null)
+                        read.FloorOneProcKills = floor.Kills.Count(kill => kill.Proc);
+                }
                 foreach (DescentSimulation.FoundryWeaponWork work in floor.WeaponWork)
                 {
                     int w = IndexOf(work.Id);
@@ -500,6 +568,8 @@ namespace Cryptforge.Tests
                         read.FirstFloor[w] = index + 1;
                     read.Held[w] = true;
                     read.Dealt[w] += work.Dealt;
+                    if (work.EvolvedAt >= 0f && read.EvolvedFloor[w] == 0)
+                        read.EvolvedFloor[w] = index + 1;
                 }
                 if (floor.Kills != null)
                     foreach (DescentSimulation.FoundryKill kill in floor.Kills)
@@ -724,8 +794,65 @@ namespace Cryptforge.Tests
                 }
             }
             text.AppendLine();
+
+            // docs/63 section 16: the gate bosses' fights - the Forge Warden (floor 1), the Glass Regent (floor 2) and
+            // Rootmother Myrr (floor 3) - from walking out of the gate to falling, over the fights the boss fell in, against
+            // docs/41 step 4's (and docs/40 section 9.6's) 45-65 s.
+            text.AppendLine("### The gate bosses' fights (docs/63 section 16): P10 / P50 / P90 s and the share in 45-65 s, over the fights the boss fell in");
+            text.AppendLine();
+            text.AppendLine("| Option | Cohort | Hero | Floor 1, the Forge Warden | Floor 2, the Glass Regent | Floor 3, Rootmother Myrr |");
+            text.AppendLine("|---|---|---|---|---|---|");
+            foreach (Option option in options)
+            foreach (string cohort in cohorts)
+            foreach (string hero in new[] { "Vanguard", "Ilya" })
+            {
+                RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero && r.Cohort == cohort).ToArray();
+                if (mine.Length == 0)
+                    continue;
+                var cells = new List<string>();
+                for (int f = 0; f < 3; f++)
+                {
+                    double[] fights = mine.Where(r => r.Gate[f] >= 0f).Select(r => (double)r.Gate[f]).ToArray();
+                    cells.Add(fights.Length == 0 ? "-"
+                        : $"{S(FoundryBatch.Percentile(fights, 10))} / **{S(FoundryBatch.Percentile(fights, 50))}** / {S(FoundryBatch.Percentile(fights, 90))} " +
+                          $"({Pct(fights.Count(s => s >= 45.0 && s <= 65.0), fights.Length)} in band, {fights.Length})");
+                }
+                text.AppendLine($"| {option.Key} | {cohort} | {hero} | {string.Join(" | ", cells)} |");
+            }
+            text.AppendLine();
+
+            // docs/63 section 16: evolutions, as the V0.1 gate's synergy row reads floor 1 (the clears that evolved a weapon
+            // by the floor's end, and the procs' kills), and over the climb by weapon.
+            text.AppendLine("### Evolutions (docs/63 section 16): floor 1's clears that evolved a weapon (the gate's synergy row), and each weapon's evolution over the climb");
+            text.AppendLine();
+            text.AppendLine("Floor 1: of its clears, those whose loadout evolved by the floor's end, and the runs whose procs (pulse, splinter, burst) felled anything there. " +
+                            "By weapon: of the runs that held it, the share that evolved it, on any floor of the climb.");
+            text.AppendLine();
+            text.AppendLine("| Option | Hero | Cohort | Floor 1 clears evolved | Proc kills on floor 1 | Evolutions a run (climb) | " + string.Join(" | ", Short.Select(s => $"{s} evolved")) + " |");
+            text.AppendLine("|---|---|---|---|---|---|" + string.Concat(Short.Select(_ => "---|")));
+            foreach (Option option in options)
+            foreach (string hero in new[] { "Vanguard", "Ilya" })
+            foreach (string cohort in cohorts)
+            {
+                RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero && r.Cohort == cohort).ToArray();
+                if (mine.Length == 0)
+                    continue;
+                RunRead[] clears = mine.Where(r => r.FloorOneCleared).ToArray();
+                var cells = new List<string>();
+                for (int w = 0; w < WeaponIds.Length; w++)
+                {
+                    RunRead[] holders = mine.Where(r => r.Held[w]).ToArray();
+                    cells.Add(holders.Length == 0 ? "-" : Pct(holders.Count(r => r.EvolvedFloor[w] > 0), holders.Length));
+                }
+                text.AppendLine($"| {option.Key} | {hero} | {cohort} | {Pct(clears.Count(r => r.FloorOneEvolved), clears.Length)} of {clears.Length} | " +
+                                $"{Pct(mine.Count(r => r.FloorOneProcKills > 0), mine.Length)} | " +
+                                $"{mine.Average(r => (double)r.EvolvedFloor.Count(f => f > 0)).ToString("0.00", CultureInfo.InvariantCulture)} | {string.Join(" | ", cells)} |");
+            }
+            text.AppendLine();
             return text.ToString();
         }
+
+        private static string S(double seconds) => double.IsNaN(seconds) ? "-" : seconds.ToString("0.0", CultureInfo.InvariantCulture);
 
         private static string Csv(List<RunRead> reads, string hands)
         {
@@ -733,6 +860,11 @@ namespace Cryptforge.Tests
             csv.Append("realism,option,cohort,hero,seed,f1_outcome,f2_outcome,f3_outcome,finale_outcome,floors_cleared,died_on,climb_s,weapons_f1,weapons_end");
             foreach (string s in Short)
                 csv.Append($",{s}_held,{s}_first_floor,{s}_offered,{s}_dealt,{s}_kills");
+            // docs/63 section 16: the gate bosses' fights (empty where the boss never fell), floor 1's synergy reading and
+            // the floor each weapon evolved by.
+            csv.Append(",f1_gate_s,f2_gate_s,f3_gate_s,f1_cleared,f1_evolved,f1_proc_kills");
+            foreach (string s in Short)
+                csv.Append($",{s}_evolved_floor");
             csv.AppendLine();
             foreach (RunRead r in reads)
             {
@@ -743,6 +875,11 @@ namespace Cryptforge.Tests
                     r.WeaponsAtEnd.ToString(CultureInfo.InvariantCulture)));
                 for (int w = 0; w < WeaponIds.Length; w++)
                     csv.Append($",{(r.Held[w] ? 1 : 0)},{r.FirstFloor[w]},{r.Offered[w]},{r.Dealt[w].ToString("0", CultureInfo.InvariantCulture)},{r.Kills[w]}");
+                foreach (float gate in r.Gate)
+                    csv.Append(',').Append(gate >= 0f ? gate.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty);
+                csv.Append($",{(r.FloorOneCleared ? 1 : 0)},{(r.FloorOneEvolved ? 1 : 0)},{r.FloorOneProcKills}");
+                foreach (int floor in r.EvolvedFloor)
+                    csv.Append(',').Append(floor.ToString(CultureInfo.InvariantCulture));
                 csv.AppendLine();
             }
             return csv.ToString();

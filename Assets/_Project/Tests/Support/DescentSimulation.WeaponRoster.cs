@@ -54,11 +54,99 @@ namespace Cryptforge.Tests
             // Area or an Aura) and a slot is free, every new-weapon card is a crowd weapon while the catalogue holds one.
             // On by default since docs/63 section 15, with the roster: the scene turns it on wherever the roster is on.
             public bool CrowdWeaponGuarantee = true;
+            // Research only, off by default (docs/63 section 16): the shared weapons' evolutions - the Magma Mortar with
+            // Reach, the Forge Bow with Precision, the Cinder Saw with Tempo (WithRosterEvolutions) - on the roster's pool,
+            // so each can evolve as the Sword, the Staff and the Daggers do. The scene has none: off is the game as it ships.
+            public bool RosterEvolutions;
+            // Research only: the tomes the Mortar, the Bow and the Saw evolve with under RosterEvolutions, in that order, in
+            // place of section 16's (RosterEvolutionTomes); null is section 16's. The 1-200 probe's first pairing gave the
+            // Mortar Force (the research's "~evo=force/precision/tempo").
+            public string[] RosterEvolutionTomeIds;
+            // Research only: Magma Eruption's four tiers times this (1, section 16's: Cinder Nova's). Ilya's guard reads it.
+            public float RosterEvolutionMortarScale = 1f;
         }
 
-        // The weapons a run's cards draw from: the roster's when the lever is on (as shipped), the open catalogue otherwise.
+        // The weapons a run's cards draw from: the roster's when the lever is on (as shipped), the open catalogue otherwise;
+        // with RosterEvolutions the roster's pool carries the shared weapons' evolutions.
         internal static HeroWeapon[] CatalogueFor(string ownWeaponId, FoundryLevers levers) =>
-            levers.WeaponRoster ? RosterCatalogue(ownWeaponId, levers.RosterPool, levers.RosterSignatureIds) : WeaponCatalogue();
+            levers.WeaponRoster
+                ? RosterCatalogue(ownWeaponId,
+                    levers.RosterEvolutions
+                        ? WithRosterEvolutions(levers.RosterPool ?? RosterWeapons(), levers.RosterEvolutionTomeIds, levers.RosterEvolutionMortarScale)
+                        : levers.RosterPool,
+                    levers.RosterSignatureIds)
+                : WeaponCatalogue();
+
+        // docs/63 section 16's evolutions for the shared weapons, in docs/42's pattern: what a weapon becomes at level 5 with
+        // its tome at level 2 is an existing behavioural stat on that weapon's runtime alone (WeaponRuntime: the pulse, the
+        // splinter, the kill burst), at the tiers of the evolution that already carries the same stat, and it raises the
+        // world's difficulty like every evolution (EvolutionRule). Research only (FoundryLevers.RosterEvolutions): no asset
+        // holds them yet, so WeaponContentTests holds the shipped weapons without them.
+        // - The Magma Mortar with Reach: Magma Eruption, its kills burst (KillBurst, Cinder Nova's 0.4 / 0.6 / 1.0 / 1.33).
+        //   A shell that fells a pack sets off the next ring round it: the target-centred blast becomes a chain. Reach, not
+        //   the Force docs/63 section 3.2 proposed, after the 1-200 probe (section 16): with Force the Vanguard's likely
+        //   three (the Sword, the Mortar, the Saw) evolved with two tomes of five where the open catalogue's three evolved
+        //   with three, and a Mortar that evolves on a tome Ilya's Staff lacks gains on her Staff where it is held; with
+        //   Reach it evolves with her Staff, and the blast's own tome widens the circle its kills burst from.
+        // - The Forge Bow with Precision: Shatter Arrow, its crits splinter (CritSplash, Rift Echo's 0.4 / 0.6 / 1.0 / 1.33).
+        //   The single-target shot at the longest reach throws its crit into the pack its target stands in.
+        // - The Cinder Saw with Tempo: Spark Shower, its kills burst (KillBurst, the same tiers). The aura already strikes
+        //   round the hero, so a pulse round the hero (the Sword's Resonant Edge) would change nothing but its number; a
+        //   burst where each cut enemy falls reaches past the circle, so the crowd melts from the inside out. Tempo, the one
+        //   tome no weapon evolved with, is the spinning blade's.
+        public static UpgradeOption MagmaMortarEvolution(float scale = 1f) =>
+            Tiered("evolution_magma_mortar", "Magma Eruption", "Kills erupt for {0:0%} damage nearby, and a harder world",
+                UpgradeStat.KillBurst, ModifierOperation.Flat, 0.4f * scale, 0.6f * scale, 1f * scale, 1.33f * scale, 1);
+
+        public static UpgradeOption ForgeBowEvolution() =>
+            Tiered("evolution_forge_bow", "Shatter Arrow", "Crits shatter for {0:0%} nearby, and a harder world",
+                UpgradeStat.CritSplash, ModifierOperation.Flat, 0.4f, 0.6f, 1f, 1.33f, 1);
+
+        public static UpgradeOption CinderSawEvolution() =>
+            Tiered("evolution_cinder_saw", "Spark Shower", "Kills burst into sparks for {0:0%} damage nearby, and a harder world",
+                UpgradeStat.KillBurst, ModifierOperation.Flat, 0.4f, 0.6f, 1f, 1.33f, 1);
+
+        // The tomes section 16 pairs with the Mortar, the Bow and the Saw, in that order.
+        public static readonly string[] RosterEvolutionTomes = { "tome_reach", "tome_precision", "tome_tempo" };
+
+        // A pool with each shared weapon that has none given its evolution and its tome (copies; every other weapon as given):
+        // tomes are the Mortar's, the Bow's and the Saw's, RosterEvolutionTomes where null.
+        internal static HeroWeapon[] WithRosterEvolutions(HeroWeapon[] pool, string[] tomes = null, float mortarScale = 1f)
+        {
+            tomes = tomes ?? RosterEvolutionTomes;
+            var evolved = new HeroWeapon[pool.Length];
+            for (int i = 0; i < pool.Length; i++)
+            {
+                evolved[i] = pool[i];
+                if (pool[i].Evolution != null)
+                    continue;
+                UpgradeOption evolution;
+                string tome;
+                if (pool[i].Id == WeaponRoster.MagmaMortarId)
+                {
+                    evolution = MagmaMortarEvolution(mortarScale);
+                    tome = tomes[0];
+                }
+                else if (pool[i].Id == WeaponRoster.ForgeBowId)
+                {
+                    evolution = ForgeBowEvolution();
+                    tome = tomes[1];
+                }
+                else if (pool[i].Id == WeaponRoster.CinderSawId)
+                {
+                    evolution = CinderSawEvolution();
+                    tome = tomes[2];
+                }
+                else
+                {
+                    continue;
+                }
+                evolved[i] = pool[i].Copy();
+                evolved[i].Evolution = evolution;
+                evolved[i].EvolvesWithTome = tome;
+            }
+            return evolved;
+        }
 
         // The levers given with the roster on, under a name of its own - the shipped levers since docs/63 section 15, so
         // this changes only levers a caller turned it off on. The guarantee is left as given.

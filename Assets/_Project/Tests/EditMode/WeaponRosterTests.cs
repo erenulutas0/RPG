@@ -151,6 +151,77 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/63 section 16's evolutions for the shared weapons, research only (FoundryLevers.RosterEvolutions): off on the
+        // shipped levers, so no catalogue's Mortar, Bow or Saw carries one and every run is what it was; on, each takes an
+        // existing behavioural stat with its tome - the Mortar Reach's kill burst, the Bow Precision's splinter, the Saw
+        // Tempo's kill burst - at the shipped evolutions' tiers, and the Sword, the Staff and the Daggers keep their own.
+        [Test]
+        public void TheSharedWeaponsEvolutionsAreResearchOnlyAndEachTakesAnExistingBehaviourWithItsTome()
+        {
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That(shipped.RosterEvolutions, Is.False, "Off as shipped: the scene has none.");
+            foreach (string own in new[] { Sword, Staff })
+            foreach (DescentSimulation.HeroWeapon weapon in DescentSimulation.CatalogueFor(own, shipped))
+                if (weapon.Id == WeaponRoster.MagmaMortarId || weapon.Id == WeaponRoster.ForgeBowId || weapon.Id == WeaponRoster.CinderSawId)
+                    Assert.That((weapon.Evolution, weapon.EvolvesWithTome), Is.EqualTo(((UpgradeOption)null, (string)null)), weapon.Id);
+
+            DescentSimulation.FoundryLevers on = shipped.Copy("evolutions");
+            on.RosterEvolutions = true;
+            var expected = new Dictionary<string, (string Id, UpgradeStat Stat, string Tome)>
+            {
+                [WeaponRoster.MagmaMortarId] = ("evolution_magma_mortar", UpgradeStat.KillBurst, "tome_reach"),
+                [WeaponRoster.ForgeBowId] = ("evolution_forge_bow", UpgradeStat.CritSplash, "tome_precision"),
+                [WeaponRoster.CinderSawId] = ("evolution_cinder_saw", UpgradeStat.KillBurst, "tome_tempo"),
+                [Sword] = (DescentSimulation.SwordEvolution().Id, UpgradeStat.PulseDamage, "tome_force"),
+                [Staff] = (DescentSimulation.StaffEvolution().Id, UpgradeStat.KillBurst, "tome_reach"),
+                [Daggers] = (DescentSimulation.DaggersEvolution().Id, UpgradeStat.CritSplash, "tome_precision")
+            };
+            foreach (string own in new[] { Sword, Staff })
+            {
+                DescentSimulation.HeroWeapon[] catalogue = DescentSimulation.CatalogueFor(own, on);
+                Assert.That(Ids(catalogue), Is.EqualTo(Ids(DescentSimulation.CatalogueFor(own, shipped))), "The same weapons, in the same order.");
+                foreach (DescentSimulation.HeroWeapon weapon in catalogue)
+                {
+                    (string id, UpgradeStat stat, string tome) = expected[weapon.Id];
+                    Assert.That((weapon.Evolution.Id, weapon.Evolution.Stat, weapon.EvolvesWithTome), Is.EqualTo((id, stat, tome)), weapon.Id);
+                    Assert.That(weapon.Evolution.MaxStacks, Is.EqualTo(1), weapon.Id);
+                    Assert.That(DescentSimulation.Tomes().Any(t => t.Id == tome), weapon.Id + ": its tome is offered");
+                    float[] tiers = new[] { UpgradeRarity.Common, UpgradeRarity.Rare, UpgradeRarity.Epic, UpgradeRarity.Gold }
+                        .Select(r => weapon.Evolution.ModifierFor(r).Amount).ToArray();
+                    float[] shippedTiers = weapon.Id == Sword ? new[] { .4f, .65f, 1f, 1.33f } : new[] { .4f, .6f, 1f, 1.33f };
+                    Assert.That(tiers, Is.EqualTo(shippedTiers), weapon.Id + ": the tiers of the shipped evolution of its stat");
+                }
+            }
+            Assert.That(DescentSimulation.MagmaMortar().Evolution, Is.Null, "The pool itself is untouched: the lever hands copies.");
+            Assert.That(shipped.RosterEvolutions, Is.False, "A copy, the shipped levers untouched.");
+        }
+
+        // The evolutions in the foundry simulation's own strike: with the lever on, the careful Vanguard's floor 1 evolves the
+        // Mortar (seed 1), the Saw (seed 2) and the Bow (seed 29), each by its tome, and each one's procs - the kill bursts,
+        // the splinter - land; with the lever off the same seeds evolve none of the three. Seeds from docs/63 section 16's
+        // exploration read (1-200, the gate's frame-perfect careful pilot).
+        [Test]
+        public void UnderTheLeverEachSharedWeaponEvolvesInTheFoundryAndItsProcsLand()
+        {
+            DescentSimulation.FoundryLevers off = FoundryBatch.Shipped();
+            DescentSimulation.FoundryLevers on = off.Copy("evolutions");
+            on.RosterEvolutions = true;
+            foreach ((int seed, string weapon) in new[] { (1, WeaponRoster.MagmaMortarId), (2, WeaponRoster.CinderSawId), (29, WeaponRoster.ForgeBowId) })
+            {
+                DescentSimulation.FoundryResult evolved = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, on);
+                DescentSimulation.FoundryWeaponWork work = evolved.WeaponWork.FirstOrDefault(w => w.Id == weapon);
+                Assert.That(work, Is.Not.Null, $"seed {seed}: {weapon} held");
+                Assert.That(work.EvolvedAt, Is.GreaterThanOrEqualTo(0f), $"seed {seed}: {weapon} evolved on floor 1");
+                Assert.That(work.DealtByProcs, Is.GreaterThan(0f), $"seed {seed}: {weapon}'s procs landed");
+                Assert.That(evolved.Evolutions, Is.GreaterThanOrEqualTo(1), $"seed {seed}: an evolution taken");
+                Assert.That(evolved.Difficulty, Is.GreaterThan(1f), $"seed {seed}: and its cost paid, a harder world");
+                DescentSimulation.FoundryResult plain = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, off);
+                Assert.That(plain.WeaponWork.Where(w => w.Id == WeaponRoster.MagmaMortarId || w.Id == WeaponRoster.ForgeBowId ||
+                                                        w.Id == WeaponRoster.CinderSawId).All(w => w.EvolvedAt < 0f),
+                    $"seed {seed}: off, no shared weapon evolves");
+            }
+        }
+
         private static string[] Ids(DescentSimulation.HeroWeapon[] weapons) => weapons.Select(w => w.Id).ToArray();
 
         // The roster played, as it ships: each hero's offers over a floor never show the other hero's own weapon, never more
