@@ -669,7 +669,9 @@ namespace Cryptforge.Tests
         {
             DescentSimulation.FoundryHero hero = DescentSimulation.Vanguard();
             hero.Weapon = DescentSimulation.Daggers();
-            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            // The design levers were read on the open catalogue (docs/41, 2026-11-11), before the weapon roster (docs/63
+            // section 15): read them there, so the comparison holds the offers still.
+            DescentSimulation.FoundryLevers shipped = DescentSimulation.LegacyLevers(FoundryBatch.Shipped());
             DescentSimulation.FoundryLevers Lever(Action<DescentSimulation.FoundryLevers> set)
             {
                 DescentSimulation.FoundryLevers levers = shipped.Copy("daggers design");
