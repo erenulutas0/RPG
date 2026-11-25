@@ -278,7 +278,7 @@ namespace Cryptforge.Tests
         public static HeroWeapon Daggers() =>
             new HeroWeapon { Id = "weapon_daggers", DisplayName = "Daggers", Lines = DaggersLines(), Evolution = DaggersEvolution(), EvolvesWithTome = "tome_precision", Damage = 6f, Interval = 0.5f, CategoryDamage = 7f, CategoryInterval = 0.3f, Range = 1.8f, Pattern = new AttackPattern(WeaponBehavior.DirectHit, 0f, 0f, 3, 2f) };
 
-        // Weapon_MagmaMortar.asset (docs/63 section 7, the weapon roster's lever): 34 damage every 1.8 s lobbed from 4 units
+        // Weapon_MagmaMortar.asset (docs/63 section 7, a shared weapon of the roster): 34 damage every 1.8 s lobbed from 4 units
         // away, and the full blast to every enemy within 2.5 units of the target. One base for the legacy engine and the
         // category mode alike, and no evolution yet.
         public static HeroWeapon MagmaMortar() =>

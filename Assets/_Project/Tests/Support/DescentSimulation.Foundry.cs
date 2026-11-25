@@ -1510,12 +1510,14 @@ namespace Cryptforge.Tests
                 weapon.Seed = seed;
                 _loadout = new WeaponLoadout(seed);
                 _loadout.TryAdd(first.Id, weapon);
-                // The shipped catalogue, or docs/63's roster (FoundryLevers.WeaponRoster, off by default).
+                // docs/63's roster as shipped (FoundryLevers.WeaponRoster, on by default since docs/63 section 15), or the
+                // open catalogue every hero drew from before (off: the research's `legacy`).
                 HeroWeapon[] catalogue = CatalogueFor(first.Id, levers);
                 var cards = new WeaponCard[catalogue.Length];
                 for (int i = 0; i < cards.Length; i++)
                     cards[i] = FoundrySword(catalogue[i], levers).CreateCard();
-                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, off by default), the scene's same body.
+                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, on by default with the roster), the
+                // scene's same body.
                 _upgrades = new UpgradeService(_run, weapon, Pool(), FoundryChoiceCount, _heroStats, _stamina.Enabled,
                     _loadout, cards, Tomes(), levers.CrowdWeaponGuarantee);
                 _upgrades.OfferChanged += OnOfferChanged;

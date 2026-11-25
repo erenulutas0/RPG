@@ -30,6 +30,12 @@ namespace Cryptforge.Tests
     //   `p2-c1` (the crowd-weapon guarantee), and both (`p2-c1c2`), each beside c-mortar15's Mortar; each hero's own weapon's
     //   share of its damage (Ilya's Staff must stay her main damage) and the runs that held a crowd weapon.
     //
+    // Since the switch (docs/63 section 15) `shipped` is the roster as it ships - the crowd-weapon guarantee, the Magma
+    // Mortar as built and the Cinder Saw striking 8, `p3-saw8` run for run - and `legacy` the open catalogue every hero drew
+    // from before (the Sword, the Staff and the Daggers for both heroes, no guarantee: `shipped` before the switch). Read
+    // the options against `legacy` for what `shipped` meant in sections 9-14; every phase-1 and phase-2 option turns the
+    // guarantee off unless it names it, so each still reads the runs it read.
+    //
     // Explicit, so a plain `dotnet test` skips it:
     //
     //   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
@@ -37,7 +43,7 @@ namespace Cryptforge.Tests
     // Environment, all optional: FOUNDRY_SEEDS (200), FOUNDRY_FIRST_SEED (1; the probe refuses a seed past 2000 unless
     // ROSTER_CONFIRM names the fresh block it reads, "<first>-<last>", for one candidate beside `shipped` and the A/A),
     // FOUNDRY_PARALLEL (the processors), FOUNDRY_OUT (the repository's TestResults), FOUNDRY_REALISM (typical; slow;
-    // frame-perfect for none), ROSTER_OPTIONS (comma separated option keys; shipped,roster by default, "all" for every one;
+    // frame-perfect for none), ROSTER_OPTIONS (comma separated option keys; legacy,shipped by default, "all" for every one;
     // a key may change a phase-2 candidate's numbers, "p2-c2~saw=5/0.2/2.5~mortar=30", see Named),
     // ROSTER_COHORTS (comma separated cohort names; careful, standing, first-card, clumsy, auto-farmer). Writes
     // weapon-roster.md and weapon-roster.csv (a row a run), rewritten after each option.
@@ -52,6 +58,10 @@ namespace Cryptforge.Tests
         };
 
         private static readonly string[] Short = { "sword", "staff", "daggers", "mortar", "bow", "saw" };
+
+        // The bases a change is read against: `shipped`, and `legacy` - the catalogue `shipped` was before the switch
+        // (docs/63 section 15) - when it was run. A confirmation may read either beside its one candidate.
+        private static readonly string[] Bases = { "shipped", "legacy" };
 
         private sealed class Option
         {
@@ -70,7 +80,17 @@ namespace Cryptforge.Tests
 
         private static IEnumerable<Option> Options()
         {
-            yield return new Option { Key = "shipped", What = "today's catalogue: the Sword, the Staff and the Daggers for both heroes" };
+            yield return new Option
+            {
+                Key = "shipped",
+                What = "the shipped game since the switch (docs/63 section 15): the roster with the crowd-weapon guarantee, the Magma Mortar as built (34 / 1.8 s, blast 2.5) and the Cinder Saw striking 8 every 0.2 s within 2.0 - `p3-saw8`, run for run"
+            };
+            yield return new Option
+            {
+                Key = "legacy",
+                What = "the open catalogue before the switch: the Sword, the Staff and the Daggers for both heroes, no guarantee (FoundryLevers.WeaponRoster and CrowdWeaponGuarantee off; `shipped` before docs/63 section 15)",
+                Set = Legacy
+            };
             yield return new Option
             {
                 Key = "aa-f1", What = "A/A: the shipped game, one unread draw of the pilot's dice on entering floor 1",
@@ -83,7 +103,7 @@ namespace Cryptforge.Tests
                 Key = "roster", What = "docs/63's roster as built in phase 1: each hero's own weapon its alone (Vanguard Sword, Ilya Staff), the Daggers, the Magma Mortar (34 / 1.8 s, reach 4, blast 2.5 at full damage) and the Forge Bow (25 / 1.2 s, reach 5, a crit every 4th) shared",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                 }
             };
@@ -92,7 +112,7 @@ namespace Cryptforge.Tests
                 Key = "exclusive", What = "decomposition: each hero's own weapon its alone and no new weapon (Vanguard: Sword + Daggers; Ilya: Staff + Daggers)",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = DescentSimulation.WeaponCatalogue();
                 }
             };
@@ -101,7 +121,7 @@ namespace Cryptforge.Tests
                 Key = "open", What = "decomposition: all five weapons for both heroes, no exclusivity (the new weapons added to today's catalogue)",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     l.RosterSignatureIds = new string[0];
                 }
@@ -111,7 +131,7 @@ namespace Cryptforge.Tests
                 Key = "roster-no-bow", What = "decomposition: the roster without the Forge Bow",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne().Where(w => w.Id != WeaponRoster.ForgeBowId).ToArray();
                 }
             };
@@ -120,7 +140,7 @@ namespace Cryptforge.Tests
                 Key = "roster-no-mortar", What = "decomposition: the roster without the Magma Mortar",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne().Where(w => w.Id != WeaponRoster.MagmaMortarId).ToArray();
                 }
             };
@@ -142,7 +162,7 @@ namespace Cryptforge.Tests
                     Key = key, What = what,
                     Set = l =>
                     {
-                        l.WeaponRoster = true;
+                        NoGuarantee(l);
                         l.RosterPool = MortarAt(r, s, PhaseOne());
                     }
                 };
@@ -160,7 +180,7 @@ namespace Cryptforge.Tests
                 Key = "pref-area", What = "the roster as built, the pilot taking the area weapon (the Magma Mortar) first among new weapons",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     AutopilotCohort cohort = l.Cohort;
                     l.Picker = (pick, upgrades) => AreaFirst(cohort, pick, upgrades);
@@ -171,7 +191,7 @@ namespace Cryptforge.Tests
                 Key = "c-sweep", What = "the roster as built with the Vanguard's Sword sweeping (every enemy within 2.5 of the hero takes 60 %, reach 2.5)",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     Sweep(l);
                 }
@@ -181,7 +201,7 @@ namespace Cryptforge.Tests
                 Key = "c-sweep-m15", What = "c-sweep with c-mortar15's Mortar (blast 3.0 every 1.5 s)",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseOne());
                     Sweep(l);
                 }
@@ -203,7 +223,7 @@ namespace Cryptforge.Tests
                 Key = "p2-c2", What = "C2: the roster with c-mortar15's Mortar (blast 3.0 every 1.5 s) and the Cinder Saw (an aura: 5 every 0.2 s to every enemy within 2 of the hero) shared",
                 Set = l =>
                 {
-                    l.WeaponRoster = true;
+                    NoGuarantee(l);
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseTwoSaw());
                 }
             };
@@ -234,7 +254,10 @@ namespace Cryptforge.Tests
         // An option by its key: one of Options(), or - for exploring a candidate's numbers on the exploration seeds - a base
         // option with the Cinder Saw's or the Mortar's numbers changed, "<base>~saw=<damage>/<interval>/<radius>",
         // "<base>~blast=<radius>/<interval>" and "<base>~mortar=<damage>", applied in order (for example
-        // "p2-c2~saw=5/0.2/2.5~mortar=30").
+        // "p2-c2~saw=5/0.2/2.5~mortar=30"). "<base>~warden-f3" puts the Forge Warden back at floor 3's gate
+        // (FoundryLevers.GloamWarden), as every read before Rootmother Myrr shipped (docs/64 section 16) played it, so a
+        // block read then - section 14's confirmation, main 8921a7b1 - can be read again run for run ("p3-saw8~warden-f3",
+        // "shipped~warden-f3").
         private static Option Named(string key)
         {
             Option known = Options().FirstOrDefault(o => o.Key == key);
@@ -264,6 +287,11 @@ namespace Cryptforge.Tests
                     changes.Add(l => l.RosterPool = MortarAt(r, s, l.RosterPool ?? DescentSimulation.RosterWeapons()));
                     what.Append(string.Format(CultureInfo.InvariantCulture, "; the Mortar's blast {0} every {1} s", r, s));
                 }
+                else if (pair[0] == "warden-f3" && pair.Length == 1)
+                {
+                    changes.Add(l => l.GloamWarden = true);
+                    what.Append("; the Forge Warden at floor 3's gate (GloamWarden, every read before 2026-11-25's Myrr)");
+                }
                 else if (pair[0] == "mortar" && n.Length == 1)
                 {
                     float d = n[0];
@@ -273,7 +301,7 @@ namespace Cryptforge.Tests
                 }
                 else
                 {
-                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I or mortar=D.");
+                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D or warden-f3.");
                 }
             }
             return new Option
@@ -305,12 +333,7 @@ namespace Cryptforge.Tests
                     Key = "p3-saw" + d.ToString(CultureInfo.InvariantCulture),
                     What = string.Format(CultureInfo.InvariantCulture,
                         "C1 + C2 with the Mortar as built (2.5 every 1.8 s) and the Saw {0} every 0.2 s within 2.0", d),
-                    Set = l =>
-                    {
-                        l.WeaponRoster = true;
-                        l.RosterPool = SawAt(d, .2f, 2f, MortarAt(2.5f, 1.8f, DescentSimulation.RosterWeapons()));
-                        l.CrowdWeaponGuarantee = true;
-                    }
+                    Set = l => DescentSimulation.SawCandidate(l, d)
                 };
             }
         }
@@ -325,25 +348,27 @@ namespace Cryptforge.Tests
             MortarAt(2.5f, 1.8f, DescentSimulation.RosterWeapons().Where(w => w.Id != WeaponRoster.CinderSawId).ToArray());
 
         private static DescentSimulation.HeroWeapon[] MortarAt(float radius, float interval, DescentSimulation.HeroWeapon[] pool) =>
-            pool.Select(w => w.Id == WeaponRoster.MagmaMortarId
-                ? Tuned(w, m =>
-                {
-                    m.Pattern = new AttackPattern(WeaponBehavior.Area, radius, 1f);
-                    m.Interval = interval;
-                })
-                : w).ToArray();
+            DescentSimulation.MortarAt(radius, interval, pool);
 
         // A pool with the Cinder Saw's numbers changed (exploration of its numbers only).
         private static DescentSimulation.HeroWeapon[] SawAt(float damage, float interval, float radius, DescentSimulation.HeroWeapon[] pool) =>
-            pool.Select(w => w.Id == WeaponRoster.CinderSawId
-                ? Tuned(w, s =>
-                {
-                    s.Damage = damage;
-                    s.Interval = interval;
-                    s.Range = radius;
-                    s.Pattern = new AttackPattern(WeaponBehavior.Aura, radius, 1f);
-                })
-                : w).ToArray();
+            DescentSimulation.SawAt(damage, interval, radius, pool);
+
+        // The open catalogue before the switch (DescentSimulation.LegacyLevers' two levers): `legacy`.
+        private static void Legacy(DescentSimulation.FoundryLevers levers)
+        {
+            levers.WeaponRoster = false;
+            levers.CrowdWeaponGuarantee = false;
+        }
+
+        // The roster without the crowd-weapon guarantee, as phase 1 and phase 2's C2 read it while the guarantee was off by
+        // default (docs/63 sections 9 and 13): every option that does not name the guarantee starts here, so it reads the
+        // runs it read before the switch turned the guarantee on.
+        private static void NoGuarantee(DescentSimulation.FoundryLevers levers)
+        {
+            levers.WeaponRoster = true;
+            levers.CrowdWeaponGuarantee = false;
+        }
 
         // FoundryBatch.SwordLevers' "Sweep 2.5 round the hero, 60%".
         private static void Sweep(DescentSimulation.FoundryLevers levers)
@@ -409,14 +434,14 @@ namespace Cryptforge.Tests
                 Assert.That(confirm, Is.EqualTo($"{first}-{first + count - 1}"), "The confirmation reads exactly the block it names.");
                 Assert.That(first, Is.GreaterThan(2000), "A confirmation block is fresh: past the exploration seeds.");
                 string[] read = List(Environment.GetEnvironmentVariable("ROSTER_OPTIONS") ?? string.Empty);
-                Assert.That(read.Count(o => o != "shipped" && !o.StartsWith("aa-", StringComparison.Ordinal)), Is.EqualTo(1),
-                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` and the A/A.");
+                Assert.That(read.Count(o => !Bases.Contains(o) && !o.StartsWith("aa-", StringComparison.Ordinal)), Is.EqualTo(1),
+                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` (and `legacy`, the catalogue before the switch) and the A/A.");
             }
             int parallel = Setting("FOUNDRY_PARALLEL", Environment.ProcessorCount);
             int[] seeds = FoundryBatch.Seeds(first, count);
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(RepositoryRoot(), "TestResults");
             Directory.CreateDirectory(output);
-            string optionWord = Environment.GetEnvironmentVariable("ROSTER_OPTIONS") ?? "shipped,roster";
+            string optionWord = Environment.GetEnvironmentVariable("ROSTER_OPTIONS") ?? "legacy,shipped";
             Option[] options = optionWord == "all" ? Options().ToArray() : List(optionWord).Select(Named).ToArray();
             Assert.That(options.Length, Is.GreaterThan(0), "an option named exists");
             string[] cohorts = List(Environment.GetEnvironmentVariable("ROSTER_COHORTS") ?? "careful,standing,first-card,clumsy,auto-farmer");
@@ -515,7 +540,7 @@ namespace Cryptforge.Tests
             text.AppendLine("## docs/63: the weapon roster in the simulation");
             text.AppendLine();
             text.AppendLine($"Seeds {first}-{first + count - 1} (exploration; docs/56 rule 1), both heroes, {hands} hands, the whole climb (floors 1-3 and the finale). " +
-                            "Every option plays the same seeds as `shipped`. Completion: the finale walked out of.");
+                            "Every option plays the same seeds as `shipped` (the roster since docs/63 section 15; `legacy` the open catalogue before it). Completion: the finale walked out of.");
             text.AppendLine();
             text.AppendLine("| Option | What |");
             text.AppendLine("|---|---|");
@@ -523,7 +548,11 @@ namespace Cryptforge.Tests
                 text.AppendLine($"| {option.Key} | {option.What} |");
             text.AppendLine();
 
-            text.AppendLine("### Completion by cohort (both heroes), and the change against `shipped` in points");
+            // Each change against every base that was run: `shipped`, and `legacy` (the catalogue `shipped` was before the
+            // switch, docs/63 section 15) for what sections 9-14 read against `shipped`.
+            string[] bases = Bases.Where(b => reads.Any(r => r.Option == b)).ToArray();
+            string against = bases.Length == 0 ? "`shipped`" : string.Join(" and ", bases.Select(b => $"`{b}`"));
+            text.AppendLine($"### Completion by cohort (both heroes), and the change against {against} in points");
             text.AppendLine();
             text.AppendLine("| Option | " + string.Join(" | ", cohorts) + " |");
             text.AppendLine("|---|" + string.Concat(cohorts.Select(_ => "---|")));
@@ -533,10 +562,16 @@ namespace Cryptforge.Tests
                 foreach (string cohort in cohorts)
                 {
                     RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Cohort == cohort).ToArray();
-                    RunRead[] shipped = reads.Where(r => r.Option == "shipped" && r.Cohort == cohort).ToArray();
                     double rate = mine.Length == 0 ? double.NaN : 100.0 * mine.Count(r => r.Completed) / mine.Length;
-                    string change = option.Key == "shipped" || shipped.Length != mine.Length || mine.Length == 0 ? string.Empty
-                        : " (" + Pts(rate - 100.0 * shipped.Count(r => r.Completed) / shipped.Length) + ")";
+                    var changes = new List<string>();
+                    foreach (string baseKey in bases)
+                    {
+                        RunRead[] based = reads.Where(r => r.Option == baseKey && r.Cohort == cohort).ToArray();
+                        if (option.Key != baseKey && based.Length == mine.Length && mine.Length > 0)
+                            changes.Add((bases.Length > 1 ? baseKey + " " : string.Empty) +
+                                        Pts(rate - 100.0 * based.Count(r => r.Completed) / based.Length));
+                    }
+                    string change = changes.Count == 0 ? string.Empty : " (" + string.Join("; ", changes) + ")";
                     cells.Add(mine.Length == 0 ? "-" : rate.ToString("0.0", CultureInfo.InvariantCulture) + " %" + change);
                 }
                 text.AppendLine($"| {option.Key} | {string.Join(" | ", cells)} |");
@@ -545,20 +580,25 @@ namespace Cryptforge.Tests
 
             text.AppendLine("### By hero: completion, floors cleared (mean), weapons held after floor 1 and at the end (mean)");
             text.AppendLine();
-            text.AppendLine("| Option | Hero | Cohort | Completed | Change (pts) | Floors cleared | Weapons after floor 1 | Weapons at the end |");
-            text.AppendLine("|---|---|---|---|---|---|---|---|");
+            string changeColumns = bases.Length <= 1 ? "Change (pts)" : string.Join(" | ", bases.Select(b => $"Change against {b} (pts)"));
+            text.AppendLine($"| Option | Hero | Cohort | Completed | {changeColumns} | Floors cleared | Weapons after floor 1 | Weapons at the end |");
+            text.AppendLine("|---|---|---|---|" + string.Concat(Enumerable.Repeat("---|", Math.Max(1, bases.Length))) + "---|---|---|");
             foreach (Option option in options)
             foreach (string hero in new[] { "Vanguard", "Ilya" })
             foreach (string cohort in cohorts)
             {
                 RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero && r.Cohort == cohort).ToArray();
-                RunRead[] shipped = reads.Where(r => r.Option == "shipped" && r.Hero == hero && r.Cohort == cohort).ToArray();
                 if (mine.Length == 0)
                     continue;
                 double rate = 100.0 * mine.Count(r => r.Completed) / mine.Length;
-                string change = option.Key == "shipped" || shipped.Length != mine.Length ? "-"
-                    : Pts(rate - 100.0 * shipped.Count(r => r.Completed) / shipped.Length);
-                text.AppendLine($"| {option.Key} | {hero} | {cohort} | {Pct(mine.Count(r => r.Completed), mine.Length)} | {change} | " +
+                var changes = new List<string>();
+                foreach (string baseKey in bases.Length == 0 ? new[] { "shipped" } : bases)
+                {
+                    RunRead[] based = reads.Where(r => r.Option == baseKey && r.Hero == hero && r.Cohort == cohort).ToArray();
+                    changes.Add(option.Key == baseKey || based.Length != mine.Length ? "-"
+                        : Pts(rate - 100.0 * based.Count(r => r.Completed) / based.Length));
+                }
+                text.AppendLine($"| {option.Key} | {hero} | {cohort} | {Pct(mine.Count(r => r.Completed), mine.Length)} | {string.Join(" | ", changes)} | " +
                                 $"{mine.Average(r => r.FloorsCleared).ToString("0.00", CultureInfo.InvariantCulture)} | " +
                                 $"{mine.Average(r => r.WeaponsAfterFloorOne).ToString("0.00", CultureInfo.InvariantCulture)} | " +
                                 $"{mine.Average(r => r.WeaponsAtEnd).ToString("0.00", CultureInfo.InvariantCulture)} |");
@@ -669,7 +709,7 @@ namespace Cryptforge.Tests
             text.AppendLine();
             text.AppendLine("| Option | Hero | Weapon | Held: completed | Offered, not taken: completed |");
             text.AppendLine("|---|---|---|---|---|");
-            foreach (Option option in options.Where(o => o.Key != "shipped" && o.Key != "aa-f1"))
+            foreach (Option option in options.Where(o => o.Key != "legacy" && o.Key != "aa-f1"))
             foreach (string hero in new[] { "Vanguard", "Ilya" })
             {
                 RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero).ToArray();
