@@ -1384,3 +1384,60 @@ FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=legacy,shipped,shipped~f1=11.5~f2=11,shipped~f
   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
 python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
 ```
+
+## 17. The cost-neutral gate fight (2026-11-26)
+
+The lead's decisions after section 16: the synergy row and the roles row are read as the roster's shape (15.7, 16.4
+option 1, 16.6) - no evolutions for the shared weapons now, `FoundryLevers.RosterEvolutions` stays off and untouched -
+and **the fight row is the one to fix, with a lever that does not change what the fight costs**: section 16.3's option 3,
+the gate boss's health share up and its blow down in the same proportion. Built on section 16's branch
+(`roster-companions`, on the held switch); exploration seeds 1-2000 only (docs/56 rule 1); no fresh block is read.
+
+### 17.1 The reason (written and committed before any read)
+
+**What section 16.3 found.** The share alone puts the fights back in docs/41's 45-65 s, and the fights' harm grows with
+them: the Warden at 11.5 and the Regent at 11 cost careful -1.12, first-card -2.60 and clumsy -5.60 points against the
+roster as shipped, and the extra deaths fell on the two floors whose boss changed (floor 1's clumsy deaths 1,400 -> 1,636
+of 4,000). The fight grew slower than the health: the careful pilot's Warden 39.7 -> 48.0 s (x1.21) for x1.35 the health,
+its Regent 36.2 -> 47.0 s (x1.30) for x1.57.
+
+**The hypothesis.** What a gate fight costs the hero is the harm that lands in it. The boss's blow - the Forge Warden's
+slam, `WardenRule.HeroShare` 0.2 of the hero's maximum, the Glass Regent's lane, `RegentRule.LaneShare` 0.1 - lands at
+most once a beat (6 s, 4 s enraged), so the blows a fight lands grow with its length. Scaled by the old share over the
+new one, each blow takes that much less, and since the fight grows slower than the health, the blows' harm over the fight
+comes out a little under today's: the Warden at 11.5 x1.21 x (8.5 / 11.5) = 0.89, the Regent at 11 x1.30 x (7 / 11) =
+0.83, the Warden at 10 x1.11 x (8.5 / 10) = 0.94 of what they take now. The rest of what the fight takes grows with it
+(x1.11-1.30): the boss's own weapon between its beats (the Warden's hammer 6 every 1.8 s at reach 1.7, the Regent's rod
+5, each held from the mark to the recovery), the horde that keeps coming and thickens round an enraged boss, the floor's
+pit, the Regent's two escort Mites. So the lever is neutral in harm when the blow carries about two thirds of what the
+hero loses in the fight (0.89 s + 1.21 (1 - s) = 1 gives s = 0.66; the Regent's 0.63), and the lighter blow should help
+more than its share of the harm says, since a death at the gate is a blow landing on a hero already low: at 0.148 or 0.17
+of its maximum the blow no longer finishes a hero at 15-20 %. Where the blow carries less - the careful pilot reads most
+marks, so its harm in the fight is mostly the boss's weapon and the horde - the lever leaves a cost the share alone would
+have had.
+
+**What it changes, and what it does not.** The boss's health share and its blow, by floor; nothing else - not the beat,
+the telegraph, the recovery, the mark's size, the boss's weapon, the horde, the escort, the rewards. Myrr stays as
+shipped (her careful P50 is inside the band, 16.2). A player meets a longer gate fight whose blow is lighter: the mark
+reads the same and costs less.
+
+**The candidates** (`WeaponRosterResearch`; the blow scaled by the shipped share over the candidate's):
+
+| Candidate | Option | The Forge Warden (floor 1) | The Glass Regent (floor 2) | Why |
+|---|---|---|---|---|
+| C1, the band for both bosses | `shipped~f1=11.5:blow~f2=11:blow` | share 11.5, blow x 8.5 / 11.5 (0.739: 0.148 of the maximum) | share 11, blow x 7 / 11 (0.636: 0.064) | 16.3's shares, the smallest probed step that holds both heroes' careful P50 two seconds inside the band on both floors |
+| C2, the gate's own row | `shipped~f1=10:blow` | share 10, blow x 8.5 / 10 (0.85: 0.17) | as shipped | 16.3 option 2's share, the smallest that meets the V0.1 gate's Warden row; it failed only the clumsy cohort (-1.40), whose fights land the most blows |
+
+**What would falsify it.** A candidate that still fails docs/56's bar on the exploration seeds against `shipped`
+(clumsy, careful, first-card: at least -1.0 point, the CI's lower bound at least -1.5). The read also records, for every
+gate fight, what the hero lost in it by source - the blow, the boss's weapon, the horde, the pit, the escort - and who
+dealt a death at the gate, so a residual cost says where it comes from. If it comes from the boss's own weapon, a third
+variant scales that weapon's damage by the same ratio (the boss's harm per second scaled as a whole); if from the horde
+or the pit, nothing of the boss can buy it back and the verdict says so. That variant's reason is written here, after the
+probe that measures where the cost comes from and before its own read.
+
+**The read.** Probes on seeds 1-200 (typical hands, the four cohorts, both heroes, the whole climb) for `shipped`, 16.3's
+share-only `shipped~f1=11.5~f2=11` (the diagnosis: where its extra deaths came from) and C1 and C2; then the best one or
+two on 1-2000 beside `shipped` and the A/A `aa-f1`, with `paired_bootstrap.py`; the frame-perfect careful pilot for the
+gate's own row; and the V0.1 gate's default batch on seeds 1-200 with the best candidate as the levers. A candidate that
+passes the bar inside it here is named for the lead's confirmation on 19201-22400 (16.5); none is read there in this round.
