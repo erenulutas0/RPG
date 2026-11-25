@@ -33,6 +33,10 @@ namespace Cryptforge.Content
         // takes WardenRule.GateHealthShare. Floor 2 sets 8.5 / 1.4, its climb's x1.4 cancelled on its Warden, so the fight
         // lands in docs/41 step 4's 45-65 s (docs/41, status 2026-11-10 later). The hall arena never reads it.
         [SerializeField, Min(0f)] private float _foundryGateHealthShare;
+        // On the foundry, the gate boss's blow against its rule's on this floor (WardenRule.GateBlowScaleOn): zero keeps
+        // the rule's own - the Warden's slam, the Regent's lane, Myrr's roots - as every floor ships. docs/63 section 17:
+        // a share raised for a longer fight takes the blow down by the old share over the new. The hall arena never reads it.
+        [SerializeField, Min(0f)] private float _foundryGateBlowScale;
         // On the foundry, the roles of the floor's continuous horde (HordeDirector), lightest first: the director weights
         // the early roles in the floor's opening and the later ones as it presses. None, no horde.
         [SerializeField] private EnemyDefinition[] _foundryHorde;
@@ -52,6 +56,7 @@ namespace Cryptforge.Content
         public float FoundryGateNotBeforeSeconds => _foundryGateNotBeforeSeconds;
         public int FoundryExtraElites => _foundryExtraElites;
         public float FoundryGateHealthShare => _foundryGateHealthShare;
+        public float FoundryGateBlowScale => _foundryGateBlowScale;
         public int HordeRoleCount => _foundryHorde?.Length ?? 0;
         public EnemyDefinition HordeRoleAt(int index) => _foundryHorde[index];
         public FloorModifierDefinition Modifier => _modifier;

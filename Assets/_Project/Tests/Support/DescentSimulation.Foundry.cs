@@ -173,6 +173,10 @@ namespace Cryptforge.Tests
             public int ExtraElites;
             public float GateNotBeforeSeconds;
             public float GateHealthShare;
+            // Its gate boss's blow against its rule's (FloorDefinition.FoundryGateBlowScale - 0 for the rule's own blow,
+            // WardenRule.GateBlowScaleOn; docs/63 section 17). A floor after the first plays it; the first plays the run's
+            // WardenBlowScale, whose default is its own.
+            public float GateBlowScale;
             // The floor its checkpoint descends to (FloorDefinition.NextFloor): floor 2's is floor 3 (FoundryFloorThree),
             // floor 3's the finale's swarm room (FoundryFinale), whose own is null - the climb ends there.
             public FoundryFloor Next;
@@ -288,6 +292,11 @@ namespace Cryptforge.Tests
             // none of its own). A floor after the first plays its own (FoundryFloor.GateHealthShare), or
             // LaterWardenHealthShare below.
             public float WardenHealthShare = WardenRule.GateHealthShare;
+            // The gate boss's blow against its rule's on floor 1 (WardenRule.GateBlowScaleOn: Floor_EmberHalls sets none, so
+            // 1 - the slam's WardenRule.HeroShare as it is); WardenSlamService and the slam below take the blow through
+            // WardenRule.BlowShare. A floor after the first plays its own (FoundryFloor.GateBlowScale, LaterFloorLevers).
+            // docs/63 section 17's cost-neutral fight: the share up, the blow down by the old share over the new.
+            public float WardenBlowScale = 1f;
             // How long after a blow the Warden still holds its weapon (WardenRule.RecoverySeconds; it always holds it
             // through the telegraph); below zero it never holds it, as the floor was before 2026-11-03.
             public float WardenRecoverySeconds = WardenRule.RecoverySeconds;
@@ -1023,6 +1032,8 @@ namespace Cryptforge.Tests
                 : WardenRule.GateHealthShareOn(floor.GateHealthShare);
             if (!float.IsNaN(run.LaterWardenRecoverySeconds))
                 levers.WardenRecoverySeconds = run.LaterWardenRecoverySeconds;
+            // The floor's own blow scale, as WardenSlamService reads it (WardenRule.GateBlowScaleOn).
+            levers.WardenBlowScale = WardenRule.GateBlowScaleOn(floor.GateBlowScale);
             return levers;
         }
 
@@ -3706,20 +3717,21 @@ namespace Cryptforge.Tests
                             : myrr
                                 ? MyrrSnareHit()
                                 : _heroHealth.IsAlive && distanceSquared <= WardenRule.SlamRadius * WardenRule.SlamRadius;
+                        // The blow: the boss's rule's share at the floor's scale (WardenRule.BlowShare, as WardenSlamService
+                        // takes it; docs/63 section 17), of the hero's maximum.
+                        float blowShare = WardenRule.BlowShare(
+                            regent ? RegentBlowShare() : myrr ? _levers.MyrrSnareShare : WardenRule.HeroShare, _levers.WardenBlowScale);
+                        float blow = myrr ? MyrrRule.SnareDamage(_heroHealth.Maximum, blowShare) : _heroHealth.Maximum * blowShare;
                         if (hit)
                         {
                             _result.SlamHits++;
                             _harmIsSlam = true;
-                            if (regent)
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * RegentBlowShare(), boss));
-                            else if (myrr)
-                                _hero.ApplyDamage(new DamageContext(MyrrRule.SnareDamage(_heroHealth.Maximum, _levers.MyrrSnareShare), boss));
-                            else
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * WardenRule.HeroShare, boss));
+                            _hero.ApplyDamage(new DamageContext(blow, boss));
                             _harmIsSlam = false;
                         }
                         if (_trace != null)
-                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)}");
+                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)} share={N(blowShare)} " +
+                                 $"blow={N(blow)} max={N(_heroHealth.Maximum)}");
                         if (_levers.WardenEchoTelegraph > 0f && _heroHealth.IsAlive &&
                             (_slamEnraged || !_levers.WardenEchoEnragedOnly))
                             Mark(HeroX, HeroY, WardenRule.SlamRadius, _levers.WardenEchoTelegraph, _levers.WardenEchoShare,

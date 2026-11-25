@@ -43,6 +43,30 @@ namespace Cryptforge.Combat
         public static bool IsFloorGateHealthShare(float floorShare) =>
             floorShare == 0f || (floorShare > 0f && !float.IsInfinity(floorShare));
 
+        // The gate boss's blow against its rule's on a floor whose own (FloorDefinition.FoundryGateBlowScale) is floorScale:
+        // that scale where the floor sets one, 1 - the rule's own blow (HeroShare, RegentRule.LaneShare,
+        // MyrrRule.SnareShare) - where it is 0, as every floor ships. docs/63 section 17's cost-neutral fight: a gate boss
+        // whose share goes up takes its blow down by the old share over the new, so its fight is longer and costs what it
+        // cost. One body, never inlined, for WardenSlamService and the foundry simulation's floors after the first.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateBlowScaleOn(float floorScale)
+        {
+            if (!IsFloorGateBlowScale(floorScale))
+                throw new ArgumentOutOfRangeException(nameof(floorScale));
+            return floorScale > 0f ? floorScale : 1f;
+        }
+
+        // Whether a floor's own blow scale is one GateBlowScaleOn takes: 0, or a finite scale above 0.
+        public static bool IsFloorGateBlowScale(float floorScale) =>
+            floorScale == 0f || (floorScale > 0f && !float.IsInfinity(floorScale));
+
+        // The share of the hero's maximum health a gate boss's blow takes: its rule's share times the floor's scale
+        // (GateBlowScaleOn), rounded to a float. At a scale of 1 it is the share itself, bit for bit. One body, never
+        // inlined, for WardenSlamService and the foundry simulation (the Warden's slam, the Regent's lane, Myrr's roots), so
+        // the scene and the simulation round the product alike (the stamina divergence's lesson, docs/21).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float BlowShare(float share, float scale) => (float)(share * scale);
+
         public const float SlamEvery = 6f;
         public const float SlamEveryEnraged = 4f;
         // Between the mark appearing and the hammer landing: the report's 0.8-1.2 s for a readable telegraph on a phone.

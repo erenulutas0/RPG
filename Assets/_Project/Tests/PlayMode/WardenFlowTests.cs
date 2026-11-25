@@ -1,6 +1,8 @@
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using Cryptforge.Combat;
+using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Progression;
 using Cryptforge.UI;
@@ -19,6 +21,8 @@ namespace Cryptforge.Tests
         [UnitySetUp] public IEnumerator Begin(){TestProfile.Begin();Time.timeScale=1;yield return null;}
         [UnityTearDown] public IEnumerator End()
         {
+            // A floor asset a test scaled the blow of (AFloorsBlowScaleTakesTheSlamDownInProportion) gets its own back.
+            if(_scaledFloor!=null){BlowScaleField.SetValue(_scaledFloor,_scaledFloorWas);_scaledFloor=null;}
             Time.timeScale=1;var old=SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Warden cleanup"));
             yield return SceneManager.UnloadSceneAsync(old);TestProfile.End();
@@ -88,6 +92,37 @@ namespace Cryptforge.Tests
             boss.ApplyDamage(new DamageContext(boss.Maximum*.55f));
             yield return null;yield return null;
             Assert.That(warden.IsEnraged,Is.True);Assert.That(encounter.IsBossEnraged,Is.True,"Its room's horde thickens.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private static readonly FieldInfo BlowScaleField=typeof(FloorDefinition).GetField("_foundryGateBlowScale",BindingFlags.NonPublic|BindingFlags.Instance);
+        private static FloorDefinition _scaledFloor;
+        private static float _scaledFloorWas;
+
+        // docs/63 section 17, the cost-neutral fight: the floor's blow scale (FloorDefinition.FoundryGateBlowScale) takes the
+        // slam down in proportion, through WardenRule.BlowShare as the simulation's slam takes it (FoundryLevers.WardenBlowScale);
+        // 0, as every floor ships, is the slam's own fifth.
+        [UnityTest, Timeout(90000)] public IEnumerator AFloorsBlowScaleTakesTheSlamDownInProportion()
+        {
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;var warden=setup.Warden;
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();
+            Assert.That(BlowScaleField,Is.Not.Null);
+            Assert.That(encounter.Floor.FoundryGateBlowScale,Is.Zero,"The floor sets none, as every floor ships.");
+            Assert.That(warden.BlowScale,Is.EqualTo(1f),"The slam's own fifth.");
+            _scaledFloor=encounter.Floor;_scaledFloorWas=_scaledFloor.FoundryGateBlowScale;
+            BlowScaleField.SetValue(_scaledFloor,.5f);
+            Assert.That(warden.BlowScale,Is.EqualTo(.5f));
+            yield return Until(setup,()=>warden.IsFighting&&!encounter.IsRevealHeld,30);
+            Assert.That(warden.IsFighting,Is.True,"The gate boss is fought.");
+            bool marked=false;warden.Marked+=()=>marked=true;
+            yield return Until(setup,()=>marked,WardenRule.SlamEvery+5);
+            Assert.That(marked,Is.True);
+            float full=hero.Current;bool? hit=null;warden.Slammed+=h=>hit=h;
+            yield return Until(setup,()=>hit.HasValue,WardenRule.Telegraph+3);
+            Assert.That(hit,Is.True,"A hero who stays on the mark is caught.");
+            Assert.That(hero.Current,Is.EqualTo(full-hero.Maximum*WardenRule.BlowShare(WardenRule.HeroShare,.5f)).Within(.5f),
+                "Half the slam: a tenth of the hero's maximum.");
             LogAssert.NoUnexpectedReceived();
         }
 

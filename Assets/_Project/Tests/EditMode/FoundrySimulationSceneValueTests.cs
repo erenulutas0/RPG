@@ -542,6 +542,10 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(FoundryBatch.Shipped().GateNotBeforeSeconds));
             Assert.That(asset.FoundryGateHealthShare, Is.Zero, "floor 1's Warden keeps WardenRule.GateHealthShare");
             Assert.That(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare), Is.EqualTo(FoundryBatch.Shipped().WardenHealthShare));
+            // docs/63 section 17: its gate boss's blow scale - none of its own, the slam's own fifth - is the simulation's
+            // floor-1 lever, as WardenSlamService reads it through WardenRule.GateBlowScaleOn.
+            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "floor 1's Warden keeps WardenRule.HeroShare");
+            Assert.That(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale), Is.EqualTo(FoundryBatch.Shipped().WardenBlowScale));
         }
 
         // The climb's floor 2, which a run goes down to after a floor-1 clear (FoundryLevers.Floors = 2): Floor_EmberHalls'
@@ -585,6 +589,13 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(7f));
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
+            // docs/63 section 17: the Regent's blow scale is the floor's own (none: its lane's tenth), and the simulation's
+            // floor 2 plays the asset's through the scene's WardenRule.GateBlowScaleOn.
+            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "the Regent keeps RegentRule.LaneShare");
+            Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
+                Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), DescentSimulation.GloamChain(FoundryBatch.Shipped()).Next).WardenBlowScale,
+                Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)), "the research's chain plays the asset's too");
 
             // The districts go on from floor 1's authored halls.
             Assert.That(DescentSimulation.LaterHalls(DescentSimulation.FoundryFloorOne()), Is.EqualTo(EncounterController.LaterHalls(first)));
@@ -637,6 +648,10 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(4.7f), "docs/64 section 15's confirmed share");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
+            // docs/63 section 17: her blow scale is the floor's own (none: her roots' tenth), the simulation's floor 3's.
+            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "Myrr keeps MyrrRule.SnareShare");
+            Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
+                Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
             Assert.That(ClimbScaling.Boss(floor.FloorNumber), Is.EqualTo(ClimbScaling.BossGrowth), "floor 3's gate is the first the boss growth reaches");
 
             // Its elite: the Cinder Bloom leads Thorn Post since 2026-11-15 (docs/52), with the Captain's escort.
@@ -700,6 +715,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryExtraElites, Is.EqualTo(floor.ExtraElites));
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(floor.GateNotBeforeSeconds));
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(floor.GateHealthShare));
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(floor.GateBlowScale));
             Assert.That(asset.HordeRoleCount, Is.EqualTo(floor.HordeRoles.Length), "no horde in the finale");
             Assert.That(asset.NextFloor, Is.Null);
             Assert.That(floor.Next, Is.Null);
@@ -741,6 +757,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryExtraElites, Is.EqualTo(floor.ExtraElites), where);
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(floor.GateNotBeforeSeconds), where);
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(floor.GateHealthShare), where);
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(floor.GateBlowScale), where);
             Assert.That(asset.RoomCount, Is.EqualTo(floor.Kinds.Length), where);
             for (int room = 0; room < asset.RoomCount; room++)
             {

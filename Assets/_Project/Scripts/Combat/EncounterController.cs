@@ -581,6 +581,18 @@ namespace Cryptforge.Combat
             }
             ValidateGateHold(floor);
             ValidateGateHealthShare(floor);
+            ValidateGateBlowScale(floor);
+        }
+
+        // The gate boss's blow scale on the floor (FloorDefinition.FoundryGateBlowScale, WardenRule.GateBlowScaleOn): 0 for
+        // the rule's own blow, or a finite scale above 0. A NaN or a negative scale would heal the hero or take nothing that
+        // counts.
+        private static void ValidateGateBlowScale(FloorDefinition floor)
+        {
+            float scale = floor.FoundryGateBlowScale;
+            if (!WardenRule.IsFloorGateBlowScale(scale))
+                throw new InvalidOperationException(
+                    $"Floor {floor.name} scales its gate boss's blow by {scale}; the scale must be 0 (the rule's own blow) or a finite scale above 0.");
         }
 
         // The gate boss's share on the floor (FloorDefinition.FoundryGateHealthShare, WardenRule.GateHealthShareOn): 0 for

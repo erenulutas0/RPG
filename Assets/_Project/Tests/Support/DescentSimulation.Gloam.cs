@@ -47,9 +47,10 @@ namespace Cryptforge.Tests
                     Speed = levers.BloomSpeed, Reach = levers.BloomMaulReach
                 };
 
-        // Whether the levers leave the shipped Rootmother Myrr as she is: her hook, her walk and the floor's share.
+        // Whether the levers leave the shipped Rootmother Myrr as she is: her hook, her walk, the floor's share and its blow.
         private static bool ShippedMyrr(FoundryLevers levers) =>
-            levers.MyrrHealthShare == 0f && levers.MyrrHookDamage == RootmotherMyrr.Damage && levers.MyrrSpeed == RootmotherMyrr.Speed;
+            levers.MyrrHealthShare == 0f && levers.MyrrHookDamage == RootmotherMyrr.Damage && levers.MyrrSpeed == RootmotherMyrr.Speed &&
+            levers.MyrrBlowScale == 0f;
 
         // Floors 1 and 2 as VaultsChain makes them (the shipped Mirror Sentry on floor 2, or the levers' floor 2) above floor
         // 3 with the levers' Thorn Post - the Grunt Captain back (GloamCaptain), or the Bloom tuned otherwise - and the levers'
@@ -96,6 +97,8 @@ namespace Cryptforge.Tests
                 shaped.GateHealthShare = FloorThreeWardenShare;
             else if (levers.MyrrHealthShare > 0f)
                 shaped.GateHealthShare = levers.MyrrHealthShare;
+            if (levers.MyrrBlowScale > 0f)
+                shaped.GateBlowScale = levers.MyrrBlowScale;
             if (levers.GloamWraiths || levers.GloamThornlings)
             {
                 var roles = (Enemy[])three.HordeRoles.Clone();

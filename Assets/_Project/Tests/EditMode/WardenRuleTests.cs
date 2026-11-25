@@ -209,6 +209,38 @@ namespace Cryptforge.Tests
             Assert.That(WardenRule.IsFloorGateHealthShare(8.5f/1.4f),Is.True);
         }
 
+        // docs/63 section 17: a floor's own blow scale (FloorDefinition.FoundryGateBlowScale): 0 keeps the rule's own blow, as
+        // every floor ships; a scale above 0 is the floor's; NaN, a negative or an infinite scale is refused. At a scale of 1
+        // every gate boss's blow share is its rule's, bit for bit, so a floor that sets none plays the blow it played; a
+        // scale takes it down in proportion, rounded to a float once.
+        [Test] public void AFloorsOwnBlowScaleScalesEveryGateBossesBlowAndZeroKeepsTheRules()
+        {
+            Assert.That(WardenRule.GateBlowScaleOn(0f),Is.EqualTo(1f));
+            Assert.That(WardenRule.GateBlowScaleOn(8.5f/11.5f),Is.EqualTo(8.5f/11.5f));
+            Assert.That(WardenRule.GateBlowScaleOn(1.25f),Is.EqualTo(1.25f));
+            foreach(float scale in new[]{float.NaN,-1f,-.01f,float.PositiveInfinity,float.NegativeInfinity})
+            {
+                Assert.That(WardenRule.IsFloorGateBlowScale(scale),Is.False,scale.ToString());
+                Assert.That(()=>WardenRule.GateBlowScaleOn(scale),Throws.InstanceOf<System.ArgumentOutOfRangeException>(),scale.ToString());
+            }
+            Assert.That(WardenRule.IsFloorGateBlowScale(0f),Is.True);
+            foreach(float share in new[]{WardenRule.HeroShare,RegentRule.LaneShare,MyrrRule.SnareShare})
+            {
+                Assert.That(WardenRule.BlowShare(share,WardenRule.GateBlowScaleOn(0f)),Is.EqualTo(share),"the rule's own blow at a floor that sets none");
+                Assert.That(System.BitConverter.SingleToInt32Bits(WardenRule.BlowShare(share,1f)),Is.EqualTo(System.BitConverter.SingleToInt32Bits(share)));
+                Assert.That(WardenRule.BlowShare(share,.5f),Is.EqualTo(share/2f));
+            }
+            // The cost-neutral fight's Warden: the share 8.5 -> 11.5, the slam 0.2 -> 0.148 of the hero's maximum.
+            Assert.That(WardenRule.BlowShare(WardenRule.HeroShare,WardenRule.GateHealthShare/11.5f),Is.EqualTo(.2f*8.5f/11.5f).Within(1e-6f));
+            // The hero takes it through HealthState as the scene's Health does: 100 health, a fifth at 1, a tenth at 0.5.
+            var health=new HealthState(100f);
+            health.ApplyDamage(new DamageContext(health.Maximum*WardenRule.BlowShare(WardenRule.HeroShare,1f)));
+            Assert.That(Lost(health),Is.EqualTo(20f).Within(1e-4f));
+            health=new HealthState(100f);
+            health.ApplyDamage(new DamageContext(health.Maximum*WardenRule.BlowShare(WardenRule.HeroShare,.5f)));
+            Assert.That(Lost(health),Is.EqualTo(10f).Within(1e-4f));
+        }
+
         private static WeaponRuntime Held(WeaponLoadout loadout,string id,AttackPattern pattern)
         {
             var runtime=new WeaponRuntime(10f,.8f,2.1f,0f,pattern);

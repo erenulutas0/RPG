@@ -1,5 +1,6 @@
 using System;
 using Cryptforge.Combat;
+using Cryptforge.Content;
 using Cryptforge.UI;
 using UnityEngine;
 
@@ -30,6 +31,11 @@ namespace Cryptforge.Core
     // except through a beat whose snare went down with the hero at her feet (MyrrRule.FeetReach, HookAtHerFeet), and
     // through the recovery after the roots caught the hero (HookFree; MyrrRule.HoldsHook). The foundry simulation steps the
     // same RootSnare through the same MyrrRule bodies at the same point of its frame (DescentSimulation.Myrr.cs).
+    //
+    // Every gate boss's blow - the Warden's slam, the Regent's lane, Myrr's roots - takes its rule's share of the hero's
+    // maximum times the floor's blow scale (FloorDefinition.FoundryGateBlowScale, read through WardenRule.GateBlowScaleOn as
+    // the blow lands; 1 on every floor as it ships), through WardenRule.BlowShare, the one body the simulation's slam
+    // takes it through too (docs/63 section 17: a share raised for a longer fight takes the blow down in proportion).
     //
     // It runs after EncounterController (-50), which brings the gate boss out, and before every script of the default
     // order, every AttackController among them: the Warden's weapon is held from the very frame its mark goes down, not
@@ -88,6 +94,17 @@ namespace Cryptforge.Core
         public bool LastSlamHit { get; private set; }
         // How far from the mark's centre the hero stood when the last blow landed, on the floor.
         public float LastSlamDistance { get; private set; }
+        // The gate boss's blow against its rule's on the floor being played (WardenRule.GateBlowScaleOn,
+        // FloorDefinition.FoundryGateBlowScale; docs/63 section 17): 1 on every floor as it ships. Read as each blow lands,
+        // as the simulation's slam reads its floor's (FoundryLevers.WardenBlowScale).
+        public float BlowScale
+        {
+            get
+            {
+                FloorDefinition floor = _setup != null ? _setup.Encounters.Floor : null;
+                return WardenRule.GateBlowScaleOn(floor != null ? floor.FoundryGateBlowScale : 0f);
+            }
+        }
 
         internal void Initialize(CombatSetup setup, Health hero, AttackController heroAttack)
         {
@@ -186,6 +203,8 @@ namespace Cryptforge.Core
                     Marked?.Invoke();
                     break;
                 case WardenSlamClock.Step.Slammed:
+                    // The floor's blow scale, as its health share is the floor's (EncounterController.SpawnWave).
+                    float blowScale = BlowScale;
                     float heroX = _hero.transform.position.x, heroY = ArenaFloor.FloorY(_hero.transform.position.y);
                     float distanceSquared = ArenaFloor.FloorDistanceSquared(heroX, heroY, MarkX, MarkY);
                     LastSlamDistance = Mathf.Sqrt(distanceSquared);
@@ -194,7 +213,7 @@ namespace Cryptforge.Core
                         // The shards run down the lanes: a hero inside any takes one lane's share, however many.
                         LastSlamHit = _hero.IsAlive && _lanes.Holds(heroX, heroY, 0f);
                         if (LastSlamHit)
-                            _hero.ApplyDamage(new DamageContext(_hero.Maximum * RegentRule.LaneShare, boss));
+                            _hero.ApplyDamage(new DamageContext(_hero.Maximum * WardenRule.BlowShare(RegentRule.LaneShare, blowScale), boss));
                         _lanes.Clear();
                     }
                     else if (_myrr != null)
@@ -208,7 +227,8 @@ namespace Cryptforge.Core
                             _plantedUntil = MyrrRule.PlantedUntil(Time.time, MyrrRule.PlantSeconds);
                             Plantings++;
                             HookFree = true;
-                            _hero.ApplyDamage(new DamageContext(MyrrRule.SnareDamage(_hero.Maximum, MyrrRule.SnareShare), boss));
+                            _hero.ApplyDamage(new DamageContext(
+                                MyrrRule.SnareDamage(_hero.Maximum, WardenRule.BlowShare(MyrrRule.SnareShare, blowScale)), boss));
                         }
                     }
                     else
@@ -216,7 +236,7 @@ namespace Cryptforge.Core
                         LastSlamHit = _hero.IsAlive && distanceSquared <= WardenRule.SlamRadius * WardenRule.SlamRadius;
                         // The Warden is the source, so the result screen names it if the blow is the last.
                         if (LastSlamHit)
-                            _hero.ApplyDamage(new DamageContext(_hero.Maximum * WardenRule.HeroShare, boss));
+                            _hero.ApplyDamage(new DamageContext(_hero.Maximum * WardenRule.BlowShare(WardenRule.HeroShare, blowScale), boss));
                     }
                     Slammed?.Invoke(LastSlamHit);
                     break;
