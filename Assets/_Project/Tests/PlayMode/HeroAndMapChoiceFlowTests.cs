@@ -248,8 +248,10 @@ namespace Cryptforge.Tests
             // As a release build judges it: the Editor plays every hero, so the test stands in for the lock.
             view.TreatHeroesAs(hero => hero.UnlockedFromStart || setup.Profile.HasUnlockedHero(hero.Id));
             int ilya = SlotOf(view, ArcanistId);
-            Assert.That(view.HeroStateAt(ilya), Is.EqualTo("Locked: " + view.HeroAt(ilya).UnlockHint));
-            Assert.That(view.HeroStateAt(ilya), Does.Contain("Clear The Foundry with the Staff"));
+            // Under the weapon roster - every foundry run since docs/63 section 15 - any clear of The Foundry unlocks her, and
+            // her card says so (CombatSetup.UnlockHint); her own "with the Staff" only where the roster is off.
+            Assert.That(view.HeroStateAt(ilya), Is.EqualTo("Locked: " + setup.UnlockHint(view.HeroAt(ilya))));
+            Assert.That(view.HeroStateAt(ilya), Is.EqualTo("Locked: Clear The Foundry"));
 
             yield return AfterTheInputDelay();
             Assert.That(view.HeroCardButton(ilya).interactable, Is.False, "A locked hero cannot be tapped.");

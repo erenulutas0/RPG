@@ -150,7 +150,9 @@ namespace Cryptforge.Tests
                 if (!view.HeroAt(i).UnlockedFromStart)
                     ilya = i;
             Assert.That(ilya, Is.GreaterThanOrEqualTo(0), "A hero locked at the start.");
-            Assert.That(view.HeroStateAt(ilya), Does.StartWith(MapChoiceView.LockedWord).And.Contain(HeroText.UnlockHint(view.HeroAt(ilya))));
+            // Her hint under the weapon roster, every foundry run's since docs/63 section 15: the clear alone.
+            Assert.That(view.HeroStateAt(ilya), Does.StartWith(MapChoiceView.LockedWord).And.Contain(setup.UnlockHint(view.HeroAt(ilya))));
+            Assert.That(setup.UnlockHint(view.HeroAt(ilya)), Is.EqualTo("Dökümhane katını temizle"));
             Assert.That(view.HeroRoleAt(ilya), Is.EqualTo(HeroText.Role(view.HeroAt(ilya))));
 
             // Each open tier chosen in turn - Inferno last, whose deeper maps are locked - every label checked on both phones.

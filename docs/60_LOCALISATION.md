@@ -385,3 +385,40 @@ Her death line is the longest English of the nine, still one line inside the pla
 in Arial italic, above); `BossBarkFlowTests.EveryLineFitsItsPlateInTurkish` reads every line of
 `BossBark.Lines`, hers among them. The room's row, `room.wardens_grove.name` ("Warden's Grove" / "Bekçinin Korusu"),
 stays as it is until the owner's review of this table: the lead's answer 6 renames it then (docs/64 section 16).
+
+## 12. The weapon roster's switch (prepared 2026-11-25, waiting for the owner)
+
+docs/63 section 15 turns the weapon roster on for every player: no string's English or Turkish changes, but rows that
+only the Editor's roster lever showed now reach players, and one row stops showing. For the owner's review with the
+switch (the names are working names, docs/63 section 14):
+
+| Key | English | Turkish | What the switch changes |
+|---|---|---|---|
+| `hero.unlock_foundry_clear` | Clear The Foundry | Dökümhane katını temizle | Ilya's locked hint on the forge's hero chooser, the map choice and the arena, for every player: under the roster any clear of The Foundry unlocks her (docs/63 section 6) |
+| `hero_cinder_arcanist.unlock_hint` | Clear The Foundry with the Staff | Dökümhane katını Asa ile temizle | No longer shown to players: only behind `development/weapon-roster.txt` "off" and in the legacy hall |
+| `weapon_magma_mortar.name` | Magma Mortar | Magma Havanı | A shared weapon's card, badge ("Mag") and lines, for every player |
+| `weapon_forge_bow.name` | Forge Bow | Ocak Yayı | The same ("For") |
+| `weapon_cinder_saw.name` | Cinder Saw | Kor Testeresi | The same ("Cin") |
+
+The three weapons' descriptions (`weapon_*.description`) and their nine line cards (`line_magma_mortar_*`,
+`line_forge_bow_*`, `line_cinder_saw_*`) reach players with them, worded as the Sword's, the Staff's and the Daggers'
+already are. Only the notes column of `Strings.txt` changed ("Shared weapon of the weapon roster" where it said "behind
+the weapon roster's lever"). The question for the owner: keep Magma Havanı, Ocak Yayı and Kor Testeresi, or rename
+before they ship.
+
+## 13. The shared weapons' evolutions (proposed 2026-11-25, not in `Strings.txt`)
+
+docs/63 section 16 designs an evolution for each shared weapon of the roster; they are built in the simulation alone,
+behind a research lever, so no row is added to `Strings.txt` yet. Working names for the owner's review, worded as the
+three shipped evolutions' rows (`evolution_sword`, `evolution_staff`, `evolution_daggers`):
+
+| Key (proposed) | English | Turkish | Note |
+|---|---|---|---|
+| `evolution_magma_mortar.name` | Magma Eruption | Magma Püskürmesi | The Magma Mortar's evolution, with Reach |
+| `evolution_magma_mortar.description` | Kills erupt for {0:0%} damage nearby, and a harder world | Öldürmeler yakına {0:%0} hasarla püskürür ve daha zorlu bir dünya | Cinder Nova's sentence, "erupt" for "burst" |
+| `evolution_forge_bow.name` | Shatter Arrow | Kıymık Oku | The Forge Bow's evolution, with Precision |
+| `evolution_forge_bow.description` | Crits shatter for {0:0%} nearby, and a harder world | Kritikler yakına {0:%0} hasarla parçalanır ve daha zorlu bir dünya | Rift Echo's sentence, "shatter" for "splinter" |
+| `evolution_cinder_saw.name` | Spark Shower | Kıvılcım Yağmuru | The Cinder Saw's evolution, with Tempo |
+| `evolution_cinder_saw.description` | Kills burst into sparks for {0:0%} damage nearby, and a harder world | Öldürmeler yakına {0:%0} hasarla kıvılcım saçar ve daha zorlu bir dünya | |
+
+The question for the owner: keep these names, or rename before the evolutions are built in the scene.

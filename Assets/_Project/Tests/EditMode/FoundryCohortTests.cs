@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Progression;
 using NUnit.Framework;
 using NUnit.Framework.Constraints;
 
@@ -33,6 +34,14 @@ namespace Cryptforge.Tests
         private static DescentSimulation.FoundryResult Run(DescentSimulation.FoundryHero hero, int seed,
             AutopilotCohort cohort, Action<string> trace = null) =>
             DescentSimulation.RunFoundry(hero, seed, FoundryCohorts.Levers(cohort), trace: trace);
+
+        // The cohort's run with its picks logged (FoundryLevers.LogsPicks: accounting only, the run is the same).
+        private static DescentSimulation.FoundryResult Logged(DescentSimulation.FoundryHero hero, int seed, AutopilotCohort cohort)
+        {
+            DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort).Copy("logged " + cohort.Name);
+            levers.LogsPicks = true;
+            return DescentSimulation.RunFoundry(hero, seed, levers);
+        }
 
         private static AutopilotCohort CarefulLess(AutopilotCohort.Habit habit) =>
             new AutopilotCohort("careful less " + habit, AutopilotCohort.Habit.All & ~habit);
@@ -118,9 +127,11 @@ namespace Cryptforge.Tests
         }
 
         // The pilot before 2026-11-04's fixes: the spills burn it again and again - the careful pilot at most once a floor
-        // (FoundrySimulationTests.TheAutopilotWaitsOutThePitsGlowingBand) - and it never holds more than two weapons, the
-        // careful pilot three. Each of those two fixes undone alone does the same; the three footwork fixes' two ways are
-        // AutopilotCohortTests'. When the cohorts came in, the clumsy cohort played seeds 1-200 of both heroes exactly as
+        // (FoundrySimulationTests.TheAutopilotWaitsOutThePitsGlowingBand) - and it never chooses a third weapon over another
+        // card, the careful pilot fills three. Each of those two fixes undone alone does the same; the three footwork fixes'
+        // two ways are AutopilotCohortTests'. With the open catalogue it never held three: after its second weapon one new
+        // weapon was left to show. Under the weapon roster (docs/63 section 15) three or four are, so an offer can show nothing
+        // but new weapons, and from such an offer it takes one (AssertNoThirdWeaponChosen). When the cohorts came in, the clumsy cohort played seeds 1-200 of both heroes exactly as
         // main d6664d2's pilot had, every column of the batch's CSV alike; since 2026-11-10 it scores its cards as the
         // careful pilot does now (AutopilotCohort.CardScore). With those cards a clumsy Vanguard can die in the second
         // hall, burnt once or twice by then, and Unity's runtime plays a seed apart from .NET's, so the burns are read over
@@ -129,7 +140,7 @@ namespace Cryptforge.Tests
         private static readonly int[] SpillSeeds = { 11, 22, 33, 44, 55, 66 };
 
         [Test]
-        public void TheClumsyCohortIsBurntByTheSpillsAndNeverTakesAThirdWeapon()
+        public void TheClumsyCohortIsBurntByTheSpillsAndNeverChoosesAThirdWeapon()
         {
             AutopilotCohort glow = CarefulLess(AutopilotCohort.Habit.KeepsOutOfTheGlow);
             AutopilotCohort weapons = CarefulLess(AutopilotCohort.Habit.FillsWeaponSlots);
@@ -144,10 +155,9 @@ namespace Cryptforge.Tests
                     DescentSimulation.FoundryResult clumsy = seed == Seeds[0]
                         ? Played(AutopilotCohort.Clumsy, h)
                         : Run(heroes[h], seed, AutopilotCohort.Clumsy);
-                    Assert.That(clumsy.WeaponWork.Count, Is.LessThanOrEqualTo(2), where + ": " + clumsy.Weapons);
+                    AssertNoThirdWeaponChosen(Logged(heroes[h], seed, AutopilotCohort.Clumsy), where);
                     DescentSimulation.FoundryResult glowing = Run(heroes[h], seed, glow);
-                    DescentSimulation.FoundryResult two = Run(heroes[h], seed, weapons);
-                    Assert.That(two.WeaponWork.Count, Is.LessThanOrEqualTo(2), where + ", " + weapons.Name + ": " + two.Weapons);
+                    AssertNoThirdWeaponChosen(Logged(heroes[h], seed, weapons), where + ", " + weapons.Name);
                     DescentSimulation.FoundryResult careful = DescentSimulation.RunFoundry(heroes[h], seed);
                     clumsyBurns += clumsy.EruptionsOnHero;
                     glowBurns += glowing.EruptionsOnHero;
@@ -165,6 +175,17 @@ namespace Cryptforge.Tests
                 Assert.That(glowBurns, Is.GreaterThanOrEqualTo(2 * SpillSeeds.Length), all);
                 Assert.That(carefulBurns, Is.LessThanOrEqualTo(SpillSeeds.Length), all);
             }
+        }
+
+        // A pilot that wants two weapons (AutopilotCohort.WeaponsWanted) takes a third only from an offer that shows nothing
+        // but new weapons: never over a tome, a line or a hero card.
+        private static void AssertNoThirdWeaponChosen(DescentSimulation.FoundryResult run, string where)
+        {
+            Assert.That(run.WeaponWork.Count, Is.LessThanOrEqualTo(WeaponLoadout.MaxSlots), where);
+            foreach (DescentSimulation.FoundryPick pick in run.PickLog)
+                if (pick.WeaponsHeld >= 2 && pick.Card != null && pick.Card.Category == OfferCategory.NewWeapon)
+                    Assert.That(pick.Offer.Choices.All(c => c.Category == OfferCategory.NewWeapon), Is.True,
+                        $"{where}: a third weapon chosen over another card ({run.Weapons})");
         }
 
         // The step-in (AutopilotCohort.Habit.StepsIn, FootworkRule.StepIn; docs/41, status 2026-11-11): started with the
@@ -190,7 +211,8 @@ namespace Cryptforge.Tests
 
         // docs/40 9.4's Auto Farmer walks the floor - to the halls, the altars and the drops beside its way - and does
         // nothing else: not a step of kiting, leaving a mark, sheltering or luring, never its ability, every offer's first
-        // card. So each of the Warden's slams it meets lands.
+        // card. So each of the Warden's slams it meets lands. The slams are read over the six spill seeds: under the weapon
+        // roster (docs/63 section 15) the Vanguard's farmer no longer reaches the gate on seed 11.
         [Test]
         public void TheAutoFarmerWalksTheFloorAndDoesNothingElse()
         {
@@ -208,8 +230,14 @@ namespace Cryptforge.Tests
                 Assert.That(farmer.WalkSeconds[1], Is.GreaterThan(0f), where + ": it walks to the halls");
                 Assert.That(farmer.AltarsTaken, Is.GreaterThan(0), where);
                 Assert.That(farmer.DropsCollected, Is.GreaterThan(0), where);
-                Assert.That(farmer.Slams, Is.GreaterThan(0), where + ": it met the Warden");
-                Assert.That(farmer.SlamHits, Is.EqualTo(farmer.Slams), where);
+                int slams = 0;
+                foreach (int seed in SpillSeeds)
+                {
+                    DescentSimulation.FoundryResult run = seed == Seeds[0] ? farmer : Run(heroes[h], seed, AutopilotCohort.AutoFarmer);
+                    Assert.That(run.SlamHits, Is.EqualTo(run.Slams), $"{where} seed {seed}: every slam it met landed");
+                    slams += run.Slams;
+                }
+                Assert.That(slams, Is.GreaterThan(0), where + ": it met the Warden");
             }
         }
 

@@ -6,7 +6,8 @@ MyrrRoundResearch or SkillsCampaignResearch outputs (gloam-enemies.csv, hero-ski
 difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster, myrr-round.csv for docs/64's Rootmother Myrr,
 skills-campaign.csv for docs/57 section 15's campaigns, each run read against its shadow), one run each in a subfolder
 (FOUNDRY_OUT=<folder>/<name>),
-every one with `shipped` or paired against a `shipped` run of the same seeds elsewhere in <folder>. Typical hands only. A
+every one with `shipped` or paired against a `shipped` run of the same seeds elsewhere in <folder> (since docs/63
+section 15 weapon-roster.csv's `shipped` is the roster and `legacy` the open catalogue before it). Typical hands only. A
 difficulty tier (docs/54 section 21) is its matched geared cohort on the tier against the same cohort ungeared on Forged;
 every tier option found (a candidate "tempered@1.10/1.08" included) gets its row. For each
 comparison below and each cohort it prints, over the seeds asked (1-800 by default): the change in completions (two
@@ -42,7 +43,7 @@ for name in ('gloam-enemies.csv', 'hero-skills-rule.csv', 'difficulty-tiers.csv'
                     tier_options.add(r['option'])
                 if name == 'myrr-round.csv' and r['option'] not in ('shipped', 'aa-f3', 'warden-f3'):
                     myrr_options.add(r['option'])
-                if name == 'weapon-roster.csv' and r['option'] != 'shipped':
+                if name == 'weapon-roster.csv' and r['option'] not in ('shipped', 'legacy'):
                     roster_options.add(r['option'])
 # docs/57 section 15 (SkillsCampaignResearch): each campaign run as the option, and beside it its shadow - the same seed,
 # gear and tier with skill 1 alone (a run that carries skill 1 alone is its own) - as `<option>-shadow`.
@@ -87,25 +88,36 @@ COMPARISONS = [
     ('Tempered with the +5 set vs Forged ungeared', 'tempered', False),
     ('Inferno with the +9 set vs Forged ungeared', 'inferno', False),
     ('Abyssal with the +9 set and good efsun vs Forged ungeared', 'abyssal', False),
-    # docs/63's weapon roster (WeaponRosterResearch, exploration seeds 1-2000): the roster as built, its decomposition and
-    # the area candidates. The A/A from floor 1 is docs/57's `aa-f1` row above, read from weapon-roster.csv's own runs.
-    ('docs/63: the weapon roster as built (roster)', 'roster', False),
-    ('docs/63: each hero its own weapon, no new weapon (exclusive)', 'exclusive', False),
-    ('docs/63: the two new weapons for both, no exclusivity (open)', 'open', False),
-    ('docs/63: the roster without the Forge Bow (roster-no-bow)', 'roster-no-bow', False),
-    ('docs/63: the roster without the Magma Mortar (roster-no-mortar)', 'roster-no-mortar', False),
-    ('docs/63: candidate, the Mortar\'s blast at 3.0 (c-blast3)', 'c-blast3', False),
-    ('docs/63: candidate, the Mortar at 3.0 every 1.5 s (c-mortar15)', 'c-mortar15', False),
-    ('docs/63: the roster, the pilot taking the area weapon first (pref-area)', 'pref-area', False),
-    ('docs/63: candidate, the Vanguard Sword sweeping (c-sweep)', 'c-sweep', False),
-    ('docs/63: candidate, the sweep and the Mortar at 3.0 every 1.5 s (c-sweep-m15)', 'c-sweep-m15', False),
+    # docs/63 section 15's switch: the roster as it ships (`shipped` since the switch, `p3-saw8` run for run) against the
+    # open catalogue every hero drew from before (`legacy`), flipped: shipped minus legacy.
+    ('docs/63 15: the roster as shipped vs the open catalogue before the switch (`legacy`)', 'legacy', True),
     # docs/57 section 15: the skills as built over a profile's campaign, against the same runs with skill 1 alone.
     ('docs/57 15: the skills live over a campaign (`live`) vs the same runs with skill 1 alone', 'live', False, 'live-shadow'),
-    # docs/63 section 13, phase 2: the lead's two candidates on c-mortar15's Mortar and both together.
-    ('docs/63 phase 2: C2, a second shared crowd weapon, the Cinder Saw (p2-c2)', 'p2-c2', False),
-    ('docs/63 phase 2: C1, the crowd-weapon guarantee (p2-c1)', 'p2-c1', False),
-    ('docs/63 phase 2: C1 and C2 together (p2-c1c2)', 'p2-c1c2', False),
 ]
+# docs/63's weapon roster (WeaponRosterResearch, exploration seeds 1-2000): the roster as built, its decomposition, the area
+# candidates and phase 2's (section 13). The A/A from floor 1 is docs/57's `aa-f1` row above, read from weapon-roster.csv's
+# own runs. Each is read against `legacy` - the open catalogue, `shipped` before the switch (docs/63 section 15) - and
+# against `shipped`: in a read made before the switch `shipped` was that catalogue and `legacy` was not run (its rows are
+# skipped); in one made since, `shipped` is the roster as it ships.
+ROSTER_LISTED = [
+    ('docs/63: the weapon roster as built (roster)', 'roster'),
+    ('docs/63: each hero its own weapon, no new weapon (exclusive)', 'exclusive'),
+    ('docs/63: the two new weapons for both, no exclusivity (open)', 'open'),
+    ('docs/63: the roster without the Forge Bow (roster-no-bow)', 'roster-no-bow'),
+    ('docs/63: the roster without the Magma Mortar (roster-no-mortar)', 'roster-no-mortar'),
+    ('docs/63: candidate, the Mortar\'s blast at 3.0 (c-blast3)', 'c-blast3'),
+    ('docs/63: candidate, the Mortar at 3.0 every 1.5 s (c-mortar15)', 'c-mortar15'),
+    ('docs/63: the roster, the pilot taking the area weapon first (pref-area)', 'pref-area'),
+    ('docs/63: candidate, the Vanguard Sword sweeping (c-sweep)', 'c-sweep'),
+    ('docs/63: candidate, the sweep and the Mortar at 3.0 every 1.5 s (c-sweep-m15)', 'c-sweep-m15'),
+    # docs/63 section 13, phase 2: the lead's two candidates on c-mortar15's Mortar and both together.
+    ('docs/63 phase 2: C2, a second shared crowd weapon, the Cinder Saw (p2-c2)', 'p2-c2'),
+    ('docs/63 phase 2: C1, the crowd-weapon guarantee (p2-c1)', 'p2-c1'),
+    ('docs/63 phase 2: C1 and C2 together (p2-c1c2)', 'p2-c1c2'),
+]
+COMPARISONS += [(f'{label} vs `legacy`', o, False, 'legacy') for label, o in ROSTER_LISTED]
+COMPARISONS += [(f'{label} vs `shipped` (the open catalogue before the switch, the roster since)', o, False)
+                for label, o in ROSTER_LISTED]
 COMPARISONS += [(f'Tier candidate `{o}` vs Forged ungeared', o, False)
                 for o in sorted(tier_options) if o not in {c[1] for c in COMPARISONS}]
 # docs/64's Rootmother Myrr (MyrrRoundResearch): every option read against the Forge Warden at floor 3's gate - `warden-f3`
@@ -116,7 +128,10 @@ COMPARISONS += [(f'Rootmother Myrr `{o}` vs the Forge Warden (`warden-f3`, floor
                 for o in MYRR_NEW]
 COMPARISONS += [(f'Rootmother Myrr `{o}` vs `shipped` (the Forge Warden before 2026-11-25, Myrr since)', o, False)
                 for o in MYRR_NEW]
-COMPARISONS += [(f'docs/63: `{o}`', o, False) for o in sorted(roster_options) if o not in {c[1] for c in COMPARISONS}]
+ROSTER_NEW = [o for o in sorted(roster_options) if o not in {c[1] for c in COMPARISONS}]
+COMPARISONS += [(f'docs/63: `{o}` vs `legacy`', o, False, 'legacy') for o in ROSTER_NEW]
+COMPARISONS += [(f'docs/63: `{o}` vs `shipped` (the open catalogue before the switch, the roster since)', o, False)
+                for o in ROSTER_NEW]
 # first-card is read from now on (docs/56, the lead's decisions of 2026-11-17, point 2).
 COHORTS = ['clumsy', 'careful', 'first-card', 'standing']
 HEROES = ['Vanguard', 'Ilya']

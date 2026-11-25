@@ -33,7 +33,10 @@ namespace Cryptforge.Content
         [SerializeField] private AbilityDefinition _secondAbility;
         [SerializeField] private AbilityDefinition _thirdAbility;
         [SerializeField] private HeroPassive _passive = HeroPassive.None;
-        // Open from the first run (the Vanguard), or unlocked by clearing The Foundry carrying _unlockWeapon.
+        // Open from the first run (the Vanguard), or unlocked by clearing The Foundry (_unlockWeapon set). Under the weapon
+        // roster - every foundry run since docs/63 section 15 - no card hands another hero's own weapon over, so when
+        // _unlockWeapon is the hero's own (Ilya's Staff) any clear unlocks it (HeroUnlock.UnlocksOnFoundryClear); with the
+        // open catalogue (development/weapon-roster.txt "off") and in the legacy hall the run must carry it, as before.
         [SerializeField] private bool _unlockedFromStart = true;
         [SerializeField] private WeaponDefinition _unlockWeapon;
         // The select screen's line for a locked hero, and the hero's three lines (docs/44 section 2).

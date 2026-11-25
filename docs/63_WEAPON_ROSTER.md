@@ -8,6 +8,15 @@ the default batch is byte-identical. Section 9 holds the measurement on the expl
 section 10 why no candidate is ready for a confirmation read, and the next round's two. **Phase 2 (section 13,
 2026-11-23)** built both - the Cinder Saw, an aura round the hero, and the crowd-weapon guarantee - and measured them:
 neither passes both docs/56's bar and Ilya's guard, no block was spent, and section 13.6 proposes the next candidate.
+Section 14's confirmation read passed `p3-saw8`. **Section 15 (2026-11-25) is the switch, prepared on its own branch and
+waiting for the owner's word:** on that branch the roster and its guarantee are on for every player and the simulation's
+default, `development/weapon-roster.txt` "off" brings back today's catalogue, and the default batch changes (section
+15.4). Where the sections before say "the lever off" or "today's catalogue", read the off file or the research's
+`legacy` after the switch. **Section 16 (2026-11-25), on the switch's branch, measures the gate bosses' fights under the
+roster** (6-18 s shorter for the careful pilot; the Warden and the Regent under docs/41's band), reads the share changes
+that would bring them back (each fails docs/56's bar on the exploration seeds, so no block is spent), and **builds an
+evolution for each shared weapon behind a research lever that is off** (the gate's synergy row met again; the harder
+world fails the bar, and the Mortar's evolution breaks Ilya's guard).
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -101,9 +110,9 @@ own        = the weapon the run starts with (HeroWeapon: the hero's own, or deve
 | Weapon | Status | Behaviour | Category base | Lines (green; x1.25 / x1.5 / x2 rare, epic, gold) | Evolution hook | Visual / effect |
 |---|---|---|---|---|---|---|
 | **Daggers** | shipped; leaves with the Riftblade | DirectHit, reach 1.8, crit every 3rd x2, x2 on elites | 7 / 0.3 s | +1 damage, +5 pp crit, +8 % attack speed | Rift Echo with Precision (crits splinter) | the double slash and the crit star |
-| **Magma Mortar** | **built, lever** | Area: lobbed at reach 4.0; the target and every enemy within 2.5 of it take the full blast (fraction 1.0) | 34 / 1.8 s | +6 damage, +15 % area (blast radius), +8 % attack speed | proposed: Magma Pool with Force (a burning pool where it lands: SigilZone and BurnRule for any hero) | an ember shell streak dropping onto the target and an ember floor ring at the blast's radius |
-| **Forge Bow** | **built, lever** | DirectHit at reach 5.0, a crit every 4th shot x2; Precision's chance on top | 25 / 1.2 s | +4.5 damage, +7 pp crit, +0.5 reach | proposed: Piercing Volley with Precision (a crit pierces the line behind its target) | a hot tracer from the hero to the target, the hit spark, the crit star |
-| **Cinder Saw** | **built in phase 2, lever** (section 13) | an aura: every enemy within 2.0 of the hero, the full strike (`WeaponBehavior.Aura`) | 8 / 0.2 s (read as C2 at docs/40's 5) | +0.8 damage, +10 % area, +8 % attack speed | - | a spinning ember blade circling the hero, an ember ring at its circle once a second |
+| **Magma Mortar** | **built, lever** | Area: lobbed at reach 4.0; the target and every enemy within 2.5 of it take the full blast (fraction 1.0) | 34 / 1.8 s | +6 damage, +15 % area (blast radius), +8 % attack speed | proposed: Magma Pool with Force (a burning pool where it lands: SigilZone and BurnRule for any hero); read in section 16.4 as Magma Eruption with Reach (kills burst; research lever) | an ember shell streak dropping onto the target and an ember floor ring at the blast's radius |
+| **Forge Bow** | **built, lever** | DirectHit at reach 5.0, a crit every 4th shot x2; Precision's chance on top | 25 / 1.2 s | +4.5 damage, +7 pp crit, +0.5 reach | proposed: Piercing Volley with Precision (a crit pierces the line behind its target); read in section 16.4 as Shatter Arrow with Precision (crits splinter; research lever) | a hot tracer from the hero to the target, the hit spark, the crit star |
+| **Cinder Saw** | **built in phase 2, lever** (section 13) | an aura: every enemy within 2.0 of the hero, the full strike (`WeaponBehavior.Aura`) | 8 / 0.2 s (read as C2 at docs/40's 5) | +0.8 damage, +10 % area, +8 % attack speed | read in section 16.4 as Spark Shower with Tempo (kills burst; research lever) | a spinning ember blade circling the hero, an ember ring at its circle once a second |
 | Gravity Anvil | later | Area at the target with a knockback | 42 / 2.0 s | +7 damage, +12 % size, +10 % knockback | - | needs a knockback on the pack (PackMotion) |
 | Ember Mines | later | mines laid on the ground that burst when an enemy steps on them | 28 / 1.5 s | +5 damage, +15 % area, +12 % duration | - | the first weapon with objects: pooled, a capped count (docs/42's projectile rule, section 7.3) |
 
@@ -752,3 +761,626 @@ balance rule but the owner's word, because it changes how both heroes play:
 
 The data: `E:/confirm-li17/roster` (the CSV and `weapon-roster.md`), the bootstrap in
 `E:/confirm-li17/rule-roster/paired-bootstrap.txt` (outside the repository). docs/56's ledger records the block.
+
+## 15. The switch (prepared 2026-11-25, waiting for the owner)
+
+Section 14 confirmed `p3-saw8`, and the owner asked for this design; the lead holds the players' switch until the owner
+says yes. This section is the switch built on its own branch, so the yes is one merge. On the branch every player plays
+the roster with the crowd-weapon guarantee, the simulation's default is exactly what `p3-saw8` played, and
+`development/weapon-roster.txt` "off" gives back today's catalogue for comparisons. No new block was spent: the
+reproduction (15.3) re-reads 14801-18000, already spent, to show the shipped levers are the confirmed read.
+
+### 15.1 What flips
+
+**The scene.** `DevelopmentStart.WeaponRoster()` is on for every foundry run: a release build always; the Editor and a
+development build unless `development/weapon-roster.txt`'s first line is `off` (`DevelopmentStart.WeaponRosterOff`). The
+file keeps its name and its word: before the switch "off" or no file meant off and any other text on; after it only "off"
+is off, so a development profile still holding the "on" the lever once needed keeps playing the roster. The legacy hall
+and the wide preview hand out no weapon card and never play it, as before. Everything that reads it follows:
+
+| Reader | Under the roster (the default) | Under "off" |
+|---|---|---|
+| `CombatSetup.RunCatalogue` (the run's weapon cards) | the hero's own weapon, then the Daggers, the Magma Mortar, the Forge Bow and the Cinder Saw; another hero's own never | the Sword, the Staff and the Daggers for every hero |
+| The crowd-weapon guarantee (`UpgradeService`, section 13.1) | on | off |
+| `CombatSetup.UnlockHint` - the forge's hero chooser (`HeroChoiceView`), the map choice (`MapChoiceView`), the arena (`ArenaScreen`) | Ilya: "Clear The Foundry" / "Dökümhane katını temizle" | "Clear The Foundry with the Staff" / "Dökümhane katını Asa ile temizle" |
+| `CombatSetup.UnlockHeroesForTheFoundry` (`HeroUnlock.UnlocksOnFoundryClear`) | any clear of The Foundry unlocks Ilya: the catalogue holds no Staff | the Staff carried |
+
+Read nothing of the lever, and unchanged: the forge's weapon header and card ("Weapon: the hero's own", "Signature
+weapon", `CombatSetup.NextWeapon`), the Anvil's weapon slot, the result screen's hints (relics and skills alone), and the
+arena's build (`ArenaProfileBuild` reads the profile's owned and equipped weapons through the arena's own rules,
+`ArenaRules`, version 2: see 15.7).
+
+**Ilya's unlock and the save.** `HeroDefinition._unlockWeapon` stays: it marks Ilya as unlocked by a clear of The
+Foundry, `HeroText.UnlockHint` reads it to say "Clear The Foundry", and the off file and the hall still need it. Nothing
+new is read or written: the profile's version is unchanged, a profile that unlocked Ilya before keeps her (the unlocked
+list is untouched), and the retired rack's records (`OwnedWeaponIds`, `EquippedWeaponId`) stay as section 5 left them.
+
+**The simulation.** `FoundryLevers.WeaponRoster` and `CrowdWeaponGuarantee` default to true, so the default batch, the
+cohorts' levers and every research's `shipped` play the roster. `DescentSimulation.LegacyLevers` turns both off (the
+scene's "off"); `RosterLevers` turns the roster back on and leaves the guarantee as it finds it (phase 1's roster).
+`MortarAt`, `SawAt` and `SawCandidate` moved from the research into `DescentSimulation.WeaponRoster.cs`, so the research
+and the tests build `p3-saw8` through one body.
+
+**The research.** `WeaponRosterResearch`, as the Myrr change did with `shipped` / `warden-f3` (docs/64 section 16):
+
+- `shipped` is the roster as it ships - `p3-saw8` run for run (15.3) - and `legacy` the open catalogue (`shipped` before
+  the switch). Read an option against `legacy` for what sections 9-14 read against `shipped`.
+- Every phase-1 and phase-2 option that does not name the guarantee turns it off (`NoGuarantee`): `roster`, `exclusive`,
+  `open`, `roster-no-bow`, `roster-no-mortar`, `c-blast3`, `c-mortar15`, `pref-area`, `c-sweep`, `c-sweep-m15`, `p2-c2`.
+  `p2-c1`, `p2-c1c2` and the `p3` options name it, as before. So every option reads the runs it read.
+- `ROSTER_OPTIONS` defaults to `legacy,shipped`; a confirmation may read `legacy` beside `shipped` and its one candidate;
+  the report gives each change against every base that was run.
+- `<option>~warden-f3` puts the Forge Warden back at floor 3's gate (`FoundryLevers.GloamWarden`), as every read before
+  Rootmother Myrr shipped played it, so a block read then can be read again run for run.
+- `paired_bootstrap.py` reads `shipped` minus `legacy` (the roster's own row, flipped) and every roster option against
+  `legacy` and against `shipped`. A CSV written before the switch has no `legacy`: its rows read exactly as before (the
+  confirmation folder `E:/confirm-li17/rule-roster` gives section 14's table number for number).
+
+**The Editor's parity.** `HordePacingMeasurement`'s levers line names the roster it played (`roster on|off`), and the
+batch report reads a pacing file without that word - every file measured before the switch, with the open catalogue - as
+another floor's in the gate and the parity table, until the Editor measurement is run again.
+
+**Strings.** No English or Turkish changes; the notes of the roster's rows in `Strings.txt` say "Shared weapon of the
+weapon roster". docs/60 section 12 lists the rows that now reach players for the owner's review.
+
+### 15.2 The tests
+
+Changed (they assumed today's catalogue as the default):
+
+- `WeaponRosterFlowTests` (PlayMode): `WithoutTheFileEveryHeroDrawsFromTodaysCatalogue` inverted into
+  `WithoutTheFileEveryHeroDrawsFromTheRosterAsTheSimulationsShippedLevers` (no file: the roster's catalogue, the
+  simulation's `CatalogueFor` at its shipped levers, the guarantee as shipped); `WithTodaysCatalogueIlyasHintIsUnchanged`
+  is `UnderTheOffFileIlyasHintIsHerOwn` and `WithTodaysCatalogueTheVanguardsSwordAloneUnlocksNothing` is
+  `UnderTheOffFileTheVanguardsSwordAloneUnlocksNothing` (both behind "off" now); every roster test loads with no file;
+  `TheRostersFirstOfferIsTheSimulations` draws the simulation's offer from the shipped levers and asserts the scene's
+  guarantee is theirs.
+- `HeroAndMapChoiceFlowTests.ALockedHeroSaysHowToUnlockItAndCannotBeChosen`: Ilya's card reads "Locked: Clear The
+  Foundry", the scene's `UnlockHint`.
+- `TurkishTierScreensTests.TheMapChoiceWithItsTierRowSpeaksTurkishAndFits`: her hint is "Dökümhane katını temizle".
+- `WeaponRosterTests.TheSimulationsRosterCatalogueIsTheRulesForEachHero`: the default catalogue is the roster's, the legacy
+  levers' today's; `UnderTheRosterNoHeroMeetsAnothersOwnWeaponAndThreeSlotsCloseTheNewWeapons` plays the shipped levers.
+- `FoundryCohortTests.TheClumsyCohortIsBurntByTheSpillsAndNeverTakesAThirdWeapon`, renamed
+  `...NeverChoosesAThirdWeapon`: with the open catalogue a two-weapon pilot never held three because after its second
+  weapon one new weapon was left to show; under the roster three or four are, so an offer can show nothing but new weapons
+  (seed 11's clumsy Vanguard ended with the Sword, the Mortar and the Saw). The test now reads the pick log: a third weapon
+  only ever from an offer of new weapons alone, never over another card.
+- `FoundryCohortTests.TheAutoFarmerWalksTheFloorAndDoesNothingElse`: the Warden's slams are read over the six spill seeds;
+  the Vanguard's auto-farmer no longer reaches seed 11's gate.
+
+Added:
+
+- `WeaponRosterTests.TheShippedLeversPlayTheConfirmedP3Saw8RunForRun`: seeds 14801 and 16613 of the confirmation block,
+  both heroes, the careful and clumsy cohorts with typical hands, the whole climb through `GloamChain`: the shipped levers
+  and `p3-saw8` as the research builds it take the same cards and end every floor alike (outcome, seconds, health, kills,
+  each weapon's damage).
+- `WeaponRosterTests.TheShippedLeversPlayTheRosterWithItsGuaranteeAndLegacyIsTheOpenCatalogue`.
+- `FoundrySimulationSceneValueTests.TheWeaponRosterIsOnInTheSceneAndTheSimulationAlike` (EditMode, Unity only): no file,
+  "off", other text and the hall, against `FoundryLevers` and `LegacyLevers`.
+- `WeaponRosterFlowTests.TheOffFileRestoresTodaysCatalogue` (the catalogue, no guarantee, "on" and a padded "off", the
+  hall) and `AProfileThatUnlockedIlyaBeforeTheSwitchKeepsHer` (unlocked, the rack's record kept, a clear changes nothing).
+
+`dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1160). `dotnet build
+Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library`: 0 errors.
+
+### 15.3 The reproduction of `p3-saw8`
+
+The confirmation was read on main 8921a7b1, before Rootmother Myrr took floor 3's gate (docs/64 section 16), so the
+block is re-read with the Forge Warden put back there (`~warden-f3`), on this branch, against section 14's own CSV
+(`E:/confirm-li17/roster/weapon-roster.csv`), every column of a run - each floor's outcome, the climb's seconds, the
+weapons held, and each weapon's first floor, offers, damage and kills:
+
+| Read on this branch | Seeds | Against the confirmation's | Runs identical |
+|---|---|---|---|
+| `shipped~warden-f3` (the default levers) | 14801-18000, the four cohorts, both heroes | `p3-saw8` | **25,600 of 25,600** (20,496 completed in both) |
+| `legacy~warden-f3` (the open catalogue) | 14801-15000 | `shipped` | 1,600 of 1,600 |
+
+So the switch ships, run for run, what section 14 confirmed, and `legacy` is the `shipped` it was read against. With
+Myrr at floor 3, as the branch plays, `shipped` and `p3-saw8` are still one game: 1,600 of 1,600 runs alike on
+14801-15000; against the confirmation's rows they agree on every floor-1 and floor-2 outcome and part from floor 3 on
+(1,328 completed now, 1,330 then), which is Myrr's change, not the roster's. On the exploration seeds 1-30 (careful and
+clumsy, both heroes, 120 runs an option) every older option reads what it read before the switch, run for run: `roster`,
+`exclusive`, `p2-c2`, `p2-c1c2` and `p3-saw8` against themselves on main 06e7edfe, and `legacy` against that main's
+`shipped`. `WeaponRosterTests.TheShippedLeversPlayTheConfirmedP3Saw8RunForRun` holds the shipped levers to `p3-saw8` on
+two of the block's seeds in CombatChecks. Commands (`FOUNDRY_PARALLEL=6`, 37 minutes for the block):
+
+```text
+ROSTER_CONFIRM=14801-18000 FOUNDRY_FIRST_SEED=14801 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=shipped~warden-f3 \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder> \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+```
+
+### 15.4 The default batch, before and after
+
+`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, filter
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty folder; "before" main
+06e7edfe, "after" this branch, each built in its own folder of its own sources and floor assets. Unlike Myrr's change
+the roster plays from floor 1, so **every file differs at both `FOUNDRY_FLOORS=2` and `FOUNDRY_FLOORS=4`**; the two batches
+agree on floors 1 and 2.
+
+Cleared, of 200 a hero (Vanguard + Ilya), before and after:
+
+| Cohort | Floor 1 | Floors 1-2 | All three floors and the finale walked out of |
+|---|---|---|---|
+| careful | 195 + 198 = 393 -> 193 + 197 = 390 (-3) | 191 + 195 = 386 -> 184 + 197 = 381 (-5) | 190 + 193 = 383 -> 183 + 197 = 380 (-3: Vanguard -7, Ilya +4) |
+| standing | 187 + 183 = 370 -> 181 + 195 = 376 (+6) | 172 + 164 = 336 -> 173 + 188 = 361 (+25) | 165 + 157 = 322 -> 173 + 188 = 361 (+39: +8, +31) |
+| first-card | 182 + 198 = 380 -> 173 + 199 = 372 (-8) | 179 + 192 = 371 -> 162 + 197 = 359 (-12) | 174 + 184 = 358 -> 153 + 195 = 348 (-10: -21, +11) |
+| clumsy | 78 + 131 = 209 -> 106 + 161 = 267 (+58) | 65 + 106 = 171 -> 80 + 135 = 215 (+44) | 61 + 101 = 162 -> 78 + 129 = 207 (+45: +17, +28) |
+| auto-farmer | 10 + 29 = 39 -> 8 + 31 = 39 (0) | 6 + 12 = 18 -> 7 + 22 = 29 (+11) | 5 + 7 = 12 -> 5 + 13 = 18 (+6: 0, +6) |
+
+In points of the 400 runs a cohort, the whole climb: careful -0.75, standing +9.75, first-card -2.50, clumsy +11.25 -
+beside section 14's confirmed -0.64, +7.58, +1.77 and +14.36 on 3,200 seeds. Seeds 1-200 are a small sample (a cohort's
+change on them moves by about 2.5 points either way, 13.3): the first-card Vanguard's -21 (-10.5 points; the confirmed
+read -2.91) is the largest gap from the confirmed read and sits on these seeds, whose first-card Vanguard cleared 87 %
+before the switch against 78.5 % on the block.
+
+Floor 1, the careful pilot (P50): the floor 276 -> 264 s (Vanguard), 271 -> 264 s (Ilya); the Warden's fight 51 -> 40 s
+and 46 -> 39 s, with the Mortar or the Saw beside every hero's own weapon by the gate. The whole Descent's P50, careful
+14.5 -> 13.8 min (Vanguard) and 14.3 -> 13.9 (Ilya), every cohort still inside docs/40's 13-16 minutes. Evolutions a run
+(the batch's mean) 1.06 -> 0.48: the shared weapons have none yet (section 12, answer 6).
+
+**The V0.1 gate (`foundry-gate.md`, the Vanguard's floor 1, the careful pilot's frame-perfect batch) goes from met 9 to
+met 6.** Three rows no longer pass, all from the roster's own shape:
+
+| Row | Before | After | Why |
+|---|---|---|---|
+| Three weapons with distinct roles | met: Sword the Warden's (29 a second), Staff the horde's (32), Daggers the elites' (39) | not met: Sword horde 11, elites 6, Warden 24; Staff 24, 12, 23; Daggers 4, 35, 0 - the Sword and the Staff level on the Warden | It starts the Vanguard with the Sword, the Staff and the Daggers and counts the starting weapon's own damage; under the roster a Sword or Daggers start takes the Mortar or the Saw first (the guarantee) and a Staff start never sees the Sword. The row measures today's three-weapon catalogue; the roster's roles are a new reading (15.7) |
+| One synergy | met: 84.0 % / 83.5 % of clears evolve | not met: 45.5 % / 49.5 % | The Mortar, the Bow and the Saw have no evolution yet (section 12, answer 6), and they take the slots the Staff and the Daggers held |
+| Warden fight | met: P50 55 s (Vanguard) / 49 s (Ilya) | not met: P50 42 s / 41 s, under docs/41's 45-65 s | The Mortar or the Saw beside the Sword by the gate (the guarantee): the Warden falls about 10 s sooner |
+
+The rest stand: the floor time (267 s / 266 s P50), the uptimes, the first combat, no Warden felled within 5 s, the
+extract.
+
+### 15.5 What the owner should feel in play
+
+- **The Vanguard is about 3-4 points harder for careful players** (section 14: careful 96.6 % -> 92.5 % of full climbs,
+  first-card 78.5 % -> 75.6 %). It never meets the Staff: its first new weapon is always the Magma Mortar or the Cinder Saw
+  (the guarantee), and the Saw's blade circling it is the Vanguard's crowd answer, standing in the crowd. Its Sword stays
+  about a quarter of its damage.
+- **Ilya and clumsy players are clearly easier** (section 14: Ilya careful +2.75, first-card +6.44, standing +12.56,
+  clumsy +17.16 points; the clumsy cohort +14.36, standing +7.58). She never sees the Sword; the Mortar, the Bow and the
+  Saw ride beside her Staff, which still leads her damage in about 70 % of her runs (49 % of it overall, from 70 %).
+- **The fights are shorter**: floor 1's Warden fight 4-11 s quicker by cohort (careful 51 -> 40 s for the Vanguard),
+  the whole Descent 0.2-0.7 minutes shorter, still inside 13-16 minutes.
+- **Fewer evolutions** until the new weapons get theirs (section 12, answer 6): about one clear in two evolves a weapon by
+  floor 1's end, where five in six did.
+- **A new player unlocks Ilya on their first clear of The Foundry**, whatever they carry; her card says "Clear The Foundry".
+- **Three new names on the cards**: Magma Havanı, Ocak Yayı, Kor Testeresi (working names, docs/60 section 12).
+
+### 15.6 What Unity must run
+
+Not run here (no Unity in a worktree). Changed or added, then the regressions round them:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WeaponRosterTests;FoundryCohortTests;FoundrySimulationSceneValueTests;WeaponContentTests;WeaponForgeTests;FullSlotRuleTests;OfferCategoryTests;OfferEngineTests;CategoryBookTests;WeaponLoadoutTests;WeaponBehaviorTests;WeaponEvolutionTests;UpgradeIconSetTests;EffectArtTests;PaintedCinderSawTests;GameFeelTests;LocalisationTableTests;LocalisationAssetTests;ProfileStoreTests;HeroSkillUnlockTests;ArenaBuildTests;FoundrySimulationTests;FoundryMyrrTests;FoundryFloorThreeTests;FoundryFinaleTests;FoundryGateTests;FoundrySkillsTests;RiftbladeSimulationTests;DescentSeedTests;AutopilotCohortTests;DifficultyTierTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "WeaponRosterFlowTests;HeroAndMapChoiceFlowTests;TurkishTierScreensTests;TurkishScreensTests;MapChoiceFlowTests;MapChoiceArenaEntryTests;TierChoiceFlowTests;CinderArcanistTests;RelicForgeFlowTests;PaintedScreensFlowTests;SkillForgeFlowTests;AnvilFlowTests;ArenaScreenTests;RunResultTests;WeaponLoadoutFlowTests;LoadoutHudFlowTests;UpgradeIconFlowTests;UpgradeFlowTests;ChoiceCardsFlowTests;PaintedChoiceCardFlowTests;ChoicePanelAllocationTests;RunFeedbackFlowTests;HeroFeelTests;EnemyFeelTests;SlotCueTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;FoundryRegionTests;GearRunStartTests;HordeFlowTests;FoundryDescentFlowTests;FoundryRunEndFlowTests;StaffSplashTests;SimulationParityTests"
+```
+
+The whole PlayMode suite is the safer gate: every foundry scene test now plays the roster (a hall test does not), and a
+test that takes new weapons from the offers now takes the Mortar, the Bow or the Saw. What only Unity shows: the Saw's
+blade and ring on a player's first runs, Ilya's "Clear The Foundry" on the forge's chooser and the map choice, and the
+map choice's text fitting it. `HordePacingMeasurement` should be run again so the parity table reads the roster's Editor
+files (15.1).
+
+### 15.7 What is left, and what is uncertain
+
+- **The owner's word.** Nothing here ships until the owner says yes; the merge is the switch.
+- **The V0.1 gate's three rows (15.4).** They measure today's three-weapon catalogue and its evolutions; under the roster
+  they fail by construction, not by a balance fault the confirmation missed. The lead decides whether the roles row
+  reads the roster's weapons (the Sword, the Mortar, the Bow, the Saw and the Daggers as the Vanguard holds them) and
+  whether the synergy row waits for the new weapons' evolutions; the Warden fight's 42 s sits under docs/41's 45-65 s.
+- **The arena.** `ArenaProfileBuild` lets a profile that bought the Staff or the Daggers from the retired rack fight with
+  it as the Vanguard (`ArenaRules`, version 2: the Vanguard carries the Sword, the Staff and the Daggers; Ilya the Staff). The arena's rules are
+  versioned and hashed (docs/55) and read no lever, so the switch leaves them; whether the arena follows the roster is
+  its own decision.
+- **Older research plays the roster now.** Every harness whose `shipped` is the default levers - `GloamEnemiesResearch`,
+  `HeroSkillsDescentResearch`, `DifficultyTiersResearch`, `SkillsCampaignResearch`, `MyrrRoundResearch`,
+  `RiftbladeResearch` (the simulated Riftblade draws the Daggers, the Mortar, the Bow and the Saw) and the rest - reads
+  the roster from now on; their earlier reads were made with the open catalogue, which `LegacyLevers` gives back.
+- **docs/60's review** of the three names (docs/60 section 12).
+
+## 16. The roster's companions: the gate bosses' fights and the shared weapons' evolutions (2026-11-25)
+
+Section 15.4 left three rows of the V0.1 gate (`foundry-gate.md`) unmet under the switch. This section takes two of them
+- the Warden fight (P50 42 / 41 s, under docs/41's 45-65 s) and the synergy row (evolving clears 84 % -> 46 %) - measures
+what the roster does to each gate boss's fight, proposes a share change where a fight falls under the band, and designs
+and builds an evolution for each shared weapon behind a research lever that is off. The third row, the roles, is noted
+(16.6). Built on the switch's branch (`roster-switch`, held for the owner); exploration seeds 1-2000 only (docs/56 rule 1);
+**no fresh block was read**, and nothing a player meets changes.
+
+**The short version.**
+
+- **Every gate fight is shorter under the roster**, by 6-18 s for the careful pilot. The Forge Warden (floor 1) and the
+  Glass Regent (floor 2) fall under 45 s for both heroes and both pilots; Rootmother Myrr (floor 3) falls from 59-67 s to
+  46-50 s and stays inside for the careful pilot, under it for the other cohorts (16.2).
+- **The smallest share change that brings the careful P50 back inside the band** for both heroes and both pilots is the
+  Warden at **11.5** (from 8.5) and the Regent at **11** (from 7), Myrr unchanged: careful P50 48-51 s on floor 1 and 46.5-50
+  s on floor 2. **It fails docs/56's bar on the exploration seeds**: careful -1.12 (CI -1.60 to -0.65), first-card -2.60,
+  clumsy -5.60 points against the roster as shipped - the longer fights take back part of what the roster eased (16.3).
+  The gate's own row alone (the Warden at **10**, the frame-perfect careful Vanguard's floor-1 P50 46.8 s) costs less but
+  still fails it on the clumsy cohort (-1.40, CI -2.27 to -0.53). **Neither should go to a fresh block as it stands**;
+  16.3 lists the lead's options and 16.5 the read either would need.
+- **Evolutions for the Mortar, the Bow and the Saw** follow docs/42's pattern exactly - an existing behavioural stat on the
+  weapon's runtime, its tome, the shipped evolutions' tiers - so they are data, and they are built in the simulation behind
+  `FoundryLevers.RosterEvolutions` (off): Magma Eruption (the Mortar with Reach, kills burst), Shatter Arrow (the Bow with
+  Precision, crits splinter), Spark Shower (the Saw with Tempo, kills burst). With the lever on the gate's synergy row is
+  met again (the frame-perfect careful Vanguard's floor-1 clears evolve 84.4 %, legacy 84.5 %), but each evolution makes
+  the world harder, so completion falls 1.9-3.7 points in the gated cohorts (fails docs/56's bar), and the Mortar's
+  evolution breaks Ilya's guard (her Staff 38.1 % / the Mortar 42.5 % where both are held). Built and measured, not
+  ready for players (16.4).
+
+### 16.1 The levers
+
+Each gate boss's health is a share of its authored 300, a lever of the simulation and an asset knob of the scene:
+
+| Boss | Simulation lever | Shipped | The scene |
+|---|---|---|---|
+| The Forge Warden (floor 1) | `FoundryLevers.WardenHealthShare` | 8.5 (`WardenRule.GateHealthShare`) | `Floor_EmberHalls._foundryGateHealthShare` is 0, so `WardenRule.GateHealthShareOn` falls back on the constant |
+| The Glass Regent (floor 2) | `FoundryLevers.RegentHealthShare` (`VaultsChain`) | 7 (`FloorTwoGateShare`) | `Floor_QuicksilverVaults._foundryGateHealthShare` |
+| Rootmother Myrr (floor 3) | `FoundryLevers.MyrrHealthShare` (`GloamChain`) | 4.7 (`FloorThreeGateShare`) | `Floor_GloamGardens._foundryGateHealthShare` |
+
+`WeaponRosterResearch` takes them as options (`shipped~f1=11.5`, `~f2=11`, `~f3=5`) and now reports each boss's own fight
+(`FoundryResult.WardenSeconds`: from walking out of the gate to its fall, the reveal included) on floors 1-3, and floor 1's
+evolutions as the gate's synergy row reads them, in `weapon-roster.md` and new CSV columns (`f1_gate_s`, `f2_gate_s`,
+`f3_gate_s`, `f1_cleared`, `f1_evolved`, `f1_proc_kills`, `<weapon>_evolved_floor`). With `FOUNDRY_REALISM=frame-perfect`
+and the careful cohort it plays the gate's own pilot: its floor 1 is `foundry-gate.md`'s batch run for run (seeds 1-200:
+the Warden 42.4 / 40.7 s and the synergy 45.5 / 49.5 % - section 15.4's 42 / 41 s and 45.5 / 49.5 %).
+
+### 16.2 The fights under the roster (seeds 1-2000)
+
+P50 of the fights the boss fell in, seconds, and the share of them inside 45-65 s; the gate's frame-perfect careful pilot
+and the four docs/56 cohorts with typical hands; both heroes; the whole climb (`legacy` the open catalogue, `shipped` the
+roster as the switch ships it, the last two columns 16.3's readings):
+
+| Boss | Pilot | Hero | `legacy` | `shipped` | `shipped~f1=11.5~f2=11` | `shipped~f1=10` |
+|---|---|---|---|---|---|---|
+| Forge Warden (floor 1) | frame-perfect careful | Vanguard | 55.5 (70 %) | 41.5 (33 %) | 51.1 (52 %) | 46.8 (44 %) |
+| Forge Warden (floor 1) | frame-perfect careful | Ilya | 49.8 (72 %) | 41.2 (34 %) | 50.3 (55 %) | 45.8 (47 %) |
+| Forge Warden (floor 1) | careful | Vanguard | 51.1 (71 %) | 39.7 (28 %) | 48.0 (52 %) | 44.1 (40 %) |
+| Forge Warden (floor 1) | careful | Ilya | 45.8 (54 %) | 39.4 (26 %) | 47.7 (53 %) | 44.1 (42 %) |
+| Forge Warden (floor 1) | first-card | Vanguard | 49.2 (70 %) | 39.2 (23 %) | 47.3 (54 %) | 43.7 (39 %) |
+| Forge Warden (floor 1) | first-card | Ilya | 44.2 (43 %) | 39.1 (21 %) | 47.3 (58 %) | 44.1 (40 %) |
+| Forge Warden (floor 1) | clumsy | Vanguard | 48.1 (63 %) | 41.4 (31 %) | 49.6 (62 %) | 45.3 (48 %) |
+| Forge Warden (floor 1) | clumsy | Ilya | 48.8 (57 %) | 41.8 (33 %) | 49.8 (58 %) | 45.4 (46 %) |
+| Forge Warden (floor 1) | standing | Vanguard | 41.6 (30 %) | 37.1 (8 %) | 44.1 (37 %) | 39.7 (19 %) |
+| Forge Warden (floor 1) | standing | Ilya | 38.6 (12 %) | 36.4 (6 %) | 42.3 (30 %) | 39.0 (15 %) |
+| Glass Regent (floor 2) | frame-perfect careful | Vanguard | 49.1 (64 %) | 35.5 (16 %) | 46.5 (48 %) | 35.6 (17 %) |
+| Glass Regent (floor 2) | frame-perfect careful | Ilya | 46.0 (55 %) | 38.3 (24 %) | 49.7 (55 %) | 37.8 (23 %) |
+| Glass Regent (floor 2) | careful | Vanguard | 49.4 (66 %) | 36.2 (16 %) | 47.0 (51 %) | 36.3 (17 %) |
+| Glass Regent (floor 2) | careful | Ilya | 46.0 (55 %) | 38.3 (23 %) | 49.5 (56 %) | 38.1 (23 %) |
+| Glass Regent (floor 2) | first-card | Vanguard | 48.0 (63 %) | 35.6 (11 %) | 45.7 (50 %) | 35.6 (13 %) |
+| Glass Regent (floor 2) | first-card | Ilya | 45.3 (51 %) | 37.7 (21 %) | 49.0 (58 %) | 37.8 (20 %) |
+| Glass Regent (floor 2) | clumsy | Vanguard | 47.0 (59 %) | 38.0 (18 %) | 48.9 (62 %) | 37.9 (16 %) |
+| Glass Regent (floor 2) | clumsy | Ilya | 48.6 (55 %) | 39.5 (25 %) | 50.5 (61 %) | 39.5 (23 %) |
+| Glass Regent (floor 2) | standing | Vanguard | 36.8 (8 %) | 32.6 (1 %) | 40.8 (24 %) | 32.5 (1 %) |
+| Glass Regent (floor 2) | standing | Ilya | 35.5 (4 %) | 33.0 (2 %) | 41.4 (31 %) | 33.3 (2 %) |
+| Rootmother Myrr (floor 3) | frame-perfect careful | Vanguard | 67.2 (43 %) | 49.3 (49 %) | 49.5 (49 %) | 49.3 (50 %) |
+| Rootmother Myrr (floor 3) | frame-perfect careful | Ilya | 63.1 (56 %) | 50.3 (54 %) | 50.8 (55 %) | 50.4 (55 %) |
+| Rootmother Myrr (floor 3) | careful | Vanguard | 62.8 (56 %) | 46.4 (48 %) | 46.6 (47 %) | 46.6 (48 %) |
+| Rootmother Myrr (floor 3) | careful | Ilya | 59.3 (70 %) | 47.9 (55 %) | 48.2 (55 %) | 47.8 (53 %) |
+| Rootmother Myrr (floor 3) | first-card | Vanguard | 59.1 (72 %) | 43.0 (38 %) | 41.8 (35 %) | 41.9 (38 %) |
+| Rootmother Myrr (floor 3) | first-card | Ilya | 55.9 (80 %) | 45.0 (48 %) | 44.5 (46 %) | 45.0 (47 %) |
+| Rootmother Myrr (floor 3) | clumsy | Vanguard | 61.5 (63 %) | 43.0 (40 %) | 44.2 (44 %) | 43.4 (42 %) |
+| Rootmother Myrr (floor 3) | clumsy | Ilya | 62.4 (59 %) | 43.1 (40 %) | 44.1 (43 %) | 43.8 (41 %) |
+| Rootmother Myrr (floor 3) | standing | Vanguard | 51.5 (75 %) | 43.4 (41 %) | 43.6 (41 %) | 43.3 (40 %) |
+| Rootmother Myrr (floor 3) | standing | Ilya | 49.6 (74 %) | 43.4 (43 %) | 44.0 (44 %) | 43.7 (42 %) |
+
+What it says:
+
+- **Floor 1, the Forge Warden: 2-14 s shorter, 6-14 s for the careful pilot.** The careful pilot's P50 falls from 55.5 /
+  49.8 s to 41.5 / 41.2 (frame-perfect) and from 51.1 / 45.8 to 39.7 / 39.4 (typical hands). With the guarantee every hero
+  reaches the gate with the Mortar or the Saw beside its own weapon; the Vanguard no longer carries the Staff, but the
+  Mortar's full blast and the Saw's circle stand where the Warden fights, and Ilya's third weapon is a shared one instead
+  of the Sword.
+- **Floor 2, the Glass Regent: under the band for every pilot**, 3-14 s shorter - 49.1 / 46.0 s to 35.5 / 38.3
+  (frame-perfect careful). Its two Cinder Mites walk out with it, and the crowd weapons clear them and hit the Regent at
+  once.
+- **Floor 3, Rootmother Myrr: 6-19 s shorter, but from above the band.** Her share (4.7) was confirmed against the Forge
+  Warden with the open catalogue, where the careful pilot's fight ran 59-67 s; under the roster it is 46-50 s, inside for the
+  careful pilot (frame-perfect 49.3 / 50.3, typical 46.4 / 47.9), under it for first-card, clumsy and standing (43-45 s).
+  No change proposed: the careful P50 is inside, if with two seconds of room for the Vanguard.
+- The band was always the careful pilot's: under `legacy` the standing cohort's Warden ran 39-42 s and its Regent 36-37 s.
+
+### 16.3 The proposal: the Warden at 11.5, the Regent at 11, Myrr unchanged
+
+**Its design reason** (written after the 1-200 probes, before its 1-2000 read): each gate boss's share was measured on the
+open catalogue's damage - the Warden's 8.5 (2026-11-03), the Regent's 7 (2026-11-12), Myrr's 4.7 (2026-11-25, against the
+Warden) - to put the careful fight in docs/41 step 4's 45-65 s, and the share is the one lever that sets a fight's length
+and nothing else of the floor (`WardenRule`: "measured, not chosen: change it only with a re-measurement"). The roster hands
+every hero a crowd weapon before the gate, so more damage lands on the bosses; the candidate gives the Warden and the Regent
+back the seconds the roster took and leaves Myrr, whose careful fight stays inside. How much: the probes show the fight
+grows slower than the health - about 3 s a unit of share on floor 1 and 2.6 on floor 2, a third to a half of what
+proportion would give, since a longer fight gives the hero more levels from the horde and more of the crowd weapons' splash
+on the boss. The candidate is the smallest probed step that holds both heroes' careful P50 two seconds inside the band on
+both floors for the binding pilot (typical hands, whose fights run a second or two shorter than the frame-perfect pilot's),
+so a fresh block's sampling cannot drop it out; no smaller step reaches the band for both heroes with that margin.
+
+**The probes** (seeds 1-200, typical hands; careful P50 s, Vanguard / Ilya; completion change against `shipped`, points,
+from `paired_bootstrap.py` over the probe's seeds - wide CIs, 400 runs a cohort):
+
+| Warden / Regent share | Floor 1 careful P50 | Floor 2 careful P50 | careful | first-card | clumsy | standing |
+|---|---|---|---|---|---|---|
+| 8.5 / 7 (`shipped`) | 40.3 / 39.2 | 36.5 / 38.2 | - | - | - | - |
+| 9.5 / 9 | 43.7 / 42.0 | 41.5 / 44.1 | +0.75 | -0.25 | -1.00 | -2.25 |
+| 10 / 9.5 | 44.1 / 44.1 | 43.1 / 45.1 | +0.50 | -1.00 | +0.00 | -2.75 |
+| 10.5 / 10 | 45.2 / 44.7 | 43.8 / 45.8 | +0.25 | -1.50 | -3.00 | -6.00 |
+| 11 / 10.5 | 47.1 / 45.8 | 45.1 / 48.8 | -0.50 | -3.75 | -6.75 | -7.50 |
+| **11.5 / 11** | **48.4 / 47.2** | **47.1 / 49.4** | -0.25 | -1.50 | -4.75 | -8.50 |
+| 12 / 11.5 | 49.6 / 48.5 | 47.7 / 50.6 | -0.50 | -3.75 | -7.50 | -7.75 |
+
+**The read on 1-2000** (`shipped~f1=11.5~f2=11`, 16,000 runs typical, 4,000 frame-perfect): the careful P50s are inside on
+both floors for both heroes and both pilots - floor 1 51.1 / 50.3 s (frame-perfect) and 48.0 / 47.7 (typical), floor 2
+46.5 / 49.7 and 47.0 / 49.5; Myrr unchanged (49.5 / 50.8, 46.6 / 48.2). Completion, against the roster as shipped and
+against the open catalogue (points, 90 % CI, `paired_bootstrap.py`, both heroes of a seed together):
+
+| Cohort | `shipped` | `legacy` | Candidate | Against `shipped` | Against `legacy` | docs/56's bar (against `shipped`) |
+|---|---|---|---|---|---|---|
+| careful | 95.8 % | 96.0 % | 94.7 % | **-1.12** (-1.60 to -0.65) | -1.35 (-2.15 to -0.55) | **fails** (under -1.0, the bound under -1.5) |
+| first-card | 85.2 % | 82.9 % | 82.6 % | **-2.60** (-3.27 to -1.93) | -0.30 (-1.55 to +0.97) | **fails** |
+| clumsy | 52.3 % | 38.5 % | 46.7 % | **-5.60** (-6.53 to -4.67) | +8.22 (+6.22 to +10.20) | **fails** |
+| standing | 89.3 % | 81.3 % | 81.8 % | -7.47 (-8.30 to -6.67) | +0.53 (-0.72 to +1.80) | no bar; reported |
+
+By hero, completion `shipped` -> candidate: the Vanguard careful 92.7 -> 91.1 %, first-card 74.6 -> 70.7, clumsy 38.0 ->
+33.5, standing 84.4 -> 77.7; Ilya careful 99.0 -> 98.2, first-card 95.7 -> 94.5, clumsy 66.5 -> 60.0, standing 94.2 ->
+86.0. The extra deaths fall on the two floors whose boss changed: floor-1 deaths of 4,000 runs, `shipped` -> candidate,
+careful 100 -> 140, first-card 344 -> 439, clumsy 1,400 -> 1,636, standing 215 -> 392; floor 2's 52 -> 65, 142 -> 183,
+422 -> 445, 157 -> 288. The
+roster's own easing (`shipped` against `legacy` on these seeds: careful -0.23, first-card +2.30, clumsy +13.82, standing
++8.00) was in part the shorter fights: the candidate gives two fifths of the clumsy easing and nearly all of the standing
+one back.
+Ilya's guard is untouched (her Staff 41.1 / the Mortar 39.5 where both are held, top in 70.6 % of her runs; `shipped` 40.8 /
+40.2, 68.5 %).
+
+**The verdict: the band for both heroes costs more than docs/56 allows**, on every gated cohort, so this candidate is not
+ready for a fresh block (section 13.5's precedent: a candidate that fails the bar on the exploration seeds spends none).
+
+**The gate's own row, narrower** (`shipped~f1=10`; its reason written after the 11.5 / 11 read, before its own): the V0.1
+gate's Warden row reads the frame-perfect careful Vanguard on floor 1 alone (`FoundryGate.PerHero` takes the V0.1 hero's
+status; Ilya's is noted). The smallest change that meets that row is the Warden's share alone - by the two frame-perfect
+points on 1-2000 (8.5 -> 41.5 s, 11.5 -> 51.1 s, about 3.2 s a unit) 10 puts it near 46 s - leaving the Regent and Myrr as
+reported rows (docs/56 rule 5: fight lengths are reported rows); on the 1-200 probes the steps to 10 cost nothing
+measurable and the cost rose from 10.5 up. The read on 1-2000: the frame-perfect careful Warden fight 46.8 / 45.8 s - the
+gate's row met for the Vanguard and inside for Ilya - but the typical careful pilot's 44.1 / 44.1 s, just under, and the
+Regent's and Myrr's as `shipped`. Against `shipped`: careful -0.12 (-0.57 to +0.33), first-card -0.50 (-1.12 to +0.12),
+**clumsy -1.40 (-2.27 to -0.53)**, standing -1.45 (-2.08 to -0.85); against `legacy` careful -0.35, first-card +1.80,
+clumsy +12.43, standing +6.55. Careful and first-card pass the bar; **the clumsy cohort fails it by 0.4 points** - the
+clumsy cohort's floor-1 deaths go from 1,400 to 1,540 of 4,000 runs, on the one floor whose boss changed.
+
+**For the lead** (the band, and so the decision, is the gate's - docs/63 15.7):
+
+1. **Keep the shares and read the band as the roster's**: under the roster the careful Warden fight is 39-42 s; the row
+   would read the roster's shape, as 15.7 proposes for the roles and synergy rows. The cheapest for players: nothing moves.
+2. **The gate's own row alone**: the Warden at 10 (above) - the smallest step that meets the V0.1 row's reading, and the
+   nearest to the bar: careful and first-card pass, clumsy fails by 0.4 points on the exploration seeds. A whole-Descent
+   change wants its candidate a little inside the bar there (docs/56 section 10), so not this one as read; a smaller step
+   (9.5) would sit on the row's edge (about 45 s by the two frame-perfect points).
+3. **The band for every boss and both heroes** (11.5 / 11): costs 1-6 points of completion, more than docs/56 allows. A
+   cost-neutral way to it would lengthen the fight without lengthening the harm: the boss's health up and its blow
+   (`WardenRule.HeroShare`, 0.2 of the hero's maximum, and the Regent's) down in the same proportion, so a fight is longer
+   but costs what it costs now. That is a new lever of the slam (none exists: `WardenRule.HeroShare` is a constant the scene
+   and the simulation read), and a design round of its own.
+
+**In the scene**, whichever share is chosen: floor 1's by `Floor_EmberHalls._foundryGateHealthShare` (the floor's own
+share, read by `WardenRule.GateHealthShareOn`; the constant `WardenRule.GateHealthShare` stays 8.5 as the measured open
+catalogue's) with the simulation's floor-1 lever reading the same value, and floor 2's by
+`Floor_QuicksilverVaults._foundryGateHealthShare` with `DescentSimulation.FloorTwoGateShare`
+(`FoundrySimulationSceneValueTests` holds the two equal).
+
+### 16.4 The shared weapons' evolutions
+
+**How evolutions work today** (docs/42 section 2, `EvolutionRule`, `WeaponCard`, `WeaponDefinition._evolution` and
+`_evolvesWithTome`, `WeaponEvolutionTests`): a weapon at level 5 of its 8 with its tome at level 2 offers its evolution as
+one of its own cards (`EvolutionRule.WeaponUnlocked`); taken, it grants **an existing behavioural stat to that weapon's
+runtime alone** and makes the world harder by 0.2 like every evolution (`EvolutionRule.DifficultyPerStack`: enemy health
+and damage). Three behaviours exist, each one body in `WeaponRuntime` that the scene's `AttackController` and the
+simulation's `FoundryRun.HeroAttacks` gather for any weapon by its stat, never by its id: the pulse round the wielder every
+4th strike (`PulseDamage`, `PulseRule`, 2.2 x Area), the crit's splinter round the target (`CritSplash`, `CritSplashRule`,
+2.0 x Area) and the burst round each enemy the strike fells (`KillBurst`, `KillBurstRule`, 1.6 x Area). The three that ship:
+
+| Weapon | Tome | Evolution | Stat | Green / orange / red / gold |
+|---|---|---|---|---|
+| Sword | Force | Resonant Edge / Çınlayan Ağız | PulseDamage | 0.4 / 0.65 / 1.0 / 1.33 |
+| Staff | Reach | Cinder Nova / Kül Novası | KillBurst | 0.4 / 0.6 / 1.0 / 1.33 |
+| Daggers | Precision | Rift Echo / Yarık Yankısı | CritSplash | 0.4 / 0.6 / 1.0 / 1.33 |
+
+So the pattern is data - an `UpgradeDefinition` (a stat, Flat, four tiers, one stack) and a tome id on the weapon's asset,
+its two strings and an icon - and no weapon needs combat code to evolve as long as its evolution is one of the three
+behaviours. **That is clean, so they are built** - in the simulation, behind a research lever that is off
+(`FoundryLevers.RosterEvolutions`; `DescentSimulation.WithRosterEvolutions` hands the roster's pool copies of the Mortar,
+the Bow and the Saw that carry them; the scene has none, and with the lever off every run is what it was).
+
+**The design.** Each shared weapon takes the behaviour that changes its own kill pattern (docs/41 step 3's synergy: "a
+tome that changes a weapon's kill pattern, not only its number") at the tiers of the shipped evolution that carries the
+same stat, and a tome that fits it:
+
+| Weapon | Tome | Evolution (EN / TR, working names for docs/60 section 13) | Stat | Tiers | What changes |
+|---|---|---|---|---|---|
+| Magma Mortar | **Reach** | **Magma Eruption / Magma Püskürmesi** | KillBurst | 0.4 / 0.6 / 1.0 / 1.33 (Cinder Nova's) | every enemy a shell fells erupts for that share of the Mortar's damage onto everything within 1.6 x Area of where it fell (34 x 0.4 = 13.6 at green): the target-centred blast becomes a chain into the next ring of the pack |
+| Forge Bow | **Precision** | **Shatter Arrow / Kıymık Oku** | CritSplash | 0.4 / 0.6 / 1.0 / 1.33 (Rift Echo's) | a critical shot - every 4th, and Precision's chance on the rest - shatters for that share of the critical damage onto everything within 2.0 x Area of its target (50 x 0.4 = 20 at green): the one weapon that only ever strikes one enemy reaches the pack its target stands in |
+| Cinder Saw | **Tempo** | **Spark Shower / Kıvılcım Yağmuru** | KillBurst | 0.4 / 0.6 / 1.0 / 1.33 | every enemy the Saw cuts down bursts into sparks for that share of its strike within 1.6 x Area of where it fell (8 x 0.4 = 3.2 at green): kills at the circle's edge reach past it |
+
+Why these:
+
+- **The Mortar, a kill burst.** docs/63 section 3.2 proposed a burning pool where a shell lands (Magma Pool); a pool is a
+  new behaviour (a zone that ticks) in both engines, not this pattern - a later design if the burst is not enough. The burst
+  is the Mortar's own idea among the behaviours that exist: its blast fells packs at once, and each fall carries the blast
+  on. **With Reach, not section 3.2's Force**, after the first probe: with Force the Vanguard's likely three (the Sword, the
+  Mortar, the Saw) evolved with two tomes of five (Force, Tempo) where the open catalogue's three evolved with three, and the
+  frame-perfect careful Vanguard's floor-1 clears evolved 70.0 % (seeds 1-200) against the row's 80 %; with Reach - the
+  blast's own tome, which also widens the circle its kills burst from - its three evolve with Force, Reach and Tempo, and
+  84.0 %.
+- **The Bow, a crit splinter.** Section 3.2 proposed a piercing volley (a crit pierces the line behind its target); a line
+  is a new shape. The splinter is the Bow's crit rhythm (every 4th shot x2) turned outward, and Precision feeds both the
+  rhythm's chance and the splinter's frequency - the Daggers' pairing, whose reach (1.8) is not the Bow's (5.0).
+- **The Saw, a kill burst with Tempo.** The Saw already strikes round the hero, so the pulse round the hero (the Sword's
+  Resonant Edge, 2.2 against the Saw's 2.0) would change its number and not its pattern; a burst where each cut enemy falls
+  is the one behaviour that reaches past its circle. Tempo is the one tome no weapon evolved with (Vitality is the hero's),
+  and a faster spin is the Saw's fantasy.
+- **docs/42's constraints**: no projectile objects in V0.1 (docs/42 section 4, section 7.3 here) - all three are circles
+  drawn on enemies already there; nothing flies, lingers or is followed. The full-slot rule is untouched (an evolution is a
+  card of a weapon held), the cost is every evolution's (+0.2 a stack), no Damage line is Percent, no combat code changes.
+
+**Measured** (seeds 1-2000, `shipped~evo` against `shipped`):
+
+| Reading | `legacy` | `shipped` | `shipped~evo` |
+|---|---|---|---|
+| **The gate's synergy row**: the frame-perfect careful pilot's floor-1 clears that evolved a weapon, Vanguard / Ilya (the row: >= 80 % of the Vanguard's) | 84.5 / 83.9 % | 46.9 / 53.7 % | **84.4 / 74.0 %: met** |
+| The same with typical hands, careful | 83.6 / 82.5 % | 44.3 / 52.7 % | 82.8 / 73.5 % |
+| Evolutions a run over the climb, careful (typical) | 1.71 / 1.71 | 0.76 / 0.89 | 1.67 / 1.77 |
+| Of the runs that held it, the share that evolved the Mortar / the Bow / the Saw (careful, Vanguard; Ilya) | - | 0 | 55 / 53 / 57 %; 60 / 58 / 60 % |
+
+Completion against `shipped` (points, 90 % CI, `paired_bootstrap.py`, 16,000 runs an option):
+
+| Cohort | `shipped` | `shipped~evo` | Change | docs/56's bar |
+|---|---|---|---|---|
+| careful | 95.8 % | 93.9 % | **-1.88** (-2.38 to -1.38) | fails |
+| first-card | 85.2 % | 82.7 % | **-2.42** (-3.02 to -1.85) | fails |
+| clumsy | 52.3 % | 48.6 % | **-3.70** (-4.62 to -2.80) | fails |
+| standing | 89.3 % | 82.1 % | -7.15 (-7.97 to -6.35) | reported |
+
+By hero, `shipped` -> `shipped~evo`: the Vanguard careful 92.7 -> 90.2 %, first-card 74.6 -> 72.3, clumsy 38.0 -> 36.2,
+standing 84.4 -> 78.5; Ilya careful 99.0 -> 97.7, first-card 95.7 -> 93.2, clumsy 66.5 -> 61.0, standing 94.2 -> 85.8.
+
+**Ilya's guard** (section 13.2) **fails, on the Mortar**: in the runs that hold both, her Staff deals 38.1 % against the
+Mortar's 42.5 % (`shipped` 40.8 / 40.2), and it leads 62.3 % of her runs (`shipped` 68.5 %); against the Bow 46.6 / 27.8,
+the Saw 44.0 / 31.5, the Daggers 56.8 / 5.2. Her Staff overall 46.5 % (`shipped` 49.0 %).
+
+What the reads say:
+
+- **The synergy row comes back, and so does its price.** With the lever on, a careful run evolves about as often as the
+  open catalogue's did (1.7 evolutions a climb), and the gate's row is met again for the Vanguard. But every evolution makes
+  the world harder by 0.2 (`EvolutionRule.DifficultyPerStack`), and the roster's lower evolution count (0.8 a climb) was part
+  of its easing: with the evolutions back, the gated cohorts lose 1.9-3.7 points against the roster as shipped, which fails
+  docs/56's bar; against `legacy` the reading is careful -2.10, first-card -0.12, clumsy +10.12, standing +0.85.
+- **The Mortar's evolution tips Ilya's guard.** The guard held by 0.6 points under the roster (14: 41.3 / 39.7 on the
+  confirmation block); Magma Eruption gives the Mortar more than Cinder Nova gives her Staff, even though both evolve with
+  Reach. The probes on seeds 1-200 (typical hands, all four cohorts):
+
+  | Probe (1-200) | Staff / Mortar where both held | Staff led | Synergy, frame-perfect Vanguard / Ilya | careful | first-card | clumsy |
+  |---|---|---|---|---|---|---|
+  | `shipped` | 40.9 / 40.3 | 68.5 % | 45.5 / 49.5 % | - | - | - |
+  | Mortar with Force (`~evo=force/precision/tempo`, the first pairing) | 38.8 / 41.7 | 62.6 % | 70.0 / 78.5 % | -0.25 | -1.75 | -3.00 |
+  | Mortar with Reach (`~evo`, the design) | 38.5 / 42.5 | 61.0 % | 84.0 / 71.5 % | -1.25 | -0.25 | -3.00 |
+  | Reach, Magma Eruption's tiers halved (`~evo~mortarevo=0.5`) | 39.1 / 41.8 | 62.1 % | - | -1.25 | -0.25 | -3.50 |
+  | No Mortar evolution (`~evo=none/precision/tempo`) | 40.5 / 39.7 | 66.4 % | 69.0 / 70.5 % | -1.00 | -1.00 | -2.75 |
+
+  Without the Mortar's evolution the guard holds and the cost is about the same - the cost is the evolutions' harder world,
+  not the Mortar - but the Vanguard's synergy falls back to 69 %: the Mortar is in two of three of its runs, and its
+  evolution is what lifts the row over 80 %.
+- **The Saw's evolution is small.** Spark Shower at Cinder Nova's shares bursts for 3.2-10.6 (the Saw strikes for 8), and
+  the Saw's share of the Vanguard's damage where held barely moves (43.0 % -> 43.3 %); it evolves in 57 % of the runs that
+  hold it and counts for the synergy row, but its kill pattern is a faint one. If the Saw's evolution should be seen, its
+  burst wants a share sized to its strike (about three times the tiers, so a spark bursts as hard as a Nova at the same
+  tier) - a reason to write before a read, not read here.
+
+**The verdict: built and measured, not ready for players.** The pattern is clean and the synergy row is met, but no
+reading of the three passes both docs/56's bar and Ilya's guard: the evolutions' own cost (the harder world) fails the bar
+in every variant read, and the Mortar's evolution fails the guard. What the lead would choose between: (1) the synergy row
+read as the roster's (15.7), no evolutions for the shared weapons yet; (2) the Bow's and the Saw's alone (the guard holds;
+the row stays near 70 %); (3) all three with the guard relaxed for an evolved shared weapon. Whatever the choice, the cost
+of the harder world is the evolutions' own design (docs/32, docs/42 decision 11), and a confirmation would read it.
+
+**In the scene** (not built: the lead's word first): three `UpgradeDefinition` assets in `Data/Upgrades/Evolutions`
+(`evolution_magma_mortar`, `evolution_forge_bow`, `evolution_cinder_saw`: the stat, Flat, the four tiers, one stack, the
+descriptions of docs/60 section 13), each weapon asset's `_evolution` and `_evolvesWithTome` (`tome_reach`,
+`tome_precision`, `tome_tempo`), the six strings, three icons (`build_upgrade_icons.py`, appended so every existing
+sprite keeps its id), any art the procs need (checked against how the Staff's burst and the Daggers' splinter are
+drawn today), and `WeaponContentTests` holding the assets to `MagmaMortarEvolution()`, `ForgeBowEvolution()` and
+`CinderSawEvolution()`. Turning them on for players is a scene change behind no lever (the weapon asset carries its
+evolution), so it would want its own confirmation read; the simulation's lever is what that read plays.
+
+### 16.5 What a confirmation read would need
+
+Nothing here was read on a fresh block, and docs/56 section 10's ledger is unchanged. The next fresh block starts at
+**19201**. A gate share changes the climb from floor 1 (the Warden) and floor 2 (the Regent), so its divergence runs over
+the whole Descent: **3,200 seeds** (docs/56 rule 1's floor-2 count, as the roster and the skills read), **19201-22400**,
+spent once, whatever the verdict.
+
+**No reading here is ready for it**: both gate-share readings fail docs/56's bar on the exploration seeds (11.5 / 11 in
+every gated cohort, the Warden at 10 on the clumsy cohort by 0.4 points), and docs/56 asks a whole-Descent change to stand
+a little inside the bar there before a block is spent. What a confirmation would need, once the lead picks a candidate
+(`<candidate>` below: `shipped~f1=10` as read, or the next round's - say a cost-neutral slam, 16.3 option 3, with its
+reason written before its 1-2000 read):
+
+The read: `shipped` (the roster as the switch ships it), the A/A from floor 1 and the one candidate, the four cohorts, both
+heroes, typical hands, once:
+
+```text
+ROSTER_CONFIRM=19201-22400 FOUNDRY_FIRST_SEED=19201 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=shipped,aa-f1,<candidate> \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<folder>/confirm \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 19201 22400
+```
+
+Pass: docs/56's bar for clumsy, careful and first-card against `shipped` (at least -1.0 point, the CI's lower bound at
+least -1.5) with `aa-f1` inside its noise; reported: standing, the fights (`weapon-roster.md`'s gate table, typical
+hands) and Ilya's guard. 76,800 four-floor runs, about 100 minutes on 8 threads. The gate's own row is then read where it
+always is, by the default batch on seeds 1-200 (`foundry-gate.md`), and docs/56 section 10 records the block.
+
+**The evolutions** are a separate change and would want their own block (22401-25600, the same size and the same command
+with `shipped~evo` or its successor), once the lead has chosen between the guard and the synergy row (16.4); not with the
+gate's candidate in one option, since docs/56 rule 4 reads a candidate once and a fail would not say which half failed.
+
+### 16.6 The roles row: what it would take (noted, nothing built)
+
+`FoundryGate.Roles` reads the batches `FoundryBatch.RunWeapons` makes: the Vanguard started with each weapon of
+`WeaponCatalogue()` - the Sword, the Staff, the Daggers - on the gate's seeds, each weapon's own damage on the horde, the
+elites and the Warden a second; a weapon's role is a job it leads by more than 10 %. Under the roster that reading fails
+by construction, not by balance: a Sword or Daggers start takes the Mortar or the Saw first (the guarantee) and a Staff
+start never sees the Sword, so the Sword and the Staff level on the Warden (24 and 23 a second) - the Staff start now has
+a crowd weapon beside it, where it had the Sword. To make the row read the roster, any one of:
+
+1. **Read the roster's starts.** `RunWeapons` over the Vanguard's roster catalogue (`RosterCatalogue(Sword)`: the Sword,
+   the Daggers, the Mortar, the Bow, the Saw), each a start, and the row's target re-written for five weapons and three
+   jobs: the Sword the Warden's (its 1.5, `WardenRule.SwordShare`), the Mortar or the Saw the horde's, the Daggers the
+   elites' (their 2x, `EliteRule`). The Bow has no job of its own by design (a reach weapon), so "each leads a job" needs a
+   fourth job (reach, or the elite rooms' whole waves) or the Bow outside the row.
+2. **Read the shipped runs instead of starts**: each weapon's damage by job in the gate's own batch (every weapon the
+   careful Vanguard held, as `FoundryWeaponWork` already splits it) - the roles of the roster as players will hold it,
+   not of a start no player can make.
+3. **Keep today's row as the open catalogue's** (`legacy`), reported beside the roster's gate, and let V0.1's "three
+   weapons with distinct roles" mean the three a hero can hold now.
+
+Each is a change to the gate's reading (`FoundryGate`, `foundry-gate.md`), which the lead owns; none changes a weapon.
+
+### 16.7 The default batch, checks, and what Unity must run
+
+**The default batch, every new lever off.** `FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical
+FOUNDRY_FLOORS=2`, filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty
+folder, on `roster-switch` (46a9bdb4) and on this branch (50b850ac and f939fe5f, the code as committed), each built in
+its own folder of its own sources and floor assets: foundry-batch.csv, foundry-batch-floor2.csv,
+foundry-cohorts-floor2.csv, foundry-cohorts.md and foundry-gate.md byte-identical; foundry-batch.md identical but for the header's clock and the floor-time table's wall-clock
+seconds. Nothing a default path reads changed: `CatalogueFor` hands the roster's pool as before unless
+`RosterEvolutions` is on, and the research's new columns and options are the research's.
+
+**Checks.**
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1162), with two new tests in
+  `WeaponRosterTests`: `TheSharedWeaponsEvolutionsAreResearchOnlyAndEachTakesAnExistingBehaviourWithItsTome` (off on the
+  shipped levers; on, each shared weapon's stat, tome, tiers and one stack, the signatures' own kept, the pool untouched)
+  and `UnderTheLeverEachSharedWeaponEvolvesInTheFoundryAndItsProcsLand` (seeds 1, 2 and 29 of the gate's pilot: the
+  Mortar, the Saw and the Bow evolve on floor 1, their procs land, the world grows harder; off, none evolves).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors.
+- Parity: no shared math was added (the evolutions are data on the existing `WeaponRuntime` bodies); no `System.Random`,
+  no `Math.Pow`.
+
+**What Unity must run** (not run here: no Unity in a worktree). Only test code and the simulation changed; the scene is
+untouched:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WeaponRosterTests;WeaponContentTests;WeaponEvolutionTests;FoundrySimulationTests;FoundrySimulationSceneValueTests"
+```
+
+**The data** (outside the repository, the development machine's scratch folder of this session; rerun with the commands
+below): the seeds-1-2000 reads `legacy`, `shipped`, `shipped~f1=11.5~f2=11`, `shipped~f1=10` and `shipped~evo` with typical
+hands and the gate's frame-perfect pilot, the 1-200 probes. To rerun one:
+
+```text
+FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=legacy,shipped,shipped~f1=11.5~f2=11,shipped~f1=10,shipped~evo \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/typical \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=legacy,shipped,shipped~f1=11.5~f2=11,shipped~f1=10,shipped~evo ROSTER_COHORTS=careful \
+  FOUNDRY_REALISM=frame-perfect FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/gate-pilot \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
+```
