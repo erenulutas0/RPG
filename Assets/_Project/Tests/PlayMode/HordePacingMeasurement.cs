@@ -168,13 +168,15 @@ namespace Cryptforge.Tests
                 var encounters = setup.Encounters;
                 // The floor's own foundry levers, once, before the columns: the batch report holds them beside the
                 // simulation's (FoundryBatchReport's parity), so a file measured on another floor is not read as this one.
+                // "roster" is docs/63's weapon roster as this run played it (on since section 15; a file without it was
+                // measured with the open catalogue).
                 if (!headed)
                 {
                     headed = true;
                     FloorDefinition floor = encounters.Floor;
                     report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                        "levers floor {0} hall_surges {1} extra_elites {2} gate_s {3:0.###}", floor.Id, floor.FoundryHallSurges,
-                        floor.FoundryExtraElites, floor.FoundryGateNotBeforeSeconds));
+                        "levers floor {0} hall_surges {1} extra_elites {2} gate_s {3:0.###} roster {4}", floor.Id, floor.FoundryHallSurges,
+                        floor.FoundryExtraElites, floor.FoundryGateNotBeforeSeconds, DevelopmentStart.WeaponRoster() ? "on" : "off"));
                     report.AppendLine("seed\tresult\tfloor_s\tuptime\tengaged_strike\twave_kills\thorde_kills\tlevel\thp\tmax_hp\thorde_avg\thorde_max\tslams\tslam_hits\tboss_s\tboss_left\tclock\trooms");
                 }
                 var hero = Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();

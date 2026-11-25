@@ -735,13 +735,18 @@ namespace Cryptforge.Tests
             if (levers == null)
                 return "names no floor levers (written before 2026-11-03; the m0 files are the floor before V0.1)";
             string Read(string key) => levers.TryGetValue(key, out string value) ? value : "?";
+            // docs/63's weapon roster as the Editor played it: a file written before docs/63 section 15 names none, and was
+            // measured with the open catalogue (the roster's lever off).
+            string roster = levers.TryGetValue("roster", out string played) ? played : "off";
             bool same = int.TryParse(Read("hall_surges"), out int surges) && surges == shipped.HallSurges &&
                         int.TryParse(Read("extra_elites"), out int elites) && elites == shipped.ExtraElites &&
                         float.TryParse(Read("gate_s").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float gate) &&
-                        Math.Abs(gate - shipped.GateNotBeforeSeconds) < 1e-3f;
+                        Math.Abs(gate - shipped.GateNotBeforeSeconds) < 1e-3f &&
+                        (roster == "on") == shipped.WeaponRoster;
             return same
                 ? null
-                : $"measured hall_surges {Read("hall_surges")}, extra_elites {Read("extra_elites")}, gate_s {Read("gate_s")}";
+                : $"measured hall_surges {Read("hall_surges")}, extra_elites {Read("extra_elites")}, gate_s {Read("gate_s")}, " +
+                  $"the weapon roster {roster} (docs/63 section 15)";
         }
 
         // Pacing files from a Turkish-locale Editor write a decimal comma.
