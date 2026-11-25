@@ -405,3 +405,20 @@ The three weapons' descriptions (`weapon_*.description`) and their nine line car
 already are. Only the notes column of `Strings.txt` changed ("Shared weapon of the weapon roster" where it said "behind
 the weapon roster's lever"). The question for the owner: keep Magma Havanı, Ocak Yayı and Kor Testeresi, or rename
 before they ship.
+
+## 13. The shared weapons' evolutions (proposed 2026-11-25, not in `Strings.txt`)
+
+docs/63 section 16 designs an evolution for each shared weapon of the roster; they are built in the simulation alone,
+behind a research lever, so no row is added to `Strings.txt` yet. Working names for the owner's review, worded as the
+three shipped evolutions' rows (`evolution_sword`, `evolution_staff`, `evolution_daggers`):
+
+| Key (proposed) | English | Turkish | Note |
+|---|---|---|---|
+| `evolution_magma_mortar.name` | Magma Eruption | Magma Püskürmesi | The Magma Mortar's evolution, with Reach |
+| `evolution_magma_mortar.description` | Kills erupt for {0:0%} damage nearby, and a harder world | Öldürmeler yakına {0:%0} hasarla püskürür ve daha zorlu bir dünya | Cinder Nova's sentence, "erupt" for "burst" |
+| `evolution_forge_bow.name` | Shatter Arrow | Kıymık Oku | The Forge Bow's evolution, with Precision |
+| `evolution_forge_bow.description` | Crits shatter for {0:0%} nearby, and a harder world | Kritikler yakına {0:%0} hasarla parçalanır ve daha zorlu bir dünya | Rift Echo's sentence, "shatter" for "splinter" |
+| `evolution_cinder_saw.name` | Spark Shower | Kıvılcım Yağmuru | The Cinder Saw's evolution, with Tempo |
+| `evolution_cinder_saw.description` | Kills burst into sparks for {0:0%} damage nearby, and a harder world | Öldürmeler yakına {0:%0} hasarla kıvılcım saçar ve daha zorlu bir dünya | |
+
+The question for the owner: keep these names, or rename before the evolutions are built in the scene.
