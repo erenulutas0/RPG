@@ -354,6 +354,55 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/63 section 17.3 (research, no scene knob): the gate boss's own weapon at a floor's scale - floor 1's from the
+        // run's WardenWeaponScale, a later floor's from its own (FoundryFloor.GateWeaponScale; RegentWeaponScale) - hardened
+        // as the floor hardens every enemy, so it strikes for that share of what it strikes now; the shipped floors keep it.
+        [Test]
+        public void TheGateBossesOwnWeaponTakesItsFloorsResearchScale()
+        {
+            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(1f));
+            Assert.That(shipped.RegentWeaponScale, Is.Zero);
+            Assert.That(shipped.MyrrWeaponScale, Is.Zero);
+            for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next)
+                Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenWeaponScale, Is.EqualTo(1f), floor.Id);
+
+            // The standing cohort trades at the boss's feet: every strike of the boss's weapon on each floor, at the shipped
+            // scale and at half of it on floor 1 and three quarters on floor 2.
+            float[] Strikes(float one, float two, int seed, int floorWanted)
+            {
+                DescentSimulation.FoundryLevers levers = shipped.Copy("weapon scaled");
+                levers.Cohort = Cryptforge.Core.AutopilotCohort.Standing;
+                levers.Floors = 2;
+                levers.WardenWeaponScale = one;
+                levers.RegentWeaponScale = two;
+                var lines = new List<string>();
+                DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, levers, DescentSimulation.GloamChain(levers), lines.Add);
+                int floor = 1;
+                var damage = new List<float>();
+                foreach (string line in lines)
+                {
+                    if (line.Contains(" floor_descend "))
+                        floor = (int)Field(line, "floor");
+                    else if (floor == floorWanted && line.Contains(" warden_strike "))
+                        damage.Add(Field(line, "damage"));
+                }
+                return damage.ToArray();
+            }
+            int read = 0;
+            foreach (int seed in new[] { 1, 2, 3 })
+            for (int floor = 1; floor <= 2; floor++)
+            {
+                float[] at = Strikes(1f, 0f, seed, floor), scaled = Strikes(.5f, .75f, seed, floor);
+                if (at.Length == 0 || scaled.Length == 0)
+                    continue;
+                // The first strike of each fight, before any enrage or the run's difficulty moves between them.
+                Assert.That(scaled[0], Is.EqualTo(at[0] * (floor == 1 ? .5f : .75f)).Within(.01f), $"seed {seed} floor {floor}");
+                read++;
+            }
+            Assert.That(read, Is.GreaterThan(1), "the bosses' weapons were read");
+        }
+
         // Two values alike all the way down: a value, a string or a struct equal, a list element by element, a class (a
         // weapon's work) field by field.
         private static void AssertSameValue(object actual, object expected, string where)

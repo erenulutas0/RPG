@@ -340,7 +340,7 @@ namespace Cryptforge.Tests
                 }
                 else
                 {
-                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D, warden-f3, f1=S[:blow[=B]], f2=S[:blow[=B]], f3=S[:blow[=B]] or evo.");
+                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D, warden-f3, f1=S[:blow[=B]][:weapon[=W]] (f2, f3 alike) or evo.");
                 }
             }
             return new Option
@@ -360,7 +360,9 @@ namespace Cryptforge.Tests
         // the shipped FloorTwoGateShare 7), Rootmother Myrr's on floor 3 (MyrrHealthShare, the shipped FloorThreeGateShare
         // 4.7) - and after it, section 17's cost-neutral fight, ":blow" for the boss's blow (WardenBlowScale, RegentBlowScale,
         // MyrrBlowScale: the slam, the lane, the roots) scaled by the shipped share over the new one, or ":blow=<scale>" and
-        // ":blow=<a>/<b>" for a scale named. False for any other part.
+        // ":blow=<a>/<b>" for a scale named; section 17.3's ":weapon" the same for the boss's own weapon (WardenWeaponScale,
+        // RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook - research, no scene knob). False for any other
+        // part.
         private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
         {
             string[] segments = part.Split(':');
@@ -373,21 +375,24 @@ namespace Cryptforge.Tests
             float shipped = floor == "f1" ? WardenRule.GateHealthShare
                 : floor == "f2" ? DescentSimulation.FloorTwoGateShare
                 : DescentSimulation.FloorThreeGateShare;
-            float blow = 0f;
+            float blow = 0f, weapon = 0f;
             for (int s = 1; s < segments.Length; s++)
             {
                 string[] pair = segments[s].Split('=');
-                if (pair[0] != "blow" || pair.Length > 2)
-                    throw new ArgumentException($"Option {key}: {segments[s]} is not blow, blow=<scale> or blow=<a>/<b>.");
-                if (pair.Length == 1)
+                if ((pair[0] != "blow" && pair[0] != "weapon") || pair.Length > 2)
+                    throw new ArgumentException($"Option {key}: {segments[s]} is not blow or weapon, =<scale> or =<a>/<b>.");
+                float scale = shipped / share;
+                if (pair.Length == 2)
                 {
-                    blow = shipped / share;
-                    continue;
+                    float[] n = pair[1].Split('/').Select(t => float.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+                    scale = n.Length == 1 ? n[0] : n.Length == 2 ? n[0] / n[1] : float.NaN;
                 }
-                float[] n = pair[1].Split('/').Select(t => float.Parse(t, CultureInfo.InvariantCulture)).ToArray();
-                blow = n.Length == 1 ? n[0] : n.Length == 2 ? n[0] / n[1] : float.NaN;
-                if (!(blow > 0f) || float.IsInfinity(blow))
+                if (!(scale > 0f) || float.IsInfinity(scale))
                     throw new ArgumentException($"Option {key}: {segments[s]} names no scale above 0.");
+                if (pair[0] == "blow")
+                    blow = scale;
+                else
+                    weapon = scale;
             }
             changes.Add(l =>
             {
@@ -396,23 +401,31 @@ namespace Cryptforge.Tests
                     l.WardenHealthShare = share;
                     if (blow > 0f)
                         l.WardenBlowScale = blow;
+                    if (weapon > 0f)
+                        l.WardenWeaponScale = weapon;
                 }
                 else if (floor == "f2")
                 {
                     l.RegentHealthShare = share;
                     if (blow > 0f)
                         l.RegentBlowScale = blow;
+                    if (weapon > 0f)
+                        l.RegentWeaponScale = weapon;
                 }
                 else
                 {
                     l.MyrrHealthShare = share;
                     if (blow > 0f)
                         l.MyrrBlowScale = blow;
+                    if (weapon > 0f)
+                        l.MyrrWeaponScale = weapon;
                 }
             });
             what.Append(string.Format(CultureInfo.InvariantCulture, "; floor {0}'s gate boss at share {1}", floor.Substring(1), share));
             if (blow > 0f)
                 what.Append(string.Format(CultureInfo.InvariantCulture, ", its blow x{0:0.000}", blow));
+            if (weapon > 0f)
+                what.Append(string.Format(CultureInfo.InvariantCulture, ", its own weapon x{0:0.000}", weapon));
             return true;
         }
 

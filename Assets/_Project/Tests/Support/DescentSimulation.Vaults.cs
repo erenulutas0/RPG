@@ -86,6 +86,8 @@ namespace Cryptforge.Tests
                 shaped.GateHealthShare = levers.RegentHealthShare;
             if (levers.RegentBlowScale > 0f)
                 shaped.GateBlowScale = levers.RegentBlowScale;
+            if (levers.RegentWeaponScale > 0f)
+                shaped.GateWeaponScale = levers.RegentWeaponScale;
             if (levers.VaultsWisps)
                 shaped.HordeRoles = new[] { Mite, Grunt, SilverWisp };
             one.Next = shaped;
@@ -166,6 +168,8 @@ namespace Cryptforge.Tests
             // Floor 2's gate boss's blow against its rule's (VaultsChain only; docs/63 section 17) in place of the floor's
             // (FoundryFloor.GateBlowScale, Floor_QuicksilverVaults' _foundryGateBlowScale); 0 keeps the floor's.
             public float RegentBlowScale;
+            // ...and its own weapon's (the Glass Rod) against its authored damage (research, docs/63 section 17.3); 0 keeps it.
+            public float RegentWeaponScale;
             // The sidestep across the Regent's lanes (FootworkRule.Sidestep), as DevelopmentAutopilot steps it: shipped, for
             // a cohort that leaves the Warden's mark away from it (AutopilotCohort.Sidesteps: careful, standing, first-card).
             // Off (research), those cohorts leave a lane's mark as they leave the Warden's, away from the Regent: along it.

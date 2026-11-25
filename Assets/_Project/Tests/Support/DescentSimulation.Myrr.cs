@@ -50,6 +50,8 @@ namespace Cryptforge.Tests
             // Floor 3's gate boss's blow against its rule's (GloamChain only; docs/63 section 17) in place of the floor's
             // (FoundryFloor.GateBlowScale); 0 keeps the floor's.
             public float MyrrBlowScale;
+            // ...and her hook's against its damage (research, docs/63 section 17.3); 0 keeps it.
+            public float MyrrWeaponScale;
             public float MyrrHookDamage = RootmotherMyrr.Damage;
             public float MyrrSpeed = RootmotherMyrr.Speed;
             public float MyrrEvery = MyrrRule.Every;
