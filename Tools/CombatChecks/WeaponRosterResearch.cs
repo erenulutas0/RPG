@@ -281,20 +281,21 @@ namespace Cryptforge.Tests
             {
                 string[] pair = parts[i].Split('=');
                 // docs/63 section 16: "~evo" for the shared weapons' evolutions as designed, "~evo=force/precision/tempo" with
-                // the tomes the Mortar, the Bow and the Saw evolve with named (the 1-200 probe's first pairing).
+                // the tomes the Mortar, the Bow and the Saw evolve with named (the 1-200 probe's first pairing), "none" for a
+                // weapon left without one ("~evo=none/precision/tempo").
                 if (pair[0] == "evo")
                 {
-                    string[] tomes = pair.Length == 2 ? pair[1].Split('/').Select(t => "tome_" + t).ToArray() : null;
-                    if (tomes != null && (tomes.Length != 3 || tomes.Any(t => DescentSimulation.Tomes().All(known => known.Id != t))))
+                    string[] tomes = pair.Length == 2 ? pair[1].Split('/').Select(t => t == "none" ? null : "tome_" + t).ToArray() : null;
+                    if (tomes != null && (tomes.Length != 3 || tomes.Any(t => t != null && DescentSimulation.Tomes().All(known => known.Id != t))))
                         throw new ArgumentException($"Option {key}: {parts[i]} names three tomes, the Mortar's, the Bow's and the Saw's.");
                     changes.Add(l =>
                     {
                         l.RosterEvolutions = true;
                         l.RosterEvolutionTomeIds = tomes;
                     });
-                    what.Append("; the shared weapons' evolutions (Magma Eruption with " + (tomes != null ? tomes[0] : "Reach") +
-                                ", Shatter Arrow with " + (tomes != null ? tomes[1] : "Precision") + ", Spark Shower with " +
-                                (tomes != null ? tomes[2] : "Tempo") + ")");
+                    what.Append("; the shared weapons' evolutions (Magma Eruption with " + (tomes != null ? tomes[0] ?? "none" : "Reach") +
+                                ", Shatter Arrow with " + (tomes != null ? tomes[1] ?? "none" : "Precision") + ", Spark Shower with " +
+                                (tomes != null ? tomes[2] ?? "none" : "Tempo") + ")");
                     continue;
                 }
                 float[] n = pair.Length == 2

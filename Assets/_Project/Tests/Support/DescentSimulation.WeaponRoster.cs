@@ -86,8 +86,9 @@ namespace Cryptforge.Tests
         //   A shell that fells a pack sets off the next ring round it: the target-centred blast becomes a chain. Reach, not
         //   the Force docs/63 section 3.2 proposed, after the 1-200 probe (section 16): with Force the Vanguard's likely
         //   three (the Sword, the Mortar, the Saw) evolved with two tomes of five where the open catalogue's three evolved
-        //   with three, and a Mortar that evolves on a tome Ilya's Staff lacks gains on her Staff where it is held; with
-        //   Reach it evolves with her Staff, and the blast's own tome widens the circle its kills burst from.
+        //   with three; with Reach, the blast's own tome, three, and the circle its kills burst from widens with it. Measured
+        //   (section 16.4): at Cinder Nova's tiers and at half of them it tips Ilya's guard - her Staff no longer out-deals
+        //   the Mortar where both are held - while the Bow's and the Saw's leave it.
         // - The Forge Bow with Precision: Shatter Arrow, its crits splinter (CritSplash, Rift Echo's 0.4 / 0.6 / 1.0 / 1.33).
         //   The single-target shot at the longest reach throws its crit into the pack its target stands in.
         // - The Cinder Saw with Tempo: Spark Shower, its kills burst (KillBurst, the same tiers). The aura already strikes
@@ -141,6 +142,9 @@ namespace Cryptforge.Tests
                 {
                     continue;
                 }
+                // A research pairing may leave a weapon without one (a null tome).
+                if (tome == null)
+                    continue;
                 evolved[i] = pool[i].Copy();
                 evolved[i].Evolution = evolution;
                 evolved[i].EvolvesWithTome = tome;
