@@ -168,7 +168,8 @@ namespace Cryptforge.Tests
             // Floor 2's gate boss's blow against its rule's (VaultsChain only; docs/63 section 17) in place of the floor's
             // (FoundryFloor.GateBlowScale, Floor_QuicksilverVaults' _foundryGateBlowScale); 0 keeps the floor's.
             public float RegentBlowScale;
-            // ...and its own weapon's (the Glass Rod) against its authored damage (research, docs/63 section 17.3); 0 keeps it.
+            // ...and its own weapon's (the Glass Rod) against its authored damage (docs/63 section 17.3) in place of the floor's
+            // (FoundryFloor.GateWeaponScale, Floor_QuicksilverVaults' _foundryGateWeaponScale); 0 keeps the floor's.
             public float RegentWeaponScale;
             // The sidestep across the Regent's lanes (FootworkRule.Sidestep), as DevelopmentAutopilot steps it: shipped, for
             // a cohort that leaves the Warden's mark away from it (AutopilotCohort.Sidesteps: careful, standing, first-card).

@@ -241,6 +241,32 @@ namespace Cryptforge.Tests
             Assert.That(Lost(health),Is.EqualTo(10f).Within(1e-4f));
         }
 
+        // docs/63 section 17.3: a floor's own weapon scale for its gate boss (FloorDefinition.FoundryGateWeaponScale): 0 keeps
+        // the authored weapon, as every floor ships; a scale above 0 is the floor's; NaN, a negative or an infinite scale is
+        // refused. The weapon is hardened by the floor's multiplier times the scale: at 1 the floor's own, bit for bit.
+        [Test] public void AFloorsOwnWeaponScaleHardensTheGateBossesWeaponAndZeroKeepsItsOwn()
+        {
+            Assert.That(WardenRule.GateWeaponScaleOn(0f),Is.EqualTo(1f));
+            Assert.That(WardenRule.GateWeaponScaleOn(7f/11f),Is.EqualTo(7f/11f));
+            foreach(float scale in new[]{float.NaN,-1f,-.01f,float.PositiveInfinity,float.NegativeInfinity})
+            {
+                Assert.That(WardenRule.IsFloorGateWeaponScale(scale),Is.False,scale.ToString());
+                Assert.That(()=>WardenRule.GateWeaponScaleOn(scale),Throws.InstanceOf<System.ArgumentOutOfRangeException>(),scale.ToString());
+            }
+            Assert.That(WardenRule.IsFloorGateWeaponScale(0f),Is.True);
+            foreach(float multiplier in new[]{.92f,1.4f*1.6f,1.8032f*1.2f})
+            {
+                Assert.That(System.BitConverter.SingleToInt32Bits(WardenRule.GateWeaponMultiplier(multiplier,WardenRule.GateWeaponScaleOn(0f))),
+                    Is.EqualTo(System.BitConverter.SingleToInt32Bits(multiplier)),"the floor's own hardening");
+                Assert.That(WardenRule.GateWeaponMultiplier(multiplier,.5f),Is.EqualTo(multiplier/2f));
+            }
+            // The Warden's hammer (6) on floor 1 (x0.92) at the cost-neutral fight's 8.5 / 11.5: about 4.08 a strike for 5.52.
+            var hammer=new WeaponRuntime(6f,1.8f,1.7f,0f);
+            hammer.AddModifier(UpgradeStat.Damage,new StatModifier(ModifierOperation.Percent,
+                FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(.92f,WardenRule.GateHealthShare/11.5f),0f)));
+            Assert.That(hammer.Damage,Is.EqualTo(6f*.92f*8.5f/11.5f).Within(1e-4f));
+        }
+
         private static WeaponRuntime Held(WeaponLoadout loadout,string id,AttackPattern pattern)
         {
             var runtime=new WeaponRuntime(10f,.8f,2.1f,0f,pattern);

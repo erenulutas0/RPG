@@ -177,9 +177,9 @@ namespace Cryptforge.Tests
             // WardenRule.GateBlowScaleOn; docs/63 section 17). A floor after the first plays it; the first plays the run's
             // WardenBlowScale, whose default is its own.
             public float GateBlowScale;
-            // Research only (docs/63 section 17.3, no scene knob): its gate boss's own weapon against its authored damage
-            // before the floor's hardening; 0 for the authored. A floor after the first plays it; the first plays the run's
-            // WardenWeaponScale.
+            // Its gate boss's own weapon against its authored damage before the floor's hardening
+            // (FloorDefinition.FoundryGateWeaponScale - 0 for the authored, WardenRule.GateWeaponScaleOn; docs/63 section
+            // 17.3). A floor after the first plays it; the first plays the run's WardenWeaponScale.
             public float GateWeaponScale;
             // The floor its checkpoint descends to (FloorDefinition.NextFloor): floor 2's is floor 3 (FoundryFloorThree),
             // floor 3's the finale's swarm room (FoundryFinale), whose own is null - the climb ends there.
@@ -301,10 +301,11 @@ namespace Cryptforge.Tests
             // WardenRule.BlowShare. A floor after the first plays its own (FoundryFloor.GateBlowScale, LaterFloorLevers).
             // docs/63 section 17's cost-neutral fight: the share up, the blow down by the old share over the new.
             public float WardenBlowScale = 1f;
-            // Research only (docs/63 section 17.3: the boss's harm a second scaled as a whole), read by this simulation alone:
-            // the gate boss's own weapon - the Warden's hammer, the Regent's rod, Myrr's hook - against its authored damage,
-            // hardened by the floor and the run as every enemy's (FloorScaling.DamageBonus); 1 is the shipped weapon. A floor
-            // after the first plays its own (FoundryFloor.GateWeaponScale; RegentWeaponScale, MyrrWeaponScale).
+            // The gate boss's own weapon on floor 1 - the Warden's hammer - against its authored damage, hardened by the floor
+            // and the run as every enemy's (WardenRule.GateWeaponMultiplier, as EncounterController.SpawnWave hardens it;
+            // Floor_EmberHalls sets none, so 1). docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
+            // whole. A floor after the first plays its own (FoundryFloor.GateWeaponScale, LaterFloorLevers; the research's
+            // RegentWeaponScale and MyrrWeaponScale set floors 2 and 3).
             public float WardenWeaponScale = 1f;
             // How long after a blow the Warden still holds its weapon (WardenRule.RecoverySeconds; it always holds it
             // through the telegraph); below zero it never holds it, as the floor was before 2026-11-03.
@@ -1043,7 +1044,7 @@ namespace Cryptforge.Tests
                 levers.WardenRecoverySeconds = run.LaterWardenRecoverySeconds;
             // The floor's own blow scale, as WardenSlamService reads it (WardenRule.GateBlowScaleOn).
             levers.WardenBlowScale = WardenRule.GateBlowScaleOn(floor.GateBlowScale);
-            levers.WardenWeaponScale = floor.GateWeaponScale > 0f ? floor.GateWeaponScale : 1f;
+            levers.WardenWeaponScale = WardenRule.GateWeaponScaleOn(floor.GateWeaponScale);
             return levers;
         }
 
@@ -2428,10 +2429,11 @@ namespace Cryptforge.Tests
                     float healthScale = floorHealth * scale * (atGate && i == 0 ? WardenHealthShare() : 1f);
                     if (!boss)
                         healthScale *= _levers.NodeHealthScale;
-                    // docs/63 section 17.3 (research): the gate boss's own weapon at another scale, hardened as the rest.
-                    float bonus = atGate && i == 0 && _levers.WardenWeaponScale != 1f
-                        ? FloorScaling.DamageBonus(FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale * _levers.WardenWeaponScale,
-                            _floor.ModifierDamagePercent)
+                    // The gate boss's own weapon at the floor's scale, hardened as the rest (WardenRule.GateWeaponMultiplier, as
+                    // EncounterController.SpawnWave; docs/63 section 17.3).
+                    float bonus = atGate && i == 0
+                        ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(
+                            FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale, _levers.WardenWeaponScale), _floor.ModifierDamagePercent)
                         : damageBonus;
                     Foe foe = CreateFoe(definition,
                         FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), bonus, false);

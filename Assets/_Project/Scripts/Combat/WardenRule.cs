@@ -67,6 +67,29 @@ namespace Cryptforge.Combat
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float BlowShare(float share, float scale) => (float)(share * scale);
 
+        // The gate boss's own weapon - the Warden's hammer, the Regent's rod, Myrr's hook - against its authored damage on a
+        // floor whose own (FloorDefinition.FoundryGateWeaponScale) is floorScale: that scale where the floor sets one, 1
+        // where it is 0, as every floor ships. docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
+        // whole. One body, never inlined, for EncounterController.SpawnWave and the foundry simulation's floors.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateWeaponScaleOn(float floorScale)
+        {
+            if (!IsFloorGateWeaponScale(floorScale))
+                throw new ArgumentOutOfRangeException(nameof(floorScale));
+            return floorScale > 0f ? floorScale : 1f;
+        }
+
+        // Whether a floor's own weapon scale is one GateWeaponScaleOn takes: 0, or a finite scale above 0.
+        public static bool IsFloorGateWeaponScale(float floorScale) =>
+            floorScale == 0f || (floorScale > 0f && !float.IsInfinity(floorScale));
+
+        // The damage multiplier the gate boss's own weapon is hardened by (FloorScaling.DamageBonus): the floor's - its tier
+        // times the run's difficulty, floorMultiplier - times the floor's weapon scale (GateWeaponScaleOn), rounded to a
+        // float. At a scale of 1 it is the floor's own, bit for bit. One body, never inlined, for EncounterController.SpawnWave
+        // and the simulation's SpawnWave.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateWeaponMultiplier(float floorMultiplier, float scale) => (float)(floorMultiplier * scale);
+
         public const float SlamEvery = 6f;
         public const float SlamEveryEnraged = 4f;
         // Between the mark appearing and the hammer landing: the report's 0.8-1.2 s for a readable telegraph on a phone.

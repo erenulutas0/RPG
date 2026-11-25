@@ -354,18 +354,34 @@ namespace Cryptforge.Tests
             }
         }
 
-        // docs/63 section 17.3 (research, no scene knob): the gate boss's own weapon at a floor's scale - floor 1's from the
-        // run's WardenWeaponScale, a later floor's from its own (FoundryFloor.GateWeaponScale; RegentWeaponScale) - hardened
-        // as the floor hardens every enemy, so it strikes for that share of what it strikes now; the shipped floors keep it.
+        // docs/63 section 17.3: the gate boss's own weapon at its floor's scale - floor 1's from the run's WardenWeaponScale, a
+        // later floor's from its own (FoundryFloor.GateWeaponScale through LaterFloorLevers, as EncounterController.SpawnWave
+        // reads FloorDefinition.FoundryGateWeaponScale; the research's RegentWeaponScale and MyrrWeaponScale) - hardened
+        // through WardenRule.GateWeaponMultiplier as the floor hardens every enemy, so it strikes for that share of what it
+        // strikes now; the shipped floors keep it, and floor 1's scale stays on floor 1.
         [Test]
-        public void TheGateBossesOwnWeaponTakesItsFloorsResearchScale()
+        public void TheGateBossesOwnWeaponTakesItsFloorsScale()
         {
             DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(DescentSimulation.FoundryFloorOne().GateWeaponScale)));
             Assert.That(shipped.WardenWeaponScale, Is.EqualTo(1f));
             Assert.That(shipped.RegentWeaponScale, Is.Zero);
             Assert.That(shipped.MyrrWeaponScale, Is.Zero);
             for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next)
+            {
+                Assert.That(floor.GateWeaponScale, Is.Zero, floor.Id);
                 Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenWeaponScale, Is.EqualTo(1f), floor.Id);
+            }
+            DescentSimulation.FoundryLevers chained = shipped.Copy("weapon scaled");
+            chained.WardenWeaponScale = .5f;
+            chained.RegentWeaponScale = .75f;
+            chained.MyrrWeaponScale = .6f;
+            DescentSimulation.FoundryFloor two = DescentSimulation.GloamChain(chained).Next;
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, two).WardenWeaponScale, Is.EqualTo(.75f), "floor 2's own, not floor 1's");
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, two.Next).WardenWeaponScale, Is.EqualTo(.6f));
+            chained.RegentWeaponScale = 0f;
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, DescentSimulation.GloamChain(chained).Next).WardenWeaponScale, Is.EqualTo(1f),
+                "floor 1's scale stays on floor 1");
 
             // The standing cohort trades at the boss's feet: every strike of the boss's weapon on each floor, at the shipped
             // scale and at half of it on floor 1 and three quarters on floor 2.

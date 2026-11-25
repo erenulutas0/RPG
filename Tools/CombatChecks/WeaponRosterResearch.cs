@@ -361,8 +361,8 @@ namespace Cryptforge.Tests
         // 4.7) - and after it, section 17's cost-neutral fight, ":blow" for the boss's blow (WardenBlowScale, RegentBlowScale,
         // MyrrBlowScale: the slam, the lane, the roots) scaled by the shipped share over the new one, or ":blow=<scale>" and
         // ":blow=<a>/<b>" for a scale named; section 17.3's ":weapon" the same for the boss's own weapon (WardenWeaponScale,
-        // RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook - research, no scene knob). False for any other
-        // part.
+        // RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook; the scene's FloorDefinition.FoundryGateWeaponScale).
+        // False for any other part.
         private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
         {
             string[] segments = part.Split(':');

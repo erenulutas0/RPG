@@ -37,6 +37,10 @@ namespace Cryptforge.Content
         // the rule's own - the Warden's slam, the Regent's lane, Myrr's roots - as every floor ships. docs/63 section 17:
         // a share raised for a longer fight takes the blow down by the old share over the new. The hall arena never reads it.
         [SerializeField, Min(0f)] private float _foundryGateBlowScale;
+        // On the foundry, the gate boss's own weapon (the Warden's hammer, the Regent's rod, Myrr's hook) against its
+        // authored damage on this floor, before the floor's hardening (WardenRule.GateWeaponScaleOn): zero keeps it, as
+        // every floor ships. docs/63 section 17.3: with the blow scale, the boss's harm a second scaled as a whole.
+        [SerializeField, Min(0f)] private float _foundryGateWeaponScale;
         // On the foundry, the roles of the floor's continuous horde (HordeDirector), lightest first: the director weights
         // the early roles in the floor's opening and the later ones as it presses. None, no horde.
         [SerializeField] private EnemyDefinition[] _foundryHorde;
@@ -57,6 +61,7 @@ namespace Cryptforge.Content
         public int FoundryExtraElites => _foundryExtraElites;
         public float FoundryGateHealthShare => _foundryGateHealthShare;
         public float FoundryGateBlowScale => _foundryGateBlowScale;
+        public float FoundryGateWeaponScale => _foundryGateWeaponScale;
         public int HordeRoleCount => _foundryHorde?.Length ?? 0;
         public EnemyDefinition HordeRoleAt(int index) => _foundryHorde[index];
         public FloorModifierDefinition Modifier => _modifier;

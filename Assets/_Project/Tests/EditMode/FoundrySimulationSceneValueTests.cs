@@ -546,6 +546,9 @@ namespace Cryptforge.Tests
             // floor-1 lever, as WardenSlamService reads it through WardenRule.GateBlowScaleOn.
             Assert.That(asset.FoundryGateBlowScale, Is.Zero, "floor 1's Warden keeps WardenRule.HeroShare");
             Assert.That(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale), Is.EqualTo(FoundryBatch.Shipped().WardenBlowScale));
+            // ...and its own weapon's (section 17.3), as EncounterController.SpawnWave reads it through WardenRule.GateWeaponScaleOn.
+            Assert.That(asset.FoundryGateWeaponScale, Is.Zero, "floor 1's Warden keeps its hammer");
+            Assert.That(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale), Is.EqualTo(FoundryBatch.Shipped().WardenWeaponScale));
         }
 
         // The climb's floor 2, which a run goes down to after a floor-1 clear (FoundryLevers.Floors = 2): Floor_EmberHalls'
@@ -594,6 +597,9 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateBlowScale, Is.Zero, "the Regent keeps RegentRule.LaneShare");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
                 Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(asset.FoundryGateWeaponScale, Is.Zero, "the Regent keeps its Glass Rod");
+            Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenWeaponScale,
+                Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), DescentSimulation.GloamChain(FoundryBatch.Shipped()).Next).WardenBlowScale,
                 Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)), "the research's chain plays the asset's too");
 
@@ -652,6 +658,9 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateBlowScale, Is.Zero, "Myrr keeps MyrrRule.SnareShare");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
                 Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(asset.FoundryGateWeaponScale, Is.Zero, "Myrr keeps her Grafting Hook");
+            Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenWeaponScale,
+                Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
             Assert.That(ClimbScaling.Boss(floor.FloorNumber), Is.EqualTo(ClimbScaling.BossGrowth), "floor 3's gate is the first the boss growth reaches");
 
             // Its elite: the Cinder Bloom leads Thorn Post since 2026-11-15 (docs/52), with the Captain's escort.
@@ -716,6 +725,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(floor.GateNotBeforeSeconds));
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(floor.GateHealthShare));
             Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(floor.GateBlowScale));
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(floor.GateWeaponScale));
             Assert.That(asset.HordeRoleCount, Is.EqualTo(floor.HordeRoles.Length), "no horde in the finale");
             Assert.That(asset.NextFloor, Is.Null);
             Assert.That(floor.Next, Is.Null);
@@ -758,6 +768,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(floor.GateNotBeforeSeconds), where);
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(floor.GateHealthShare), where);
             Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(floor.GateBlowScale), where);
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(floor.GateWeaponScale), where);
             Assert.That(asset.RoomCount, Is.EqualTo(floor.Kinds.Length), where);
             for (int room = 0; room < asset.RoomCount; room++)
             {
