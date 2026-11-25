@@ -266,6 +266,8 @@ namespace Cryptforge.Tests
         // "shipped~warden-f3"). docs/63 section 16: "<base>~f1=<share>", "~f2=<share>" and "~f3=<share>" set the gate
         // bosses' health shares - the Forge Warden's on floor 1, the Glass Regent's on floor 2, Rootmother Myrr's on floor 3
         // ("shipped~f1=10~f2=9.5") - and "<base>~evo" turns the shared weapons' evolutions on (FoundryLevers.RosterEvolutions).
+        // docs/63 section 17: ":blow" after a share scales that boss's blow by the shipped share over the new one
+        // ("shipped~f1=11.5:blow~f2=11:blow", the cost-neutral fight), ":blow=<scale>" names a scale (GateShare).
         private static Option Named(string key)
         {
             Option known = Options().FirstOrDefault(o => o.Key == key);
@@ -279,6 +281,10 @@ namespace Cryptforge.Tests
             var what = new StringBuilder(baseOption.What);
             for (int i = 1; i < parts.Length; i++)
             {
+                // docs/63 section 17: a gate boss's share with its blow, "f1=11.5:blow" (the blow by the shipped share over this
+                // one: the cost-neutral fight), "f1=11.5:blow=0.8" or "f1=11.5:blow=8.5/11.5" (a scale named, or as a ratio).
+                if (GateShare(key, parts[i], changes, what))
+                    continue;
                 string[] pair = parts[i].Split('=');
                 // docs/63 section 16: "~evo" for the shared weapons' evolutions as designed, "~evo=force/precision/tempo" with
                 // the tomes the Mortar, the Bow and the Saw evolve with named (the 1-200 probe's first pairing), "none" for a
@@ -325,10 +331,6 @@ namespace Cryptforge.Tests
                         .Select(w => w.Id == WeaponRoster.MagmaMortarId ? Tuned(w, m => m.Damage = d) : w).ToArray());
                     what.Append(string.Format(CultureInfo.InvariantCulture, "; the Mortar's damage {0}", d));
                 }
-                // docs/63 section 16: each gate boss's health share - the Forge Warden's on floor 1 (WardenHealthShare, the
-                // shipped WardenRule.GateHealthShare 8.5), the Glass Regent's on floor 2 (RegentHealthShare, the shipped
-                // FloorTwoGateShare 7) and Rootmother Myrr's on floor 3 (MyrrHealthShare, the shipped FloorThreeGateShare
-                // 4.7): "shipped~f1=9.5", "shipped~f1=9.5~f3=5".
                 // docs/63 section 16: Magma Eruption's tiers scaled (with "~evo"), for Ilya's guard: "shipped~evo~mortarevo=0.5".
                 else if (pair[0] == "mortarevo" && n.Length == 1 && n[0] > 0f)
                 {
@@ -336,24 +338,9 @@ namespace Cryptforge.Tests
                     changes.Add(l => l.RosterEvolutionMortarScale = scale);
                     what.Append(string.Format(CultureInfo.InvariantCulture, "; Magma Eruption's tiers x{0}", scale));
                 }
-                else if ((pair[0] == "f1" || pair[0] == "f2" || pair[0] == "f3") && n.Length == 1 && n[0] > 0f)
-                {
-                    float share = n[0];
-                    string floor = pair[0];
-                    changes.Add(l =>
-                    {
-                        if (floor == "f1")
-                            l.WardenHealthShare = share;
-                        else if (floor == "f2")
-                            l.RegentHealthShare = share;
-                        else
-                            l.MyrrHealthShare = share;
-                    });
-                    what.Append(string.Format(CultureInfo.InvariantCulture, "; floor {0}'s gate boss at share {1}", floor.Substring(1), share));
-                }
                 else
                 {
-                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D, warden-f3, f1=S, f2=S, f3=S or evo.");
+                    throw new ArgumentException($"Option {key}: {parts[i]} is not saw=D/I/R, blast=R/I, mortar=D, warden-f3, f1=S[:blow[=B]], f2=S[:blow[=B]], f3=S[:blow[=B]] or evo.");
                 }
             }
             return new Option
@@ -366,6 +353,67 @@ namespace Cryptforge.Tests
                         change(l);
                 }
             };
+        }
+
+        // docs/63 sections 16 and 17: "f1=<share>", "f2=<share>" or "f3=<share>" - the Forge Warden's health share on floor 1
+        // (WardenHealthShare, the shipped WardenRule.GateHealthShare 8.5), the Glass Regent's on floor 2 (RegentHealthShare,
+        // the shipped FloorTwoGateShare 7), Rootmother Myrr's on floor 3 (MyrrHealthShare, the shipped FloorThreeGateShare
+        // 4.7) - and after it, section 17's cost-neutral fight, ":blow" for the boss's blow (WardenBlowScale, RegentBlowScale,
+        // MyrrBlowScale: the slam, the lane, the roots) scaled by the shipped share over the new one, or ":blow=<scale>" and
+        // ":blow=<a>/<b>" for a scale named. False for any other part.
+        private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
+        {
+            string[] segments = part.Split(':');
+            string[] head = segments[0].Split('=');
+            if (head.Length != 2 || (head[0] != "f1" && head[0] != "f2" && head[0] != "f3"))
+                return false;
+            string floor = head[0];
+            if (!float.TryParse(head[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float share) || !(share > 0f))
+                throw new ArgumentException($"Option {key}: {part} names no share above 0.");
+            float shipped = floor == "f1" ? WardenRule.GateHealthShare
+                : floor == "f2" ? DescentSimulation.FloorTwoGateShare
+                : DescentSimulation.FloorThreeGateShare;
+            float blow = 0f;
+            for (int s = 1; s < segments.Length; s++)
+            {
+                string[] pair = segments[s].Split('=');
+                if (pair[0] != "blow" || pair.Length > 2)
+                    throw new ArgumentException($"Option {key}: {segments[s]} is not blow, blow=<scale> or blow=<a>/<b>.");
+                if (pair.Length == 1)
+                {
+                    blow = shipped / share;
+                    continue;
+                }
+                float[] n = pair[1].Split('/').Select(t => float.Parse(t, CultureInfo.InvariantCulture)).ToArray();
+                blow = n.Length == 1 ? n[0] : n.Length == 2 ? n[0] / n[1] : float.NaN;
+                if (!(blow > 0f) || float.IsInfinity(blow))
+                    throw new ArgumentException($"Option {key}: {segments[s]} names no scale above 0.");
+            }
+            changes.Add(l =>
+            {
+                if (floor == "f1")
+                {
+                    l.WardenHealthShare = share;
+                    if (blow > 0f)
+                        l.WardenBlowScale = blow;
+                }
+                else if (floor == "f2")
+                {
+                    l.RegentHealthShare = share;
+                    if (blow > 0f)
+                        l.RegentBlowScale = blow;
+                }
+                else
+                {
+                    l.MyrrHealthShare = share;
+                    if (blow > 0f)
+                        l.MyrrBlowScale = blow;
+                }
+            });
+            what.Append(string.Format(CultureInfo.InvariantCulture, "; floor {0}'s gate boss at share {1}", floor.Substring(1), share));
+            if (blow > 0f)
+                what.Append(string.Format(CultureInfo.InvariantCulture, ", its blow x{0:0.000}", blow));
+            return true;
         }
 
         // Phase 2's next candidate (docs/63 section 13.6), written after the 1-200 probes and before its 1-2000 read: one
@@ -474,7 +522,19 @@ namespace Cryptforge.Tests
             public bool FloorOneCleared;
             public bool FloorOneEvolved;
             public int FloorOneProcKills;
+            // docs/63 section 17: each gate fight on floors 1-3 as the hero stood in it - whether the boss walked out on it,
+            // its health as it did (a share of its maximum), whether it died there and to what, and what it lost there by
+            // source, each a share of its maximum at the gate: the boss's blow (the slam, the lane, the roots), the boss's
+            // own weapon, the horde, the pit and the escort (floor 2's and 3's two Mites).
+            public bool[] GateReached = new bool[3];
+            public float[] GateHealth = new float[3];
+            public bool[] GateDied = new bool[3];
+            public string[] GateKiller = new string[3];
+            public float[][] GateTaken = { new float[GateHarms.Length], new float[GateHarms.Length], new float[GateHarms.Length] };
         }
+
+        // What a gate fight takes from the hero, by source (RunRead.GateTaken's order).
+        private static readonly string[] GateHarms = { "blow", "weapon", "horde", "pit", "escort" };
 
         [Test]
         public void TheWeaponRosterProbe()
@@ -553,6 +613,20 @@ namespace Cryptforge.Tests
                     read.DiedOn = index + 1;
                 if (!finale && index < read.Gate.Length && floor.WardenSeconds >= 0f)
                     read.Gate[index] = floor.WardenSeconds;
+                if (!finale && index < read.Gate.Length && floor.HeroMaximumAtGate > 0f)
+                {
+                    float maximum = floor.HeroMaximumAtGate;
+                    read.GateReached[index] = true;
+                    read.GateHealth[index] = floor.HeroHealthAtGate / maximum;
+                    read.GateDied[index] = floor.DiedAtWarden;
+                    read.GateKiller[index] = floor.DiedAtWarden ? floor.Killer : null;
+                    float[] taken = read.GateTaken[index];
+                    taken[0] = floor.TakenFromSlams / maximum;
+                    taken[1] = floor.TakenFromWarden / maximum;
+                    taken[2] = floor.FightTakenFromHorde / maximum;
+                    taken[3] = floor.FightTakenFromPit / maximum;
+                    taken[4] = floor.FightTakenFromEscort / maximum;
+                }
                 if (index == 0)
                 {
                     read.FloorOneCleared = floor.Cleared;
@@ -822,6 +896,31 @@ namespace Cryptforge.Tests
             }
             text.AppendLine();
 
+            // docs/63 section 17: what each gate fight took from the hero, by source, and the deaths there - where a longer
+            // fight's cost comes from.
+            text.AppendLine("### The gate fights' harm (docs/63 section 17): deaths at the gate and what a fight took, by source");
+            text.AppendLine();
+            text.AppendLine("Over the runs whose hero met the floor's gate boss: those runs, the hero's health then (mean share of its maximum), the deaths in the fight (both heroes), " +
+                            "the mean share of the hero's maximum lost in a fight to each source, and who dealt the deaths (the three most).");
+            text.AppendLine();
+            text.AppendLine("| Option | Cohort | Floor | Fights | Health at the gate | Died there | " + string.Join(" | ", GateHarms.Select(h => $"Lost to the {h}")) + " | Killers |");
+            text.AppendLine("|---|---|---|---|---|---|" + string.Concat(GateHarms.Select(_ => "---|")) + "---|");
+            foreach (Option option in options)
+            foreach (string cohort in cohorts)
+            for (int f = 0; f < 3; f++)
+            {
+                RunRead[] met = reads.Where(r => r.Option == option.Key && r.Cohort == cohort && r.GateReached[f]).ToArray();
+                if (met.Length == 0)
+                    continue;
+                string killers = string.Join(", ", met.Where(r => r.GateDied[f]).GroupBy(r => r.GateKiller[f] ?? "?")
+                    .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(3).Select(g => $"{g.Key} {g.Count()}"));
+                text.AppendLine($"| {option.Key} | {cohort} | {f + 1} | {met.Length} | {Pct(met.Sum(r => (double)r.GateHealth[f]), met.Length)} | " +
+                                $"{met.Count(r => r.GateDied[f])} | " +
+                                string.Join(" | ", Enumerable.Range(0, GateHarms.Length).Select(h => Pct(met.Sum(r => (double)r.GateTaken[f][h]), met.Length))) +
+                                $" | {killers} |");
+            }
+            text.AppendLine();
+
             // docs/63 section 16: evolutions, as the V0.1 gate's synergy row reads floor 1 (the clears that evolved a weapon
             // by the floor's end, and the procs' kills), and over the climb by weapon.
             text.AppendLine("### Evolutions (docs/63 section 16): floor 1's clears that evolved a weapon (the gate's synergy row), and each weapon's evolution over the climb");
@@ -866,6 +965,14 @@ namespace Cryptforge.Tests
             csv.Append(",f1_gate_s,f2_gate_s,f3_gate_s,f1_cleared,f1_evolved,f1_proc_kills");
             foreach (string s in Short)
                 csv.Append($",{s}_evolved_floor");
+            // docs/63 section 17: each gate fight's health at the gate, death and killer, and what it took by source (shares
+            // of the hero's maximum at the gate; empty where the hero never met that gate).
+            for (int f = 1; f <= 3; f++)
+            {
+                csv.Append($",f{f}_gate_health,f{f}_gate_died,f{f}_gate_killer");
+                foreach (string h in GateHarms)
+                    csv.Append($",f{f}_gate_{h}");
+            }
             csv.AppendLine();
             foreach (RunRead r in reads)
             {
@@ -881,6 +988,19 @@ namespace Cryptforge.Tests
                 csv.Append($",{(r.FloorOneCleared ? 1 : 0)},{(r.FloorOneEvolved ? 1 : 0)},{r.FloorOneProcKills}");
                 foreach (int floor in r.EvolvedFloor)
                     csv.Append(',').Append(floor.ToString(CultureInfo.InvariantCulture));
+                for (int f = 0; f < 3; f++)
+                {
+                    if (!r.GateReached[f])
+                    {
+                        csv.Append(',', 3 + GateHarms.Length);
+                        continue;
+                    }
+                    csv.Append(',').Append(r.GateHealth[f].ToString("0.000", CultureInfo.InvariantCulture))
+                        .Append(',').Append(r.GateDied[f] ? 1 : 0)
+                        .Append(',').Append((r.GateKiller[f] ?? string.Empty).Replace(',', ' '));
+                    foreach (float taken in r.GateTaken[f])
+                        csv.Append(',').Append(taken.ToString("0.000", CultureInfo.InvariantCulture));
+                }
                 csv.AppendLine();
             }
             return csv.ToString();
