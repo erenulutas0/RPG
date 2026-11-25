@@ -16,7 +16,12 @@ default, `development/weapon-roster.txt` "off" brings back today's catalogue, an
 roster** (6-18 s shorter for the careful pilot; the Warden and the Regent under docs/41's band), reads the share changes
 that would bring them back (each fails docs/56's bar on the exploration seeds, so no block is spent), and **builds an
 evolution for each shared weapon behind a research lever that is off** (the gate's synergy row met again; the harder
-world fails the bar, and the Mortar's evolution breaks Ilya's guard).
+world fails the bar, and the Mortar's evolution breaks Ilya's guard). **Section 17 (2026-11-26) builds the cost-neutral gate
+fight** - two floor knobs, the gate boss's blow and its own weapon scaled down as its share goes up, both 0 (off) on every
+shipped floor, the default batch byte-identical - and reads it: with both scaled (C3: the Warden 11.5, the Regent 11) every
+gate fight is inside docs/41's band and the V0.1 gate's fight row is met; careful, first-card and standing pass or ease,
+but the clumsy cohort's lower bound falls under docs/56's bar on the exploration seeds (C3 -0.93, CI to -1.85; the Warden
+at 10 with its slam alone, C2, -0.65 to -1.52), so no block is spent and 17.6 names the next candidate.
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -1452,7 +1457,7 @@ body the simulation's slam takes them through. In the simulation, `FoundryLevers
 later floor plays its own (`FoundryFloor.GateBlowScale` through `LaterFloorLevers`, as the scene reads its asset), and
 `RegentBlowScale` and `MyrrBlowScale` (0, the floor's) set floors 2 and 3 for the research, as `RegentHealthShare` and
 `MyrrHealthShare` set their shares. At a scale of 1 `BlowShare` returns the share bit for bit, so every shipped value is
-what it was: the default batch is byte-identical (17.6). `WeaponRosterResearch` takes `~f1=<share>:blow` (the blow by the
+what it was: the default batch is byte-identical (17.5). `WeaponRosterResearch` takes `~f1=<share>:blow` (the blow by the
 shipped share over the new one; `:blow=<scale>` names one) and now records each gate fight's harm - the hero's health at
 the gate, the deaths there and their killers, and what the fight took by source - in `weapon-roster.md` ("The gate
 fights' harm") and the CSV (`f<n>_gate_health`, `_died`, `_killer`, `_blow`, `_weapon`, `_horde`, `_pit`, `_escort`).
@@ -1515,3 +1520,176 @@ the whole fight row (both bosses in the band); C2 already reads inside the noise
 If C3 is the candidate the lead confirms, the scene needs a second floor knob for the boss's own weapon (the gate boss's
 weapon hardened by the floor's damage times its scale, in `EncounterController.SpawnWave` and the simulation's
 `SpawnWave` through one body); 17.5 says whether it was built.
+
+### 17.4 The readings (exploration seeds 1-2000)
+
+The two best of the probes - C2 and C3 (C1 is C3 without the weapon, and failed the clumsy and standing cohorts on the
+probe) - beside `shipped` and the A/A `aa-f1`: typical hands, the four cohorts, both heroes, the whole climb, 16,000 runs
+an option; and the gate's frame-perfect careful pilot, 4,000 runs an option.
+
+**The gate fights** (P50 s of the fights the boss fell in, Vanguard / Ilya; the share inside 45-65 s for typical hands):
+
+| Boss | Pilot | `shipped` | C2 `shipped~f1=10:blow` | C3 `shipped~f1=11.5:blow:weapon~f2=11:blow:weapon` |
+|---|---|---|---|---|
+| Forge Warden (floor 1) | frame-perfect careful (the V0.1 row's) | 41.5 / 41.2 | **46.8 / 45.8** | **51.1 / 50.3** |
+| Forge Warden (floor 1) | careful | 39.7 / 39.4 (28 / 26 %) | 44.1 / 44.1 (40 / 42 %) | **48.2 / 47.8** (52 / 54 %) |
+| Glass Regent (floor 2) | frame-perfect careful | 35.5 / 38.3 | 35.6 / 37.8 | **46.5 / 49.7** |
+| Glass Regent (floor 2) | careful | 36.2 / 38.3 (17 / 23 %) | 36.3 / 38.1 (17 / 23 %) | **47.1 / 49.4** (51 / 56 %) |
+| Rootmother Myrr (floor 3) | frame-perfect careful | 49.3 / 50.3 | 49.3 / 50.4 | 49.5 / 50.8 |
+| Rootmother Myrr (floor 3) | careful | 46.4 / 47.9 | 46.6 / 47.7 | 46.7 / 48.1 |
+
+The blow and the weapon do not move a fight's length: C2's and C3's frame-perfect fights are the share alone's of 16.2-16.3
+(46.8 / 45.8 and 51.1 / 50.3, 46.5 / 49.7). **C3 puts every gate fight inside docs/41's band for both heroes and both
+pilots; C2 the Warden's for the gate's own pilot alone** (the typical careful pilot's 44.1 s, the Regent's 36 s, as 16.3
+found for the share alone).
+
+**Completion, against `shipped`** (points, 90 % CI, `paired_bootstrap.py`, both heroes of a seed together; docs/56's bar
+for clumsy, careful and first-card: the point at least -1.0, the CI's lower bound at least -1.5):
+
+| Cohort | `shipped` | `aa-f1` | C2 | C3 |
+|---|---|---|---|---|
+| careful | 95.8 % | +0.30 (-0.23 to +0.80) | +0.12 (-0.30 to +0.55): passes | **+0.45 (+0.05 to +0.85): passes, an easing** |
+| first-card | 85.2 % | -0.38 (-1.20 to +0.45) | +0.00 (-0.62 to +0.60): passes | +0.40 (-0.23 to +1.02): passes |
+| clumsy | 52.3 % | -0.15 (-1.45 to +1.12) | **-0.65 (-1.52 to +0.23): the bound 0.02 under** | **-0.93 (-1.85 to +0.00): the point inside by 0.07, the bound 0.35 under** |
+| standing | 89.3 % | +0.78 (+0.05 to +1.50) | -0.80 (-1.40 to -0.23), reported | +0.90 (+0.28 to +1.52), reported: an easing |
+
+The A/A's SD per 400 seeds for the clumsy cohort is 13.9 completions (docs/57's 13.0); its own CI reaches -1.45, and its
+standing row lies wholly above 0 - the width a whole-Descent change is read at on 2,000 seeds. By hero (points): C2 the
+Vanguard careful +0.45, first-card -0.30, clumsy -0.30, standing -1.10, Ilya -0.20, +0.30, -1.00, -0.50; C3 the Vanguard
++0.95, +0.15, -1.30, +0.95, Ilya -0.05, +0.65, -0.55, +0.85. Against 16.3's share-only reads on the same seeds, the
+lever bought back 0.75 points of the clumsy cohort's cost at the Warden's 10 (-1.40 -> -0.65) and 4.7 points at 11.5 / 11
+(-5.60 -> -0.93); careful, first-card and standing go from -1.12, -2.60 and -7.47 to +0.45, +0.40 and +0.90.
+
+**Where the clumsy cohort's residual cost comes from** (deaths at the gate of 4,000 runs and their killers; what a fight
+took, shares of the hero's maximum):
+
+| Option | Floor 1: deaths at the gate | Pit | Slam | Warden's hammer | Horde (Grunt) | Lost in a floor-1 fight: blow / weapon / horde / pit | Floor 2: deaths at the gate (of the runs that met it) |
+|---|---|---|---|---|---|---|---|
+| `shipped` | 737 | 305 | 210 | 134 | 76 | 0.078 / 0.057 / 0.031 / 0.159 | 211 of 2,389 |
+| C2 | 828 (+91) | 346 | 187 | **184** | 93 | 0.075 / 0.067 / 0.035 / 0.174 | 173 of 2,309 |
+| C3 | 796 (+59) | 343 | 167 | 145 | 108 | 0.071 / 0.058 / 0.039 / 0.187 | 203 of 2,327 |
+
+As 17.3 said: C3's scaled hammer and slam take less than today's (deaths to the Warden 344 -> 312), and the rest of its
+cost is the floor's, the pit (+38) and the horde (+32) for the 8.5 s the fight adds; C2, whose hammer is unscaled, loses
+50 more runs to it. **Ilya's guard holds** in both (her Staff / the Mortar where both are held: `shipped` 40.8 / 40.2 %,
+C2 40.7 / 40.2, C3 41.1 / 39.6; the Staff leads 68.5, 68.7 and 69.7 % of her runs).
+
+### 17.5 The second knob (built), the default batch and the gate
+
+**The boss's own weapon, built in the scene too** (after the probe made C3 the candidate for the whole row; the probe was
+read again with the scene's body, its CSV byte-identical): `FloorDefinition._foundryGateWeaponScale` (0 keeps the authored
+weapon; every floor ships 0), read by `EncounterController.SpawnWave` for the gate boss alone (the escort, the horde and
+every other wave as before), the weapon hardened by **one non-inlined body, `WardenRule.GateWeaponMultiplier(floorMultiplier,
+scale)`**, which the simulation's `SpawnWave` takes too (`FoundryLevers.WardenWeaponScale`, a later floor's
+`FoundryFloor.GateWeaponScale` through `LaterFloorLevers`, the research's `RegentWeaponScale` and `MyrrWeaponScale`). At a
+scale of 1 it returns the floor's multiplier bit for bit. `WeaponRosterResearch` reads it as `:weapon` beside `:blow`.
+
+**The default batch, every new knob at 0** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`,
+`FOUNDRY_FLOORS=2` and `4`, filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR`
+an empty folder), before (the merge of `roster-companions`, 129184eb) and after (f7bf7aed, and 40067508 with the blow
+alone), each built of its own sources: every CSV, `foundry-gate.md`, `foundry-cohorts.md` and `foundry-finale.md`
+**byte-identical** at both floor counts; `foundry-batch.md` identical but for the header's clock and the floor-time table's
+wall-clock seconds.
+
+**The V0.1 gate with a candidate as the levers** (the same batch, `FOUNDRY_FLOORS=2`, the candidate made the simulation's
+default in a build of its own, never committed):
+
+| Levers | Warden fight (the frame-perfect careful pilot's floor 1, P10 / P50 / P90) | The gate |
+|---|---|---|
+| `shipped` | Vanguard 35 / 42 / 57 s, Ilya 32 / 41 / 54 s: **not met** | met 6, not met 3 (roles, synergy, the fight) |
+| C2 | Vanguard 37 / 47 / 64 s, Ilya 35 / 45 / 59 s: **met** | met 7, not met 2 (roles, synergy) |
+| C3 | Vanguard 39 / 51 / 72 s, Ilya 38 / 50 / 65 s: **met** | met 7, not met 2 (roles, synergy) |
+
+Every other row as shipped (floor time, uptimes, first combat, no Warden felled within 5 s, the extract); 200 of 200 clears
+a hero, no death at the Warden. The roles and synergy rows are read as the roster's shape (the lead's decision).
+
+### 17.6 The verdict, and what the lead would confirm
+
+**The lever works as designed, and the fight row is met** - by both candidates for the gate's own pilot, by C3 for every
+gate fight, both heroes and both pilots. **Neither candidate stands inside docs/56's bar on the exploration seeds**: both
+pass careful and first-card and keep the clumsy cohort's point inside -1.0, but the clumsy cohort's lower bound falls
+under -1.5 - C2's by 0.02 (-1.52), C3's by 0.35 (-1.85). docs/56 asks a whole-Descent change to stand a little inside the
+bar here before a block is spent (section 10; 13.5's and 16.3's precedent), so **no block was spent, and neither is
+recommended for one as read**. At the confirmation's 3,200 seeds the clumsy cohort's CI is about +-0.75 points, so a true
+-0.65 would pass about three times in five and a true -0.93 about one time in three.
+
+**The next candidate** (its reason written here, after these reads and before any read of its own; not read):
+**C4, `shipped~f1=10:blow:weapon`** - C2's share with the Warden's hammer scaled by 8.5 / 10 as well as its slam. C2's
+residual on the clumsy cohort is its unscaled hammer first (floor-1 deaths to it 134 -> 184, +50 of the +91) and the pit
+second (+41); C3 shows that scaling the weapon takes the boss's part out (its hammer +11 for a fight 8.5 s longer, its
+slam -43). With the hammer scaled, C4's residual should be the pit's and the horde's over the 4.4 s C2 adds - about half
+of C3's +70 - which puts the clumsy cohort's point near -0.3, inside the bar with room. It meets the gate's own row as C2
+does (the frame-perfect careful Warden near 46.8 / 45.8 s: the weapon does not move the fight's length) and leaves the
+Regent under the band, as C2. Its read: the 1-200 probe, then 1-2000 beside `shipped` and `aa-f1`, as here.
+
+**If the lead confirms one** (docs/56 rule 4: one candidate a block; 16.5's read, 19201-22400, 3,200 seeds, about 2.2
+hours on 8 threads):
+
+```text
+ROSTER_CONFIRM=19201-22400 FOUNDRY_FIRST_SEED=19201 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=shipped,aa-f1,<candidate> \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<folder>/confirm \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 19201 22400
+```
+
+with `<candidate>` = `shipped~f1=10:blow:weapon` (C4, once it stands inside the bar on 1-2000),
+`shipped~f1=11.5:blow:weapon~f2=11:blow:weapon` (C3, the whole fight row) or `shipped~f1=10:blow` (C2, the likelier pass
+as read). Pass: docs/56's bar for clumsy, careful and first-card against `shipped`, `aa-f1` inside its noise; reported:
+standing, the gate table, Ilya's guard; then the V0.1 gate's batch as 17.5 read it, and docs/56 section 10 records the
+block.
+
+**To ship a confirmed candidate** (not done here): the floor assets carry it - C3: `Floor_EmberHalls`
+`_foundryGateHealthShare: 11.5`, `_foundryGateBlowScale` and `_foundryGateWeaponScale: 0.73913044` (8.5 / 11.5 as a
+float, the research's own), `Floor_QuicksilverVaults` `_foundryGateHealthShare: 11` and both scales `0.6363636` (7 / 11);
+C2 and C4: floor 1's share 10 and its scale(s) `0.85`. The simulation's defaults follow the assets
+(`FoundryLevers.WardenHealthShare`, `WardenBlowScale`, `WardenWeaponScale`; `FloorTwoGateShare` and `FoundryFloorTwo`'s two
+scales), and `FoundrySimulationSceneValueTests`' "floor 1 sets none" lines become the assets' values. The constants
+(`WardenRule.GateHealthShare`, `HeroShare`, `RegentRule.LaneShare`, the weapons' authored damage) stay as measured.
+
+**What a player would meet** (C3): the Forge Warden and the Glass Regent stand about 8 and 11 s longer; their marks read
+the same and land lighter (the slam 0.148 of the hero's maximum for 0.2, the lane 0.064 for 0.1), and the hammer and the
+rod strike softer (x0.74, x0.64), so a fight costs about what it cost; the standing hero, struck at the Regent's feet by
+design, takes the same over the fight in lighter strikes. No string changes (docs/60 untouched).
+
+### 17.7 Checks, and what Unity must run
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1170)**. New:
+  `WardenRuleTests.AFloorsOwnBlowScaleScalesEveryGateBossesBlowAndZeroKeepsTheRules` and
+  `AFloorsOwnWeaponScaleHardensTheGateBossesWeaponAndZeroKeepsItsOwn`;
+  `FoundrySimulationTests.EveryGateBossesBlowTakesItsFloorsScaleAndTheShippedFloorsTakeTheRules` (every blow the clumsy
+  cohort with typical hands takes on floors 1-3 is the floor's share of its maximum; a scale of 1 is the shipped game run
+  for run) and `TheGateBossesOwnWeaponTakesItsFloorsScale` (the standing cohort's first strike of each fight at half and
+  three quarters).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors. No `.meta` GUID is duplicated; no asset changed.
+- Parity: the scene and the simulation take the blow through `WardenRule.BlowShare` and harden the boss's weapon through
+  `WardenRule.GateWeaponMultiplier`, both never inlined; the simulation's slam trace now carries its blow (`share`,
+  `blow`, `max`) and the Warden's strike its damage.
+
+**What Unity must run** (not run here: no Unity in a worktree). Changed: `WardenSlamService` (the blow through the
+floor's scale), `EncounterController` (two validations, the gate boss's weapon), `FloorDefinition` (two fields),
+`WardenRule`; tests in `WardenRuleTests`, `FoundrySimulationTests`, `FoundrySimulationSceneValueTests` (every floor's two
+knobs against the simulation's) and `WardenFlowTests` (new: `AFloorsBlowScaleTakesTheSlamDownInProportion`, the proof
+floor's scale set to 0.5 for the test and given back in its teardown):
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WardenRuleTests;RegentRuleTests;MyrrRuleTests;FoundrySimulationTests;FoundrySimulationSceneValueTests;FoundryGateTests;FoundryMyrrTests;FoundryFloorThreeTests;FoundryFinaleTests;FloorTests;EncounterTests;ClimbFloorContentTests;WeaponRosterTests;FoundryCohortTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "WardenFlowTests;GlassRegentFlowTests;MyrrFlowTests;GateBossFlowTests;GateHoldFlowTests;GateArrivalTests;BossFeelTests;FloorFlowTests;FoundryDescentFlowTests;FoundryRunEndFlowTests;DescentFlowTests;SimulationParityTests"
+```
+
+The scene's weapon knob has no flow test of its own (the gate boss walks out as the proof floor loads, before a test can
+set it); it is held by the shared body and the asset test.
+
+**The data** (outside the repository, this session's scratch folder; rerun with the commands below): the 1-200 probes of
+`shipped`, `shipped~f1=11.5~f2=11`, C1, C2 and C3; the 1-2000 reads of `shipped`, `aa-f1`, C2 and C3 (typical) and of
+`shipped`, C2 and C3 (the frame-perfect careful pilot):
+
+```text
+FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=shipped,aa-f1,shipped~f1=10:blow,shipped~f1=11.5:blow:weapon~f2=11:blow:weapon \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/typical \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=shipped,shipped~f1=10:blow,shipped~f1=11.5:blow:weapon~f2=11:blow:weapon \
+  ROSTER_COHORTS=careful FOUNDRY_REALISM=frame-perfect FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/gate-pilot \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
+```
