@@ -9,10 +9,11 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/63's weapon roster, the pure rules: a hero's own weapon is its alone, every other hero weapon is shared, the
-    // Daggers stay shared until their hero joins the roster, and the two shared weapons built behind the lever - the Magma
-    // Mortar and the Forge Bow - strike through the weapon code every weapon uses. The simulation plays the roster through
-    // the same body (FoundryLevers.WeaponRoster): no hero meets another's own weapon, three slots at most, and with three
-    // held no new weapon is offered. Off, nothing here touches a run.
+    // Daggers stay shared until their hero joins the roster, and the shared weapons - the Magma Mortar, the Forge Bow and
+    // the Cinder Saw - strike through the weapon code every weapon uses. The simulation plays the roster through the same
+    // body (FoundryLevers.WeaponRoster): no hero meets another's own weapon, three slots at most, and with three held no new
+    // weapon is offered. Since the switch (docs/63 section 15) the shipped levers play it with the crowd-weapon guarantee -
+    // section 14's confirmed `p3-saw8`, run for run - and LegacyLevers gives back the open catalogue of before.
     public sealed class WeaponRosterTests
     {
         private const string Sword = "weapon_sword";
@@ -78,14 +79,83 @@ namespace Cryptforge.Tests
                 Is.EqualTo(new[] { Daggers, WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId }),
                 "The simulated Riftblade: the Daggers its own, and no other hero's.");
             Assert.That(Ids(DescentSimulation.CatalogueFor(Sword, new DescentSimulation.FoundryLevers())),
-                Is.EqualTo(new[] { Sword, Staff, Daggers }), "Off, today's catalogue for every hero.");
+                Is.EqualTo(Ids(DescentSimulation.RosterCatalogue(Sword))), "Shipped since the switch: the roster.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Staff, new DescentSimulation.FoundryLevers())),
+                Is.EqualTo(Ids(DescentSimulation.RosterCatalogue(Staff))));
+            DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(new DescentSimulation.FoundryLevers());
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Sword, legacy)), Is.EqualTo(new[] { Sword, Staff, Daggers }),
+                "Legacy, the open catalogue before the switch, for every hero.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Staff, legacy)), Is.EqualTo(new[] { Sword, Staff, Daggers }));
+        }
+
+        // The switch (docs/63 section 15): the simulation's shipped levers play the roster with the crowd-weapon guarantee,
+        // as the scene does with no development file (WeaponRosterFlowTests) - the default batch, the cohorts' levers and
+        // every research's `shipped` alike. LegacyLevers turns both off, the scene's development/weapon-roster.txt "off" and
+        // the research's `legacy`; RosterLevers turns the roster back on and leaves the guarantee as it finds it.
+        [Test]
+        public void TheShippedLeversPlayTheRosterWithItsGuaranteeAndLegacyIsTheOpenCatalogue()
+        {
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That((shipped.WeaponRoster, shipped.CrowdWeaponGuarantee), Is.EqualTo((true, true)));
+            Assert.That((shipped.RosterPool, shipped.RosterSignatureIds), Is.EqualTo(((DescentSimulation.HeroWeapon[])null, (string[])null)),
+                "The roster's own pool and signatures.");
+            foreach (DescentSimulation.FoundryLevers levers in new[]
+                     {
+                         FoundryBatch.Shipped(), FoundryCohorts.Levers(AutopilotCohort.Clumsy, DescentSimulation.FinaleFloor),
+                         shipped.Copy("a copy")
+                     })
+                Assert.That((levers.WeaponRoster, levers.CrowdWeaponGuarantee), Is.EqualTo((true, true)), levers.Name);
+            DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(shipped);
+            Assert.That((legacy.WeaponRoster, legacy.CrowdWeaponGuarantee, legacy.Name), Is.EqualTo((false, false, "legacy")));
+            Assert.That((shipped.WeaponRoster, shipped.CrowdWeaponGuarantee), Is.EqualTo((true, true)), "A copy, the shipped levers untouched.");
+            DescentSimulation.FoundryLevers back = DescentSimulation.RosterLevers(legacy);
+            Assert.That((back.WeaponRoster, back.CrowdWeaponGuarantee), Is.EqualTo((true, false)), "Phase 1's roster: no guarantee.");
+        }
+
+        // docs/63 section 14's confirmation read `p3-saw8` on 14801-18000 - the roster, the guarantee and a pool given as
+        // levers, the Mortar at 2.5 every 1.8 s and the Saw striking 8 every 0.2 s within 2.0 (DescentSimulation.SawCandidate,
+        // the research's own body) - and the shipped levers play the very same climb, run for run, on seeds of that block:
+        // every floor's outcome, length, health and kills, and each weapon's work. So the switch ships what was confirmed.
+        // A sample of the block, both heroes, the careful and clumsy cohorts with typical hands as the read played them, the
+        // whole climb through GloamChain; the whole block is read by WeaponRosterResearch (docs/63 section 15).
+        [Test]
+        public void TheShippedLeversPlayTheConfirmedP3Saw8RunForRun()
+        {
+            PilotRealism typical = PilotRealism.Named("typical");
+            foreach (AutopilotCohort cohort in new[] { AutopilotCohort.Careful, AutopilotCohort.Clumsy })
+            {
+                DescentSimulation.FoundryLevers shipped = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, typical);
+                DescentSimulation.FoundryLevers candidate = shipped.Copy("p3-saw8");
+                DescentSimulation.SawCandidate(candidate, 8f);
+                Assert.That(candidate.RosterPool, Is.Not.Null, "The candidate's pool is given as levers, not the shipped one.");
+                Assert.That(Ids(candidate.RosterPool), Is.EqualTo(Ids(DescentSimulation.RosterWeapons())));
+                foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+                foreach (int seed in new[] { 14801, 16613 })
+                {
+                    DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(hero, seed, shipped, DescentSimulation.GloamChain(shipped));
+                    DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(hero, seed, candidate, DescentSimulation.GloamChain(candidate));
+                    int floors = 0;
+                    for (int floor = 1; a != null; floor++, a = a.NextFloor, b = b.NextFloor)
+                    {
+                        string where = $"{cohort.Name} {hero.Name} seed {seed} floor {floor}";
+                        Assert.That(b, Is.Not.Null, where);
+                        Assert.That((b.Outcome, b.Cleared, b.FloorSeconds, b.HeroHealth, b.Kills.Count),
+                            Is.EqualTo((a.Outcome, a.Cleared, a.FloorSeconds, a.HeroHealth, a.Kills.Count)), where);
+                        Assert.That(b.Picks, Is.EqualTo(a.Picks), where + ": every card taken");
+                        Assert.That(b.WeaponWork.Select(w => (w.Id, w.Dealt)), Is.EqualTo(a.WeaponWork.Select(w => (w.Id, w.Dealt))), where);
+                        floors++;
+                    }
+                    Assert.That(b, Is.Null, $"{cohort.Name} {hero.Name} seed {seed}: the same floors");
+                    Assert.That(floors, Is.GreaterThan(0));
+                }
+            }
         }
 
         private static string[] Ids(DescentSimulation.HeroWeapon[] weapons) => weapons.Select(w => w.Id).ToArray();
 
-        // The roster played: on its lever, each hero's offers over a floor never show the other hero's own weapon, never
-        // more than three weapons are held, and with three held no new weapon is offered - the full-slot rule on a catalogue
-        // where a fourth exists.
+        // The roster played, as it ships: each hero's offers over a floor never show the other hero's own weapon, never more
+        // than three weapons are held, and with three held no new weapon is offered - the full-slot rule on a catalogue where
+        // a fourth exists.
         [Test]
         public void UnderTheRosterNoHeroMeetsAnothersOwnWeaponAndThreeSlotsCloseTheNewWeapons()
         {
@@ -96,7 +166,8 @@ namespace Cryptforge.Tests
                 var held = new HashSet<string>();
                 for (int seed = 1; seed <= 6; seed++)
                 {
-                    DescentSimulation.FoundryLevers levers = DescentSimulation.RosterLevers(new DescentSimulation.FoundryLevers());
+                    DescentSimulation.FoundryLevers levers = new DescentSimulation.FoundryLevers().Copy("shipped, logged");
+                    Assert.That(levers.WeaponRoster, Is.True);
                     levers.LogsPicks = true;
                     DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seed, levers);
                     string where = $"{hero.Name} seed {seed}";

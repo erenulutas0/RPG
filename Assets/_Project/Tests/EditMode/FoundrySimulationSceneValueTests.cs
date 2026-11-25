@@ -57,6 +57,40 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/63 section 15's switch: the scene plays the weapon roster with its crowd-weapon guarantee wherever
+        // DevelopmentStart.WeaponRoster says so (CombatSetup.RunCatalogue and its UpgradeService), the simulation wherever
+        // its levers do (FoundryLevers.WeaponRoster and CrowdWeaponGuarantee). With no development file both play it, as a
+        // release build does; development/weapon-roster.txt "off" and LegacyLevers both give back the open catalogue; any
+        // other text in the file leaves it on, and the legacy hall never plays it.
+        [Test]
+        public void TheWeaponRosterIsOnInTheSceneAndTheSimulationAlike()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cryptforge-roster-" + System.Guid.NewGuid().ToString("N"));
+            string before = Cryptforge.Save.ProfileLocation.DirectoryOverride;
+            Cryptforge.Save.ProfileLocation.DirectoryOverride = folder;
+            try
+            {
+                var shipped = new DescentSimulation.FoundryLevers();
+                Assert.That(DevelopmentStart.WeaponRoster(), Is.EqualTo(shipped.WeaponRoster).And.True, "No file: the roster.");
+                Assert.That(shipped.CrowdWeaponGuarantee, Is.True, "The scene's guarantee goes with the roster.");
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(DevelopmentStart.WeaponRosterPath));
+                System.IO.File.WriteAllText(DevelopmentStart.WeaponRosterPath, DevelopmentStart.WeaponRosterOff);
+                DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(shipped);
+                Assert.That(DevelopmentStart.WeaponRoster(), Is.EqualTo(legacy.WeaponRoster).And.False, "\"off\": the open catalogue.");
+                Assert.That(legacy.CrowdWeaponGuarantee, Is.False);
+                System.IO.File.WriteAllText(DevelopmentStart.WeaponRosterPath, "on");
+                Assert.That(DevelopmentStart.WeaponRoster(), Is.True, "Any other text leaves it on.");
+                System.IO.File.WriteAllText(DevelopmentStart.RegionPreviewPath, "hall");
+                Assert.That(DevelopmentStart.WeaponRoster(), Is.False, "The legacy hall hands out no weapon card.");
+            }
+            finally
+            {
+                Cryptforge.Save.ProfileLocation.DirectoryOverride = before;
+                if (System.IO.Directory.Exists(folder))
+                    System.IO.Directory.Delete(folder, true);
+            }
+        }
+
         private static T Autopilot<T>(string name)
         {
             FieldInfo field = typeof(DevelopmentAutopilot).GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
