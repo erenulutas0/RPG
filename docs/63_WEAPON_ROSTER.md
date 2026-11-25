@@ -8,6 +8,11 @@ the default batch is byte-identical. Section 9 holds the measurement on the expl
 section 10 why no candidate is ready for a confirmation read, and the next round's two. **Phase 2 (section 13,
 2026-11-23)** built both - the Cinder Saw, an aura round the hero, and the crowd-weapon guarantee - and measured them:
 neither passes both docs/56's bar and Ilya's guard, no block was spent, and section 13.6 proposes the next candidate.
+Section 14's confirmation read passed `p3-saw8`. **Section 15 (2026-11-25) is the switch, prepared on its own branch and
+waiting for the owner's word:** on that branch the roster and its guarantee are on for every player and the simulation's
+default, `development/weapon-roster.txt` "off" brings back today's catalogue, and the default batch changes (section
+15.4). Where the sections before say "the lever off" or "today's catalogue", read the off file or the research's
+`legacy` after the switch.
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -752,3 +757,219 @@ balance rule but the owner's word, because it changes how both heroes play:
 
 The data: `E:/confirm-li17/roster` (the CSV and `weapon-roster.md`), the bootstrap in
 `E:/confirm-li17/rule-roster/paired-bootstrap.txt` (outside the repository). docs/56's ledger records the block.
+
+## 15. The switch (prepared 2026-11-25, waiting for the owner)
+
+Section 14 confirmed `p3-saw8`, and the owner asked for this design; the lead holds the players' switch until the owner
+says yes. This section is the switch built on its own branch, so the yes is one merge. On the branch every player plays
+the roster with the crowd-weapon guarantee, the simulation's default is exactly what `p3-saw8` played, and
+`development/weapon-roster.txt` "off" gives back today's catalogue for comparisons. No new block was spent: the
+reproduction (15.3) re-reads 14801-18000, already spent, to show the shipped levers are the confirmed read.
+
+### 15.1 What flips
+
+**The scene.** `DevelopmentStart.WeaponRoster()` is on for every foundry run: a release build always; the Editor and a
+development build unless `development/weapon-roster.txt`'s first line is `off` (`DevelopmentStart.WeaponRosterOff`). The
+file keeps its name and its word: before the switch "off" or no file meant off and any other text on; after it only "off"
+is off, so a development profile still holding the "on" the lever once needed keeps playing the roster. The legacy hall
+and the wide preview hand out no weapon card and never play it, as before. Everything that reads it follows:
+
+| Reader | Under the roster (the default) | Under "off" |
+|---|---|---|
+| `CombatSetup.RunCatalogue` (the run's weapon cards) | the hero's own weapon, then the Daggers, the Magma Mortar, the Forge Bow and the Cinder Saw; another hero's own never | the Sword, the Staff and the Daggers for every hero |
+| The crowd-weapon guarantee (`UpgradeService`, section 13.1) | on | off |
+| `CombatSetup.UnlockHint` - the forge's hero chooser (`HeroChoiceView`), the map choice (`MapChoiceView`), the arena (`ArenaScreen`) | Ilya: "Clear The Foundry" / "Dökümhane katını temizle" | "Clear The Foundry with the Staff" / "Dökümhane katını Asa ile temizle" |
+| `CombatSetup.UnlockHeroesForTheFoundry` (`HeroUnlock.UnlocksOnFoundryClear`) | any clear of The Foundry unlocks Ilya: the catalogue holds no Staff | the Staff carried |
+
+Read nothing of the lever, and unchanged: the forge's weapon header and card ("Weapon: the hero's own", "Signature
+weapon", `CombatSetup.NextWeapon`), the Anvil's weapon slot, the result screen's hints (relics and skills alone), and the
+arena's build (`ArenaProfileBuild` reads the profile's owned and equipped weapons through the arena's own rules,
+`ArenaRules`, version 2: see 15.7).
+
+**Ilya's unlock and the save.** `HeroDefinition._unlockWeapon` stays: it marks Ilya as unlocked by a clear of The
+Foundry, `HeroText.UnlockHint` reads it to say "Clear The Foundry", and the off file and the hall still need it. Nothing
+new is read or written: the profile's version is unchanged, a profile that unlocked Ilya before keeps her (the unlocked
+list is untouched), and the retired rack's records (`OwnedWeaponIds`, `EquippedWeaponId`) stay as section 5 left them.
+
+**The simulation.** `FoundryLevers.WeaponRoster` and `CrowdWeaponGuarantee` default to true, so the default batch, the
+cohorts' levers and every research's `shipped` play the roster. `DescentSimulation.LegacyLevers` turns both off (the
+scene's "off"); `RosterLevers` turns the roster back on and leaves the guarantee as it finds it (phase 1's roster).
+`MortarAt`, `SawAt` and `SawCandidate` moved from the research into `DescentSimulation.WeaponRoster.cs`, so the research
+and the tests build `p3-saw8` through one body.
+
+**The research.** `WeaponRosterResearch`, as the Myrr change did with `shipped` / `warden-f3` (docs/64 section 16):
+
+- `shipped` is the roster as it ships - `p3-saw8` run for run (15.3) - and `legacy` the open catalogue (`shipped` before
+  the switch). Read an option against `legacy` for what sections 9-14 read against `shipped`.
+- Every phase-1 and phase-2 option that does not name the guarantee turns it off (`NoGuarantee`): `roster`, `exclusive`,
+  `open`, `roster-no-bow`, `roster-no-mortar`, `c-blast3`, `c-mortar15`, `pref-area`, `c-sweep`, `c-sweep-m15`, `p2-c2`.
+  `p2-c1`, `p2-c1c2` and the `p3` options name it, as before. So every option reads the runs it read.
+- `ROSTER_OPTIONS` defaults to `legacy,shipped`; a confirmation may read `legacy` beside `shipped` and its one candidate;
+  the report gives each change against every base that was run.
+- `<option>~warden-f3` puts the Forge Warden back at floor 3's gate (`FoundryLevers.GloamWarden`), as every read before
+  Rootmother Myrr shipped played it, so a block read then can be read again run for run.
+- `paired_bootstrap.py` reads `shipped` minus `legacy` (the roster's own row, flipped) and every roster option against
+  `legacy` and against `shipped`. A CSV written before the switch has no `legacy`: its rows read exactly as before (the
+  confirmation folder `E:/confirm-li17/rule-roster` gives section 14's table number for number).
+
+**The Editor's parity.** `HordePacingMeasurement`'s levers line names the roster it played (`roster on|off`), and the
+batch report reads a pacing file without that word - every file measured before the switch, with the open catalogue - as
+another floor's in the gate and the parity table, until the Editor measurement is run again.
+
+**Strings.** No English or Turkish changes; the notes of the roster's rows in `Strings.txt` say "Shared weapon of the
+weapon roster". docs/60 section 12 lists the rows that now reach players for the owner's review.
+
+### 15.2 The tests
+
+Changed (they assumed today's catalogue as the default):
+
+- `WeaponRosterFlowTests` (PlayMode): `WithoutTheFileEveryHeroDrawsFromTodaysCatalogue` inverted into
+  `WithoutTheFileEveryHeroDrawsFromTheRosterAsTheSimulationsShippedLevers` (no file: the roster's catalogue, the
+  simulation's `CatalogueFor` at its shipped levers, the guarantee as shipped); `WithTodaysCatalogueIlyasHintIsUnchanged`
+  is `UnderTheOffFileIlyasHintIsHerOwn` and `WithTodaysCatalogueTheVanguardsSwordAloneUnlocksNothing` is
+  `UnderTheOffFileTheVanguardsSwordAloneUnlocksNothing` (both behind "off" now); every roster test loads with no file;
+  `TheRostersFirstOfferIsTheSimulations` draws the simulation's offer from the shipped levers and asserts the scene's
+  guarantee is theirs.
+- `HeroAndMapChoiceFlowTests.ALockedHeroSaysHowToUnlockItAndCannotBeChosen`: Ilya's card reads "Locked: Clear The
+  Foundry", the scene's `UnlockHint`.
+- `TurkishTierScreensTests.TheMapChoiceWithItsTierRowSpeaksTurkishAndFits`: her hint is "Dökümhane katını temizle".
+- `WeaponRosterTests.TheSimulationsRosterCatalogueIsTheRulesForEachHero`: the default catalogue is the roster's, the legacy
+  levers' today's; `UnderTheRosterNoHeroMeetsAnothersOwnWeaponAndThreeSlotsCloseTheNewWeapons` plays the shipped levers.
+- `FoundryCohortTests.TheClumsyCohortIsBurntByTheSpillsAndNeverTakesAThirdWeapon`, renamed
+  `...NeverChoosesAThirdWeapon`: with the open catalogue a two-weapon pilot never held three because after its second
+  weapon one new weapon was left to show; under the roster three or four are, so an offer can show nothing but new weapons
+  (seed 11's clumsy Vanguard ended with the Sword, the Mortar and the Saw). The test now reads the pick log: a third weapon
+  only ever from an offer of new weapons alone, never over another card.
+- `FoundryCohortTests.TheAutoFarmerWalksTheFloorAndDoesNothingElse`: the Warden's slams are read over the six spill seeds;
+  the Vanguard's auto-farmer no longer reaches seed 11's gate.
+
+Added:
+
+- `WeaponRosterTests.TheShippedLeversPlayTheConfirmedP3Saw8RunForRun`: seeds 14801 and 16613 of the confirmation block,
+  both heroes, the careful and clumsy cohorts with typical hands, the whole climb through `GloamChain`: the shipped levers
+  and `p3-saw8` as the research builds it take the same cards and end every floor alike (outcome, seconds, health, kills,
+  each weapon's damage).
+- `WeaponRosterTests.TheShippedLeversPlayTheRosterWithItsGuaranteeAndLegacyIsTheOpenCatalogue`.
+- `FoundrySimulationSceneValueTests.TheWeaponRosterIsOnInTheSceneAndTheSimulationAlike` (EditMode, Unity only): no file,
+  "off", other text and the hall, against `FoundryLevers` and `LegacyLevers`.
+- `WeaponRosterFlowTests.TheOffFileRestoresTodaysCatalogue` (the catalogue, no guarantee, "on" and a padded "off", the
+  hall) and `AProfileThatUnlockedIlyaBeforeTheSwitchKeepsHer` (unlocked, the rack's record kept, a clear changes nothing).
+
+`dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1160). `dotnet build
+Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library`: 0 errors.
+
+### 15.3 The reproduction of `p3-saw8`
+
+The confirmation was read on main 8921a7b1, before Rootmother Myrr took floor 3's gate (docs/64 section 16), so the
+block is re-read with the Forge Warden put back there (`~warden-f3`), on this branch, against section 14's own CSV
+(`E:/confirm-li17/roster/weapon-roster.csv`), every column of a run - each floor's outcome, the climb's seconds, the
+weapons held, and each weapon's first floor, offers, damage and kills:
+
+| Read on this branch | Seeds | Against the confirmation's | Runs identical |
+|---|---|---|---|
+| `shipped~warden-f3` (the default levers) | 14801-18000, the four cohorts, both heroes | `p3-saw8` | **25,600 of 25,600** (20,496 completed in both) |
+| `legacy~warden-f3` (the open catalogue) | 14801-15000 | `shipped` | 1,600 of 1,600 |
+
+So the switch ships, run for run, what section 14 confirmed, and `legacy` is the `shipped` it was read against. With
+Myrr at floor 3, as the branch plays, `shipped` and `p3-saw8` are still one game: 1,600 of 1,600 runs alike on
+14801-15000; against the confirmation's rows they agree on every floor-1 and floor-2 outcome and part from floor 3 on
+(1,328 completed now, 1,330 then), which is Myrr's change, not the roster's. On the exploration seeds 1-30 (careful and
+clumsy, both heroes, 120 runs an option) every older option reads what it read before the switch, run for run: `roster`,
+`exclusive`, `p2-c2`, `p2-c1c2` and `p3-saw8` against themselves on main 06e7edfe, and `legacy` against that main's
+`shipped`. `WeaponRosterTests.TheShippedLeversPlayTheConfirmedP3Saw8RunForRun` holds the shipped levers to `p3-saw8` on
+two of the block's seeds in CombatChecks. Commands (`FOUNDRY_PARALLEL=6`, 37 minutes for the block):
+
+```text
+ROSTER_CONFIRM=14801-18000 FOUNDRY_FIRST_SEED=14801 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=shipped~warden-f3 \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder> \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+```
+
+### 15.4 The default batch, before and after
+
+`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, filter
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty folder; "before" main
+06e7edfe, "after" this branch, each built in its own folder of its own sources and floor assets. Unlike Myrr's change
+the roster plays from floor 1, so **every file differs at both `FOUNDRY_FLOORS=2` and `FOUNDRY_FLOORS=4`**; the two batches
+agree on floors 1 and 2.
+
+Cleared, of 200 a hero (Vanguard + Ilya), before and after:
+
+| Cohort | Floor 1 | Floors 1-2 | All three floors and the finale walked out of |
+|---|---|---|---|
+| careful | 195 + 198 = 393 -> 193 + 197 = 390 (-3) | 191 + 195 = 386 -> 184 + 197 = 381 (-5) | 190 + 193 = 383 -> 183 + 197 = 380 (-3: Vanguard -7, Ilya +4) |
+| standing | 187 + 183 = 370 -> 181 + 195 = 376 (+6) | 172 + 164 = 336 -> 173 + 188 = 361 (+25) | 165 + 157 = 322 -> 173 + 188 = 361 (+39: +8, +31) |
+| first-card | 182 + 198 = 380 -> 173 + 199 = 372 (-8) | 179 + 192 = 371 -> 162 + 197 = 359 (-12) | 174 + 184 = 358 -> 153 + 195 = 348 (-10: -21, +11) |
+| clumsy | 78 + 131 = 209 -> 106 + 161 = 267 (+58) | 65 + 106 = 171 -> 80 + 135 = 215 (+44) | 61 + 101 = 162 -> 78 + 129 = 207 (+45: +17, +28) |
+| auto-farmer | 10 + 29 = 39 -> 8 + 31 = 39 (0) | 6 + 12 = 18 -> 7 + 22 = 29 (+11) | 5 + 7 = 12 -> 5 + 13 = 18 (+6: 0, +6) |
+
+In points of the 400 runs a cohort, the whole climb: careful -0.75, standing +9.75, first-card -2.50, clumsy +11.25 -
+beside section 14's confirmed -0.64, +7.58, +1.77 and +14.36 on 3,200 seeds. Seeds 1-200 are a small sample (a cohort's
+change on them moves by about 2.5 points either way, 13.3): the first-card Vanguard's -21 (-10.5 points; the confirmed
+read -2.91) is the largest gap from the confirmed read and sits on these seeds, whose first-card Vanguard cleared 87 %
+before the switch against 78.5 % on the block.
+
+Floor 1, the careful pilot (P50): the floor 276 -> 264 s (Vanguard), 271 -> 264 s (Ilya); the Warden's fight 51 -> 40 s
+and 46 -> 39 s, with the Mortar or the Saw beside every hero's own weapon by the gate. The whole Descent's P50, careful
+14.5 -> 13.8 min (Vanguard) and 14.3 -> 13.9 (Ilya), every cohort still inside docs/40's 13-16 minutes. Evolutions a run
+(the batch's mean) 1.06 -> 0.48: the shared weapons have none yet (section 12, answer 6).
+
+**The V0.1 gate (`foundry-gate.md`, the Vanguard's floor 1, the careful pilot's frame-perfect batch) goes from met 9 to
+met 6.** Three rows no longer pass, all from the roster's own shape:
+
+| Row | Before | After | Why |
+|---|---|---|---|
+| Three weapons with distinct roles | met: Sword the Warden's (29 a second), Staff the horde's (32), Daggers the elites' (39) | not met: Sword horde 11, elites 6, Warden 24; Staff 24, 12, 23; Daggers 4, 35, 0 - the Sword and the Staff level on the Warden | It starts the Vanguard with the Sword, the Staff and the Daggers and counts the starting weapon's own damage; under the roster a Sword or Daggers start takes the Mortar or the Saw first (the guarantee) and a Staff start never sees the Sword. The row measures today's three-weapon catalogue; the roster's roles are a new reading (15.7) |
+| One synergy | met: 84.0 % / 83.5 % of clears evolve | not met: 45.5 % / 49.5 % | The Mortar, the Bow and the Saw have no evolution yet (section 12, answer 6), and they take the slots the Staff and the Daggers held |
+| Warden fight | met: P50 55 s (Vanguard) / 49 s (Ilya) | not met: P50 42 s / 41 s, under docs/41's 45-65 s | The Mortar or the Saw beside the Sword by the gate (the guarantee): the Warden falls about 10 s sooner |
+
+The rest stand: the floor time (267 s / 266 s P50), the uptimes, the first combat, no Warden felled within 5 s, the
+extract.
+
+### 15.5 What the owner should feel in play
+
+- **The Vanguard is about 3-4 points harder for careful players** (section 14: careful 96.6 % -> 92.5 % of full climbs,
+  first-card 78.5 % -> 75.6 %). It never meets the Staff: its first new weapon is always the Magma Mortar or the Cinder Saw
+  (the guarantee), and the Saw's blade circling it is the Vanguard's crowd answer, standing in the crowd. Its Sword stays
+  about a quarter of its damage.
+- **Ilya and clumsy players are clearly easier** (section 14: Ilya careful +2.75, first-card +6.44, standing +12.56,
+  clumsy +17.16 points; the clumsy cohort +14.36, standing +7.58). She never sees the Sword; the Mortar, the Bow and the
+  Saw ride beside her Staff, which still leads her damage in about 70 % of her runs (49 % of it overall, from 70 %).
+- **The fights are shorter**: floor 1's Warden fight 4-11 s quicker by cohort (careful 51 -> 40 s for the Vanguard),
+  the whole Descent 0.2-0.7 minutes shorter, still inside 13-16 minutes.
+- **Fewer evolutions** until the new weapons get theirs (section 12, answer 6): about one clear in two evolves a weapon by
+  floor 1's end, where five in six did.
+- **A new player unlocks Ilya on their first clear of The Foundry**, whatever they carry; her card says "Clear The Foundry".
+- **Three new names on the cards**: Magma Havanı, Ocak Yayı, Kor Testeresi (working names, docs/60 section 12).
+
+### 15.6 What Unity must run
+
+Not run here (no Unity in a worktree). Changed or added, then the regressions round them:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WeaponRosterTests;FoundryCohortTests;FoundrySimulationSceneValueTests;WeaponContentTests;WeaponForgeTests;FullSlotRuleTests;OfferCategoryTests;OfferEngineTests;CategoryBookTests;WeaponLoadoutTests;WeaponBehaviorTests;WeaponEvolutionTests;UpgradeIconSetTests;EffectArtTests;PaintedCinderSawTests;GameFeelTests;LocalisationTableTests;LocalisationAssetTests;ProfileStoreTests;HeroSkillUnlockTests;ArenaBuildTests;FoundrySimulationTests;FoundryMyrrTests;FoundryFloorThreeTests;FoundryFinaleTests;FoundryGateTests;FoundrySkillsTests;RiftbladeSimulationTests;DescentSeedTests;AutopilotCohortTests;DifficultyTierTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "WeaponRosterFlowTests;HeroAndMapChoiceFlowTests;TurkishTierScreensTests;TurkishScreensTests;MapChoiceFlowTests;MapChoiceArenaEntryTests;TierChoiceFlowTests;CinderArcanistTests;RelicForgeFlowTests;PaintedScreensFlowTests;SkillForgeFlowTests;AnvilFlowTests;ArenaScreenTests;RunResultTests;WeaponLoadoutFlowTests;LoadoutHudFlowTests;UpgradeIconFlowTests;UpgradeFlowTests;ChoiceCardsFlowTests;PaintedChoiceCardFlowTests;ChoicePanelAllocationTests;RunFeedbackFlowTests;HeroFeelTests;EnemyFeelTests;SlotCueTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;FoundryRegionTests;GearRunStartTests;HordeFlowTests;FoundryDescentFlowTests;FoundryRunEndFlowTests;StaffSplashTests;SimulationParityTests"
+```
+
+The whole PlayMode suite is the safer gate: every foundry scene test now plays the roster (a hall test does not), and a
+test that takes new weapons from the offers now takes the Mortar, the Bow or the Saw. What only Unity shows: the Saw's
+blade and ring on a player's first runs, Ilya's "Clear The Foundry" on the forge's chooser and the map choice, and the
+map choice's text fitting it. `HordePacingMeasurement` should be run again so the parity table reads the roster's Editor
+files (15.1).
+
+### 15.7 What is left, and what is uncertain
+
+- **The owner's word.** Nothing here ships until the owner says yes; the merge is the switch.
+- **The V0.1 gate's three rows (15.4).** They measure today's three-weapon catalogue and its evolutions; under the roster
+  they fail by construction, not by a balance fault the confirmation missed. The lead decides whether the roles row
+  reads the roster's weapons (the Sword, the Mortar, the Bow, the Saw and the Daggers as the Vanguard holds them) and
+  whether the synergy row waits for the new weapons' evolutions; the Warden fight's 42 s sits under docs/41's 45-65 s.
+- **The arena.** `ArenaProfileBuild` lets a profile that bought the Staff or the Daggers from the retired rack fight with
+  it as the Vanguard (`ArenaRules`, version 2: the Vanguard carries the Sword, the Staff and the Daggers; Ilya the Staff). The arena's rules are
+  versioned and hashed (docs/55) and read no lever, so the switch leaves them; whether the arena follows the roster is
+  its own decision.
+- **Older research plays the roster now.** Every harness whose `shipped` is the default levers - `GloamEnemiesResearch`,
+  `HeroSkillsDescentResearch`, `DifficultyTiersResearch`, `SkillsCampaignResearch`, `MyrrRoundResearch`,
+  `RiftbladeResearch` (the simulated Riftblade draws the Daggers, the Mortar, the Bow and the Saw) and the rest - reads
+  the roster from now on; their earlier reads were made with the open catalogue, which `LegacyLevers` gives back.
+- **docs/60's review** of the three names (docs/60 section 12).
