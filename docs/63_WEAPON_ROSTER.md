@@ -1441,3 +1441,77 @@ share-only `shipped~f1=11.5~f2=11` (the diagnosis: where its extra deaths came f
 two on 1-2000 beside `shipped` and the A/A `aa-f1`, with `paired_bootstrap.py`; the frame-perfect careful pilot for the
 gate's own row; and the V0.1 gate's default batch on seeds 1-200 with the best candidate as the levers. A candidate that
 passes the bar inside it here is named for the lead's confirmation on 19201-22400 (16.5); none is read there in this round.
+
+### 17.2 The lever, and the probe (seeds 1-200)
+
+**Built.** A floor knob of the scene, `FloorDefinition._foundryGateBlowScale` (0 keeps the rule's own blow: every floor
+ships 0, no asset changed), read by `WardenSlamService` as each blow lands through `WardenRule.GateBlowScaleOn`, and the
+blow taken through **one non-inlined body, `WardenRule.BlowShare(share, scale)`**, for the Warden's slam
+(`WardenRule.HeroShare`), the Regent's lane (`RegentRule.LaneShare`) and Myrr's roots (`MyrrRule.SnareShare`) - the same
+body the simulation's slam takes them through. In the simulation, `FoundryLevers.WardenBlowScale` (1) is floor 1's, a
+later floor plays its own (`FoundryFloor.GateBlowScale` through `LaterFloorLevers`, as the scene reads its asset), and
+`RegentBlowScale` and `MyrrBlowScale` (0, the floor's) set floors 2 and 3 for the research, as `RegentHealthShare` and
+`MyrrHealthShare` set their shares. At a scale of 1 `BlowShare` returns the share bit for bit, so every shipped value is
+what it was: the default batch is byte-identical (17.6). `WeaponRosterResearch` takes `~f1=<share>:blow` (the blow by the
+shipped share over the new one; `:blow=<scale>` names one) and now records each gate fight's harm - the hero's health at
+the gate, the deaths there and their killers, and what the fight took by source - in `weapon-roster.md` ("The gate
+fights' harm") and the CSV (`f<n>_gate_health`, `_died`, `_killer`, `_blow`, `_weapon`, `_horde`, `_pit`, `_escort`).
+
+**The probe** (seeds 1-200, typical hands, both heroes, 400 runs a cohort; points against `shipped`, `paired_bootstrap.py`,
+90 % CI - wide at this size). The share-only row reproduces 16.3's probe exactly:
+
+| Option | careful | first-card | clumsy | standing |
+|---|---|---|---|---|
+| `shipped~f1=11.5~f2=11` (16.3, the share alone) | -0.25 (-1.75 to +1.25) | -1.50 (-3.50 to +0.50) | -4.75 (-7.75 to -1.75) | -8.50 (-11.50 to -5.75) |
+| C1 `shipped~f1=11.5:blow~f2=11:blow` | +0.25 (-1.25 to +1.75) | +0.50 (-1.25 to +2.25) | **-3.00** (-6.00 to +0.00) | **-7.75** (-10.50 to -5.00) |
+| C2 `shipped~f1=10:blow` | +1.00 (-0.25 to +2.25) | -0.50 (-2.50 to +1.25) | +1.25 (-1.75 to +4.25) | -1.00 (-2.75 to +0.75) |
+
+The fights are as long as the share alone makes them (the blow does not change how fast the boss falls): C1's careful P50
+48.5 / 47.2 s on floor 1 and 47.1 / 48.9 s on floor 2 (Vanguard / Ilya), C2's 44.1 / 44.1 s on floor 1.
+
+**Where a fight's harm comes from** (the mean share of the hero's maximum lost in a gate fight, by source; deaths at the
+gate of 400 runs, with their killers):
+
+| Cohort | Floor | Option | Blow | Boss's weapon | Horde | Pit | Deaths at the gate (killers) |
+|---|---|---|---|---|---|---|---|
+| careful | 1 | `shipped` | 0.113 | 0.041 | 0.037 | 0.016 | 10 (slam 6, Warden 2, horde 2) |
+| careful | 1 | C1 | 0.100 | 0.053 | 0.049 | 0.021 | 12 (horde 7, slam 3, pit 1) |
+| clumsy | 1 | `shipped` | 0.081 | 0.057 | 0.030 | 0.160 | 68 (pit 35, Warden 16, slam 15) |
+| clumsy | 1 | share alone | 0.096 | 0.076 | 0.035 | 0.179 | 98 (pit 39, Warden 27, slam 22) |
+| clumsy | 1 | C1 | 0.073 | 0.078 | 0.036 | 0.183 | 88 (pit 37, Warden 28, slam 14) |
+| clumsy | 2 | `shipped` | 0.060 | 0.048 | 0.016 | 0.116 | 25 (Regent 11, lane 6, pit 5) |
+| clumsy | 2 | C1 | 0.045 | 0.067 | 0.020 | 0.146 | 21 (pit 11, Regent 5, lane 3) |
+| standing | 1 | `shipped` | 0.108 | 0.181 | 0.032 | 0.025 | 22 (slam 9, Warden 7, horde 5) |
+| standing | 1 | C1 | 0.100 | 0.237 | 0.040 | 0.028 | 29 (Warden 17, slam 6, horde 5) |
+| standing | 2 | `shipped` | 0.011 | 0.230 | 0.014 | 0.023 | 9 (Regent 8, horde 1) |
+| standing | 2 | C1 | 0.009 | 0.326 | 0.019 | 0.033 | 31 (Regent 28, horde 3) |
+
+**What it says.** The scaled blow does what 17.1 said of its own part: C1's blows take a little less over the longer
+fight than the shipped blows over the shorter one, and the slam's deaths fall (clumsy floor 1: 22 under the share alone,
+14 under C1, 15 shipped). But 17.1's condition fails: **the blow carries about half of the careful pilot's harm in the
+Warden's fight and a quarter to a third of the clumsy and standing pilots'**, and on floor 2 the Regent's lane takes
+little (0.009-0.060) beside its rod. The rest grows with the fight: the boss's own weapon (the Warden's hammer for the
+clumsy cohort 0.057 -> 0.078, the Regent's rod for the standing cohort 0.230 -> 0.326) and the floor's pit (clumsy
+0.160 -> 0.183). So C1's residual cost - clumsy -3.00, standing -7.75 - is **the bosses' own weapons first** (the
+clumsy cohort's floor-1 deaths to the Warden's hammer 16 -> 28, the standing cohort's floor-2 deaths to the Regent's rod
+8 -> 28) **and the pit second**. C2, a smaller share step on floor 1 alone, reads inside the noise on every cohort.
+
+### 17.3 The third variant's reason (written after the probe, before its own read)
+
+**C3, the boss's harm a second scaled as a whole: `shipped~f1=11.5:blow:weapon~f2=11:blow:weapon`.** C1's shares (the band
+for both bosses and both heroes), with the blow and **the boss's own weapon** - the Warden's hammer (6 every 1.8 s), the
+Regent's Glass Rod (5) - each scaled by the shipped share over the new one (0.739, 0.636), before the climb's and the run's
+hardening as every enemy's weapon is hardened (`FloorScaling.DamageBonus`); the escorts, the horde and the pit as they
+are. The probe says the residual cost is the bosses' weapons first: a longer fight is more hammer and more rod, and the
+standing hero - who stands at the boss's feet and is struck through its cast by design (docs/50 "The Regent's bite for the
+standing hero") - takes most of it. With the boss's whole harm a second scaled, each boss takes from the hero over the
+longer fight what it takes now (17.1's arithmetic for the blow, now for the weapon too: x1.21 x 0.739 = 0.89 on floor 1,
+x1.30 x 0.636 = 0.83 on floor 2). What it cannot buy back is the floor's: the pit and the horde keep coming for the
+seconds the fight adds (clumsy floor 1: about +0.02 of the maximum each), so a residual cost on the clumsy cohort is
+expected, smaller than C1's. The design price: the hammer and the rod strike softer, so the Regent's bite for the
+standing hero is the same over the fight but lighter a strike. C3 is read on C1's shares because C1 is the candidate for
+the whole fight row (both bosses in the band); C2 already reads inside the noise.
+
+If C3 is the candidate the lead confirms, the scene needs a second floor knob for the boss's own weapon (the gate boss's
+weapon hardened by the floor's damage times its scale, in `EncounterController.SpawnWave` and the simulation's
+`SpawnWave` through one body); 17.5 says whether it was built.
