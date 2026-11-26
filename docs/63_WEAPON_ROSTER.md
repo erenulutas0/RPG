@@ -826,7 +826,7 @@ batch report reads a pacing file without that word - every file measured before 
 another floor's in the gate and the parity table, until the Editor measurement is run again.
 
 **Strings.** No English or Turkish changes; the notes of the roster's rows in `Strings.txt` say "Shared weapon of the
-weapon roster". docs/60 section 12 lists the rows that now reach players for the owner's review.
+weapon roster". docs/60 section 13 lists the rows that now reach players for the owner's review.
 
 ### 15.2 The tests
 
@@ -949,7 +949,7 @@ extract.
 - **Fewer evolutions** until the new weapons get theirs (section 12, answer 6): about one clear in two evolves a weapon by
   floor 1's end, where five in six did.
 - **A new player unlocks Ilya on their first clear of The Foundry**, whatever they carry; her card says "Clear The Foundry".
-- **Three new names on the cards**: Magma Havanı, Ocak Yayı, Kor Testeresi (working names, docs/60 section 12).
+- **Three new names on the cards**: Magma Havanı, Ocak Yayı, Kor Testeresi (working names, docs/60 section 13).
 
 ### 15.6 What Unity must run
 
@@ -981,7 +981,7 @@ files (15.1).
   `HeroSkillsDescentResearch`, `DifficultyTiersResearch`, `SkillsCampaignResearch`, `MyrrRoundResearch`,
   `RiftbladeResearch` (the simulated Riftblade draws the Daggers, the Mortar, the Bow and the Saw) and the rest - reads
   the roster from now on; their earlier reads were made with the open catalogue, which `LegacyLevers` gives back.
-- **docs/60's review** of the three names (docs/60 section 12).
+- **docs/60's review** of the three names (docs/60 section 13).
 
 ## 16. The roster's companions: the gate bosses' fights and the shared weapons' evolutions (2026-11-25)
 
@@ -1197,7 +1197,7 @@ the Bow and the Saw that carry them; the scene has none, and with the lever off 
 tome that changes a weapon's kill pattern, not only its number") at the tiers of the shipped evolution that carries the
 same stat, and a tome that fits it:
 
-| Weapon | Tome | Evolution (EN / TR, working names for docs/60 section 13) | Stat | Tiers | What changes |
+| Weapon | Tome | Evolution (EN / TR, working names for docs/60 section 14) | Stat | Tiers | What changes |
 |---|---|---|---|---|---|
 | Magma Mortar | **Reach** | **Magma Eruption / Magma Püskürmesi** | KillBurst | 0.4 / 0.6 / 1.0 / 1.33 (Cinder Nova's) | every enemy a shell fells erupts for that share of the Mortar's damage onto everything within 1.6 x Area of where it fell (34 x 0.4 = 13.6 at green): the target-centred blast becomes a chain into the next ring of the pack |
 | Forge Bow | **Precision** | **Shatter Arrow / Kıymık Oku** | CritSplash | 0.4 / 0.6 / 1.0 / 1.33 (Rift Echo's) | a critical shot - every 4th, and Precision's chance on the rest - shatters for that share of the critical damage onto everything within 2.0 x Area of its target (50 x 0.4 = 20 at green): the one weapon that only ever strikes one enemy reaches the pack its target stands in |
@@ -1286,7 +1286,7 @@ of the harder world is the evolutions' own design (docs/32, docs/42 decision 11)
 
 **In the scene** (not built: the lead's word first): three `UpgradeDefinition` assets in `Data/Upgrades/Evolutions`
 (`evolution_magma_mortar`, `evolution_forge_bow`, `evolution_cinder_saw`: the stat, Flat, the four tiers, one stack, the
-descriptions of docs/60 section 13), each weapon asset's `_evolution` and `_evolvesWithTome` (`tome_reach`,
+descriptions of docs/60 section 14), each weapon asset's `_evolution` and `_evolvesWithTome` (`tome_reach`,
 `tome_precision`, `tome_tempo`), the six strings, three icons (`build_upgrade_icons.py`, appended so every existing
 sprite keeps its id), any art the procs need (checked against how the Staff's burst and the Daggers' splinter are
 drawn today), and `WeaponContentTests` holding the assets to `MagmaMortarEvolution()`, `ForgeBowEvolution()` and

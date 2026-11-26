@@ -3181,3 +3181,61 @@ button past the stick's dead zone) and `ability_wasted` (a Burst, Vent or Rush w
 empty for its life). Every schema 1 key is where it was. `DevicePull`, the gate section's new "Skills on the device"
 line (only for a pull holding schema 2 runs) and `Pull-DeviceEvidence.ps1`'s summary read them. No save change, no
 simulation change.
+
+## 2026-11-26 - Three player-data fixes: a newer build's save, a failed save over a reload, a past hero twice
+
+- **A newer build's save is no longer destroyed.** An older APK installed over a newer one (a rollback build, a tester's
+  `adb install -r -d`) read a profile of a higher save version as corrupt, reset it, and its next two saves rotated it
+  into the backup and deleted it. Now `ProfileStore` tells the two apart: when the main, temp or backup file is a newer
+  build's, the load says `ProfileLoadStatus.NewerVersion`, the session plays on a new profile in memory, and the store is
+  read only (`IsReadOnly`): `Save` writes, moves and deletes nothing and says so once in its problems. The arena's store
+  (`ArenaSaveJson.IsNewerVersion`) and the reward ledger's (`RewardLedgerStore.IsNewerVersion`) do the same. The result
+  of a read-only session is not "saved" (`CombatSetup.ResultSaved` false: no video, docs/58 3.1).
+- **A failed save survives the scene reload.** With the phone's storage full every profile save threw; the run's gold,
+  items, clears, unlocks and forge buys lived in memory only, and Restart, another map, hero or tier, or a language
+  switch reloaded the scene, whose load read the older file. Now a save that does not land (failed, or read only) holds
+  the profile in `UnsavedProfile` (a static holder in `RunStartRequest`'s style, keyed by the profile folder, the JSON the
+  save would have written); `ProfileStore.LoadSession` (CombatSetup's load) hands it to the next scene instead of the
+  disk's, the new scene writes it again at once, and the first save that lands releases it. The arena's store holds its
+  unsaved save the same way for the arena's next opening; the ledger lives in memory for the launch already.
+- **The player is told** (`ProfileNoticeView`: one line on a smoked plate at the top of the screen, over every panel,
+  six seconds, no tap caught): `save.newer_version` once a launch, `save.failed` once a scene (docs/60 section 12).
+- **A past hero stands once.** `ArenaLadder.KeepSnapshot` checked only the five kept snapshots (both arenas together);
+  a build they had let go of but still standing on its ladder was kept again, two rivals with one `self-<hash8>` id. It
+  now also skips a build whose past hero stands on the ladder. Bookkeeping only: no duel rule and nothing `ArenaRules`'
+  hash covers changes (docs/55 10.8).
+
+Tests: `ProfileStoreTests`, `ArenaLadderTests` and `RewardLedgerTests` (EditMode; the last two in Tools/CombatChecks
+too); `ProfileSafetyFlowTests` (PlayMode: the carry over two reloads with the notice, and a newer build's profile kept
+through a run's end and a reload).
+
+## 2026-11-26 - Six run-flow fixes: focus, the stick, the resume delay, the screen timeout, the map choice, the notice
+
+- **Losing focus pauses the run on a phone.** The notification shade, the power or volume dialog, an assistant overlay
+  and split screen send `OnApplicationFocus(false)` and no pause: the run went on at full speed with the stick's touch
+  cancelled. `CombatSetup.OnApplicationFocus(false)` now pauses as `OnApplicationPause(true)` does, only where
+  `Application.isMobilePlatform` (the Editor and the batch tests lose focus for other reasons; tests set
+  `CombatSetup.FocusLossPausesOverride`). Nothing resumes on return: the player taps Resume.
+- **The stick forgets its finger when switched off.** The gate boss's reveal (and the gate's arrival, the map choice)
+  sets `HeroMovementInput.enabled = false`; the drag survived it, and a new touch reusing finger id 0 steered by the old
+  landing point, so the hero walked on its own after the reveal. `OnDisable` and `Release` now forget the drag (finger,
+  landing and current point), and the switched-off stick steers nothing.
+- **Resume waits its delay again on return.** The pause overlay's 0.3 s input delay, started as the app left, ran out in
+  the background, so the tap that brought the player back (a call's end button) resumed at once. With the overlay open,
+  `OnApplicationPause(false)` and `OnApplicationFocus(true)` hold its buttons again, the delay counted from the first
+  frame back.
+- **A live run keeps the screen on.** Nothing set `Screen.sleepTimeout`: the phone's 15-30 s timeout dimmed and locked
+  the screen while the player read a card or stood auto-firing. `SleepTimeout.NeverSleep` from `CombatSetup.BeginRun`
+  to `Run.Ended`; `SleepTimeout.SystemSetting` on the map choice, the result screen and the scene's destroy. One run holds
+  it at a time, so a reload's new run keeps it whichever scene's `OnDestroy` and `Awake` come first.
+- **No pause on the map choice.** `RunPause.CanPause` was true while the map was chosen: leaving the app there opened the
+  pause overlay under the map choice's canvas and the run began frozen. `RunPause.IsAwaitingStart` (set while
+  `CombatSetup.IsChoosingMap`, cleared by `BeginRun`) refuses the pause and hides the pause button; it freezes nothing.
+- **The save notice outlasts a clock jump.** `ProfileNoticeView` counted `Time.unscaledDeltaTime` unclamped, so a lock and
+  unlock hid it before it was read; a frame now counts at most `ProfileNoticeView.MaxStep` (0.1 s).
+
+Tests: `RunPauseTests` (EditMode, and in Tools/CombatChecks); `PauseFlowTests` (focus on a phone and off it, the delay
+again on return), `ArenaWalkTests` (the stick switched off and released), `GateBossFlowTests` (the reveal lets go of the
+finger), `MapChoiceFlowTests` (no pause on the map choice; the screen on from the run's start to its end, over a live
+run's reload and a deeper start's), `ProfileSafetyFlowTests` (the notice over a clock jump). No save, simulation or
+telemetry change.

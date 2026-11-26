@@ -174,11 +174,14 @@ namespace Cryptforge.Core
             }
 
             Application.targetFrameRate = 60;
-            // The profile is read from disk on every scene load, so a restart needs no persistent service object.
+            // The profile is read from disk on every scene load, so a restart needs no persistent service object - unless a
+            // save of this session did not land (a full phone, or a newer build's file: read only): then the profile it
+            // could not write comes over the reload instead of the older file (UnsavedProfile, ProfileStore.LoadSession).
             _profileStore = new ProfileStore(ProfileLocation.Resolve());
-            Profile = _profileStore.Load();
+            Profile = _profileStore.LoadSession();
             DeepestFloorClearedAtStart = Profile.DeepestFloorCleared;
             ReportLoadProblems();
+            TellProfileState();
             Relics = new RelicShop(Profile, relics);
             // The map, hero and tier chosen before this load (MapChoiceView), if any: taken here, before the hero is chosen.
             int wanted = RunStartRequest.Take(out string requestedHero, out DifficultyTier? requestedTier);
@@ -220,6 +223,8 @@ namespace Cryptforge.Core
             Profile.Changed += SaveProfile;
             // Nothing burns on behind the result screen (review, 2026-10-27).
             Run.Ended += BurnStatus.ExtinguishAll;
+            // ...and the result screen lets the phone's screen sleep again (KeepScreenOn).
+            Run.Ended += LetScreenSleep;
             RelicOption equipped = Relics.Equipped;
             if (equipped != null)
             {
@@ -296,6 +301,11 @@ namespace Cryptforge.Core
             // until the player taps a map.
             StartFloor = _encounters.ResolveStartFloor(wanted);
             IsChoosingMap = wanted <= 0 && DevelopmentStart.OffersMapChoice();
+            // Nothing runs while the map is chosen, so nothing can be paused (BeginRun lets go), and the phone's screen
+            // keeps its own timeout.
+            Pause.SetAwaitingStart(IsChoosingMap);
+            if (IsChoosingMap)
+                LetScreenSleep();
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
@@ -440,11 +450,38 @@ namespace Cryptforge.Core
                 _encounters.BeginFirstEncounter();
         }
 
-        // The run begins: its telemetry's run_start, and the result screen's video asked for ahead of need (docs/58 7.4).
+        // The run begins: it may be paused from now on, the phone's screen stays on until it ends (KeepScreenOn), its
+        // telemetry's run_start, and the result screen's video asked for ahead of need (docs/58 7.4).
         private void BeginRun()
         {
+            Pause.SetAwaitingStart(false);
+            if (!Run.HasEnded)
+                KeepScreenOn();
             _telemetry.Begin();
             MonetisationRuntime.BeginRun();
+        }
+
+        // The phone's own screen timeout (15-30 s) dimmed and locked the screen mid-run while the player read a card or
+        // stood still auto-firing. A live run - from BeginRun to its end - keeps the screen on; the map choice, the result
+        // screen and the scene going away hand it back to the phone's setting. One run holds it at a time: the scene a
+        // restart loads may begin its run before the old scene's OnDestroy, which then lets go of nothing.
+        private static CombatSetup _screenKeptOnBy;
+
+        // Whether a live run keeps the phone's screen on (SleepTimeout.NeverSleep), for tests.
+        internal static bool KeepsScreenOn => _screenKeptOnBy != null;
+
+        private void KeepScreenOn()
+        {
+            _screenKeptOnBy = this;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        }
+
+        private void LetScreenSleep()
+        {
+            if (_screenKeptOnBy != null && _screenKeptOnBy != this)
+                return;
+            _screenKeptOnBy = null;
+            Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }
 
         // The run's local event log. Attached before this root subscribes to a checkpoint choice, a kill or a floor clear,
@@ -510,11 +547,26 @@ namespace Cryptforge.Core
 
         private void ReportLoadProblems()
         {
-            if (_profileStore.LastLoadStatus != ProfileLoadStatus.Recovered && _profileStore.LastLoadStatus != ProfileLoadStatus.Reset)
+            if (_profileStore.LastLoadWasUnsaved)
+                Debug.LogWarning($"Profile: the profile this session could not save came over the reload; {_profileStore.Directory} " +
+                    "still holds the one it could not replace.", this);
+            if (_profileStore.LastLoadStatus != ProfileLoadStatus.Recovered && _profileStore.LastLoadStatus != ProfileLoadStatus.Reset &&
+                _profileStore.LastLoadStatus != ProfileLoadStatus.NewerVersion)
                 return;
 
             Debug.LogWarning($"Profile {_profileStore.LastLoadStatus} from {_profileStore.Directory}: " +
                 string.Join("; ", _profileStore.LastLoadProblems), this);
+        }
+
+        // The player hears of the save's state (ProfileNoticeView): a newer build's profile on disk once a launch (this
+        // session saves nothing); a profile that came over the reload unsaved is written again at once - room may have been
+        // made since - and a write that fails again says so.
+        private void TellProfileState()
+        {
+            if (_profileStore.IsReadOnly)
+                ProfileNoticeView.TellNewerVersion(this, _profileStore.Directory);
+            else if (_profileStore.LastLoadWasUnsaved)
+                TrySaveProfile();
         }
 
         // Whether this run carries the hero's skill slot (docs/57 phase 4): skill 1 always; skills 2 and 3 once the Forge has
@@ -539,7 +591,6 @@ namespace Cryptforge.Core
         // off (development/weapon-roster.txt "off", the legacy hall).
         public string UnlockHint(HeroDefinition hero) => HeroText.UnlockHint(hero, DevelopmentStart.WeaponRoster());
 
-        // A failed write keeps the in-memory profile; the next change tries again.
         // docs/57's skills 2 and 3, where the run carries them (CarriesSkill: forged at the Forge, or a development file).
         // Their cooldowns take the gear's line as the first's did (GearStats.Apply), and what they reach is handed over: the
         // guard's armour onto the hero's sheet, the first weapon the Rush's damage scales by, the stick and the dash, the
@@ -595,18 +646,22 @@ namespace Cryptforge.Core
         // the result saved.
         private void SaveResult() => ResultSaved = TrySaveProfile();
 
+        // A failed write keeps the in-memory profile and the next change tries again; UnsavedProfile carries it over a scene
+        // reload until a write lands (the store holds it), and the player is told (once a scene). While a newer build's
+        // profile stands the store writes nothing (read only): false too, since the result is not on disk.
         private bool TrySaveProfile()
         {
             try
             {
                 _profileStore.Save(Profile);
-                return true;
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 Debug.LogError($"Saving the profile to {_profileStore.Directory} failed: {exception}", this);
+                ProfileNoticeView.TellSaveFailed(this);
                 return false;
             }
+            return !_profileStore.IsReadOnly;
         }
 
         // A kill in the Descent drops its reward where the enemy fell; the finale pays it at once, as it was measured and
@@ -943,6 +998,22 @@ namespace Cryptforge.Core
                 Pause.TryPause();
         }
 
+        // On a phone, so does losing focus without leaving: the notification shade, the power or volume dialog, an
+        // assistant overlay or split screen send OnApplicationFocus(false) and no pause, so the run went on at full speed
+        // with the stick's touch cancelled and the hero standing in the horde. Neither resumes on return: the player taps
+        // Resume. Only on a mobile platform (FocusLossPauses): the Editor and the batch tests lose focus for other reasons.
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused && FocusLossPauses && Pause != null)
+                Pause.TryPause();
+        }
+
+        // For tests: whether losing focus pauses the run, in place of the platform's answer; null asks the platform.
+        // A test that sets it restores null.
+        internal static bool? FocusLossPausesOverride;
+
+        private static bool FocusLossPauses => FocusLossPausesOverride ?? Application.isMobilePlatform;
+
         // Scaled time freezes combat cadence while the run is frozen; uGUI input runs on unscaled time.
         private void ApplyPause()
         {
@@ -977,6 +1048,7 @@ namespace Cryptforge.Core
                 Profile.Changed -= SaveProfile;
             if (_timeFrozen)
                 Time.timeScale = 1f;
+            LetScreenSleep();
         }
     }
 }
