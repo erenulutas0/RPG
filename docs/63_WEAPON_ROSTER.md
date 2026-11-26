@@ -1693,3 +1693,48 @@ FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=shipped,shipped~f1=10:blo
   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
 python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
 ```
+
+### 17.8 C4 read and confirmed (2026-11-26, the lead)
+
+**C4's own read on the exploration seeds 1-2000** (its reason is 17.6's, written before it; typical hands, four cohorts,
+both heroes, against `shipped` with `aa-f1` from 17.4's read):
+
+| Cohort | C4 `shipped~f1=10:blow:weapon` (90 % CI) |
+|---|---|
+| clumsy | -0.03 (-0.90 to +0.85) |
+| careful | +0.30 (-0.12 to +0.72) |
+| first-card | +0.07 (-0.55 to +0.70) |
+| standing (reported) | +0.35 (-0.23 to +0.93) |
+
+17.6's prediction held: with the Warden's hammer scaled as well as its slam, the clumsy cohort's point moved from C2's
+-0.65 to -0.03, inside docs/56's bar with room. So the lead spent the next fresh block on it.
+
+**The confirmation, 19201-22400** (3,200 seeds; `shipped`, `aa-f1` and C4; four cohorts, both heroes, typical hands, 1 h 35 m
+on 8 threads; `python Tools/BalanceRule/paired_bootstrap.py <folder> 19201 22400`):
+
+| Cohort | C4 vs `shipped` | `aa-f1` vs `shipped` |
+|---|---|---|
+| clumsy | -0.39 (-1.11 to +0.33) | +0.27 (-0.75 to +1.23) |
+| careful | +0.23 (-0.09 to +0.56) | +0.16 (-0.28 to +0.59) |
+| first-card | +0.81 (+0.38 to +1.25) | +0.25 (-0.36 to +0.88) |
+| standing (reported) | -0.22 (-0.73 to +0.30) | -0.33 (-0.97 to +0.30) |
+
+**Pass.** Clumsy, careful and first-card are each at least -1.0 with the lower bound at least -1.5; first-card's +0.81 is
+an easing (its CI above zero), reported, not a cost. The A/A sits inside its noise in every cohort.
+
+- **Ilya's guard holds**: her Staff 41.1 % / the Mortar 39.9 % where both are held (`shipped` 41.0 / 40.0); the Staff led
+  70.1 % of her runs.
+- **The fights** (typical hands, P10 / P50 / P90 s): the Forge Warden 35.3 / 44.4 / 59.3 for the careful Vanguard and
+  34.4 / 44.2 / 57.0 for the careful Ilya (`shipped`'s 39.7 / 39.4 at P50); the Glass Regent unchanged (36.4 / 38.2, under
+  the band, as 17.6 said); Myrr inside (46.7 / 47.7). The gate's own row reads the frame-perfect careful Vanguard, which
+  17.4 put at 46.8 s for the Warden at share 10 (the scales do not move the fight's length): **met**.
+- docs/56 section 10 records the block; the next fresh block starts at **22401**.
+
+**What ships with the roster** (not done: the roster switch is held for the owner's word): `Floor_EmberHalls`
+`_foundryGateHealthShare: 10`, `_foundryGateBlowScale: 0.85` and `_foundryGateWeaponScale: 0.85`, with the simulation's
+floor-1 defaults following (`FoundryLevers.WardenHealthShare` 10, `WardenBlowScale` and `WardenWeaponScale` 0.85) and
+`FoundrySimulationSceneValueTests` holding the two equal. With it, the V0.1 gate under the roster meets seven rows of nine
+(17.5's batch: the fight row met; the roles and synergy rows read as the roster's shape, 15.7 and 16.4). The Glass Regent
+stays under the band; a floor-2 candidate would be its own read and its own block.
+
+The data: `E:/roster-c4` (the 1-2000 read) and `E:/roster-c4-confirm` (the confirmation), outside the repository.
