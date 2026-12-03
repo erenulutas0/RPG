@@ -15,17 +15,23 @@ namespace Cryptforge.Monetisation
     //
     // It holds, over the offline fakes until the SDKs come (docs/58 3.5; a Packages change at the owner's request):
     // - the skip's EntitlementService over a FakeStoreEntitlements, its cache (entitlements.json) beside the profile, asked
-    //   at boot (Refresh). The fake's account starts as the cache says, so a skip "bought" in an earlier launch stays
-    //   bought, as a real store's purchase does;
+    //   at boot (Refresh). In the Editor and a development build the fake's account starts as the cache says, so a skip
+    //   "bought" in an earlier launch stays bought, as a real store's purchase does;
     // - the RewardLedgerStore (rewards.json) and its ledger;
     // - a SessionClock started with the telemetry session, told of the app leaving and returning by a hidden
-    //   DontDestroyOnLoad PlaySessionForwarder (the bridge's OnApplicationPause lives only with a gameplay scene);
+    //   DontDestroyOnLoad PlaySessionForwarder (the bridge's OnApplicationPause lives only with a gameplay scene), and of the
+    //   screens the game opens over itself: the video (the coordinator) and the store's purchase (the service);
     // - the RewardOfferCoordinator with a FakeRewardedVideo and FakeAdConsent(true), the skip's ownership from the
-    //   service, the ledger written by its store, and the telemetry through LocalFileAnalytics.
+    //   service, the ledger written by its store, and the telemetry through LocalFileAnalytics. The forwarder tells it of the
+    //   app leaving and returning too (AppLeft, AppReturned), and at boot it writes the result of an offer the last launch
+    //   left open (ReportLeftOffer).
     // At boot the consent is gathered and a video asked for (consent.Gather(() => offer.Prefetch())).
     //
     // In the Editor and a development build development/ads.txt says how the fake video ends (DevelopmentStart.AdsOutcome:
-    // completed, skipped, failed or noad), read again as each run begins, so every state of the offer can be captured.
+    // completed, skipped, failed or noad), read again as each run begins, so every state of the offer can be captured. In a
+    // release build the fakes reward nothing (docs/61): the video never fills and the store sells nothing and owns nothing
+    // (FakeRewardedVideo.ConfigureForBuild, FakeStoreEntitlements.ConfigureForBuild), so no free bonus and no free skip enter
+    // a release build or its data before the SDKs exist.
     // Nothing here logs in normal play: only an unreadable rewards.json or entitlements.json is reported, as the profile's is.
     public static class MonetisationRuntime
     {
@@ -117,6 +123,12 @@ namespace Cryptforge.Monetisation
             }
         }
 
+        // Whether this is the Editor or a development build, for the fakes (ConfigureForBuild): a test sets it in place of the
+        // platform's answer before the runtime is built (a fresh profile folder), and restores null. Null asks the platform.
+        internal static bool? DevelopmentBuildOverride;
+
+        private static bool IsDevelopmentBuild => DevelopmentBuildOverride ?? (Application.isEditor || Debug.isDebugBuild);
+
         // How the last purchase of the skip ended (null before one, and while one is open), for the plain words under it.
         public static StorePurchaseResult? LastPurchase { get; private set; }
         public static bool IsPurchasing => Entitlements.IsPurchasing;
@@ -142,8 +154,9 @@ namespace Cryptforge.Monetisation
         }
 
         // "Skip reward videos" (docs/58 section 1, 7.7 question 1), from the result screen's link or the pause overlay's
-        // entry: the store's purchase of StoreProducts.SkipRewardVideos. With the fake store a tap buys it at once. Nothing
-        // for an owner, or while a purchase is open.
+        // entry: the store's purchase of StoreProducts.SkipRewardVideos. With the fake store a tap buys it at once (in a
+        // release build it fails). Nothing for an owner, or while a purchase is open. The purchase sheet is a screen the game
+        // opens: the play session's clock is told so by the service (EntitlementService, SessionClock.ExternalOpened).
         public static void BuySkip()
         {
             Ensure();
@@ -182,22 +195,24 @@ namespace Cryptforge.Monetisation
 
             TelemetrySession session = TelemetryRuntime.SessionFor(TelemetryLocation.Resolve());
             var analytics = new LocalFileAnalytics(session);
+            bool development = IsDevelopmentBuild;
+
+            var sessions = new SessionClock();
+            sessions.Start(session.Clock.Seconds);
 
             var store = new FakeStoreEntitlements();
             var cache = new EntitlementCache(directory);
-            var entitlements = new EntitlementService(store, cache, analytics);
+            var entitlements = new EntitlementService(store, cache, analytics, null, sessions);
             Report(cache.LastLoadProblems, EntitlementCache.FileName, directory);
-            // The fake's account is what the cache last confirmed, as a real store's account outlives the app: without it
-            // the boot's query would answer "nothing owned" and take back a skip bought in an earlier launch.
-            foreach (string owned in entitlements.Data.OwnedProductIds)
-                store.SetOwned(owned, true);
+            // In the Editor and a development build the fake's account is what the cache last confirmed, as a real store's
+            // account outlives the app: without it the boot's query would answer "nothing owned" and take back a skip bought
+            // in an earlier launch. In a release build it owns and sells nothing.
+            store.ConfigureForBuild(development, entitlements.Data.OwnedProductIds);
 
             var ledgerStore = new RewardLedgerStore(directory);
             RewardLedger ledger = ledgerStore.Load();
             Report(ledgerStore.LastLoadProblems, RewardLedgerStore.FileName, directory);
 
-            var sessions = new SessionClock();
-            sessions.Start(session.Clock.Seconds);
             var video = new FakeRewardedVideo();
             var consent = new FakeAdConsent(true);
             var offer = new RewardOfferCoordinator(new RewardOfferContext
@@ -225,24 +240,26 @@ namespace Cryptforge.Monetisation
             entitlements.Changed += OnEntitlementsChanged;
             EnsureForwarder();
 
+            // An offer the last launch left open and never came back to gets its one reward_result now.
+            offer.ReportLeftOffer();
             ApplyDevelopmentOutcome(video);
             entitlements.Refresh();
             consent.Gather(() => offer.Prefetch());
         }
 
         // development/ads.txt (DevelopmentStart.AdsOutcome): how the fake video ends. "noad" never fills and lets a ready
-        // video go; anything else fills, and ends completed (the default), skipped or failed.
+        // video go; anything else fills, and ends completed (the default), skipped or failed. A release build's never fills,
+        // whatever the file says (FakeRewardedVideo.ConfigureForBuild).
         private static void ApplyDevelopmentOutcome(FakeRewardedVideo video)
         {
             string outcome = DevelopmentStart.AdsOutcome();
-            video.FillByDefault = !string.Equals(outcome, DevelopmentStart.AdsNoAd, StringComparison.Ordinal);
-            video.ResultByDefault = string.Equals(outcome, DevelopmentStart.AdsSkipped, StringComparison.Ordinal)
+            bool fill = !string.Equals(outcome, DevelopmentStart.AdsNoAd, StringComparison.Ordinal);
+            RewardedVideoResult result = string.Equals(outcome, DevelopmentStart.AdsSkipped, StringComparison.Ordinal)
                 ? RewardedVideoResult.Skipped
                 : string.Equals(outcome, DevelopmentStart.AdsFailed, StringComparison.Ordinal)
                     ? RewardedVideoResult.Failed
                     : RewardedVideoResult.Completed;
-            if (!video.FillByDefault && video.IsReady)
-                video.Expire();
+            video.ConfigureForBuild(IsDevelopmentBuild, fill, result);
         }
 
         private static void OnEntitlementsChanged() => Changed?.Invoke();
@@ -257,19 +274,23 @@ namespace Cryptforge.Monetisation
         }
 
         // The app left the foreground or came back (PlaySessionForwarder): the session clock decides whether a play session
-        // ended (a background trip to a video keeps it, docs/59 3.3), and a return that starts a new one writes play_session
-        // with the new session's ordinal and the ended one's length.
+        // ended (a background trip to a screen the game opened - the video, the store's purchase - keeps it, docs/59 3.3; a
+        // trip is timed on the wall clock, the phone's sleep included), and a return that starts a new one writes
+        // play_session with the new session's ordinal and the ended one's length. The offer hears of both (AppLeft: the
+        // launch's ad_counters written and an open offer recorded; AppReturned: the record forgotten).
         internal static void ApplicationPaused(bool paused)
         {
             if (_sessions == null || _session == null)
                 return;
-            double now = _session.Clock.Seconds;
+            ITelemetryClock clock = _session.Clock;
             if (paused)
             {
-                _sessions.Backgrounded(now);
+                _offer?.AppLeft();
+                _sessions.Backgrounded(clock.Seconds, clock.UtcNow);
                 return;
             }
-            SessionResume resume = _sessions.Foregrounded(now);
+            SessionResume resume = _sessions.Foregrounded(clock.Seconds, clock.UtcNow);
+            _offer?.AppReturned();
             if (resume.NewSession)
                 _analytics.Emit(PlaySessionEvent, new TelemetryFields()
                     .Add("ordinal", resume.Ordinal)

@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cryptforge.Analytics
+{
+    // What the install has done over every launch (docs/59 3.3's minimum events: first open, run start, first death, first
+    // basma, the second run), which no single session can know: TelemetrySession's run ordinal restarts at every launch.
+    // The launches, the runs begun, the deaths (runs ended in defeat), the Anvil's strikes and those that held, and the
+    // one-shot events already written (first_open, first_death, first_basma), each written once an install. Pure, with
+    // nothing to load or save: LifetimeCountersStore moves it to and from lifetime.json, LifetimeTelemetry counts on it.
+    public sealed class LifetimeCounters
+    {
+        public const int CurrentVersion = 1;
+
+        // The one-shot events, by the names their lines carry.
+        public const string FirstOpen = "first_open";
+        public const string FirstDeath = "first_death";
+        public const string FirstBasma = "first_basma";
+
+        private static readonly string[] EveryFirst = { FirstOpen, FirstDeath, FirstBasma };
+
+        private readonly List<string> _firsts = new List<string>();
+
+        // Bumped by every save (LifetimeCountersStore); the copy with the highest revision is the one loaded.
+        public long Revision { get; internal set; }
+        public int Launches { get; private set; }
+        public int RunsStarted { get; private set; }
+        public int Deaths { get; private set; }
+        // Basma: every strike at the Anvil (anvil_attempt), and those that held.
+        public int AnvilAttempts { get; private set; }
+        public int AnvilSuccesses { get; private set; }
+        // The one-shot events written for this install, in the order they were; a name this build does not know (a later
+        // build's, of the same file version) is kept as it was read.
+        public IReadOnlyList<string> Firsts => _firsts;
+
+        public bool HasFirst(string name) => !string.IsNullOrEmpty(name) && _firsts.Contains(name);
+
+        public void CountLaunch()
+        {
+            if (Launches < int.MaxValue)
+                Launches++;
+        }
+
+        public void CountRun()
+        {
+            if (RunsStarted < int.MaxValue)
+                RunsStarted++;
+        }
+
+        public void CountDeath()
+        {
+            if (Deaths < int.MaxValue)
+                Deaths++;
+        }
+
+        public void CountAnvilAttempt(bool success)
+        {
+            if (AnvilAttempts < int.MaxValue)
+                AnvilAttempts++;
+            if (success && AnvilSuccesses < int.MaxValue)
+                AnvilSuccesses++;
+        }
+
+        // The one-shot event is written now: true the first time for this install, false (and nothing changed) after.
+        public bool TakeFirst(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                throw new ArgumentException("A first's name is required.", nameof(name));
+            if (_firsts.Contains(name))
+                return false;
+            _firsts.Add(name);
+            return true;
+        }
+
+        // Counters that begin after the install (an install older than the counters, or counters that could not be read)
+        // write no first: the install has had its first open, and maybe its first death and basma, already.
+        public void TakeEveryFirst()
+        {
+            foreach (string name in EveryFirst)
+                TakeFirst(name);
+        }
+
+        // Counters as a file held them; LifetimeCountersStore's reader is the one caller.
+        internal static LifetimeCounters Restore(long revision, int launches, int runsStarted, int deaths, int anvilAttempts,
+            int anvilSuccesses, IEnumerable<string> firsts)
+        {
+            var counters = new LifetimeCounters
+            {
+                Revision = Math.Max(0, revision),
+                Launches = Math.Max(0, launches),
+                RunsStarted = Math.Max(0, runsStarted),
+                Deaths = Math.Max(0, deaths),
+                AnvilAttempts = Math.Max(0, anvilAttempts),
+                AnvilSuccesses = Math.Max(0, anvilSuccesses)
+            };
+            if (firsts != null)
+            {
+                foreach (string name in firsts)
+                {
+                    if (!string.IsNullOrEmpty(name) && !counters._firsts.Contains(name))
+                        counters._firsts.Add(name);
+                }
+            }
+            return counters;
+        }
+    }
+}

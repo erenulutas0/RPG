@@ -34,13 +34,17 @@ namespace Cryptforge.Analytics
             _store?.Release();
             var clock = new StopwatchTelemetryClock();
             var store = new FileTelemetryStore(directory);
+            // The install's counters (lifetime.json, docs/59 3.3), read before the store can open - and so make - the
+            // folder's events.jsonl: counters missing beside an earlier build's events are an older install's.
+            LifetimeTelemetry lifetime = LifetimeTelemetry.Open(directory);
             if (_holds > 0)
             {
                 store.Hold();
                 store.TryOpen();
             }
-            var session = new TelemetrySession(new TelemetryLog(new TimedStore(store), clock), clock);
-            // Build facts only: nothing here names the device or the player.
+            var session = new TelemetrySession(new TelemetryLog(new TimedStore(store), clock), clock, null, lifetime);
+            // Build facts only: nothing here names the device or the player. The session adds the launch's ordinal over the
+            // install (launch_ordinal) and, on its first launch, first_open.
             session.Start(new TelemetryFields()
                 .Add("app_version", Application.version)
                 .Add("platform", Application.platform.ToString().ToLowerInvariant())

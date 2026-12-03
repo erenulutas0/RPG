@@ -17,11 +17,38 @@ namespace Cryptforge.Monetisation
         public bool Online { get; set; } = true;
         public StorePurchaseResult PurchaseByDefault { get; set; } = StorePurchaseResult.Purchased;
         public bool Deferred { get; set; }
+        // A release build's fake (ConfigureForBuild): every purchase fails, scripted or not, and nothing is sold.
+        public bool SellsNothing { get; private set; }
 
         public int QueryCalls { get; private set; }
         public int PurchaseCalls { get; private set; }
         public int AcknowledgeCalls { get; private set; }
         public int Pending => _pending.Count;
+
+        // How the fake runs in this build (MonetisationRuntime). In the Editor and a development build its account starts as
+        // the cache says (cachedOwned, acknowledged) - a real store's account outlives the app, so the boot's query must not
+        // take back a skip bought in an earlier launch - and a purchase ends as scripted (Purchased by default). In a release
+        // build it sells nothing and owns nothing: every purchase fails, and its account is empty, so the boot's query takes
+        // back a skip a development build cached. Until the SDK exists no free skip enters a release build or its data
+        // (docs/61).
+        public void ConfigureForBuild(bool development, IEnumerable<string> cachedOwned)
+        {
+            SellsNothing = !development;
+            if (!development)
+            {
+                PurchaseByDefault = StorePurchaseResult.Failed;
+                _owned.Clear();
+                _acknowledged.Clear();
+                return;
+            }
+            if (cachedOwned == null)
+                return;
+            foreach (string owned in cachedOwned)
+            {
+                if (!string.IsNullOrEmpty(owned))
+                    SetOwned(owned, true);
+            }
+        }
 
         public FakeStoreEntitlements ScriptPurchases(params StorePurchaseResult[] results)
         {
@@ -91,7 +118,7 @@ namespace Cryptforge.Monetisation
                 throw new ArgumentNullException(nameof(onResult));
             PurchaseCalls++;
             StorePurchaseResult result = _purchases.Count > 0 ? _purchases.Dequeue() : PurchaseByDefault;
-            if (!Online)
+            if (!Online || SellsNothing)
                 result = StorePurchaseResult.Failed;
             else if (IsOwned(productId))
                 result = StorePurchaseResult.AlreadyOwned;

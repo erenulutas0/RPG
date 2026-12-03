@@ -10,13 +10,19 @@ namespace Cryptforge.Monetisation
     // list (a refund or another account takes the skip away) and every completed purchase not yet acknowledged is
     // acknowledged. A store that cannot answer leaves the cache as it was. Purchase grants on Purchased and AlreadyOwned,
     // acknowledges a new purchase, and writes store_purchase. A Pending purchase grants nothing: the next Refresh that sees
-    // it completed grants it. Restoring a purchase (Refresh) is apart from restoring a save: neither touches the other.
+    // it completed grants it, and writes store_purchase for it then - purchased_late, its purchase never acknowledged - as
+    // for any product the store's answer grants that the cache did not hold (restored: bought before a reinstall or on
+    // another phone). Restoring a purchase (Refresh) is apart from restoring a save: neither touches the other.
+    //
+    // The purchase sheet is a screen the game opens over itself: the play session's clock is told it is up from the
+    // purchase's opening to the store's answer (SessionClock.ExternalOpened), so the trip to it is not a new session.
     public sealed class EntitlementService
     {
         private readonly IStoreEntitlements _store;
         private readonly EntitlementCache _cache;
         private readonly IAnalytics _analytics;
         private readonly Func<DateTime> _utcNow;
+        private readonly SessionClock _sessions;
         private readonly EntitlementCacheData _data;
         private bool _purchasing;
         // Products a purchase granted while a query was out: the query's list was taken before them, so it must not take
@@ -36,13 +42,15 @@ namespace Cryptforge.Monetisation
         public string LastPersistError { get; private set; }
 
         // cache null: nothing is written (a test, or a capture). analytics null: no telemetry. utcNow: DateTime.UtcNow.
+        // sessions null: no play session is told of the purchase sheet.
         public EntitlementService(IStoreEntitlements store, EntitlementCache cache, IAnalytics analytics = null,
-            Func<DateTime> utcNow = null)
+            Func<DateTime> utcNow = null, SessionClock sessions = null)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _cache = cache;
             _analytics = analytics;
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
+            _sessions = sessions;
             _data = cache != null ? cache.Load() : new EntitlementCacheData();
         }
 
@@ -74,6 +82,8 @@ namespace Cryptforge.Monetisation
                 return;
             }
             _purchasing = true;
+            // The purchase sheet takes the screen until the store answers (OnPurchased closes it).
+            _sessions?.ExternalOpened();
             _store.Purchase(productId, result => OnPurchased(productId, result, onDone));
         }
 
@@ -88,8 +98,16 @@ namespace Cryptforge.Monetisation
             if (LastRefreshSucceeded == true)
             {
                 var ids = new List<string>(result.Owned.Count);
+                // What the answer grants that the cache did not hold (a purchase granted while the query was out is held
+                // already, and its own store_purchase was written).
+                var newlyOwned = new List<OwnedProduct>();
                 foreach (OwnedProduct product in result.Owned)
-                    ids.Add(product.ProductId);
+                {
+                    if (!_data.Owns(product.ProductId) && !ids.Contains(product.ProductId))
+                        newlyOwned.Add(product);
+                    if (!ids.Contains(product.ProductId))
+                        ids.Add(product.ProductId);
+                }
                 foreach (string granted in grantedDuringQuery)
                 {
                     if (!ids.Contains(granted))
@@ -98,6 +116,11 @@ namespace Cryptforge.Monetisation
                 bool changed = _data.ReplaceWith(ids);
                 _data.ConfirmedUtc = Now();
                 Persist();
+                // Written, then logged, then acknowledged, as a purchase is (OnPurchased): acknowledged or not as the store
+                // answered, before this acknowledges it.
+                foreach (OwnedProduct product in newlyOwned)
+                    _analytics?.Emit(MonetisationTelemetry.StorePurchaseEvent,
+                        MonetisationTelemetry.StoreGrant(product.ProductId, product.Acknowledged));
                 foreach (OwnedProduct product in result.Owned)
                 {
                     if (!product.Acknowledged)
@@ -114,6 +137,7 @@ namespace Cryptforge.Monetisation
             if (!_purchasing)
                 return;
             _purchasing = false;
+            _sessions?.ExternalClosed();
             bool granted = false;
             if (result == StorePurchaseResult.Purchased || result == StorePurchaseResult.AlreadyOwned)
             {

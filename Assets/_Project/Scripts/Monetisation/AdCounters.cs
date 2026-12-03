@@ -8,7 +8,8 @@ namespace Cryptforge.Monetisation
     //
     // Owners of the skip never reach these: RewardOfferCoordinator requests no video for an owner and an owner's tap takes
     // the skip, so an owner adds no request, match, show or attempt. A request is eligible by construction: none is made
-    // without IAdConsent.CanRequestAds.
+    // without IAdConsent.CanRequestAds; nor is an attempt counted without it, as the offer shows no button then
+    // (RewardOfferState.NoConsent), so the consent gate never reads as missing fill.
     public sealed class AdCounters
     {
         public int Requests { get; private set; }

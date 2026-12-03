@@ -25,6 +25,28 @@ namespace Cryptforge.Monetisation
         public long BonusGoldCredited { get; private set; }
         // Oldest first.
         public IReadOnlyList<string> CreditedRunIds => _creditedRunIds;
+        // The run whose offer was open, unresolved, when the app last left the foreground and has not been come back to
+        // (RewardOfferCoordinator.AppLeft); null when none. The next launch writes its reward_result, left, once.
+        public string LeftOpenRunId { get; private set; }
+
+        // The app left with this run's offer open. False, and nothing changed, when it is already the one recorded.
+        public bool MarkLeftOpen(string runId)
+        {
+            RequireRunId(runId);
+            if (string.Equals(runId, LeftOpenRunId, StringComparison.Ordinal))
+                return false;
+            LeftOpenRunId = runId;
+            return true;
+        }
+
+        // The offer left open was come back to, or its result written. False, and nothing changed, when none is recorded.
+        public bool ClearLeftOpen()
+        {
+            if (LeftOpenRunId == null)
+                return false;
+            LeftOpenRunId = null;
+            return true;
+        }
 
         // A run reached its result screen. False, and nothing counted, when this run was the last one counted.
         public bool RecordCompletedRun(string runId)
@@ -60,7 +82,7 @@ namespace Cryptforge.Monetisation
 
         // A ledger as a file held it; RewardLedgerStore's reader is the one caller.
         internal static RewardLedger Restore(long revision, int completedRuns, string lastCompletedRunId, int bonusesCredited,
-            long bonusGoldCredited, IEnumerable<string> creditedRunIds)
+            long bonusGoldCredited, IEnumerable<string> creditedRunIds, string leftOpenRunId = null)
         {
             var ledger = new RewardLedger
             {
@@ -68,7 +90,8 @@ namespace Cryptforge.Monetisation
                 CompletedRuns = Math.Max(0, completedRuns),
                 LastCompletedRunId = string.IsNullOrEmpty(lastCompletedRunId) ? null : lastCompletedRunId,
                 BonusesCredited = Math.Max(0, bonusesCredited),
-                BonusGoldCredited = Math.Max(0, bonusGoldCredited)
+                BonusGoldCredited = Math.Max(0, bonusGoldCredited),
+                LeftOpenRunId = string.IsNullOrEmpty(leftOpenRunId) ? null : leftOpenRunId
             };
             if (creditedRunIds != null)
             {

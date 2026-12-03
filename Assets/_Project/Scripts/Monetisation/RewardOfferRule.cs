@@ -18,6 +18,9 @@ namespace Cryptforge.Monetisation
         Resolved,
         // The video is on screen.
         Showing,
+        // The consent gate allows no ad (IAdConsent.CanRequestAds false) and the skip is not owned: no video can be asked
+        // for, so no button is shown and no attempt is counted - the gate is not missing demand (5a).
+        NoConsent,
         // No video is ready and the skip is not owned: the button says so plainly (5a).
         NoAd,
         // A video is ready.
@@ -53,9 +56,11 @@ namespace Cryptforge.Monetisation
 
         // completedRuns counts the run whose result is on screen. resolved: this run's offer is over (credited, its video
         // skipped or failed twice, or declined). An owner of the skip is offered the skip even with a video ready: they paid
-        // not to watch.
+        // not to watch, and the skip needs no ad, so no consent either. canRequestAds: the consent gate's answer
+        // (IAdConsent.CanRequestAds); without it no video is offered, not even one loaded before the consent was withdrawn.
         public static RewardOfferState Evaluate(int completedRuns, bool resultSaved, int runGold, bool resolved,
-            bool ownsSkip, bool videoReady, int multiplierPercent = MultiplierPercent, int minimumRunGold = MinimumRunGold)
+            bool ownsSkip, bool videoReady, int multiplierPercent = MultiplierPercent, int minimumRunGold = MinimumRunGold,
+            bool canRequestAds = true)
         {
             if (completedRuns < FirstOfferRun)
                 return RewardOfferState.TooEarly;
@@ -67,6 +72,8 @@ namespace Cryptforge.Monetisation
                 return RewardOfferState.Resolved;
             if (ownsSkip)
                 return RewardOfferState.Skip;
+            if (!canRequestAds)
+                return RewardOfferState.NoConsent;
             return videoReady ? RewardOfferState.Video : RewardOfferState.NoAd;
         }
 

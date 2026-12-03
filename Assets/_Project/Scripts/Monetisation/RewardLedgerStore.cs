@@ -86,20 +86,24 @@ namespace Cryptforge.Monetisation
             _file.Write(Write(ledger));
         }
 
-        // The file's text: a fixed key order, invariant numbers (FlatJson).
+        // The file's text: a fixed key order, invariant numbers (FlatJson). leftOpenRunId comes last and only while an offer
+        // was left open (RewardLedger.LeftOpenRunId): every other ledger is the bytes it always was, and a build before it
+        // reads the file as it did, the key unknown to it and skipped.
         public static string Write(RewardLedger ledger)
         {
             if (ledger == null)
                 throw new ArgumentNullException(nameof(ledger));
-            return new FlatJson.Writer()
+            FlatJson.Writer writer = new FlatJson.Writer()
                 .Field("saveVersion", RewardLedger.CurrentVersion)
                 .Field("revision", ledger.Revision)
                 .Field("completedRuns", ledger.CompletedRuns)
                 .Field("lastCompletedRunId", ledger.LastCompletedRunId)
                 .Field("bonusesCredited", ledger.BonusesCredited)
                 .Field("bonusGoldCredited", ledger.BonusGoldCredited)
-                .Field("creditedRunIds", ledger.CreditedRunIds)
-                .Finish();
+                .Field("creditedRunIds", ledger.CreditedRunIds);
+            if (ledger.LeftOpenRunId != null)
+                writer.Field("leftOpenRunId", ledger.LeftOpenRunId);
+            return writer.Finish();
         }
 
         // The ledger the text holds; null for text that is not a JSON object, or a ledger of a version this build does not
@@ -118,7 +122,8 @@ namespace Cryptforge.Monetisation
                 FlatJson.String(o, "lastCompletedRunId"),
                 FlatJson.Int(o, "bonusesCredited", 0),
                 FlatJson.Long(o, "bonusGoldCredited", 0),
-                FlatJson.Strings(o, "creditedRunIds"));
+                FlatJson.Strings(o, "creditedRunIds"),
+                FlatJson.String(o, "leftOpenRunId"));
         }
 
         // Whether the text is a whole ledger of a version above this build's (an older APK installed over a newer one),

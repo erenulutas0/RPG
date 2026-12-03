@@ -166,8 +166,15 @@ namespace Cryptforge.Analytics
         private int _chestGoldPending;
 
         private bool _inBackground;
+        // When the app left, on both of the clock's sources: a trip is timed by the wall clock (BackgroundTrip), since the
+        // monotonic one stops while the phone sleeps.
         private double _backgroundSince;
+        private DateTime _backgroundSinceUtc;
         private bool _ignoreNextTick;
+
+        // The run's place among every run the install began (run_start's lifetime_run), when the session holds the
+        // install's counters; null without them, or while they are not this build's to keep.
+        private long? _lifetimeRun;
 
         private bool IsRecording => _begun && !_closed && !_disposed;
 
@@ -249,6 +256,12 @@ namespace Cryptforge.Analytics
 
             _begun = true;
             _runId = _session.BeginRun();
+            LifetimeTelemetry lifetime = _session.Lifetime;
+            if (lifetime != null)
+            {
+                lifetime.CountRun();
+                _lifetimeRun = lifetime.RunOrdinal;
+            }
             _goldSeen = _run.Gold;
             var start = new TelemetryFields()
                 .Add("run_ordinal", _session.RunOrdinal)
@@ -281,6 +294,11 @@ namespace Cryptforge.Analytics
                 start.Add("skill_2_id", _skillIds[1]);
             if (_skillIds[2] != null)
                 start.Add("skill_3_id", _skillIds[2]);
+            // docs/59 3.3, last: the run's place among every run the install began (run_ordinal restarts with each launch),
+            // so lifetime_run 2 is the install's second run; null while the install's counters are not this build's to
+            // keep. A session without the counters (a test's) keeps its keys exactly.
+            if (lifetime != null)
+                LifetimeTelemetry.AddCount(start, LifetimeTelemetry.LifetimeRunKey, _lifetimeRun);
             _session.Emit("run_start", start);
 
             // A run that already ended missed its Ended event; close it now so the log never shows it as still running.
@@ -710,7 +728,8 @@ namespace Cryptforge.Analytics
         }
 
         // Leaving the app writes what is buffered, since the OS may end the process without another frame. Returning
-        // adds the gap to background time and skips the next tick, whose delta covers the same gap.
+        // adds the gap to background time and skips the next tick, whose delta covers the same gap. The gap is the wall
+        // clock's (BackgroundTrip): the phone's sleep counts in it.
         public void ApplicationPaused(bool paused)
         {
             if (_disposed)
@@ -723,6 +742,7 @@ namespace Cryptforge.Analytics
 
                 _inBackground = true;
                 _backgroundSince = _session.Clock.Seconds;
+                _backgroundSinceUtc = _session.Clock.UtcNow;
                 _session.Emit("app_background", new TelemetryFields().Add("run_active", IsRecording));
                 _session.Flush();
                 return;
@@ -982,7 +1002,24 @@ namespace Cryptforge.Analytics
             }
             _session.Emit("run_end", end);
             EndSessionRun();
+            if (outcome == RunOutcome.Defeat)
+                ReportDeath(outcome);
             _session.Flush();
+        }
+
+        // A defeat is counted over the install (LifetimeTelemetry); the install's first writes first_death (docs/59 3.3),
+        // once, right after its run_end and outside any run - an install's fact, not a line of the run, which has closed:
+        // its lifetime_run names the run, and where and how it fell are run_end's own.
+        private void ReportDeath(RunOutcome outcome)
+        {
+            LifetimeTelemetry lifetime = _session.Lifetime;
+            if (lifetime == null || !lifetime.CountDeath())
+                return;
+            _session.EmitForRun(null, LifetimeTelemetry.FirstDeathEvent,
+                LifetimeTelemetry.AddCount(new TelemetryFields(), LifetimeTelemetry.LifetimeRunKey, _lifetimeRun)
+                    .Add("floor_index", _roomFloor)
+                    .Add("active_sec", _runTime.Active)
+                    .Add("cause", CauseOf(outcome)));
         }
 
         // The build a category-mode run ended with, after every key a legacy run_end writes: the weapons in slot order with
@@ -1325,6 +1362,16 @@ namespace Cryptforge.Analytics
                 .Add("material_count", attempt.SpentMaterial ? attempt.MaterialAmount : 0)
                 .Add("pity_after", attempt.Strike.PityAfter)
                 .Add("ceiling_hit", attempt.Strike.CeilingHeld));
+
+            // Every strike is counted over the install; the install's first writes first_basma (docs/59 3.3), once, right
+            // after its anvil_attempt: the piece, the level it was struck from, whether it held, and how many runs the
+            // install had begun by then.
+            LifetimeTelemetry lifetime = _session.Lifetime;
+            if (lifetime == null || !lifetime.CountAnvilAttempt(attempt.Strike.Success))
+                return;
+            _session.Emit(LifetimeTelemetry.FirstBasmaEvent, LifetimeTelemetry.AddCount(PieceFields(attempt.Piece)
+                    .Add("from_level", attempt.FromLevel)
+                    .Add("success", attempt.Strike.Success), LifetimeTelemetry.LifetimeRunKey, lifetime.RunOrdinal));
         }
 
         private void OnEfsunRerolled(EfsunAttempt attempt)
@@ -1428,9 +1475,10 @@ namespace Cryptforge.Analytics
                 .Add("amount", amount));
         }
 
+        // The trip still open: the wall clock's, never less than the monotonic clock's (BackgroundTrip).
         private double CurrentBackgroundGap()
         {
-            return _inBackground ? Math.Max(0.0, _session.Clock.Seconds - _backgroundSince) : 0.0;
+            return _inBackground ? BackgroundTrip.Seconds(_backgroundSince, _backgroundSinceUtc, _session.Clock) : 0.0;
         }
 
         // Includes a background gap still open when the run closes, which a later return then no longer adds.

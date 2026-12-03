@@ -247,6 +247,32 @@ namespace Cryptforge.Tests
             store.Release();
         }
 
+        // Whether an earlier session wrote the folder (the review of 2026-12-04: lifetime counters missing beside its events
+        // belong to an install older than them, LifetimeTelemetry.Open): any file of the set, the current one or a rotated
+        // one, and nothing else - the folder's lifetime.json among them.
+        [Test]
+        public void AFolderHoldsEventsWhenAFileOfTheSetIsThere()
+        {
+            Assert.That(FileTelemetryStore.HoldsEvents(_directory), Is.False, "An empty folder.");
+            File.WriteAllText(Path.Combine(_directory, LifetimeCountersStore.FileName), "{}");
+            File.WriteAllText(Path.Combine(_directory, "events.x.jsonl"), Line(0, 11));
+            File.WriteAllText(Path.Combine(_directory, "events.0.jsonl"), Line(0, 11));
+            File.WriteAllText(Path.Combine(_directory, "notes.txt"), "events.jsonl");
+            Assert.That(FileTelemetryStore.HoldsEvents(_directory), Is.False, "No file of the set.");
+
+            File.WriteAllText(Path.Combine(_directory, FileTelemetryStore.FileNameAt(2)), Line(1, 11));
+            Assert.That(FileTelemetryStore.HoldsEvents(_directory), Is.True, "A rotated file alone.");
+            File.Delete(Path.Combine(_directory, FileTelemetryStore.FileNameAt(2)));
+            new FileTelemetryStore(_directory).Append(Line(2, 11));
+            Assert.That(FileTelemetryStore.HoldsEvents(_directory), Is.True, "The current file.");
+
+            string blocked = Path.Combine(_directory, "blocked");
+            File.WriteAllText(blocked, "not a folder");
+            Assert.That(FileTelemetryStore.HoldsEvents(blocked), Is.False);
+            Assert.That(FileTelemetryStore.HoldsEvents(Path.Combine(_directory, "missing")), Is.False);
+            Assert.That(FileTelemetryStore.HoldsEvents(null), Is.False);
+        }
+
         // A file a store may hold open, read as a reader on Windows must read it.
         private static string ReadShared(string path)
         {

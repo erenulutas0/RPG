@@ -100,6 +100,35 @@ namespace Cryptforge.Analytics
             return index == 0 ? FileName : RotatedPrefix + index.ToString(CultureInfo.InvariantCulture) + RotatedExtension;
         }
 
+        // Whether the folder holds a file of the set (events.jsonl or a rotated events.N.jsonl): an earlier session wrote
+        // here. False for a folder that is missing or cannot be listed.
+        public static bool HoldsEvents(string directory)
+        {
+            if (string.IsNullOrEmpty(directory))
+                return false;
+            try
+            {
+                if (!Directory.Exists(directory))
+                    return false;
+                if (File.Exists(Path.Combine(directory, FileName)))
+                    return true;
+                foreach (string file in Directory.GetFiles(directory, RotatedPrefix + "*" + RotatedExtension))
+                {
+                    if (RotatedIndex(Path.GetFileName(file)) >= 1)
+                        return true;
+                }
+                return false;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         public void Append(string text)
         {
             if (text == null)
