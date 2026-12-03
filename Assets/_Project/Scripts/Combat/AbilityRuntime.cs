@@ -121,6 +121,17 @@ namespace Cryptforge.Combat
                 ActiveLeft = Math.Max(0f, ActiveLeft - deltaTime);
         }
 
+        // Tick, unless the fight is held (the boss's reveal, EncounterController.FightHold): a held skill keeps its cooldown
+        // and its effect's seconds - the guard's armour, the ward - as if no time had passed, as a held burn does
+        // (BurnState.Tick). docs/57's skills 2 and 3 tick through it in the scene's AbilityController and the simulation's
+        // TickSkills (the review of 2026-12-04: their clocks ran through the ~2.6 s reveal while every weapon waited).
+        // Skill 1 keeps Tick: its cooldown runs through the reveal as it always has, which keeps the default batch.
+        public void Tick(float deltaTime, bool held)
+        {
+            if (!held)
+                Tick(deltaTime);
+        }
+
         // Starts the cooldown without striking - the scene deals a Vent itself, burn by burn - and a skill's effect for its
         // Duration. False while cooling down.
         public bool TrySpend()

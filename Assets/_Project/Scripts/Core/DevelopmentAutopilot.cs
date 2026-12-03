@@ -188,7 +188,10 @@ namespace Cryptforge.Core
             for (int slot = 2; slot <= AbilityController.SlotCount; slot++)
             {
                 AbilityRuntime skill = _ability.SkillAt(slot);
-                if (skill == null || !skill.IsReady || (skill.Kind == AbilityKind.Rush && _ability.Dash != null && _ability.Dash.IsDashing))
+                // Not the Rush while Myrr's roots plant the hero: its button stands greyed (AbilityController.IsBlockedByPlant),
+                // as the simulation's pilot reads it.
+                if (skill == null || !skill.IsReady || (skill.Kind == AbilityKind.Rush && _ability.Dash != null && _ability.Dash.IsDashing) ||
+                    _ability.IsBlockedByPlant(slot))
                     continue;
                 float hx = 0f, hy = 0f;
                 bool press = _cohort.TimesTheSkills ? Timed(skill, out hx, out hy) : OnCooldown(skill, out hx, out hy);

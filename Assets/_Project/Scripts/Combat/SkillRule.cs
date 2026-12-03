@@ -94,5 +94,13 @@ namespace Cryptforge.Combat
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static bool Within(float x, float y, float centreX, float centreY, float radius) =>
             ArenaFloor.FloorDistanceSquared(x, y, centreX, centreY) <= (float)(radius * radius);
+
+        // Whether a press of a skill of this kind is refused while the hero stands planted (docs/64's Rootmother Myrr: her
+        // roots hold it where it stands for MyrrRule.PlantSeconds). The Shield Rush is a dash, which a planted hero cannot
+        // take: pressed then, it struck and spent its 12 s while its dash waited for the roots and lunged along the old
+        // heading once they let go (the review of 2026-12-04). The guard, the glyph and the ward stand where the hero
+        // stands, and fire as ever. The scene's AbilityController (TryUse, the button's IsUsable) and the simulation's pilot
+        // and UseSkill read this one rule.
+        public static bool RefusedWhilePlanted(AbilityKind kind, bool planted) => planted && kind == AbilityKind.Rush;
     }
 }

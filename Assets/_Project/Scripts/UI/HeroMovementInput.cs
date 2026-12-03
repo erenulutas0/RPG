@@ -128,8 +128,9 @@ namespace Cryptforge.UI
             // scene frame the simulation does not have would otherwise hand the hero a little more bar than it earned.
             bool fighting = _setup.Encounters != null && _setup.Encounters.AliveEnemyCount > 0;
             // docs/64's Rootmother Myrr: a hero her roots caught stands planted (WardenSlamService.IsHeroPlanted,
-            // MyrrRule.PlantSeconds) - no walk, no dash's step, no pad - while its weapons and its ability still strike. The
-            // simulation's Frame holds the same walk (DescentSimulation.Myrr.cs, Planted).
+            // MyrrRule.PlantSeconds) - no walk, no dash's step, no pad - while its weapons and its ability still strike. A
+            // dash in flight is stopped, not kept for later, and the Rush refused until the roots let go (AbilityController).
+            // The simulation's Frame holds the same walk (DescentSimulation.Myrr.cs, Planted).
             if (IsPlanted)
                 IsMoving = false;
             // docs/62 P0a's pad, mid-arc, has the walk step (HeroLeap.Move, the simulation's one body), over the pit and past

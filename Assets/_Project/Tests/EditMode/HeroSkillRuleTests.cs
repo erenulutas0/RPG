@@ -36,6 +36,115 @@ namespace Cryptforge.Tests
             Assert.That((burst.Duration, burst.Amount, burst.IsActive), Is.EqualTo((0f, 0f, false)), "the Burst acts at once");
         }
 
+        // The boss's reveal holds the fight (FightHold) and skills 2 and 3 with it, as it holds a burn (the review of
+        // 2026-12-04): the scene's AbilityController and the simulation's TickSkills tick Tick(deltaTime, held). Held frames
+        // cost a skill none of its cooldown and none of its effect's seconds; once the hold lets go it runs out frame for
+        // frame as an unheld one does.
+        [Test]
+        public void AHeldSkillKeepsItsCooldownAndItsEffectsSecondsThenRunsAsAnUnheldOne()
+        {
+            AbilityRuntime held = AbilityRuntime.Skill(AbilityKind.Guard, 0f, 2f, 20f, 4f, 100f);
+            AbilityRuntime free = AbilityRuntime.Skill(AbilityKind.Guard, 0f, 2f, 20f, 4f, 100f);
+            held.TrySpend();
+            free.TrySpend();
+            held.Tick(1f, false);
+            free.Tick(1f, false);
+            (float, float) before = (held.Remaining, held.ActiveLeft);
+            for (int i = 0; i < 156; i++)
+                held.Tick(Frame, true);
+            Assert.That((held.Remaining, held.ActiveLeft), Is.EqualTo(before), "the reveal's 2.6 s cost it nothing");
+            Assert.That(held.IsActive, Is.True);
+            int frames = 0;
+            while ((held.IsActive || !held.IsReady) && frames < 2000)
+            {
+                held.Tick(Frame, false);
+                free.Tick(Frame);
+                Assert.That((held.Remaining, held.ActiveLeft, held.IsActive), Is.EqualTo((free.Remaining, free.ActiveLeft, free.IsActive)),
+                    "then tick for tick an unheld one");
+                frames++;
+            }
+            Assert.That(held.IsReady, Is.True);
+        }
+
+        // A held glyph ticks nothing and keeps its age and its next tick (SigilZone.Tick's held): the reveal neither burns
+        // it down nor lets a tick land; then its ticks fall where an unheld glyph's do, ten in all.
+        [Test]
+        public void AHeldGlyphTicksNothingAndKeepsItsTime()
+        {
+            var held = new SigilZone();
+            var free = new SigilZone();
+            held.Begin(0f, 0f, 2.5f, 5f, .4f);
+            free.Begin(0f, 0f, 2.5f, 5f, .4f);
+            int heldTicks = 0, freeTicks = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                heldTicks += held.Tick(Frame, false);
+                freeTicks += free.Tick(Frame);
+            }
+            float age = held.Elapsed;
+            for (int i = 0; i < 156; i++)
+                Assert.That(held.Tick(Frame, true), Is.Zero, "no tick lands while the reveal holds the fight");
+            Assert.That((held.Elapsed, held.Ticks, held.IsLive), Is.EqualTo((age, heldTicks, true)), "its age and its ticks kept");
+            while (held.IsLive || free.IsLive)
+            {
+                Assert.That(held.Tick(Frame, false), Is.EqualTo(free.Tick(Frame)), "then its ticks fall as an unheld glyph's");
+                Assert.That(held.Elapsed, Is.EqualTo(free.Elapsed));
+            }
+            Assert.That(held.Ticks, Is.EqualTo(10));
+        }
+
+        // A held slow, daze and heat keep their seconds (SlowState.Tick's held: the scene's SlowStatus reads the fight's hold,
+        // the simulation's TickSkills its reveal): a Rush's daze outlasts the reveal by what it had left.
+        [Test]
+        public void AHeldSlowDazeAndHeatKeepTheirSeconds()
+        {
+            var slow = new SlowState();
+            slow.ApplySlow(.4f, SigilZone.HoldSeconds);
+            slow.Daze(SkillRule.DazeSeconds);
+            slow.ApplyHeat(SkillRule.SigilHeat, SigilZone.HoldSeconds);
+            slow.Tick(.1f, false);
+            (float, float, float) left = (slow.SlowLeft, slow.DazeLeft, slow.HeatLeft);
+            for (int i = 0; i < 156; i++)
+                slow.Tick(Frame, true);
+            Assert.That((slow.SlowLeft, slow.DazeLeft, slow.HeatLeft), Is.EqualTo(left));
+            Assert.That((slow.IsDazed, slow.Current, slow.CurrentHeat), Is.EqualTo((true, 1f, 2f)), "still dazed and heated");
+            slow.Tick(.5f, false);
+            Assert.That((slow.IsDazed, slow.IsQuiet), Is.EqualTo((false, true)), "then its seconds are spent");
+        }
+
+        // Myrr's roots refuse the Shield Rush alone (SkillRule.RefusedWhilePlanted): its dash is a step a planted hero cannot
+        // take. The guard, the glyph and the ward - and skill 1 - stand where the hero stands.
+        [Test]
+        public void ThePlantRefusesTheRushAlone()
+        {
+            foreach (AbilityKind kind in Enum.GetValues(typeof(AbilityKind)))
+            {
+                Assert.That(SkillRule.RefusedWhilePlanted(kind, false), Is.False, kind + ", unplanted");
+                Assert.That(SkillRule.RefusedWhilePlanted(kind, true), Is.EqualTo(kind == AbilityKind.Rush), kind + ", planted");
+            }
+        }
+
+        // A dash stopped mid-travel (HeroDash.Stop: the roots plant the hero, or the reveal holds the fight) moves it no
+        // farther, now or once the hero walks again: nothing is kept to lunge on along the old heading.
+        [Test]
+        public void AStoppedDashMovesTheHeroNoFarther()
+        {
+            var arena = new ArenaGeometry(-9f, 9f, 9f);
+            var motion = new HeroMotion(2.5f);
+            motion.Place(0f, 0f, arena);
+            var dash = new HeroDash(4f, .3f);
+            dash.Begin(1f, 0f);
+            for (int i = 0; i < 6; i++)
+                dash.Move(motion, arena, Frame);
+            float x = motion.X;
+            Assert.That(x, Is.GreaterThan(1f).And.LessThan(4f), "a third of the way");
+            dash.Stop();
+            Assert.That(dash.IsDashing, Is.False);
+            for (int i = 0; i < 30; i++)
+                Assert.That(dash.Move(motion, arena, Frame), Is.False);
+            Assert.That((motion.X, motion.Y), Is.EqualTo((x, 0f)), "where it stopped");
+        }
+
         [Test]
         public void ASkillIsMadeOnlyWithWhatItsKindNeeds()
         {

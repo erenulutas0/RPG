@@ -24,6 +24,9 @@ namespace Cryptforge.Combat
         public float Duration { get; private set; }
         public float Slow { get; private set; }
         public int Ticks { get; private set; }
+        // Seconds of combat time since it was drawn: held with it through the boss's reveal (Tick's held), so its decal
+        // dims on the glyph's own clock (CombatEffectsView).
+        public float Elapsed => _elapsed;
         public bool IsLive => Duration > 0f && _elapsed < Duration - Slack;
 
         // A glyph drawn at (x, y): its first tick comes with the next Tick.
@@ -64,9 +67,15 @@ namespace Cryptforge.Combat
             return ticks;
         }
 
+        // Tick, unless the fight is held (the boss's reveal, EncounterController.FightHold): a held glyph ticks nothing and
+        // keeps its seconds and its next tick, as a held burn does (BurnState.Tick) - the scene's AbilityController and the
+        // simulation's TickSkills both step it so (the review of 2026-12-04: it burned out through the ~2.6 s reveal).
+        public int Tick(float deltaTime, bool held) => held ? 0 : Tick(deltaTime);
+
         // Whether a floor point lies inside the glyph (SkillRule.Within: the squared radius cast to float).
         public bool Contains(float x, float y) => SkillRule.Within(x, y, X, Y, Radius);
 
+        // Put out at once: the run left the floor it was drawn on (AbilityController.LeaveFloor, the simulation's Descend).
         public void End() => Duration = 0f;
     }
 }

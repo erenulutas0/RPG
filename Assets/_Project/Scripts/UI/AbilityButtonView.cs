@@ -23,7 +23,8 @@ namespace Cryptforge.UI
     //   - nothing: not yet opened (a new player sees one button, then two, then three); the copy is made the moment its
     //     floor is cleared, mid-run included.
     // A button only answers while the run is live, no choice is open, the run is not paused and the fight is not held (the
-    // boss's reveal: AbilityController.FightHold), which greys all three.
+    // boss's reveal: AbilityController.FightHold), which greys all three; the Shield Rush's greys too while Myrr's roots plant
+    // the hero (AbilityController.IsBlockedByPlant), for the plant's second.
     // docs/57 section 5.3's telemetry: a tap the button did not fire - greyed while its skill cools down, the fight is held
     // or the slot is locked - is reported (AbilityController.ReportRefusedPress, ability_refused), and so is a press that
     // began on it and moved as far as the stick's dead zone (ReportDragFromButton, stick_on_button): the stick never takes
@@ -85,13 +86,16 @@ namespace Cryptforge.UI
         // Slot 1's copy for slot 2 or 3 once it has shown; null before that, and on the copies themselves.
         public AbilityButtonView SkillButton(int slot) => slot == 2 ? _skillTwo : slot == 3 ? _skillThree : slot == 1 ? this : null;
 
+        // Ready, the fight not held, the plant not refusing it (the Shield Rush while Myrr's roots hold the hero:
+        // AbilityController.IsBlockedByPlant), the run live with no choice or pause over it.
         public bool IsUsable
         {
             get
             {
                 AbilityRuntime ability = Runtime;
                 return _setup != null && _controller != null && ability != null && ability.IsReady && !_controller.IsHeld &&
-                       !_setup.Run.HasEnded && !_setup.Choices.IsOpen && !_setup.Pause.IsPlayerPaused;
+                       !_controller.IsBlockedByPlant(_slot) && !_setup.Run.HasEnded && !_setup.Choices.IsOpen &&
+                       !_setup.Pause.IsPlayerPaused;
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
@@ -21,7 +22,7 @@ namespace Cryptforge.Tests
         [UnitySetUp] public IEnumerator Begin(){TestProfile.Begin();Time.timeScale=1;yield return null;}
         [UnityTearDown] public IEnumerator End()
         {
-            Time.timeScale=1;var old=SceneManager.GetActiveScene();
+            Time.timeScale=1;Time.captureDeltaTime=0;var old=SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Gate boss cleanup"));
             yield return SceneManager.UnloadSceneAsync(old);TestProfile.End();
         }
@@ -144,6 +145,104 @@ namespace Cryptforge.Tests
             Assert.That(button.IsUsable,Is.True,"The button answers again.");
             Assert.That(ability.TryUse(),Is.True,"And the ability fires.");
             Assert.That(ability.UseCount,Is.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/57's skills 2 and 3 (development/skills.txt "3"): the development file announces them, a line these tests expect.
+        private static void CarrySkills()
+        {
+            File.WriteAllText(DevelopmentStart.SkillsPath,"3");
+            LogAssert.Expect(LogType.Log,new Regex(@"^\[Skills\] the run carries"));
+        }
+
+        // docs/57's skills wait with the fight while the camera is at the gate, as the ability does above (the review of
+        // 2026-12-04: their clocks ran through the reveal, and a dash under way as the camera turned lunged on once it was
+        // back): the reveal greys all three buttons, the guard keeps its seconds, both cooldowns stand still, and the dash
+        // stops where it is; once the camera is back the guard runs on from where it stood and the hero walks no farther.
+        // The boss's own reveal has run; the arrival is raised again with the skills at work, as the stick's test does.
+        [UnityTest, Timeout(90000)] public IEnumerator TheSkillsWaitWithTheFightWhileTheCameraIsAtTheGate()
+        {
+            CarrySkills();
+            // Frames of 1/60 s, so the dash's 0.3 s is under way a frame after the press.
+            Time.captureDeltaTime=1f/60;
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var reveal=setup.GetComponent<BossRevealView>();var movement=Object.FindFirstObjectByType<HeroMovementInput>();
+            var ability=movement.GetComponent<AbilityController>();var hero=movement.transform;
+            var first=GameObject.Find("Ability Button").GetComponent<AbilityButtonView>();
+            movement.enabled=true;
+            yield return WaitForBoss(encounter);
+            yield return Hold(setup,BossRevealView.HoldSeconds+2*BossRevealView.TurnSeconds+.3f);
+            Assert.That(reveal.IsRevealing,Is.False,"The boss's own reveal is over.");
+
+            AbilityRuntime guard=ability.SkillAt(2),rush=ability.SkillAt(3);
+            Assert.That((guard.Kind,rush.Kind),Is.EqualTo((AbilityKind.Guard,AbilityKind.Rush)));
+            Assert.That(ability.TryUse(2),Is.True);Assert.That(ability.TryUse(3,Vector2.left),Is.True);
+            yield return null;
+            Assert.That(ability.Dash.IsDashing,Is.True,"The dash under way.");
+            typeof(BossRevealView).GetMethod("OnGateBossArrived",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(reveal,null);
+            Assert.That(reveal.IsRevealing,Is.True);
+            Vector3 stood=hero.position;
+            yield return null;
+            Assert.That(ability.Dash.IsDashing,Is.False,"The reveal stops the dash where it is.");
+            for(int slot=1;slot<=3;slot++)Assert.That(first.SkillButton(slot).IsUsable,Is.False,$"Slot {slot}'s button stands greyed.");
+            float guardLeft=guard.ActiveLeft,began=Time.time;
+            (float,float,float) clocks=(guard.Remaining,guardLeft,rush.Remaining);
+            float deadline=Time.realtimeSinceStartup+20f;
+            while(reveal.IsRevealing&&Time.realtimeSinceStartup<deadline)
+            {
+                Assert.That((guard.Remaining,guard.ActiveLeft,rush.Remaining),Is.EqualTo(clocks),"No skill clock runs while the camera is at the gate.");
+                Assert.That(hero.position,Is.EqualTo(stood),"The hero stands.");
+                ResolveUpgrades(setup);yield return null;
+            }
+            Assert.That(reveal.IsRevealing,Is.False);Assert.That(Time.time-began,Is.GreaterThan(2.4f),"The reveal's 2.6 s passed.");
+            Assert.That(guard.IsActive,Is.True,"The guard kept its seconds through it.");
+            yield return Hold(setup,.5f);
+            Assert.That(guard.ActiveLeft,Is.LessThan(guardLeft),"Then it runs on from where it stood.");
+            Assert.That(rush.Remaining,Is.LessThan(clocks.Item3),"And the cooldowns.");
+            Assert.That(hero.position,Is.EqualTo(stood),"No dash lunges on once the camera is back.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The glyph goes out as the run descends (the review of 2026-12-04: it burned on into the floor below at the old
+        // floor's spot, where the simulation put it out): Ilya draws it at the opened gate, holds still there and takes
+        // Descend - and the glyph and its painted decal are gone as the floor below begins. Floor_GateThenSwarmProof, as
+        // the swarm's test below plays it.
+        [UnityTest, Timeout(90000)] public IEnumerator TheGlyphGoesOutWhenTheRunDescends()
+        {
+            File.WriteAllText(DevelopmentStart.HeroPath,"hero_cinder_arcanist");
+            CarrySkills();
+            yield return Load("foundry","floor_gate_then_swarm_proof");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().transform;var ability=hero.GetComponent<AbilityController>();
+            var effects=Object.FindFirstObjectByType<CombatEffectsView>();
+            Assert.That(ability.SkillAt(2).Kind,Is.EqualTo(AbilityKind.Sigil));
+            yield return WaitForBoss(encounter);
+            encounter.CurrentEnemy.ApplyDamage(new DamageContext(1000000f));yield return null;ResolveUpgrades(setup);yield return null;ResolveUpgrades(setup);yield return null;
+            Assert.That(encounter.IsGateExitOpen,Is.True,"The boss's fall opens the gate.");
+            float deadline=Time.realtimeSinceStartup+20f;
+            while(encounter.IsRevealHeld&&Time.realtimeSinceStartup<deadline){ResolveUpgrades(setup);yield return null;}
+            FoundryMap.GateExitSpot(out float gx,out float gy);
+            hero.position=new Vector3(gx,ArenaFloor.WorldY(gy),0);
+            Assert.That(ability.TryUse(2),Is.True,"The glyph drawn at the gate.");
+            yield return null;
+            Assert.That(effects.SkillShown(AbilityKind.Sigil),Is.Not.Null,"Its decal on the floor.");
+            bool descended=false;deadline=Time.realtimeSinceStartup+20f;
+            while(!descended&&!setup.Run.HasEnded&&Time.realtimeSinceStartup<deadline)
+            {
+                ResolveUpgrades(setup);
+                var prompt=setup.Choices.Current;
+                if(prompt!=null&&prompt.Kind==ChoiceKind.Checkpoint)
+                {
+                    Assert.That(ability.Sigil.IsLive,Is.True,"Still burning as the checkpoint opens.");
+                    Assert.That(setup.Choices.TrySelect(prompt,1),Is.True,"Descend.");
+                    Assert.That(ability.Sigil.IsLive,Is.False,"The glyph goes out as the run descends.");
+                    descended=true;
+                }
+                yield return null;
+            }
+            Assert.That(descended,Is.True,"The run descended.");
+            Assert.That(effects.SkillShown(AbilityKind.Sigil),Is.Null,"Its decal goes with it.");
             LogAssert.NoUnexpectedReceived();
         }
 

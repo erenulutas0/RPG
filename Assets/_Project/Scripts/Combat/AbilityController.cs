@@ -20,7 +20,9 @@ namespace Cryptforge.Combat
     // the Rush strikes along its path and dashes the hero down it (Dash, read by HeroMovementInput), the glyph slows, heats
     // and lights what stands in it on Burn's clock (Sigil, SlowStatus). Every body these read is the foundry simulation's
     // too (SkillRule, HeroDash, SigilZone, SlowState). The cooldowns run on scaled time, so a pause or an open choice holds
-    // them.
+    // them; the boss's reveal (FightHold) holds skills 2 and 3 whole - their cooldowns, their effects' seconds, the glyph and
+    // the slows and dazes they laid - and stops a dash in flight, as Myrr's roots do (HeroPlanted), which refuse the Rush
+    // too (SkillRule.RefusedWhilePlanted). The glyph goes out as the run leaves its floor (LeaveFloor).
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -66,6 +68,18 @@ namespace Cryptforge.Combat
         // FightHold), and the ability is part of the fight; the composition root hands it over. Null where nothing holds it.
         public Func<bool> FightHold { get; set; }
         public bool IsHeld => FightHold != null && FightHold();
+        // Whether Rootmother Myrr's roots hold the hero where it stands (WardenSlamService.IsHeroPlanted, the one the stick
+        // reads), asked as FightHold is; the composition root hands it over. Null where nothing plants the hero.
+        public Func<bool> HeroPlanted { get; set; }
+        public bool IsPlanted => HeroPlanted != null && HeroPlanted();
+
+        // Whether the plant refuses slot's skill now (SkillRule.RefusedWhilePlanted: the Shield Rush, whose dash a planted
+        // hero cannot take): TryUse refuses it and its button greys (AbilityButtonView.IsUsable) until the roots let go.
+        public bool IsBlockedByPlant(int slot)
+        {
+            AbilityRuntime ability = SkillAt(slot);
+            return ability != null && SkillRule.RefusedWhilePlanted(ability.Kind, IsPlanted);
+        }
 
         // What docs/57's skills reach, handed over by the composition root (CombatSetup); each null where nothing plays it.
         // The guard's armour on the hero's sheet (HeroStats.SetGuardArmor): the amount at the press, 0 as it ends.
@@ -137,12 +151,13 @@ namespace Cryptforge.Combat
 
         private Vector2 _pressHeading;
 
-        // False while cooling down, for an empty slot, before Initialize, once the hero has fallen, or while the fight is
-        // held (FightHold).
+        // False while cooling down, for an empty slot, before Initialize, once the hero has fallen, while the fight is held
+        // (FightHold), or for the Rush while the hero stands planted (HeroPlanted): refused, it neither strikes nor spends.
         public bool TryUse(int slot)
         {
             AbilityRuntime ability = SkillAt(slot);
-            if (ability == null || !_owner.isActiveAndEnabled || !_owner.IsAlive || !ability.IsReady || IsHeld)
+            if (ability == null || !_owner.isActiveAndEnabled || !_owner.IsAlive || !ability.IsReady || IsHeld ||
+                SkillRule.RefusedWhilePlanted(ability.Kind, IsPlanted))
                 return false;
 
             bool used;
@@ -319,7 +334,7 @@ namespace Cryptforge.Combat
                 struck++;
                 enemy.ApplyDamage(new DamageContext(damage, _owner));
                 if (enemy.IsAlive && (IsGateBoss == null || !IsGateBoss(enemy)))
-                    SlowStatus.On(enemy)?.State.Daze(SkillRule.DazeSeconds);
+                    SlowStatus.On(enemy, FightHold)?.State.Daze(SkillRule.DazeSeconds);
             }
             _targets.Clear();
             return struck;
@@ -338,7 +353,7 @@ namespace Cryptforge.Combat
                 if (!Sigil.Contains(at.x, ArenaFloor.FloorY(at.y)))
                     continue;
                 _sigilReached++;
-                SlowStatus slow = SlowStatus.On(enemy);
+                SlowStatus slow = SlowStatus.On(enemy, FightHold);
                 if (slow == null)
                     continue;
                 bool boss = IsGateBoss != null && IsGateBoss(enemy);
@@ -389,6 +404,19 @@ namespace Cryptforge.Combat
             return true;
         }
 
+        // The run leaves the floor (CombatSetup.OnCheckpointChosen, as Descend takes it down: the foundry and the hall arena
+        // alike): the glyph goes out with the floor it was drawn on - its decal with it (CombatEffectsView reads the zone) -
+        // and is wasted, as it would be going out on its own, if none of its ticks found an enemy. The simulation's Descend
+        // puts out its own (DescentSimulation.HeroSkills.cs). The guard and the ward ride on the hero and hold.
+        public void LeaveFloor()
+        {
+            if (Sigil == null || !Sigil.IsLive)
+                return;
+            Sigil.End();
+            if (_sigilReached == 0)
+                Wasted?.Invoke(_sigilSlot, _slots[_sigilSlot - 1]);
+        }
+
         private void Update()
         {
             if (Ability == null || !_owner.isActiveAndEnabled || !_owner.IsAlive || Time.deltaTime <= 0f)
@@ -401,19 +429,28 @@ namespace Cryptforge.Combat
                 if (steer.sqrMagnitude >= .05f * .05f)
                     _facing = steer;
             }
+            // The boss's reveal holds the fight (FightHold), and skills 2 and 3 with it as it holds every weapon and burn:
+            // no cooldown readies, no guard or ward runs down, the glyph neither ticks nor fades, and the slows and dazes
+            // they laid keep their seconds (SlowStatus) - the simulation's TickSkills holds on its reveal the same way (the
+            // review of 2026-12-04). A dash in flight stops where it is while the hero cannot walk - the reveal switched
+            // the stick off, or the roots plant it - rather than wait to lunge on along its old heading once it walks again
+            // (HeroDash.Stop; the simulation stops its own at its walk step).
+            bool held = IsHeld;
+            if (Dash != null && Dash.IsDashing && (held || IsPlanted))
+                Dash.Stop();
             for (int i = 1; i < SlotCount; i++)
             {
                 AbilityRuntime skill = _slots[i];
                 if (skill == null)
                     continue;
                 _active[i] = skill.IsActive;
-                skill.Tick(deltaTime);
+                skill.Tick(deltaTime, held);
                 if (_active[i] && !skill.IsActive)
                     End(skill);
             }
             if (Sigil != null && Sigil.IsLive)
             {
-                for (int ticks = Sigil.Tick(deltaTime); ticks > 0; ticks--)
+                for (int ticks = Sigil.Tick(deltaTime, held); ticks > 0; ticks--)
                     SigilTick();
                 // The glyph has gone out: wasted if none of its ticks found an enemy inside it.
                 if (!Sigil.IsLive && _sigilReached == 0)
