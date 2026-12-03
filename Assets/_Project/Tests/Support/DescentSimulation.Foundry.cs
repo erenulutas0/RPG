@@ -173,6 +173,14 @@ namespace Cryptforge.Tests
             public int ExtraElites;
             public float GateNotBeforeSeconds;
             public float GateHealthShare;
+            // Its gate boss's blow against its rule's (FloorDefinition.FoundryGateBlowScale - 0 for the rule's own blow,
+            // WardenRule.GateBlowScaleOn; docs/63 section 17). A floor after the first plays it; the first plays the run's
+            // WardenBlowScale, whose default is its own.
+            public float GateBlowScale;
+            // Its gate boss's own weapon against its authored damage before the floor's hardening
+            // (FloorDefinition.FoundryGateWeaponScale - 0 for the authored, WardenRule.GateWeaponScaleOn; docs/63 section
+            // 17.3). A floor after the first plays it; the first plays the run's WardenWeaponScale.
+            public float GateWeaponScale;
             // The floor its checkpoint descends to (FloorDefinition.NextFloor): floor 2's is floor 3 (FoundryFloorThree),
             // floor 3's the finale's swarm room (FoundryFinale), whose own is null - the climb ends there.
             public FoundryFloor Next;
@@ -288,6 +296,17 @@ namespace Cryptforge.Tests
             // none of its own). A floor after the first plays its own (FoundryFloor.GateHealthShare), or
             // LaterWardenHealthShare below.
             public float WardenHealthShare = WardenRule.GateHealthShare;
+            // The gate boss's blow against its rule's on floor 1 (WardenRule.GateBlowScaleOn: Floor_EmberHalls sets none, so
+            // 1 - the slam's WardenRule.HeroShare as it is); WardenSlamService and the slam below take the blow through
+            // WardenRule.BlowShare. A floor after the first plays its own (FoundryFloor.GateBlowScale, LaterFloorLevers).
+            // docs/63 section 17's cost-neutral fight: the share up, the blow down by the old share over the new.
+            public float WardenBlowScale = 1f;
+            // The gate boss's own weapon on floor 1 - the Warden's hammer - against its authored damage, hardened by the floor
+            // and the run as every enemy's (WardenRule.GateWeaponMultiplier, as EncounterController.SpawnWave hardens it;
+            // Floor_EmberHalls sets none, so 1). docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
+            // whole. A floor after the first plays its own (FoundryFloor.GateWeaponScale, LaterFloorLevers; the research's
+            // RegentWeaponScale and MyrrWeaponScale set floors 2 and 3).
+            public float WardenWeaponScale = 1f;
             // How long after a blow the Warden still holds its weapon (WardenRule.RecoverySeconds; it always holds it
             // through the telegraph); below zero it never holds it, as the floor was before 2026-11-03.
             public float WardenRecoverySeconds = WardenRule.RecoverySeconds;
@@ -1023,6 +1042,9 @@ namespace Cryptforge.Tests
                 : WardenRule.GateHealthShareOn(floor.GateHealthShare);
             if (!float.IsNaN(run.LaterWardenRecoverySeconds))
                 levers.WardenRecoverySeconds = run.LaterWardenRecoverySeconds;
+            // The floor's own blow scale, as WardenSlamService reads it (WardenRule.GateBlowScaleOn).
+            levers.WardenBlowScale = WardenRule.GateBlowScaleOn(floor.GateBlowScale);
+            levers.WardenWeaponScale = WardenRule.GateWeaponScaleOn(floor.GateWeaponScale);
             return levers;
         }
 
@@ -1510,12 +1532,14 @@ namespace Cryptforge.Tests
                 weapon.Seed = seed;
                 _loadout = new WeaponLoadout(seed);
                 _loadout.TryAdd(first.Id, weapon);
-                // The shipped catalogue, or docs/63's roster (FoundryLevers.WeaponRoster, off by default).
+                // docs/63's roster as shipped (FoundryLevers.WeaponRoster, on by default since docs/63 section 15), or the
+                // open catalogue every hero drew from before (off: the research's `legacy`).
                 HeroWeapon[] catalogue = CatalogueFor(first.Id, levers);
                 var cards = new WeaponCard[catalogue.Length];
                 for (int i = 0; i < cards.Length; i++)
                     cards[i] = FoundrySword(catalogue[i], levers).CreateCard();
-                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, off by default), the scene's same body.
+                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, on by default with the roster), the
+                // scene's same body.
                 _upgrades = new UpgradeService(_run, weapon, Pool(), FoundryChoiceCount, _heroStats, _stamina.Enabled,
                     _loadout, cards, Tomes(), levers.CrowdWeaponGuarantee);
                 _upgrades.OfferChanged += OnOfferChanged;
@@ -2405,8 +2429,14 @@ namespace Cryptforge.Tests
                     float healthScale = floorHealth * scale * (atGate && i == 0 ? WardenHealthShare() : 1f);
                     if (!boss)
                         healthScale *= _levers.NodeHealthScale;
+                    // The gate boss's own weapon at the floor's scale, hardened as the rest (WardenRule.GateWeaponMultiplier, as
+                    // EncounterController.SpawnWave; docs/63 section 17.3).
+                    float bonus = atGate && i == 0
+                        ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(
+                            FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale, _levers.WardenWeaponScale), _floor.ModifierDamagePercent)
+                        : damageBonus;
                     Foe foe = CreateFoe(definition,
-                        FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), damageBonus, false);
+                        FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), bonus, false);
                     foe.Gold = FloorScaling.Gold(definition.Gold, _floor.ModifierGoldPercent, _tier);
                     foe.Experience = definition.Experience;
                     foe.Motion = _waveMotion;
@@ -3556,7 +3586,7 @@ namespace Cryptforge.Tests
                 _harmIsSlam = false;
                 bool struck = foe.Weapon.TryAttack(_hero, foe);
                 if (struck && _trace != null && ReferenceEquals(foe, _slamBoss))
-                    Emit($"warden_strike hp={N(_heroHealth.Current)}");
+                    Emit($"warden_strike hp={N(_heroHealth.Current)} damage={N(foe.Weapon.Damage)}");
                 if (struck && ReferenceEquals(foe, _slamBoss) && _levers.RegentRodStreakShare > 0f && IsRegent(foe))
                     RegentRodStruck(foe);
             }
@@ -3704,20 +3734,21 @@ namespace Cryptforge.Tests
                             : myrr
                                 ? MyrrSnareHit()
                                 : _heroHealth.IsAlive && distanceSquared <= WardenRule.SlamRadius * WardenRule.SlamRadius;
+                        // The blow: the boss's rule's share at the floor's scale (WardenRule.BlowShare, as WardenSlamService
+                        // takes it; docs/63 section 17), of the hero's maximum.
+                        float blowShare = WardenRule.BlowShare(
+                            regent ? RegentBlowShare() : myrr ? _levers.MyrrSnareShare : WardenRule.HeroShare, _levers.WardenBlowScale);
+                        float blow = myrr ? MyrrRule.SnareDamage(_heroHealth.Maximum, blowShare) : _heroHealth.Maximum * blowShare;
                         if (hit)
                         {
                             _result.SlamHits++;
                             _harmIsSlam = true;
-                            if (regent)
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * RegentBlowShare(), boss));
-                            else if (myrr)
-                                _hero.ApplyDamage(new DamageContext(MyrrRule.SnareDamage(_heroHealth.Maximum, _levers.MyrrSnareShare), boss));
-                            else
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * WardenRule.HeroShare, boss));
+                            _hero.ApplyDamage(new DamageContext(blow, boss));
                             _harmIsSlam = false;
                         }
                         if (_trace != null)
-                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)}");
+                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)} share={N(blowShare)} " +
+                                 $"blow={N(blow)} max={N(_heroHealth.Maximum)}");
                         if (_levers.WardenEchoTelegraph > 0f && _heroHealth.IsAlive &&
                             (_slamEnraged || !_levers.WardenEchoEnragedOnly))
                             Mark(HeroX, HeroY, WardenRule.SlamRadius, _levers.WardenEchoTelegraph, _levers.WardenEchoShare,

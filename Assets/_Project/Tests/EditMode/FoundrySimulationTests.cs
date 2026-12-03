@@ -265,6 +265,160 @@ namespace Cryptforge.Tests
             Assert.That(Warden(two, WardenRule.GateHealthShare), Is.EqualTo(5712f).Within(.01f), "floor 2's before that");
         }
 
+        // docs/63 section 17, the cost-neutral fight: every gate boss's blow is its rule's share of the hero's maximum at its
+        // floor's blow scale, through WardenRule.BlowShare as WardenSlamService takes it - floor 1's from the run's
+        // WardenBlowScale, a later floor's from its own (FoundryFloor.GateBlowScale through LaterFloorLevers, as the scene
+        // reads FloorDefinition.FoundryGateBlowScale), which the research's RegentBlowScale and MyrrBlowScale set. Every shipped
+        // floor plays the rule's own blow, floor 1's scale never reaches a later floor, and a scale of 1 is the shipped game.
+        [Test]
+        public void EveryGateBossesBlowTakesItsFloorsScaleAndTheShippedFloorsTakeTheRules()
+        {
+            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            Assert.That(shipped.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(DescentSimulation.FoundryFloorOne().GateBlowScale)));
+            Assert.That(shipped.WardenBlowScale, Is.EqualTo(1f), "floor 1 sets none: the slam's own fifth");
+            Assert.That(shipped.RegentBlowScale, Is.Zero, "floor 2 keeps its own");
+            Assert.That(shipped.MyrrBlowScale, Is.Zero, "floor 3 keeps its own");
+            int floors = 0;
+            for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next, floors++)
+            {
+                Assert.That(floor.GateBlowScale, Is.Zero, floor.Id);
+                Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenBlowScale, Is.EqualTo(1f), floor.Id);
+            }
+            Assert.That(floors, Is.EqualTo(3), "floors 2 and 3 and the finale");
+
+            DescentSimulation.FoundryLevers Scaled(float one, float two, float three)
+            {
+                DescentSimulation.FoundryLevers levers = shipped.Copy("blow scaled");
+                levers.Cohort = Cryptforge.Core.AutopilotCohort.Clumsy;
+                // A human's hands: a frame-perfect pilot leaves nearly every mark.
+                levers.Realism = PilotRealism.Named("typical");
+                levers.Floors = 3;
+                levers.WardenBlowScale = one;
+                levers.RegentBlowScale = two;
+                levers.MyrrBlowScale = three;
+                return levers;
+            }
+            DescentSimulation.FoundryLevers scaled = Scaled(.5f, .75f, .6f);
+            DescentSimulation.FoundryFloor second = DescentSimulation.GloamChain(scaled).Next, third = second.Next;
+            Assert.That(DescentSimulation.LaterFloorLevers(scaled, second).WardenBlowScale, Is.EqualTo(.75f), "floor 2's own, not floor 1's");
+            Assert.That(DescentSimulation.LaterFloorLevers(scaled, third).WardenBlowScale, Is.EqualTo(.6f));
+            Assert.That(third.Next.GateBlowScale, Is.Zero, "the finale has no gate");
+            DescentSimulation.FoundryLevers onlyFirst = Scaled(.5f, 0f, 0f);
+            Assert.That(DescentSimulation.LaterFloorLevers(onlyFirst, DescentSimulation.GloamChain(onlyFirst).Next).WardenBlowScale, Is.EqualTo(1f),
+                "floor 1's scale stays on floor 1");
+
+            // The clumsy cohort with a human's hands is caught by marks: every blow that lands is the floor's share of the hero's
+            // maximum (what the hero then loses is the run's own: a skill's guard takes its part as it takes the shipped blow's).
+            float[] expected =
+            {
+                WardenRule.BlowShare(WardenRule.HeroShare, .5f), WardenRule.BlowShare(RegentRule.LaneShare, .75f),
+                WardenRule.BlowShare(MyrrRule.SnareShare, .6f)
+            };
+            var checkedOn = new int[3];
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            foreach (int seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8 })
+            {
+                var lines = new List<string>();
+                DescentSimulation.RunFoundry(hero, seed, scaled, DescentSimulation.GloamChain(scaled), lines.Add);
+                int floor = 1;
+                foreach (string line in lines)
+                {
+                    if (line.Contains(" floor_descend "))
+                        floor = (int)Field(line, "floor");
+                    if (!line.Contains(" slam_blow hit=True ") || floor > 3)
+                        continue;
+                    string where = $"{hero.Name} seed {seed} floor {floor}: {line}";
+                    Assert.That(Field(line, "share"), Is.EqualTo(expected[floor - 1]).Within(5e-4f), where);
+                    Assert.That(Field(line, "blow"), Is.EqualTo(Field(line, "max") * expected[floor - 1]).Within(.01f), where);
+                    checkedOn[floor - 1]++;
+                }
+            }
+            Assert.That(checkedOn[0], Is.GreaterThan(0), "the Warden's slams were read");
+            Assert.That(checkedOn[1], Is.GreaterThan(0), "the Regent's lanes were read");
+            TestContext.Out.WriteLine($"blows read: floor 1 {checkedOn[0]}, floor 2 {checkedOn[1]}, floor 3 {checkedOn[2]}");
+
+            // A scale of 1 on every floor is the shipped game, run for run.
+            DescentSimulation.FoundryLevers ones = Scaled(1f, 1f, 1f), none = Scaled(1f, 0f, 0f);
+            foreach (int seed in new[] { 1, 2 })
+            {
+                DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, ones, DescentSimulation.GloamChain(ones));
+                DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, none, DescentSimulation.GloamChain(none));
+                for (int f = 1; a != null || b != null; f++, a = a?.NextFloor, b = b?.NextFloor)
+                {
+                    string where = $"seed {seed} floor {f}";
+                    Assert.That(a, Is.Not.Null, where);
+                    Assert.That(b, Is.Not.Null, where);
+                    Assert.That((a.Outcome, a.FloorSeconds, a.Kills.Count, a.SlamHits, a.TakenFromSlams, a.TakenFromWarden, a.TakenFromHorde),
+                        Is.EqualTo((b.Outcome, b.FloorSeconds, b.Kills.Count, b.SlamHits, b.TakenFromSlams, b.TakenFromWarden, b.TakenFromHorde)), where);
+                }
+            }
+        }
+
+        // docs/63 section 17.3: the gate boss's own weapon at its floor's scale - floor 1's from the run's WardenWeaponScale, a
+        // later floor's from its own (FoundryFloor.GateWeaponScale through LaterFloorLevers, as EncounterController.SpawnWave
+        // reads FloorDefinition.FoundryGateWeaponScale; the research's RegentWeaponScale and MyrrWeaponScale) - hardened
+        // through WardenRule.GateWeaponMultiplier as the floor hardens every enemy, so it strikes for that share of what it
+        // strikes now; the shipped floors keep it, and floor 1's scale stays on floor 1.
+        [Test]
+        public void TheGateBossesOwnWeaponTakesItsFloorsScale()
+        {
+            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(DescentSimulation.FoundryFloorOne().GateWeaponScale)));
+            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(1f));
+            Assert.That(shipped.RegentWeaponScale, Is.Zero);
+            Assert.That(shipped.MyrrWeaponScale, Is.Zero);
+            for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next)
+            {
+                Assert.That(floor.GateWeaponScale, Is.Zero, floor.Id);
+                Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenWeaponScale, Is.EqualTo(1f), floor.Id);
+            }
+            DescentSimulation.FoundryLevers chained = shipped.Copy("weapon scaled");
+            chained.WardenWeaponScale = .5f;
+            chained.RegentWeaponScale = .75f;
+            chained.MyrrWeaponScale = .6f;
+            DescentSimulation.FoundryFloor two = DescentSimulation.GloamChain(chained).Next;
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, two).WardenWeaponScale, Is.EqualTo(.75f), "floor 2's own, not floor 1's");
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, two.Next).WardenWeaponScale, Is.EqualTo(.6f));
+            chained.RegentWeaponScale = 0f;
+            Assert.That(DescentSimulation.LaterFloorLevers(chained, DescentSimulation.GloamChain(chained).Next).WardenWeaponScale, Is.EqualTo(1f),
+                "floor 1's scale stays on floor 1");
+
+            // The standing cohort trades at the boss's feet: every strike of the boss's weapon on each floor, at the shipped
+            // scale and at half of it on floor 1 and three quarters on floor 2.
+            float[] Strikes(float one, float two, int seed, int floorWanted)
+            {
+                DescentSimulation.FoundryLevers levers = shipped.Copy("weapon scaled");
+                levers.Cohort = Cryptforge.Core.AutopilotCohort.Standing;
+                levers.Floors = 2;
+                levers.WardenWeaponScale = one;
+                levers.RegentWeaponScale = two;
+                var lines = new List<string>();
+                DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, levers, DescentSimulation.GloamChain(levers), lines.Add);
+                int floor = 1;
+                var damage = new List<float>();
+                foreach (string line in lines)
+                {
+                    if (line.Contains(" floor_descend "))
+                        floor = (int)Field(line, "floor");
+                    else if (floor == floorWanted && line.Contains(" warden_strike "))
+                        damage.Add(Field(line, "damage"));
+                }
+                return damage.ToArray();
+            }
+            int read = 0;
+            foreach (int seed in new[] { 1, 2, 3 })
+            for (int floor = 1; floor <= 2; floor++)
+            {
+                float[] at = Strikes(1f, 0f, seed, floor), scaled = Strikes(.5f, .75f, seed, floor);
+                if (at.Length == 0 || scaled.Length == 0)
+                    continue;
+                // The first strike of each fight, before any enrage or the run's difficulty moves between them.
+                Assert.That(scaled[0], Is.EqualTo(at[0] * (floor == 1 ? .5f : .75f)).Within(.01f), $"seed {seed} floor {floor}");
+                read++;
+            }
+            Assert.That(read, Is.GreaterThan(1), "the bosses' weapons were read");
+        }
+
         // Two values alike all the way down: a value, a string or a struct equal, a list element by element, a class (a
         // weapon's work) field by field.
         private static void AssertSameValue(object actual, object expected, string where)
@@ -669,7 +823,9 @@ namespace Cryptforge.Tests
         {
             DescentSimulation.FoundryHero hero = DescentSimulation.Vanguard();
             hero.Weapon = DescentSimulation.Daggers();
-            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            // The design levers were read on the open catalogue (docs/41, 2026-11-11), before the weapon roster (docs/63
+            // section 15): read them there, so the comparison holds the offers still.
+            DescentSimulation.FoundryLevers shipped = DescentSimulation.LegacyLevers(FoundryBatch.Shipped());
             DescentSimulation.FoundryLevers Lever(Action<DescentSimulation.FoundryLevers> set)
             {
                 DescentSimulation.FoundryLevers levers = shipped.Copy("daggers design");
