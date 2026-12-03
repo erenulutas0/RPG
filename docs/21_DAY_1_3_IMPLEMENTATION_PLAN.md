@@ -3288,15 +3288,14 @@ telemetry or arena-rule change.
   glow. `PitEruptionClock.Stop` - one body, called on each such frame by `PitEruptionService` and the simulation's
   `StepPit` - sets a clock stopped inside the warning back to the warning's start (`Period - Warning`; the lead's
   decision); before the warning the clock keeps its time. The pack's hold and the pilots' glow read the clock as before,
-  under `IsRunning`. In the simulation such a stop comes about once a four-floor run, mostly as a gate boss falls with
-  the band glowing or as the hero kills the horde out: in the game before (seeds 1-40, both heroes, typical hands) the
+  under `IsRunning`. In the simulation such a stop comes about once a four-floor run - a hall's last wave or a gate boss
+  falling with the band glowing, or the hero killing the horde out: in the game before (seeds 1-40, both heroes, typical hands) the
   careful cohort's 80 runs stopped inside the warning 70 times and came back part-spent 56 times, 54 of them spilling
   less than a warning later; the clumsy cohort's 54, 42 and 42.
 - **The Glass Regent's lane strikes the stripe it draws.** `RegentRule.InLane` clamped the point along the lane to
   [0, length]: a capsule, whose 0.6 half discs behind the Regent and past the far end struck a hero the drawn rectangle
   (`WardenSlamView`: the lane's two sprites pivoted at the caster's spot, `LengthOf` long and the width across) left
-  clear.
-  RegentRuleTests' own intent was the rectangle ("behind the body only the body's own spot, and past its far end
+  clear. RegentRuleTests' own intent was the rectangle ("behind the body only the body's own spot, and past its far end
   nothing"). Outside [0, length] along the lane is out now; the line across the body's spot and the far end's line are
   in. A pilot's margin (`RegentLanes.Holds`, the sidestep's 0.175 and 0.35) grows the rectangle on every side, the ends
   included, so "clear by 0.35" still holds at the ends. Inside the lane's length the arithmetic is unchanged bit for bit.
