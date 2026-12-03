@@ -16,7 +16,8 @@ together, a fixed generator seed so the table repeats), the SD of the paired cha
 each half of the seeds. A comparison with flip reports shipped minus the option: the shipped creature against what it
 replaced. A comparison with a base other than `shipped` reads the option against that base's runs of the same seeds
 (the Glass Regent's round of 2026-11-17 reads its candidates against `f2-warden`, the Forge Warden back at floor 2's
-gate). A comparison whose option or base was not run on every seed asked is skipped.
+gate; docs/63 section 18 reads a weapon-roster option built on `c4`, "c4~f2=11:blow:weapon", against `c4`). A comparison
+whose option or base was not run on every seed asked is skipped.
 """
 import csv
 import glob
@@ -132,6 +133,12 @@ ROSTER_NEW = [o for o in sorted(roster_options) if o not in {c[1] for c in COMPA
 COMPARISONS += [(f'docs/63: `{o}` vs `legacy`', o, False, 'legacy') for o in ROSTER_NEW]
 COMPARISONS += [(f'docs/63: `{o}` vs `shipped` (the open catalogue before the switch, the roster since)', o, False)
                 for o in ROSTER_NEW]
+# docs/63 section 18: an option built on a named base of WeaponRosterResearch - `c4`, section 17.8's confirmed Warden
+# (`shipped~f1=10:blow:weapon`, held with the roster) - is read against that base as well: "c4~f2=11:blow:weapon" against
+# `c4`, the game it would ship on. Appended last, so every row before it reads as it did.
+NAMED_BASES = ['c4']
+COMPARISONS += [(f'docs/63 18: `{o}` vs `{b}` (the base it is built on)', o, False, b)
+                for b in NAMED_BASES for o in ROSTER_NEW if o.startswith(b + '~')]
 # first-card is read from now on (docs/56, the lead's decisions of 2026-11-17, point 2).
 COHORTS = ['clumsy', 'careful', 'first-card', 'standing']
 HEROES = ['Vanguard', 'Ilya']

@@ -45,7 +45,8 @@ namespace Cryptforge.Tests
     // FOUNDRY_PARALLEL (the processors), FOUNDRY_OUT (the repository's TestResults), FOUNDRY_REALISM (typical; slow;
     // frame-perfect for none), ROSTER_OPTIONS (comma separated option keys; legacy,shipped by default, "all" for every one;
     // a key may change a phase-2 candidate's numbers, "p2-c2~saw=5/0.2/2.5~mortar=30", a gate boss's share,
-    // "shipped~f1=10", or turn the shared weapons' evolutions on, "shipped~evo", see Named),
+    // "shipped~f1=10", or turn the shared weapons' evolutions on, "shipped~evo", or build on section 17.8's C4, "c4~f2=11:blow:weapon",
+    // see Named),
     // ROSTER_COHORTS (comma separated cohort names; careful, standing, first-card, clumsy, auto-farmer). Writes
     // weapon-roster.md and weapon-roster.csv (a row a run), rewritten after each option.
     //
@@ -66,8 +67,14 @@ namespace Cryptforge.Tests
         private static readonly string[] Short = { "sword", "staff", "daggers", "mortar", "bow", "saw" };
 
         // The bases a change is read against: `shipped`, and `legacy` - the catalogue `shipped` was before the switch
-        // (docs/63 section 15) - when it was run. A confirmation may read either beside its one candidate.
-        private static readonly string[] Bases = { "shipped", "legacy" };
+        // (docs/63 section 15) - when it was run. A confirmation may read either beside its one candidate. docs/63 section 18:
+        // `c4` too, section 17.8's confirmed Warden that would ship with the roster, the base a floor-2 candidate named on it
+        // ("c4~f2=11:blow:weapon") is read against.
+        private static readonly string[] Bases = { "shipped", "legacy", "c4" };
+
+        // docs/63 section 17.8's C4, confirmed on 19201-22400 and held with the roster: floor 1's Forge Warden at share 10, its
+        // slam and its hammer by 8.5 / 10. `c4` plays it through the same parse, so it is this option run for run.
+        private const string C4Key = "shipped~f1=10:blow:weapon";
 
         private sealed class Option
         {
@@ -101,6 +108,14 @@ namespace Cryptforge.Tests
             {
                 Key = "aa-f1", What = "A/A: the shipped game, one unread draw of the pilot's dice on entering floor 1",
                 Set = l => l.NudgeFloor = 1
+            };
+            // docs/63 section 18: the base a floor-2 candidate is read against (Named's lambda runs only as a run is set up,
+            // so Options() does not call itself).
+            yield return new Option
+            {
+                Key = "c4",
+                What = "C4 (docs/63 17.8, confirmed on 19201-22400, held with the roster): floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10 - `" + C4Key + "`, run for run",
+                Set = l => Named(C4Key).Set(l)
             };
             // Phase 1's readings (docs/63 section 9) keep their pool - the five weapons, the Mortar at 2.5 every 1.8 s, no Cinder
             // Saw (PhaseOne) - so they read the same runs they read on 2026-11-23 whatever phase 2 adds to RosterWeapons.
@@ -268,6 +283,8 @@ namespace Cryptforge.Tests
         // ("shipped~f1=10~f2=9.5") - and "<base>~evo" turns the shared weapons' evolutions on (FoundryLevers.RosterEvolutions).
         // docs/63 section 17: ":blow" after a share scales that boss's blow by the shipped share over the new one
         // ("shipped~f1=11.5:blow~f2=11:blow", the cost-neutral fight), ":blow=<scale>" names a scale (GateShare).
+        // docs/63 section 18: `c4` (17.8's C4) is a base like `shipped`, so a floor-2 candidate on top of it is
+        // "c4~f2=11:blow:weapon" - `shipped~f1=10:blow:weapon~f2=11:blow:weapon` run for run - read against `c4`.
         private static Option Named(string key)
         {
             Option known = Options().FirstOrDefault(o => o.Key == key);
@@ -568,7 +585,7 @@ namespace Cryptforge.Tests
                 Assert.That(first, Is.GreaterThan(2000), "A confirmation block is fresh: past the exploration seeds.");
                 string[] read = List(Environment.GetEnvironmentVariable("ROSTER_OPTIONS") ?? string.Empty);
                 Assert.That(read.Count(o => !Bases.Contains(o) && !o.StartsWith("aa-", StringComparison.Ordinal)), Is.EqualTo(1),
-                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` (and `legacy`, the catalogue before the switch) and the A/A.");
+                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` (and `legacy`, the catalogue before the switch, or `c4`, the base of a floor-2 candidate named on it) and the A/A.");
             }
             int parallel = Setting("FOUNDRY_PARALLEL", Environment.ProcessorCount);
             int[] seeds = FoundryBatch.Seeds(first, count);
