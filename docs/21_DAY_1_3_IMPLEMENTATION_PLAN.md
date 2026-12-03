@@ -3274,3 +3274,53 @@ level-up's, the Auto-pick's included), `TurkishTierScreensTests` (the toggle's c
 the delay lasts), `ArenaScreenTests` (a double tap on Continue, Fight, Skip and Next fight lands on nothing; Skip after
 its delay). `Tools/ArtReview/AnvilUiCapture.cs` waits the delay before the inheritance's target. No save, simulation,
 telemetry or arena-rule change.
+
+## 2026-12-04 - Three hero-skill fixes: the reveal holds the skills, a planted hero cannot Rush, the glyph goes out with its floor
+
+- **The boss's reveal holds skills 2 and 3.** For the reveal's ~2.6 s every weapon, burn and pack waited, but the
+  skills ran on: both cooldowns, the guard's and the ward's seconds, the glyph's ticks and fade, and the slows and dazes
+  they laid. Each clock now has a held tick, as `BurnState` has since 2026-11-12: `AbilityRuntime.Tick(deltaTime, held)`,
+  `SigilZone.Tick(deltaTime, held)` and `SlowState.Tick(deltaTime, held)`. `AbilityController.Update` ticks the skills
+  and the glyph with `FightHold`, `SlowStatus` takes the hold from the skill that touched the enemy
+  (`SlowStatus.On(enemy, hold)`), and the simulation's `TickSkills` holds on `_revealHold` through the same bodies. The
+  glyph's decal dims on the zone's own clock (`SigilZone.Elapsed`), so a reveal no longer dims a glyph that still burns.
+  Skill 1 is unchanged: its cooldown still runs through the reveal, as it always has, which keeps the default batch.
+- **A planted hero cannot Rush, and a dash stops when the hero cannot walk.** Planted by Myrr's roots, a Rush struck and
+  spent its 12 s at the press while its dash waited, then lunged along the old heading as the roots let go; a dash under
+  way as the reveal switched the stick off finished after the reveal. `SkillRule.RefusedWhilePlanted` (the Rush alone)
+  now refuses the press: `AbilityController.TryUse` says no while `HeroPlanted` (the stick's
+  `WardenSlamService.IsHeroPlanted`, handed over by `CombatSetup`), the Rush's button greys for the plant's second
+  (`AbilityButtonView.IsUsable` reads `AbilityController.IsBlockedByPlant`) and the development autopilot skips it. A dash
+  in flight stops where it is while the hero is planted or the fight is held (`HeroDash.Stop`, its first caller). The
+  simulation's pilot has no moment for the Rush while planted, its `UseSkill` refuses it, and its frame stops the dash -
+  and drops a press waiting for the walk step - when the hero cannot walk. A refused tap is not reported:
+  `ability_refused` keeps its three reasons.
+- **The glyph goes out with its floor.** Nothing in the scene called `SigilZone.End`: a glyph still burning as the run
+  descended burned on at the old floor's spot on the floor below, where the simulation put it out.
+  `CombatSetup.OnCheckpointChosen` calls `AbilityController.LeaveFloor` before `DescendToNextFloor` (the foundry and the
+  hall arena descend the same way): the glyph and its decal go out, wasted (`ability_wasted`) if none of its ticks found
+  an enemy. The simulation's `Descend` puts its own out at the same moment (it did so at the next frame before; the same
+  runs).
+
+**Measured.** The default batch (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`,
+`TheFoundryFloorOverASeedBatch`, `FOUNDRY_FLOORS=2` and `4`; the base 86433cf2 exported and built apart, each into an
+empty folder with an empty `FOUNDRY_EDITOR` and `FOUNDRY_DEVICE=none`): every CSV, `foundry-cohorts.md`,
+`foundry-gate.md` and (with 4) `foundry-finale.md` byte-identical; in `foundry-batch.md` only the clock in its header
+and the wall-seconds column differ. Skills on (`HeroSkillsDescentResearch.TheSkillsInTheDescent`,
+`SKILLS_OPTIONS=shipped,c1`, seeds 1-200, typical hands, the whole Descent): `shipped`'s 1,600 rows byte-identical;
+under `c1` 387 of 1,600 runs move in some field and 45 change how they end, and completions go from 1,309 to 1,312 -
+careful 388 and first-card 371 unchanged, standing 336 unchanged (the Vanguard 167 to 168, Ilya 169 to 168), clumsy 214
+to 217 (the Vanguard 75 to 79, Ilya 139 to 138); the careful pilots' boss P50s unchanged, every cohort's Descent P50
+within 0.04 minutes. Small, as a 2.6 s reveal a gate and a 1 s plant a catch should be. No pinned simulation number
+moved: no test pins a skills-on figure.
+
+Tests: `HeroSkillRuleTests` (EditMode and Tools/CombatChecks: a held skill, glyph and slow keep their clocks and then run
+as unheld ones; the plant refuses the Rush alone; a stopped dash moves no farther); `FoundrySkillsTests` (both too:
+every skill clock reads the same to the bit between the trace's new `skills_held` and `skills_free` lines, written only
+in a traced run that carries skills; no Rush pressed while Myrr's roots plant the clumsy Vanguard and no dash lunging on
+after them, her plant lengthened to 4 s; a glyph that burns 1000 s goes out with floor 1 - each fails with its fix taken
+out). CombatChecks green (1,182, 8 of them new), the Unity compile check 0 errors. PlayMode:
+`HeroSkillsFlowTests` (the fight's hold keeps the guard, the cooldowns, the daze, the glyph, its slow and the ward, and
+stops the dash; a planted hero cannot Rush, its button greyed, and the roots stop a dash), `GateBossFlowTests` (the
+same under the reveal itself; the glyph and its decal go out as the run descends), `MyrrFlowTests` (her own snare
+refuses the Rush until the roots let go).
