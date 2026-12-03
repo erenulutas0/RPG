@@ -1,0 +1,129 @@
+using System;
+using System.IO;
+using Cryptforge.Content;
+using Cryptforge.Core;
+using Cryptforge.Save;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Cryptforge.Tests
+{
+    // The development folder's switches (DevelopmentStart) and their one gate (the review of 2026-12-04): the Editor and a
+    // development build act on every file, a release build - the platform's answer stood in for by DevelopmentBuildOverride -
+    // on none, gate-arrival.txt included. It was the one switch that read its file in a release build, so a file a
+    // development APK left on the phone kept the map choice shut and played the arrival. The profile points at a temporary
+    // folder, so the Editor's own development files are never read or written.
+    public sealed class DevelopmentSwitchTests
+    {
+        private string _folder;
+
+        [SetUp]
+        public void PointTheProfileAtATemporaryFolder()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "cryptforge-development-start-tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(_folder, DevelopmentStart.FolderName));
+            ProfileLocation.DirectoryOverride = _folder;
+        }
+
+        [TearDown]
+        public void RestoreTheBuildAndTheProfile()
+        {
+            DevelopmentStart.DevelopmentBuildOverride = null;
+            ProfileLocation.DirectoryOverride = null;
+            if (Directory.Exists(_folder))
+                Directory.Delete(_folder, true);
+        }
+
+        // Every file a device session sets, each to a value its switch acts on: the run a release build starts is a
+        // player's all the same - the map choice, the foundry, the authored floor, a fresh seed, skill 1 alone.
+        [Test]
+        public void AReleaseBuildIgnoresEveryDevelopmentFileTheGateArrivalIncluded()
+        {
+            FloorDefinition[] proofs = Resources.LoadAll<FloorDefinition>(DevelopmentStart.ResourcesFolder);
+            Assert.That(proofs, Is.Not.Empty, "A development floor for start-floor.txt to name.");
+            string proofId = proofs[0].Id;
+            Assert.That(proofId, Is.Not.Empty);
+            var authored = ScriptableObject.CreateInstance<FloorDefinition>();
+            try
+            {
+                Write(DevelopmentStart.GateArrivalPath, "enabled");
+                Write(DevelopmentStart.AutopilotPath, "standing");
+                Write(DevelopmentStart.HordeProbePath, "40");
+                Write(DevelopmentStart.FloorClockPath, "250");
+                Write(DevelopmentStart.SkillsPath, "3");
+                Write(DevelopmentStart.OutworksPath, "on");
+                Write(DevelopmentStart.WeaponRosterPath, "on");
+                Write(DevelopmentStart.HeroPath, "hero_ilya");
+                Write(DevelopmentStart.PaintedFramesPath, string.Empty);
+                Write(DevelopmentStart.PuppetPath, string.Empty);
+                Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
+                Write(DevelopmentStart.AdsPath, "Skipped");
+                Write(DevelopmentStart.MapChoicePath, "off");
+                Write(DevelopmentStart.StartFloorPath, proofId);
+                Write(DevelopmentStart.RunSeedPath, "1234");
+
+                Assert.That(DevelopmentStart.GateArrival(), Is.True, "The Editor, as the platform answers, reads the files.");
+
+                DevelopmentStart.DevelopmentBuildOverride = true;
+                Assert.That((DevelopmentStart.GateArrival(), DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()),
+                    Is.EqualTo((true, true, "standing")));
+                Assert.That((DevelopmentStart.HordeProbe(), DevelopmentStart.FloorClockStart(), DevelopmentStart.SkillSlots()),
+                    Is.EqualTo((40, 250f, 3)));
+                Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
+                    DevelopmentStart.Puppet()), Is.EqualTo((true, true, true, true)));
+                Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
+                    Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
+                Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
+                    Is.EqualTo((true, true, true)));
+                Assert.That(DevelopmentStart.OffersMapChoice(), Is.False);
+                Assert.That(DevelopmentStart.TryRunSeed(out int chosen), Is.True);
+                Assert.That(chosen, Is.EqualTo(1234));
+                Assert.That(DevelopmentStart.FirstFloor(authored).Id, Is.EqualTo(proofId));
+
+                DevelopmentStart.DevelopmentBuildOverride = false;
+                Assert.That(DevelopmentStart.GateArrival(), Is.False, "No arrival in a release build.");
+                Assert.That(DevelopmentStart.OffersMapChoice(), Is.True, "A release build's run starts on the map choice.");
+                Assert.That((DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()), Is.EqualTo((false, string.Empty)));
+                Assert.That((DevelopmentStart.HordeProbe(), DevelopmentStart.FloorClockStart(), DevelopmentStart.SkillSlots()),
+                    Is.EqualTo((0, 0f, 1)));
+                Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
+                    DevelopmentStart.Puppet()), Is.EqualTo((false, false, false, false)));
+                Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
+                    Is.EqualTo(((string)null, (string)null, (string)null)));
+                Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
+                    Is.EqualTo((false, false, false)), "Every hero locked as the profile says, too.");
+                Assert.That(DevelopmentStart.TryRunSeed(out int none), Is.False);
+                Assert.That(none, Is.Zero);
+                Assert.That(DevelopmentStart.FirstFloor(authored), Is.SameAs(authored));
+            }
+            finally
+            {
+                Object.DestroyImmediate(authored);
+            }
+        }
+
+        // The arena previews and the depth proof, which keep the foundry's switches off in a development build: a release
+        // build plays the foundry whatever they say, offers its map, and never plays the arrival.
+        [TestCase("wide")]
+        [TestCase("hall")]
+        public void AReleaseBuildPlaysTheFoundryWhateverThePreviewAndTheDepthProofSay(string region)
+        {
+            Write(DevelopmentStart.RegionPreviewPath, region);
+            Write(DevelopmentStart.DepthProofPath, "enabled");
+            Write(DevelopmentStart.GateArrivalPath, "enabled");
+
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That((DevelopmentStart.WideRegionPreview(), DevelopmentStart.HallRegion(), DevelopmentStart.FoundryRegion(),
+                DevelopmentStart.DepthProof()), Is.EqualTo((region == "wide", region == "hall", false, true)));
+            Assert.That((DevelopmentStart.GateArrival(), DevelopmentStart.OffersMapChoice()), Is.EqualTo((false, false)));
+
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That((DevelopmentStart.WideRegionPreview(), DevelopmentStart.HallRegion(), DevelopmentStart.FoundryRegion(),
+                DevelopmentStart.DepthProof()), Is.EqualTo((false, false, true, false)));
+            Assert.That((DevelopmentStart.GateArrival(), DevelopmentStart.OffersMapChoice()), Is.EqualTo((false, true)));
+        }
+
+        private static void Write(string path, string text) => File.WriteAllText(path, text);
+    }
+}
