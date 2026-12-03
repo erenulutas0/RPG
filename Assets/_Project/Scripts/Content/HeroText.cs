@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Cryptforge.Localisation;
 
 namespace Cryptforge.Content
@@ -7,8 +9,22 @@ namespace Cryptforge.Content
     // the fallback. The views read a hero's words through here, never its fields.
     public static class HeroText
     {
+        // Each hero's name key, made once: the HUD asks for the name with every change of the hero's health, and the key
+        // was a new string every time. One a hero id - a handful.
+        private static readonly Dictionary<string, string> NameKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+
         public static string Name(HeroDefinition hero) =>
-            hero == null ? string.Empty : Loc.Text(ContentKeys.Key(hero.Id, ContentKeys.Name), hero.DisplayName);
+            hero == null ? string.Empty : Loc.Text(NameKey(hero.Id), hero.DisplayName);
+
+        // ContentKeys.Key(id, ContentKeys.Name): null for an empty id.
+        private static string NameKey(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+                return null;
+            if (!NameKeys.TryGetValue(id, out string key))
+                NameKeys.Add(id, key = ContentKeys.Key(id, ContentKeys.Name));
+            return key;
+        }
 
         public static string Subtitle(HeroDefinition hero) =>
             hero == null ? string.Empty : Loc.Text(ContentKeys.Key(hero.Id, "subtitle"), hero.Subtitle);
