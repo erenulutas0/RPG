@@ -3274,3 +3274,44 @@ level-up's, the Auto-pick's included), `TurkishTierScreensTests` (the toggle's c
 the delay lasts), `ArenaScreenTests` (a double tap on Continue, Fight, Skip and Next fight lands on nothing; Skip after
 its delay). `Tools/ArtReview/AnvilUiCapture.cs` waits the delay before the inheritance's target. No save, simulation,
 telemetry or arena-rule change.
+
+## 2026-12-04 - Seven telemetry and monetisation fixes: lifetime firsts, an offer left open, a late purchase, release fakes, the purchase sheet, consent, sleep
+
+The review of 2026-12-04 (docs/58 7.9), over the offline fakes. The log stays schema 2 (every addition a key appended or a
+new event) and `DevicePull` reads older pulls as before.
+
+- **Lifetime firsts** (docs/59 3.3). `run_ordinal` restarts with every launch and `session_start` named no launch, so the
+  first open, first death, first basma and the second run could not be read. `telemetry/lifetime.json` (`LifetimeCounters`,
+  `LifetimeCountersStore`: the reward ledger's shape - a temp file, a backup, the newest readable copy, the invariant
+  culture - and its newer-version rule: a newer build's counters are never read nor written over, and the numbers then
+  read null) counts the install's launches, runs, deaths and Anvil strikes. `session_start` appends `launch_ordinal`,
+  `run_start` `lifetime_run`; `first_open`, `first_death` (after its `run_end`) and `first_basma` (after its
+  `anvil_attempt`) are written once an install, outside any run. Counters missing beside an earlier build's events, or
+  unreadable, count on and write no first. `LifetimeTelemetry`, held by `TelemetrySession.Lifetime` and built by
+  `TelemetryRuntime`.
+- **An offer left open.** `reward_result` and `ad_counters` were written only as the result screen closed: a player who
+  left the app on it and never came back got no result line. Leaving (the forwarder's pause) now writes `ad_counters` when
+  they moved and records the open offer in `rewards.json` (`leftOpenRunId`, last and only while one is recorded); coming
+  back forgets it, and the next launch writes a never-returned offer's one `reward_result`, `left`. Not on the trip to the
+  video or the purchase sheet. (Ending the offer at the pause was the other way; the result screen lets the phone sleep,
+  and a locked screen would have taken the bonus from a player who comes back.)
+- **A late purchase.** A Pending purchase that cleared was granted by the next query in silence; the query now writes
+  `store_purchase` `purchased_late` for a product it grants unacknowledged, `restored` for an acknowledged one.
+- **No reward in a release build.** The fake video filled and the fake store sold in a release build (`ads.txt` is read in
+  the Editor and a development build only, and no file meant "completed"). Outside them the video never fills and the store
+  sells and owns nothing (`ConfigureForBuild`); `MonetisationRuntime.DevelopmentBuildOverride` stands in for the flags in a
+  test. docs/61 says so.
+- **The purchase sheet keeps the session.** `SessionClock.ExternalOpened` / `ExternalClosed` generalise the video's
+  exemption; `EntitlementService` opens one around a purchase.
+- **Consent gates attempts.** With `CanRequestAds` false the offer is `NoConsent`: no button, no attempt.
+- **Sleep counts as time away.** The stopwatch (CLOCK_MONOTONIC) stops while the phone sleeps: `BackgroundTrip` times a trip
+  on the wall clock, never below the stopwatch's, for `SessionClock` and for `app_foreground`'s and `run_end` /
+  `run_interrupted`'s `background_sec`.
+
+Tests: `LifetimeTelemetryTests` (new), `TelemetrySessionTests`, `TelemetryStoreTests`, `RunTelemetryTests`,
+`SessionClockTests`, `RewardOfferTests` (`NoVideoIsRequestedWithoutConsent` reads `NoConsent` where it read `NoAd`),
+`RewardLedgerTests`, `EntitlementTests`, `AnalyticsSeamTests` (EditMode, and in Tools/CombatChecks), `DevicePullTests` (a
+later launch's `left` line is no run); PlayMode `TelemetryFlowTests` (a fresh folder's `first_open` in the expected
+sequences; `launch_ordinal`, `lifetime_run`, `first_death`) and `RewardOfferFlowTests` (leaving on the offer, a release
+build's fakes, the purchase sheet, no consent). No profile save, simulation or arena change; `rewards.json` gains one
+optional key, without a version change.
