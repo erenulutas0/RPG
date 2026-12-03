@@ -88,6 +88,17 @@ namespace Cryptforge.Tests
             yield return Hold(setup,FoundryGateDoorMotion.SwingSeconds+.1f);
             Assert.That(encounter.IsGateExitOpen,Is.True);Assert.That(setup.Run.HasEnded,Is.False);
             Assert.That(door.Opening,Is.EqualTo(1f),"The gate stands open once its boss has fallen.");
+            // Standing open, the leaves are not laid out again: the batch keeps the open pose and nothing is uploaded.
+            Mesh doorMesh=door.GetComponent<MeshFilter>().sharedMesh;Vector3[] open=doorMesh.vertices;int poses=door.Poses;
+            yield return Hold(setup,.25f);
+            Assert.That(door.Poses,Is.EqualTo(poses),"An open gate standing still is not laid out again.");
+            Assert.That(doorMesh.vertices,Is.EqualTo(open),"It keeps its open pose.");
+            // Switched off, the leaves are put back shut; switched on again, the open gate is laid out afresh at once.
+            door.enabled=false;
+            Assert.That(doorMesh.vertices,Is.Not.EqualTo(open),"Off, the leaves stand shut.");
+            door.enabled=true;yield return null;
+            Assert.That(door.Poses,Is.EqualTo(poses+1),"On again, the open gate is laid out once.");
+            Assert.That(doorMesh.vertices,Is.EqualTo(open),"The same open pose.");
 
             // The gate's hold is wider than the finale's: 1.1 units off its centre still counts.
             Assert.That(ExitRule.GateRadius,Is.GreaterThan(1.1f));Assert.That(encounter.ExitRadius,Is.EqualTo(ExitRule.GateRadius));
