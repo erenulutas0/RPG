@@ -18,7 +18,12 @@ namespace Cryptforge.Tests
     // first weapon (SkillRule.Scaled), its daze a SlowState; the glyph a SigilZone on BurnRule's clock, whose ticks slow
     // (PackMotion.SetSlow), heat (a burn tick x SigilHeat) and light the enemies inside. The pilot presses a skill as
     // DevelopmentAutopilot does - a reaction after its moment came, never in a lapse (PilotRealism), never while the boss's
-    // reveal holds the fight.
+    // reveal holds the fight, never the Rush while Myrr's roots plant the hero (SkillRule.RefusedWhilePlanted).
+    //
+    // The review of 2026-12-04, as the scene has it: the reveal holds the skills' clocks - cooldowns, the guard's and the
+    // ward's seconds, the glyph, the slows and dazes - through the held bodies (AbilityRuntime, SigilZone and SlowState's
+    // Tick with held); a dash in flight stops while the hero cannot walk (the reveal, the roots); the glyph goes out as the
+    // run descends (Descend, as CombatSetup's AbilityController.LeaveFloor).
     internal static partial class DescentSimulation
     {
         // Data/Abilities/Ability_IronResolve.asset: +100 armour for 4 s, every 20 s; 2 is the crowd's reach its pilot reads.
@@ -116,7 +121,7 @@ namespace Cryptforge.Tests
         {
             // The run's skills 2 and 3 (index 0, 1; null where the run leaves one out), null for a run of skill 1 alone.
             private AbilityRuntime[] _skills;
-            // The Rush's dash, the press the next walk step takes and its heading; the glyph and the floor it was drawn on;
+            // The Rush's dash, the press the next walk step takes and its heading; the glyph (put out as the run descends);
             // every enemy a skill has slowed, dazed or heated; the slot whose damage is being applied (Skill).
             private HeroDash _rush;
             private bool _rushPressed;
@@ -124,7 +129,6 @@ namespace Cryptforge.Tests
             private float _rushX;
             private float _rushY;
             private SigilZone _sigil;
-            private int _sigilFloor;
             private readonly List<Foe> _skillTouched = new List<Foe>();
             private int _skillSlot;
             // The pilot's read of the blows (SkillFootwork): the last one, the one that opened the fight; and since when each
@@ -179,18 +183,32 @@ namespace Cryptforge.Tests
                 return true;
             }
 
+            // AbilityController's stop, at the walk step the hero cannot take (the reveal holds the fight, or the roots plant
+            // it): the dash in flight - or the one pressed for this step - stops where it is, never kept to lunge on along
+            // its old heading once the hero walks again (HeroDash.Stop).
+            private void StopRush()
+            {
+                _rushPressed = false;
+                _rush.Stop();
+            }
+
+            // CombatSetup's descent (AbilityController.LeaveFloor): the glyph goes out with the floor it was drawn on.
+            private void SkillsLeaveFloor() => _sigil?.End();
+
             // The skills' clocks, at the ability's place in the frame (the AbilityController's Update): an effect that ends -
             // the guard's armour, the ward - is taken off; the glyph ticks, then every touched enemy's slow is stepped and
-            // handed to its pack, which reads it at its next step.
+            // handed to its pack, which reads it at its next step. While the boss's reveal holds the fight none of them runs
+            // (the held bodies, as AbilityController and SlowStatus hold the scene's).
             private void TickSkills()
             {
+                bool held = _revealHold;
                 for (int i = 0; i < _skills.Length; i++)
                 {
                     AbilityRuntime skill = _skills[i];
                     if (skill == null)
                         continue;
                     bool active = skill.IsActive;
-                    skill.Tick(Step);
+                    skill.Tick(Step, held);
                     if (!active || skill.IsActive)
                         continue;
                     if (skill.Kind == AbilityKind.Guard)
@@ -199,15 +217,10 @@ namespace Cryptforge.Tests
                         _heroHealth.ClearWard();
                 }
                 for (int i = 0; i < _skillTouched.Count; i++)
-                    _skillTouched[i].Slow.Tick(Step);
+                    _skillTouched[i].Slow.Tick(Step, held);
                 if (_sigil != null && _sigil.IsLive)
-                {
-                    if (_sigilFloor != _floor.FloorNumber)
-                        _sigil.End();
-                    else
-                        for (int t = _sigil.Tick(Step); t > 0; t--)
-                            SigilTick();
-                }
+                    for (int t = _sigil.Tick(Step, held); t > 0; t--)
+                        SigilTick();
                 for (int i = _skillTouched.Count - 1; i >= 0; i--)
                 {
                     Foe foe = _skillTouched[i];
@@ -221,6 +234,41 @@ namespace Cryptforge.Tests
                         _skillTouched.RemoveAt(i);
                 }
             }
+
+            // The trace's read of the skills' clocks as the boss's reveal takes the fight and gives it back (skills_held,
+            // skills_free) and as the run descends, before the glyph goes out (skills_descend); a run carrying skills alone,
+            // so a shipped run's trace is the one it was: each skill's cooldown and effect seconds, the glyph's age and ticks
+            // while it lives, and the slow, daze and heat seconds on the enemies the skills touched that stand on the floor -
+            // every float in round-trip form, so a test reads a clock the reveal held to the bit.
+            private void TraceSkillClocks(string what)
+            {
+                if (_trace == null || _skills == null)
+                    return;
+                var line = new System.Text.StringBuilder(what);
+                for (int i = 0; i < _skills.Length; i++)
+                    if (_skills[i] != null)
+                        line.Append(" s").Append(i + 2).Append('=').Append(Exact(_skills[i].Remaining)).Append('/')
+                            .Append(Exact(_skills[i].ActiveLeft));
+                if (_sigil != null && _sigil.IsLive)
+                    line.Append(" sigil=").Append(Exact(_sigil.Elapsed)).Append('/').Append(_sigil.Ticks);
+                int standing = 0;
+                float slow = 0f, daze = 0f, heat = 0f;
+                for (int i = 0; i < _skillTouched.Count; i++)
+                {
+                    Foe foe = _skillTouched[i];
+                    if (foe.Released || !foe.IsAlive)
+                        continue;
+                    standing++;
+                    slow += foe.Slow.SlowLeft;
+                    daze += foe.Slow.DazeLeft;
+                    heat += foe.Slow.HeatLeft;
+                }
+                line.Append(" touched=").Append(standing).Append(':').Append(Exact(slow)).Append('/').Append(Exact(daze))
+                    .Append('/').Append(Exact(heat));
+                Emit(line.ToString());
+            }
+
+            private static string Exact(float value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
 
             private SlowState Touch(Foe foe)
             {
@@ -260,7 +308,7 @@ namespace Cryptforge.Tests
             {
                 gx = x;
                 gy = y;
-                if (!_sigil.IsLive || _sigilFloor != _floor.FloorNumber || !cohort.TimesTheSkills || !cohort.Lures)
+                if (!_sigil.IsLive || !cohort.TimesTheSkills || !cohort.Lures)
                     return false;
                 float cx = 0f, cy = 0f;
                 int crowd = 0;
@@ -333,7 +381,10 @@ namespace Cryptforge.Tests
                         continue;
                     float hx = 0f, hy = 0f;
                     bool boss = false;
+                    // The Rush's button stands greyed while the roots plant the hero (DevelopmentAutopilot reads
+                    // AbilityController.IsBlockedByPlant): no moment then, as for a skill that cools down.
                     bool moment = !hold && skill.IsReady && !(skill.Kind == AbilityKind.Rush && (_rush.IsDashing || _rushPressed)) &&
+                                  !SkillRule.RefusedWhilePlanted(skill.Kind, Planted) &&
                                   (cohort.TimesTheSkills ? Timed(skill, out hx, out hy, out boss) : OnCooldown(skill, out hx, out hy));
                     if (!moment)
                     {
@@ -481,13 +532,13 @@ namespace Cryptforge.Tests
                 return count;
             }
 
-            // AbilityController.TryUse for slot index + 2.
+            // AbilityController.TryUse for slot index + 2: refused, as there, for the Rush while the roots plant the hero.
             private void UseSkill(int index, float hx, float hy)
             {
                 AbilityRuntime skill = _skills[index];
                 bool escape = _rushEscape;
                 _rushEscape = false;
-                if (!skill.TrySpend())
+                if (SkillRule.RefusedWhilePlanted(skill.Kind, Planted) || !skill.TrySpend())
                     return;
                 _result.SkillUses[index]++;
                 if (_trace != null)
@@ -503,7 +554,6 @@ namespace Cryptforge.Tests
                     case AbilityKind.Sigil:
                         _sigil ??= new SigilZone();
                         _sigil.Begin(HeroX, HeroY, skill.Radius, skill.Duration, skill.Amount);
-                        _sigilFloor = _floor.FloorNumber;
                         break;
                     case AbilityKind.Rush:
                         if (escape)

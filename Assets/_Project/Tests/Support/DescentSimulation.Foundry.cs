@@ -1611,6 +1611,9 @@ namespace Cryptforge.Tests
             private void Descend()
             {
                 _run.SecureGold();
+                // docs/57's glyph goes out with the floor it was drawn on (CombatSetup.OnCheckpointChosen); nothing without it.
+                TraceSkillClocks("skills_descend");
+                SkillsLeaveFloor();
                 _hallsOnEarlierFloors += LaterHalls(_authored);
                 _authored = _authored.Next;
                 _levers = LaterFloorLevers(_runLevers, _authored);
@@ -1707,6 +1710,10 @@ namespace Cryptforge.Tests
                     // ...and a pad under the hero's feet launches it after the walk (nothing without the Outworks).
                     LeapLaunch();
                 }
+                // docs/57's Shield Rush where the hero cannot walk - the reveal holds the fight, or the roots plant it: the dash
+                // in flight stops (AbilityController stops the scene's); never at the default levers.
+                else if (_rush != null && (_revealHold || Planted))
+                    StopRush();
 
                 if (!_revealHold && _heroHealth.IsAlive)
                     Encounter();
@@ -1749,6 +1756,8 @@ namespace Cryptforge.Tests
                     _revealHold = false;
                     _steerX = 0f;
                     _steerY = 0f;
+                    // docs/57's skills: their clocks as the reveal gives the fight back (a run carrying them, traced).
+                    TraceSkillClocks("skills_free");
                 }
                 for (int i = 0; i < _burning.Count; i++)
                     _burning[i].BurnFresh = false;
@@ -2500,6 +2509,9 @@ namespace Cryptforge.Tests
                 GateArrival();
                 if (_revealLeft <= 0)
                     _revealHold = false;
+                // docs/57's skills: their clocks as the reveal takes the fight (a run carrying them, traced).
+                else
+                    TraceSkillClocks("skills_held");
             }
 
             // The reveal's frames at a fixed 1/60 s: the coroutine's elapsed time, in float, past the turn and the hold and

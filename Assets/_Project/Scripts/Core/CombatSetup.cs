@@ -359,6 +359,9 @@ namespace Cryptforge.Core
             _attack.FightHold = _encounters.FightHold;
             // Nor does its ability fire: the button stands greyed and a use is refused (AbilityController.FightHold).
             _ability.FightHold = _encounters.FightHold;
+            // Myrr's roots, as the stick reads them: a planted hero cannot Rush, and a dash in flight stops
+            // (AbilityController.HeroPlanted).
+            _ability.HeroPlanted = () => Warden != null && Warden.IsHeroPlanted;
             gameObject.AddComponent<WardenSlamView>().Initialize(Warden);
             // The gate boss's body tells its blows, its phase two and its fall (docs/43 section 1): after the mark's view,
             // so the mark's windup is raised before the body's tell reads it. Presentation only.
@@ -973,6 +976,9 @@ namespace Cryptforge.Core
 
             Run.SecureGold();
             Loot.Secure();
+            // Before the floor changes: the glyph goes out with the floor it was drawn on (the review of 2026-12-04: it
+            // burned on into the next floor at the old floor's spot, where the simulation put it out).
+            _ability.LeaveFloor();
             _encounters.DescendToNextFloor();
         }
 

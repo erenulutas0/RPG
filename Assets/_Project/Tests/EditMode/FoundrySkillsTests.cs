@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using Cryptforge.Core;
@@ -124,6 +126,174 @@ namespace Cryptforge.Tests
                         $"{hero.Name} skill {slot + 2}");
                 Assert.That(Rate(AutopilotCohort.AutoFarmer, 0) + Rate(AutopilotCohort.AutoFarmer, 1), Is.EqualTo(0));
             }
+        }
+
+        // A trace line's run second and its words after it.
+        private static (float At, string Words) Line(string line)
+        {
+            int space = line.IndexOf(' ');
+            return (float.Parse(line.Substring(0, space), CultureInfo.InvariantCulture), line.Substring(space + 1));
+        }
+
+        // A word's value in a trace line ("x=1.25" for "x").
+        private static float Value(string rest, string key)
+        {
+            int at = rest.IndexOf(" " + key + "=", StringComparison.Ordinal) + key.Length + 2;
+            int end = rest.IndexOf(' ', at);
+            return float.Parse(end < 0 ? rest.Substring(at) : rest.Substring(at, end - at), CultureInfo.InvariantCulture);
+        }
+
+        // Whether a skills_* line has a skill cooling down: a cooldown (before the slash of "s2=" or "s3=") above 0.
+        private static bool Cooling(string clocks)
+        {
+            foreach (string word in clocks.Split(' '))
+                if ((word.StartsWith("s2=", StringComparison.Ordinal) || word.StartsWith("s3=", StringComparison.Ordinal)) &&
+                    float.Parse(word.Substring(3, word.IndexOf('/') - 3), CultureInfo.InvariantCulture) > 0f)
+                    return true;
+            return false;
+        }
+
+        // The review of 2026-12-04, the simulation's side (the scene's: HeroSkillsFlowTests, GateBossFlowTests): the boss's
+        // reveal holds every skill clock as it holds the weapons and the burns. Between the trace's skills_held, as the
+        // reveal takes the fight, and skills_free, as it gives it back ~2.6 s later, each skill's cooldown and effect
+        // seconds, the glyph's age and ticks and the touched enemies' slow, daze and heat seconds read the same to the bit.
+        [Test]
+        public void TheBossRevealHoldsEverySkillClock()
+        {
+            int reveals = 0, cooling = 0;
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            foreach (AutopilotCohort cohort in new[] { AutopilotCohort.Careful, AutopilotCohort.Clumsy })
+            foreach (int seed in new[] { 1, 2 })
+            {
+                var trace = new List<string>();
+                Run(hero, seed, Levers(cohort, 3), trace);
+                string held = null;
+                float heldAt = 0f;
+                foreach ((float at, string rest) in trace.Select(Line))
+                {
+                    if (rest.StartsWith("skills_held", StringComparison.Ordinal))
+                    {
+                        held = rest.Substring("skills_held".Length);
+                        heldAt = at;
+                    }
+                    else if (rest.StartsWith("skills_free", StringComparison.Ordinal))
+                    {
+                        string where = $"{hero.Name}, {cohort.Name}, seed {seed}, the reveal at {heldAt}";
+                        Assert.That(held, Is.Not.Null, where + ": the reveal took the fight first");
+                        Assert.That(rest.Substring("skills_free".Length), Is.EqualTo(held), where + ": every skill clock held");
+                        Assert.That(at - heldAt, Is.GreaterThan(2f), where + ": the reveal's seconds passed between");
+                        reveals++;
+                        if (Cooling(held))
+                            cooling++;
+                        held = null;
+                    }
+                }
+            }
+            Assert.That(reveals, Is.GreaterThan(0), "the runs met their gate bosses");
+            Assert.That(cooling, Is.GreaterThan(0), "a skill was cooling down as a reveal began");
+            TestContext.WriteLine($"{reveals} reveals, {cooling} of them with a skill cooling");
+        }
+
+        // A planted hero cannot Rush (SkillRule.RefusedWhilePlanted), and the roots stop a dash in flight. Myrr's snare here
+        // is wider and creeps faster than the hero walks, and plants it for 4 s instead of 1 (her research levers), so it
+        // catches the clumsy Vanguard at most beats and its Rush, pressed on cooldown, meets the roots often: no Rush is
+        // pressed from a catch until they let go, and once they do the hero walks on at the walk's pace - no dash waited out
+        // the plant to lunge along its old heading (the review of 2026-12-04: the Rush struck and spent its 12 s at the
+        // press while its dash waited for the roots).
+        [Test]
+        public void APlantedHeroNeverRushesAndNoDashWaitsOutTheRoots()
+        {
+            const float plant = 4f;
+            DescentSimulation.FoundryLevers levers = Levers(AutopilotCohort.Clumsy, 3);
+            levers.MyrrPlantSeconds = plant;
+            levers.MyrrSnareRadius = 3f;
+            levers.MyrrCreepSpeed = 8f;
+            int caught = 0, rushes = 0, freed = 0;
+            foreach (int seed in new[] { 1, 2, 3, 4, 5, 6 })
+            {
+                var trace = new List<string>();
+                Run(DescentSimulation.Vanguard(), seed, levers, trace);
+                int floor = 1;
+                float plantedUntil = float.NegativeInfinity, lastX = float.NaN, lastY = float.NaN;
+                int afterRoots = 0;
+                foreach ((float at, string rest) in trace.Select(Line))
+                {
+                    string where = $"seed {seed}, {at}";
+                    if (rest.StartsWith("floor_descend ", StringComparison.Ordinal))
+                        floor = (int)Value(rest, "floor");
+                    else if (floor == 3 && rest.StartsWith("slam_blow hit=True", StringComparison.Ordinal))
+                    {
+                        caught++;
+                        plantedUntil = at + plant;
+                    }
+                    else if (rest.StartsWith("skill_used slot=3 kind=Rush", StringComparison.Ordinal))
+                    {
+                        // The trace's seconds are rounded to the millisecond; the frames 1/60 s apart.
+                        Assert.That(at, Is.GreaterThanOrEqualTo(plantedUntil - .01f), where + ": no Rush while planted");
+                        if (floor == 3)
+                            rushes++;
+                        // A Rush pressed once the roots have let go dashes as it should: the watch for a lunge ends.
+                        afterRoots = 0;
+                    }
+                    else if (rest.StartsWith("frame ", StringComparison.Ordinal))
+                    {
+                        float x = Value(rest, "x"), y = Value(rest, "y");
+                        if (at < plantedUntil - .01f && at > plantedUntil - plant + .01f)
+                        {
+                            Assert.That((x, y), Is.EqualTo((lastX, lastY)), where + ": planted, the hero stands");
+                            afterRoots = 20;
+                        }
+                        else if (afterRoots > 0)
+                        {
+                            // A dash covers 4 units in 0.3 s, 0.22 a frame; the walk under 0.1.
+                            float step = (float)Math.Sqrt((x - lastX) * (x - lastX) + (y - lastY) * (y - lastY));
+                            Assert.That(step, Is.LessThan(.15f), where + ": the roots let go, no dash lunges on");
+                            if (--afterRoots == 0)
+                                freed++;
+                        }
+                        lastX = x;
+                        lastY = y;
+                    }
+                }
+            }
+            Assert.That(caught, Is.GreaterThan(0), "the roots caught the hero");
+            Assert.That(freed, Is.GreaterThan(0), "and let it go");
+            Assert.That(rushes, Is.GreaterThan(0), "the Rush was pressed in Myrr's fight, outside the plant");
+            TestContext.WriteLine($"caught {caught}, freed {freed}, Rushes at Myrr {rushes}");
+        }
+
+        // The glyph goes out with the floor it was drawn on (CombatSetup's AbilityController.LeaveFloor, the simulation's
+        // Descend). Its 5 s seldom outlast a floor's end, so here it burns for 1000 s and comes back after as long (the
+        // tuning lever): the clumsy Ilya draws it early on floor 1, it is still burning as the run descends
+        // (skills_descend), and no floor below counts one tick of it.
+        [Test]
+        public void AGlyphGoesOutWithItsFloor()
+        {
+            DescentSimulation.FoundryLevers levers = Levers(AutopilotCohort.Clumsy, 2);
+            levers.TuneSkill = skill =>
+            {
+                if (skill.Kind != Cryptforge.Combat.AbilityKind.Sigil)
+                    return;
+                skill.Duration = 1000f;
+                skill.Cooldown = 1000f;
+            };
+            int burning = 0, below = 0;
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                var trace = new List<string>();
+                DescentSimulation.FoundryResult[] floors = Floors(Run(DescentSimulation.CinderArcanist(), seed, levers, trace)).ToArray();
+                Assert.That((floors[0].SkillUses[0], floors[0].SigilTicks > 0), Is.EqualTo((1, true)), $"seed {seed}: drawn once, on floor 1");
+                if (floors.Length < 2)
+                    continue;
+                string left = trace.Select(Line).First(l => l.Words.StartsWith("skills_descend", StringComparison.Ordinal)).Words;
+                Assert.That(left, Does.Contain(" sigil="), $"seed {seed}: burning as the run left floor 1");
+                burning++;
+                for (int f = 1; f < floors.Length; f++, below++)
+                    Assert.That((floors[f].SkillUses[0], floors[f].SigilTicks), Is.EqualTo((0, 0)),
+                        $"seed {seed} floor {f + 1}: none of the glyph's ticks below its floor");
+            }
+            Assert.That(burning, Is.GreaterThan(0), "a run descended with the glyph burning");
+            TestContext.WriteLine($"{burning} descents with the glyph burning, {below} floors below it");
         }
 
         // Skill 3 alone beside skill 1 (SkillTwoOff) presses only skill 3; Skills 2 only skill 2.

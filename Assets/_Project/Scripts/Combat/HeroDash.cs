@@ -90,7 +90,9 @@ namespace Cryptforge.Combat
             return units > 0f && motion.Move(HeadingX, HeadingY, units / motion.Speed, geometry);
         }
 
-        // A dash stopped where it is (the hero fell, the run ended).
+        // A dash stopped where it is: the hero cannot walk - Myrr's roots plant it, or the boss's reveal holds the fight and
+        // switches the stick off - so it never waits to lunge on along its old heading once the hero walks again (the
+        // review of 2026-12-04). The scene's AbilityController and the simulation's frame stop it so.
         public void Stop() => TravelLeft = 0f;
     }
 }
