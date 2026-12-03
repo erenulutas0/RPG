@@ -91,6 +91,156 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Whether a floor sprite - a contact shadow, the hero's ability ring - reaches the ramp is read from its transform
+        // and its sprite (FoundryGroundProjection.Reach, the body pass's Footprint), no longer from Renderer.bounds, which
+        // cost about 10 us a read on the transforms the depth pass moves and puts back; and which children lie on the floor
+        // is read from what GroundedSorting recorded as each attached, no longer asked of every child on every render. On
+        // the shipped region's actors - the hero, its ring and the proof floor's crowd, every shadow at the size the
+        // platform leaves it where it stands - walked over the foot of the ramp along three lines: the roles are the ones
+        // the pass asked for (a ContactShadowView, or the hero's ring by name, and the child's SpriteRenderer), the box's far
+        // corner is Renderer.bounds' within float rounding, and the depth pass projects exactly the sprites whose bounds
+        // reach the ramp. A shadow turned, squashed and set off its root reads the bounds' corner too.
+        [UnityTest, Timeout(180000)] public IEnumerator TheRampTestReadsTheBoundsBoxFromTheTransform()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.StartFloorPath));
+            File.WriteAllText(DevelopmentStart.StartFloorPath, "floor_density_proof");
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
+            yield return SceneManager.LoadSceneAsync("Assets/_Project/Scenes/Gameplay/Gameplay.unity");
+            _scene = SceneManager.GetActiveScene();
+            var encounters = Object.FindFirstObjectByType<EncounterController>();
+            for (int frame = 0; frame < 600 && encounters.AllAliveCount == 0; frame++)
+                yield return null;
+            Assert.That(encounters.AllAliveCount, Is.GreaterThan(0), "The proof floor's wave stands on the floor.");
+            // Every newcomer's Start has run: its contact shadow is in place.
+            for (int frame = 0; frame < 5; frame++)
+                yield return null;
+            Time.timeScale = 0;
+            var arena = Object.FindFirstObjectByType<ArenaView>();
+            var visibility = arena.Region.GetComponent<FoundryVisibilityView>();
+            Vector3 region = visibility.transform.position;
+            Material ground = visibility.GroundMaterial;
+            Assert.That(ground != null, Is.True, "The ground material is made at load.");
+            visibility.RestoreActorDepth();
+
+            // The roles, child by child, against what the pass asked every child for before.
+            var actors = new List<Transform>();
+            var floors = new List<SpriteRenderer>();
+            var floorAt = new List<Transform>();
+            var shadows = new List<ContactShadowView>();
+            int rings = 0;
+            foreach (Transform actor in GroundedSorting.Actors)
+            {
+                if (actor == null || !actor.gameObject.activeInHierarchy)
+                    continue;
+                actor.TryGetComponent(out EnemyLookView look);
+                Transform ring = look == null ? actor.Find(AbilityRingView.RingName) : null;
+                Transform body = look != null && look.Body != null ? look.Body.transform : null, bar = look != null ? look.Bar : null;
+                bool carries = false;
+                for (int c = 0; c < actor.childCount; c++)
+                {
+                    Transform child = actor.GetChild(c);
+                    if (child == body || child == bar)
+                        continue;
+                    bool shadow = child.TryGetComponent(out ContactShadowView shadowView);
+                    bool was = shadow || child == ring;
+                    bool floor = GroundedSorting.IsFloor(child, out SpriteRenderer flat);
+                    Assert.That(floor, Is.EqualTo(was), actor.name + "/" + child.name + " lies on the floor as it did.");
+                    if (!was)
+                        continue;
+                    child.TryGetComponent(out SpriteRenderer own);
+                    Assert.That(flat, Is.SameAs(own), actor.name + "/" + child.name + "'s renderer is its own.");
+                    if (shadow)
+                        shadows.Add(shadowView);
+                    else
+                        rings++;
+                    if (!child.gameObject.activeInHierarchy)
+                        continue;
+                    floors.Add(flat);
+                    floorAt.Add(child);
+                    carries = true;
+                }
+                if (carries)
+                    actors.Add(actor);
+            }
+            Assert.That(rings, Is.EqualTo(1), "The hero carries its ability ring.");
+            Assert.That(shadows.Count, Is.GreaterThan(1), "The hero's shadow and the crowd's.");
+
+            // Every actor walked over the foot of the ramp together, each shadow refitted where it stands.
+            int reaching = 0, short_ = 0, onTheLine = 0, projected = 0;
+            float worst = 0f;
+            var expected = new bool[floors.Count];
+            var onLine = new bool[floors.Count];
+            foreach (float v in new[] { FoundryMap.GateExitV, 2.5f, 7.5f })
+                for (float u = FoundrySurface.RampStart - 3.2f; u <= FoundrySurface.RampStart + .6f; u += .0937f)
+                {
+                    FoundryMap.ToFloor(u, v, out float x, out float y);
+                    Vector3 at = region + new Vector3(x, y * .5f, 0);
+                    foreach (Transform actor in actors)
+                        actor.position = at;
+                    foreach (ContactShadowView shadow in shadows)
+                        shadow.Refresh();
+                    for (int i = 0; i < floors.Count; i++)
+                    {
+                        SpriteRenderer floor = floors[i];
+                        float bounds = BoundsReach(floor, region);
+                        float reach = FoundryGroundProjection.Reach(floor, floorAt[i], region);
+                        worst = Mathf.Max(worst, Mathf.Abs(reach - bounds));
+                        Assert.That(reach, Is.EqualTo(bounds).Within(5e-4f),
+                            floorAt[i].parent.name + "/" + floor.name + " at u " + u + ", v " + v + ": the bounds' far corner.");
+                        expected[i] = floor.enabled && floor.sprite != null && bounds > FoundrySurface.RampStart;
+                        // Float rounding may tip a sprite whose corner lies on the ramp's foot either way.
+                        onLine[i] = Mathf.Abs(bounds - FoundrySurface.RampStart) < 5e-4f;
+                        if (onLine[i]) onTheLine++;
+                        else if (bounds > FoundrySurface.RampStart) reaching++;
+                        else short_++;
+                    }
+                    visibility.ApplyActorDepth();
+                    for (int i = 0; i < floors.Count; i++)
+                    {
+                        bool shown = floors[i].sharedMaterial == ground;
+                        if (shown) projected++;
+                        if (onLine[i])
+                            continue;
+                        Assert.That(shown, Is.EqualTo(expected[i]), floorAt[i].parent.name + "/" + floors[i].name + " at u " + u +
+                            ", v " + v + ": projected exactly when its bounds reach the ramp.");
+                    }
+                    visibility.RestoreActorDepth();
+                }
+            TestContext.Out.WriteLine("Floor sprites " + floors.Count + " (" + shadows.Count + " shadows, " + rings +
+                                      " ring); reaching the ramp " + reaching + ", short of it " + short_ +
+                                      ", within 5e-4 of its foot " + onTheLine + "; projected " + projected +
+                                      "; the largest difference from Renderer.bounds " + worst.ToString("G3"));
+            Assert.That(reaching, Is.GreaterThan(0), "The walk reaches the ramp.");
+            Assert.That(short_, Is.GreaterThan(0), "The walk starts short of it.");
+
+            // A shadow turned, squashed and set off its root: the bounds' far corner still.
+            Transform turned = shadows[0].transform;
+            SpriteRenderer turnedRenderer = shadows[0].Renderer;
+            Vector3 restPosition = turned.localPosition, restScale = turned.localScale;
+            Quaternion restRotation = turned.localRotation;
+            turned.localPosition = new Vector3(.2f, -.15f, 0f);
+            turned.localRotation = Quaternion.Euler(0f, 0f, 33f);
+            turned.localScale = new Vector3(1.3f, .6f, 1f);
+            foreach (float u in new[] { FoundrySurface.RampStart - 1.37f, FoundrySurface.RampStart - .21f, FoundrySurface.RampStart + .43f })
+            {
+                FoundryMap.ToFloor(u, FoundryMap.GateExitV, out float x, out float y);
+                turned.parent.position = region + new Vector3(x, y * .5f, 0);
+                Assert.That(FoundryGroundProjection.Reach(turnedRenderer, turned, region),
+                    Is.EqualTo(BoundsReach(turnedRenderer, region)).Within(5e-4f), "A turned, squashed shadow at u " + u + ".");
+            }
+            turned.localPosition = restPosition;
+            turned.localRotation = restRotation;
+            turned.localScale = restScale;
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // What the ramp test read before: Renderer.bounds' far corner on the ramp's axis, region-local.
+        private static float BoundsReach(SpriteRenderer renderer, Vector3 region)
+        {
+            Vector3 high = renderer.bounds.max - region;
+            return (high.x + high.y * 2) * FoundryMap.Axis;
+        }
+
         [UnityTest] public IEnumerator ElevatedActorsEffectsAndCameraShareContactsWithoutMovingGameplayRoots()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.RegionPreviewPath));
