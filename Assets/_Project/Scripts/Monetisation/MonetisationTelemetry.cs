@@ -17,7 +17,10 @@ namespace Cryptforge.Monetisation
         // The player left the result screen with the offer open.
         Declined,
         // The player asked for a video while none was ready, and left without one.
-        NoAd
+        NoAd,
+        // The app left the foreground with the offer open and never came back to it (the process ended in the
+        // background): written by the next launch (RewardOfferCoordinator.ReportLeftOffer).
+        Left
     }
 
     // The monetisation's telemetry as data (docs/58 3.6 and 5a): each builder returns the fields of one event, in a fixed
@@ -29,6 +32,9 @@ namespace Cryptforge.Monetisation
         public const string RewardResultEvent = "reward_result";
         public const string StorePurchaseEvent = "store_purchase";
         public const string AdCountersEvent = "ad_counters";
+        // store_purchase's results of a grant by the store's query (StoreGrant), beside a purchase's own (Code).
+        public const string RestoredResult = "restored";
+        public const string PurchasedLateResult = "purchased_late";
 
         // reward_offer, once per run, the first time its offer can be taken: offer "video" or "skip", the run's banked
         // gold, the bonus a credit would add, the multiplier as a percentage, and the completed runs counted so far.
@@ -67,6 +73,19 @@ namespace Cryptforge.Monetisation
                 .Add("result", Code(result));
         }
 
+        // store_purchase for a product the store's query granted that the cache did not hold (EntitlementService.Refresh):
+        // "purchased_late" when its purchase was never acknowledged - a Pending payment that cleared after its flow ended,
+        // or a purchase whose grant never reached the cache - else "restored" (bought before a reinstall, or on another
+        // phone of the account).
+        public static TelemetryFields StoreGrant(string productId, bool acknowledged)
+        {
+            if (string.IsNullOrEmpty(productId))
+                throw new ArgumentException("A product id is required.", nameof(productId));
+            return new TelemetryFields()
+                .Add("product", productId)
+                .Add("result", acknowledged ? RestoredResult : PurchasedLateResult);
+        }
+
         // ad_counters: the launch's counters so far (AdCounters), cumulative, so the last line of a session holds its
         // totals and a lost line costs nothing but its moment. Counts only; the rates are the reader's.
         public static TelemetryFields AdCounters(AdCounters counters)
@@ -99,6 +118,8 @@ namespace Cryptforge.Monetisation
                     return "declined";
                 case RewardResultKind.NoAd:
                     return "no_ad";
+                case RewardResultKind.Left:
+                    return "left";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(result));
             }

@@ -26,6 +26,11 @@ Signing uses it, how versions are numbered, what the report checks, and what the
   lets it change afterwards** (docs/59 section 2).
 - **Signed with the upload key** when the four `CRYPTFORGE_*` variables are set (section 2), otherwise with Unity's debug
   key: the file is then named `...-debugkey.aab` and the report says **NOT FOR PLAY: debug key**.
+- **No reward over the offline fakes** (2026-12-04, docs/58 7.9): until the SDKs come (docs/59 item 5) the release build
+  runs the monetisation's fakes as no network at all. Outside the Editor and a development build the rewarded video never
+  fills (the result screen says "No video right now") and the store sells and owns nothing (every purchase fails, and the
+  boot's query takes back a skip a development build cached), so no free +50 % and no free skip enter a release build or
+  its data. The Editor and a development build keep `development/ads.txt` and the cached purchase as before.
 
 **ProjectSettings/ is unchanged on disk after a build.** Every PlayerSettings and EditorUserBuildSettings value the build
 changes is in one table (`AndroidReleaseBuild.Settings`, 14 entries, the same names as `ReleaseSettings.Names`). The

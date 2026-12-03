@@ -155,7 +155,8 @@ namespace Cryptforge.Core
         // docs/58 7.4: how the offline fake rewarded video ends, so every state of the result screen's offer can be captured
         // - "completed" (also no file), "skipped", "failed" (no fault of the player's: one retry, then the offer ends) or
         // "noad" (no video ever fills: the button says so). Read as each run begins (MonetisationRuntime.BeginRun), in
-        // lower case; anything else is "completed". Only the Editor and a development build look.
+        // lower case; anything else is "completed". Only the Editor and a development build look: a release build's fake
+        // never fills, whatever this says (FakeRewardedVideo.ConfigureForBuild, docs/61).
         public const string AdsFileName = "ads.txt";
         public const string AdsCompleted = "completed";
         public const string AdsSkipped = "skipped";

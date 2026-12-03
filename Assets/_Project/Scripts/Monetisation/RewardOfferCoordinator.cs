@@ -50,6 +50,10 @@ namespace Cryptforge.Monetisation
     // credited: an app killed between the two loses the bonus, never doubles it, and the run's own reward is already saved.
     // A skipped or failed video credits nothing and LastResult says so. A skipped video ends the offer; a failed one (no
     // fault of the player's) leaves one retry on the same screen, and a second failure ends it (the lead, 2026-11-19).
+    //
+    // Each run whose offer was offered or asked for gets one reward_result: as its screen closes (Close), or - when the app
+    // left it open and never came back - at the next launch, "left" (AppLeft, ReportLeftOffer). Without the consent gate's
+    // answer no video button is shown and no attempt counted (NoConsent).
     public sealed class RewardOfferCoordinator
     {
         // The one placement's name, for an SDK or backend that wants one (AdMob's ad unit, GameAnalytics' ad events).
@@ -82,6 +86,8 @@ namespace Cryptforge.Monetisation
         private string _showingRunId;
         private int _showingBonus;
         private Action<int> _showingCredit;
+        // The counts the last ad_counters line carried, so leaving the app writes one only when they moved (AppLeft).
+        private (int, int, int, int, int, int, int) _countersWritten;
 
         // Fires when the offer's state may have changed: the view reads Refresh() again.
         public event Action Changed;
@@ -135,8 +141,9 @@ namespace Cryptforge.Monetisation
                 if (_showingRunId != null && string.Equals(_showingRunId, RunId, StringComparison.Ordinal))
                     return RewardOfferState.Showing;
                 bool resolved = _resolved || _ledger.HasCredited(RunId);
+                // Without consent no video can be asked for: NoConsent shows no button and takes no attempt (docs/58 5a).
                 return RewardOfferRule.Evaluate(_ledger.CompletedRuns, _resultSaved(), RunGold, resolved, _ownsSkip(),
-                    _video.IsReady, _multiplierPercent, _minimumRunGold);
+                    _video.IsReady, _multiplierPercent, _minimumRunGold, _consent.CanRequestAds);
             }
         }
 
@@ -255,6 +262,8 @@ namespace Cryptforge.Monetisation
                 else if (_offerLogged)
                     Resolve(RunId, RewardResultKind.Declined, false, 0);
             }
+            // The screen is left in the app: a record of it left open (AppLeft) has its result now, or needs none.
+            ForgetLeftOpen(RunId);
             _open = false;
             if (!_endedRunIds.Contains(RunId))
             {
@@ -268,6 +277,68 @@ namespace Cryptforge.Monetisation
             RunGold = 0;
             BonusGold = 0;
             Changed?.Invoke();
+        }
+
+        // The app left the foreground (MonetisationRuntime, from PlaySessionForwarder) - a call, the home button, the screen
+        // locking on the result screen - and the OS may end the process without another frame, so Close may never come. With
+        // a result screen open: the launch's ad_counters are written (when they changed since the last line) and flushed,
+        // and an offer still open and unresolved - one Close would write a reward_result for - is recorded in the ledger
+        // (RewardLedger.LeftOpenRunId). Coming back (AppReturned) forgets it and the offer goes on as it was; if the app never
+        // comes back, the next launch writes its reward_result, left (ReportLeftOffer) - one result a run either way. Not on
+        // the trip to a screen the game opened (the video, the store's purchase: SessionClock.ExternalOpen): the player is
+        // still on the offer, and the video's own result follows.
+        public void AppLeft()
+        {
+            if (IsShowing || (_sessions != null && _sessions.ExternalOpen) || !_open)
+                return;
+            if (!_countersWritten.Equals(CountersNow()))
+                WriteCounters();
+            bool written = _offerLogged || _askedWithoutAd || _failedShows > 0;
+            if (written && !_resolved && !_ledger.HasCredited(RunId) && _ledger.MarkLeftOpen(RunId))
+                SaveLedger();
+            _analytics?.Flush();
+        }
+
+        // The app came back: an offer it left open is the player's again, its record forgotten.
+        public void AppReturned()
+        {
+            if (_open)
+                ForgetLeftOpen(RunId);
+        }
+
+        // Once a launch, at boot (MonetisationRuntime): the last launch left an offer open and never came back to it (the
+        // process ended in the background), so its run's one reward_result is written now, left, under that run's id. The
+        // record goes first: an app killed between the two loses the line, never doubles it. Its ad_counters were written
+        // as the app left. True when a line was written.
+        public bool ReportLeftOffer()
+        {
+            string runId = _ledger.LeftOpenRunId;
+            if (runId == null || !_ledger.ClearLeftOpen())
+                return false;
+            SaveLedger();
+            if (_analytics == null)
+                return true;
+            _analytics.EmitForRun(runId, MonetisationTelemetry.RewardResultEvent,
+                MonetisationTelemetry.RewardResult(RewardResultKind.Left, false, 0));
+            _analytics.Flush();
+            return true;
+        }
+
+        // The ledger's record of an offer left open, when it is this run's, is forgotten (and the ledger written).
+        private void ForgetLeftOpen(string runId)
+        {
+            if (runId != null && string.Equals(_ledger.LeftOpenRunId, runId, StringComparison.Ordinal) && _ledger.ClearLeftOpen())
+                SaveLedger();
+        }
+
+        private (int, int, int, int, int, int, int) CountersNow() => (Counters.Requests, Counters.Matches, Counters.Shows,
+            Counters.ShowFailures, Counters.Rewards, Counters.Attempts, Counters.AttemptsReady);
+
+        // ad_counters, outside any run: the launch's counts so far.
+        private void WriteCounters()
+        {
+            _countersWritten = CountersNow();
+            _analytics?.EmitForRun(null, MonetisationTelemetry.AdCountersEvent, MonetisationTelemetry.AdCounters(Counters));
         }
 
         private void OnLoaded(bool matched)
@@ -339,12 +410,9 @@ namespace Cryptforge.Monetisation
             LastResult = kind;
             LastCredited = credited;
             LastResultRunId = runId;
-            if (_analytics != null)
-            {
-                _analytics.EmitForRun(runId, MonetisationTelemetry.RewardResultEvent,
-                    MonetisationTelemetry.RewardResult(kind, credited, creditedGold));
-                _analytics.EmitForRun(null, MonetisationTelemetry.AdCountersEvent, MonetisationTelemetry.AdCounters(Counters));
-            }
+            _analytics?.EmitForRun(runId, MonetisationTelemetry.RewardResultEvent,
+                MonetisationTelemetry.RewardResult(kind, credited, creditedGold));
+            WriteCounters();
             Changed?.Invoke();
         }
 

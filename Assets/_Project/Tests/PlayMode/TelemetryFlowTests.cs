@@ -49,7 +49,7 @@ namespace Cryptforge.Tests
             AssertSessionEnvelopes(waved);
             AssertRunsAreBracketed(waved);
             // The first wave spawns as its room opens; how many waves fell before the level-up depends on the pack.
-            Line firstWave = waved[3];
+            Line firstWave = waved[4];
             Assert.That(firstWave.Event, Is.EqualTo("wave_start"), "The first wave follows its room_start. " + Describe(waved));
             Assert.That((firstWave.Number("floor_index"), firstWave.Number("room_index"), firstWave.Number("wave_index")),
                 Is.EqualTo((1.0, 1.0, 1.0)));
@@ -58,7 +58,8 @@ namespace Cryptforge.Tests
             Assert.That(firstWave.Number("hero_max_hp"), Is.EqualTo(_hero.Maximum).Within(1e-3));
             Assert.That(firstWave.Number("hero_hp"), Is.GreaterThan(0).And.LessThanOrEqualTo(firstWave.Number("hero_max_hp")));
             List<Line> log = WithoutWaves(waved);
-            Assert.That(Names(log), Is.EqualTo(new[] { "session_start", "run_start", "room_start", "first_kill", "upgrade_offered" }),
+            // The test's fresh profile folder is a new install: its first launch writes first_open (docs/59 3.3).
+            Assert.That(Names(log), Is.EqualTo(new[] { "session_start", "first_open", "run_start", "room_start", "first_kill", "upgrade_offered" }),
                 "Opening the level-up choice wrote everything before it. " + Describe(waved));
 
             Line sessionStart = log[0];
@@ -66,12 +67,18 @@ namespace Cryptforge.Tests
             Assert.That(sessionStart.Text("app_version"), Is.EqualTo(Application.version));
             Assert.That(sessionStart.Text("platform"), Is.EqualTo(Application.platform.ToString().ToLowerInvariant()));
             Assert.That(sessionStart.Flag("development"), Is.EqualTo(Debug.isDebugBuild));
+            Assert.That(sessionStart.Number("launch_ordinal"), Is.EqualTo(1), "The install's first launch.");
+            Assert.That(sessionStart.Keys[sessionStart.Keys.Count - 1], Is.EqualTo("launch_ordinal"), "Last on the line.");
             Assert.That(sessionStart.Has("run"), Is.False);
+            Assert.That(log[1].Has("run"), Is.False, "first_open is the install's, outside any run.");
+            Assert.That(File.Exists(Path.Combine(TelemetryLocation.Resolve(), LifetimeCountersStore.FileName)), Is.True,
+                "The install's counters beside the events.");
 
             string runId = sessionStart.Session + "-1";
-            Line runStart = log[1];
+            Line runStart = log[2];
             Assert.That(runStart.Run, Is.EqualTo(runId));
             Assert.That(runStart.Number("run_ordinal"), Is.EqualTo(1));
+            Assert.That(runStart.Number("lifetime_run"), Is.EqualTo(1), "The install's first run.");
             Assert.That(runStart.Text("hero_id"), Is.EqualTo("hero_vanguard"));
             Assert.That(runStart.Text("weapon_id"), Is.EqualTo("weapon_sword"));
             Assert.That(runStart.IsNull("relic_id"), Is.True, "No relic is equipped.");
@@ -79,19 +86,19 @@ namespace Cryptforge.Tests
             Assert.That(runStart.Number("forge_gold"), Is.EqualTo(250));
             Assert.That(runStart.Number("deepest_floor"), Is.EqualTo(1));
 
-            Line roomStart = log[2];
+            Line roomStart = log[3];
             Assert.That(roomStart.Number("floor_index"), Is.EqualTo(1));
             Assert.That(roomStart.Text("floor_id"), Is.EqualTo("floor_ember_halls"));
             Assert.That(roomStart.Number("room_index"), Is.EqualTo(1));
             Assert.That(roomStart.Text("room_kind"), Is.EqualTo("combat"));
 
-            Line firstKill = log[3];
+            Line firstKill = log[4];
             Assert.That(firstKill.Text("enemy_id"), Is.EqualTo("enemy_grunt").Or.EqualTo("enemy_cinder_mite"));
             Assert.That(firstKill.Number("active_sec"), Is.GreaterThan(0), "The pack walked in and fought before it fell.");
             Assert.That(firstKill.Number("floor_index"), Is.EqualTo(1));
             Assert.That(firstKill.Number("room_index"), Is.EqualTo(1));
 
-            Line offered = log[4];
+            Line offered = log[5];
             Assert.That(offered.Text("choice_ids"), Is.EqualTo(IdsOf(offer)));
             Assert.That(offered.Number("run_level"), Is.EqualTo(_setup.Run.Level));
             Assert.That(offered.Number("pending"), Is.EqualTo(_setup.Run.PendingUpgrades));
@@ -104,8 +111,8 @@ namespace Cryptforge.Tests
             AssertSessionEnvelopes(log);
             AssertRunsAreBracketed(log);
             log = WithoutWaves(log);
-            Assert.That(log.Count, Is.GreaterThanOrEqualTo(7), Describe(log));
-            Line selected = log[5];
+            Assert.That(log.Count, Is.GreaterThanOrEqualTo(8), Describe(log));
+            Line selected = log[6];
             Assert.That(selected.Event, Is.EqualTo("upgrade_selected"), Describe(log));
             Assert.That(selected.Text("upgrade_id"), Is.EqualTo(chosenId));
             Assert.That(selected.Number("choice_slot"), Is.EqualTo(0));
@@ -179,6 +186,8 @@ namespace Cryptforge.Tests
             Assert.That(log[starts[0]].Number("run_ordinal"), Is.EqualTo(1));
             Assert.That(log[starts[1]].Run, Is.EqualTo(secondRun));
             Assert.That(log[starts[1]].Number("run_ordinal"), Is.EqualTo(2));
+            // docs/59 3.3's "second run": the install's, over its launches.
+            Assert.That((log[starts[0]].Number("lifetime_run"), log[starts[1]].Number("lifetime_run")), Is.EqualTo((1.0, 2.0)));
 
             List<int> ends = IndicesOf(log, "run_end");
             Assert.That(ends.Count, Is.EqualTo(1), Describe(log));
@@ -188,6 +197,11 @@ namespace Cryptforge.Tests
             Assert.That(runEnd.Text("result"), Is.EqualTo("defeat"));
             Assert.That(runEnd.Text("cause"), Does.StartWith("killed"));
             Assert.That(runEnd.Number("upgrades_applied"), Is.EqualTo(1));
+            // The install's first death, once, right after its run_end and outside any run.
+            Assert.That(IndicesOf(log, "first_death"), Is.EqualTo(new List<int> { ends[0] + 1 }), Describe(log));
+            Line death = log[ends[0] + 1];
+            Assert.That((death.Run, death.Number("lifetime_run"), death.Text("cause")), Is.EqualTo(((string)null, 1.0, runEnd.Text("cause"))));
+            Assert.That(Count(log, "first_open"), Is.EqualTo(1), "One launch: one first_open, though two scenes.");
 
             List<int> interrupted = IndicesOf(log, "run_interrupted");
             Assert.That(interrupted, Is.EqualTo(new List<int> { log.Count - 1 }), "Only the unfinished second run is interrupted.");
@@ -279,9 +293,9 @@ namespace Cryptforge.Tests
             AssertSessionEnvelopes(log);
             AssertRunsAreBracketed(log);
             log = WithoutWaves(log);
-            Assert.That(Names(log), Is.EqualTo(new[] { "session_start", "run_start", "room_start", "chest_opened", "run_interrupted" }),
+            Assert.That(Names(log), Is.EqualTo(new[] { "session_start", "first_open", "run_start", "room_start", "chest_opened", "run_interrupted" }),
                 Describe(log));
-            Line chest = log[3];
+            Line chest = log[4];
             Assert.That(chest.Text("reward"), Is.EqualTo("heal"));
             Assert.That(chest.Number("gold"), Is.EqualTo(0));
             Assert.That(chest.Number("heal_fraction"), Is.EqualTo(ChestRule.HealFraction));
@@ -335,7 +349,8 @@ namespace Cryptforge.Tests
             AssertRunsAreBracketed(log);
             Assert.That(Names(log), Has.Member("upgrade_offered"), Describe(log));
             Assert.That(Names(log), Has.Member("upgrade_selected"), Describe(log));
-            Assert.That(log[1].Event, Is.EqualTo("run_start"));
+            Assert.That(log[1].Event, Is.EqualTo("first_open"), "Buffered with the rest while the folder was blocked.");
+            Assert.That(log[2].Event, Is.EqualTo("run_start"));
             Assert.That(log[log.Count - 1].Event, Is.EqualTo("run_interrupted"), Describe(log));
             Assert.That(Count(log, "telemetry_dropped"), Is.Zero);
         }

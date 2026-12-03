@@ -210,6 +210,100 @@ namespace Cryptforge.Tests
             Assert.That(service.OwnsSkip, Is.False, "A later query without it is the store's truth again (a refund).");
         }
 
+        // The review of 2026-12-04: a product the store's answer grants that the cache did not hold is logged as it is
+        // granted - purchased_late for a purchase never acknowledged (a Pending payment that cleared later), restored for
+        // one acknowledged long ago (a reinstall, another phone) - once, and never for what the cache already held.
+        [Test]
+        public void AProductTheQueryGrantsIsLoggedAsPurchasedLateOrRestored()
+        {
+            var store = new FakeStoreEntitlements().ScriptPurchases(StorePurchaseResult.Pending);
+            var analytics = new RecordingAnalytics();
+            var service = new EntitlementService(store, new EntitlementCache(_root), analytics, () => Now);
+            service.Purchase(StoreProducts.SkipRewardVideos);
+            Assert.That(service.OwnsSkip, Is.False);
+
+            // The payment clears outside the app; the next start's query grants it.
+            store.SetOwned(StoreProducts.SkipRewardVideos, false);
+            service.Refresh();
+            Assert.That(service.OwnsSkip, Is.True);
+            Assert.That(analytics.Named("store_purchase"), Is.EqualTo(new[]
+            {
+                "store_purchase @current product=\"skip_reward_videos\" result=\"pending\"",
+                "store_purchase @current product=\"skip_reward_videos\" result=\"purchased_late\""
+            }));
+            Assert.That(store.IsAcknowledged(StoreProducts.SkipRewardVideos), Is.True, "Logged as the store answered, then acknowledged.");
+            service.Refresh();
+            Assert.That(analytics.Named("store_purchase").Count, Is.EqualTo(2), "The cache holds it now: nothing more.");
+
+            // A reinstall: an empty cache, and the store's acknowledged purchase.
+            var reinstall = new RecordingAnalytics();
+            var restored = new EntitlementService(store, new EntitlementCache(Path.Combine(_root, "reinstall")), reinstall, () => Now);
+            restored.Refresh();
+            Assert.That(restored.OwnsSkip, Is.True);
+            Assert.That(reinstall.Lines, Is.EqualTo(new[] { "store_purchase @current product=\"skip_reward_videos\" result=\"restored\"" }));
+
+            // A purchase granted while the query was out wrote its own line; the query's answer adds none.
+            var held = new HeldStore();
+            var during = new RecordingAnalytics();
+            var racing = new EntitlementService(held, new EntitlementCache(Path.Combine(_root, "racing")), during, () => Now);
+            racing.Refresh();
+            racing.Purchase(StoreProducts.SkipRewardVideos);
+            held.PurchaseAnswer(StorePurchaseResult.Purchased);
+            held.QueryAnswer(StoreQueryResult.Of(new[] { new OwnedProduct(StoreProducts.SkipRewardVideos, true) }));
+            Assert.That(during.Named("store_purchase"), Is.EqualTo(new[] { "store_purchase @current product=\"skip_reward_videos\" result=\"purchased\"" }));
+        }
+
+        // The review of 2026-12-04: the purchase sheet takes the game to the background as a video does; the play session's
+        // clock is told it is up from the purchase's opening to the store's answer, so the trip is not a new session.
+        [Test]
+        public void ThePurchaseSheetIsAScreenTheGameOpens()
+        {
+            var store = new FakeStoreEntitlements { Deferred = true };
+            var sessions = new Cryptforge.Analytics.SessionClock();
+            sessions.Start(0);
+            var service = new EntitlementService(store, null, null, () => Now, sessions);
+            service.Purchase(StoreProducts.SkipRewardVideos);
+            Assert.That(sessions.ExternalOpen, Is.True, "Open while the store's sheet is up.");
+            service.Purchase(StoreProducts.SkipRewardVideos);
+            Assert.That(sessions.Backgrounded(10), Is.False, "The sheet's trip keeps the session.");
+            Assert.That(sessions.Foregrounded(40).NewSession, Is.False);
+            store.CompletePending();
+            Assert.That((service.OwnsSkip, sessions.ExternalOpen), Is.EqualTo((true, false)), "Closed once, by the one purchase open.");
+            Assert.That(sessions.Backgrounded(50), Is.True, "An ordinary trip after it.");
+        }
+
+        // The review of 2026-12-04, without the real build flags: a release build's fake store sells nothing and owns
+        // nothing - every purchase fails, scripted or not, and the boot's query takes back a skip a development build
+        // cached - while a development build's account starts as the cache says.
+        [Test]
+        public void AReleaseBuildsFakeStoreSellsAndOwnsNothing()
+        {
+            var cached = new EntitlementCacheData();
+            cached.Grant(StoreProducts.SkipRewardVideos);
+            new EntitlementCache(_root).Save(cached);
+
+            var development = new FakeStoreEntitlements();
+            var developmentService = new EntitlementService(development, new EntitlementCache(_root), null, () => Now);
+            development.ConfigureForBuild(true, developmentService.Data.OwnedProductIds);
+            developmentService.Refresh();
+            Assert.That((development.SellsNothing, developmentService.OwnsSkip), Is.EqualTo((false, true)),
+                "A skip bought in an earlier launch stays bought.");
+
+            var release = new FakeStoreEntitlements().ScriptPurchases(StorePurchaseResult.Purchased);
+            var analytics = new RecordingAnalytics();
+            var releaseService = new EntitlementService(release, new EntitlementCache(_root), analytics, () => Now);
+            Assert.That(releaseService.OwnsSkip, Is.True, "The cache answers before the query.");
+            release.ConfigureForBuild(false, releaseService.Data.OwnedProductIds);
+            releaseService.Refresh();
+            Assert.That(releaseService.OwnsSkip, Is.False, "The development build's skip is taken back.");
+            StorePurchaseResult? answer = null;
+            releaseService.Purchase(StoreProducts.SkipRewardVideos, r => answer = r);
+            Assert.That((answer, releaseService.OwnsSkip, release.SellsNothing),
+                Is.EqualTo(((StorePurchaseResult?)StorePurchaseResult.Failed, false, true)), "Even a scripted purchase fails.");
+            Assert.That(analytics.Named("store_purchase"), Is.EqualTo(new[] { "store_purchase @current product=\"skip_reward_videos\" result=\"failed\"" }));
+            Assert.That(new EntitlementCache(_root).Load().OwnedProductIds, Is.Empty);
+        }
+
         // A store whose answers the test hands over in any order.
         private sealed class HeldStore : IStoreEntitlements
         {

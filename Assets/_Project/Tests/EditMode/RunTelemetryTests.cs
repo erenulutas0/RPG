@@ -763,6 +763,140 @@ namespace Cryptforge.Tests
             Assert.That(end.Number("background_sec"), Is.EqualTo(30.0));
         }
 
+        // The review of 2026-12-04: the stopwatch (CLOCK_MONOTONIC on Android) stops while the phone sleeps, so a trip away
+        // is timed on the wall clock - never below the stopwatch's (a clock set back), never below zero - in app_foreground,
+        // run_end and run_interrupted alike; the run's active, choice and pause seconds stay the frames'.
+        [Test]
+        public void ABackgroundTripCountsTheTimeThePhoneSlept()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            recorder.Begin();
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+
+            // The phone sleeps: four seconds on the stopwatch, ten minutes on the wall.
+            recorder.ApplicationPaused(true);
+            telemetry.Clock.Seconds += 4;
+            telemetry.Clock.UtcNow = telemetry.Clock.UtcNow.AddMinutes(10);
+            recorder.ApplicationPaused(false);
+            recorder.Tick(4f, 4f);
+
+            // The device's clock set back an hour during a short trip: the stopwatch's three seconds stand.
+            recorder.ApplicationPaused(true);
+            telemetry.Clock.Seconds += 3;
+            telemetry.Clock.UtcNow = telemetry.Clock.UtcNow.AddHours(-1);
+            recorder.ApplicationPaused(false);
+            recorder.Tick(3f, 3f);
+
+            // Away again as the scene goes: the open trip counts in run_interrupted.
+            recorder.ApplicationPaused(true);
+            telemetry.Clock.Seconds += 1;
+            telemetry.Clock.UtcNow = telemetry.Clock.UtcNow.AddSeconds(30);
+            recorder.Dispose();
+
+            List<Line> lines = telemetry.Lines();
+            AssertLogShape(lines);
+            List<Line> returns = All(lines, "app_foreground");
+            Assert.That((returns[0].Number("background_sec"), returns[1].Number("background_sec")), Is.EqualTo((600.0, 3.0)));
+            Line interrupted = Single(lines, "run_interrupted");
+            Assert.That(interrupted.Number("background_sec"), Is.EqualTo(633.0));
+            AssertTimes(interrupted, 1.0, 0.0, 0.0);
+
+            // run_end the same way, a trip still open as the run ends included.
+            var ended = new Telemetry();
+            var died = new Scene(ended.Session);
+            died.Recorder.Begin();
+            died.Room(1, Floor1, 1, RoomKind.Combat, null);
+            died.Recorder.ApplicationPaused(true);
+            ended.Clock.Seconds += 2;
+            ended.Clock.UtcNow = ended.Clock.UtcNow.AddSeconds(95);
+            died.Die(null);
+            Assert.That(Single(ended.Lines(), "run_end").Number("background_sec"), Is.EqualTo(95.0));
+        }
+
+        // docs/59 3.3 (the review of 2026-12-04): run_ordinal restarts with each launch, so a session holding the install's
+        // counters writes run_start's lifetime_run last (2 is the install's second run), the install's first defeat writes
+        // first_death right after its run_end and its first strike at the Anvil first_basma right after its anvil_attempt -
+        // each once an install, outside any run - and counts every launch, run, death and strike across launches.
+        [Test]
+        public void TheInstallsRunsDeathsAndStrikesAreCountedAcrossLaunches()
+        {
+            var counters = new LifetimeCounters();
+            var telemetry = new Telemetry(512, new LifetimeTelemetry(counters));
+            var scene = new Scene(telemetry.Session);
+            scene.Recorder.Begin();
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            scene.Recorder.Tick(2f, 2f);
+            scene.Die("enemy_grunt");
+            scene.Profile.Deposit(500);
+            ItemInstance ring = scene.Profile.AddItem(new ItemDrop("item_cinder_ring", "Cinder Ring", GearSlot.Ring, UpgradeRarity.Rare,
+                new[] { new EfsunLine(GearStat.Damage, 2), new EfsunLine(GearStat.Luck, 1) }, 1, LootSource.Boss));
+            Assert.That(scene.Anvil.TryStrike(ring, false, false, out _), Is.True);
+            Assert.That(scene.Anvil.TryStrike(ring, false, false, out _), Is.True);
+            scene.Recorder.Dispose();
+
+            // Try again: the launch's second run, and a second death, which writes no second first_death.
+            var second = new Scene(telemetry.Session);
+            second.Recorder.Begin();
+            second.Room(1, Floor1, 1, RoomKind.Combat, null);
+            second.Die(null);
+            second.Recorder.Dispose();
+
+            List<Line> lines = telemetry.Lines();
+            AssertLogShape(lines);
+            Assert.That(Events(lines), Is.EqualTo(new[]
+            {
+                "session_start", "first_open",
+                "run_start", "room_start", "room_complete", "run_end", "first_death",
+                "currency_spent", "anvil_attempt", "first_basma", "currency_spent", "anvil_attempt",
+                "run_start", "room_start", "room_complete", "run_end"
+            }));
+            Assert.That(lines[0].Integer("launch_ordinal"), Is.EqualTo(1L));
+            List<Line> starts = All(lines, "run_start");
+            Assert.That(starts[0].Keys, Is.EqualTo(With(RunStartKeys, "lifetime_run")), "Last, after every key a run_start had.");
+            Assert.That((starts[0].Integer("lifetime_run"), starts[1].Integer("lifetime_run"), starts[1].Integer("run_ordinal")),
+                Is.EqualTo((1L, 2L, 2L)));
+
+            Line death = Single(lines, "first_death");
+            Assert.That(death.Keys, Is.EqualTo(new[]
+            {
+                "v", "seq", "t", "st", "session", "event", "lifetime_run", "floor_index", "active_sec", "cause"
+            }), "Outside any run: the run it ended is the line before it.");
+            Assert.That((death.Integer("lifetime_run"), death.Integer("floor_index"), death.Number("active_sec"), death.Text("cause")),
+                Is.EqualTo((1L, 1L, 2.0, "killed_by:enemy_grunt")));
+            Assert.That(lines[lines.IndexOf(death) - 1].Text("run"), Is.EqualTo("s1-1"));
+
+            Line basma = Single(lines, "first_basma");
+            Assert.That(basma.Has("run"), Is.False);
+            Assert.That((basma.Text("item_id"), basma.Text("slot"), basma.Integer("level"), basma.Integer("from_level"), basma.Bool("success"),
+                basma.Integer("lifetime_run")), Is.EqualTo(("item_cinder_ring", "ring", 1L, 0L, true, 1L)));
+            Assert.That((counters.Launches, counters.RunsStarted, counters.Deaths, counters.AnvilAttempts, counters.AnvilSuccesses),
+                Is.EqualTo((1, 2, 2, 2, 2)));
+
+            // The next launch over the same counters: its run_ordinal starts again, its lifetime_run goes on.
+            var relaunch = new Telemetry(512, new LifetimeTelemetry(counters));
+            var third = new Scene(relaunch.Session);
+            third.Recorder.Begin();
+            third.Room(1, Floor1, 1, RoomKind.Combat, null);
+            third.Die(null);
+            List<Line> later = relaunch.Lines();
+            Assert.That(Events(later), Is.EqualTo(new[] { "session_start", "run_start", "room_start", "room_complete", "run_end" }));
+            Assert.That((later[0].Integer("launch_ordinal"), later[1].Integer("run_ordinal"), later[1].Integer("lifetime_run")),
+                Is.EqualTo((2L, 1L, 3L)));
+
+            // Counters a newer build holds: the run is unknown, and no first is written.
+            var unkept = new Telemetry(512, new LifetimeTelemetry(new LifetimeCounters(), null, false));
+            var blind = new Scene(unkept.Session);
+            blind.Recorder.Begin();
+            blind.Die(null);
+            List<Line> blindLines = unkept.Lines();
+            Assert.That(Single(blindLines, "run_start").IsNull("lifetime_run"), Is.True);
+            Assert.That(blindLines[0].IsNull("launch_ordinal"), Is.True);
+            Assert.That(All(blindLines, "first_death").Count + All(blindLines, "first_open").Count, Is.Zero);
+        }
+
         [Test]
         public void DisposeUnsubscribesAndInterruptsOnlyARunThatHasNotEnded()
         {
@@ -1744,17 +1878,18 @@ namespace Cryptforge.Tests
             return lines;
         }
 
-        // A started session over an in-memory store and a hand-stepped clock.
+        // A started session over an in-memory store and a hand-stepped clock; with the install's counters when given (the
+        // game's session holds them, TelemetryRuntime).
         private sealed class Telemetry
         {
             public readonly TelemetryLogTests.FakeClock Clock = new TelemetryLogTests.FakeClock();
             public readonly TelemetryLogTests.MemoryStore Store = new TelemetryLogTests.MemoryStore();
             public readonly TelemetrySession Session;
 
-            public Telemetry(int maxBufferedEvents = 512)
+            public Telemetry(int maxBufferedEvents = 512, LifetimeTelemetry lifetime = null)
             {
                 var log = new TelemetryLog(Store, Clock, maxBufferedEvents, Math.Min(64, maxBufferedEvents));
-                Session = new TelemetrySession(log, Clock, "s1");
+                Session = new TelemetrySession(log, Clock, "s1", lifetime);
                 Session.Start(new TelemetryFields().Add("app_version", "test").Add("platform", "editor").Add("development", true));
             }
 
