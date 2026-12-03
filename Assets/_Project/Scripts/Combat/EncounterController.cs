@@ -508,6 +508,9 @@ namespace Cryptforge.Combat
         public Health GateBoss => _gateBossWave && _wave.Count > 0 && !_wave[0].Defeated ? _wave[0].Health : null;
         // The gate boss's definition while it stands (GateBoss); null otherwise.
         public EnemyDefinition GateBossDefinition => GateBoss != null ? _wave[0].Definition : null;
+        // Whether the gate's boss has fallen while its wave is still the floor's, an escort standing or not (GateBoss is
+        // null then): the boss readout goes with the boss (RunHud).
+        public bool HasGateBossFallen => _gateBossWave && _wave.Count > 0 && _wave[0].Defeated;
         private bool _gateBossWave;
         // The Grunt Captain of a foundry elite room's wave while it stands - the wave's first enemy - for the development
         // autopilot's step-in (AutopilotCohort.Habit.StepsIn, FootworkRule.StepIn); null otherwise.

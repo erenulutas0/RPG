@@ -257,6 +257,45 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The boss readout - its name and its bar - goes with the gate boss: once the boss fell with an escort still standing,
+        // the banner went back to the nearest enemy and read "Cinder Mite" (the review of 2026-12-04, after the Regent and
+        // Myrr, whose gate waves walk out with two Mites as here). The bar's reading still goes back to the hero's target, as
+        // the test above holds; the readout stays gone through the rest of the room.
+        [UnityTest, Timeout(90000)] public IEnumerator TheBossReadoutGoesWithTheGateBossThoughAnEscortStands()
+        {
+            yield return Load("foundry","floor_gate_escort_proof");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var hud=Object.FindFirstObjectByType<RunHud>();
+            Text banner=GameObject.Find("Boss Name").GetComponent<Text>();
+            CanvasGroup readout=GameObject.Find("Boss Readout").GetComponent<CanvasGroup>();
+            for(int i=0;i<600&&encounter.AliveEnemyCount==0;i++)yield return null;
+            Assert.That(encounter.AliveEnemyCount,Is.EqualTo(3),"The Warden walks out with its two Mites.");
+            Health warden=encounter.GateBoss;
+            Assert.That(warden,Is.Not.Null);
+            string wardenName=encounter.GateBossDefinition.DisplayName;
+            yield return Hold(setup,BossRevealView.HoldSeconds+2*BossRevealView.TurnSeconds+.3f);
+            Assert.That(readout.alpha,Is.EqualTo(1f),"The readout shows while the Warden stands.");
+            Assert.That(banner.text,Is.EqualTo(wardenName));
+            Assert.That(encounter.HasGateBossFallen,Is.False);
+
+            warden.ApplyDamage(new DamageContext(PackTestUtility.Lethal));yield return null;ResolveUpgrades(setup);yield return null;
+            Assert.That(encounter.GateBoss,Is.Null,"The Warden has fallen.");
+            Assert.That(encounter.HasGateBossFallen,Is.True);
+            Assert.That(encounter.AliveEnemyCount,Is.GreaterThan(0),"A Mite still stands.");
+            string escort=encounter.CurrentDefinition.DisplayName;
+            Assert.That(escort,Is.Not.EqualTo(wardenName));
+            Assert.That(readout.alpha,Is.Zero,"The readout goes with the boss.");
+            Assert.That(banner.text,Is.Not.EqualTo(escort),"The banner does not name the escort.");
+            Assert.That(banner.text,Is.Empty);
+            Assert.That(hud.ShownEnemy,Is.SameAs(encounter.CurrentEnemy),"The bar's reading is the hero's target.");
+            yield return Hold(setup,.5f);
+            Assert.That(readout.alpha,Is.Zero,"Through the rest of the fight.");
+            PackTestUtility.KillWave(encounter);yield return null;ResolveUpgrades(setup);yield return null;
+            Assert.That(encounter.AliveEnemyCount,Is.Zero);
+            Assert.That(readout.alpha,Is.Zero,"And once the escort falls.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // The floor after the gate has no gate boss of its own: a swarm walks in without a wave's spawn, and the gate wave's
         // flag, once left standing, made the swarm's first enemy the Warden - its marks and slams on the hero, the Sword's
         // share on it (the review of 2026-11-11; the Descent's finale after floor 2 on the foundry). The flag goes with the
