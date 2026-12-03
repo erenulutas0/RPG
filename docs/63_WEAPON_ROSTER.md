@@ -1738,3 +1738,86 @@ floor-1 defaults following (`FoundryLevers.WardenHealthShare` 10, `WardenBlowSca
 stays under the band; a floor-2 candidate would be its own read and its own block.
 
 The data: `E:/roster-c4` (the 1-2000 read) and `E:/roster-c4-confirm` (the confirmation), outside the repository.
+
+## 18. The Glass Regent's fight, on top of C4 (2026-12-04)
+
+Section 17 left the Glass Regent (floor 2) under docs/41's 45-65 s band. With C4 - the confirmed Warden of 17.8, floor 1's
+Forge Warden at share 10 with its slam and its hammer x 8.5 / 10, which would ship with the roster - the careful pilot's
+Regent fight runs 36.4 / 38.2 s (P50, Vanguard / Ilya, typical hands). C3 (17.3) put it in the band (47.1 / 49.4 s), but
+its clumsy cohort read -0.93 (CI to -1.85) on 1-2000, its floor 1 at 11.5 as well. This section looks for **a floor-2
+candidate that puts the careful Regent fight in the band for both heroes at no completion cost, on top of C4 and read
+against it**; Rootmother Myrr (floor 3) as shipped. Built on `roster-c4` (the held roster and C4) with main's li20-24
+merged; exploration seeds 1-2000 only (docs/56 rule 1); no fresh block is read.
+
+### 18.1 The reason (written and committed before any read)
+
+**The base is C4.** A floor-2 change would ship on the roster with C4, so each candidate is read against C4, not against
+the roster as it ships today. `WeaponRosterResearch` takes `c4` as an option - `shipped~f1=10:blow:weapon` through the same
+parse, run for run - and as a base beside `shipped` and `legacy` (the report's changes, the confirmation's one-candidate
+guard), and a candidate is named on it: `c4~f2=11:blow:weapon`. `paired_bootstrap.py` reads every option named `c4~...`
+against `c4` as well as against `shipped`; the rows are appended after every other comparison, so every row it printed
+before reads as it did. A candidate and `c4` play the same runs until the Regent walks out of floor 2's gate, so the
+paired change is the Regent's fight and what follows it.
+
+**Where the Regent's fight takes its harm** (17's reads on 1-2000, typical hands, the runs whose hero met the Regent: the
+mean share of the hero's maximum lost in the fight, by source; "lane" is the Regent's blow, the simulation's "Warden
+slam" as a killer, and "rod" its own weapon. Main's merge changed only floor 3's pilots - Myrr's snare read over its own
+ring - so floors 1 and 2 should play as 17 read them; 18.2 checks it):
+
+| Cohort | Option | Lane | Rod | Horde | Pit | Escort (two Cinder Mites) | The fight | Died there (killers) |
+|---|---|---|---|---|---|---|---|---|
+| careful | C4 (floor 2 as shipped) | 0.017 | 0.027 | 0.024 | 0.024 | 0.000 | 0.091 | 32 of 3,898 (horde 17, rod 6, pit 6) |
+| careful | C3 (the Regent at 11, lane and rod x 7 / 11) | 0.014 | 0.025 | 0.033 | 0.033 | 0.000 | 0.104 | 39 of 3,902 |
+| standing | C4 | 0.009 | 0.223 | 0.015 | 0.024 | 0.000 | 0.271 | 115 of 3,766 (rod 91) |
+| standing | C3 | 0.008 | 0.221 | 0.020 | 0.031 | 0.000 | 0.281 | 124 of 3,786 (rod 82) |
+| first-card | C4 | 0.018 | 0.042 | 0.032 | 0.029 | 0.000 | 0.120 | 84 of 3,583 (rod 29, horde 24, pit 20) |
+| first-card | C3 | 0.016 | 0.039 | 0.045 | 0.039 | 0.000 | 0.140 | 84 of 3,571 |
+| clumsy | C4 | 0.059 | 0.043 | 0.017 | 0.109 | 0.000 | 0.228 | 183 of 2,348 (pit 84, rod 41, lane 37) |
+| clumsy | C3 | 0.046 | 0.043 | 0.023 | 0.143 | 0.000 | 0.255 | 203 of 2,327 (pit 102, rod 41, lane 31) |
+
+What it says:
+
+- **The escort carries nothing.** The two Cinder Mites touch about one fight in a hundred (29-37 of 2,348-3,898 under
+  C4), take at most 0.012 of the hero's maximum in any one, and kill no one at the gate: the crowd weapons clear them as
+  they walk out (16.2). Scaling them would change nothing, so no candidate touches them.
+- **Scaled by 7 / 11, the Regent's own harm over its 30 % longer fight is what it is now or a little less** (the boss's
+  part 0.87-0.99 of C4's: the lane 0.059 -> 0.046 for the clumsy cohort, the rod as it was), as 17.3 designed.
+- **The rest is the floor's**, and on floor 2 the boss carries only about half of what the careful, first-card and clumsy
+  heroes lose in the fight (0.48, 0.49, 0.45; the standing hero's 0.86). The horde and the pit grow with the seconds the
+  fight adds (x1.31-1.38), so C3's floor-2 fight takes more than C4's: +0.013, +0.019 and +0.027 of the maximum (careful,
+  first-card, clumsy; standing +0.010) - for the clumsy cohort the pit's +0.034.
+- **Whether that lands in completion, 17's reads cannot say**: C3 parts from C4 on floor 1 (the Warden at 11.5). Its
+  clumsy runs died 7 more on floor 1, 34 more on floor 2 and 5 fewer on floor 3 than C4's (completion 51.38 % against
+  52.27 %), but the floor-2 gate's deaths per arrival of the options whose floor 2 is the same spread wider (`shipped`
+  8.83 %, `aa-f1` 8.13, C2 7.49, C4 7.79) than C3's 8.72 % sits from C4's.
+
+**The hypothesis.** The Regent's share sets its fight's length (16.3, 17.4); its lane and its rod scaled by the shipped
+share over the new one hold its own harm over the longer fight (17.3); what the longer fight adds is the floor's - at 11
+about +0.03 of the clumsy hero's maximum, 12 % more than the fight takes now. At the clumsy cohort's death rate at the
+Regent (7.8 % of arrivals) that is about 20 more deaths of 4,000 runs, **near -0.5 points, inside docs/56's bar**; the
+careful, first-card and standing cohorts lose less (-0.1 to -0.3), and a longer fight gives every hero more of the horde's
+experience for floor 3. If the read says more, the boss can take the floor's part out of its own: its lane and its rod
+scaled so that the fight's whole harm holds (C5c).
+
+**The candidates** (`WeaponRosterResearch`; each on C4 and read against `c4`; Myrr as shipped):
+
+| Candidate | Option | The Glass Regent | Why |
+|---|---|---|---|
+| C5a, C3's floor-2 half | `c4~f2=11:blow:weapon` | share 11, lane and rod x 7 / 11 (0.636: the lane 0.064 of the maximum) | the smallest share step that held both heroes' careful P50 two seconds inside the band (16.3's probe 47.1 / 49.4 s; C3's 1-2000 read 47.1 / 49.4, frame-perfect 46.5 / 49.7), with 17.3's whole-boss scaling |
+| C5b, a smaller step | `c4~f2=10.5:blow:weapon` | share 10.5, lane and rod x 7 / 10.5 (0.667) | if C5a costs too much: the smallest share whose careful P50 reached the band for both heroes on 16.3's probes (45.1 / 48.8 s, the Vanguard on the edge); its fight about 2 s shorter than C5a's, its residual about four fifths. The lead's example, 10 (43.8 / 45.8 s there), leaves the Vanguard under the band; the probe reads it as a row (`c4~f2=10:blow:weapon`) |
+| C5c, the fight's whole harm held | `c4~f2=11:blow=0.45:weapon=0.45` | share 11, lane and rod x 0.45 (the lane 0.045 of the maximum) | if C5a's residual is the floor's and too large, the boss takes it out of its own. From the table, the scale at which C3's fight takes from the hero what C4's does: clumsy 0.446, careful 0.430, first-card 0.415 (standing 0.610); 0.45 is the clumsy cohort's, the bar's binding one. **Its design price**: the standing hero, struck at the Regent's feet by design (docs/50 "The Regent's bite for the standing hero"; docs/56 decision 3), loses about 30 % less to the rod over the fight - an easing of the standing cohort, reported against that decision |
+
+No mite variant: the escort carries none of the harm.
+
+**The read.** Probes on seeds 1-200 (typical hands, the four cohorts, both heroes; and the frame-perfect careful pilot):
+`shipped`, `c4`, `shipped~f1=10:blow:weapon` (`c4`'s runs must be its runs), C5a, C5b, C5c and the row
+`c4~f2=10:blow:weapon`. Then the one or two that put both heroes' careful P50 in the band with room, at the smallest
+residual, are read on seeds 1-2000 beside `shipped`, `aa-f1` and `c4` (`paired_bootstrap.py`, each against `c4`), with the
+frame-perfect careful pilot for the gate table. A candidate that stands a little inside docs/56's bar there - clumsy,
+careful and first-card against `c4`: the point at least -1.0, the CI's lower bound at least -1.5, with room - is named
+for the lead's confirmation on **22401-25600** (3,200 seeds, docs/56 rule 1's count for a change on floor 2); none is read
+there in this round. Reported: standing, Ilya's guard (her Staff against the Mortar where both are held), the gate table.
+
+**What would falsify it.** C5a's clumsy, careful or first-card change against `c4` under -1.0, or its lower bound under
+-1.5, on 1-2000; or a careful P50 outside 45-65 s for either hero. If C5a's residual is large and C5c does not take it
+back, it is the floor's (the pit, the horde), nothing of the boss buys it back, and the verdict says so.
