@@ -3365,3 +3365,39 @@ out). CombatChecks green (1,182, 8 of them new), the Unity compile check 0 error
 stops the dash; a planted hero cannot Rush, its button greyed, and the roots stop a dash), `GateBossFlowTests` (the
 same under the reveal itself; the glyph and its decal go out as the run descends), `MyrrFlowTests` (her own snare
 refuses the Rush until the roots let go).
+
+## 2026-12-04 - Two release-build leaks: every development file behind one gate, the lifetime counters by build kind
+
+The review of 2026-12-04, over a release build installed over the development APK (bundletool's `install-apks` on the
+S23, docs/61 section 5): two things the development build left on the phone still steered it.
+
+- **Every development file is behind one gate.** `DevelopmentStart.GateArrival()` was the one switch without the
+  `Application.isEditor || Debug.isDebugBuild` test, so a release build read `development/gate-arrival.txt`: with any
+  text in it the map choice never opened (`OffersMapChoice`, `CombatSetup`) and `GateArrivalView`'s reveal played. The
+  test now lives in the two helpers every switch reads through, `ReadFirstLine` and `Exists`, which take the file's
+  name: outside the Editor and a development build they build no path and read nothing, so a release build answers
+  every switch as if the folder were empty, and a switch added later cannot forget the test. The switches' own copies
+  of it are gone (`AllHeroesOpen`, which reads no file, asks the same gate); in the Editor and a development build every
+  switch reads as before. `DevelopmentStart.DevelopmentBuildOverride` stands for the platform's answer in a test, as
+  `MonetisationRuntime`'s does, and Project.Gameplay's internals are now visible to the EditMode suite as well as the
+  PlayMode one. `ArenaDevelopmentEntry` (`arena.txt`) and `RenderStatsProbe` (`render-stats.txt`) read their own files
+  and were already gated.
+- **Each kind of build counts its own lifetime.** `telemetry/lifetime.json` (docs/59 3.3) did not say which kind of
+  build wrote it, so a release build carried on the development build's launches and autopilot runs and found its
+  `first_open`, `first_death` and `first_basma` already taken. The file now holds `"build"`: `"development"` (the Editor
+  and a development build, as `session_start`'s `development` flag says) or `"release"` (`LifetimeCounters.Build`,
+  `LifetimeTelemetry.Open(directory, development)`). Counters of the other kind, or naming none (the files written
+  before this fix), are not carried on: this kind's begin afresh, every first still to come unless a copy could not be
+  read, and take the revision on, so their first save outranks the other kind's copy left in the backup
+  (`LifetimeCountersStore.LastLoadFoundAnotherBuild`); the events beside them are that build's, not an older install's.
+  A newer build's copy still makes the store read only, whatever kind wrote the rest. The file stays version 1, one key
+  added. Left as it was: a phone going straight from a development APK older than the counters to a release build finds
+  events and no counters, and takes every first as an older install does.
+
+Tests: `DevelopmentSwitchTests` (new, EditMode: every switch's file read in a development build and ignored in a release
+build, `gate-arrival.txt` included, the run then starting on the map choice; the previews and the depth proof);
+`LifetimeTelemetryTests` (EditMode and Tools/CombatChecks: a release build over the development build's counters writes
+each first once and loads its own save over the development backup; counters that name no build; the newer build's rule
+over another kind's copies; the file's `build` key); PlayMode `TelemetryFlowTests` (`lifetime.json` names the kind of
+build `session_start` does). CombatChecks green (1,212, 6 of them new), the Unity compile check 0 errors. No profile
+save, simulation or arena change.

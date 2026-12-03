@@ -31,6 +31,12 @@ Signing uses it, how versions are numbered, what the report checks, and what the
   fills (the result screen says "No video right now") and the store sells and owns nothing (every purchase fails, and the
   boot's query takes back a skip a development build cached), so no free +50 % and no free skip enter a release build or
   its data. The Editor and a development build keep `development/ads.txt` and the cached purchase as before.
+- **No development file is read** (2026-12-04): outside the Editor and a development build every switch under
+  `<persistentDataPath>/development/` reads nothing (`DevelopmentStart`'s one gate, `ReadFirstLine`/`Exists`), so a file
+  a development APK left on the phone - `gate-arrival.txt`, `autopilot.txt`, `skills.txt` - never shuts the map choice
+  or plays the gate's arrival; and `telemetry/lifetime.json` names the kind of build that wrote it, so a release build
+  installed over the development APK (section 5's `install-apks`) counts its own launches and writes its own
+  `first_open`, `first_death` and `first_basma`.
 
 **ProjectSettings/ is unchanged on disk after a build.** Every PlayerSettings and EditorUserBuildSettings value the build
 changes is in one table (`AndroidReleaseBuild.Settings`, 14 entries, the same names as `ReleaseSettings.Names`). The
