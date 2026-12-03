@@ -15,6 +15,7 @@ half of what the dying floor paid), and spends at the Anvil after every run.
 Every knob docs/54 names is a constant below, in one place; docs/58's video and docs/54 section 21's tiers likewise.
 """
 
+import math
 import argparse
 import csv
 import os
@@ -192,7 +193,8 @@ def run_loot(row, rng, tier="forged"):
                 loot["scroll"] += 1
         m, n = MAT_PER_ELITE[floor]
         dropped = n * elites if reward == 1 else sum(_whole(n * reward, rng) for _ in range(elites))
-        loot[m] += int(dropped * keep)
+        # The game keeps what a death does not take (RunLoot.Settle loses floor(n x the risk)): ceil of an odd half.
+        loot[m] += dropped - math.floor(dropped * (1 - keep))
         for _ in range(elites):
             if rng.random() < min(1.0, SEAL_PER_ELITE * reward) * keep:
                 loot["seal"] += 1
