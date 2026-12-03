@@ -17,12 +17,17 @@ namespace Cryptforge.UI
         private float _face;
         private CombatSetup _setup;
         private bool _searched;
+        // The opening the mesh shows now: Initialize hands it over shut, and OnDisable puts it back shut.
+        private float _posed;
         public float Opening { get; private set; }
+        // How many times the leaves were laid out and the mesh's vertices uploaded (Pose). For tests.
+        internal int Poses { get; private set; }
 
         internal void Initialize(Mesh mesh,List<FoundryDoorVertex> leaves,float face)
         {
             _mesh=mesh;_rest=mesh.vertices;_working=(Vector3[])_rest.Clone();_leaves=leaves.ToArray();_face=face;
             _mesh.MarkDynamic();
+            _posed=0f;
         }
 
         private bool ShouldBeOpen()
@@ -38,12 +43,15 @@ namespace Cryptforge.UI
             float target=ShouldBeOpen()?1f:0f;
             if(target<Opening)Opening=0f; // A new floor shuts the gate at once; it only ever swings open.
             else if(target>Opening)Opening=Mathf.Min(1f,Opening+Time.deltaTime/SwingSeconds);
-            else if(Opening==0f)return;
+            // The mesh already shows this opening - shut, standing fully open, or a paused frame mid-swing: the leaves were
+            // laid out and the whole batch uploaded again on every frame the gate stood open.
+            if(Opening==_posed)return;
             Pose(Opening);
         }
 
         internal void Pose(float opening)
         {
+            _posed=opening;Poses++;
             float eased=opening*opening*(3f-2f*opening);
             float angle=eased*OpenAngleDegrees*Mathf.Deg2Rad,cos=Mathf.Cos(angle),sin=Mathf.Sin(angle);
             foreach(var leaf in _leaves)
@@ -76,6 +84,8 @@ namespace Cryptforge.UI
         private void OnDisable()
         {
             if(_mesh!=null&&_rest!=null)_mesh.SetVertices(_rest,0,_rest.Length,UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+            // Shut again: enabled once more, an open gate is laid out afresh.
+            _posed=0f;
         }
     }
 }

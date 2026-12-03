@@ -29,7 +29,13 @@ namespace Cryptforge.UI
         private bool _instructionShown;
         private readonly Vector3[] _arc = new Vector3[Segments + 1];
         private readonly Vector3[] _corners = new Vector3[4];
+        // The progress the hold's arc was last laid out for. Its points are the plate's own (its LineRenderer draws in the
+        // plate's space, which the plate's place and size move and scale), so they follow from the progress alone: NaN
+        // until the first layout.
+        private float _arcProgress = float.NaN;
         public float ShownProgress { get; private set; }
+        // How many times the hold's arc was laid out and handed to its LineRenderer. For tests.
+        internal int ArcLayouts { get; private set; }
         public bool IsVisible => _plate != null && _plate.activeSelf;
         public bool ShowsDirection => _arrow != null && _arrow.enabled;
         // The label's box in the world while it names the way off the screen (OutworksView lays its own arrows round it).
@@ -103,8 +109,14 @@ namespace Cryptforge.UI
             // The seal is drawn at the finale's radius; the opened gate's wider hold scales the whole plate.
             float scale=(hall?FoundryMap.RoomSiteRadius:stair?OutworksRule.StairRadius:encounter.ExitRadius)/ExitRule.Radius;_plate.transform.localScale=new Vector3(scale,scale,1);
             _progress.enabled=ShownProgress>0;
-            for(int i=0;i<=Segments;i++)_arc[i]=Point(Mathf.PI/2-i*(Mathf.PI*2/Segments)*ShownProgress,ExitRule.Radius);
-            _progress.positionCount=_arc.Length;_progress.SetPositions(_arc);
+            // Laid out again only when the progress it shows changes: 130 sines and cosines and a new line every frame the
+            // seal stood on show, held or not.
+            if(ShownProgress!=_arcProgress)
+            {
+                for(int i=0;i<=Segments;i++)_arc[i]=Point(Mathf.PI/2-i*(Mathf.PI*2/Segments)*ShownProgress,ExitRule.Radius);
+                _progress.positionCount=_arc.Length;_progress.SetPositions(_arc);
+                _arcProgress=ShownProgress;ArcLayouts++;
+            }
             Vector3 viewport=_camera.WorldToViewportPoint(position);
             float bottom=.20f,top=.80f;
             if(_framing!=null)

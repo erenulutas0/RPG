@@ -181,9 +181,10 @@ namespace Cryptforge.Tests
             _setup.Run.AddGold(999999);
             Text gold = GameObject.Find("Gold Count").GetComponent<Text>();
             Assert.That(gold.text, Is.EqualTo("999999"));
-            Assert.That(GameObject.Find("Gold Label").GetComponent<Text>().text, Does.Contain("999999 at risk"));
             Assert.That(_setup.Pause.TryPause(), Is.True);
             Assert.That(details.alpha, Is.EqualTo(1f));
+            // The readout's gold line is written as the pause opens (RunHud.WriteDetails).
+            Assert.That(GameObject.Find("Gold Label").GetComponent<Text>().text, Does.Contain("999999 at risk"));
             Assert.That(GameObject.Find("Weapon Label").GetComponent<Text>().text, Does.Contain("damage every"));
             Assert.That(_setup.Pause.TryResume(), Is.True);
             Assert.That(details.alpha, Is.Zero);

@@ -3401,3 +3401,55 @@ each first once and loads its own save over the development backup; counters tha
 over another kind's copies; the file's `build` key); PlayMode `TelemetryFlowTests` (`lifetime.json` names the kind of
 build `session_start` does). CombatChecks green (1,212, 6 of them new), the Unity compile check 0 errors. No profile
 save, simulation or arena change.
+
+## 2026-12-04 - Four per-frame savings: the floor sprites' ramp test, the hero's line and the hidden readout, the open gate, the exit seal's arc
+
+Four pieces of work done every render, every blow or every frame for nothing new on screen; each is now done when what it
+shows changes. Nothing a player sees changes: the same pixels, in the same order, on the same frame.
+
+- **The floor sprites' ramp test** (`FoundryGroundProjection.Apply`, from `FoundryVisibilityView.Place`). Every render
+  read `Renderer.bounds` for every contact shadow and the hero's ability ring (up to about 50) on transforms the depth pass
+  had just put back - about 10 us a read in the probe, as the bodies' read was before `FoundryVisibilityView.Footprint` -
+  and asked every child of every actor for a `ContactShadowView` and a `SpriteRenderer`, and the hero for its ring by
+  name. The test now reads the same box from the sprite's transform and its sprite (`FoundryGroundProjection.Reach`,
+  through `Footprint`; a Sliced or Tiled renderer still reads its bounds) - the actor's place and the sprite's size as it
+  stands (the shadow's fit at the platform's edge, the theme's scale) through the matrix Unity's bounds take, so no layout
+  is assumed - for the floor effects too. Each shadow and the ring is recorded with its renderer once, as it attaches
+  (`GroundedSorting.AttachFloor`, read by `IsFloor`; destroyed ones are pruned as the record doubles), so the pass asks no
+  child for a component.
+- **The hero's line and the pause screen's hidden readout** (`RunHud`). The hero's line was formatted on every change of
+  its health - string.Format boxing two floats, and `HeroText.Name` building `<id>.name` anew - about ten a second under a
+  horde. A change now marks it and `LateUpdate` writes it once a frame (`WriteHero`), only when the name, a health or the
+  language changed, with HudText's one-allocation line: `HudText.Format(provider, format, name, float, float)` makes "{0}"
+  and "{1:0}"/"{2:0}" and hands anything else to string.Format, and takes a float as the custom format "0" does - seven
+  significant digits, then half up, so 2.4999998 shows 3 - from zero up to a million (below that a float's eighth
+  significant digit is never a tie). `HeroText` keeps each hero's name key. The bar still moves at once (HudArtView reads
+  it). The detailed readout is seen only while the player pauses, yet its enemy line was formatted and its hidden label
+  laid out on every blow the target or the gate boss took, its relic line on every counter-strike and its gold line on
+  every coin: those three now keep what they would say and are written as the pause opens, again while it is open when
+  the language changes, and at once wherever no panel hides them (`WriteDetails`). The wave and weapon lines change a few
+  times a floor and are written as before. The tests that read those three lines without pausing, or where the run cannot
+  pause, read them as the pause would (`PauseReadout`).
+- **The open gate** (`FoundryGateDoorMotion`). Standing fully open, the leaves were laid out and the whole batch's
+  vertices uploaded again every frame. The opening the mesh shows is remembered: nothing is done while it stands, and a
+  new floor (shut at once), a switch off and on (put back shut, then laid open again) or a test's own pose still lays it
+  out.
+- **The exit seal's arc** (`ExitSealView`). The hold's 65 points (130 sines and cosines) and its LineRenderer were rebuilt
+  every frame the seal showed, held or not. Its points are the plate's own and follow from the progress alone: laid out
+  again only when the progress shown changes.
+
+Checked on the Editor's own Mono runtime (`MonoBleedingEdge/bin/mono.exe`, not Unity): `HudText.cs`'s health line against
+string.Format, 798,016 lines over its formats, names and amounts in seven cultures and both languages' numbers, none
+different; the "0" model alone over 17.5 million floats, none different.
+
+Tests: `FoundryElevationTests.TheRampTestReadsTheBoundsBoxFromTheTransform` (the shipped region's hero, its ring and the
+proof floor's crowd walked over the ramp's foot along three lines: each child's role is the one the pass asked for, the
+box's far corner is `Renderer.bounds`' within 5e-4, the pass projects exactly the sprites whose bounds reach the ramp; a
+turned, squashed shadow too); `FoundryActorDepthTests` (the pass still allocates nothing; its pieces are the new calls);
+`HudTextTests` (the health line as string.Format writes it in every culture, and its one allocation);
+`RunHudProgressTests` (a blow on the target writes nothing on the hidden readout and the pause shows it; the hero's line
+once a frame, as string.Format wrote it, in Turkish at once; the readout written once as the pause opens and in Turkish
+while open, and nothing again when nothing changed); `GateBossFlowTests` and `FoundryDescentFlowTests` (the open gate is
+not laid out again; off and on, it is; the next floor shuts it to the built leaves); `ExitSealPresentationTests` (the arc
+right at a hold and at none, not laid out again while frozen or standing off it). The Unity compile check 0 errors;
+CombatChecks green (1,206).

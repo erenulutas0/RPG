@@ -65,7 +65,7 @@ namespace Cryptforge.Tests
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             Assert.That(_encounters.FloorNumber, Is.EqualTo(2));
             Assert.That(_encounters.IsDescending, Is.True);
-            Assert.That(Label("Gold Label"), Is.EqualTo("Gold 116  (0 at risk)"));
+            Assert.That(PauseReadout.Line("Gold Label"), Is.EqualTo("Gold 116  (0 at risk)"));
             Assert.That(Label("Floor Label"), Does.StartWith("Floor 2"));
             PlayerProfile saved = TestProfile.ReadSaved();
             Assert.That(saved.Gold, Is.EqualTo(116), "Secured gold is banked in the saved profile as soon as the hero descends.");
@@ -87,7 +87,7 @@ namespace Cryptforge.Tests
             Assert.That(_encounters.GoldRewardOf(mite), Is.Zero, "Cinder Mites pay no gold.");
             Assert.That(Label("Floor Label"), Does.Contain("Floor 2").And.Contain("Room 1/6").And.Contain("Mercury Stair"));
             // The HUD refreshes when the wave spawns, when the front-left Grunt ties the mite beside it for nearest.
-            Assert.That(Label("Enemy Label"), Is.EqualTo("Grunt  |  70 / 70 HP  (+3 more)"));
+            Assert.That(PauseReadout.Line("Enemy Label"), Is.EqualTo("Grunt  |  70 / 70 HP  (+3 more)"));
 
             // The Grunt's gold falls where it did, and is the run's only once the hero reaches it (docs/37).
             grunt.ApplyDamage(new DamageContext(PackTestUtility.Lethal));
@@ -98,7 +98,7 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Run.Gold, Is.EqualTo(124));
             Assert.That(_setup.Run.UnsecuredGold, Is.EqualTo(8));
             yield return null;
-            Assert.That(Label("Gold Label"), Is.EqualTo("Gold 124  (8 at risk)"));
+            Assert.That(PauseReadout.Line("Gold Label"), Is.EqualTo("Gold 124  (8 at risk)"));
             LogAssert.NoUnexpectedReceived();
         }
 

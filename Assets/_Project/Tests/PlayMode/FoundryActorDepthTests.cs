@@ -203,6 +203,8 @@ namespace Cryptforge.Tests
             var looks = new List<EnemyLookView>();
             var children = new List<Transform>();
             var bodies = new List<SpriteRenderer>();
+            var floors = new List<SpriteRenderer>();
+            var floorTransforms = new List<Transform>();
             foreach (Transform actor in GroundedSorting.Actors)
             {
                 if (actor == null || !actor.gameObject.activeInHierarchy)
@@ -213,7 +215,15 @@ namespace Cryptforge.Tests
                 if (look != null && look.Body != null)
                     bodies.Add(look.Body);
                 for (int c = 0; c < actor.childCount; c++)
-                    children.Add(actor.GetChild(c));
+                {
+                    Transform child = actor.GetChild(c);
+                    children.Add(child);
+                    if (GroundedSorting.IsFloor(child, out SpriteRenderer flat) && flat != null)
+                    {
+                        floors.Add(flat);
+                        floorTransforms.Add(child);
+                    }
+                }
             }
             var chest = Object.FindFirstObjectByType<ChestSpawner>();
             if (chest != null && chest.Body != null)
@@ -227,7 +237,8 @@ namespace Cryptforge.Tests
 
             var t = new StringBuilder();
             t.Append("the pass's calls over its ").Append(roots.Count).Append(" actors, ").Append(children.Count)
-                .Append(" children and ").Append(bodies.Count).AppendLine(" bodies, piece by piece:");
+                .Append(" children (").Append(floors.Count).Append(" on the floor) and ").Append(bodies.Count)
+                .AppendLine(" bodies, piece by piece:");
             Piece(t, "actors: gameObject.activeInHierarchy", () =>
             {
                 for (int i = 0; i < roots.Count; i++)
@@ -247,11 +258,6 @@ namespace Cryptforge.Tests
                         if (roots[i].GetChild(c) != null) _sink++;
                 }
             });
-            Piece(t, "actors without a look: Find(the ability ring)", () =>
-            {
-                for (int i = 0; i < roots.Count; i++)
-                    if (looks[i] == null && roots[i].Find(AbilityRingView.RingName) != null) _sink++;
-            });
             Piece(t, "enemy looks: Bar, Body, Body.transform", () =>
             {
                 for (int i = 0; i < looks.Count; i++)
@@ -263,13 +269,16 @@ namespace Cryptforge.Tests
                     if (look.Body != null && look.Body.transform != null) _sink++;
                 }
             });
-            Piece(t, "children: TryGetComponent<ContactShadowView>, TryGetComponent<SpriteRenderer>", () =>
+            Piece(t, "children: GroundedSorting.IsFloor", () =>
             {
                 for (int i = 0; i < children.Count; i++)
-                {
-                    if (children[i].TryGetComponent(out ContactShadowView _)) _sink++;
-                    if (children[i].TryGetComponent(out SpriteRenderer _)) _sink++;
-                }
+                    if (GroundedSorting.IsFloor(children[i], out SpriteRenderer _)) _sink++;
+            });
+            Piece(t, "floor sprites: enabled, sprite, FoundryGroundProjection.Reach", () =>
+            {
+                for (int i = 0; i < floors.Count; i++)
+                    if (floors[i].enabled && floors[i].sprite != null)
+                        _sink += FoundryGroundProjection.Reach(floors[i], floorTransforms[i], region);
             });
             Piece(t, "children: localPosition, position", () =>
             {

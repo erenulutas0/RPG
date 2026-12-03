@@ -124,6 +124,10 @@ namespace Cryptforge.Tests
             Health hero = FoundryRunDriver.Hero;
             var hud = Object.FindFirstObjectByType<RunHud>();
             FloorClockView clock = hud.FloorClock;
+            // The gate's leaves as built, shut.
+            var door = Object.FindFirstObjectByType<FoundryGateDoorMotion>();
+            Mesh doorMesh = door.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] shut = doorMesh.vertices;
 
             yield return FoundryRunDriver.Drive(setup, hero, () => encounters.GateBoss != null);
             // The gate's fight under way, floor 1's clock has run a while.
@@ -139,6 +143,9 @@ namespace Cryptforge.Tests
             yield return FoundryRunDriver.UntilCheckpoint(setup, hero);
             Assert.That(FoundryRunDriver.Pips(hud), Is.EqualTo((4, 4)), "Floor 1's four rooms, every one reached.");
             Assert.That(FoundryRunDriver.Label("Floor Label"), Does.Contain("Floor 1").And.Contain("Room 4/4"));
+
+            Assert.That(door.Opening, Is.GreaterThan(0f), "Floor 1's gate swung open as the hero walked out of it.");
+            Assert.That(doorMesh.vertices, Is.Not.EqualTo(shut));
 
             // Wounded once the last level-up is taken, so no card's health can change what is carried down.
             hero.ApplyDamage(new DamageContext(30f));
@@ -175,6 +182,8 @@ namespace Cryptforge.Tests
                 yield return null;
             }
             Assert.That(encounters.IsDescending, Is.False);
+            Assert.That(door.Opening, Is.Zero, "A new floor shuts the gate at once.");
+            Assert.That(doorMesh.vertices, Is.EqualTo(shut), "Its leaves laid back as they were built.");
             Assert.That(encounters.RoomNumber, Is.EqualTo(1));
             Assert.That(encounters.CurrentRoom.DisplayName, Is.EqualTo("Upper Hall"));
             Assert.That(encounters.AliveEnemyCount, Is.EqualTo(1));
