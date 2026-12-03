@@ -221,3 +221,24 @@ its gear changes every crit and offer. Its paired change's SD per 400 seeds is a
 10 for first-card and 6 for careful (a floor-2 creature's: 6-8, section 2). So at 3,200 seeds a tier's SE is about
 0.60 / 0.44 / 0.27 points, and a tier that changes nothing fails the -1.5 lower bound about one time in five for the
 clumsy cohort. A whole-Descent change wants its candidate set a little inside the bar on the exploration seeds.
+
+**Pending, not yet a row: the floor fixes of 2026-12-04** (docs/21, 2026-12-04). The pit's warning starting over after a
+stop that fell inside it and the Glass Regent's lane square at both ends are in the shipped game and the simulation's
+default. They have been read on the exploration seeds 1-2000 only - `WeaponRosterResearch`'s `pit-lane-before`, the game
+before them put back by research levers, against `shipped`, flipped: careful -0.07 points (90 % CI -0.30 to +0.15),
+first-card +0.03 (-0.45 to +0.50), clumsy -0.30 (-0.75 to +0.15), standing -0.07 (-0.65 to +0.50), no measurable change.
+On from floor 1, they await the lead's confirmation read on the next fresh block at the floor-2 count: 3,200 seeds with
+the A/A `aa-f1` (22401-25600 unless another read has taken it first; 76,800 four-floor runs, about two and a half hours on
+a free machine). Record the block here as a row once it is read:
+
+```
+FOUNDRY_FIRST_SEED=22401 FOUNDRY_SEEDS=3200 ROSTER_CONFIRM=22401-25600 \
+  ROSTER_OPTIONS=shipped,aa-f1,pit-lane-before ROSTER_COHORTS=careful,standing,first-card,clumsy \
+  FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder>/floor-fixes \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 22401 25600
+```
+
+The row to read is "2026-12-04: the pit's warning restart and the square lane vs before (`pit-lane-before`)", shipped
+minus before: the fixes are the change and the game before them the base, under rule 3's bar for the clumsy, careful and
+first-card cohorts; the standing cohort is reported.

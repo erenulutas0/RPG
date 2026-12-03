@@ -383,7 +383,8 @@ name it (Sanguine's "F2 Warden's Vault" Return Mark) are the owner's call (quest
   docs/49's mirror-ice panels: the panels stay dark-valued and the lane is checked on `IcePavingV1` first.
 - The real Regent: the violet heart and the crown. The copies: paler silver at about 70 % opacity, no heart, no crown.
   The difference has to read at 80 pixels on the phone, so it is a shape difference (crown), not only a colour.
-- The boss banner names the Regent, not an escort (as it does for the Warden since 2026-11-12).
+- The boss banner names the Regent, not an escort (as it does for the Warden since 2026-11-12). Once the Regent falls the
+  boss readout goes with it, its name and its bar, rather than naming the escort left standing (2026-12-04, docs/21).
 - Damage numbers keep white with a dark stroke (docs/49 rule 5).
 
 **Art.** The boss contract that the Warden uses:
@@ -400,7 +401,12 @@ phases. docs/49 phase 4 (the hall of ice mirrors) is the arena.
 
 **Simulation.** Moderate to high, the largest of the four.
 - The lane is a `HazardMark` with a direction and half-width; the hit test is a point-to-segment distance, one
-  never-inlined body.
+  never-inlined body. **Amended 2026-12-04:** the hit test is the stripe as drawn, a rectangle square at both ends -
+  from the line across the caster's spot to the far end, half the width either side (`RegentRule.InLane`). The
+  point-to-segment distance made it a capsule: a half disc of 0.6 behind the Regent and past the far end struck a hero
+  the drawn stripe left clear. A pilot's margin (`RegentLanes.Holds`) grows the rectangle on every side, the ends
+  included. The capsule stays for comparisons only (`RegentRule.InRoundEndedLane`, the simulation's
+  `FoundryLevers.RegentLaneRoundEnds`); docs/21 2026-12-04 has the measurement.
 - The clock is `WardenSlamClock` as it is.
 - The copies are two more `Foe`s that are not the gate boss. They are placed by a rotation round the hero, have no
   weapon, and their lanes ride the Regent's beat.
@@ -1028,7 +1034,7 @@ lead on the gate boss; the careful fight stays in band.
 - `RegentRule`: as the Warden's mark goes down where the hero stands, a lane from where the Regent stands through that
   spot, 1.2 wide and 10 long from the Regent - or, where the hero stands farther, through its spot and 4 units beyond
   (`LanePast`). When it fills, a hero still inside takes 10 % of its maximum health (once, however many lanes it stands
-  in). The Warden's beat: a lane 6 s after the last blow, 4 s below half health, the weapon
+  in). Inside means inside the drawn stripe, square at both ends, since 2026-12-04 (section 6's amended simulation note). The Warden's beat: a lane 6 s after the last blow, 4 s below half health, the weapon
   held from the mark until 1.5 s after the blow; but a telegraph of 1.7 s, not the Warden's 1.1. Phase two is the Warden's
   (the faster beat, the horde thickening round it). The Glass Rod: 5 every 1.8 s, reach 1.7, 1.0 s before the first.
 - **The sidestep** (`FootworkRule.Sidestep`): a pilot standing within 0.175 of a lane steps to the nearest spot clear of
