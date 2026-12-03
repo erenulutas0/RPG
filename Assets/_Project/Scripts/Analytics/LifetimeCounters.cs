@@ -8,6 +8,8 @@ namespace Cryptforge.Analytics
     // The launches, the runs begun, the deaths (runs ended in defeat), the Anvil's strikes and those that held, and the
     // one-shot events already written (first_open, first_death, first_basma), each written once an install. Pure, with
     // nothing to load or save: LifetimeCountersStore moves it to and from lifetime.json, LifetimeTelemetry counts on it.
+    // Each kind of build counts its own (Build), its firsts among them: a release build installed over the development APK
+    // neither carries on the development launches and autopilot runs nor finds its own firsts already taken.
     public sealed class LifetimeCounters
     {
         public const int CurrentVersion = 1;
@@ -17,10 +19,26 @@ namespace Cryptforge.Analytics
         public const string FirstDeath = "first_death";
         public const string FirstBasma = "first_basma";
 
+        // The kinds of build whose counters these are (Build), as session_start's development flag tells them apart: the
+        // Editor and a development build, whose launches are the owner's sessions and the autopilot's, and a release build.
+        public const string DevelopmentBuild = "development";
+        public const string ReleaseBuild = "release";
+
         private static readonly string[] EveryFirst = { FirstOpen, FirstDeath, FirstBasma };
 
         private readonly List<string> _firsts = new List<string>();
 
+        // build: the kind of build counting (BuildKind); null names none.
+        public LifetimeCounters(string build = null)
+        {
+            Build = build;
+        }
+
+        public static string BuildKind(bool development) => development ? DevelopmentBuild : ReleaseBuild;
+
+        // The kind of build these count for, kept in lifetime.json; null for counters that name none (a file written
+        // before 2026-12-04, or a test's), which no build carries on (LifetimeCountersStore.Load).
+        public string Build { get; }
         // Bumped by every save (LifetimeCountersStore); the copy with the highest revision is the one loaded.
         public long Revision { get; internal set; }
         public int Launches { get; private set; }
@@ -81,10 +99,10 @@ namespace Cryptforge.Analytics
         }
 
         // Counters as a file held them; LifetimeCountersStore's reader is the one caller.
-        internal static LifetimeCounters Restore(long revision, int launches, int runsStarted, int deaths, int anvilAttempts,
-            int anvilSuccesses, IEnumerable<string> firsts)
+        internal static LifetimeCounters Restore(string build, long revision, int launches, int runsStarted, int deaths,
+            int anvilAttempts, int anvilSuccesses, IEnumerable<string> firsts)
         {
-            var counters = new LifetimeCounters
+            var counters = new LifetimeCounters(string.IsNullOrEmpty(build) ? null : build)
             {
                 Revision = Math.Max(0, revision),
                 Launches = Math.Max(0, launches),

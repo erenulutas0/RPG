@@ -14,6 +14,11 @@ namespace Cryptforge.Analytics
     // A copy written by a newer build (IsNewerVersion) is not damaged: it is never read, and while one stands the store is
     // read only - Save writes, moves and deletes nothing (IsReadOnly) - so the newer build finds its counters whole; this
     // session's count in memory (LifetimeTelemetry writes their numbers as null and no first).
+    // The store counts for one kind of build (Build: the Editor and a development build, or a release build). Counters
+    // another kind wrote, or that name none (written before 2026-12-04), are not this build's to carry on: new ones begin
+    // for it, every first still to come unless a copy could not be read, and their first save takes the other kind's
+    // place (LastLoadFoundAnotherBuild). A newer build's copy outranks all that: the store is read only whatever kind wrote
+    // the rest.
     public sealed class LifetimeCountersStore
     {
         public const string FileName = "lifetime.json";
@@ -23,24 +28,33 @@ namespace Cryptforge.Analytics
         private bool _readOnlyNoted;
 
         public string Directory => _file.Directory;
+        // The kind of build this store counts for (LifetimeCounters.BuildKind), stamped on the counters it makes.
+        public string Build { get; }
         // Why copies were skipped during the last load, and that a save wrote nothing while the store is read only, for the
         // caller to log or a test to read.
         public IReadOnlyList<string> LastLoadProblems => _problems;
-        // True when the last load found no readable counters and made new ones.
+        // True when the last load found no readable counters of this build's kind and made new ones.
         public bool LastLoadWasNew { get; private set; }
+        // True when the newest readable copy of the last load was another kind of build's, or named none: the new counters
+        // begin for this kind, and whatever events stand beside them are the other kind's (LifetimeTelemetry.Open).
+        public bool LastLoadFoundAnotherBuild { get; private set; }
         // A newer build's counters stand among the copies: Save writes nothing this session.
         public bool IsReadOnly { get; private set; }
 
-        public LifetimeCountersStore(string directory)
+        // development: whether this is the Editor or a development build, as session_start says.
+        public LifetimeCountersStore(string directory, bool development)
         {
             _file = new SmallSaveFile(directory, FileName);
+            Build = LifetimeCounters.BuildKind(development);
         }
 
         public LifetimeCounters Load()
         {
             _problems.Clear();
             IsReadOnly = false;
+            LastLoadFoundAnotherBuild = false;
             LifetimeCounters best = null;
+            string bestCopy = null;
             bool unreadable = false;
             List<KeyValuePair<string, string>> copies = _file.ReadCopies(_problems);
             // A copy that exists but could not be opened (ReadCopies' problems) is a copy all the same.
@@ -64,15 +78,31 @@ namespace Cryptforge.Analytics
                     continue;
                 }
                 if (best == null || counters.Revision > best.Revision)
+                {
                     best = counters;
+                    bestCopy = copy.Key;
+                }
             }
             // A newer build's counters are not this build's to read or to replace: none of the copies is read.
             if (IsReadOnly)
                 best = null;
+            // Another kind of build's counters are not carried on. The new ones take the revision on from them, so their
+            // first save outranks every copy the other kind left - the backup among them - and is the one loaded next.
+            long revision = 0;
+            if (best != null && !string.Equals(best.Build, Build, StringComparison.Ordinal))
+            {
+                LastLoadFoundAnotherBuild = true;
+                _problems.Add(bestCopy + " holds " + (best.Build == null ? "counters that name no build" : "a " + best.Build +
+                              " build's counters") + ": this " + Build + " build's begin afresh.");
+                revision = best.Revision;
+                best = null;
+            }
             LastLoadWasNew = best == null;
             if (best != null)
                 return best;
-            var fresh = new LifetimeCounters();
+            // A copy that could not be read takes every first here too, another kind's counters beside it or not: the
+            // damaged one may be this kind's, its firsts already written.
+            var fresh = new LifetimeCounters(Build) { Revision = revision };
             if (IsReadOnly || unreadable)
                 fresh.TakeEveryFirst();
             return fresh;
@@ -98,7 +128,8 @@ namespace Cryptforge.Analytics
             _file.Write(Write(counters));
         }
 
-        // The file's text: a fixed key order, invariant numbers (FlatJson).
+        // The file's text: a fixed key order, invariant numbers (FlatJson). "build" is the counters' kind of build, null for
+        // none; a file without it (version 1 before 2026-12-04) reads as counters that name no build.
         public static string Write(LifetimeCounters counters)
         {
             if (counters == null)
@@ -106,6 +137,7 @@ namespace Cryptforge.Analytics
             return new FlatJson.Writer()
                 .Field("saveVersion", LifetimeCounters.CurrentVersion)
                 .Field("revision", counters.Revision)
+                .Field("build", counters.Build)
                 .Field("launches", counters.Launches)
                 .Field("runsStarted", counters.RunsStarted)
                 .Field("deaths", counters.Deaths)
@@ -126,6 +158,7 @@ namespace Cryptforge.Analytics
             if (version < 1 || version > LifetimeCounters.CurrentVersion)
                 return null;
             return LifetimeCounters.Restore(
+                FlatJson.String(o, "build"),
                 FlatJson.Long(o, "revision", 0),
                 FlatJson.Int(o, "launches", 0),
                 FlatJson.Int(o, "runsStarted", 0),
