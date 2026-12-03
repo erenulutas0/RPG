@@ -1821,3 +1821,56 @@ there in this round. Reported: standing, Ilya's guard (her Staff against the Mor
 **What would falsify it.** C5a's clumsy, careful or first-card change against `c4` under -1.0, or its lower bound under
 -1.5, on 1-2000; or a careful P50 outside 45-65 s for either hero. If C5a's residual is large and C5c does not take it
 back, it is the floor's (the pit, the horde), nothing of the boss buys it back, and the verdict says so.
+
+### 18.2 The probe (seeds 1-200), and the two read on 1-2000
+
+**The base.** `c4` plays `shipped~f1=10:blow:weapon` run for run (1,600 of 1,600 runs, every column of the CSV), and on
+this branch's code `shipped` and `c4` play section 17's runs of seeds 1-200 run for run, floor 3 and the finale included:
+main's change to the pilots' reading of Myrr's snare moved none of them. Each candidate plays `c4`'s runs until the Regent
+walks out (floor 1 and the hero's health at floor 2's gate are the same in all 1,600 runs) and parts there, so its paired
+change is narrow: its SD per 400 seeds is 3.2-4.5 completions for the clumsy cohort, 1.4-2.0 careful, 2.8-3.7 first-card
+and 3.2-4.7 standing, about a third of `aa-f1`'s (17.4: 13.9 clumsy).
+
+**The Regent's fight** (P50 s, Vanguard / Ilya, of the fights it fell in):
+
+| Option | Careful, typical hands | Careful, frame-perfect | Clumsy, typical |
+|---|---|---|---|
+| `c4` (floor 2 as shipped) | 36.5 / 37.4 | 34.7 / 37.8 | 39.1 / 40.9 |
+| C5a `c4~f2=11:blow:weapon` | **46.8 / 49.0** | **46.0 / 49.5** | 51.4 / 52.7 |
+| C5b `c4~f2=10.5:blow:weapon` | **45.9 / 47.5** | 44.3 / 48.0 | 49.1 / 51.9 |
+| C5c `c4~f2=11:blow=0.45:weapon=0.45` | **46.8 / 49.0** | **46.0 / 49.5** | 51.4 / 52.7 |
+| `c4~f2=10:blow:weapon` (the lead's example) | 44.4 / 46.3 | 43.4 / 46.4 | 48.1 / 50.3 |
+
+**Completion against `c4`** (points, 90 % CI; 400 runs a cohort):
+
+| Option | clumsy | careful | first-card | standing (reported) |
+|---|---|---|---|---|
+| C5a | -1.00 (-2.25 to +0.25) | -0.50 (-1.00 to +0.00) | +0.00 (-0.75 to +0.75) | -0.25 (-1.50 to +1.00) |
+| C5b | -0.50 (-1.75 to +0.75) | -0.25 (-0.75 to +0.00) | -0.75 (-1.75 to +0.25) | +0.75 (+0.00 to +1.75) |
+| C5c | +0.25 (-0.75 to +1.25) | -0.50 (-1.00 to +0.00) | +0.00 (-0.75 to +0.75) | +1.75 (+0.50 to +3.25) |
+| 10 | -0.75 (-2.00 to +0.50) | -0.50 (-1.00 to +0.00) | +1.00 (+0.00 to +2.00) | +0.75 (-0.50 to +2.00) |
+
+**What the fight took** (floor 2, the runs that met the Regent - 234 clumsy, 377 standing; the mean share of the hero's
+maximum: lane / rod / horde / pit, the fight; deaths there):
+
+| Option | Clumsy | Standing |
+|---|---|---|
+| `c4` | 0.057 / 0.048 / 0.016 / 0.112, **0.232**; 11 | 0.011 / 0.229 / 0.014 / 0.020, **0.274**; 11 |
+| C5a | 0.048 / 0.048 / 0.023 / 0.149, **0.268**; 14 | 0.009 / 0.232 / 0.021 / 0.031, **0.293**; 11 |
+| C5b | 0.048 / 0.047 / 0.022 / 0.140, **0.257**; 14 | 0.009 / 0.229 / 0.020 / 0.029, **0.287**; 8 |
+| C5c | 0.034 / 0.034 / 0.024 / 0.149, **0.241**; 12 | 0.006 / 0.165 / 0.021 / 0.031, **0.223**; 4 |
+
+What it says:
+
+- **The fight is the share's**: C5a and C5c run the same lengths (the scales do not move the fight). At 11 both heroes'
+  careful P50 are in the band for both pilots, with 1.8 s of room for the typical Vanguard and 1.0 s for the frame-perfect
+  one; at 10.5 the typical Vanguard has 0.9 s and the frame-perfect one falls under (44.3 s); at 10 both Vanguards do (44.4,
+  43.4 s), as 16.3's probes said.
+- **C5a's residual is the floor's, as 18.1 said**: the clumsy hero loses +0.036 of its maximum more in the fight (the pit
+  +0.037, the horde +0.008, the lane -0.009, the rod as it was). C5c takes it back to +0.009, and eases the standing hero
+  as written (its rod 0.229 -> 0.165, deaths there 11 -> 4).
+- At 400 runs a cohort the CIs are wide: C5a's clumsy point sits on the bar, C5c's above zero.
+
+**Read on 1-2000: C5a and C5c** - the two that put both heroes' careful P50 in the band with the most room, the
+share-ratio scaling and the harm held. C5b keeps half of C5a's room for the typical Vanguard and none for the frame-perfect
+one, for about two thirds of its residual (+0.024), and the lead's 10 misses the band; neither is read further.
