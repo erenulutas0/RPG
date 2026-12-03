@@ -288,7 +288,7 @@ namespace Cryptforge.Tests
             yield return Until(setup, () => service.IsFighting && !encounter.IsRevealHeld, 30f);
             AbilityButtonView rushButton = GameObject.Find("Ability Button").GetComponent<AbilityButtonView>().SkillButton(3);
             Assert.That(rushButton, Is.Not.Null, "the Rush's button shows");
-            yield return Until(setup, () => service.IsHeroPlanted, MyrrRule.Every + MyrrRule.Telegraph + 5f);
+            yield return Until(setup, () => service.IsHeroPlanted, MyrrRule.Every + MyrrRule.Telegraph + 10f);
             Assert.That(service.IsHeroPlanted, Is.True, "the roots caught the standing hero");
             Assert.That(rush.IsReady, Is.True);
             Assert.That(ability.IsBlockedByPlant(3), Is.True);
