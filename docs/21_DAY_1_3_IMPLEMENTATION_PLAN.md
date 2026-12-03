@@ -3275,7 +3275,6 @@ the delay lasts), `ArenaScreenTests` (a double tap on Continue, Fight, Skip and 
 its delay). `Tools/ArtReview/AnvilUiCapture.cs` waits the delay before the inheritance's target. No save, simulation,
 telemetry or arena-rule change.
 
-<<<<<<< HEAD
 ## 2026-12-04 - Seven telemetry and monetisation fixes: lifetime firsts, an offer left open, a late purchase, release fakes, the purchase sheet, consent, sleep
 
 The review of 2026-12-04 (docs/58 7.9), over the offline fakes. The log stays schema 2 (every addition a key appended or a
@@ -3316,7 +3315,7 @@ later launch's `left` line is no run); PlayMode `TelemetryFlowTests` (a fresh fo
 sequences; `launch_ordinal`, `lifetime_run`, `first_death`) and `RewardOfferFlowTests` (leaving on the offer, a release
 build's fakes, the purchase sheet, no consent). No profile save, simulation or arena change; `rewards.json` gains one
 optional key, without a version change.
-=======
+
 ## 2026-12-04 - Three hero-skill fixes: the reveal holds the skills, a planted hero cannot Rush, the glyph goes out with its floor
 
 - **The boss's reveal holds skills 2 and 3.** For the reveal's ~2.6 s every weapon, burn and pack waited, but the
@@ -3366,4 +3365,3 @@ out). CombatChecks green (1,182, 8 of them new), the Unity compile check 0 error
 stops the dash; a planted hero cannot Rush, its button greyed, and the roots stop a dash), `GateBossFlowTests` (the
 same under the reveal itself; the glyph and its decal go out as the run descends), `MyrrFlowTests` (her own snare
 refuses the Rush until the roots let go).
->>>>>>> worktree-agent-a9eafafd8ed4c84bd
