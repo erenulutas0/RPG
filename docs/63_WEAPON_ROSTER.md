@@ -2011,11 +2011,14 @@ what it costs now to a hero who reads its lanes and less to one who stands at it
 
 - **The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, `FOUNDRY_FLOORS=2`
   and `4`, filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty
-  folder), before (the merge of `roster-c4`, 3e305b2c) and after (this branch), each built of its own sources and floor
-  assets: being read as this is written (the next commit records it). Nothing a default path reads changed: this round's code is the research's `c4` and
+  folder), before (the merge of `roster-c4`, 3e305b2c) and after (this branch, its code as of e0106869), each built of
+  its own sources and floor assets: every CSV, `foundry-gate.md`, `foundry-cohorts.md` and `foundry-finale.md`
+  **byte-identical** at both floor counts; `foundry-batch.md` identical but for the header's clock and the floor-time
+  table's wall-clock seconds. Nothing a default path reads changed: this round's code is the research's `c4` and
   `paired_bootstrap.py`'s rows.
 - `paired_bootstrap.py` on 17's data (`E:/roster-c4`, seeds 1-2000): its output byte-identical before and after its change.
-- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1182)**, none failed (the research tests are explicit; this round adds no test).
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1182)**, none failed (the research tests
+  are explicit; this round adds no test).
 - `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
   0 errors. No `.meta` GUID is duplicated (2,357 metas); no asset changed.
 
