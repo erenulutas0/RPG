@@ -21,7 +21,12 @@ fight** - two floor knobs, the gate boss's blow and its own weapon scaled down a
 shipped floor, the default batch byte-identical - and reads it: with both scaled (C3: the Warden 11.5, the Regent 11) every
 gate fight is inside docs/41's band and the V0.1 gate's fight row is met; careful, first-card and standing pass or ease,
 but the clumsy cohort's lower bound falls under docs/56's bar on the exploration seeds (C3 -0.93, CI to -1.85; the Warden
-at 10 with its slam alone, C2, -0.65 to -1.52), so no block is spent and 17.6 names the next candidate.
+at 10 with its slam alone, C2, -0.65 to -1.52), so no block is spent and 17.6 names the next candidate. **Section 18
+(2026-12-04) puts the Glass Regent's fight in the band on top of C4** (17.8's confirmed Warden, which would ship with the
+roster), read against C4: at share 11 the careful Regent fight runs 47-50 s for both heroes; with its lane and its rod
+scaled to hold the fight's whole harm (C5c, x0.45) no gated cohort moves (clumsy +0.00, CI -0.38 to +0.40) and the standing
+cohort eases by 1.80 points; scaled by the share ratio alone (C5a, x7 / 11) the clumsy cohort pays 0.72 points, inside
+docs/56's bar. No block is spent; 18.4 gives the confirmation on 22401-25600 for the lead's pick.
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -1874,3 +1879,165 @@ What it says:
 **Read on 1-2000: C5a and C5c** - the two that put both heroes' careful P50 in the band with the most room, the
 share-ratio scaling and the harm held. C5b keeps half of C5a's room for the typical Vanguard and none for the frame-perfect
 one, for about two thirds of its residual (+0.024), and the lead's 10 misses the band; neither is read further.
+
+### 18.3 The read (exploration seeds 1-2000)
+
+C5a and C5c beside `c4`, `shipped` and the A/A `aa-f1` (typical hands, the four cohorts, both heroes, 16,000 runs an
+option), and the gate's frame-perfect careful pilot for `c4`, C5a and C5c (4,000 runs an option). `c4` replays 17.8's
+1-2000 read of C4 run for run (all 16,000 runs, every column), and `shipped` and `aa-f1` replay 17.4's (32,000 of 32,000):
+the A/A reads as 17.4 read it, and `c4` against `shipped` as 17.8 did (clumsy -0.03, careful +0.30, first-card +0.07,
+standing +0.35).
+
+**The gate fights** (P50 s, Vanguard / Ilya, of the fights the boss fell in; for typical hands the share in 45-65 s):
+
+| Boss | Pilot | `c4` | C5a `c4~f2=11:blow:weapon` | C5c `c4~f2=11:blow=0.45:weapon=0.45` |
+|---|---|---|---|---|
+| Forge Warden (floor 1) | frame-perfect careful (the V0.1 row's) | **46.8 / 45.8** | the same runs | the same runs |
+| Forge Warden (floor 1) | careful | 44.1 / 44.1 (40 / 42 %) | the same runs | the same runs |
+| Glass Regent (floor 2) | frame-perfect careful | 35.6 / 37.8 | **46.8 / 49.6** | **46.8 / 49.6** |
+| Glass Regent (floor 2) | careful | 36.3 / 38.1 (17 / 23 %) | **47.3 / 49.6** (52 / 56 %) | **47.3 / 49.6** (52 / 56 %) |
+| Rootmother Myrr (floor 3) | frame-perfect careful | 49.3 / 50.4 | 49.1 / 50.5 | 49.1 / 50.5 |
+| Rootmother Myrr (floor 3) | careful | 46.6 / 47.7 | 46.7 / 48.0 | 46.7 / 48.0 |
+
+**Completion against `c4`** (points, 90 % CI, `paired_bootstrap.py`, both heroes of a seed together; docs/56's bar for
+clumsy, careful and first-card: the point at least -1.0, the CI's lower bound at least -1.5):
+
+| Cohort | `c4` | C5a | C5c | `aa-f1` against `shipped` |
+|---|---|---|---|---|
+| clumsy | 52.27 % | **-0.72 (-1.15 to -0.33)**: passes, a measured cost | **+0.00 (-0.38 to +0.40)**: passes | -0.15 (-1.45 to +1.12) |
+| careful | 96.10 % | -0.07 (-0.30 to +0.15): passes | -0.05 (-0.28 to +0.17): passes | +0.30 (-0.23 to +0.80) |
+| first-card | 85.22 % | -0.20 (-0.57 to +0.20): passes | +0.17 (-0.20 to +0.57): passes | -0.38 (-1.20 to +0.45) |
+| standing (reported) | 89.62 % | +0.42 (+0.03 to +0.82) | **+1.80 (+1.38 to +2.23)**: an easing | +0.78 (+0.05 to +1.50) |
+
+Each candidate parts from `c4` at the Regent, so its paired change is narrow: SD per 400 seeds 4.3-4.6 completions for
+the clumsy cohort, 2.4 careful, 4.1-4.2 first-card, 4.3-4.5 standing - a third to a half of `aa-f1`'s whole-Descent noise
+(13.9, 5.6, 8.9 and 7.9), whose own CI is as wide as 17.4 found it (its standing row wholly above zero). Against the
+roster as it ships today (`shipped`, C4 and the candidate together): C5a clumsy -0.75 (-1.65 to +0.15), careful +0.23,
+first-card -0.12, standing +0.78; C5c clumsy -0.03 (-0.93 to +0.85), careful +0.25, first-card +0.25, standing +2.15. By
+hero (points): C5a the Vanguard careful -0.10, first-card -0.20, clumsy -0.80, standing +0.20, Ilya -0.05,
+-0.20, -0.65, +0.65; C5c the Vanguard -0.05, +0.00, -0.40, +1.35, Ilya -0.05, +0.35, +0.40, +2.25.
+
+**Where the change lands** (of 4,000 runs a cohort: the deaths at the Regent with the three most killers - "Grunts" the
+horde's - and the deaths on floor 3; what the fight took, the mean share of the hero's maximum over the runs that met it):
+
+| Cohort | Option | Died at the Regent | On floor 3 | The fight took (lane / rod / horde / pit) |
+|---|---|---|---|---|
+| clumsy | `c4` | 183 (pit 84, rod 41, lane 37) | 74 | 0.228 (0.059 / 0.043 / 0.017 / 0.109) |
+| clumsy | C5a | 214 (pit 118, rod 31, lane 31) | 72 | 0.257 (0.048 / 0.044 / 0.024 / 0.142) |
+| clumsy | C5c | 183 (pit 104, lane 30, rod 28) | 74 | 0.233 (0.034 / 0.031 / 0.024 / 0.143) |
+| first-card | `c4` | 84 (rod 29, Grunts 24, pit 20) | 90 | 0.120 (0.018 / 0.042 / 0.032 / 0.029) |
+| first-card | C5a | 102 (Grunts 51, pit 21, rod 12) | 80 | 0.138 (0.016 / 0.039 / 0.045 / 0.038) |
+| first-card | C5c | 89 (Grunts 51, pit 13, rod 8) | 78 | 0.122 (0.011 / 0.028 / 0.045 / 0.038) |
+| careful | `c4` | 32 (Grunts 17, rod 6, pit 6) | 22 | 0.091 (0.017 / 0.027 / 0.024 / 0.024) |
+| careful | C5a | 41 (Grunts 20, pit 10, rod 7) | 16 | 0.106 (0.014 / 0.025 / 0.034 / 0.033) |
+| careful | C5c | 40 (Grunts 15, pit 12, rod 6) | 16 | 0.094 (0.010 / 0.018 / 0.034 / 0.033) |
+| standing | `c4` | 115 (rod 91, Grunts 11, Runners 5) | 66 | 0.271 (0.009 / 0.223 / 0.015 / 0.024) |
+| standing | C5a | 113 (rod 81, pit 12, Grunts 11) | 51 | 0.286 (0.008 / 0.225 / 0.021 / 0.032) |
+| standing | C5c | 64 (rod 38, Grunts 14, pit 8) | 45 | 0.219 (0.006 / 0.161 / 0.021 / 0.032) |
+
+What it says:
+
+- **C5a is 18.1's hypothesis, a little dearer than it said.** The Regent's own harm holds (the clumsy hero's lane 0.059 ->
+  0.048, the rod as it was); the floor's grows with the fight: the clumsy hero loses +0.029 of its maximum more in it, the
+  pit kills 34 more there and the Grunts 12, and the clumsy cohort pays -0.72 points (18.1 said near -0.5), its CI wholly
+  under zero. The longer fight's experience gives some back on floor 3 (careful 22 -> 16 deaths, first-card 90 -> 80,
+  standing 66 -> 51), so careful and first-card read inside their noise and standing a little above it.
+- **C5c holds the fight's whole harm and costs nothing.** The clumsy hero loses +0.005 more (the floor's +0.042 paid by
+  the boss's -0.037); its deaths at the Regent and on floor 3 number C4's (183 and 74), and every gated cohort reads
+  within 0.2 points of zero, each lower bound above -0.4. Its price is the one 18.1 wrote: the standing hero, struck at the
+  Regent's feet, loses 0.161 of its maximum to the rod in place of 0.223 and dies there 64 times in place of 115 - **+1.80
+  points for the standing cohort**, more than docs/50's `regent-feet` took from it (-1.12 against the Warden, 2026-11-17).
+- In both, the first-card cohort's deaths at the Regent are the horde's (the Grunts 24 -> 51): the horde thickens round a
+  longer fight, as 17.1 said, and the lighter strikes pay it back elsewhere.
+- **Ilya's guard holds**: her Staff / the Mortar where both are held, `c4` 40.7 / 40.2 %, C5a 41.0 / 39.8, C5c 41.0 / 39.8;
+  the Staff leads 68.7, 69.9 and 69.7 % of her runs.
+
+### 18.4 The verdict, and what the lead would confirm
+
+**Both candidates stand inside docs/56's bar on the exploration seeds against C4, and both put the careful Regent fight
+in the band for both heroes and both pilots** (47.3 / 49.6 s typical, 46.8 / 49.6 frame-perfect; the Warden's and Myrr's
+fights as C4's). They differ in what they cost and whom they ease:
+
+- **C5c stands inside the bar with room, and meets the brief - the band at no completion cost**: clumsy +0.00, careful
+  -0.05, first-card +0.17, every lower bound above -0.4. At the confirmation's 3,200 seeds its CI is about +-0.33 points.
+  Its price is a design one: the standing cohort eases by 1.80 points (the rod lighter), more than the Regent's round of
+  2026-11-17 took from it, and docs/56 decision 3 asked that round for standing no better than the Warden's. Whether that
+  target binds under the roster - where `f2-warden` is no longer the comparison - is the lead's call.
+- **C5a keeps the Regent's bite for the standing hero** (standing +0.42) and costs the clumsy cohort 0.72 points, a
+  measured cost (CI -1.15 to -0.33), inside the bar by 0.28 on the point and 0.35 on the bound. At 3,200 seeds a true
+  -0.72 passes about nine times in ten; it would fail on the point.
+- **The next candidate, if the lead wants the bite kept at a smaller cost** (its reason written here, after these reads
+  and before any read of its own; not read): **C5d `c4~f2=11:blow=0.45:weapon`** - the lane at C5c's 0.45, the rod at C5a's
+  7 / 11. The rod is the standing hero's harm (0.225 of the 0.286 it loses in C5a's fight), and the lane half of what C5c
+  took back from the clumsy hero (the lane -0.014, the rod -0.013 of C5a's); a lighter boss saves deaths in proportion to
+  the harm it takes back, not by its own kills (C5c's 31 fewer clumsy deaths than C5a's are the pit's and the Grunts' 24,
+  the boss's 4), so C5d should read about half of C5a's clumsy cost (near -0.35) with standing near C5a's (+0.4). Its read:
+  1-2000 beside `c4`, as here.
+
+**Named for the confirmation: C5c**, the one that stands a little inside the bar with room on every gated cohort, if the
+lead accepts the standing cohort's easing; **C5a** if the Regent's bite for the standing hero is to stay, at its measured
+clumsy cost. One of them, not both: a block reads one candidate.
+
+**If the lead confirms one** (docs/56 rule 4: one candidate a block, read once; rule 1's 3,200 seeds for a change on floor
+2; the next fresh block, **22401-25600**):
+
+```text
+ROSTER_CONFIRM=22401-25600 FOUNDRY_FIRST_SEED=22401 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=c4,<candidate>,shipped,aa-f1 \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<folder>/confirm \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 22401 25600
+```
+
+with `<candidate>` = `c4~f2=11:blow=0.45:weapon=0.45` (C5c) or `c4~f2=11:blow:weapon` (C5a). `c4` is one of the
+research's bases, so its guard takes the one candidate beside `c4`, `shipped` and the A/A. Pass: the `docs/63 18: ... vs
+c4` rows - docs/56's bar for clumsy, careful and first-card - with `aa-f1` against `shipped` inside its noise; reported:
+standing, the Regent's fight (`weapon-roster.md`'s gate table: the careful P50 in 45-65 s for both heroes) and Ilya's
+guard. 102,400 runs, about 2 h 10 m on 8 threads of an idle machine (this round's read of 1-2000 ran at about half that
+speed beside other runs). docs/56 section 10 then records the block.
+
+**To ship a confirmed candidate** (not done here; it would ship with the roster and C4, held for the owner):
+`Floor_QuicksilverVaults` `_foundryGateHealthShare: 11` with `_foundryGateBlowScale` and `_foundryGateWeaponScale` at 0.45
+(C5c) or 0.6363636 (C5a: 7 / 11 as a float, the research's own), the simulation's floor-2 defaults following
+(`DescentSimulation.FloorTwoGateShare` and `FoundryFloorTwo`'s two scales) and `FoundrySimulationSceneValueTests` holding
+them equal. Both knobs are in the scene since 17.2 and 17.5 (the lane through `WardenRule.BlowShare`, the rod through
+`WardenRule.GateWeaponMultiplier`): no code changes.
+
+**What a player would meet** (C5c): the Glass Regent stands about 11 s longer (the careful pilot's 47 / 50 s); its lanes
+read the same and land at 0.045 of the hero's maximum (0.1 now), its rod strikes at 0.45 of today's, so its fight costs
+what it costs now to a hero who reads its lanes and less to one who stands at its feet. C5a: the lanes at 0.064, the rod at
+0.64 - the fight costs the standing hero what it costs now and the clumsy one a little more. No string changes.
+
+### 18.5 The default batch, checks, and what Unity must run
+
+- **The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, `FOUNDRY_FLOORS=2`
+  and `4`, filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty
+  folder), before (the merge of `roster-c4`, 3e305b2c) and after (this branch), each built of its own sources and floor
+  assets: being read as this is written (the next commit records it). Nothing a default path reads changed: this round's code is the research's `c4` and
+  `paired_bootstrap.py`'s rows.
+- `paired_bootstrap.py` on 17's data (`E:/roster-c4`, seeds 1-2000): its output byte-identical before and after its change.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1182)**, none failed (the research tests are explicit; this round adds no test).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors. No `.meta` GUID is duplicated (2,357 metas); no asset changed.
+
+**What Unity must run: nothing for this round.** Only `Tools/` (the research and the bootstrap) and docs changed, and Unity
+compiles neither; the `roster-c4` code this builds on carries 17.7's filters. If a candidate is confirmed and shipped, the
+floor asset and the simulation's floor-2 defaults change, and then:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "FoundrySimulationSceneValueTests;FoundrySimulationTests;RegentRuleTests;WardenRuleTests;ClimbFloorContentTests;FloorTests;WeaponRosterTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "GlassRegentFlowTests;GateBossFlowTests;FoundryDescentFlowTests;SimulationParityTests"
+```
+
+**The data** (outside the repository, `E:/roster-regent`): `probe/` (seeds 1-200: typical, and the frame-perfect pilot in
+`gate-pilot`), `read/` (seeds 1-2000: `typical` - `c4`, C5a, C5c; `gate-pilot`; `aa` - `shipped`, `aa-f1`). To rerun the
+read:
+
+```text
+FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=c4,c4~f2=11:blow:weapon,c4~f2=11:blow=0.45:weapon=0.45,shipped,aa-f1 \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/typical \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=c4,c4~f2=11:blow:weapon,c4~f2=11:blow=0.45:weapon=0.45 \
+  ROSTER_COHORTS=careful FOUNDRY_REALISM=frame-perfect FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/gate-pilot \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
+```
