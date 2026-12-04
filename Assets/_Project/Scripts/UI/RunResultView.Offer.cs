@@ -15,7 +15,8 @@ namespace Cryptforge.UI
     // Take. Its Changed draws the button again, and the gold label (the banked gold and the bonus once credited) and the
     // forge's hint with it; LastResult gives the plain words of how this run's video ended. Under the button, while the
     // offer stands and the skip is not owned, a small "Skip reward videos" link (SkipVideosButton). Restarting or leaving
-    // closes the offer (declined, or as its ask or its failure ended).
+    // closes the offer (declined, or as its ask or its failure ended); while its video is on screen Restart and the Forge
+    // wait, so its answer credits this scene's profile (RunResultView.SetWaysOutInteractable).
     //
     // The scene lays the ledger out for the summary alone. When the offer shows, its row takes OfferBand units under the
     // gold: the parts above the gold label's foot rise by half of it, the parts below sink by half, and the surface grows
@@ -138,6 +139,10 @@ namespace Cryptforge.UI
             bool open = _offer != null && _offerRunId != null && string.Equals(_offer.RunId, _offerRunId, StringComparison.Ordinal);
             RewardOfferState state = open ? _offer.Refresh() : RewardOfferState.None;
             OfferState = state;
+            // Restart and the Forge wait while the video is on screen and come back with its answer, once the screen's input
+            // delay is over (RunResultView.SetWaysOutInteractable).
+            if (IsOpen && !_awaitingInputDelay)
+                SetWaysOutInteractable(true);
             bool offered = RewardOfferRule.IsShown(state);
             bool button = _offerRow && offered;
             if (button)
