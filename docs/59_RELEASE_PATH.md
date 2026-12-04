@@ -43,10 +43,12 @@ Monetisation itself is docs/58; the arena's release order is docs/55 section 9.
 
    **Built** (docs/58 7.5 and 7.9, docs/10): `first_open` (and `session_start.launch_ordinal`), `run_start` / `run_end`,
    `first_death`, `first_basma`, and the second run as `run_start.lifetime_run` 2 - the install's lifetime counters in
-   `telemetry/lifetime.json`, each first written once an install; `reward_offer`, `reward_result` (one a run, `left` for an
-   offer the app left open and never came back to) and `ad_counters`; `store_purchase`, a Pending purchase that cleared
-   later included (`purchased_late`). A trip to a screen the game opens - the video, the store's purchase sheet - keeps the
-   session (`SessionClock`), and every trip away is timed on the wall clock, the phone's sleep included.
+   `telemetry/lifetime.development.json` or `lifetime.release.json` (each kind of build its own, docs/58 7.10), each first
+   written once an install and on disk as its counter is; `reward_offer`, `reward_result` (one a run, `left` for an offer
+   the app left open and never came back to) and `ad_counters`; `store_purchase`, a Pending purchase that cleared later
+   included (`purchased_late`). A trip to a screen the game opens - the video, the store's purchase sheet - keeps the
+   session (`SessionClock`), and every trip away is timed with the phone's sleep included: on Android's elapsedRealtime,
+   which a change of the device's time does not move, else on the wall clock.
 4. **The release build pipeline:** AAB, release configuration, versionCode scheme, the upload keystore, a pinned target SDK, and the 16 KB and size checks (`bundletool get-size total`) in its report.
 5. **SDK integration**, once the owner's accounts exist: the Google Mobile Ads Unity plugin with UMP, Unity IAP (PBL 8+), GameAnalytics. These are Packages changes, made then at the owner's request. Each is measured for size and checked for 16 KB.
 6. **Store and policy texts**, drafted by the lead for the owner to publish:

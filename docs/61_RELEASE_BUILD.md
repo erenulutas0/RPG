@@ -34,9 +34,11 @@ Signing uses it, how versions are numbered, what the report checks, and what the
 - **No development file is read** (2026-12-04): outside the Editor and a development build every switch under
   `<persistentDataPath>/development/` reads nothing (`DevelopmentStart`'s one gate, `ReadFirstLine`/`Exists`), so a file
   a development APK left on the phone - `gate-arrival.txt`, `autopilot.txt`, `skills.txt` - never shuts the map choice
-  or plays the gate's arrival; and `telemetry/lifetime.json` names the kind of build that wrote it, so a release build
-  installed over the development APK (section 5's `install-apks`) counts its own launches and writes its own
-  `first_open`, `first_death` and `first_basma`.
+  or plays the gate's arrival; and each kind of build keeps its lifetime counters in a file of its own
+  (`telemetry/lifetime.release.json`, `lifetime.development.json`; the single `lifetime.json` of 2026-12-04 migrated once
+  by the kind it names), so a release build installed over the development APK (section 5's `install-apks`) counts its
+  own launches and writes its own `first_open`, `first_death` and `first_basma`, and installed back after a development
+  build finds its own counters again.
 
 **ProjectSettings/ is unchanged on disk after a build.** Every PlayerSettings and EditorUserBuildSettings value the build
 changes is in one table (`AndroidReleaseBuild.Settings`, 14 entries, the same names as `ReleaseSettings.Names`). The

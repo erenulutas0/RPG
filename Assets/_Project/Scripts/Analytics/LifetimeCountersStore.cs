@@ -5,60 +5,86 @@ using Cryptforge.Monetisation;
 
 namespace Cryptforge.Analytics
 {
-    // lifetime.json in the telemetry folder (beside events.jsonl: TelemetryRuntime passes TelemetryLocation.Resolve()), in
-    // the reward ledger's shape (RewardLedgerStore, SmallSaveFile): a temp file flushed to the disk, a backup, the copy with
-    // the highest revision loaded; UTF-8 without a byte-order mark, every number through the invariant culture
-    // (FlatJson). The profile never reads it, and it never touches the profile.
+    // The install's lifetime counters in the telemetry folder (beside events.jsonl: TelemetryRuntime passes
+    // TelemetryLocation.Resolve()), one file for each kind of build (Build): lifetime.development.json for the Editor and a
+    // development build, lifetime.release.json for a release build (FileNameFor). Each is in the reward ledger's shape
+    // (RewardLedgerStore, SmallSaveFile): a temp file flushed to the disk, a backup, the copy with the highest revision
+    // loaded; UTF-8 without a byte-order mark, every number through the invariant culture (FlatJson). The profile never
+    // reads them, and they never touch the profile.
+    // A store reads and writes its own kind's file alone, so the kinds never write over each other: a release build
+    // installed over the development APK and the development APK back over it each find their own counters every time. (One
+    // lifetime.json for both, 2026-12-04, let a development build's saves push the release build's counters out of the
+    // file and its backup, and the release build's next launch began afresh and wrote a second first_open.)
     // Copies that could not be read start the counters afresh with every first already taken (LifetimeCounters.
-    // TakeEveryFirst): the install has had them, and a second first_open would put an old player in a new cohort.
-    // A copy written by a newer build (IsNewerVersion) is not damaged: it is never read, and while one stands the store is
-    // read only - Save writes, moves and deletes nothing (IsReadOnly) - so the newer build finds its counters whole; this
-    // session's count in memory (LifetimeTelemetry writes their numbers as null and no first).
-    // The store counts for one kind of build (Build: the Editor and a development build, or a release build). Counters
-    // another kind wrote, or that name none (written before 2026-12-04), are not this build's to carry on: new ones begin
-    // for it, every first still to come unless a copy could not be read, and their first save takes the other kind's
-    // place (LastLoadFoundAnotherBuild). A newer build's copy outranks all that: the store is read only whatever kind wrote
-    // the rest.
+    // TakeEveryFirst): the install has had them, and a second first_open would put an old player in a new cohort. A copy
+    // of this kind's file that names another kind is not this kind's counters, and counts as one that could not be read.
+    // A copy written by a newer build (IsNewerVersion) is not damaged: it is never read, and while one stands in this kind's
+    // file the store is read only - Save writes, moves and deletes nothing (IsReadOnly) - so the newer build finds its
+    // counters whole; this session's count in memory (LifetimeTelemetry writes their numbers as null and no first). The
+    // other kind's file is that kind's to judge: a newer copy there leaves this store as it is.
+    // lifetime.json (LegacyFileName), the one file the builds of 2026-12-04 wrote for both kinds, is migrated once: while
+    // this kind's own file has no copy at all, the newest readable copy of it that names this kind ("build") is this kind's
+    // counters (LastLoadMigrated), and their first save writes this kind's file, which is read from then on. The old file is
+    // left as it is. A copy that names another kind or none (written before the kinds) is not this kind's to carry on, and
+    // neither is the other kind's file: beside them new counters begin, every first still to come unless a copy could not
+    // be read, and the events beside them are that build's (LastLoadFoundAnotherBuild).
     public sealed class LifetimeCountersStore
     {
-        public const string FileName = "lifetime.json";
+        public const string DevelopmentFileName = "lifetime.development.json";
+        public const string ReleaseFileName = "lifetime.release.json";
+        // The builds of 2026-12-04's one file for both kinds, read only to migrate it.
+        public const string LegacyFileName = "lifetime.json";
 
         private readonly SmallSaveFile _file;
+        private readonly SmallSaveFile _legacy;
+        private readonly SmallSaveFile _otherKind;
         private readonly List<string> _problems = new List<string>();
         private bool _readOnlyNoted;
 
         public string Directory => _file.Directory;
         // The kind of build this store counts for (LifetimeCounters.BuildKind), stamped on the counters it makes.
         public string Build { get; }
+        // This kind's file (FileNameFor), the only one Save writes.
+        public string FileName { get; }
         // Why copies were skipped during the last load, and that a save wrote nothing while the store is read only, for the
         // caller to log or a test to read.
         public IReadOnlyList<string> LastLoadProblems => _problems;
         // True when the last load found no readable counters of this build's kind and made new ones.
         public bool LastLoadWasNew { get; private set; }
-        // True when the newest readable copy of the last load was another kind of build's, or named none: the new counters
-        // begin for this kind, and whatever events stand beside them are the other kind's (LifetimeTelemetry.Open).
+        // True when the last load found no copy of this kind's own file and took its counters from lifetime.json's newest
+        // copy naming this kind: the first save writes them to this kind's file.
+        public bool LastLoadMigrated { get; private set; }
+        // True when the last load began this kind's counters beside another kind's: lifetime.json's newest copy naming
+        // another kind or none, or the other kind's own file. Whatever events stand beside them are that build's
+        // (LifetimeTelemetry.Open).
         public bool LastLoadFoundAnotherBuild { get; private set; }
-        // A newer build's counters stand among the copies: Save writes nothing this session.
+        // A newer build's counters stand among this kind's copies: Save writes nothing this session.
         public bool IsReadOnly { get; private set; }
 
         // development: whether this is the Editor or a development build, as session_start says.
         public LifetimeCountersStore(string directory, bool development)
         {
-            _file = new SmallSaveFile(directory, FileName);
             Build = LifetimeCounters.BuildKind(development);
+            FileName = FileNameFor(development);
+            _file = new SmallSaveFile(directory, FileName);
+            _legacy = new SmallSaveFile(directory, LegacyFileName);
+            _otherKind = new SmallSaveFile(directory, FileNameFor(!development));
         }
+
+        // The file a kind of build counts in: development, the Editor and a development build.
+        public static string FileNameFor(bool development) => development ? DevelopmentFileName : ReleaseFileName;
 
         public LifetimeCounters Load()
         {
             _problems.Clear();
             IsReadOnly = false;
+            LastLoadMigrated = false;
             LastLoadFoundAnotherBuild = false;
             LifetimeCounters best = null;
-            string bestCopy = null;
-            bool unreadable = false;
             List<KeyValuePair<string, string>> copies = _file.ReadCopies(_problems);
             // A copy that exists but could not be opened (ReadCopies' problems) is a copy all the same.
-            unreadable |= _problems.Count > 0;
+            bool unreadable = _problems.Count > 0;
+            bool ownFileWritten = copies.Count > 0 || unreadable;
             foreach (KeyValuePair<string, string> copy in copies)
             {
                 LifetimeCounters counters = Read(copy.Value);
@@ -73,43 +99,37 @@ namespace Cryptforge.Analytics
                         continue;
                     }
                     unreadable = true;
-                    _problems.Add(copy.Key + " is not readable lifetime counters of version " +
-                                  LifetimeCounters.CurrentVersion.ToString(CultureInfo.InvariantCulture) + " or older.");
+                    _problems.Add(copy.Key + NotReadable);
+                    continue;
+                }
+                if (!string.Equals(counters.Build, Build, StringComparison.Ordinal))
+                {
+                    unreadable = true;
+                    _problems.Add(copy.Key + " holds " + Whose(counters.Build) + ", not this " + Build + " build's.");
                     continue;
                 }
                 if (best == null || counters.Revision > best.Revision)
-                {
                     best = counters;
-                    bestCopy = copy.Key;
-                }
             }
             // A newer build's counters are not this build's to read or to replace: none of the copies is read.
             if (IsReadOnly)
                 best = null;
-            // Another kind of build's counters are not carried on. The new ones take the revision on from them, so their
-            // first save outranks every copy the other kind left - the backup among them - and is the one loaded next.
-            long revision = 0;
-            if (best != null && !string.Equals(best.Build, Build, StringComparison.Ordinal))
-            {
-                LastLoadFoundAnotherBuild = true;
-                _problems.Add(bestCopy + " holds " + (best.Build == null ? "counters that name no build" : "a " + best.Build +
-                              " build's counters") + ": this " + Build + " build's begin afresh.");
-                revision = best.Revision;
-                best = null;
-            }
+            // Migrated once: only while this kind's own file has never been written here.
+            if (best == null && !ownFileWritten)
+                best = Migrate(ref unreadable);
             LastLoadWasNew = best == null;
             if (best != null)
                 return best;
             // A copy that could not be read takes every first here too, another kind's counters beside it or not: the
             // damaged one may be this kind's, its firsts already written.
-            var fresh = new LifetimeCounters(Build) { Revision = revision };
+            var fresh = new LifetimeCounters(Build);
             if (IsReadOnly || unreadable)
                 fresh.TakeEveryFirst();
             return fresh;
         }
 
-        // Bumps the counters' revision and writes them. May throw IOException or UnauthorizedAccessException. While the store
-        // is read only nothing is written, and the problems say so once.
+        // Bumps the counters' revision and writes them to this kind's file. May throw IOException or
+        // UnauthorizedAccessException. While the store is read only nothing is written, and the problems say so once.
         public void Save(LifetimeCounters counters)
         {
             if (counters == null)
@@ -174,6 +194,61 @@ namespace Cryptforge.Analytics
         {
             Dictionary<string, object> o = FlatJson.Read(json);
             return o != null && FlatJson.Int(o, "saveVersion", 0) > LifetimeCounters.CurrentVersion;
+        }
+
+        private static string NotReadable =>
+            " is not readable lifetime counters of version " + LifetimeCounters.CurrentVersion.ToString(CultureInfo.InvariantCulture) +
+            " or older.";
+
+        private static string Whose(string build) => build == null ? "counters that name no build" : "a " + build + " build's counters";
+
+        // lifetime.json, while this kind's own file has no copy: its newest readable copy naming this kind, or null. This
+        // build never writes it, so a copy of a newer version there is only one it cannot read (it may be this kind's, its
+        // firsts written). Without a copy of this kind, a copy naming another kind or none, or the other kind's own file,
+        // means the events beside are another build's.
+        private LifetimeCounters Migrate(ref bool unreadable)
+        {
+            int problems = _problems.Count;
+            List<KeyValuePair<string, string>> copies = _legacy.ReadCopies(_problems);
+            unreadable |= _problems.Count > problems;
+            LifetimeCounters mine = null, other = null;
+            string otherCopy = null;
+            foreach (KeyValuePair<string, string> copy in copies)
+            {
+                LifetimeCounters counters = Read(copy.Value);
+                if (counters == null)
+                {
+                    unreadable = true;
+                    _problems.Add(copy.Key + (IsNewerVersion(copy.Value)
+                        ? " was written by a newer build (this build reads up to version " +
+                          LifetimeCounters.CurrentVersion.ToString(CultureInfo.InvariantCulture) + "): it is not carried on."
+                        : NotReadable));
+                    continue;
+                }
+                if (string.Equals(counters.Build, Build, StringComparison.Ordinal))
+                {
+                    if (mine == null || counters.Revision > mine.Revision)
+                        mine = counters;
+                }
+                else if (other == null || counters.Revision > other.Revision)
+                {
+                    other = counters;
+                    otherCopy = copy.Key;
+                }
+            }
+            if (mine != null)
+            {
+                LastLoadMigrated = true;
+                return mine;
+            }
+            if (other != null)
+            {
+                LastLoadFoundAnotherBuild = true;
+                _problems.Add(otherCopy + " holds " + Whose(other.Build) + ": this " + Build + " build's begin afresh.");
+            }
+            if (_otherKind.AnyCopyExists())
+                LastLoadFoundAnotherBuild = true;
+            return null;
         }
     }
 }

@@ -432,7 +432,7 @@ the captures and a development build can use them until the SDKs come.
 |---|---|---|
 | `reward_offer` | `offer` (`video` / `skip`), `run_gold`, `bonus_gold`, `multiplier_pct`, `completed_runs` | once per run, the first time the offer can be taken; under the run's id (`EmitForRun`), since the run's own events are over by the result screen |
 | `reward_result` | `result` (`watched`, `skipped`, `failed`, `skip_owned`, `declined`, `no_ad`, `left`), `credited`, `bonus_gold` (credited, else 0) | once per run whose offer was offered or asked for; under the run's id. `left` (2026-12-04): the app left the offer open and never came back - written by the next launch, so its session is a later one than the run's |
-| `store_purchase` | `product`, `result` (`purchased`, `pending`, `cancelled`, `failed`, `already_owned`; `purchased_late`, `restored`) | each purchase's end; since 2026-12-04 also each product the store's query grants that the cache did not hold: `purchased_late` when its purchase was never acknowledged (a Pending payment that cleared), `restored` when it was (a reinstall, another phone) |
+| `store_purchase` | `product`, `result` (`purchased`, `pending`, `cancelled`, `failed`, `already_owned`; `purchased_late`, `restored`) | each purchase's end; since 2026-12-04 also each product the store's query grants that the cache did not hold: `purchased_late` when its purchase was never acknowledged (a Pending payment that cleared), `restored` when it was (a reinstall, another phone) - never the product a purchase still has open, which the purchase's own answer logs (7.10) |
 | `ad_counters` | `requests`, `matches`, `shows`, `show_failures`, `rewards`, `attempts`, `attempts_ready` | with each `reward_result`, and (2026-12-04) as the app leaves a result screen when they moved since the last line, outside any run: the launch's cumulative counts, so a session's last line holds its totals and a lost line costs only its moment |
 
 Match rate = `matches / requests`, show rate = `shows / matches`, availability = `attempts_ready / attempts` (the
@@ -512,7 +512,8 @@ trip that began with a video on screen (`VideoOpened` / `VideoClosed`, called by
 own time counts in the session. `TelemetrySession`'s id stays the launch's. Since 2026-12-04 (7.9) the exemption is any
 screen the game opens over itself (`ExternalOpened` / `ExternalClosed`; the video is one, and `EntitlementService` opens
 one around the store's purchase sheet), with the same allowance (`DefaultExternalTripSeconds`), and a trip is timed on
-the wall clock (`BackgroundTrip`), since the stopwatch stops while the phone sleeps.
+the wall clock (`BackgroundTrip`), since the stopwatch stops while the phone sleeps - on the Android player, since the
+follow-up (7.10), on `SystemClock.elapsedRealtime`, which counts the sleep and never moves with the device's time.
 
 ### 7.6 Checks
 
@@ -625,9 +626,9 @@ ProjectSettings change; the log stays schema 2, every addition a key appended or
 older files as before):
 
 1. **Lifetime firsts** (docs/59 3.3): `telemetry/lifetime.json` (`LifetimeCountersStore`, this file's ledger's shape and
-   newer-version rule) counts the install's launches, runs, deaths and Anvil strikes; `session_start` carries
-   `launch_ordinal`, `run_start` `lifetime_run`, and `first_open`, `first_death`, `first_basma` are written once an install
-   (docs/10).
+   newer-version rule; one file for each kind of build since 7.10) counts the install's launches, runs, deaths and Anvil
+   strikes; `session_start` carries `launch_ordinal`, `run_start` `lifetime_run`, and `first_open`, `first_death`,
+   `first_basma` are written once an install (docs/10).
 2. **An offer left open** writes `ad_counters` as the app leaves and its one `reward_result`, `left`, at the next launch
    if the app never came back (7.2, 7.3; `RewardOfferCoordinator.AppLeft`, `AppReturned`, `ReportLeftOffer`).
 3. **A Pending purchase cleared later** is logged as the query grants it: `store_purchase` `purchased_late` (or
@@ -641,9 +642,38 @@ older files as before):
 6. **Consent gates attempts too** (7.2): `NoConsent`, no button and no attempt without `CanRequestAds`.
 7. **Time away counts the phone's sleep**: `SessionClock`'s allowance, `app_foreground.background_sec` and
    `run_end`/`run_interrupted`'s `background_sec` are timed on the wall clock, never below the stopwatch's
-   (`BackgroundTrip`); the run's active, choice and pause seconds are the frames' as before.
+   (`BackgroundTrip`; on the Android player on elapsedRealtime since 7.10); the run's active, choice and pause seconds are
+   the frames' as before.
 
 Checks: `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` and the compile check; in Unity the EditMode
 `LifetimeTelemetryTests`, `TelemetrySessionTests`, `TelemetryStoreTests`, `RunTelemetryTests`, `SessionClockTests`,
 `RewardOfferTests`, `RewardLedgerTests`, `EntitlementTests`, `AnalyticsSeamTests`, and the PlayMode `RewardOfferFlowTests`
 and `TelemetryFlowTests` (docs/21, 2026-12-04).
+
+### 7.10 The review's follow-up (2026-12-04)
+
+Five gaps a second read of 7.9 found, fixed the same night over the offline fakes (no SDK, no package, no ProjectSettings
+change; the log stays schema 2):
+
+1. **A first reaches the disk with its counter.** The counters saved `first_open`, `first_death` and `first_basma` as
+   taken at once, but their lines waited in the log's buffer (up to its 10 s), so a force-stop in between lost the first
+   for good. `TelemetrySession.Start` writes `first_open` (with `session_start`) before it returns, and the recorder
+   writes `first_death` and `first_basma` as it counts them; every other line stays batched.
+2. **Each kind of build has its own counters file.** One `telemetry/lifetime.json` for both let a development build's
+   saves push a release build's counters out, so release, development, release wrote a second `first_open`. The counters
+   are in `lifetime.development.json` and `lifetime.release.json` (each with the newer-version rule for its own copies);
+   tonight's `lifetime.json` is migrated once, each kind taking its newest copy that names it, and left as it is.
+3. **A trip is timed on elapsedRealtime on Android.** The wall clock jumps when the device's time is set, so a clock set
+   forward an hour during a short trip read as an hour away (a new play session, an hour of `background_sec`).
+   `AndroidBootClock` reads `SystemClock.elapsedRealtime` (sleep counted, the device's time ignored) through
+   `AndroidJavaClass` on the Android player only (`ITelemetryClock.BootSeconds`); where both ends of a trip read it,
+   `BackgroundTrip` takes it, never below the stopwatch's. The Editor and the tests keep the wall clock's answer.
+4. **A purchase still open is logged once.** A real store's account owns the product as soon as the payment goes
+   through, so a query answered before the purchase's own answer wrote `purchased_late` and the purchase then
+   `purchased`. The query leaves the product being bought to the purchase (`EntitlementService`): not logged, granted
+   nor acknowledged by it; one the purchase never answers is logged `purchased_late` by the next launch's query.
+5. **A tap on the planted Rush is reported**: `ability_refused` `reason` `planted` (docs/57 14.12), additive.
+
+Tests: `TelemetrySessionTests`, `RunTelemetryTests`, `LifetimeTelemetryTests`, `SessionClockTests`, `EntitlementTests`
+(EditMode and Tools/CombatChecks), `DevicePullTests` (CombatChecks); PlayMode `TelemetryFlowTests` (the per-kind file)
+and `SkillTelemetryFlowTests` (docs/21, 2026-12-04).

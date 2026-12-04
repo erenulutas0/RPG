@@ -21,10 +21,11 @@ namespace Cryptforge.Analytics
         // docs/57's skill slots: 1 the hero's own ability, 2 and 3 the skills the Forge forges.
         public const int SkillSlots = 3;
         // ability_refused's reasons (docs/57 5.3): the skill cooling down, the fight held (the boss's reveal), the slot
-        // locked.
+        // locked, and (since 2026-12-04, schema 2 still) the hero planted - Myrr's roots refuse the Shield Rush.
         public const string RefusedCooling = "cooling";
         public const string RefusedHeld = "held";
         public const string RefusedLocked = "locked";
+        public const string RefusedPlanted = "planted";
 
         private const string ResultCleared = "cleared";
 
@@ -166,10 +167,11 @@ namespace Cryptforge.Analytics
         private int _chestGoldPending;
 
         private bool _inBackground;
-        // When the app left, on both of the clock's sources: a trip is timed by the wall clock (BackgroundTrip), since the
-        // monotonic one stops while the phone sleeps.
+        // When the app left, on each of the clock's sources: a trip is timed by the boot clock where the platform has one,
+        // else by the wall clock (BackgroundTrip), since the monotonic one stops while the phone sleeps.
         private double _backgroundSince;
         private DateTime _backgroundSinceUtc;
+        private double _backgroundSinceBoot;
         private bool _ignoreNextTick;
 
         // The run's place among every run the install began (run_start's lifetime_run), when the session holds the
@@ -624,9 +626,10 @@ namespace Cryptforge.Analytics
                 .Add("slot", slot));
         }
 
-        // A tap on a skill's button that fired nothing (docs/57 5.3): reason RefusedCooling, RefusedHeld or RefusedLocked
-        // - a mis-tap or impatience - and the seconds its cooldown still had (0 for a ready skill held, or a locked slot,
-        // whose ability_id is null: the run does not carry it). A slot outside 1-3 or no reason writes nothing.
+        // A tap on a skill's button that fired nothing (docs/57 5.3): reason RefusedCooling, RefusedHeld, RefusedLocked or
+        // RefusedPlanted - a mis-tap, impatience, or the Rush pressed in Myrr's roots - and the seconds its cooldown still
+        // had (0 for a ready skill held or planted, or a locked slot, whose ability_id is null: the run does not carry it).
+        // A slot outside 1-3 or no reason writes nothing.
         public void RecordAbilityRefused(int slot, string reason, double cooldownSeconds)
         {
             if (!IsRecording || slot < 1 || slot > SkillSlots || string.IsNullOrEmpty(reason))
@@ -728,8 +731,8 @@ namespace Cryptforge.Analytics
         }
 
         // Leaving the app writes what is buffered, since the OS may end the process without another frame. Returning
-        // adds the gap to background time and skips the next tick, whose delta covers the same gap. The gap is the wall
-        // clock's (BackgroundTrip): the phone's sleep counts in it.
+        // adds the gap to background time and skips the next tick, whose delta covers the same gap. The gap is the boot
+        // clock's on the Android player, else the wall clock's (BackgroundTrip): the phone's sleep counts in it.
         public void ApplicationPaused(bool paused)
         {
             if (_disposed)
@@ -743,6 +746,7 @@ namespace Cryptforge.Analytics
                 _inBackground = true;
                 _backgroundSince = _session.Clock.Seconds;
                 _backgroundSinceUtc = _session.Clock.UtcNow;
+                _backgroundSinceBoot = _session.Clock.BootSeconds;
                 _session.Emit("app_background", new TelemetryFields().Add("run_active", IsRecording));
                 _session.Flush();
                 return;
@@ -1009,7 +1013,8 @@ namespace Cryptforge.Analytics
 
         // A defeat is counted over the install (LifetimeTelemetry); the install's first writes first_death (docs/59 3.3),
         // once, right after its run_end and outside any run - an install's fact, not a line of the run, which has closed:
-        // its lifetime_run names the run, and where and how it fell are run_end's own.
+        // its lifetime_run names the run, and where and how it fell are run_end's own. Written to the store at once, as
+        // every first is (TelemetrySession.Start): its counter has saved it as taken.
         private void ReportDeath(RunOutcome outcome)
         {
             LifetimeTelemetry lifetime = _session.Lifetime;
@@ -1020,6 +1025,7 @@ namespace Cryptforge.Analytics
                     .Add("floor_index", _roomFloor)
                     .Add("active_sec", _runTime.Active)
                     .Add("cause", CauseOf(outcome)));
+            _session.Flush();
         }
 
         // The build a category-mode run ended with, after every key a legacy run_end writes: the weapons in slot order with
@@ -1365,13 +1371,15 @@ namespace Cryptforge.Analytics
 
             // Every strike is counted over the install; the install's first writes first_basma (docs/59 3.3), once, right
             // after its anvil_attempt: the piece, the level it was struck from, whether it held, and how many runs the
-            // install had begun by then.
+            // install had begun by then. Written to the store at once with the lines before it, as every first is
+            // (TelemetrySession.Start): its counter has saved it as taken, and the log's own flush may be ten seconds off.
             LifetimeTelemetry lifetime = _session.Lifetime;
             if (lifetime == null || !lifetime.CountAnvilAttempt(attempt.Strike.Success))
                 return;
             _session.Emit(LifetimeTelemetry.FirstBasmaEvent, LifetimeTelemetry.AddCount(PieceFields(attempt.Piece)
                     .Add("from_level", attempt.FromLevel)
                     .Add("success", attempt.Strike.Success), LifetimeTelemetry.LifetimeRunKey, lifetime.RunOrdinal));
+            _session.Flush();
         }
 
         private void OnEfsunRerolled(EfsunAttempt attempt)
@@ -1475,10 +1483,13 @@ namespace Cryptforge.Analytics
                 .Add("amount", amount));
         }
 
-        // The trip still open: the wall clock's, never less than the monotonic clock's (BackgroundTrip).
+        // The trip still open: the boot clock's where both ends read it, else the wall clock's, never less than the
+        // monotonic clock's (BackgroundTrip).
         private double CurrentBackgroundGap()
         {
-            return _inBackground ? BackgroundTrip.Seconds(_backgroundSince, _backgroundSinceUtc, _session.Clock) : 0.0;
+            return _inBackground
+                ? BackgroundTrip.Seconds(_backgroundSince, _backgroundSinceUtc, _backgroundSinceBoot, _session.Clock)
+                : 0.0;
         }
 
         // Includes a background gap still open when the run closes, which a later return then no longer adds.

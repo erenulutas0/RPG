@@ -13,6 +13,11 @@ namespace Cryptforge.Monetisation
     // it completed grants it, and writes store_purchase for it then - purchased_late, its purchase never acknowledged - as
     // for any product the store's answer grants that the cache did not hold (restored: bought before a reinstall or on
     // another phone). Restoring a purchase (Refresh) is apart from restoring a save: neither touches the other.
+    // A query answered while a purchase is open leaves the product being bought to the purchase's own answer: a real
+    // store's account owns it as soon as the payment goes through, before that answer reaches the game, and the query
+    // logged it purchased_late ahead of the purchase's purchased - one purchase twice. The purchase writes, logs and
+    // acknowledges it (OnPurchased); one that never answers (the app killed with the sheet up) is still not in the cache,
+    // and the next launch's query logs it purchased_late.
     //
     // The purchase sheet is a screen the game opens over itself: the play session's clock is told it is up from the
     // purchase's opening to the store's answer (SessionClock.ExternalOpened), so the trip to it is not a new session.
@@ -25,6 +30,8 @@ namespace Cryptforge.Monetisation
         private readonly SessionClock _sessions;
         private readonly EntitlementCacheData _data;
         private bool _purchasing;
+        // The product the open purchase is buying; null while none is open.
+        private string _purchasingProductId;
         // Products a purchase granted while a query was out: the query's list was taken before them, so it must not take
         // them away (a skip bought while Play Billing was still connecting).
         private readonly List<string> _grantedDuringQuery = new List<string>();
@@ -82,6 +89,7 @@ namespace Cryptforge.Monetisation
                 return;
             }
             _purchasing = true;
+            _purchasingProductId = productId;
             // The purchase sheet takes the screen until the store answers (OnPurchased closes it).
             _sessions?.ExternalOpened();
             _store.Purchase(productId, result => OnPurchased(productId, result, onDone));
@@ -97,17 +105,24 @@ namespace Cryptforge.Monetisation
             _grantedDuringQuery.Clear();
             if (LastRefreshSucceeded == true)
             {
+                // The product a purchase still has open is the purchase's to settle (OnPurchased): the answer neither logs,
+                // grants, takes nor acknowledges it, and the cache keeps it as it was.
+                string bought = _purchasing ? _purchasingProductId : null;
                 var ids = new List<string>(result.Owned.Count);
                 // What the answer grants that the cache did not hold (a purchase granted while the query was out is held
                 // already, and its own store_purchase was written).
                 var newlyOwned = new List<OwnedProduct>();
                 foreach (OwnedProduct product in result.Owned)
                 {
+                    if (string.Equals(product.ProductId, bought, StringComparison.Ordinal))
+                        continue;
                     if (!_data.Owns(product.ProductId) && !ids.Contains(product.ProductId))
                         newlyOwned.Add(product);
                     if (!ids.Contains(product.ProductId))
                         ids.Add(product.ProductId);
                 }
+                if (bought != null && _data.Owns(bought) && !ids.Contains(bought))
+                    ids.Add(bought);
                 foreach (string granted in grantedDuringQuery)
                 {
                     if (!ids.Contains(granted))
@@ -123,7 +138,7 @@ namespace Cryptforge.Monetisation
                         MonetisationTelemetry.StoreGrant(product.ProductId, product.Acknowledged));
                 foreach (OwnedProduct product in result.Owned)
                 {
-                    if (!product.Acknowledged)
+                    if (!product.Acknowledged && !string.Equals(product.ProductId, bought, StringComparison.Ordinal))
                         Acknowledge(product.ProductId);
                 }
                 if (changed)
@@ -137,6 +152,7 @@ namespace Cryptforge.Monetisation
             if (!_purchasing)
                 return;
             _purchasing = false;
+            _purchasingProductId = null;
             _sessions?.ExternalClosed();
             bool granted = false;
             if (result == StorePurchaseResult.Purchased || result == StorePurchaseResult.AlreadyOwned)

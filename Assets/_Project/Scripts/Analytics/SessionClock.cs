@@ -11,8 +11,8 @@ namespace Cryptforge.Analytics
         public bool ExternalTrip { get; }
         // The trip began with a video on screen.
         public bool VideoTrip { get; }
-        // How long the app was away, in seconds: the wall clock's when the caller gave it (BackgroundTrip), else the
-        // monotonic clock's.
+        // How long the app was away, in seconds: the boot clock's when the caller gave it at both ends, else the wall
+        // clock's when it gave that (BackgroundTrip), else the monotonic clock's.
         public double TripSeconds { get; }
         // The session running now, counting from 1.
         public int Ordinal { get; }
@@ -38,9 +38,10 @@ namespace Cryptforge.Analytics
     // an ordinary trip (graceSeconds 0: the session ends as the app leaves) and exempts a trip that began with a screen the
     // game opened (ExternalOpened: the video, the purchase) for up to externalTripSeconds; a longer one (the player left
     // the phone there) ends the session after all, as of the moment the app left. Pure: the caller passes monotonic
-    // seconds (ITelemetryClock.Seconds) and, to time a trip through the phone's sleep, the wall clock's UTC beside them
-    // (BackgroundTrip), and drives a backend's manual sessions from the answers - Backgrounded true: end the session now;
-    // Foregrounded with NewSession: start one. TelemetrySession's id stays the launch's.
+    // seconds (ITelemetryClock.Seconds) and, to time a trip through the phone's sleep, the boot clock's seconds and the
+    // wall clock's UTC beside them (ITelemetryClock.BootSeconds, UtcNow: BackgroundTrip), and drives a backend's manual
+    // sessions from the answers - Backgrounded true: end the session now; Foregrounded with NewSession: start one.
+    // TelemetrySession's id stays the launch's.
     public sealed class SessionClock
     {
         // GameAnalytics' own rule: an ordinary trip ends the session at once.
@@ -55,6 +56,7 @@ namespace Cryptforge.Analytics
         private readonly double _externalTripSeconds;
         private double _leftAt;
         private DateTime? _leftAtUtc;
+        private double _leftAtBoot = double.NaN;
         private bool _endedAtLeaving;
         private bool _tripIsExternal;
         private bool _tripIsVideo;
@@ -123,10 +125,10 @@ namespace Cryptforge.Analytics
                 _externalOpen--;
         }
 
-        // The app left the foreground (OnApplicationPause(true)), now on the monotonic clock and utcNow on the wall clock
-        // (null: the trip is timed on the monotonic clock alone). True when this trip ends the session now: an ordinary
-        // trip with no grace. A second call before Foregrounded is the same trip and returns false.
-        public bool Backgrounded(double now, DateTime? utcNow = null)
+        // The app left the foreground (OnApplicationPause(true)), now on the monotonic clock, utcNow on the wall clock (null:
+        // none) and bootNow on the boot clock (NaN: none). True when this trip ends the session now: an ordinary trip with
+        // no grace. A second call before Foregrounded is the same trip and returns false.
+        public bool Backgrounded(double now, DateTime? utcNow = null, double bootNow = double.NaN)
         {
             RequireStarted();
             if (InBackground)
@@ -134,24 +136,28 @@ namespace Cryptforge.Analytics
             InBackground = true;
             _leftAt = now;
             _leftAtUtc = utcNow;
+            _leftAtBoot = bootNow;
             _tripIsExternal = ExternalOpen;
             _tripIsVideo = VideoOpen;
             _endedAtLeaving = !_tripIsExternal && _graceSeconds <= 0;
             return _endedAtLeaving;
         }
 
-        // The app came back (OnApplicationPause(false)). A return without a trip changes nothing. The trip is the wall
-        // clock's when both ends gave it (BackgroundTrip: the phone's sleep counts), else the monotonic clock's.
-        public SessionResume Foregrounded(double now, DateTime? utcNow = null)
+        // The app came back (OnApplicationPause(false)). A return without a trip changes nothing. The trip is the boot
+        // clock's when both ends gave it (BackgroundTrip: the phone's sleep counts, a change of the device's time does not),
+        // else the wall clock's when both ends gave that (the sleep counts, and a change of the time with it), else the
+        // monotonic clock's.
+        public SessionResume Foregrounded(double now, DateTime? utcNow = null, double bootNow = double.NaN)
         {
             RequireStarted();
             if (!InBackground)
                 return new SessionResume(false, false, false, 0, Ordinal, 0);
             InBackground = false;
             double awake = Math.Max(0, now - _leftAt);
-            double trip = _leftAtUtc.HasValue && utcNow.HasValue
-                ? BackgroundTrip.Seconds(_leftAt, _leftAtUtc.Value, now, utcNow.Value)
-                : awake;
+            if (!BackgroundTrip.TryBootClock(_leftAt, _leftAtBoot, now, bootNow, out double trip))
+                trip = _leftAtUtc.HasValue && utcNow.HasValue
+                    ? BackgroundTrip.Seconds(_leftAt, _leftAtUtc.Value, now, utcNow.Value)
+                    : awake;
             bool external = _tripIsExternal;
             bool video = _tripIsVideo;
             bool ends = _endedAtLeaving || trip > (external ? _externalTripSeconds : _graceSeconds);
@@ -159,6 +165,7 @@ namespace Cryptforge.Analytics
             _tripIsVideo = false;
             _endedAtLeaving = false;
             _leftAtUtc = null;
+            _leftAtBoot = double.NaN;
             if (!ends)
             {
                 _slept += Math.Max(0, trip - awake);

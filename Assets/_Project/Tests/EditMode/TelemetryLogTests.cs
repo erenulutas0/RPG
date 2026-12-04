@@ -189,16 +189,19 @@ namespace Cryptforge.Tests
             Assert.That(clock.UtcNow.Kind, Is.EqualTo(DateTimeKind.Utc));
         }
 
-        // A clock the test steps by hand; wall time moves with the monotonic seconds.
+        // A clock the test steps by hand; wall time moves with the monotonic seconds. No boot clock unless the test sets one
+        // (the Editor's answer: NaN), which then moves with them too.
         internal sealed class FakeClock : ITelemetryClock
         {
             public DateTime UtcNow { get; set; } = new DateTime(2026, 9, 15, 12, 0, 0, DateTimeKind.Utc);
             public double Seconds { get; set; }
+            public double BootSeconds { get; set; } = double.NaN;
 
             public void Advance(double seconds)
             {
                 Seconds += seconds;
                 UtcNow = UtcNow.AddSeconds(seconds);
+                BootSeconds += seconds;
             }
         }
 

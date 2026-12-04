@@ -78,7 +78,7 @@ Priority:
 - `run_end`
   - skill_1_uses, skill_2_uses, skill_3_uses (the carried slots)
 - `ability_refused`
-  - slot, ability_id, reason (cooling / held / locked), cooldown_sec
+  - slot, ability_id, reason (cooling / held / locked / planted), cooldown_sec
 - `stick_on_button`
   - slot, ability_id, stick_held
 - `ability_wasted`

@@ -14,7 +14,7 @@ namespace Cryptforge.Analytics
         public TelemetryLog Log { get; }
         public ITelemetryClock Clock { get; }
         public string SessionId { get; }
-        // The install's counters (TelemetryRuntime: the telemetry folder's lifetime.json); null keeps every line as it was
+        // The install's counters (TelemetryRuntime: the telemetry folder's lifetime file); null keeps every line as it was
         // before them (a test's session).
         public LifetimeTelemetry Lifetime { get; }
         // The current run's id, or null between runs.
@@ -38,7 +38,10 @@ namespace Cryptforge.Analytics
         // Emits session_start with "schema" first and the given fields after it. Only the first call writes; the session
         // start is the first line of the session, so every other event waits for it (see Emit). With the install's counters
         // the launch is counted here: launch_ordinal comes last on session_start (null while the counters are not this
-        // build's to keep), and the install's first launch writes first_open right after it, once an install.
+        // build's to keep), and the install's first launch writes first_open right after it, once an install. first_open
+        // goes to the store before Start returns, session_start with it in one append: the counters have saved it as taken,
+        // so a force-stop while it waited for the log's next flush (up to its 10 s, or the first choice) lost it for good.
+        // A launch that writes no first leaves session_start buffered, as every other line.
         public void Start(TelemetryFields fields)
         {
             if (HasStarted)
@@ -62,7 +65,10 @@ namespace Cryptforge.Analytics
             HasStarted = true;
             Write("session_start", all, RunId);
             if (firstOpen)
+            {
                 Write(LifetimeTelemetry.FirstOpenEvent, null, RunId);
+                Log.Flush();
+            }
         }
 
         // Starts a new run: "<sessionId>-<ordinal>", counting from 1 within the session.

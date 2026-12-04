@@ -296,6 +296,8 @@ namespace Cryptforge.Analytics
                     return RunTelemetry.RefusedHeld;
                 case AbilityRefusal.Locked:
                     return RunTelemetry.RefusedLocked;
+                case AbilityRefusal.Planted:
+                    return RunTelemetry.RefusedPlanted;
                 default:
                     return RunTelemetry.RefusedCooling;
             }

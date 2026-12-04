@@ -96,6 +96,35 @@ namespace Cryptforge.Tests
             Assert.That(plain.Lifetime, Is.Null, "A session without the counters writes every line as before them.");
         }
 
+        // The follow-up to the review of 2026-12-04: the counters save first_open as taken as the launch is counted, but its
+        // line waited in the buffer for the log's next flush (its 10 s, or the first choice), so a force-stop in between lost
+        // it for good. Start writes it to the store before it returns, session_start with it in one append; a launch that
+        // writes no first leaves session_start buffered, as every other line; a store that cannot write keeps both for its
+        // next attempt.
+        [Test]
+        public void FirstOpenIsOnTheStoreWhenStartReturns()
+        {
+            var clock = new TelemetryLogTests.FakeClock();
+            var store = new TelemetryLogTests.MemoryStore();
+            var counters = new LifetimeCounters();
+            var first = new TelemetrySession(new TelemetryLog(store, clock), clock, "s1", new LifetimeTelemetry(counters));
+            first.Start(null);
+            Assert.That((store.Appends.Count, first.Log.Buffered), Is.EqualTo((1, 0)), "Written at once, in one append.");
+            Assert.That(Events(store.Lines()), Is.EqualTo(new[] { "session_start", "first_open" }));
+
+            var next = new TelemetrySession(new TelemetryLog(store, clock), clock, "s2", new LifetimeTelemetry(counters));
+            next.Start(null);
+            Assert.That((store.Appends.Count, next.Log.Buffered), Is.EqualTo((1, 1)), "No first: session_start waits for the next flush.");
+
+            var blocked = new TelemetryLogTests.MemoryStore();
+            blocked.Failures.Enqueue(new IOException("blocked"));
+            var failing = new TelemetrySession(new TelemetryLog(blocked, clock), clock, "s3", new LifetimeTelemetry(new LifetimeCounters()));
+            failing.Start(null);
+            Assert.That((failing.Log.Buffered, failing.Log.FailedWrites, blocked.Appends.Count), Is.EqualTo((2, 1, 0)));
+            Assert.That(failing.Flush(), Is.True);
+            Assert.That(Events(blocked.Lines()), Is.EqualTo(new[] { "session_start", "first_open" }), "Kept for the next attempt.");
+        }
+
         [Test]
         public void TheSequenceIncreasesStrictlyAcrossRunsAndFlushesAndRunIdsAreUnique()
         {
