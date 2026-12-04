@@ -70,10 +70,12 @@ namespace Cryptforge.UI
         private int _floorRoom;
         private int _floorRooms;
         private string _floorRoomName;
-        // The enemy line the readout would show: none yet (the label keeps the scene's text), a room's line (_enemyLine) or
-        // the target's health, formatted from the name, health and others standing below as the readout is written.
+        // The enemy line the readout would show: none yet (the label keeps the scene's text), a room's line (_enemyLine: the
+        // name of _enemyLineRoom, or nothing where that is null) or the target's health, formatted from the name, health
+        // and others standing below as the readout is written.
         private DetailLine _enemyLineKind;
         private string _enemyLine;
+        private RoomDefinition _enemyLineRoom;
         private string _enemyName;
         private float _enemyCurrent;
         private float _enemyMaximum;
@@ -194,8 +196,12 @@ namespace Cryptforge.UI
         {
             _floorText = null;
             _statusText = null;
-            // The readout's enemy line in the new language even where its numbers have not moved.
+            // The readout's enemy line in the new language even where its numbers have not moved, a room's line named again
+            // in it: on the walk between halls RefreshEncounter keeps the line once, as the room is left, and nothing more
+            // until the next room's spawn, so the name it kept stayed in the language it was kept in.
             _enemyStale = true;
+            if (_enemyLineKind == DetailLine.Text)
+                _enemyLine = _enemyLineRoom != null ? _enemyLineRoom.DisplayName : string.Empty;
             RefreshHero();
             WriteHero();
             RefreshEncounter();
@@ -405,7 +411,7 @@ namespace Cryptforge.UI
             if (_encounters.IsInNonCombatRoom)
             {
                 ShownEnemy = null;
-                KeepEnemyLine(room != null ? room.DisplayName : string.Empty);
+                KeepEnemyLine(room);
                 _enemyBar.fillAmount = 0f;
                 _statusLabel.text = _text.ForgeStatus;
                 _showsRoom = true;
@@ -424,7 +430,7 @@ namespace Cryptforge.UI
                 {
                     _showsRoom = false;
                     ShownEnemy = null;
-                    KeepEnemyLine(room != null && _encounters.IsRoomSiteOpen ? room.DisplayName : string.Empty);
+                    KeepEnemyLine(_encounters.IsRoomSiteOpen ? room : null);
                     _enemyBar.fillAmount = 0f;
                     _statusLabel.text = string.Empty;
                 }
@@ -455,9 +461,12 @@ namespace Cryptforge.UI
             RefreshStatus(definition);
         }
 
-        // A room's line on the enemy label - a forge's name, the hall ahead, or nothing - kept for the readout.
-        private void KeepEnemyLine(string line)
+        // A room's line on the enemy label - a forge's name, the hall ahead, or nothing (null) - kept for the readout with
+        // the room it names, so that a language change names it again (OnLanguageChanged).
+        private void KeepEnemyLine(RoomDefinition named)
         {
+            _enemyLineRoom = named;
+            string line = named != null ? named.DisplayName : string.Empty;
             if (_enemyLineKind == DetailLine.Text && string.Equals(line, _enemyLine, System.StringComparison.Ordinal))
                 return;
             _enemyLineKind = DetailLine.Text;
