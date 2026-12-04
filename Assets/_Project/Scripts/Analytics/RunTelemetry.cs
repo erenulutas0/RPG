@@ -1009,7 +1009,8 @@ namespace Cryptforge.Analytics
 
         // A defeat is counted over the install (LifetimeTelemetry); the install's first writes first_death (docs/59 3.3),
         // once, right after its run_end and outside any run - an install's fact, not a line of the run, which has closed:
-        // its lifetime_run names the run, and where and how it fell are run_end's own.
+        // its lifetime_run names the run, and where and how it fell are run_end's own. Written to the store at once, as
+        // every first is (TelemetrySession.Start): its counter has saved it as taken.
         private void ReportDeath(RunOutcome outcome)
         {
             LifetimeTelemetry lifetime = _session.Lifetime;
@@ -1020,6 +1021,7 @@ namespace Cryptforge.Analytics
                     .Add("floor_index", _roomFloor)
                     .Add("active_sec", _runTime.Active)
                     .Add("cause", CauseOf(outcome)));
+            _session.Flush();
         }
 
         // The build a category-mode run ended with, after every key a legacy run_end writes: the weapons in slot order with
@@ -1365,13 +1367,15 @@ namespace Cryptforge.Analytics
 
             // Every strike is counted over the install; the install's first writes first_basma (docs/59 3.3), once, right
             // after its anvil_attempt: the piece, the level it was struck from, whether it held, and how many runs the
-            // install had begun by then.
+            // install had begun by then. Written to the store at once with the lines before it, as every first is
+            // (TelemetrySession.Start): its counter has saved it as taken, and the log's own flush may be ten seconds off.
             LifetimeTelemetry lifetime = _session.Lifetime;
             if (lifetime == null || !lifetime.CountAnvilAttempt(attempt.Strike.Success))
                 return;
             _session.Emit(LifetimeTelemetry.FirstBasmaEvent, LifetimeTelemetry.AddCount(PieceFields(attempt.Piece)
                     .Add("from_level", attempt.FromLevel)
                     .Add("success", attempt.Strike.Success), LifetimeTelemetry.LifetimeRunKey, lifetime.RunOrdinal));
+            _session.Flush();
         }
 
         private void OnEfsunRerolled(EfsunAttempt attempt)

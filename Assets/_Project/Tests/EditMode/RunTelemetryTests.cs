@@ -897,6 +897,38 @@ namespace Cryptforge.Tests
             Assert.That(All(blindLines, "first_death").Count + All(blindLines, "first_open").Count, Is.Zero);
         }
 
+        // The follow-up to the review of 2026-12-04: a first's counter is saved as taken the moment it is counted, so its line
+        // is on the store as its call returns - first_death with its run_end, first_basma with its strike, which left it in
+        // the buffer for the log's next flush (up to 10 s: a force-stop at the Anvil lost it for good). The strikes after it
+        // wait for the flush, as every ordinary line does.
+        [Test]
+        public void EachFirstIsOnTheStoreAsItIsWritten()
+        {
+            var telemetry = new Telemetry(512, new LifetimeTelemetry(new LifetimeCounters()));
+            var scene = new Scene(telemetry.Session);
+            scene.Recorder.Begin();
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            scene.Recorder.Tick(2f, 2f);
+            scene.Die("enemy_grunt");
+            Assert.That(Last(telemetry.Store.Lines()).Event, Is.EqualTo("first_death"), "On the store with its run_end.");
+
+            scene.Profile.Deposit(500);
+            ItemInstance ring = scene.Profile.AddItem(new ItemDrop("item_cinder_ring", "Cinder Ring", GearSlot.Ring, UpgradeRarity.Rare,
+                new[] { new EfsunLine(GearStat.Damage, 2), new EfsunLine(GearStat.Luck, 1) }, 1, LootSource.Boss));
+            Assert.That(scene.Anvil.TryStrike(ring, false, false, out _), Is.True);
+            Assert.That(Events(ParseAll(telemetry.Store.Lines())).GetRange(telemetry.Store.Lines().Count - 3, 3),
+                Is.EqualTo(new[] { "currency_spent", "anvil_attempt", "first_basma" }), "On the store as the strike returns, with its lines.");
+            Assert.That(telemetry.Session.Log.Buffered, Is.Zero);
+
+            int appends = telemetry.Store.Appends.Count;
+            Assert.That(scene.Anvil.TryStrike(ring, false, false, out _), Is.True);
+            Assert.That((telemetry.Store.Appends.Count, telemetry.Session.Log.Buffered), Is.EqualTo((appends, 2)),
+                "The next strike's currency_spent and anvil_attempt wait for the flush.");
+            scene.Recorder.Dispose();
+            Assert.That(Events(telemetry.Lines()).FindAll(e => e.StartsWith("first_", StringComparison.Ordinal)),
+                Is.EqualTo(new[] { "first_open", "first_death", "first_basma" }), "Each once.");
+        }
+
         [Test]
         public void DisposeUnsubscribesAndInterruptsOnlyARunThatHasNotEnded()
         {

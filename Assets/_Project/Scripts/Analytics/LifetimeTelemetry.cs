@@ -8,7 +8,9 @@ namespace Cryptforge.Analytics
     // Start), run_start's lifetime_run - lifetime_run 2 is "the second run" - and first_death and first_basma (RunTelemetry).
     // Each count is saved as it is made (a small write, like the reward ledger's); a save that fails keeps the counts in
     // memory for the launch (LastPersistError), so the next launch may count this one again, and may write again a first
-    // whose save failed: a first can be written twice that way, never lost.
+    // whose save failed: a first can be written twice that way, never lost. A first saved as taken is written to the
+    // telemetry's store in the same call, not left in its buffer (TelemetrySession.Start, RunTelemetry's first_death and
+    // first_basma): its line reaches the disk with its counter, not up to the log's ten seconds after it.
     //
     // Kept false (a newer build's counters stand: LifetimeCountersStore.IsReadOnly) counts in memory only: every number
     // is written as null - unknown, not the newer build's - and no first is written. Counters that began after the install
