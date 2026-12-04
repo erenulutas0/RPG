@@ -165,7 +165,7 @@ namespace Cryptforge.Tests
         // The follow-up to the review of 2026-12-04: a tap on the Shield Rush greyed by Myrr's roots (AbilityController.
         // IsBlockedByPlant) fires nothing and writes ability_refused with the reason planted - a fourth reason, schema 2
         // still - where it wrote nothing; a Rush cooling as well is still the plant's (the hero's hold before the cooldown,
-        // as the fight's is), its cooldown_sec saying how early. The guard beside it fires as before.
+        // as the fight's is), its cooldown_sec saying how early. The guard's button beside it stays live.
         [UnityTest]
         public IEnumerator ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted()
         {
