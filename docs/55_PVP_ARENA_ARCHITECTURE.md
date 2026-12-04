@@ -907,19 +907,20 @@ On the 1080-wide canvas, a 1000 x 1800 surface scaled down to the safe area of a
     build and Edit build, then the three rivals of `ArenaLadder.Opponents`. Each card shows its name, its tag ("Training
     rival", or "Your past hero"), its hero, weapon and autopilot, and its rating. Then Fight.
   - *Open arena*: the open rating and the player's gear power, then `ArenaLadder.OpenOffers`' three cards. Each shows
-    the rival, a tag for how far its gear power stands from the player's ("2.2% below you", "Level with you", "2% above
+    the rival, a tag for how far its gear power stands from the player's ("2% below you", "Level with you", "2% above
     you"), both powers and "Chance to win 68%". Level is chosen first.
   - *The tag* (since 2026-12-05; `ArenaText.Offer`) is the gap between the two powers on the card, the rival's less
-    the player's, to a tenth of a per cent (`ArenaText.OfferTagStep`): the precision the map choice shows a gear power
-    at ("Your gear: +14.7%"). A gap that rounds to none, under 0.05 %, reads "Level with you"; there the card's chance
-    always reads 50 %, since the chance's ratio gap is never wider than the gap itself. Before, the tag was the offer's
-    kind with the fixed 2 % (`ArenaLadder.OfferGap`). That was wrong where the targets stop: at no gear the below card
-    read "2% below you" beside two +0% and a 50 % chance, and at the gear's ceiling (+50.63 %) the above card read
-    "2% above you" beside two equal powers. Both read "Level with you" now. Away from the two ends the below and above
-    cards read their real gaps, 1.6-2.4 %, and less near them. With real gear the level card reads level about one
-    time in five (a probe of 2,000 random sets of gear); otherwise it reads "0.1% below you" to "0.4% above you", as
-    `ArenaRivals.GearNear` misses by up to 0.40 %. Turkish: "Senden %1,9 aşağıda", "Senden %2 yukarıda", "Seninle
-    denk".
+    the player's, in whole per cents (`ArenaText.OfferTagStep`), a half away from zero. A gap under 0.5 % reads "Level
+    with you": 10.10's level band, so the level card always reads level, as `ArenaRivals.GearNear` misses by 0.40 % at
+    most. Under a level tag the card's chance stays inside the chance table's first step, 45-55 %. Before, the tag was
+    the offer's kind with the fixed 2 % (`ArenaLadder.OfferGap`). That was wrong where the targets stop: at no gear the
+    below card read "2% below you" beside two +0% and a 50 % chance, and at the gear's ceiling (+50.63 %) the above card
+    read "2% above you" beside two equal powers. Both read "Level with you" now. Away from the two ends (the player's
+    power 2.5 % or more from each) the below and above cards read "2% below you" and "2% above you", their gaps being
+    1.6-2.4 %; near the ends they read "1%" or level. The lead chose the band (2026-12-05) over a tenth of a per cent,
+    the map choice's precision ("Your gear: +14.7%"): at a tenth the level card read level only about one time in five
+    (a probe of 2,000 random sets of gear), and "0.1% below you" to "0.4% above you" otherwise. Turkish: "Senden %2
+    aşağıda", "Senden %1 yukarıda", "Seninle denk".
 - **Playback** (11.3).
 - **Result.**
   - "Victory", "Defeat" or "Draw", the rival's name, "Rounds 2 - 1" and a dot a round in the winner's colour.

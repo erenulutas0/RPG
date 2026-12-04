@@ -3633,18 +3633,18 @@ unchanged, and nothing under `Scripts/Arena` moved.
   target at no gear, and the gear's tables stop at the ceiling (+50.63 %). So a player with no gear saw "2% below you"
   over "Your gear +0%  Theirs +0%" and "Chance to win 50%", and one at the ceiling saw "2% above you" over two equal
   powers. `ArenaText.Offer(mine, theirs)` now writes the gap between the two powers on the card,
-  `offer.RivalPower - offer.PlayerPower`, to a tenth of a per cent, a half away from zero: "2.2% below you",
-  "2% above you".
-- **The threshold, from how power is shown elsewhere.** The map choice writes the player's gear power to a tenth ("Your
-  gear: +14.7%", `tier.detail`'s `{7:+0.#}`); the arena's own power line keeps its hundredths. So a gap that rounds to
-  no tenth, under 0.05 %, reads "Level with you". There the card's chance always reads 50 %: the chance's ratio gap is
-  never wider than the gap itself, and the table gives 497-503 per mille; a test walks the powers. One constant holds
-  the step, `ArenaText.OfferTagStep` (10 hundredths).
-- **What the cards read now** (a probe, not kept). At no gear: "Level with you", "Level with you", "2% above you". At
-  the ceiling: "1.9% below you", "Level with you", "Level with you". Over 2,000 random sets of gear the below and above
-  cards read 1.6-2.4 %. The level card read level 445 times; otherwise it read 0.1-0.4 % below or above, as `GearNear`
-  misses by up to 0.40 %. If the level card should keep "Level with you" anywhere within docs/55's half a per cent,
-  `OfferTagStep` 100 (whole per cents) does it: the lead's call.
+  `offer.RivalPower - offer.PlayerPower`, in whole per cents, a half away from zero: "2% below you", "1% above you".
+- **The threshold: docs/55's level band, the lead's call.** A gap under 0.5 % reads "Level with you". That is 10.10's
+  band for the level offer, which `GearNear` makes within 0.40 %, so the level card always reads level. Under a level
+  tag the card's chance stays inside the chance table's first step, 45-55 %. One constant holds the step,
+  `ArenaText.OfferTagStep` (100 hundredths). It was first built at a tenth of a per cent, the precision the map choice
+  shows a gear power at ("Your gear: +14.7%", `tier.detail`'s `{7:+0.#}`): there a gap under 0.05 % was level and its
+  chance always 50 %, but the level card read level only 445 times in 2,000 random sets of gear (a probe, not kept),
+  and "0.1-0.4% below/above you" otherwise.
+- **What the cards read now.** At no gear: "Level with you", "Level with you", "2% above you". At the ceiling: "2% below
+  you", "Level with you", "Level with you". Away from the two ends (the player's power 2.5 % or more from each) the
+  below and above cards read "2% below you" and "2% above you": their gaps are 1.6-2.4 % (all 2,000 sets). Near the
+  ends they read "1%" or level.
 - **No new text.** The three rows keep their keys, English and Turkish: "Senden %{gap} aşağıda", "Senden %{gap}
   yukarıda", "Seninle denk" (the percent sign before the number, no suffix on the placeholder: docs/60 rules 2 and 3).
   Only their notes say what `{gap}` is now.
@@ -3667,21 +3667,23 @@ unchanged, and nothing under `Scripts/Arena` moved.
   the playback page's only). After the 0.35 s one tap acts at once, as the comment in `BuildCanvas` now says.
 
 **Tests.**
-- EditMode (and Tools/CombatChecks): `ArenaViewTextTests.AnOffersTagIsTheGapBetweenItsTwoPowersToATenth` (the rounding,
-  the threshold, a level card's chance at 50 % at every 17th power to 5,100) and
-  `.TheOffersTagsReadLevelAtNoGearAndTheCeilingInEnglishAndTurkish` (the core's offers at no gear, +24.85 % and the
-  ceiling, in both languages); `.TheEnglishCardsReadAsTheCoreSaysThem` reads its three tags from two powers 2 % apart,
-  as before. `DuelPlaybackTests.TheWardsBubbleEndsWithTheFirstBlowThatTakesHealthThroughIt` (a hand-written log: a
-  strike, a hit and a burn) and `.EveryWardOfADuelEndsWithTheBlowThatSpendsItAndThePlaybackStillPlaysTheLog` (seeds
-  1-12: each ward to its spending blow, then DuelReplay's health and positions and the log's events once, in order). The
-  four ward tests fail with the line taken out; `.TheGuardWardGlyphAndDazeLastAsTheLogSays` is unchanged and passes.
+- EditMode (and Tools/CombatChecks): `ArenaViewTextTests.AnOffersTagIsTheGapBetweenItsTwoPowersInWholePerCents` (the
+  rounding, the threshold, a level card's chance inside 45-55 % at every 29th power to 5,100),
+  `.WithAnyGearTheLevelCardReadsLevelAndTheOthersTwoPerCentAwayFromTheEnds` (120 sets of gear drawn from the arena's
+  own random streams) and `.TheOffersTagsReadLevelAtNoGearAndTheCeilingInEnglishAndTurkish` (the core's offers at no
+  gear, +24.85 % and the ceiling, in both languages); `.TheEnglishCardsReadAsTheCoreSaysThem` reads its three tags from
+  two powers 2 % apart, as before. `DuelPlaybackTests.TheWardsBubbleEndsWithTheFirstBlowThatTakesHealthThroughIt` (a
+  hand-written log: a strike, a hit and a burn) and
+  `.EveryWardOfADuelEndsWithTheBlowThatSpendsItAndThePlaybackStillPlaysTheLog` (seeds 1-12: each ward to its spending
+  blow, then DuelReplay's health and positions and the log's events once, in order). The four ward tests fail with the
+  line taken out; `.TheGuardWardGlyphAndDazeLastAsTheLogSays` is unchanged and passes.
 - PlayMode: `ArenaScreenTests.ASecondTapOnSpeedInsideTheDelayFlipsNothing` (the second tap of Fight and of Watch again
   flips nothing, a tap after the delay acts at once, the next duel plays at the speed chosen) and
-  `.TheOpenOffersTagsReadTheirTwoPowersAtNoGearMidwayAndTheCeiling` (the live profile wears `ArenaRivals`' gear through
-  `ProfileGear`'s internal calls, as the Anvil would leave it). `.EveryPageFitsAndSpeaksTurkish` taps Speed after the
-  delay, so its playback is still drawn at x1.
+  `.TheOpenOffersTagsReadTheirTwoPowersAtNoGearMidwayAndTheCeiling` (midway "2% below you", "Level with you", "2%
+  above you"; the live profile wears `ArenaRivals`' gear through `ProfileGear`'s internal calls, as the Anvil would
+  leave it). `.EveryPageFitsAndSpeaksTurkish` taps Speed after the delay, so its playback is still drawn at x1.
 
-**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1230).
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1231).
 `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
 0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
 
