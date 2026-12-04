@@ -29,6 +29,9 @@ namespace Cryptforge.Tests
     // - phase 2 (docs/63 section 13): the lead's two candidates, `p2-c2` (a second shared crowd weapon, the Cinder Saw) and
     //   `p2-c1` (the crowd-weapon guarantee), and both (`p2-c1c2`), each beside c-mortar15's Mortar; each hero's own weapon's
     //   share of its damage (Ilya's Staff must stay her main damage) and the runs that held a crowd weapon.
+    // - the floor fixes of 2026-12-04 (FloorFixesBefore, below): `pit-lane-before` puts the game before them back on the
+    //   same seeds - the pit's warning kept through a stop, the Regent's lane round at both ends - and `pit-before` and
+    //   `lane-before` each part alone; paired_bootstrap.py reads them flipped, shipped minus before.
     //
     // Explicit, so a plain `dotnet test` skips it:
     //
@@ -229,6 +232,38 @@ namespace Cryptforge.Tests
             };
             foreach (Option next in NextCandidates())
                 yield return next;
+            foreach (Option before in FloorFixesBefore())
+                yield return before;
+        }
+
+        // The floor fixes of 2026-12-04 (docs/21; the rules in docs/48 section 4 and docs/50 section 6), shipped since and on
+        // from floor 1: the pit's warning starts over, whole, after a stop that fell inside it (PitEruptionClock.Stop), and
+        // the Glass Regent's lane is square at both ends, as its stripe is drawn (RegentRule.InLane). Each option puts the
+        // game before them back on the same seeds through research levers that are off by default, so `shipped` against it
+        // reads the fixes paired (paired_bootstrap.py flips it: shipped minus before). `pit-lane-before` is both; `pit-before`
+        // and `lane-before` one each, for the decomposition.
+        private static IEnumerable<Option> FloorFixesBefore()
+        {
+            yield return new Option
+            {
+                Key = "pit-lane-before",
+                What = "the game before 2026-12-04's floor fixes: the pit's warning kept through a stop, the Regent's lane round at both ends",
+                Set = l =>
+                {
+                    l.PitWarningHeldThroughStop = true;
+                    l.RegentLaneRoundEnds = true;
+                }
+            };
+            yield return new Option
+            {
+                Key = "pit-before", What = "the pit's warning kept through a stop, as before 2026-12-04 (the Regent's lane as shipped)",
+                Set = l => l.PitWarningHeldThroughStop = true
+            };
+            yield return new Option
+            {
+                Key = "lane-before", What = "the Regent's lane round at both ends, as before 2026-12-04 (the pit as shipped)",
+                Set = l => l.RegentLaneRoundEnds = true
+            };
         }
 
         // An option by its key: one of Options(), or - for exploring a candidate's numbers on the exploration seeds - a base

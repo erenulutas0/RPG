@@ -380,6 +380,9 @@ namespace Cryptforge.Tests
             Assert.That(shipped.RegentLaneWidth, Is.EqualTo(RegentRule.LaneWidth));
             Assert.That(shipped.RegentLaneLength, Is.EqualTo(RegentRule.LaneLength));
             Assert.That(shipped.RegentLaneShare, Is.EqualTo(RegentRule.LaneShare));
+            // Square at both ends, as WardenSlamService's lanes (new RegentLanes()) and the stripe drawn (2026-12-04).
+            Assert.That(shipped.RegentLaneRoundEnds, Is.False);
+            Assert.That(new RegentLanes().RoundEnds, Is.False);
             Assert.That(shipped.RegentEvery, Is.EqualTo(RegentRule.Every));
             Assert.That(shipped.RegentEveryPhaseTwo, Is.EqualTo(RegentRule.EveryPhaseTwo));
             Assert.That(shipped.RegentTelegraph, Is.EqualTo(RegentRule.Telegraph));

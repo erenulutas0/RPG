@@ -47,6 +47,17 @@ namespace Cryptforge.Combat
 
         public void Reset() => Seconds = 0f;
 
+        // A frame with no fight to run the clock - nothing standing, a swarm room, the run over (PitEruptionService.IsRunning
+        // false). The glow goes with the fight, so a stop inside the warning starts the warning over, whole, for when the
+        // fight comes back; before the warning the clock keeps its time. It kept its progress: the last enemy fell 1.4 s
+        // into the 1.5 s warning, the glow went, and the next spawn brought the band back at 93 % to spill 0.1 s later on a
+        // hero who never saw it come (the review of 2026-12-04). One body for the scene and the simulation.
+        public void Stop()
+        {
+            if (IsWarning)
+                Seconds = PitEruptionRule.Period - PitEruptionRule.Warning;
+        }
+
         // One frame of a fight; true on the frame the pit spills.
         public bool Step(float deltaTime)
         {

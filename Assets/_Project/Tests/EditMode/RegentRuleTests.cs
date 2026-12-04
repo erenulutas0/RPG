@@ -91,7 +91,9 @@ namespace Cryptforge.Tests
         }
 
         // A lane runs from its body through the mark, LaneLength from the body, half its width either side of its line;
-        // behind the body only the body's own spot, and past its far end nothing.
+        // behind the body only the body's own spot, and past its far end nothing. It is the stripe WardenSlamView draws,
+        // square at both ends: until 2026-12-04 it was round at both, a half disc of half its width behind the body and
+        // past the far end struck too (the review of 2026-12-04).
         [Test]
         public void ALaneRunsFromItsBodyThroughTheMarkToItsLength()
         {
@@ -105,6 +107,24 @@ namespace Cryptforge.Tests
             Assert.That(RegentRule.InLane(5f, half + .01f, 0f, 0f, 2f, 0f, length, half), Is.False, "just outside it");
             Assert.That(RegentRule.InLane(5f, -half - .01f, 0f, 0f, 2f, 0f, length, half), Is.False, "either side");
             Assert.That(RegentRule.InLane(-1f, 0f, 0f, 0f, 2f, 0f, length, half), Is.False, "behind the body");
+            // Square at both ends, as drawn: the body's own spot and the far end's line are in it, nothing behind or past.
+            Assert.That(RegentRule.InLane(0f, 0f, 0f, 0f, 2f, 0f, length, half), Is.True, "the body's own spot");
+            Assert.That(RegentRule.InLane(0f, half - .01f, 0f, 0f, 2f, 0f, length, half), Is.True, "beside it, on the lane's start");
+            Assert.That(RegentRule.InLane(-.5f, 0f, 0f, 0f, 2f, 0f, length, half), Is.False, "half a unit behind the body");
+            Assert.That(RegentRule.InLane(-.05f, 0f, 0f, 0f, 2f, 0f, length, half), Is.False, "just behind it");
+            Assert.That(RegentRule.InLane(10f, 0f, 0f, 0f, 2f, 0f, length, half), Is.True, "on its far end");
+            Assert.That(RegentRule.InLane(10.05f, 0f, 0f, 0f, 2f, 0f, length, half), Is.False, "just past its far end");
+            Assert.That(RegentRule.InLane(10.3f, half - .01f, 0f, 0f, 2f, 0f, length, half), Is.False, "past it at a side");
+            // A margin lengthens it at both ends as it widens it (the pilots' margins, RegentLanes.Holds).
+            Assert.That(RegentRule.InLane(-.15f, 0f, 0f, 0f, 2f, 0f, length, half + .2f, .2f), Is.True, "behind the body, within the margin");
+            Assert.That(RegentRule.InLane(-.25f, 0f, 0f, 0f, 2f, 0f, length, half + .2f, .2f), Is.False, "beyond it");
+            Assert.That(RegentRule.InLane(10.15f, 0f, 0f, 0f, 2f, 0f, length, half + .2f, .2f), Is.True, "past the far end, within the margin");
+            Assert.That(RegentRule.InLane(10.25f, 0f, 0f, 0f, 2f, 0f, length, half + .2f, .2f), Is.False);
+            // The lane before 2026-12-04 (research only, for a comparison on the same seeds): round at both ends.
+            Assert.That(RegentRule.InRoundEndedLane(-.5f, 0f, 0f, 0f, 2f, 0f, length, half), Is.True, "the round end behind the body");
+            Assert.That(RegentRule.InRoundEndedLane(10.5f, 0f, 0f, 0f, 2f, 0f, length, half), Is.True, "and past the far end");
+            Assert.That(RegentRule.InRoundEndedLane(-.7f, 0f, 0f, 0f, 2f, 0f, length, half), Is.False, "no further than its half width");
+            Assert.That(RegentRule.InRoundEndedLane(5f, half + .01f, 0f, 0f, 2f, 0f, length, half), Is.False, "the same sides");
             // Turned: the mark north-east of the body.
             float d = (float)Math.Sqrt(.5);
             Assert.That(RegentRule.InLane(4f * d, 4f * d, 0f, 0f, 2f * d, 2f * d, length, half), Is.True);
@@ -161,7 +181,19 @@ namespace Cryptforge.Tests
             lanes.Add(-3f, 0f);
             Assert.That(lanes.LengthOf(0), Is.EqualTo(RegentRule.LaneLength), "a near hero: the lane's own length");
             Assert.That(lanes.Holds(6.9f, 0f, 0f), Is.True, "7 past the hero, within 10 of the Regent");
-            Assert.That(lanes.Holds(7.7f, 0f, 0f), Is.False, "past its end (and its round end's half-width)");
+            Assert.That(lanes.Holds(7.7f, 0f, 0f), Is.False, "past its end");
+            Assert.That(lanes.Holds(7.1f, 0f, 0f), Is.False, "just past it: the end is square, as drawn (round until 2026-12-04)");
+            Assert.That(lanes.Holds(-3.1f, 0f, 0f), Is.False, "and just behind the Regent");
+            Assert.That(lanes.Holds(7.1f, 0f, .2f), Is.True, "a margin lengthens it as it widens it");
+            Assert.That(lanes.Holds(-3.1f, 0f, .2f), Is.True);
+            var before = new RegentLanes(RegentRule.LaneWidth, RegentRule.LaneLength, RegentRule.LanePast, true);
+            before.Mark(0f, 0f);
+            before.Add(-3f, 0f);
+            Assert.That(before.RoundEnds, Is.True);
+            Assert.That(before.Holds(7.1f, 0f, 0f), Is.True, "the lane before 2026-12-04, for a comparison: round past its end");
+            Assert.That(before.Holds(-3.1f, 0f, 0f), Is.True, "and behind the Regent");
+            Assert.That(before.Holds(6.9f, 0f, 0f), Is.EqualTo(lanes.Holds(6.9f, 0f, 0f)), "the same inside");
+            Assert.That(new RegentLanes().RoundEnds, Is.False, "the scene's lanes are square");
 
             lanes.Mark(0f, 0f);
             lanes.Add(-12f, 0f);

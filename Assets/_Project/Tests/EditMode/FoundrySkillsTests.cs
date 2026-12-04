@@ -77,7 +77,9 @@ namespace Cryptforge.Tests
         [Test]
         public void SkillsOnEachSkillIsPressedAndDoesItsWorkAndASeedReplays()
         {
-            int[] seeds = { 1, 2, 3, 4 };
+            // Seed 8 for 4 since the pit's warning starts over after a stop (2026-12-04): the careful Vanguard rushes in about
+            // one run of four, and the restart moved seed 2, these seeds' only rush, off it.
+            int[] seeds = { 1, 2, 3, 8 };
             foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
             {
                 DescentSimulation.FoundryLevers levers = Levers(AutopilotCohort.Careful, 3);

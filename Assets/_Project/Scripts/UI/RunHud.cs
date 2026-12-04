@@ -388,13 +388,17 @@ namespace Cryptforge.UI
             }
             // While a gate boss stands, the banner and the bar are its, not the nearest enemy's: floor 2's Warden walks out
             // between two Cinder Mites that reach the hero first, and the banner read "Cinder Mite" until both fell (the
-            // pre-push review, 2026-11-12). BossRevealView frames the same boss.
+            // pre-push review, 2026-11-12). BossRevealView frames the same boss. Once it has fallen the boss readout goes
+            // with it, its name and its bar: the banner went back to the nearest enemy and read "Cinder Mite" over the
+            // escort the Regent or Myrr left standing (the review of 2026-12-04). A boss room with no gate boss - off the
+            // foundry - still names its nearest enemy.
             Health gateBoss = _encounters.GateBoss;
             EnemyDefinition gateBossDefinition = gateBoss != null ? _encounters.GateBossDefinition : null;
             if (_bossGroup != null)
             {
-                _bossGroup.alpha = room != null && room.Kind == RoomKind.Boss ? 1f : 0f;
-                EnemyDefinition bossDefinition = gateBossDefinition ?? _encounters.CurrentDefinition;
+                bool bossFallen = _encounters.HasGateBossFallen;
+                _bossGroup.alpha = room != null && room.Kind == RoomKind.Boss && !bossFallen ? 1f : 0f;
+                EnemyDefinition bossDefinition = bossFallen ? null : gateBossDefinition ?? _encounters.CurrentDefinition;
                 _bossName.text = bossDefinition != null ? bossDefinition.DisplayName : string.Empty;
             }
 

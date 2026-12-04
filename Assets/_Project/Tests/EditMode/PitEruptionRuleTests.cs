@@ -36,5 +36,36 @@ namespace Cryptforge.Tests
             clock.Step(5f);clock.Reset();Assert.That(clock.Seconds,Is.Zero);
             Assert.That(PitEruptionRule.EnemyShare,Is.GreaterThan(PitEruptionRule.HeroShare*3),"The pit is a weapon against packs, a sting to the hero.");
         }
+
+        // A stop - nothing standing, a swarm room (PitEruptionService.IsRunning false) - hides the glow, so a stop inside the
+        // warning starts the warning over, whole, for when the fight comes back; before the warning the clock keeps its time.
+        // The clock kept its progress: the last enemy fell 1.4 s into the warning, and the next spawn brought the band back at
+        // 93 % to spill 0.1 s later (the review of 2026-12-04).
+        [Test] public void AStopInsideTheWarningStartsTheWarningOverWhole()
+        {
+            var clock=new PitEruptionClock();
+            Assert.That(clock.Step(PitEruptionRule.Period-PitEruptionRule.Warning+1.4f),Is.False);
+            Assert.That(clock.WarningProgress,Is.EqualTo(1.4f/PitEruptionRule.Warning).Within(1e-4f),"1.4 s into the warning.");
+            clock.Stop();
+            Assert.That(clock.IsWarning,Is.True,"The fight comes back to the warning...");
+            Assert.That(clock.WarningProgress,Is.Zero,"...at its start.");
+            Assert.That(clock.Seconds,Is.EqualTo(PitEruptionRule.Period-PitEruptionRule.Warning));
+            clock.Stop();
+            Assert.That(clock.WarningProgress,Is.Zero,"Every frame of the stop alike.");
+            Assert.That(clock.Step(PitEruptionRule.Warning-.01f),Is.False,"No spill before a whole warning.");
+            Assert.That(clock.Step(.02f),Is.True,"Then the spill.");
+            Assert.That(clock.IsWarning,Is.False,"And the clock goes round again.");
+
+            // Before the warning a stop changes nothing: the clock picks up where it stopped.
+            var early=new PitEruptionClock();
+            early.Step(3f);early.Stop();
+            Assert.That(early.Seconds,Is.EqualTo(3f));Assert.That(early.IsWarning,Is.False);
+            Assert.That(early.Step(PitEruptionRule.Period-3f-.01f),Is.False);
+            Assert.That(early.Step(.02f),Is.True,"The period is kept across the stop.");
+            // A stop on the warning's first frame starts it over at the same place.
+            var edge=new PitEruptionClock();
+            edge.Step(PitEruptionRule.Period-PitEruptionRule.Warning);edge.Stop();
+            Assert.That(edge.Seconds,Is.EqualTo(PitEruptionRule.Period-PitEruptionRule.Warning));
+        }
     }
 }

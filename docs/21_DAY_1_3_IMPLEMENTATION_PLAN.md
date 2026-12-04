@@ -2780,7 +2780,9 @@ three-floor run. The eruption clock started over whenever no enemy stood - betwe
 the 10 s period; and floor 1 has only three later halls, so the pit-rim district (fourth) was never reached. Now the
 clock only pauses between waves (`PitEruptionService`), the period is 7 s, and the pit's south rim is the second hall
 district (workyard, pit rim, east court, north court). 457 .NET / 744 EditMode / 169 PlayMode, zero failures; APK
-41,156,934 bytes, SHA256 FB363A51B49966A970929D1A6F5C5282AFBD4AA2E4DBB3B661F45A2B2C2F7C5E.
+41,156,934 bytes, SHA256 FB363A51B49966A970929D1A6F5C5282AFBD4AA2E4DBB3B661F45A2B2C2F7C5E. (Amended 2026-12-04: a pause
+that falls inside the warning starts the warning over, whole, when the fight comes back - `PitEruptionClock.Stop`; see
+that day's entry.)
 
 ## 2026-10-25 - A development autopilot, and the pit made into a weapon by measuring it on the phone
 
@@ -3515,3 +3517,108 @@ files are no events), `DevicePullTests.APlantedRefusalIsTalliedApart` (CombatChe
 "0 planted"); PlayMode `SkillTelemetryFlowTests.ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted` and
 `TelemetryFlowTests` (the per-kind file). The first-open, first-basma, boot-clock and open-purchase tests each fail with
 their fix taken out. The Unity compile check 0 errors; CombatChecks green (1,220).
+
+
+## 2026-12-04 - Four floor-mechanics fixes: the pit's warning after a stop, the Regent's lane ends, the boss readout, the glint's guard
+
+- **A stop inside the pit's warning starts the warning over.** The pit's clock pauses on every frame with no fight to
+  run it - nothing standing (a hall cleared, the horde killed out, a gate boss down with its horde gone, the walk down to
+  the next floor), a swarm room, the run over - and the glow goes with the fight (`PitEruptionView` reads
+  `IsRunning`), but the clock kept its place: the last enemy fell 1.4 s into the 1.5 s warning, the glow vanished, and
+  the next spawn brought the band back at 93 % to spill 0.1 s later, 10 % of the hero's maximum on a hero who had seen no
+  glow. `PitEruptionClock.Stop` - one body, called on each such frame by `PitEruptionService` and the simulation's
+  `StepPit` - sets a clock stopped inside the warning back to the warning's start (`Period - Warning`; the lead's
+  decision); before the warning the clock keeps its time. The pack's hold and the pilots' glow read the clock as before,
+  under `IsRunning`. In the simulation such a stop comes about once a four-floor run - a hall's last wave or a gate boss
+  falling with the band glowing, or the hero killing the horde out: in the game before (seeds 1-40, both heroes, typical hands) the
+  careful cohort's 80 runs stopped inside the warning 70 times and came back part-spent 56 times, 54 of them spilling
+  less than a warning later; the clumsy cohort's 54, 42 and 42.
+- **The Glass Regent's lane strikes the stripe it draws.** `RegentRule.InLane` clamped the point along the lane to
+  [0, length]: a capsule, whose 0.6 half discs behind the Regent and past the far end struck a hero the drawn rectangle
+  (`WardenSlamView`: the lane's two sprites pivoted at the caster's spot, `LengthOf` long and the width across) left
+  clear. RegentRuleTests' own intent was the rectangle ("behind the body only the body's own spot, and past its far end
+  nothing"). Outside [0, length] along the lane is out now; the line across the body's spot and the far end's line are
+  in. A pilot's margin (`RegentLanes.Holds`, the sidestep's 0.175 and 0.35) grows the rectangle on every side, the ends
+  included, so "clear by 0.35" still holds at the ends. Inside the lane's length the arithmetic is unchanged bit for bit.
+- **The boss readout goes with the gate boss.** Once the Regent or Myrr fell with one of its two Cinder Mites standing,
+  `RunHud` fell back to the nearest enemy and the boss banner read "Cinder Mite" over the boss's bar. The 2026-11-12
+  fix (62096e09) named the gate boss while it stands and kept the nearest-enemy fallback for boss rooms without a gate
+  boss; it never meant an escort in the boss's frame. `EncounterController.HasGateBossFallen` (the gate's wave still the
+  floor's, its boss down) now hides the readout - the name and the bar - for the rest of the room; the bar's reading
+  (`RunHud.ShownEnemy`) still goes back to the hero's target, and a boss room with no gate boss still names its nearest
+  enemy.
+- **`MirrorGlintView.OnDestroy`** unsubscribed `Blunted` outside its braceless null guard: a view handed no service, or
+  destroyed before `Initialize`, threw. Both lines are under the guard now.
+
+**The simulation.** Both fixes are its default, as the scene's. The game before them stays for comparisons on the same
+seeds: `FoundryLevers.PitWarningHeldThroughStop` (the clock kept through a stop) and `RegentLaneRoundEnds`
+(`RegentRule.InRoundEndedLane`), research levers off by default. `WeaponRosterResearch` reads them as `pit-lane-before`
+(both), `pit-before` and `lane-before`, and `paired_bootstrap.py` flips them: shipped minus before. With both levers on,
+the fixed code plays the code before it run for run: seeds 1-30, four cohorts, both heroes, typical hands, the whole
+climb, 240 rows of `weapon-roster.csv` identical but for the option's name. The trace gains `pit_stop` and `pit_resume`.
+
+**The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_FLOORS=2`,
+filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty folder; before is
+lead-integrate-25 (86433cf2), after this branch, each built in its own folder of its own sources) moves, as both fixes
+change the shipped simulation:
+- `foundry-batch.csv` (floor 1: the shipped pilot, the Vanguard started with each weapon, the five cohorts): 92 of 2,800
+  rows, all through the pit (the Regent is floor 2's). Floor-1 clears move only for Ilya's clumsy hands (131 to 134) and
+  her standing ones (183 to 182); eruptions and burns on the hero by a few.
+- `foundry-batch-floor2.csv` (the shipped pilot's floor 2): 135 of 400 rows. Outcomes unchanged (Vanguard 198 of 200
+  cleared, Ilya 200); Ilya's pit burns 109 to 95; floor 2's P50 271.0 to 271.8 s (Vanguard), 269.1 to 268.8 s (Ilya).
+- `foundry-cohorts-floor2.csv`: 674 of 1,395 runs (1,391 reached floor 2 before, 1,393 after). Floor-2 clears, Vanguard /
+  Ilya: careful 191 / 195 to 191 / 194, standing 172 / 164 to 170 / 167, first-card 179 / 192 unchanged, clumsy 65 / 106
+  to 64 / 107, auto-farmer 6 / 12 to 6 / 13; the standing cohort's deaths to the Glass Regent 14 / 11 to 16 / 8.
+- `foundry-gate.md` keeps every verdict; a few numbers move by one (Ilya's Warden P90 61 to 60 s, the Vanguard's clears
+  less the wait 170 to 169 s, the Sword's and the Staff's Warden damage a second 29 / 23 to 28 / 24). `foundry-cohorts.md`
+  carries the rows above. At 200 seeds these moves sit inside the noise; the paired read below is the measurement.
+
+**The paired read** (the spent exploration seeds 1-2000; careful, standing, first-card and clumsy, both heroes, typical
+hands, the whole climb: `WeaponRosterResearch` with `ROSTER_OPTIONS=shipped,pit-lane-before`, read by
+`paired_bootstrap.py <folder> 1 2000`; 32,000 four-floor runs). The fixes, shipped minus the game before them, in
+four-floor completions of 4,000 runs a cohort:
+
+| Cohort | Change | Points (90 % CI) | SD per 400 seeds | Seeds 1-1000 / 1001-2000 | Completion after |
+|---|---|---|---|---|---|
+| careful | -3 | -0.07 (-0.30 to +0.15) | 2.3 | -3 / +0 | 95.95 % |
+| first-card | +1 | +0.03 (-0.45 to +0.50) | 5.1 | -12 / +13 | 82.88 % |
+| standing | -3 | -0.07 (-0.65 to +0.50) | 6.3 | +4 / -7 | 81.20 % |
+| clumsy | -12 | -0.30 (-0.75 to +0.15) | 4.9 | -14 / +2 | 38.17 % |
+
+**They do not measurably ease.** Every CI holds 0 and no cohort moves by half a point; by hero, Vanguard / Ilya: careful
+-2 / -1, first-card -9 / +10, standing -5 / +2, clumsy +1 / -13. The fixes moved 8,286 of the 16,000 run pairs (the pit's
+restart touches about one stop a run), and the moves cancel. The clumsy cohort's -12 sits on seeds 1-1000 (-14; +2 on
+1001-2000), where the shipped floors were tuned and any change reads a little worse (docs/56 section 1). Why so little:
+the part-spent spill was real but seldom found the hero: of the spills above that came less than a warning after a
+return, the careful cohort's 54 burnt the hero once and the clumsy cohort's 42 three times - a hero seldom stands in the
+band as a fight comes back (a hall's site opens outside it). The lane's round ends alone caught a
+hero 5 times in 800 runs (seeds 1-100, the four cohorts, both heroes: 5 of 278 lane hits in 5,267 beats; none for the
+careful cohort). The lane alone (`lane-before`, the pit as shipped in both arms) reads clumsy +2 (+0.05 points, CI +0.00
+to +0.12), careful +1 (+0.03, -0.12 to +0.17), first-card -8 (-0.20, -0.50 to +0.12), standing +4 (+0.10, -0.30 to
++0.50); the pit's restart carries the rest of the little there is (`pit-before`, the pit alone, was not read).
+
+**Tests.**
+- EditMode (and Tools/CombatChecks): `PitEruptionRuleTests.AStopInsideTheWarningStartsTheWarningOverWhole` (the class
+  is now in CombatChecks too); `RegentRuleTests` probes (-0.5, 0), (-0.05, 0), the body's own spot, the far end and just
+  past it, the margin at both ends and the capsule before; `FoundrySimulationTests.AStopInsideThePitsWarningStartsTheWarningOver`
+  (the mirror: seeds 1 and 11, two floors, both heroes - every return after a stop inside the warning is the warning's
+  start, its spill a whole warning later; the clock before came back part-spent and spilled sooner).
+- EditMode (Unity only): `FoundrySimulationSceneValueTests` holds `RegentLaneRoundEnds` off, as the scene's lanes.
+- PlayMode: `PitEruptionFlowTests.AWarningCutShortByTheLastFallStartsOverWhenTheFightComesBack` (the hall's Mite killed
+  past half the warning: the clock stops at the warning's start and the glow goes; the next hall's wave gets a whole
+  warning before the spill); `GateBossFlowTests.TheBossReadoutGoesWithTheGateBossThoughAnEscortStands`
+  (`Floor_GateEscortProof`).
+- One pinned choice moved: `FoundrySkillsTests.SkillsOnEachSkillIsPressedAndDoesItsWorkAndASeedReplays` reads seeds 1, 2,
+  3 and 8 (it read 1-4). The careful Vanguard rushes in about one run of four, and seed 2's rush, the only one of the four,
+  came on the clock before. No other pinned number moved.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1178).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "PitEruptionRuleTests;RegentRuleTests;FoundrySimulationTests;FoundrySimulationSceneValueTests;FoundrySkillsTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "PitEruptionFlowTests;GateBossFlowTests;GlassRegentFlowTests;MyrrFlowTests;PaintedHudFlowTests;ArtHudFlowTests"
+```
+
+No APK was built. The confirmation read on a fresh block waits on the lead (docs/56 section 10, "Pending").

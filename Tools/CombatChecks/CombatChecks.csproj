@@ -128,6 +128,7 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/EliteRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/MirrorGuardRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/RegentRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/PitEruptionRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BloomRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/PollenRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ThornlingRuleTests.cs" />

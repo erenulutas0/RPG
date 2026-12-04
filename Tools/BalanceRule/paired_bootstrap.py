@@ -3,7 +3,8 @@
 usage: python Tools/BalanceRule/paired_bootstrap.py <folder> [first-seed last-seed]
 <folder> holds GloamEnemiesResearch, HeroSkillsDescentResearch, DifficultyTiersResearch, WeaponRosterResearch,
 MyrrRoundResearch or SkillsCampaignResearch outputs (gloam-enemies.csv, hero-skills-rule.csv for docs/57's skills,
-difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster, myrr-round.csv for docs/64's Rootmother Myrr,
+difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster (and the floor fixes of 2026-12-04, read against the
+game before them), myrr-round.csv for docs/64's Rootmother Myrr,
 skills-campaign.csv for docs/57 section 15's campaigns, each run read against its shadow), one run each in a subfolder
 (FOUNDRY_OUT=<folder>/<name>),
 every one with `shipped` or paired against a `shipped` run of the same seeds elsewhere in <folder>. Typical hands only. A
@@ -105,6 +106,11 @@ COMPARISONS = [
     ('docs/63 phase 2: C2, a second shared crowd weapon, the Cinder Saw (p2-c2)', 'p2-c2', False),
     ('docs/63 phase 2: C1, the crowd-weapon guarantee (p2-c1)', 'p2-c1', False),
     ('docs/63 phase 2: C1 and C2 together (p2-c1c2)', 'p2-c1c2', False),
+    # The floor fixes of 2026-12-04 (docs/21; WeaponRosterResearch's FloorFixesBefore): the game before them put back on the
+    # same seeds by research levers, read flipped - shipped minus before, the fixes' own change.
+    ('2026-12-04: the pit\'s warning restart and the square lane vs before (`pit-lane-before`)', 'pit-lane-before', True),
+    ('2026-12-04: the pit\'s warning restart alone (`pit-before`)', 'pit-before', True),
+    ('2026-12-04: the Regent\'s square lane alone (`lane-before`)', 'lane-before', True),
 ]
 COMPARISONS += [(f'Tier candidate `{o}` vs Forged ungeared', o, False)
                 for o in sorted(tier_options) if o not in {c[1] for c in COMPARISONS}]
