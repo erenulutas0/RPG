@@ -9,7 +9,8 @@ namespace Cryptforge.Tests
     // The arena's playback, pure (docs/55 section 11): the time line laid from the log's rounds, the clock at 60 ticks a
     // second and its x2 and skip, and the log played to a moment - every event crossed once and in order however the frames
     // fall, each round's health and positions exactly as DuelReplay reads them, the windows of the guard, ward, glyph and
-    // daze, a Shield Rush drawn as a leap. In Unity's EditMode suite and every plain dotnet test of Tools/CombatChecks.
+    // daze (the ward's gone with the blow that spends it), a Shield Rush drawn as a leap. In Unity's EditMode suite and every
+    // plain dotnet test of Tools/CombatChecks.
     public sealed class DuelPlaybackTests
     {
         private static readonly ArenaStat[] VanguardLines = { ArenaStat.Damage, ArenaStat.MaxHealth, ArenaStat.Armour };
@@ -297,6 +298,121 @@ namespace Cryptforge.Tests
             state.AdvanceTo(daze.Round, daze.Tick);
             Assert.That(state.Dazed(daze.Side), Is.True);
             Assert.That(state.Side(daze.Side).DazedUntil, Is.GreaterThanOrEqualTo(daze.Tick + daze.Value));
+        }
+
+        // A log written by hand: side 1 wards at tick 10 for 120 ticks; side 0's strike at tick 20 is absorbed whole (no
+        // health, 17 points into the ward); side 1's own strike at 25 lands on side 0; at 40 side 0's `spender` takes health
+        // through the ward, as DuelCore.Land lets it only once the pool is empty; the round ends at 200.
+        private static DuelLog WardLog(DuelEventKind spender)
+        {
+            ArenaEffect effect = spender == DuelEventKind.Burn ? ArenaEffect.EmberBurn
+                : spender == DuelEventKind.Hit ? ArenaEffect.ForgeBurst : ArenaEffect.Weapon;
+            var log = new DuelLog();
+            log.Add(new DuelEvent(0, 0, DuelEventKind.RoundStart, 0, ArenaEffect.Weapon, 800_000, -4_000_000, 1));
+            log.Add(new DuelEvent(0, 0, DuelEventKind.RoundStart, 1, ArenaEffect.Weapon, 720_000, 4_000_000, 2));
+            log.Add(new DuelEvent(0, 10, DuelEventKind.Skill, 1, ArenaEffect.CinderWard, 2, 120, 0));
+            log.Add(new DuelEvent(0, 20, DuelEventKind.Strike, 0, ArenaEffect.Weapon, 0, 17_000, 0));
+            log.Add(new DuelEvent(0, 25, DuelEventKind.Strike, 1, ArenaEffect.Weapon, 21_000, 0, 0));
+            log.Add(new DuelEvent(0, 40, spender, 0, effect, 4_000, 6_000, spender == DuelEventKind.Burn ? 1 : 0));
+            log.Add(new DuelEvent(0, 200, DuelEventKind.RoundEnd, 1, ArenaEffect.Weapon, 779_000, 716_000, 200));
+            return log;
+        }
+
+        // Cinder Ward is a pool the first blow or two spends, not a window (the review of 2026-12-05): its bubble stands
+        // while blows are absorbed, through the tick of the first blow that takes health through it - a strike, a skill's
+        // hit or a burn - and is gone after, where it stood the skill's whole 120 ticks before. The warded side's own blows
+        // spend nothing of it, and going back plays it again.
+        [TestCase(DuelEventKind.Strike)]
+        [TestCase(DuelEventKind.Hit)]
+        [TestCase(DuelEventKind.Burn)]
+        public void TheWardsBubbleEndsWithTheFirstBlowThatTakesHealthThroughIt(DuelEventKind spender)
+        {
+            var state = new DuelPlaybackState(WardLog(spender));
+            state.AdvanceTo(0, 10);
+            Assert.That(state.Warded(1), Is.True);
+            Assert.That(state.Side(1).WardUntil, Is.EqualTo(130), "The skill's 120 ticks, until a blow spends it.");
+            state.AdvanceTo(0, 21);
+            Assert.That(state.Warded(1), Is.True, "A blow it absorbs whole leaves it standing.");
+            state.AdvanceTo(0, 30);
+            Assert.That(state.Warded(1), Is.True, "The warded side's own strike spends none of it.");
+            state.AdvanceTo(0, 40.5);
+            Assert.That(state.Warded(1), Is.True, "It stands through the tick of the blow that spends it.");
+            Assert.That(state.Side(1).WardUntil, Is.EqualTo(41));
+            state.AdvanceTo(0, 41);
+            Assert.That(state.Warded(1), Is.False, spender + " took health through it: the ward is spent.");
+            state.AdvanceTo(0, 129);
+            Assert.That(state.Warded(1), Is.False);
+            Assert.That(state.Side(1).Health, Is.EqualTo(720_000 - 4_000), "The health as the log tells it.");
+            Assert.That(state.Side(0).Health, Is.EqualTo(800_000 - 21_000));
+            state.AdvanceTo(0, 30);
+            Assert.That(state.Warded(1), Is.True, "Going back plays the ward again.");
+        }
+
+        // In real duels (a bold Ilya, warding whenever the Vanguard is at hand, against its three weapons): every ward's
+        // bubble stands from the skill through the first blow on the warded side that takes health - the ward spent - and
+        // is gone the tick after; one no blow spends lasts its ticks. The playback still plays the log: each round's health
+        // and positions at its end are DuelReplay's, and every event is crossed once, in order.
+        [Test]
+        public void EveryWardOfADuelEndsWithTheBlowThatSpendsItAndThePlaybackStillPlaysTheLog()
+        {
+            int wards = 0;
+            int spent = 0;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                Duel(seed, out DuelLog log, seed % 3 == 0 ? ArenaRules.Daggers : seed % 3 == 1 ? ArenaRules.Sword : ArenaRules.Staff);
+                var timeline = new DuelTimeline(log);
+                for (int i = 0; i < log.Count; i++)
+                {
+                    DuelEvent ward = log[i];
+                    if (ward.Kind != DuelEventKind.Skill || ward.Effect != ArenaEffect.CinderWard)
+                        continue;
+                    wards++;
+                    int until = ward.Tick + ward.Extra;
+                    for (int j = i + 1; j < log.Count; j++)
+                    {
+                        DuelEvent e = log[j];
+                        if (e.Round != ward.Round || e.Tick >= until)
+                            break;
+                        bool blow = e.Kind == DuelEventKind.Strike || e.Kind == DuelEventKind.Hit || e.Kind == DuelEventKind.Burn;
+                        if (blow && e.Side == 1 - ward.Side && e.Value > 0)
+                        {
+                            until = e.Tick + 1;
+                            spent++;
+                            break;
+                        }
+                    }
+                    string at = $"seed {seed}, the ward of round {ward.Round} at tick {ward.Tick}";
+                    var state = new DuelPlaybackState(log);
+                    state.AdvanceTo(ward.Round, ward.Tick);
+                    Assert.That(state.Warded(ward.Side), Is.True, at);
+                    state.AdvanceTo(ward.Round, until - .5);
+                    Assert.That(state.Warded(ward.Side), Is.True, at + ": up to the blow that spends it.");
+                    Assert.That(state.Side(ward.Side).WardUntil, Is.EqualTo(until), at);
+                    if (until < timeline.RoundTicks(ward.Round))
+                    {
+                        state.AdvanceTo(ward.Round, until);
+                        Assert.That(state.Warded(ward.Side), Is.False, at + ": spent, or its ticks out.");
+                    }
+                }
+
+                List<DuelReplayRound> replay = DuelReplay.Play(log);
+                var played = new DuelPlaybackState(log);
+                var crossed = new List<DuelEvent>();
+                for (int r = 0; r < replay.Count; r++)
+                {
+                    played.AdvanceTo(r, timeline.RoundTicks(r), crossed);
+                    Assert.That((Math.Max(0, played.Side(0).Health), Math.Max(0, played.Side(1).Health)),
+                        Is.EqualTo((replay[r].HealthA, replay[r].HealthB)), $"seed {seed} round {r}");
+                    Assert.That((played.Walked(0), played.Walked(1)), Is.EqualTo(((long)replay[r].PositionA, (long)replay[r].PositionB)),
+                        $"seed {seed} round {r}");
+                }
+                ulong hash = ArenaHash.Seed;
+                foreach (DuelEvent e in crossed)
+                    hash = e.MixInto(hash);
+                Assert.That((crossed.Count, hash), Is.EqualTo((log.Count, log.Fingerprint())), $"seed {seed}: the log's events, once and in order.");
+            }
+            Assert.That(wards, Is.GreaterThan(20), "Ilya wards in these duels.");
+            Assert.That(spent, Is.GreaterThan(wards / 2), "Most wards are spent before their 120 ticks (all of them, 2026-12-05).");
         }
 
         [Test]

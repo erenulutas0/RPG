@@ -3694,3 +3694,72 @@ The first five hold the new and extended tests; the shadow's users and the depth
 follow. EditMode has no new test (the two named read the shadow's fit and the pad's arc, which this leans on).
 
 No APK was built.
+
+## 2026-12-05 - Three arena fixes: the open offer's tag, the ward's bubble, the Speed button's delay
+
+Presentation only: the duel, its log, the rules and `ArenaRules.Hash` (0x1AF9F58A1ED37422, `ArenaBuildTests`' pin) are
+unchanged, and nothing under `Scripts/Arena` moved.
+
+- **The open offer's tag reads its card's two powers.** `ArenaScreen` tagged each open card with the offer's kind and
+  the fixed `ArenaLadder.OfferGap`: "2% below you", "Level with you", "2% above you". But `OpenOffers` stops the below
+  target at no gear, and the gear's tables stop at the ceiling (+50.63 %). So a player with no gear saw "2% below you"
+  over "Your gear +0%  Theirs +0%" and "Chance to win 50%", and one at the ceiling saw "2% above you" over two equal
+  powers. `ArenaText.Offer(mine, theirs)` now writes the gap between the two powers on the card,
+  `offer.RivalPower - offer.PlayerPower`, in whole per cents, a half away from zero: "2% below you", "1% above you".
+- **The threshold: docs/55's level band, the lead's call.** A gap under 0.5 % reads "Level with you". That is 10.10's
+  band for the level offer, which `GearNear` makes within 0.40 %, so the level card always reads level. Under a level
+  tag the card's chance stays inside the chance table's first step, 45-55 %. One constant holds the step,
+  `ArenaText.OfferTagStep` (100 hundredths). It was first built at a tenth of a per cent, the precision the map choice
+  shows a gear power at ("Your gear: +14.7%", `tier.detail`'s `{7:+0.#}`): there a gap under 0.05 % was level and its
+  chance always 50 %, but the level card read level only 445 times in 2,000 random sets of gear (a probe, not kept),
+  and "0.1-0.4% below/above you" otherwise.
+- **What the cards read now.** At no gear: "Level with you", "Level with you", "2% above you". At the ceiling: "2% below
+  you", "Level with you", "Level with you". Away from the two ends (the player's power 2.5 % or more from each) the
+  below and above cards read "2% below you" and "2% above you": their gaps are 1.6-2.4 % (all 2,000 sets). Near the
+  ends they read "1%" or level.
+- **No new text.** The three rows keep their keys, English and Turkish: "Senden %{gap} aşağıda", "Senden %{gap}
+  yukarıda", "Seninle denk" (the percent sign before the number, no suffix on the placeholder: docs/60 rules 2 and 3).
+  Only their notes say what `{gap}` is now.
+- **Cinder Ward's bubble goes with the ward.** `DuelPlaybackState` drew it for the skill's whole 120 ticks
+  (`WardUntil = tick + Extra`). In the duel the ward is a pool: 22.4 % of the hero's own health at rank III, 21-22
+  points. `DuelCore.Land` takes every blow out of it before the health - strikes, skills' hits and burns:
+  `warded = min(Ward, after)`, and health comes through only once the pool is 0. So a blow on the warded side whose log
+  value is above 0 while the bubble stands means the ward is spent. The playback ends the bubble with that tick, by the
+  reviewer's line, checked against `Land`:
+  `if (e.Value > 0 && victim.WardUntil > e.Tick) victim.WardUntil = e.Tick + 1;`. In 40 duels of a bold Ilya against
+  the Vanguard's three weapons, all 100 wards were spent early: by the first blow 37 times, the second 33, the third
+  30. Each bubble had stood on for the rest of its two seconds (53 to 105 of the 120 ticks in seeds 1-6).
+- **The ward's limit.** The log carries no pool size, so a ward emptied exactly (no health through) would stand to the
+  next blow that takes health, or to its ticks' end. None of the 100 was. The amber "(N)" of what it absorbed is as
+  before.
+- **Speed waits the input delay.** `DuelPlaybackView`'s Speed toggled at once. It stands at x 20-320, y 1660-1780 of the
+  playback page: under Watch again (x 20-490, the result page) and Fight's left edge (x 180-820, the ladder). A double
+  tap of either flipped the speed, and `_speedChoice` carried it into the next duels. The view now takes a speed action
+  as it takes Skip's (2026-11-26); the arena's is `() => { if (Ready()) ToggleSpeed(); }` (`ArenaScreen.ToggleSpeed`,
+  the playback page's only). After the 0.35 s one tap acts at once, as the comment in `BuildCanvas` now says.
+
+**Tests.**
+- EditMode (and Tools/CombatChecks): `ArenaViewTextTests.AnOffersTagIsTheGapBetweenItsTwoPowersInWholePerCents` (the
+  rounding, the threshold, a level card's chance inside 45-55 % at every 29th power to 5,100),
+  `.WithAnyGearTheLevelCardReadsLevelAndTheOthersTwoPerCentAwayFromTheEnds` (120 sets of gear drawn from the arena's
+  own random streams) and `.TheOffersTagsReadLevelAtNoGearAndTheCeilingInEnglishAndTurkish` (the core's offers at no
+  gear, +24.85 % and the ceiling, in both languages); `.TheEnglishCardsReadAsTheCoreSaysThem` reads its three tags from
+  two powers 2 % apart, as before. `DuelPlaybackTests.TheWardsBubbleEndsWithTheFirstBlowThatTakesHealthThroughIt` (a
+  hand-written log: a strike, a hit and a burn) and
+  `.EveryWardOfADuelEndsWithTheBlowThatSpendsItAndThePlaybackStillPlaysTheLog` (seeds 1-12: each ward to its spending
+  blow, then DuelReplay's health and positions and the log's events once, in order). The four ward tests fail with the
+  line taken out; `.TheGuardWardGlyphAndDazeLastAsTheLogSays` is unchanged and passes.
+- PlayMode: `ArenaScreenTests.ASecondTapOnSpeedInsideTheDelayFlipsNothing` (the second tap of Fight and of Watch again
+  flips nothing, a tap after the delay acts at once, the next duel plays at the speed chosen) and
+  `.TheOpenOffersTagsReadTheirTwoPowersAtNoGearMidwayAndTheCeiling` (midway "2% below you", "Level with you", "2%
+  above you"; the live profile wears `ArenaRivals`' gear through `ProfileGear`'s internal calls, as the Anvil would
+  leave it). `.EveryPageFitsAndSpeaksTurkish` taps Speed after the delay, so its playback is still drawn at x1.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1231).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "DuelPlaybackTests;ArenaViewTextTests;LocalisationTableTests;LocalisationAssetTests;ArenaBuildTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "ArenaScreenTests;MapChoiceArenaEntryTests"
+```
