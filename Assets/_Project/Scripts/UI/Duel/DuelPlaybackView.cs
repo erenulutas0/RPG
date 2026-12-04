@@ -29,9 +29,9 @@ namespace Cryptforge.UI
     // comes from DuelPlaybackState at the playback clock's tick (DuelTimeline, DuelPlaybackClock): each event crossed is
     // shown once - a damage number (gold for a crit or the Daggers' rhythm, amber for what a ward absorbed, orange for a
     // burn), a hit flash, a strike, a skill's call-out and its effect (the Burst's ring, the Vent's eruption, the Rush's
-    // leap and impact, the guard's ring, the ward's bubble, the glyph on the floor where the log puts it, a daze, the burn's
-    // stacks) - and the banner between rounds names the round and who took it. x1 or x2 and Skip; Watch again replays the
-    // same log. Presentation only: it reads the log and never runs a duel.
+    // leap and impact, the guard's ring, the ward's bubble until a blow spends it, the glyph on the floor where the log puts
+    // it, a daze, the burn's stacks) - and the banner between rounds names the round and who took it. x1 or x2 and Skip;
+    // Watch again replays the same log. Presentation only: it reads the log and never runs a duel.
     internal sealed class DuelPlaybackView
     {
         // The lane on the 1000-wide surface: its top, its height and the feet's line within it; 80 UI units a lane unit.

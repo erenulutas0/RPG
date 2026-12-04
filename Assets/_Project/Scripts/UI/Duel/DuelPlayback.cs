@@ -157,8 +157,9 @@ namespace Cryptforge.UI
     }
 
     // One side as the log tells it at the playback's tick: its arena health, where it stands and walks, the boon it was
-    // dealt, its burn stacks, the windows its guard, ward, glyph and daze last, and when it last struck, was struck, used
-    // a skill or leapt - everything the view draws, from the log alone.
+    // dealt, its burn stacks, the windows its guard, ward, glyph and daze last (the ward's until its ticks end or a blow
+    // takes health through it), and when it last struck, was struck, used a skill or leapt - everything the view draws,
+    // from the log alone.
     public sealed class DuelSideState
     {
         public int MaxHealth;
@@ -307,6 +308,14 @@ namespace Cryptforge.UI
                 case DuelEventKind.Burn:
                     DuelSideState victim = _sides[1 - e.Side];
                     victim.Health -= e.Value;
+                    // The ward is a pool (a share of the hero's own health, some 20 points), not a window: DuelCore.Land
+                    // takes every blow, a burn's too, out of the pool before the health, so health taken while it stands
+                    // means the pool is spent - by its first, second or third blow. Its bubble ends with that tick, not at
+                    // the skill's 120 (the review of 2026-12-05). The log does not carry the pool's size: a blow that
+                    // empties it exactly takes no health, and that bubble lasts to the next blow that does, or to its
+                    // ticks' end.
+                    if (e.Value > 0 && victim.WardUntil > e.Tick)
+                        victim.WardUntil = e.Tick + 1;
                     if (e.Kind != DuelEventKind.Burn)
                     {
                         victim.StruckTick = e.Tick;
