@@ -3756,10 +3756,60 @@ unchanged, and nothing under `Scripts/Arena` moved.
   leave it). `.EveryPageFitsAndSpeaksTurkish` taps Speed after the delay, so its playback is still drawn at x1.
 
 **Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1231).
+
+## 2026-12-05 - Five Anvil and result-screen fixes: a waiting reroll picked, the Bag waits with it, Move short of gold, a Seal after its piece, Restart under the video
+
+- **A reroll left waiting is picked wherever it is.** A reroll shown and not yet kept or taken holds every other change
+  of the gear (`Anvil`), and the save keeps it (`ProfileGear.PendingRerollKey`). Vanguard, Anvil, Efsun, Reroll, out
+  without Keep old or Take new, Ilya, Anvil: the panel showed her Staff in slot 0, the Strike read "Keep or discard the
+  reroll first", Efsun was grey ("Another piece's reroll waits") and nothing could pick the Sword - launch after launch;
+  a bag item not equipped hid the same way. `AnvilView.Open` and the Efsun tab (`Show`) now pick the waiting piece, its
+  weapon id with it (`SelectWaitingReroll`), ahead of the stale-weapon check, so Keep old and Take new stand there and
+  `Resolve` acts on it as before. A piece the equipped row does not show is named in the Efsun note
+  (`anvil.efsun.note_pending_away`); Efsun on another piece names the waiting one and the way back (`anvil.reroll_waits`,
+  in place of `anvil.efsun.note_elsewhere`, which named nothing).
+- **The Bag waits with it.** While a reroll waits, Equip, Melt and Inherit stood lit and did nothing (the Anvil refuses
+  every bag change, `RerollPending`). They are greyed, and the picked item's detail ends with `anvil.reroll_waits`;
+  Upgrade still shows the Anvil tab.
+- **Move says what it lacks.** With the target picked and the gold short of `AnvilRule.InheritGold`, Move was tappable
+  and its tap cleared the inheritance and moved nothing. It reads "Need N more gold" (the strike's
+  `anvil.strike.need_gold`) and waits; `InheritPick` keeps the inheritance if it is called all the same.
+- **A Seal or Hammer goes with its piece.** `AnvilView.Refresh` dropped a piece no longer owned (melted, inherited away)
+  and fell back to the weapon with the toggles still on, so the next strike spent the Seal or Hammer on the weapon. They
+  go off there, as `SelectSlot` and `SelectItem` turn them off.
+- **Restart and the Forge wait for the video** (latent, a real SDK's only). Restart - or the Forge, whose start button
+  restarts - tapped while the result screen's video was on screen reloaded the scene, and the video's answer credited the
+  profile of the scene that had gone: never saved, though the ledger counted it paid. Of the two fixes the review named,
+  the smaller: `RunResultView.SetWaysOutInteractable` greys both while the offer is `Showing`, and the offer's redraw
+  gives them back with the answer. The coordinator, the ledger and their files are unchanged; the other fix (a late
+  credit kept in the ledger for the next screen or launch, as an offer left open is) is not needed while the screen
+  cannot be left under its video. The SDK adapter must answer every show, as it already must for the offer to resolve
+  (docs/58 7.11).
+
+New strings, with their Turkish (docs/60's glossary): `anvil.efsun.note_pending_away` "A reroll waits on {item}: keep the
+old lines or take the new." / "{item} için yeni efsunlar bekliyor: eski efsunları tut ya da yenileri al.";
+`anvil.reroll_waits` "A reroll waits on {item}: tap Efsun to keep the old lines or take the new." / "{item} için yeni
+efsunlar bekliyor: eski efsunları tutmak ya da yenileri almak için Efsun'a dokun." `anvil.efsun.note_elsewhere` is gone;
+Move short of gold reuses `anvil.strike.need_gold`.
+
+Tests: PlayMode `AnvilFlowTests` - `AWaitingRerollIsPickedWhenThePanelOrEfsunOpens` (the review's steps; Efsun on another
+piece and back; the Spore Locket rerolled from Upgrade and left), `ASavedRerollOnAnotherHerosWeaponIsPickedAfterARelaunch`
+(a reroll saved on the Sword with Ilya next; kept, the next opening is her weapon's),
+`WhileARerollWaitsTheBagsEquipMeltAndInheritWaitAndSayWhy`, `InheritsMoveWaitsForItsGoldAndSaysHowMuchMore`,
+`ASealSetForAPieceThatGoesDoesNotPassToTheWeapon` - the fixture takes gold, a saved reroll and the next hero
+(`AnvilFixtures.Profile`, its old calls unchanged); `RewardOfferFlowTests.RestartAndTheForgeWaitWhileTheVideoIsOnScreen`
+(the fake held on screen with `Deferred`, then `CompleteShow`). EditMode (and Tools/CombatChecks)
+`AnvilTests.AWaitingRerollHoldsTheBagAndAnInheritanceWaitsForItsGold` (the rules the buttons now show). No save,
+simulation, telemetry or Anvil-rule change; docs/54 section 19 and docs/58 7.11 say it.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` (`FOUNDRY_PARALLEL=2`): Başarılı (1225).
 `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
 0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
 
 ```text
 pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "DuelPlaybackTests;ArenaViewTextTests;LocalisationTableTests;LocalisationAssetTests;ArenaBuildTests"
 pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "ArenaScreenTests;MapChoiceArenaEntryTests"
+
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "AnvilTests;LocalisationTableTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AnvilFlowTests;RewardOfferFlowTests;TurkishScreensTests;RelicForgeFlowTests;SkillForgeFlowTests;RunResultTests"
 ```

@@ -23,8 +23,9 @@ namespace Cryptforge.Tests
     // docs/58 7.4's wiring, in the game: the result screen offers the rewarded video from the second completed run, never
     // below 10 banked gold and never before the run's result is on disk; a watched video credits its bonus once and the
     // screen shows it; an owner of "Skip reward videos" (bought from the link under the offer) is credited without a
-    // video; a failed video offers one retry; leaving an open offer records it declined; the pause overlay sells the skip
-    // beside the language toggle; and the screen with its offer fits the 1760 and 2232 safe areas in English and Turkish.
+    // video; a failed video offers one retry; Restart and the Forge wait while the video is on screen; leaving an open offer
+    // records it declined; the pause overlay sells the skip beside the language toggle; and the screen with its offer fits
+    // the 1760 and 2232 safe areas in English and Turkish.
     // Each test seeds its own profile folder, where the launch's MonetisationRuntime keeps rewards.json and
     // entitlements.json; a seeded ledger stands for the completed runs before the test's.
     public sealed class RewardOfferFlowTests
@@ -286,6 +287,63 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Profile.Gold, Is.EqualTo(before + bonus));
             Assert.That(_result.OfferNoteText, Is.EqualTo($"+{bonus} gold added"));
             Assert.That(MonetisationRuntime.Video.ShowCalls, Is.EqualTo(2));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Restart and the Forge wait while the video is on screen (the review of 2026-12-05; a real SDK's, whose video comes up
+        // a moment after the tap and whose answer comes a frame after the app is back): a restart under it reloaded the
+        // scene, and the video's bonus went to the profile of the scene that had gone - never saved, though the ledger
+        // counted it paid. With a video that answers later (the fake held on screen), both are greyed and a tap reloads
+        // nothing; the answer credits this scene's profile, saved, and gives them back.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator RestartAndTheForgeWaitWhileTheVideoIsOnScreen()
+        {
+            yield return Load(1);
+            yield return EndWithGold(40);
+            int bonus = RewardOfferRule.BonusGold(_setup.Run.GoldBanked);
+            int before = _setup.Profile.Gold;
+            string runId = _setup.RunId;
+            Button restart = Part("Restart Button");
+            Button forge = Part("Forge Button");
+            MonetisationRuntime.Video.Deferred = true;
+            yield return WaitOutTheDelay();
+            Assert.That(restart.interactable && forge.interactable, Is.True);
+            Tap(_result.OfferButton);
+            Assert.That(MonetisationRuntime.Video.ShowPending, Is.True, "The video is on screen.");
+            Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.Showing));
+            Assert.That(restart.interactable || forge.interactable, Is.False, "Restart and the Forge wait for the video.");
+
+            int loads = 0;
+            UnityAction<Scene, LoadSceneMode> countLoad = (scene, mode) => loads++;
+            SceneManager.sceneLoaded += countLoad;
+            try
+            {
+                Tap(restart);
+                Tap(forge);
+                // Even a tap the greyed buttons would not take.
+                restart.onClick.Invoke();
+                forge.onClick.Invoke();
+                yield return null;
+                yield return null;
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= countLoad;
+            }
+            Assert.That(loads, Is.Zero, "No reload under the video.");
+            Assert.That(Object.FindFirstObjectByType<RelicForgeView>().IsOpen, Is.False, "Nor the Forge.");
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(before), "Nothing credited yet.");
+
+            MonetisationRuntime.Video.CompleteShow();
+            yield return null;
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(before + bonus), "Credited to this scene's profile.");
+            Assert.That(TestProfile.ReadSaved().Gold, Is.EqualTo(before + bonus), "And saved with it.");
+            Assert.That(_result.OfferNoteText, Is.EqualTo($"+{bonus} gold added"));
+            Assert.That(restart.interactable && forge.interactable, Is.True, "Back with the video's answer.");
+
+            yield return Restart();
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(before + bonus), "The next run's profile holds the bonus.");
+            Assert.That(new RewardLedgerStore(TestProfile.Folder).Load().HasCredited(runId), Is.True);
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -703,6 +761,9 @@ namespace Cryptforge.Tests
         }
 
         private static string Label(string name) => GameObject.Find(name).GetComponent<Text>().text;
+
+        // One of the result screen's own buttons, by name.
+        private Button Part(string name) => _result.transform.Find("Result Panel/Safe Area/" + name).GetComponent<Button>();
 
         private static void Tap(Button button) =>
             ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);

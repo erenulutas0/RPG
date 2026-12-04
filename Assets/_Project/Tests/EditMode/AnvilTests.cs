@@ -218,6 +218,49 @@ namespace Cryptforge.Tests
             Assert.That(profile.Gear.EquippedPieces("weapon_sword"), Is.EqualTo(new[] { sword, goldRing }));
         }
 
+        // The rules the Bag's buttons now show (the review of 2026-12-05): while a reroll waits - here on a weapon, which the
+        // Bag never holds - equip, melt and inherit are refused and change nothing; kept, the bag acts again. An inheritance
+        // short of its gold is refused, moving and spending nothing, as the Bag's Move now waits.
+        [Test]
+        public void AWaitingRerollHoldsTheBagAndAnInheritanceWaitsForItsGold()
+        {
+            PlayerProfile profile = Rich(1000);
+            var anvil = new Anvil(profile, () => 5);
+            ItemInstance high = Ring(profile, UpgradeRarity.Common);
+            ItemInstance low = Ring(profile, UpgradeRarity.Gold);
+            ItemInstance spare = Ring(profile, UpgradeRarity.Rare);
+            Promote(high, 5);
+            ItemInstance sword = anvil.GearForWeapon("weapon_sword");
+            Assert.That(anvil.TryReroll(sword, false), Is.True);
+            int gold = profile.Gold;
+            int changes = 0;
+            profile.Changed += () => changes++;
+
+            Assert.That(anvil.TryEquip(spare), Is.False);
+            Assert.That(anvil.LastRefusal, Is.EqualTo(AnvilRefusal.RerollPending));
+            Assert.That(anvil.TryMelt(spare), Is.False);
+            Assert.That(anvil.LastRefusal, Is.EqualTo(AnvilRefusal.RerollPending));
+            Assert.That(anvil.TryInherit(high, low), Is.False);
+            Assert.That(anvil.LastRefusal, Is.EqualTo(AnvilRefusal.RerollPending));
+            Assert.That(changes, Is.Zero, "A refusal changes nothing.");
+            Assert.That((profile.Gold, low.Level, profile.Gear.Owns(spare), profile.Gear.IsEquipped(spare)), Is.EqualTo((gold, 0, true, false)));
+            Assert.That(anvil.ResolveReroll(false), Is.True);
+            Assert.That(anvil.TryEquip(spare), Is.True, "Kept: the bag acts again.");
+
+            int price = AnvilRule.InheritGold(5);
+            PlayerProfile poor = Rich(price - 1);
+            var poorAnvil = new Anvil(poor, () => 6);
+            ItemInstance source = Ring(poor, UpgradeRarity.Common);
+            ItemInstance target = Ring(poor, UpgradeRarity.Gold);
+            Promote(source, 5);
+            Assert.That(poorAnvil.TryInherit(source, target), Is.False);
+            Assert.That(poorAnvil.LastRefusal, Is.EqualTo(AnvilRefusal.Gold));
+            Assert.That((target.Level, poor.Gear.Owns(source), poor.Gold), Is.EqualTo((0, true, price - 1)), "Nothing moved, nothing spent.");
+            poor.Deposit(1);
+            Assert.That(poorAnvil.TryInherit(source, target), Is.True, "With the gold it moves.");
+            Assert.That((target.Level, poor.Gold), Is.EqualTo((5, 0)));
+        }
+
         // Raises a piece to a level as a restored save would hold it: through the anvil's own path it would take dozens of
         // strikes, and the setter is the profile's (internal).
         private static void Promote(ItemInstance piece, int level)
