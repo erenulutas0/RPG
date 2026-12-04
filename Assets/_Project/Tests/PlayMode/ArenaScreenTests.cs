@@ -261,8 +261,9 @@ namespace Cryptforge.Tests
             screen.ShowMode(ArenaMode.Open);
             Assert.That(screen.Offers[0].PlayerPower, Is.EqualTo(ArenaGearTable.Power(ArenaGearTable.Totals(mid))), "The open build wears it.");
             Assert.That(screen.StatusText, Does.Contain(ArenaText.Gear(screen.Offers[0].PlayerPower)));
-            Assert.That(screen.CardText(0), Does.Contain("% below you"));
-            Assert.That(screen.CardText(2), Does.Contain("% above you"));
+            Assert.That(screen.CardText(0), Does.Contain("2% below you"));
+            Assert.That(screen.CardText(1), Does.Contain("Level with you"), "Within docs/55's half a per cent.");
+            Assert.That(screen.CardText(2), Does.Contain("2% above you"));
             AssertTags(screen);
 
             List<ArenaGearPiece> top = ArenaRivals.GearAt(2 * ArenaRivals.TopGearPower);
@@ -272,7 +273,8 @@ namespace Cryptforge.Tests
             Assert.That(screen.Offers[0].PlayerPower, Is.EqualTo(ceiling));
             Assert.That(screen.Offers[2].RivalPower, Is.EqualTo(ceiling), "Above stops at the gear's ceiling.");
             Assert.That(screen.CardText(2), Does.Contain("Level with you").And.Not.Contain("above you").And.Contain("Chance to win 50%"));
-            Assert.That(screen.CardText(0), Does.Contain("% below you"));
+            Assert.That(screen.CardText(1), Does.Contain("Level with you"));
+            Assert.That(screen.CardText(0), Does.Contain("2% below you"));
             AssertTags(screen);
             LogAssert.NoUnexpectedReceived();
         }

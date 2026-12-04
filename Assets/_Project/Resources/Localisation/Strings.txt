@@ -451,9 +451,9 @@ arena.ladder.training_rating	Training rating {rating}	Antrenman puanı {rating}	
 arena.ladder.open_rating	Open rating {rating}	Açık arena puanı {rating}	Open arena status.
 arena.ladder.record	Won {wins}  Lost {losses}  Drawn {draws}	Galibiyet {wins}  Mağlubiyet {losses}  Beraberlik {draws}	The ladder's record line.
 arena.rival.rating	Rating {rating}	Puan {rating}	A rival card's rating.
-arena.offer.below	{gap}% below you	Senden %{gap} aşağıda	Open offer card. {gap} how far the rival's gear power stands below the player's, to a tenth: "2", "1,9" (never 0).
-arena.offer.above	{gap}% above you	Senden %{gap} yukarıda	Open offer card. {gap} how far the rival's gear power stands above the player's, to a tenth: "2", "1,9" (never 0).
-arena.offer.level	Level with you	Seninle denk	Open offer card: the two gear powers under 0,05 apart (so the below card at no gear and the above card at the ceiling).
+arena.offer.below	{gap}% below you	Senden %{gap} aşağıda	Open offer card. {gap} how far the rival's gear power stands below the player's, in whole per cents: "2", "1" (never 0).
+arena.offer.above	{gap}% above you	Senden %{gap} yukarıda	Open offer card. {gap} how far the rival's gear power stands above the player's, in whole per cents: "2", "1" (never 0).
+arena.offer.level	Level with you	Seninle denk	Open offer card: the two gear powers under 0,5 apart (the level card always; the below card at no gear, the above card at the ceiling).
 arena.offer.powers	Your gear +{mine}%  Theirs +{theirs}%	Senin ekipmanın +%{mine}  Onunki +%{theirs}	Open offer card: both gear powers.
 arena.offer.chance	Chance to win {chance}%	Kazanma şansı %{chance}	Open offer card: the card's expected chance.
 arena.round	Round {round}	Tur {round}	Playback header and the round's banner.
