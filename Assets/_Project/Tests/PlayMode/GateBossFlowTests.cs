@@ -226,13 +226,14 @@ namespace Cryptforge.Tests
             yield return Load("foundry");
             var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
             var reveal=setup.GetComponent<BossRevealView>();var ability=Object.FindFirstObjectByType<AbilityController>();
+            var hero=ability.GetComponent<Health>();
             yield return WaitForBoss(encounter);
-            yield return Hold(setup,BossRevealView.HoldSeconds+2*BossRevealView.TurnSeconds+.3f);
+            yield return HoldAlive(setup,hero,BossRevealView.HoldSeconds+2*BossRevealView.TurnSeconds+.3f);
             Assert.That(reveal.IsRevealing,Is.False,"The boss's own reveal is over.");
 
             Assert.That(ability.Ability.Kind,Is.EqualTo(AbilityKind.Burst),"The Vanguard's Forge Burst.");
             Assert.That(ability.TryUse(),Is.True,"It fires.");
-            yield return Hold(setup,.5f);
+            yield return HoldAlive(setup,hero,.5f);
             float cooling=ability.Ability.Remaining;
             Assert.That(cooling,Is.GreaterThan(0f).And.LessThan(ability.Ability.Cooldown),"Cooling down.");
             typeof(BossRevealView).GetMethod("OnGateBossArrived",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(reveal,null);
@@ -247,9 +248,22 @@ namespace Cryptforge.Tests
             Assert.That(reveal.IsRevealing,Is.False);Assert.That(Time.time-began,Is.GreaterThan(2.4f),"The reveal's 2.6 s passed.");
             // The camera came back after this frame's Update or the last one's: at most a frame of it has run since.
             Assert.That(ability.Ability.Remaining,Is.GreaterThanOrEqualTo(cooling-1.5f/60),"Its cooldown is left whole after the reveal.");
-            yield return Hold(setup,.5f);
+            yield return HoldAlive(setup,hero,.5f);
             Assert.That(ability.Ability.Remaining,Is.EqualTo(cooling-.5f).Within(2.5f/60),"Then it runs on from where it stood.");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Hold, with the hero kept standing: the boss's blows never end the run while a clock is read.
+        private static IEnumerator HoldAlive(CombatSetup setup,Health hero,float seconds)
+        {
+            float end=Time.time+seconds,deadline=Time.realtimeSinceStartup+seconds+20;
+            while(Time.time<end&&Time.realtimeSinceStartup<deadline)
+            {
+                if(hero.IsAlive)hero.Heal(hero.Maximum);
+                ResolveUpgrades(setup);yield return null;
+            }
+            ResolveUpgrades(setup);
+            Assert.That(Time.time,Is.GreaterThanOrEqualTo(end),"Game time must pass; nothing may stay paused.");
         }
 
         // The glyph goes out as the run descends (the review of 2026-12-04: it burned on into the floor below at the old
