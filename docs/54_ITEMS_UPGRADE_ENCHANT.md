@@ -688,6 +688,28 @@ carry no crest (the gold clasp would stand into the row above). The forge's titl
 608 units so the Bag and Anvil buttons sit clear of it; `RelicForgeFlowTests`' layout test checks them on the title's
 row, clear of the title and at least 44 units tall.
 
+**Fixes after the review of 2026-12-05.** UI only: the Anvil's rules (`Progression/Anvil`) and the save are unchanged.
+
+- **A reroll left waiting is picked wherever it is.** A reroll shown and not yet kept or taken holds every other change
+  of the gear (strikes, rerolls, runes, equip, melt, inherit), and the save keeps it (`PendingRerollKey`). Left on the
+  Vanguard's Sword while the hero chooser moved to Ilya, it locked the panel on her Staff (the Strike refused, Efsun grey,
+  nothing able to pick the Sword), launch after launch; a bag item not equipped hid the same way. Opening the panel and
+  the Efsun tab now pick the waiting piece, its weapon id with it, so **Keep old** and **Take new** stand there. A piece
+  the equipped row does not show is named ("A reroll waits on Sword: keep the old lines or take the new."); Efsun on
+  another piece names the waiting one and the way back ("... tap Efsun to keep the old lines or take the new.").
+- **The Bag waits with it.** While a reroll waits, Equip, Melt and Inherit are greyed (they stood lit and did nothing)
+  and the picked item's detail ends with that line; Upgrade still shows the Anvil tab.
+- **Move says what it lacks.** Short of the inheritance's gold, Move reads "Need N more gold", as the strike does, and
+  waits; its tap cleared the inheritance and moved nothing.
+- **A Seal or Hammer goes with its piece.** Set for a piece that is then melted or inherited away, it stayed on for the
+  weapon the Anvil picked in its place, and the next strike spent it there; it is turned off, as a tap on another piece
+  turns it off.
+
+Tests: PlayMode `AnvilFlowTests` (the waiting reroll picked as the panel and Efsun open, the bag item too; the relaunch
+with a saved reroll on the Sword and Ilya next; the Bag waiting and saying why; Move short of gold; the Seal after a
+melt), EditMode `AnvilTests.AWaitingRerollHoldsTheBagAndAnInheritanceWaitsForItsGold` (also in Tools/CombatChecks; docs/21,
+2026-12-05).
+
 ## 20. Built: phases 5 and 5b, the gear on the run (2026-11-17)
 
 The equipped gear reaches the run, every line of it, and the simulation measures geared cohorts. Nothing measured moves:

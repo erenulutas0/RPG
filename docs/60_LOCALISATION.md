@@ -133,6 +133,8 @@ to English.
 | progress (what a save keeps) | ilerleme ("İlerlemen kaydedilemedi") | 2026-11-26. The possessive "-n" (your) on the fixed word, never on a placeholder |
 | version (of the game) / update the game | sürüm / oyunu güncelle | 2026-11-26. "Sürüm", the Play Store's own word ("Sürüm 1.2"), over "versiyon" |
 | free some space (on the phone) | yer aç ("Telefonda biraz yer aç") | 2026-11-26. Android's own Turkish ("Yer açın"), here in "sen" |
+| a reroll waits on {item} (shown, not yet kept or taken) | {item} için yeni efsunlar bekliyor | 2026-12-05, the Anvil's waiting reroll (`anvil.efsun.note_pending_away`, `anvil.reroll_waits`; docs/54 section 19). "İçin" carries the piece's name, so no suffix rides on the placeholder (rule 2); the new lines are "yeni efsunlar", as the strike's "Önce yeni efsunları tut ya da bırak" says them |
+| tap Efsun (the tab) | Efsun'a dokun ("... yenileri almak için Efsun'a dokun") | 2026-12-05. The suffix on the tab's fixed name, with its apostrophe. It replaced "Başka bir eşyanın yenilemesi bekliyor" (`anvil.efsun.note_elsewhere`), which named no piece; the Bag's Move short of gold reuses the strike's "{gold} altın daha gerekli" |
 
 **Proper names stay as they are:** Cryptforge, Ilya Kest, Vanguard (the lead, 2026-11-18). **Cinder Arcanist is kept
 as a proper name in pass 1** for symmetry with Vanguard; if the owner prefers it translated, "Kül Büyücüsü" goes in its
