@@ -231,6 +231,47 @@ namespace Cryptforge.Tests
             Assert.That(_hero.State.Ward, Is.EqualTo(0f), "the ward ran out its seconds after the hold");
         }
 
+        // Skill 1 under the same hold (2026-12-05: the review of 2026-12-04 held skills 2 and 3 and left skill 1's cooldown
+        // running through the reveal): pressed in a shipped run - skill 1 alone - the Vanguard's Forge Burst and Ilya's
+        // Crucible Vent keep their cooldowns while the fight is held, then run on from where they stood. GateBossFlowTests
+        // holds the Forge Burst under the reveal itself.
+        [UnityTest]
+        public IEnumerator TheFightsHoldKeepsTheForgeBurstsCooldown()
+        {
+            yield return SkillOneHeld(null, AbilityKind.Burst);
+        }
+
+        [UnityTest]
+        public IEnumerator TheFightsHoldKeepsTheCrucibleVentsCooldown()
+        {
+            yield return SkillOneHeld("hero_cinder_arcanist", AbilityKind.Vent);
+        }
+
+        private IEnumerator SkillOneHeld(string heroId, AbilityKind kind)
+        {
+            yield return Load(heroId, null);
+            Dummies(new Vector2(1f, 0f));
+            AbilityRuntime first = _ability.Ability;
+            Assert.That(first.Kind, Is.EqualTo(kind));
+            Assert.That(_ability.SkillAt(2), Is.Null, "a shipped run carries skill 1 alone");
+            Assert.That(_ability.TryUse(), Is.True);
+            yield return Frames(30);
+            float cooling = first.Remaining;
+            Assert.That(cooling, Is.GreaterThan(0f).And.LessThan(first.Cooldown), "cooling down");
+
+            _setup.Encounters.HoldForReveal(true);
+            for (int frame = 0; frame < 156; frame++)
+            {
+                yield return null;
+                Assert.That(_ability.IsHeld, Is.True);
+                Assert.That(first.Remaining, Is.EqualTo(cooling), "its cooldown stands still while the fight is held");
+            }
+
+            _setup.Encounters.HoldForReveal(false);
+            yield return Frames(30);
+            Assert.That(first.Remaining, Is.EqualTo(cooling - .5f).Within(1.5f / 60f), "then it runs on from where it stood");
+        }
+
         // Myrr's roots, set as her snare sets them (WardenSlamService's plant, a second): a planted hero cannot Rush - its
         // button greys, a press strikes nothing and spends nothing - while the guard still fires; and a dash under way as
         // the roots catch the hero stops where it is, nothing lunging on once they let go (the review of 2026-12-04: the

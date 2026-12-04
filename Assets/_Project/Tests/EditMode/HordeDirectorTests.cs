@@ -30,6 +30,17 @@ namespace Cryptforge.Tests
                 "The boss room thins the horde so the boss can be read.");
         }
 
+        // The forge holds the horde frozen from its offer until the floor moves on from it, and since 2026-12-05 its strikes
+        // with it: the rule EncounterController's horde attackers and the simulation's EnemyAttack read. A node wave's enemy
+        // is never held by it, and nothing is outside the forge.
+        [Test] public void TheForgeHoldsTheHordesStrikesAndNothingElse()
+        {
+            Assert.That(HordeRule.HoldsStrike(true,true),Is.True,"A horde enemy frozen by the forge holds its strike.");
+            Assert.That(HordeRule.HoldsStrike(true,false),Is.False,"Outside the forge the horde strikes.");
+            Assert.That(HordeRule.HoldsStrike(false,true),Is.False,"A node wave's enemy is not the horde's.");
+            Assert.That(HordeRule.HoldsStrike(false,false),Is.False);
+        }
+
         [Test] public void TheTargetRisesWithTheKillRatioAndNeverPassesTheCap()
         {
             Assert.That(HordeRule.EffectiveTarget(HordeState.Pressure,0,10,40),Is.EqualTo(16),"No kills: the plain target.");

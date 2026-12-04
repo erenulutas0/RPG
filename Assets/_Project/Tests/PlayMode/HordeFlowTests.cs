@@ -228,6 +228,66 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The forge's frozen horde holds its strikes too (2026-12-05: HordeRule.HoldsStrike, through EncounterController's
+        // HordeFightHold): through the forge's pick and the second after it a horde enemy frozen with the hero in its reach
+        // neither readies nor strikes, where before it struck on at a hero the frozen crowd still stood round; once the
+        // floor moves on from the forge the hold lets go and it strikes again.
+        [UnityTest, Timeout(180000)] public IEnumerator TheForgesFrozenHordeHoldsItsStrikes()
+        {
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounters=setup.Encounters;
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().transform;var heroHealth=hero.GetComponent<Health>();
+            float deadline=Time.realtimeSinceStartup+120;
+            while(!AtForge(setup)&&!setup.Run.HasEnded&&Time.realtimeSinceStartup<deadline)
+            {
+                KeepUp(setup,heroHealth);
+                if(encounters.IsRoomSiteOpen)hero.position=new Vector3(encounters.RoomSiteFloorX,ArenaFloor.WorldY(encounters.RoomSiteFloorY),0);
+                else if(!encounters.IsInNonCombatRoom)PackTestUtility.KillWave(encounters);
+                yield return null;
+            }
+            Assert.That(AtForge(setup),Is.True,$"The forge is reached; stopped in room {encounters.RoomNumber}.");
+            Assert.That(encounters.IsInNonCombatRoom,Is.True);
+
+            // A horde enemy standing at the forge whose attacker the load left on - out of the pit's band if one is, so no
+            // spill fells it meanwhile - and the hero set down in its reach.
+            AttackController frozen=null;
+            for(int pass=0;pass<2&&frozen==null;pass++)
+            for(int i=0;i<encounters.HordeEnemyCount&&frozen==null;i++)
+            {
+                Health enemy=encounters.HordeEnemyAt(i);
+                if(enemy==null||!enemy.IsAlive||!enemy.GetComponent<AttackController>().enabled)continue;
+                Vector3 p=enemy.transform.position;
+                if(pass==0&&PitEruptionRule.InBand(p.x,ArenaFloor.FloorY(p.y)))continue;
+                frozen=enemy.GetComponent<AttackController>();
+            }
+            Assert.That(frozen,Is.Not.Null,"A horde enemy stands at the forge.");
+            Assert.That(frozen.FightHold,Is.SameAs(encounters.HordeFightHold),"The horde's own hold.");
+            Assert.That(frozen.FightHold(),Is.True,"The forge holds it.");
+            Vector3 at=frozen.transform.position;
+            hero.position=new Vector3(at.x+frozen.Weapon.Range*.5f,at.y,0);
+            int struck=frozen.AttackCount;float cooldown=frozen.Weapon.CooldownRemaining;
+
+            Assert.That(setup.Choices.TrySelect(setup.Choices.Current,0),Is.True,"Mend.");
+            float picked=Time.time;
+            deadline=Time.realtimeSinceStartup+20;
+            while(encounters.IsInNonCombatRoom&&Time.realtimeSinceStartup<deadline)
+            {
+                Assert.That(frozen.FightHold(),Is.True,"The forge holds its strike.");
+                Assert.That((frozen.AttackCount,frozen.Weapon.CooldownRemaining),Is.EqualTo((struck,cooldown)),
+                    "Frozen with the hero in its reach, it neither readies nor strikes.");
+                KeepUp(setup,heroHealth);yield return null;
+            }
+            Assert.That(Time.time-picked,Is.GreaterThan(.9f),"The forge's second passed.");
+            Assert.That(encounters.IsInNonCombatRoom,Is.False,"The floor moved on from the forge.");
+            Assert.That(frozen.FightHold(),Is.False,"The hold lets go with it.");
+
+            float end=Time.time+3f;
+            deadline=Time.realtimeSinceStartup+20;
+            while(frozen.AttackCount==struck&&Time.time<end&&Time.realtimeSinceStartup<deadline){KeepUp(setup,heroHealth);yield return null;}
+            Assert.That(frozen.AttackCount,Is.GreaterThan(struck),"Then it strikes the hero in its reach again.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // On the walk from the forge the HUD names the hall ahead, not the forge: the forge's lines stayed on the enemy and
         // status labels to the Captain's Post, as only the next enemy's replaced them (the run flow's review, 2026-11-11).
         [UnityTest, Timeout(180000)] public IEnumerator TheHudNamesTheNextHallOnTheWalkFromTheForge()

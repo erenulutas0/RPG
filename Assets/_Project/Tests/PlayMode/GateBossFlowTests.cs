@@ -215,6 +215,43 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Skill 1 waits with the fight too (2026-12-05): the review of 2026-12-04 held skills 2 and 3 through the reveal and
+        // left the Forge Burst's cooldown running through its ~2.6 s while every weapon waited. Pressed after the boss's own
+        // reveal and raised again (as the skills' test above does), its cooldown stands still while the camera is at the
+        // gate and runs on from where it stood once the camera is back.
+        [UnityTest, Timeout(90000)] public IEnumerator TheAbilitysCooldownWaitsWithTheFightWhileTheCameraIsAtTheGate()
+        {
+            // Frames of 1/60 s, so the cooldown's seconds are the frames'.
+            Time.captureDeltaTime=1f/60;
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var reveal=setup.GetComponent<BossRevealView>();var ability=Object.FindFirstObjectByType<AbilityController>();
+            yield return WaitForBoss(encounter);
+            yield return Hold(setup,BossRevealView.HoldSeconds+2*BossRevealView.TurnSeconds+.3f);
+            Assert.That(reveal.IsRevealing,Is.False,"The boss's own reveal is over.");
+
+            Assert.That(ability.Ability.Kind,Is.EqualTo(AbilityKind.Burst),"The Vanguard's Forge Burst.");
+            Assert.That(ability.TryUse(),Is.True,"It fires.");
+            yield return Hold(setup,.5f);
+            float cooling=ability.Ability.Remaining;
+            Assert.That(cooling,Is.GreaterThan(0f).And.LessThan(ability.Ability.Cooldown),"Cooling down.");
+            typeof(BossRevealView).GetMethod("OnGateBossArrived",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(reveal,null);
+            Assert.That(reveal.IsRevealing,Is.True);
+            Assert.That(ability.IsHeld,Is.True,"The reveal holds it.");
+            float began=Time.time,deadline=Time.realtimeSinceStartup+20f;
+            while(reveal.IsRevealing&&Time.realtimeSinceStartup<deadline)
+            {
+                Assert.That(ability.Ability.Remaining,Is.EqualTo(cooling),"Its cooldown stands still while the camera is at the gate.");
+                ResolveUpgrades(setup);yield return null;
+            }
+            Assert.That(reveal.IsRevealing,Is.False);Assert.That(Time.time-began,Is.GreaterThan(2.4f),"The reveal's 2.6 s passed.");
+            // The camera came back after this frame's Update or the last one's: at most a frame of it has run since.
+            Assert.That(ability.Ability.Remaining,Is.GreaterThanOrEqualTo(cooling-1.5f/60),"Its cooldown is left whole after the reveal.");
+            yield return Hold(setup,.5f);
+            Assert.That(ability.Ability.Remaining,Is.EqualTo(cooling-.5f).Within(2.5f/60),"Then it runs on from where it stood.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // The glyph goes out as the run descends (the review of 2026-12-04: it burned on into the floor below at the old
         // floor's spot, where the simulation put it out): Ilya draws it at the opened gate, holds still there and takes
         // Descend - and the glyph and its painted decal are gone as the floor below begins. Floor_GateThenSwarmProof, as
