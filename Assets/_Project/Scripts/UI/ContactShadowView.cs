@@ -11,7 +11,26 @@ namespace Cryptforge.UI
         private Health _health;
         private ArenaView _arena;
         private float _width;
+        private float _widthScale = 1f;
         public SpriteRenderer Renderer { get; private set; }
+
+        // The floor's say over the patch's width, against the actor's own: the hero's widens on the ice and in the garden
+        // (ArenaView.DressFloor, FoundryRegionView.HeroShadowScale) and is 1 on the foundry, as every other actor's always
+        // is. Refresh fits the widened patch inside the floor as it fits the actor's own; a scale written on the transform
+        // instead lasted only until that LateUpdate's fit.
+        internal float WidthScale
+        {
+            get => _widthScale;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                    throw new System.ArgumentOutOfRangeException(nameof(value));
+                if (_widthScale == value)
+                    return;
+                _widthScale = value;
+                Refresh();
+            }
+        }
 
         internal static ContactShadowView Attach(Transform actor, SpriteRenderer body, float width, Health health)
         {
@@ -59,13 +78,14 @@ namespace Cryptforge.UI
             Renderer.enabled = _health == null || _health.IsAlive;
             if (!Renderer.enabled)
                 return;
+            float width = _width * _widthScale;
             float fit = 1f;
             if (_arena != null)
             {
                 Vector3 position = transform.position - _arena.transform.position;
-                fit = ContactShadowArt.Fit(_arena.Geometry, position.x, position.y, _width);
+                fit = ContactShadowArt.Fit(_arena.Geometry, position.x, position.y, width);
             }
-            transform.localScale = new Vector3(_width * fit, _width * fit, 1f);
+            transform.localScale = new Vector3(width * fit, width * fit, 1f);
         }
     }
 }
