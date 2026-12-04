@@ -231,7 +231,7 @@ namespace Cryptforge.Tests
         // The forge's frozen horde holds its strikes too (2026-12-05: HordeRule.HoldsStrike, through EncounterController's
         // HordeFightHold): through the forge's pick and the second after it a horde enemy frozen with the hero in its reach
         // neither readies nor strikes, where before it struck on at a hero the frozen crowd still stood round; once the
-        // floor moves on from the forge the hold lets go and it strikes again.
+        // floor moves on from the forge the hold lets go and it strikes.
         [UnityTest, Timeout(180000)] public IEnumerator TheForgesFrozenHordeHoldsItsStrikes()
         {
             yield return Load("foundry");
@@ -284,7 +284,7 @@ namespace Cryptforge.Tests
             float end=Time.time+3f;
             deadline=Time.realtimeSinceStartup+20;
             while(frozen.AttackCount==struck&&Time.time<end&&Time.realtimeSinceStartup<deadline){KeepUp(setup,heroHealth);yield return null;}
-            Assert.That(frozen.AttackCount,Is.GreaterThan(struck),"Then it strikes the hero in its reach again.");
+            Assert.That(frozen.AttackCount,Is.GreaterThan(struck),"Once the hold lets go it strikes the hero in its reach.");
             LogAssert.NoUnexpectedReceived();
         }
 
