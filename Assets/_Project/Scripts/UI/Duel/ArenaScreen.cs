@@ -23,7 +23,9 @@ namespace Cryptforge.UI
     //     builds are ArenaProfileBuild's, read from the profile and never written to it.
     //   - Ladder: the training ladder - the player's rung and training rating, three training rivals (or past heroes) near
     //     it, a Fight button - or the open arena's three offers at 2 % below, level and 2 % above the player's gear power,
-    //     each card with both powers and the expected chance (docs/55 10.10).
+    //     each card tagged with how far the rival's power stands from the player's (ArenaText.Offer, from the two powers:
+    //     the below card reads level at no gear and the above card at the ceiling, where their targets stop), both powers
+    //     and the expected chance (docs/55 10.10).
     //   - Playback: the duel drawn from its log (DuelPlaybackView), x1 or x2, Skip.
     //   - Result: the winner, the rounds, the rating's change and the summary's two or three effects (DuelSummary through
     //     ArenaText.Why, by DuelSummary.Id's effect), Watch again and Next fight.
@@ -655,7 +657,7 @@ namespace Cryptforge.UI
                 {
                     ArenaOpenOffer offer = _offers[i];
                     card.Label.text = ArenaUi.Colour(offer.Name, ArenaUi.Bright) + "   " +
-                                      ArenaUi.Colour(ArenaText.Offer(offer.Kind, ArenaLadder.OfferGap), ArenaUi.Gold) +
+                                      ArenaUi.Colour(ArenaText.Offer(offer.PlayerPower, offer.RivalPower), ArenaUi.Gold) +
                                       "\n<size=30>" + Identity(offer.Build) + "</size>" +
                                       "\n<size=30>" + ArenaText.Powers(offer.PlayerPower, offer.RivalPower) + "    " +
                                       ArenaText.Chance(offer.ExpectedPermille) + "</size>";

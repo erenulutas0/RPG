@@ -9,6 +9,7 @@ using Cryptforge.Art;
 using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Localisation;
+using Cryptforge.Progression;
 using Cryptforge.Save;
 using Cryptforge.UI;
 using NUnit.Framework;
@@ -191,6 +192,87 @@ namespace Cryptforge.Tests
             Assert.That(screen.SaveData.fights, Is.EqualTo(1), "One fight.");
             Assert.That(new ArenaSaveStore(ProfileLocation.Resolve()).Load(1).fights, Is.EqualTo(1), "One fight saved.");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // The open offers' tags read the two powers on their cards (the review of 2026-12-05), where they read the offers'
+        // fixed 2 %: with no gear the below offer's target stops at no gear and its card reads level, beside two +0% and a
+        // 50 % chance; midway each tag is its own gap; at the gear's ceiling the above offer's target stops at the ceiling and
+        // its card reads level. The profile's gear is put on as the Anvil would leave it (Wear), and the ladder reads it.
+        [UnityTest]
+        public IEnumerator TheOpenOffersTagsReadTheirTwoPowersAtNoGearMidwayAndTheCeiling()
+        {
+            ArenaScreen screen = ArenaScreen.Open(_setup);
+            yield return null;
+            screen.ConfirmBuild();
+            screen.ShowMode(ArenaMode.Open);
+            Assert.That(screen.Offers[0].PlayerPower, Is.Zero, "A fresh profile wears no gear.");
+            Assert.That(screen.Offers[0].RivalPower, Is.Zero, "Below stops at no gear.");
+            Assert.That(screen.CardText(0), Does.Contain("Level with you").And.Not.Contain("below you").And.Contain("Chance to win 50%"));
+            Assert.That(screen.CardText(1), Does.Contain("Level with you"));
+            Assert.That(screen.CardText(2), Does.Contain("% above you"));
+            AssertTags(screen);
+
+            List<ArenaGearPiece> mid = ArenaRivals.GearNear(2500);
+            Wear(mid);
+            screen.ShowMode(ArenaMode.Open);
+            Assert.That(screen.Offers[0].PlayerPower, Is.EqualTo(ArenaGearTable.Power(ArenaGearTable.Totals(mid))), "The open build wears it.");
+            Assert.That(screen.StatusText, Does.Contain(ArenaText.Gear(screen.Offers[0].PlayerPower)));
+            Assert.That(screen.CardText(0), Does.Contain("% below you"));
+            Assert.That(screen.CardText(2), Does.Contain("% above you"));
+            AssertTags(screen);
+
+            List<ArenaGearPiece> top = ArenaRivals.GearAt(2 * ArenaRivals.TopGearPower);
+            int ceiling = ArenaGearTable.Power(ArenaGearTable.Totals(top));
+            Wear(top);
+            screen.ShowMode(ArenaMode.Open);
+            Assert.That(screen.Offers[0].PlayerPower, Is.EqualTo(ceiling));
+            Assert.That(screen.Offers[2].RivalPower, Is.EqualTo(ceiling), "Above stops at the gear's ceiling.");
+            Assert.That(screen.CardText(2), Does.Contain("Level with you").And.Not.Contain("above you").And.Contain("Chance to win 50%"));
+            Assert.That(screen.CardText(0), Does.Contain("% below you"));
+            AssertTags(screen);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every open card's tag is its own two powers' (ArenaText.Offer), beside those powers.
+        private static void AssertTags(ArenaScreen screen)
+        {
+            Assert.That(screen.Offers.Count, Is.EqualTo(ArenaLadder.Offered));
+            for (int i = 0; i < screen.Offers.Count; i++)
+            {
+                ArenaOpenOffer offer = screen.Offers[i];
+                Assert.That(screen.CardText(i), Does.Contain(ArenaText.Offer(offer.PlayerPower, offer.RivalPower))
+                    .And.Contain(ArenaText.Powers(offer.PlayerPower, offer.RivalPower)), $"card {i}");
+            }
+        }
+
+        // The live profile made to wear the arena's gear (ArenaRivals' pieces): the Sword's own upgrades and an armour, an
+        // amulet and a ring equipped, each at its piece's + level with its lines, as the Anvil would leave them. The open
+        // build reads it at the ladder's next refresh (ArenaProfileBuild.Gear).
+        private void Wear(List<ArenaGearPiece> pieces)
+        {
+            ProfileGear gear = _setup.Profile.Gear;
+            string[] items = { ArenaRules.Sword, "item_foundry_mail", "item_ember_locket", "item_cinder_ring" };
+            foreach (ArenaGearPiece piece in pieces)
+            {
+                var lines = new List<EfsunLine>();
+                foreach (ArenaGearLine line in piece.Lines)
+                {
+                    Assert.That(GearStatIds.TryParse(ArenaGearTable.Id(line.Stat), out GearStat stat), Is.True, line.Stat.ToString());
+                    lines.Add(new EfsunLine(stat, line.Tier));
+                }
+                ItemInstance item;
+                if (piece.Slot == ArenaGearTable.WeaponSlot)
+                {
+                    item = gear.WeaponGear(ArenaRules.Sword) ?? gear.AddWeaponGear(ArenaRules.Sword, null);
+                }
+                else
+                {
+                    item = gear.AddItem(items[piece.Slot], (GearSlot)piece.Slot, UpgradeRarity.Gold, null);
+                    gear.Equip(item);
+                }
+                item.Level = piece.Level;
+                item.SetLines(lines);
+            }
         }
 
         [UnityTest]
