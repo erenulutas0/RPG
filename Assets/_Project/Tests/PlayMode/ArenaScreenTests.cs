@@ -22,8 +22,9 @@ namespace Cryptforge.Tests
 {
     // P0's arena screen in the game (docs/55 section 11): opened over the map choice, as its button will open it - the build
     // chosen and kept, a training fight fought, saved and sent as arena_fight, played from its log at x1 and x2 and skipped
-    // to its result; a double tap that fights nothing unchosen and skips nothing unseen; a changed build kept as a past hero;
-    // the open arena's three offers fought; and every label of every page fitting in Turkish.
+    // to its result; a double tap that fights nothing unchosen, skips nothing unseen and flips no speed; a changed build kept
+    // as a past hero; the open arena's three offers fought, their tags reading their two powers at no gear, midway and at the
+    // gear's ceiling; and every label of every page fitting in Turkish.
     public sealed class ArenaScreenTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -191,6 +192,49 @@ namespace Cryptforge.Tests
             Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Ladder), "The second tap of Next fight fights nothing.");
             Assert.That(screen.SaveData.fights, Is.EqualTo(1), "One fight.");
             Assert.That(new ArenaSaveStore(ProfileLocation.Resolve()).Load(1).fights, Is.EqualTo(1), "One fight saved.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Speed stands under Watch again and Fight's left edge (the review of 2026-12-05): it had no delay, so the second tap
+        // of either flipped the speed, and the choice carried into the next duels. It waits the page's 0.35 s as Skip does;
+        // after the delay one tap acts at once.
+        [UnityTest]
+        public IEnumerator ASecondTapOnSpeedInsideTheDelayFlipsNothing()
+        {
+            ArenaScreen screen = ArenaScreen.Open(_setup);
+            yield return null;
+            yield return Settle();
+            screen.ContinueButton.onClick.Invoke();
+            yield return Settle();
+            screen.FightButton.onClick.Invoke();
+            Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Playback));
+            DuelPlaybackView playback = screen.Playback;
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Fast), "The arena plays at x2 first.");
+            playback.SpeedButton.onClick.Invoke();
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Fast), "The second tap of Fight flips no speed.");
+            yield return Settle();
+            playback.SpeedButton.onClick.Invoke();
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Normal), "After the delay one tap acts at once.");
+
+            playback.SkipButton.onClick.Invoke();
+            Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Result));
+            yield return Settle();
+            screen.AgainButton.onClick.Invoke();
+            Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Playback));
+            playback.SpeedButton.onClick.Invoke();
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Normal), "The second tap of Watch again flips no speed.");
+
+            yield return Settle();
+            playback.SkipButton.onClick.Invoke();
+            yield return Settle();
+            screen.NextButton.onClick.Invoke();
+            yield return Settle();
+            screen.FightButton.onClick.Invoke();
+            Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Playback));
+            Assert.That(screen.SaveData.fights, Is.EqualTo(2));
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Normal), "The next duel plays at the speed chosen.");
+            playback.SpeedButton.onClick.Invoke();
+            Assert.That(playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Normal), "Its Fight's second tap flips nothing either.");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -483,7 +527,10 @@ namespace Cryptforge.Tests
             Check(screen.Panel.transform, "Open", problems);
             screen.ShowMode(ArenaMode.Ranked);
             screen.FightSelected();
+            // Speed waits the page's delay (the review of 2026-12-05), so the playback is drawn at x1 as before.
+            yield return Settle();
             screen.Playback.SpeedButton.onClick.Invoke();
+            Assert.That(screen.Playback.Clock.Speed, Is.EqualTo(DuelPlaybackClock.Normal));
             yield return new WaitForSecondsRealtime(2.5f);
             Check(screen.Panel.transform, "Playback", problems);
             screen.SkipPlayback();

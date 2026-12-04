@@ -48,9 +48,10 @@ namespace Cryptforge.UI
         // Above the map choice it is opened from (MapChoiceView.SortingOrder, 100).
         public const int SortingOrder = 110;
         // A page's buttons wait this long after it appears: the map choice's delay (MapChoiceView.InputDelay). Continue (the
-        // build) and Next fight (the result) stand where Fight (the ladder) stands, and Skip (the playback) over its corner:
-        // at 0.2 s a second tap after Continue or Next fight fought the default rival unchosen. UI timing, not a duel rule:
-        // ArenaRules.Hash does not hold it.
+        // build) and Next fight (the result) stand where Fight (the ladder) stands, Skip (the playback) over its corner and
+        // Speed (the playback) under Watch again and Fight's left edge: at 0.2 s a second tap after Continue or Next fight
+        // fought the default rival unchosen, and with no delay a second tap of Watch again or Fight flipped the speed the
+        // next duels keep. UI timing, not a duel rule: ArenaRules.Hash does not hold it.
         public const float InputDelay = .35f;
         public const float SurfaceWidth = 1000f;
         public const float SurfaceHeight = 1800f;
@@ -485,6 +486,14 @@ namespace Cryptforge.UI
             Show(Page.Result);
         }
 
+        // x1 or x2 at once, kept for the next duels (DuelPlaybackView.ToggleSpeed).
+        public void ToggleSpeed()
+        {
+            if (Shown != Page.Playback)
+                return;
+            _playback.ToggleSpeed();
+        }
+
         public void WatchAgain()
         {
             if (_log == null)
@@ -747,12 +756,15 @@ namespace Cryptforge.UI
             }
             BuildBuildPage((RectTransform)_pages[(int)Page.Build].transform);
             BuildLadderPage((RectTransform)_pages[(int)Page.Ladder].transform);
-            // The playback's speed acts at once (its own button). Its Skip, whose corner overlaps Fight's, waits out the input
-            // delay like the other pages' buttons and shows the result at once (SkipPlayback).
+            // The playback's Speed and Skip wait out the input delay like the other pages' buttons: Speed stands under Watch
+            // again and Fight's left edge and Skip over Fight's right corner, so a double tap's second lands on neither. After
+            // the delay a tap acts at once: Speed changes the speed there and then (ToggleSpeed), Skip shows the result
+            // (SkipPlayback).
             // The lane's ground in the Foundry's own materials, which the scene's arena already holds.
             var arena = FindFirstObjectByType<ArenaView>(FindObjectsInactive.Include);
             _playback = new DuelPlaybackView(_ui, (RectTransform)_pages[(int)Page.Playback].transform,
-                arena != null ? arena.PlatformMaterials : null, () => { if (Ready()) SkipPlayback(); });
+                arena != null ? arena.PlatformMaterials : null, () => { if (Ready()) SkipPlayback(); },
+                () => { if (Ready()) ToggleSpeed(); });
             BuildResultPage((RectTransform)_pages[(int)Page.Result].transform);
         }
 
