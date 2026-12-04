@@ -253,6 +253,68 @@ namespace Cryptforge.Tests
             Assert.That(during.Named("store_purchase"), Is.EqualTo(new[] { "store_purchase @current product=\"skip_reward_videos\" result=\"purchased\"" }));
         }
 
+        // The follow-up to the review of 2026-12-04: a real store's account owns the product as soon as the payment goes
+        // through, so a query can answer while its purchase is still open, the product listed and not yet acknowledged, and
+        // it logged store_purchase purchased_late before the purchase's own answer logged purchased - one purchase twice.
+        // The query leaves the product being bought to the purchase's answer: not logged, granted nor acknowledged by the
+        // query; the purchase writes, logs and acknowledges it once. One the purchase never answers (the app killed with the
+        // sheet up) is logged by the next launch's query. Latent with the fake store, which answers every call at once or in
+        // the order it was made: HeldStore answers the query mid-purchase.
+        [Test]
+        public void AQueryAnsweredWhileAPurchaseIsOpenLeavesItsProductToThePurchase()
+        {
+            StoreQueryResult unacknowledged = StoreQueryResult.Of(new[] { new OwnedProduct(StoreProducts.SkipRewardVideos, false) });
+            const string Purchased = "store_purchase @current product=\"skip_reward_videos\" result=\"purchased\"";
+
+            // The query sent before the purchase, answered while it is open.
+            var store = new HeldStore();
+            var analytics = new RecordingAnalytics();
+            var service = new EntitlementService(store, new EntitlementCache(_root), analytics, () => Now);
+            int changes = 0;
+            service.Changed += () => changes++;
+            service.Refresh();
+            service.Purchase(StoreProducts.SkipRewardVideos);
+            store.QueryAnswer(unacknowledged);
+            Assert.That(analytics.Named("store_purchase"), Is.Empty, "No purchased_late while the purchase is open.");
+            Assert.That((service.OwnsSkip, service.IsPurchasing, service.IsRefreshing, store.Acknowledgements, changes),
+                Is.EqualTo((false, true, false, 0, 0)), "Left to the purchase's answer.");
+            store.PurchaseAnswer(StorePurchaseResult.Purchased);
+            Assert.That(analytics.Named("store_purchase"), Is.EqualTo(new[] { Purchased }));
+            Assert.That((service.OwnsSkip, store.Acknowledgements, changes), Is.EqualTo((true, 1, 1)), "Granted and acknowledged once.");
+            Assert.That(new EntitlementCache(_root).Load().Owns(StoreProducts.SkipRewardVideos), Is.True);
+            service.Refresh();
+            store.QueryAnswer(StoreQueryResult.Of(new[] { new OwnedProduct(StoreProducts.SkipRewardVideos, true) }));
+            Assert.That(analytics.Named("store_purchase"), Is.EqualTo(new[] { Purchased }), "The cache holds it: nothing more.");
+
+            // A query sent while the purchase is open: the same.
+            var during = new HeldStore();
+            var duringLog = new RecordingAnalytics();
+            var second = new EntitlementService(during, new EntitlementCache(Path.Combine(_root, "during")), duringLog, () => Now);
+            second.Purchase(StoreProducts.SkipRewardVideos);
+            second.Refresh();
+            during.QueryAnswer(unacknowledged);
+            during.PurchaseAnswer(StorePurchaseResult.Purchased);
+            Assert.That(duringLog.Named("store_purchase"), Is.EqualTo(new[] { Purchased }));
+            Assert.That((second.OwnsSkip, during.Acknowledgements), Is.EqualTo((true, 1)));
+
+            // The app killed with the sheet up: nothing written for it while open, and the next launch's query logs it once.
+            string killedFolder = Path.Combine(_root, "killed");
+            var killedStore = new HeldStore();
+            var killed = new EntitlementService(killedStore, new EntitlementCache(killedFolder), new RecordingAnalytics(), () => Now);
+            killed.Purchase(StoreProducts.SkipRewardVideos);
+            killed.Refresh();
+            killedStore.QueryAnswer(unacknowledged);
+            Assert.That(new EntitlementCache(killedFolder).Load().OwnedProductIds, Is.Empty, "Nothing cached for it while open.");
+            var relaunchStore = new HeldStore();
+            var relaunchLog = new RecordingAnalytics();
+            var relaunch = new EntitlementService(relaunchStore, new EntitlementCache(killedFolder), relaunchLog, () => Now);
+            relaunch.Refresh();
+            relaunchStore.QueryAnswer(unacknowledged);
+            Assert.That(relaunchLog.Named("store_purchase"),
+                Is.EqualTo(new[] { "store_purchase @current product=\"skip_reward_videos\" result=\"purchased_late\"" }));
+            Assert.That((relaunch.OwnsSkip, relaunchStore.Acknowledgements), Is.EqualTo((true, 1)));
+        }
+
         // The review of 2026-12-04: the purchase sheet takes the game to the background as a video does; the play session's
         // clock is told it is up from the purchase's opening to the store's answer, so the trip is not a new session.
         [Test]
@@ -310,9 +372,16 @@ namespace Cryptforge.Tests
             private Action<StoreQueryResult> _query;
             private Action<StorePurchaseResult> _purchase;
 
+            public int Acknowledgements { get; private set; }
+
             public void QueryOwned(Action<StoreQueryResult> onResult) => _query = onResult;
             public void Purchase(string productId, Action<StorePurchaseResult> onResult) => _purchase = onResult;
-            public void Acknowledge(string productId, Action<bool> onAcknowledged) => onAcknowledged(true);
+
+            public void Acknowledge(string productId, Action<bool> onAcknowledged)
+            {
+                Acknowledgements++;
+                onAcknowledged(true);
+            }
 
             public void QueryAnswer(StoreQueryResult result)
             {
