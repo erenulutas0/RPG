@@ -474,6 +474,8 @@ namespace Cryptforge.UI
         // the tests and the capture.
         internal int LastMotesPerDeath { get; private set; }
         internal int LastEmbersPerArrival { get; private set; }
+        // The crit stars drawn so far, each over the strike that critted (ShowCritStar): for the tests.
+        internal int CritStarsShown { get; private set; }
         internal int ShownMotes
         {
             get
@@ -1142,16 +1144,11 @@ namespace Cryptforge.UI
             ShowGroundNumber(amount, context.IsCritical, anchor + new Vector3(jitter, NumberLift, 0f), FeetOf(watch, watch.Enemy));
         }
 
-        private void OnHeroStruck(Health target)
-        {
-            bool critical = _critPending;
-            _critPending = false;
-            DrawStrike(target, _heroAttack.Weapon, critical);
-        }
+        private void OnHeroStruck(Health target) => DrawStrike(target, _heroAttack.Weapon, TakeCrit());
 
         // A weapon after the first (docs/42 PR 9) strikes with its own effect - a Staff picked up beside the Sword rings,
-        // the Sword beside the Staff slashes. The first weapon's strike is drawn by OnHeroStruck, which pairs it with its
-        // crit; a later weapon's crit is not paired yet, so it shows its strike without the star.
+        // the Sword beside the Staff slashes. The first weapon's strike is drawn by OnHeroStruck; each is drawn with its own
+        // crit (TakeCrit), so a later weapon's crit stars its own strike and never the first weapon's next one.
         private void OnHeroStruckWith(Health target, WeaponRuntime weapon)
         {
             // Every weapon's hit may set its target alight (Ember Memory), so its flame shows on the frame of the hit
@@ -1159,7 +1156,19 @@ namespace Cryptforge.UI
             _flames.Consider(target);
             if (ReferenceEquals(weapon, _heroAttack.Weapon))
                 return;
-            DrawStrike(target, weapon, false);
+            DrawStrike(target, weapon, TakeCrit());
+        }
+
+        // Whether the strike being drawn critted, and the crit no longer pending. A weapon's strike lands its hits - each
+        // heard here at once (OnEnemyDamaged) - and is reported (Struck for the first weapon, StruckWith for the others)
+        // before the next weapon fires (AttackController.Fire), so a crit pending at a strike is that strike's own. Only
+        // the first weapon's strike took it before: a later weapon's crit stayed pending and starred the first weapon's
+        // next strike, critical or not.
+        private bool TakeCrit()
+        {
+            bool critical = _critPending;
+            _critPending = false;
+            return critical;
         }
 
         private void DrawStrike(Health target, WeaponRuntime weapon, bool critical)
@@ -1214,14 +1223,14 @@ namespace Cryptforge.UI
                 case StrikeEffect.BowShot:
                 {
                     // docs/63: a hot tracer from the hero's body to the struck one, its head on the target, at most
-                    // BowTracerLength long; a crit's star as the Daggers' (the first weapon's crits are paired, OnHeroStruck).
+                    // BowTracerLength long; a crit's star as the Daggers' (each strike's own crit, TakeCrit).
                     Vector3 from = _hero.transform.position + Vector3.up * DefaultBodyHeight;
                     Vector3 shot = anchor - from;
                     Effect tracer = StandOn(ShowMoving(_tracer, TracerFrameDuration, TracerSeconds, anchor, _sortingOrder + StrikeOrder,
                         Vector3.zero, 0f, false), ground);
                     Stretch(tracer, shot, Mathf.Min(shot.magnitude, BowTracerLength));
                     if (critical)
-                        StandOn(Show(_star, _starFrameDuration, anchor, _sortingOrder + StarOrder), ground);
+                        ShowCritStar(anchor, ground);
                     break;
                 }
                 case StrikeEffect.SawBite:
@@ -1248,9 +1257,16 @@ namespace Cryptforge.UI
                     if (_mirrorCuts)
                         cuts.Renderer.flipX = target.transform.position.x < _hero.transform.position.x;
                     if (critical)
-                        StandOn(Show(_star, _starFrameDuration, anchor, _sortingOrder + StarOrder), ground);
+                        ShowCritStar(anchor, ground);
                     break;
             }
+        }
+
+        // A crit's star over its strike, standing on the struck body's floor.
+        private void ShowCritStar(Vector3 anchor, Vector3 ground)
+        {
+            StandOn(Show(_star, _starFrameDuration, anchor, _sortingOrder + StarOrder), ground);
+            CritStarsShown++;
         }
 
         // The id of the hero's weapon behind a strike: the loadout's slot holding this runtime on the foundry, the run's own

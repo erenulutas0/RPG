@@ -3622,3 +3622,75 @@ pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "PitErup
 ```
 
 No APK was built. The confirmation read on a fresh block waits on the lead (docs/56 section 10, "Pending").
+
+## 2026-12-05 - Four visual-state fixes: the hero's shadow on floors 2 and 3, the leap's arc, the walk's line after the language toggle, a later weapon's crit star
+
+Four places where what the screen shows lost the state it was given. Nothing in the rules moves: no simulation, no
+balance, no content, no scene or asset.
+
+- **The hero's contact shadow never widened on the ice or in the garden** (`ContactShadowView`, `ArenaView.DressFloor`).
+  The dress set the hero's shadow transform to 1.25 times its scale (`FoundryRegionView.HeroShadowScale`, docs/49 7.1,
+  docs/51 7.1), and the shadow's own `Refresh` set the scale back to its width times the platform's fit in that frame's
+  LateUpdate, so floors 2 and 3 showed floor 1's patch. The shadow now carries a width scale (`WidthScale`, 1 unless
+  given), which `Refresh` multiplies into the width before the fit - a widened patch at the platform's edge is trimmed as
+  the hero's own is - and the dress gives it (1.25 on the ice and in the garden, 1 on the foundry) in place of the
+  transform's scale. The enemies' shadows never had a theme scale: each keeps its set's `ShadowWidth` (or its drawn
+  look's width) on every floor, and with a scale of 1 their width, fit and scale are what they were (a float times 1).
+- **On an Outworks leap pad the hero slid with no arc** (docs/62 P0a, the development switch only). `CombatantView.Lift`
+  raised only the body, and both heroes draw through `RenderedCharacterAnimator` (the puppet through `PuppetAnimator`),
+  whose drawing hangs beside the body, not under it; the body has no sprite. The lift now says it changed
+  (`CombatantView.LiftChanged`) and each drawing places its own root (`PlaceRoot`): the shove HeroFeelView gives it
+  (`Shove`, set where HeroFeelView wrote the root's place) plus the lift, in the frame the lift is set - OutworksView sets
+  it in its LateUpdate at order 101, after the drawings' own. The puppet places its root before its weapons go on its
+  hands; a change of the lift alone raises the root as CombatantView raises the body and the weapons under it, so they
+  stay on the hands. The hero's root, the shadow, the camera's target, every rule's position, the sorting group and the
+  depth (FoundryVisibilityView reads the actor's feet) keep the ground. A blow or a level's pop in the air shoves the
+  figure from where it flies instead of setting it down for the recoil.
+- **The pause readout's enemy line kept the old language on the walk between halls** (`RunHud`). The walk's line - the
+  hall ahead, or nothing - is kept once, as the room is left, and `RefreshEncounter` keeps nothing more until the next
+  room's spawn, so the language toggle marked the line stale and the readout wrote the name kept in the old language
+  again. A room's line now keeps the room it names (`KeepEnemyLine(RoomDefinition)`) and a language change names it again
+  in the new language. The readout's lines are still written as the pause opens and, while it is open, at once
+  (2026-12-04).
+- **A later weapon's crit starred the first weapon's next strike** (`CombatEffectsView`; latent, as no hero starts with
+  the Daggers or the Bow today). A crit heard on a hit (`OnEnemyDamaged`) was taken only by the first weapon's strike
+  (`OnHeroStruck`): a slot-2 or slot-3 crit stayed pending, and the first weapon's next strike drew the star whether it
+  critted or not. Every weapon's strike now takes the crit pending at it (`TakeCrit`): a weapon's hits land and its strike
+  is reported before the next weapon fires (`AttackController.Fire`), so that crit is its own. A later weapon whose strike
+  draws a star (the Daggers' cuts, the Bow's tracer) now stars its own crits, which the strike's comment had as "not
+  paired yet"; the Sword, Staff, Mortar and Saw strikes draw no star, as before.
+
+**Tests.** All PlayMode, in the suites' own style:
+- `GloamThemeTests.TheHerosShadowIsWiderOnTheIceAndInTheGardenThanOnTheFoundry`: floors 2, 3 and 1's themes in turn
+  (read from the Descent's floors), the hero standing on open floor: its patch 1.25 times floor 1's for five frames on the
+  ice and in the garden, then floor 1's again; every other patch keeps a scale of 1.
+- `OutworksFlowTests.APadCarriesTheHeroOverThePitWhereNoBlowLands` now also reads the Vanguard's rendered drawing through
+  the leap: it rises off the floor, stands at the body's lift plus its shove in every frame the view set it, the shadow
+  keeps its place and the drawing its sorting, and it stands on the floor again once landed.
+- `HeroFeelTests.ALiftRaisesThePuppetAndItsWeaponsAndABlowShovesItWhereItFlies` (the puppet rises at once with time
+  stopped, its right hand and the sword with it; with time running the sword stays on the lifted hand; a blow from the
+  right shoves it left from where it flies and its recoil ends in the air; the lift's end sets it down, the hero, its
+  shadow and its sorting group unmoved) and `ALiftRaisesIlyasDrawingAndABlowShovesItWhereItFlies` (the same for the
+  rendered drawing).
+- `HordeFlowTests.TheHallAheadIsNamedInTheLanguageTheToggleChoseOnTheWalk`: on the walk after floor 1's first hall,
+  paused, the toggle names the hall ahead in Turkish at once and as the pause shows it (`PauseReadout`), and in English
+  again; toggled with the pause shut, the pause opens on the Turkish name.
+- `PaintedFeedbackTests.EachWeaponsCritStarsItsOwnStrikeAndNeverTheDaggersNext`: the Daggers first (a crit every third
+  strike) beside a quicker slot-2 weapon that crits every strike; every strike shows a star exactly when its own hits
+  critted (`CombatEffectsView.CritStarsShown`), plain Daggers strikes right after a slot-2 crit among them.
+
+**Checks.** `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+-p:NuGetAudit=false`: 0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`
+(FOUNDRY_PARALLEL=2): passed, 1,224 of 1,224. No asset or `.meta` added; 2,366 `.meta` files, 2,366 unique GUIDs. Not run
+here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "ContactShadowArtTests;OutworksRuleTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "GloamThemeTests;OutworksFlowTests;HeroFeelTests;HordeFlowTests;PaintedFeedbackTests;IceFloorStartTests;IceFloorPropsTests;IceThemePreparationTests;ArtHudFlowTests;FoundryEnemyAnimationTests;GruntAnimationTests;WardenLookTests;ChestPresentationTests;GroundDropPresentationTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;VanguardAnimationTests;VanguardRenderedAnimationTests;PuppetAnimationTests;CinderArcanistAnimationTests;RunFeedbackFlowTests;SlotCueTests;RunHudProgressTests;TurkishScreensTests;DescentFlowTests;FloorFlowTests;GateBossFlowTests;RelicForgeFlowTests;LoadoutHudFlowTests;WeaponRosterFlowTests"
+```
+
+The first five hold the new and extended tests; the shadow's users and the depth and visibility proofs
+(FoundryActorDepthTests, FoundryElevationTests, DepthProofArrangementTests), the drawings', the HUD's and the strikes'
+follow. EditMode has no new test (the two named read the shadow's fit and the pad's arc, which this leans on).
+
+No APK was built.

@@ -212,10 +212,23 @@ namespace Cryptforge.Tests
             Assert.That(encounter.Leap.IsAirborne,Is.True,"Standing still on the pad's centre launches the hero.");
             Assert.That(Time.time-stood,Is.GreaterThanOrEqualTo(OutworksRule.PadDwellSeconds-.02f),"After the pad's beat.");
             Assert.That(encounter.Leap.Pad,Is.EqualTo(0));
-            bool overThePit=false,lifted=false,untouched=true;
+            // The Vanguard is drawn from its rendered set, which hangs beside the body (RenderedCharacterAnimator): the
+            // drawing rises with the body's lift in the frame the view sets it, while the shadow keeps the floor and the
+            // drawing its sorting.
+            var heroView=movement.GetComponent<CombatantView>();
+            var drawn=movement.GetComponent<RenderedCharacterAnimator>();
+            Assert.That(drawn,Is.Not.Null,"The Vanguard is drawn from its rendered set.");
+            Transform shadow=movement.GetComponentInChildren<ContactShadowView>().transform;
+            Vector3 shadowRest=shadow.localPosition;
+            int drawnOrder=drawn.Renderer.sortingOrder;
+            bool overThePit=false,lifted=false,untouched=true,drawnLifted=false,followed=true,grounded=true;
             float deadline=Time.realtimeSinceStartup+10f;
             while(encounter.Leap.IsAirborne&&Time.realtimeSinceStartup<deadline)
             {
+                // What the last frame's LateUpdate left: the view's lift on the body, and the drawing placed by it.
+                drawnLifted|=drawn.Root.localPosition.y>0f;
+                followed&=Mathf.Abs(drawn.Root.localPosition.y-(heroView.Lift+drawn.Shove.y))<1e-5f&&heroView.Lift==view.ShownLift;
+                grounded&=shadow.localPosition==shadowRest&&drawn.Renderer.sortingOrder==drawnOrder;
                 float before=health.Current;
                 health.ApplyDamage(new DamageContext(5f));
                 untouched&=health.Current==before;
@@ -226,6 +239,9 @@ namespace Cryptforge.Tests
             Assert.That(encounter.Leap.IsAirborne,Is.False,"The leap lands.");
             Assert.That(overThePit,Is.True,"The arc crosses the pit.");
             Assert.That(lifted,Is.True,"The body rises off its shadow.");
+            Assert.That(drawnLifted,Is.True,"The drawing rises with it: the hero leaps rather than slides.");
+            Assert.That(followed,Is.True,"Every frame the drawing stands at the body's lift, in the frame the view set it.");
+            Assert.That(grounded,Is.True,"The shadow keeps the floor and the drawing its sorting.");
             Assert.That(untouched,Is.True,"No blow lands on the hero mid-arc.");
             Assert.That(movement.Motion.X,Is.EqualTo(tx).Within(1e-3f));
             Assert.That(movement.Motion.Y,Is.EqualTo(ty).Within(1e-3f));
@@ -234,6 +250,7 @@ namespace Cryptforge.Tests
             // The leap landed in this frame's Update; the view lowers the body in this frame's LateUpdate.
             yield return Drawn();
             Assert.That(view.ShownLift,Is.EqualTo(0f),"Landed, the body stands on its shadow again.");
+            Assert.That(drawn.Root.localPosition.y,Is.EqualTo(drawn.Shove.y),"And the drawing with it.");
             LogAssert.NoUnexpectedReceived();
         }
 

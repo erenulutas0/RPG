@@ -34,21 +34,25 @@ namespace Cryptforge.UI
 
         // How far above its ground the body is drawn (docs/62 P0a's pad arc, OutworksView): the body, and the weapons it
         // carries, rise while the root - the shadow, the camera's target and every rule's position - keeps the ground track.
-        // 0 for every combatant but a leaping hero.
+        // A drawing that hangs beside the body rather than under it - RenderedCharacterAnimator's, PuppetAnimator's - is
+        // told as the lift changes (LiftChanged) and rises by it too. 0 for every combatant but a leaping hero.
         public float Lift
         {
             get => _lift;
             set
             {
-                if (_lift == value || _body == null)
-                {
-                    _lift = value;
+                if (_lift == value)
                     return;
-                }
                 _lift = value;
-                _body.transform.localPosition = _basePosition + Vector3.up * ((_feedbackRemaining > 0f ? _attackNudge : 0f) + _lift);
+                if (_body != null)
+                    _body.transform.localPosition = _basePosition + Vector3.up * ((_feedbackRemaining > 0f ? _attackNudge : 0f) + _lift);
+                LiftChanged?.Invoke();
             }
         }
+
+        // The lift changed. OutworksView (order 101) sets it in its LateUpdate, after the drawings' own LateUpdate has placed
+        // them, so a drawing beside the body places itself again here: in the frame the body rose, not a frame behind it.
+        public event System.Action LiftChanged;
 
         private float _lift;
         public Color FlashColor { get; private set; } = Color.white;

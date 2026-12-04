@@ -1,7 +1,9 @@
 using System.Collections;
 using System.IO;
 using Cryptforge.Combat;
+using Cryptforge.Content;
 using Cryptforge.Core;
+using Cryptforge.Localisation;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using NUnit.Framework;
@@ -288,6 +290,64 @@ namespace Cryptforge.Tests
             Assert.That(HudLabel("Status Label"),Is.Empty,"The fight's victory line is gone.");
             Assert.That(hud.ShownEnemy,Is.Null,"The bar shows nobody.");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // The pause overlay's language toggle on the walk between halls: the readout names the hall ahead in the language
+        // chosen, at once while the pause is open and as the pause shows it. The walk's line is kept once, as the room is
+        // left (RunHud.RefreshEncounter), and the toggle wrote that line again in the language it had been named in until
+        // the next hall's spawn (the visual-state review, 2026-12-05). Floor 1's halls have their Turkish names (docs/60).
+        [UnityTest, Timeout(120000)] public IEnumerator TheHallAheadIsNamedInTheLanguageTheToggleChoseOnTheWalk()
+        {
+            Language? language=Loc.Override;
+            try
+            {
+                yield return Load("foundry");
+                var setup=Object.FindFirstObjectByType<CombatSetup>();var encounters=setup.Encounters;
+                var heroHealth=Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();
+                var hud=Object.FindFirstObjectByType<RunHud>();
+                float deadline=Time.realtimeSinceStartup+60;
+                while(!encounters.IsRoomSiteOpen&&!setup.Run.HasEnded&&Time.realtimeSinceStartup<deadline)
+                {
+                    KeepUp(setup,heroHealth);
+                    if(!encounters.IsCleared)PackTestUtility.KillWave(encounters);
+                    yield return null;
+                }
+                Assert.That(encounters.IsRoomSiteOpen,Is.True,$"The second hall waits at its district; stopped in room {encounters.RoomNumber}.");
+                yield return null;
+                // Any offer the last kills raised answered, so the player may pause on the walk.
+                deadline=Time.realtimeSinceStartup+20;
+                while(!setup.Pause.CanPause&&Time.realtimeSinceStartup<deadline){KeepUp(setup,heroHealth);yield return null;}
+                Assert.That(setup.Pause.CanPause,Is.True,"No offer left open.");
+                Assert.That(encounters.IsRoomSiteOpen,Is.True,"Still on the walk.");
+                Assert.That(hud.ShownEnemy,Is.Null,"Nobody stands to show: the walk's line.");
+                RoomDefinition hall=encounters.CurrentRoom;
+                string english=hall.DisplayName;
+                Assert.That(HudLabel("Enemy Label"),Is.EqualTo(english),"The hall ahead is named on the walk.");
+
+                Assert.That(setup.Pause.TryPause(),Is.True);
+                var enemy=GameObject.Find("Enemy Label").GetComponent<UnityEngine.UI.Text>();
+                Assert.That(enemy.text,Is.EqualTo(english),"The pause opens on it.");
+                Loc.Override=Language.Turkish;
+                string turkish=hall.DisplayName;
+                Assert.That(turkish,Is.Not.EqualTo(english),"The hall has its Turkish name.");
+                Assert.That(enemy.text,Is.EqualTo(turkish),"The toggle names the hall ahead in Turkish at once.");
+                Assert.That(PauseReadout.Line("Enemy Label"),Is.EqualTo(turkish),"As the pause shows it.");
+                Loc.Override=Language.English;
+                Assert.That(enemy.text,Is.EqualTo(english),"And in English again.");
+                Assert.That(setup.Pause.TryResume(),Is.True);
+
+                // Toggled while the readout is hidden (the pause shut), the line waits for the pause and opens in it.
+                Loc.Override=Language.Turkish;
+                Assert.That(setup.Pause.TryPause(),Is.True);
+                Assert.That(enemy.text,Is.EqualTo(turkish),"The pause opens on the hall's Turkish name.");
+                Assert.That(setup.Pause.TryResume(),Is.True);
+                Loc.Override=Language.English;
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Loc.Override=language;
+            }
         }
 
         // A line of the pause screen's readout, as the pause shows it (PauseReadout).

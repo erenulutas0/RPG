@@ -191,6 +191,69 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Each weapon's crit stars its own strike and no other (CombatEffectsView.TakeCrit). A later slot's crit used to stay
+        // pending until the first weapon's next strike, which drew the star whether it critted or not: a Daggers- or
+        // Bow-first hero's plain strikes starred after every crit of the weapons beside it. The Daggers first (a crit every
+        // third strike) beside a quicker slot-2 weapon that crits on every strike, its effect the Daggers' cuts: a strike
+        // shows a star exactly when its own hits critted.
+        [UnityTest]
+        public IEnumerator EachWeaponsCritStarsItsOwnStrikeAndNeverTheDaggersNext()
+        {
+            yield return Load(new PlayerProfile(0, null, null, 0, new[] { "weapon_daggers" }, "weapon_daggers"));
+            Health grunt = WaveGrunt();
+            Assert.That(grunt, Is.Not.Null);
+            var attack = _hero.GetComponent<AttackController>();
+            Assert.That(attack.Weapon.Pattern.CritEvery, Is.EqualTo(3), "The Daggers crit every third strike.");
+            var critter = new WeaponRuntime(1f, .2f, 3f, 0f, new AttackPattern(WeaponBehavior.DirectHit, critEvery: 1, critMultiplier: 2f));
+            attack.AddWeapon(critter);
+            grunt.transform.position = _hero.transform.position + Vector3.right * .4f;
+            _hero.GetComponent<Targeting>().SetCandidates(new[] { grunt });
+
+            // Each strike as the view drew it: whose, whether its own hits critted (heard after the view heard them), and
+            // whether the view starred it (its handlers run before these: it subscribed as the scene was set up).
+            var problems = new List<string>();
+            int strikes = 0, firstCrits = 0, firstPlain = 0, laterCrits = 0, plainAfterLaterCrit = 0, stars = _effects.CritStarsShown;
+            bool critted = false, laterCritBefore = false;
+            System.Action<DamageContext> damaged = context => critted |= context.IsCritical && ReferenceEquals(context.Source, _hero);
+            System.Action<Health, WeaponRuntime> struck = (target, weapon) =>
+            {
+                bool first = ReferenceEquals(weapon, attack.Weapon);
+                bool starred = _effects.CritStarsShown > stars;
+                strikes++;
+                if (starred != critted)
+                    problems.Add($"strike {strikes}, the {(first ? "Daggers'" : "slot-2 weapon's")}: critted {critted}, starred {starred}");
+                if (first && critted) firstCrits++;
+                if (first && !critted) { firstPlain++; if (laterCritBefore) plainAfterLaterCrit++; }
+                if (!first && critted) laterCrits++;
+                laterCritBefore = !first && critted;
+                critted = false;
+                stars = _effects.CritStarsShown;
+            };
+            grunt.Damaged += damaged;
+            attack.StruckWith += struck;
+            attack.enabled = true;
+            try
+            {
+                for (int i = 0; i < 240; i++)
+                {
+                    yield return null;
+                    grunt.Heal(grunt.Maximum);
+                }
+            }
+            finally
+            {
+                attack.enabled = false;
+                attack.StruckWith -= struck;
+                grunt.Damaged -= damaged;
+            }
+            Assert.That(firstCrits, Is.GreaterThan(0), "The Daggers critted.");
+            Assert.That(firstPlain, Is.GreaterThan(firstCrits), "And struck plain more often.");
+            Assert.That(laterCrits, Is.GreaterThan(firstCrits), "The slot-2 weapon critted on every strike.");
+            Assert.That(plainAfterLaterCrit, Is.GreaterThan(0), "A plain Daggers strike came right after a slot-2 crit.");
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest]
         public IEnumerator PaintedNumbersKeepThePixelSpacingRiseAndGoFromTheirOwnPool()
         {
