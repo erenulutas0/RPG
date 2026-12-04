@@ -323,19 +323,21 @@ namespace Cryptforge.Tests
             public float ActiveSeconds = float.NaN;
         }
 
-        // One skill slot of one run: its uses, the taps the HUD refused (by reason), the uses that found nothing in reach,
-        // and the drags begun on its button (those with no other finger on the stick apart).
+        // One skill slot of one run: its uses, the taps the HUD refused (by reason: planted since 2026-12-04, an unknown one
+        // read as cooling), the uses that found nothing in reach, and the drags begun on its button (those with no other
+        // finger on the stick apart).
         internal sealed class SkillTally
         {
             public int Uses;
             public int Cooling;
             public int Held;
             public int Locked;
+            public int Planted;
             public int Wasted;
             public int Drags;
             public int DragsOneThumb;
 
-            public bool Any => Uses + Cooling + Held + Locked + Wasted + Drags > 0;
+            public bool Any => Uses + Cooling + Held + Locked + Planted + Wasted + Drags > 0;
         }
 
         // The run's skills (schema 2 alone: a schema 1 run wrote no refusals, waste or drags, so its uses beside them would
@@ -369,6 +371,7 @@ namespace Cryptforge.Tests
                 row.Cooling += tally.Cooling;
                 row.Held += tally.Held;
                 row.Locked += tally.Locked;
+                row.Planted += tally.Planted;
                 row.Wasted += tally.Wasted;
                 row.Drags += tally.Drags;
                 row.DragsOneThumb += tally.DragsOneThumb;
@@ -445,6 +448,9 @@ namespace Cryptforge.Tests
                                         break;
                                     case "locked":
                                         tally.Locked++;
+                                        break;
+                                    case "planted":
+                                        tally.Planted++;
                                         break;
                                     default:
                                         tally.Cooling++;

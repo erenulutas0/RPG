@@ -5,12 +5,14 @@ using UnityEngine;
 namespace Cryptforge.Combat
 {
     // Why a press on a skill's button fired nothing (docs/57 section 5.3's ability_refused): its skill cooling down, the
-    // fight held (the boss's reveal greys every button), or the slot locked (its floor cleared, the Forge not yet forged it).
+    // fight held (the boss's reveal greys every button), the slot locked (its floor cleared, the Forge not yet forged it),
+    // or the hero planted (Myrr's roots grey the Shield Rush for their second: SkillRule.RefusedWhilePlanted).
     public enum AbilityRefusal
     {
         Cooling = 0,
         Held = 1,
-        Locked = 2
+        Locked = 2,
+        Planted = 3
     }
 
     // Fires the hero's abilities on request. Slot 1 is the hero's shipped ability: every living enemy within its radius of
@@ -195,9 +197,11 @@ namespace Cryptforge.Combat
             return true;
         }
 
-        // A tap on slot's button that fired nothing (docs/57 5.3), reported by the button: while the fight is held, the skill
-        // cools down, or the slot is locked (no runtime: the run does not carry it). False, and nothing raised, for a press
-        // refused for anything else - the button greyed by a choice, the pause or the run's end is not a skill's refusal.
+        // A tap on slot's button that fired nothing (docs/57 5.3), reported by the button: the slot is locked (no runtime:
+        // the run does not carry it), the fight is held, the hero's plant refuses its skill (the Rush: IsBlockedByPlant), or
+        // the skill cools down - the first of these that holds, so a hold of the fight or of the hero comes before the
+        // cooldown, which the line's cooldown_sec still tells. False, and nothing raised, for a press refused for anything
+        // else - the button greyed by a choice, the pause or the run's end is not a skill's refusal.
         public bool ReportRefusedPress(int slot)
         {
             if (slot < 1 || slot > SlotCount)
@@ -208,6 +212,8 @@ namespace Cryptforge.Combat
                 reason = AbilityRefusal.Locked;
             else if (IsHeld)
                 reason = AbilityRefusal.Held;
+            else if (IsBlockedByPlant(slot))
+                reason = AbilityRefusal.Planted;
             else if (!ability.IsReady)
                 reason = AbilityRefusal.Cooling;
             else

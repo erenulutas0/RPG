@@ -25,11 +25,12 @@ namespace Cryptforge.UI
     // A button only answers while the run is live, no choice is open, the run is not paused and the fight is not held (the
     // boss's reveal: AbilityController.FightHold), which greys all three; the Shield Rush's greys too while Myrr's roots plant
     // the hero (AbilityController.IsBlockedByPlant), for the plant's second.
-    // docs/57 section 5.3's telemetry: a tap the button did not fire - greyed while its skill cools down, the fight is held
-    // or the slot is locked - is reported (AbilityController.ReportRefusedPress, ability_refused), and so is a press that
-    // began on it and moved as far as the stick's dead zone (ReportDragFromButton, stick_on_button): the stick never takes
-    // a touch that begins on the UI, so that drag walked nothing. Both only while the run is live, with no choice or pause
-    // open. Reports only: the button's taps, the stick and the reveal's skip are what they were.
+    // docs/57 section 5.3's telemetry: a tap the button did not fire - greyed while its skill cools down, the fight is held,
+    // the slot is locked or the roots plant the hero under the Rush - is reported (AbilityController.ReportRefusedPress,
+    // ability_refused), and so is a press that began on it and moved as far as the stick's dead zone (ReportDragFromButton,
+    // stick_on_button): the stick never takes a touch that begins on the UI, so that drag walked nothing. Both only while
+    // the run is live, with no choice or pause open. Reports only: the button's taps, the stick and the reveal's skip are
+    // what they were.
     public sealed class AbilityButtonView : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         // docs/57 section 5.2 on the 1080-wide canvas: the skill buttons' size and their anchored positions.
@@ -309,7 +310,7 @@ namespace Cryptforge.UI
                 _controller.ReportDragFromButton(_slot, _movement.IsDragging);
         }
 
-        // A tap on a greyed button while the run is live: the controller says why (cooling, held, locked), or nothing.
+        // A tap on a greyed button while the run is live: the controller says why (locked, held, planted, cooling), or nothing.
         private void ReportRefused()
         {
             if (IsRunLive)

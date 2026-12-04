@@ -21,10 +21,11 @@ namespace Cryptforge.Analytics
         // docs/57's skill slots: 1 the hero's own ability, 2 and 3 the skills the Forge forges.
         public const int SkillSlots = 3;
         // ability_refused's reasons (docs/57 5.3): the skill cooling down, the fight held (the boss's reveal), the slot
-        // locked.
+        // locked, and (since 2026-12-04, schema 2 still) the hero planted - Myrr's roots refuse the Shield Rush.
         public const string RefusedCooling = "cooling";
         public const string RefusedHeld = "held";
         public const string RefusedLocked = "locked";
+        public const string RefusedPlanted = "planted";
 
         private const string ResultCleared = "cleared";
 
@@ -625,9 +626,10 @@ namespace Cryptforge.Analytics
                 .Add("slot", slot));
         }
 
-        // A tap on a skill's button that fired nothing (docs/57 5.3): reason RefusedCooling, RefusedHeld or RefusedLocked
-        // - a mis-tap or impatience - and the seconds its cooldown still had (0 for a ready skill held, or a locked slot,
-        // whose ability_id is null: the run does not carry it). A slot outside 1-3 or no reason writes nothing.
+        // A tap on a skill's button that fired nothing (docs/57 5.3): reason RefusedCooling, RefusedHeld, RefusedLocked or
+        // RefusedPlanted - a mis-tap, impatience, or the Rush pressed in Myrr's roots - and the seconds its cooldown still
+        // had (0 for a ready skill held or planted, or a locked slot, whose ability_id is null: the run does not carry it).
+        // A slot outside 1-3 or no reason writes nothing.
         public void RecordAbilityRefused(int slot, string reason, double cooldownSeconds)
         {
             if (!IsRecording || slot < 1 || slot > SkillSlots || string.IsNullOrEmpty(reason))

@@ -641,11 +641,11 @@ namespace Cryptforge.Tests
                 string section = FoundryGate.Section(Batches(), null, new FoundryGate.Evidence { Device = device });
                 Assert.That(section, Does.Contain(
                     "Skills on the device (docs/57 section 5.3, the owner's schema 2 runs on that APK; reported, no criterion): Vanguard - " +
-                    "skill 1 (ability_forge_burst): 2 uses in 1 run carrying it, 1.0 a minute of active play, 2 taps refused (1 cooling, 1 held, 0 locked), " +
+                    "skill 1 (ability_forge_burst): 2 uses in 1 run carrying it, 1.0 a minute of active play, 2 taps refused (1 cooling, 1 held, 0 locked, 0 planted), " +
                     "1 wasted (nothing in its reach), 1 drag begun on its button (0 with no finger on the stick); " +
-                    "skill 2 (ability_iron_resolve): 1 use in 1 run carrying it, 0.5 a minute of active play, 0 taps refused (0 cooling, 0 held, 0 locked), " +
+                    "skill 2 (ability_iron_resolve): 1 use in 1 run carrying it, 0.5 a minute of active play, 0 taps refused (0 cooling, 0 held, 0 locked, 0 planted), " +
                     "0 wasted (nothing in its reach), 1 drag begun on its button (1 with no finger on the stick); " +
-                    "skill 3 (shown locked): 0 uses in 0 runs carrying it, 1 tap refused (0 cooling, 0 held, 1 locked), " +
+                    "skill 3 (shown locked): 0 uses in 0 runs carrying it, 1 tap refused (0 cooling, 0 held, 1 locked, 0 planted), " +
                     "0 wasted (nothing in its reach), 0 drags begun on its button (0 with no finger on the stick)."));
 
                 File.WriteAllLines(Path.Combine(folder, "telemetry", "events.jsonl"), schemaOne);
@@ -688,6 +688,47 @@ namespace Cryptforge.Tests
                 Assert.That((burst.Uses, burst.TimedUses, burst.Seconds), Is.EqualTo((12, 2, 120f)));
                 Assert.That(FoundryGate.Section(Batches(), null, new FoundryGate.Evidence { Device = device }),
                     Does.Contain("1.0 a minute of active play"), "2 uses over 2 timed minutes, the open run's 10 left out of the rate");
+                return 0;
+            });
+        }
+
+        // The follow-up to the review of 2026-12-04: a tap on the Shield Rush greyed by Myrr's roots is ability_refused with
+        // reason "planted" (a fourth reason, schema 2 still), tallied apart from the other three and said in the skills'
+        // line; it had been read as cooling, the reader's word for a reason it does not know.
+        [Test]
+        public void APlantedRefusalIsTalliedApart()
+        {
+            const string Place = "\"floor_index\":3,\"room_index\":4,\"room_active_sec\":12.000";
+            const string Rush = "\"slot\":3,\"ability_id\":\"ability_shield_rush\"";
+            string[] lines =
+            {
+                Event("s2", 1, 100, null, "session_start", "\"schema\":2", 2),
+                Event("s2", 2, 101, "s2-1", "run_start",
+                    "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\",\"ability_id\":\"ability_forge_burst\",\"deepest_floor\":3,\"seed\":5," +
+                    "\"skill_2_id\":\"ability_iron_resolve\",\"skill_3_id\":\"ability_shield_rush\"", 2),
+                Event("s2", 3, 110, "s2-1", "ability_refused", Rush + ",\"reason\":\"planted\",\"cooldown_sec\":0.000," + Place, 2),
+                Event("s2", 4, 111, "s2-1", "ability_refused", Rush + ",\"reason\":\"planted\",\"cooldown_sec\":4.500," + Place, 2),
+                Event("s2", 5, 112, "s2-1", "ability_refused", Rush + ",\"reason\":\"cooling\",\"cooldown_sec\":3.500," + Place, 2),
+                Event("s2", 6, 160, "s2-1", "run_end",
+                    "\"result\":\"defeat\",\"cause\":\"killed\",\"floors_completed\":2,\"active_sec\":60.000,\"skill_1_uses\":0,\"skill_2_uses\":0,\"skill_3_uses\":0", 2)
+            };
+
+            InTemp(root =>
+            {
+                string folder = Path.Combine(root, "device-20261204-120000");
+                Directory.CreateDirectory(Path.Combine(folder, "telemetry"));
+                File.WriteAllLines(Path.Combine(folder, "telemetry", "events.jsonl"), lines);
+                File.WriteAllLines(Path.Combine(folder, DevicePull.ManifestName), new[] { "pulled_utc: 2026-12-04T12:00:00Z", "logcat_offset: +0000" });
+
+                DevicePull.SkillTally rush = DevicePull.Runs(DevicePull.ReadEvents(new[] { Path.Combine(folder, "telemetry") }))[0].Skills[2];
+                Assert.That((rush.Cooling, rush.Held, rush.Locked, rush.Planted, rush.Any), Is.EqualTo((1, 0, 0, 2, true)));
+
+                FoundryGate.DeviceEvidence device = DevicePull.Read(new[] { folder });
+                FoundryGate.DeviceSkill row = device.Skills.Single(s => s.Slot == 3);
+                Assert.That((row.AbilityId, row.Cooling, row.Planted), Is.EqualTo(("ability_shield_rush", 1, 2)));
+                Assert.That(FoundryGate.Section(Batches(), null, new FoundryGate.Evidence { Device = device }), Does.Contain(
+                    "skill 3 (ability_shield_rush): 0 uses in 1 run carrying it, 0.0 a minute of active play, " +
+                    "3 taps refused (1 cooling, 0 held, 0 locked, 2 planted), "));
                 return 0;
             });
         }
