@@ -2405,6 +2405,9 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 88a1929b with the release-build guards (no development file is read outside development builds; the
+   lifetime counters name their build kind) and the per-frame savings (the ramp test without Renderer.bounds, the hero
+   line once a frame, the pause's hidden lines on open, the open gate door and a still exit seal idle) on top of
    main 4eae54ce with tonight's telemetry and fairness fixes (lifetime firsts - first_open, first_death, first_basma,
    launch_ordinal, lifetime_run; an offer left open written at the next launch; late and restored purchases logged;
    the fake video and store never reward outside development builds; NoConsent shows no button; trips timed on the wall
@@ -2476,8 +2479,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # B4697251B81A6E2E... on 2026-12-04 02:56
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67549031
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 59D704CBF546FC79... on 2026-12-04 04:10
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67556003
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
