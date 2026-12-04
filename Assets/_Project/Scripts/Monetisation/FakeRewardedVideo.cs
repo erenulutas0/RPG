@@ -23,6 +23,8 @@ namespace Cryptforge.Monetisation
         public bool Deferred { get; set; }
         // Each show reports its result twice, as a misbehaving SDK might.
         public bool ReportTwice { get; set; }
+        // A release build's fake (ConfigureForBuild): no load fills, scripted or not, so no video ever plays.
+        public bool NeverFills { get; private set; }
 
         public bool IsReady { get; private set; }
         public int LoadCalls { get; private set; }
@@ -30,6 +32,19 @@ namespace Cryptforge.Monetisation
         public bool LoadPending => _pendingLoad != null;
         // A video is on screen: shown and not yet completed.
         public bool ShowPending => _pendingShow != null;
+
+        // How the fake runs in this build (MonetisationRuntime). In the Editor and a development build as development/ads.txt
+        // says (DevelopmentStart.AdsOutcome): whether a load fills, and how a shown video ends. In a release build it never
+        // fills, whatever it is told, and a ready video is let go: until the SDK exists no video plays, so no bonus is
+        // credited for one that never did (docs/61).
+        public void ConfigureForBuild(bool development, bool fill, RewardedVideoResult result)
+        {
+            NeverFills = !development;
+            FillByDefault = development && fill;
+            ResultByDefault = development ? result : RewardedVideoResult.Failed;
+            if (!FillByDefault && IsReady)
+                Expire();
+        }
 
         public FakeRewardedVideo ScriptLoads(params bool[] fills)
         {
@@ -70,7 +85,7 @@ namespace Cryptforge.Monetisation
             if (callback == null)
                 throw new InvalidOperationException("No load is pending.");
             _pendingLoad = null;
-            bool fill = _fills.Count > 0 ? _fills.Dequeue() : FillByDefault;
+            bool fill = (_fills.Count > 0 ? _fills.Dequeue() : FillByDefault) && !NeverFills;
             if (fill)
                 IsReady = true;
             callback(fill);

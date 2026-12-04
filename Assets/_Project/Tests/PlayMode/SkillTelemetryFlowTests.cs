@@ -162,6 +162,49 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The follow-up to the review of 2026-12-04: a tap on the Shield Rush greyed by Myrr's roots (AbilityController.
+        // IsBlockedByPlant) fires nothing and writes ability_refused with the reason planted - a fourth reason, schema 2
+        // still - where it wrote nothing; a Rush cooling as well is still the plant's (the hero's hold before the cooldown,
+        // as the fight's is), its cooldown_sec saying how early. The guard's button beside it stays live.
+        [UnityTest]
+        public IEnumerator ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted()
+        {
+            yield return Load(null, "3");
+            PlaceFight();
+            AbilityButtonView guard = _first.SkillButton(2);
+            AbilityButtonView rush = _first.SkillButton(3);
+            Assert.That(_ability.SkillAt(3).Kind, Is.EqualTo(AbilityKind.Rush));
+            Assert.That(rush.Button.interactable, Is.True, "ready");
+            System.Func<bool> planted = _ability.HeroPlanted;
+            _ability.HeroPlanted = () => true;
+            yield return null;
+            Assert.That((rush.Button.interactable, guard.Button.interactable), Is.EqualTo((false, true)), "the plant greys the Rush alone");
+            Tap(rush.Button);
+            Assert.That(_ability.SkillAt(3).UsesMade, Is.Zero, "the tap fired nothing");
+            _ability.HeroPlanted = planted;
+            yield return null;
+
+            // Spent, then planted again while it cools down.
+            Assert.That(_ability.TryUse(3, Vector2.left), Is.True);
+            yield return Frames(2);
+            _ability.HeroPlanted = () => true;
+            yield return null;
+            float left = _ability.SkillAt(3).Remaining;
+            Tap(rush.Button);
+            _ability.HeroPlanted = planted;
+
+            List<TelemetryFlowTests.Line> log = Log();
+            List<TelemetryFlowTests.Line> refused = All(log, "ability_refused");
+            Assert.That(refused.Count, Is.EqualTo(2), Describe(log));
+            Assert.That((refused[0].Number("slot"), refused[0].Text("ability_id"), refused[0].Text("reason"), refused[0].Number("cooldown_sec")),
+                Is.EqualTo((3.0, "ability_shield_rush", "planted", 0.0)));
+            Assert.That(refused[1].Text("reason"), Is.EqualTo("planted"), "cooling as well: still the plant's");
+            Assert.That(left, Is.GreaterThan(0f));
+            Assert.That(refused[1].Number("cooldown_sec"), Is.EqualTo(left).Within(1e-3), "how early the press came");
+            Assert.That(All(log, "session_start")[0].Number("schema"), Is.EqualTo(2.0), "additive: schema 2 still");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // A press that lands on the Burst's button and drags is the button's (the EventSystem routes the drag to it), never
         // the stick's: the hero stays put. Past the stick's dead zone it writes stick_on_button, once a press; short of it,
         // nothing.

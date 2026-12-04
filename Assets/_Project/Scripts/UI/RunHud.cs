@@ -12,6 +12,15 @@ namespace Cryptforge.UI
     // Read-only battle HUD. Text is formatted on state events, never per frame, in the language the game speaks (docs/60):
     // its numbers in the language's format, the hero's name through HeroText, and every line written again when the
     // language changes (the pause overlay's toggle).
+    //
+    // The hero's line changes with every blow the hero takes, several a frame under a horde: a change marks it and
+    // LateUpdate writes it once that frame (WriteHero), without boxing its numbers (HudText). The pause screen's detailed
+    // readout (_details) is seen only while the player pauses, and three of its lines change in the fight - the enemy's on
+    // every blow its target takes, the relic's on every counter-strike, the gold's on every coin picked up - each
+    // formatted and its hidden label laid out again every time. Those three keep what they would say and are written as
+    // the pause opens, and again while it is open when the language changes, or at once wherever no panel hides them
+    // (WriteDetails). What the HUD and the pause show is what they showed. The wave and weapon lines on the same panel
+    // change a few times a floor and are written as they change.
     public sealed class RunHud : MonoBehaviour
     {
         [SerializeField] private CombatSetup _setup;
@@ -50,20 +59,41 @@ namespace Cryptforge.UI
         [SerializeField] private UpgradeIconSet _upgradeIcons;
         private LoadoutBadgesView _loadoutBadges;
         private bool _subscribed;
-        // What the encounter's three labels were last formatted from, and the text each was given. Progress is reported
-        // on every hit any enemy of the wave takes - several a frame in a crowd, and a burn ticks twice a second - while
-        // what these labels say rarely changes, so a label is formatted again only when a value it shows has changed or
-        // its text is no longer the one formatted here. The text is the same as formatting it every time.
+        // What the encounter's floor and wave labels were last formatted from, and the text each was given, and what its
+        // enemy line keeps for the readout. Progress is reported on every hit any enemy of the wave takes - several a
+        // frame in a crowd, and a burn ticks twice a second - while what these lines say rarely changes, so a label is
+        // formatted again only when a value it shows has changed or its text is no longer the one formatted here, and the
+        // enemy line is kept again only when one of its numbers has changed. The text is the same as formatting it every
+        // time.
         private string _floorText;
         private int _floorNumber;
         private int _floorRoom;
         private int _floorRooms;
         private string _floorRoomName;
-        private string _enemyText;
+        // The enemy line the readout would show: none yet (the label keeps the scene's text), a room's line (_enemyLine) or
+        // the target's health, formatted from the name, health and others standing below as the readout is written.
+        private DetailLine _enemyLineKind;
+        private string _enemyLine;
         private string _enemyName;
         private float _enemyCurrent;
         private float _enemyMaximum;
         private int _enemyOthers;
+        // The relic line's name (null without a relic) and triggers, and the gold line's two counts.
+        private string _relicName;
+        private int _relicTriggers;
+        private int _goldShown;
+        private int _goldAtRisk;
+        // A deferred line whose state has changed, or whose language has, since it was last written.
+        private bool _enemyStale;
+        private bool _relicStale;
+        private bool _goldStale;
+        // The hero's line: marked on a change, written in LateUpdate; what it was last made from and the text made.
+        private bool _heroStale;
+        private string _heroText;
+        private string _heroName;
+        private string _heroFormat;
+        private float _heroCurrent;
+        private float _heroMaximum;
         private string _statusText;
         private int _statusKind;
         private int _statusFirst;
@@ -81,6 +111,16 @@ namespace Cryptforge.UI
         internal Health ShownEnemy { get; private set; }
         // The floor's clock under the top panel; null without the compact top panel. For tests.
         public FloorClockView FloorClock { get; private set; }
+        // How many times the hero's line and the deferred readout lines were made. For tests.
+        internal int HeroWrites { get; private set; }
+        internal int DetailWrites { get; private set; }
+
+        private enum DetailLine
+        {
+            None,
+            Text,
+            Health,
+        }
 
         // Run state exists after CombatSetup.Awake, so Start is the earliest safe subscription point.
         private void Start()
@@ -132,6 +172,7 @@ namespace Cryptforge.UI
                     _weaponName.gameObject.SetActive(false);
             }
             RefreshHero();
+            WriteHero();
             RefreshEncounter();
             RefreshWeapon();
             RefreshExperience();
@@ -152,23 +193,83 @@ namespace Cryptforge.UI
         private void OnLanguageChanged()
         {
             _floorText = null;
-            _enemyText = null;
             _statusText = null;
+            // The readout's enemy line in the new language even where its numbers have not moved.
+            _enemyStale = true;
             RefreshHero();
+            WriteHero();
             RefreshEncounter();
             RefreshWeapon();
             RefreshExperience();
             RefreshGold();
             RefreshRelic();
+            DetailsChanged();
+        }
+
+        // The hero's line, once a frame at most: after every Update, where its health changes.
+        private void LateUpdate()
+        {
+            if (_heroStale)
+                WriteHero();
         }
 
         private void RefreshDetails()
         {
             if (_details == null)
                 return;
-            _details.alpha = _setup.Pause.IsPlayerPaused ? 1f : 0f;
+            bool shown = _setup.Pause.IsPlayerPaused;
+            // The lines kept while the panel was hidden are written as it opens, laid out in the frame it first shows.
+            if (shown)
+                WriteDetails();
+            _details.alpha = shown ? 1f : 0f;
             _details.blocksRaycasts = false;
             _details.interactable = false;
+        }
+
+        // Whether a panel hides the readout now: the pause screen's, while the player has not paused.
+        private bool DetailsHidden => _details != null && !_setup.Pause.IsPlayerPaused;
+
+        // A deferred line's state was kept: written at once where the readout can be seen, else as the pause opens.
+        private void DetailsChanged()
+        {
+            if (!DetailsHidden)
+                WriteDetails();
+        }
+
+        // Each of the enemy, relic and gold lines whose state changed since it was last written, written from what it
+        // keeps as string.Format and HudText made it on every change, in the language the game speaks now (the one it was
+        // kept in: a language change keeps every line again). For tests too: the readout as the pause would show it.
+        internal void WriteDetails()
+        {
+            if (!_enemyStale && !_relicStale && !_goldStale)
+                return;
+            DetailWrites++;
+            if (_enemyStale)
+            {
+                _enemyStale = false;
+                if (_enemyLineKind == DetailLine.Text)
+                    _enemyLabel.text = _enemyLine;
+                else if (_enemyLineKind == DetailLine.Health)
+                    _enemyLabel.text = _enemyOthers > 0
+                        ? string.Format(Loc.Numbers, _text.PackHealthFormat, _enemyName, _enemyCurrent, _enemyMaximum,
+                            _enemyOthers)
+                        : string.Format(Loc.Numbers, _text.HealthFormat, _enemyName, _enemyCurrent, _enemyMaximum);
+            }
+            if (_relicStale)
+            {
+                _relicStale = false;
+                if (_relicName == null)
+                    _relicLabel.text = string.Empty;
+                else if (_relicTriggers == 0)
+                    _relicLabel.text = string.Format(Loc.Numbers, _text.RelicFormat, _relicName);
+                else
+                    _relicLabel.text = string.Format(Loc.Numbers, _text.RelicTriggeredFormat, _relicName, _relicTriggers);
+            }
+            if (_goldStale)
+            {
+                _goldStale = false;
+                _goldLabel.text = HudText.Format(_text.GoldFormat, _goldShown, _goldAtRisk);
+            }
         }
 
         private void RefreshBadges()
@@ -206,12 +307,11 @@ namespace Cryptforge.UI
         private void RefreshRelic()
         {
             RelicRuntime relic = _setup.Relic;
-            if (relic == null)
-                _relicLabel.text = string.Empty;
-            else if (relic.Triggers == 0)
-                _relicLabel.text = string.Format(Loc.Numbers, _text.RelicFormat, relic.Relic.DisplayName);
-            else
-                _relicLabel.text = string.Format(Loc.Numbers, _text.RelicTriggeredFormat, relic.Relic.DisplayName, relic.Triggers);
+            // The readout's line (WriteDetails): "" without a relic, its name, or its name and triggers.
+            _relicName = relic != null ? relic.Relic.DisplayName : null;
+            _relicTriggers = relic != null ? relic.Triggers : 0;
+            _relicStale = true;
+            DetailsChanged();
             if (_relicBadge != null)
             {
                 _relicBadge.SetActive(relic != null);
@@ -225,11 +325,34 @@ namespace Cryptforge.UI
             }
         }
 
+        // On every change of the hero's health: the bar at once (HudArtView reads it in its LateUpdate), the line marked.
         private void RefreshHero()
         {
-            string name = HeroText.Name(_setup.Hero != null ? _setup.Hero : _heroDefinition);
-            _heroLabel.text = string.Format(Loc.Numbers, _text.HealthFormat, name, _hero.Current, _hero.Maximum);
             _heroBar.fillAmount = Fraction(_hero.Current, _hero.Maximum);
+            _heroStale = true;
+        }
+
+        // The hero's line as string.Format(Loc.Numbers, HealthFormat, name, current, maximum) made it on every change, made
+        // only when what it shows may have changed: its name, its format (the language), a health, or a text on the label
+        // that is not the one made here.
+        private void WriteHero()
+        {
+            _heroStale = false;
+            string name = HeroText.Name(_setup.Hero != null ? _setup.Hero : _heroDefinition);
+            string format = _text.HealthFormat;
+            float current = _hero.Current, maximum = _hero.Maximum;
+            if (_heroText != null && ReferenceEquals(_heroLabel.text, _heroText) && current == _heroCurrent &&
+                maximum == _heroMaximum && string.Equals(name, _heroName, System.StringComparison.Ordinal) &&
+                string.Equals(format, _heroFormat, System.StringComparison.Ordinal))
+                return;
+            _heroLabel.text = HudText.Format(Loc.Numbers, format, name, current, maximum);
+            // Read back: the label keeps its old string when the new one has the same characters.
+            _heroText = _heroLabel.text;
+            _heroName = name;
+            _heroFormat = format;
+            _heroCurrent = current;
+            _heroMaximum = maximum;
+            HeroWrites++;
         }
 
         private void RefreshEncounter()
@@ -265,20 +388,24 @@ namespace Cryptforge.UI
             }
             // While a gate boss stands, the banner and the bar are its, not the nearest enemy's: floor 2's Warden walks out
             // between two Cinder Mites that reach the hero first, and the banner read "Cinder Mite" until both fell (the
-            // pre-push review, 2026-11-12). BossRevealView frames the same boss.
+            // pre-push review, 2026-11-12). BossRevealView frames the same boss. Once it has fallen the boss readout goes
+            // with it, its name and its bar: the banner went back to the nearest enemy and read "Cinder Mite" over the
+            // escort the Regent or Myrr left standing (the review of 2026-12-04). A boss room with no gate boss - off the
+            // foundry - still names its nearest enemy.
             Health gateBoss = _encounters.GateBoss;
             EnemyDefinition gateBossDefinition = gateBoss != null ? _encounters.GateBossDefinition : null;
             if (_bossGroup != null)
             {
-                _bossGroup.alpha = room != null && room.Kind == RoomKind.Boss ? 1f : 0f;
-                EnemyDefinition bossDefinition = gateBossDefinition ?? _encounters.CurrentDefinition;
+                bool bossFallen = _encounters.HasGateBossFallen;
+                _bossGroup.alpha = room != null && room.Kind == RoomKind.Boss && !bossFallen ? 1f : 0f;
+                EnemyDefinition bossDefinition = bossFallen ? null : gateBossDefinition ?? _encounters.CurrentDefinition;
                 _bossName.text = bossDefinition != null ? bossDefinition.DisplayName : string.Empty;
             }
 
             if (_encounters.IsInNonCombatRoom)
             {
                 ShownEnemy = null;
-                _enemyLabel.text = room != null ? room.DisplayName : string.Empty;
+                KeepEnemyLine(room != null ? room.DisplayName : string.Empty);
                 _enemyBar.fillAmount = 0f;
                 _statusLabel.text = _text.ForgeStatus;
                 _showsRoom = true;
@@ -297,7 +424,7 @@ namespace Cryptforge.UI
                 {
                     _showsRoom = false;
                     ShownEnemy = null;
-                    _enemyLabel.text = room != null && _encounters.IsRoomSiteOpen ? room.DisplayName : string.Empty;
+                    KeepEnemyLine(room != null && _encounters.IsRoomSiteOpen ? room.DisplayName : string.Empty);
                     _enemyBar.fillAmount = 0f;
                     _statusLabel.text = string.Empty;
                 }
@@ -305,28 +432,38 @@ namespace Cryptforge.UI
             }
             _showsRoom = true;
 
-            // The bar follows the gate boss while it stands, otherwise the hero's current target; the label counts the rest
-            // of the pack still standing.
+            // The bar follows the gate boss while it stands, otherwise the hero's current target; the line counts the rest
+            // of the pack still standing. A blow that changes none of the line's numbers keeps nothing.
             Health enemy = gateBoss != null ? gateBoss : _encounters.CurrentEnemy;
             ShownEnemy = enemy;
             float current = enemy != null ? enemy.Current : 0f;
             float maximum = enemy != null ? enemy.Maximum : definition.MaximumHealth;
             int othersAlive = _encounters.AliveEnemyCount - (enemy != null && enemy.IsAlive ? 1 : 0);
             string name = definition.DisplayName;
-            if (!ReferenceEquals(_enemyLabel.text, _enemyText) || othersAlive != _enemyOthers || current != _enemyCurrent ||
+            if (_enemyLineKind != DetailLine.Health || othersAlive != _enemyOthers || current != _enemyCurrent ||
                 maximum != _enemyMaximum || !string.Equals(name, _enemyName, System.StringComparison.Ordinal))
             {
-                _enemyLabel.text = othersAlive > 0
-                    ? string.Format(Loc.Numbers, _text.PackHealthFormat, name, current, maximum, othersAlive)
-                    : string.Format(Loc.Numbers, _text.HealthFormat, name, current, maximum);
-                _enemyText = _enemyLabel.text;
+                _enemyLineKind = DetailLine.Health;
                 _enemyName = name;
                 _enemyCurrent = current;
                 _enemyMaximum = maximum;
                 _enemyOthers = othersAlive;
+                _enemyStale = true;
+                DetailsChanged();
             }
             _enemyBar.fillAmount = Fraction(current, maximum);
             RefreshStatus(definition);
+        }
+
+        // A room's line on the enemy label - a forge's name, the hall ahead, or nothing - kept for the readout.
+        private void KeepEnemyLine(string line)
+        {
+            if (_enemyLineKind == DetailLine.Text && string.Equals(line, _enemyLine, System.StringComparison.Ordinal))
+                return;
+            _enemyLineKind = DetailLine.Text;
+            _enemyLine = line;
+            _enemyStale = true;
+            DetailsChanged();
         }
 
         // One pip a room: a floor with more rooms than the scene has pips (the foundry's floor 1, its V0.1 elite before the
@@ -418,7 +555,11 @@ namespace Cryptforge.UI
         // (GearText.Gold): "1,250" in English, "1.250" in Turkish.
         private void RefreshGold()
         {
-            _goldLabel.text = HudText.Format(_text.GoldFormat, _setup.Run.Gold, _setup.Run.UnsecuredGold);
+            // The readout's line (WriteDetails).
+            _goldShown = _setup.Run.Gold;
+            _goldAtRisk = _setup.Run.UnsecuredGold;
+            _goldStale = true;
+            DetailsChanged();
             if (_compactGold != null)
                 // Ungrouped: the compact count's width is the top panel's, and English stays as it was ("999999").
                 _compactGold.text = _setup.Run.Gold.ToString(Loc.Numbers);

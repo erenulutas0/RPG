@@ -510,6 +510,11 @@ namespace Cryptforge.Tests
             // phase under each reading of engaged (FoundryEngagement.Rules). Off, as every other report runs, Engagement
             // stays null; accounting only.
             public bool CountsEngagement;
+            // The pit's clock through a stop (PitEruptionClock.Stop; shipped since 2026-12-04): a fight that stops inside the
+            // warning - its last enemy down, a swarm room - starts the warning over, whole, when it comes back, as
+            // PitEruptionService does. True (research, for a comparison on the same seeds) is the clock before: the warning
+            // kept its progress through the stop and came back part-spent (StepPit).
+            public bool PitWarningHeldThroughStop;
 
             public bool HasHazards => WardenEchoTelegraph > 0f || SlagEvery > 0f || EliteStompEvery > 0f || VaultsClerks;
 
@@ -1629,12 +1634,16 @@ namespace Cryptforge.Tests
             // EncounterController.DescendToNextFloor - the districts go on from this floor's authored halls, the next
             // floor's rooms, and the advance delay before its first room, through which no horde stands - and AltarService's
             // altars answer again on the new floor. Nothing else changes: the hero stands where it held the gate, with its
-            // health, level, weapons, tomes and difficulty; the pit's clock stays where it stopped; the chests count on
+            // health, level, weapons, tomes and difficulty; the pit's clock stays where it stopped (a stop inside the warning
+            // started the warning over, PitEruptionClock.Stop); the chests count on
             // across the climb; and the horde, gone with the gate's opening, comes back with the floor's first room on a
             // clock of its own.
             private void Descend()
             {
                 _run.SecureGold();
+                // docs/57's glyph goes out with the floor it was drawn on (CombatSetup.OnCheckpointChosen); nothing without it.
+                TraceSkillClocks("skills_descend");
+                SkillsLeaveFloor();
                 _hallsOnEarlierFloors += LaterHalls(_authored);
                 _authored = _authored.Next;
                 _levers = LaterFloorLevers(_runLevers, _authored);
@@ -1731,6 +1740,10 @@ namespace Cryptforge.Tests
                     // ...and a pad under the hero's feet launches it after the walk (nothing without the Outworks).
                     LeapLaunch();
                 }
+                // docs/57's Shield Rush where the hero cannot walk - the reveal holds the fight, or the roots plant it: the dash
+                // in flight stops (AbilityController stops the scene's); never at the default levers.
+                else if (_rush != null && (_revealHold || Planted))
+                    StopRush();
 
                 if (!_revealHold && _heroHealth.IsAlive)
                     Encounter();
@@ -1773,6 +1786,8 @@ namespace Cryptforge.Tests
                     _revealHold = false;
                     _steerX = 0f;
                     _steerY = 0f;
+                    // docs/57's skills: their clocks as the reveal gives the fight back (a run carrying them, traced).
+                    TraceSkillClocks("skills_free");
                 }
                 for (int i = 0; i < _burning.Count; i++)
                     _burning[i].BurnFresh = false;
@@ -2530,6 +2545,9 @@ namespace Cryptforge.Tests
                 GateArrival();
                 if (_revealLeft <= 0)
                     _revealHold = false;
+                // docs/57's skills: their clocks as the reveal takes the fight (a run carrying them, traced).
+                else
+                    TraceSkillClocks("skills_held");
             }
 
             // The reveal's frames at a fixed 1/60 s: the coroutine's elapsed time, in float, past the turn and the hold and
@@ -3640,11 +3658,24 @@ namespace Cryptforge.Tests
             }
 
             // PitEruptionService: the clock runs while anything stands outside a swarm room, and the spill burns whatever is
-            // on the rim.
+            // on the rim. A stop inside the warning starts the warning over for when the fight comes back
+            // (PitEruptionClock.Stop), unless a research lever keeps the clock before 2026-12-04
+            // (FoundryLevers.PitWarningHeldThroughStop). The trace reads each stop and each return of the fight.
             private void StepPit()
             {
+                bool wasRunning = _pitRunning;
                 _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null;
-                if (!_pitRunning || _choices.IsOpen || _revealHold || !_pit.Step(Step))
+                if (!_pitRunning)
+                {
+                    if (wasRunning && _trace != null)
+                        Emit($"pit_stop warning={N(_pit.WarningProgress)}");
+                    if (!_levers.PitWarningHeldThroughStop)
+                        _pit.Stop();
+                    return;
+                }
+                if (!wasRunning && _trace != null)
+                    Emit($"pit_resume warning={N(_pit.WarningProgress)} glowing={_pit.IsWarning}");
+                if (_choices.IsOpen || _revealHold || !_pit.Step(Step))
                     return;
                 _result.Eruptions++;
                 bool heroBurnt = false;

@@ -32,19 +32,29 @@ namespace Cryptforge.Analytics
 
             _session?.Flush();
             _store?.Release();
-            var clock = new StopwatchTelemetryClock();
+            // On the Android player a trip away from the app is timed on elapsedRealtime (AndroidBootClock): it counts the
+            // phone's sleep and never moves with the device's time. Elsewhere there is none, and trips keep the wall clock.
+            var clock = new StopwatchTelemetryClock(AndroidBootClock.ForPlatform());
             var store = new FileTelemetryStore(directory);
+            // The Editor and a development build, as session_start's development flag says: their counters and a release
+            // build's are kept apart, so a release build installed over the development APK neither carries on its
+            // launches and autopilot runs nor finds its own firsts taken.
+            bool development = Debug.isDebugBuild;
+            // The install's counters (lifetime.<kind>.json, docs/59 3.3), read before the store can open - and so make - the
+            // folder's events.jsonl: counters missing beside an earlier build's events are an older install's.
+            LifetimeTelemetry lifetime = LifetimeTelemetry.Open(directory, development);
             if (_holds > 0)
             {
                 store.Hold();
                 store.TryOpen();
             }
-            var session = new TelemetrySession(new TelemetryLog(new TimedStore(store), clock), clock);
-            // Build facts only: nothing here names the device or the player.
+            var session = new TelemetrySession(new TelemetryLog(new TimedStore(store), clock), clock, null, lifetime);
+            // Build facts only: nothing here names the device or the player. The session adds the launch's ordinal over the
+            // install (launch_ordinal) and, on its first launch, first_open.
             session.Start(new TelemetryFields()
                 .Add("app_version", Application.version)
                 .Add("platform", Application.platform.ToString().ToLowerInvariant())
-                .Add("development", Debug.isDebugBuild));
+                .Add("development", development));
             _session = session;
             _store = store;
             _directory = directory;

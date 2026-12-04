@@ -90,9 +90,12 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => MonetisationTelemetry.RewardResult(RewardResultKind.Skipped, false, 20));
             Assert.Throws<ArgumentOutOfRangeException>(() => MonetisationTelemetry.RewardResult(RewardResultKind.Watched, true, -1));
 
-            string[] results = { "watched", "skipped", "failed", "skip_owned", "declined", "no_ad" };
+            // "left" since 2026-12-04: an offer the app left open and never came back to, written by the next launch.
+            string[] results = { "watched", "skipped", "failed", "skip_owned", "declined", "no_ad", "left" };
             for (int i = 0; i < results.Length; i++)
                 Assert.That(MonetisationTelemetry.Code((RewardResultKind)i), Is.EqualTo(results[i]));
+            Assert.That(RecordingAnalytics.Format("r2", "reward_result", MonetisationTelemetry.RewardResult(RewardResultKind.Left, false, 0)),
+                Is.EqualTo("reward_result @r2 result=\"left\" credited=false bonus_gold=0"));
             string[] purchases = { "purchased", "pending", "cancelled", "failed", "already_owned" };
             for (int i = 0; i < purchases.Length; i++)
                 Assert.That(MonetisationTelemetry.Code((StorePurchaseResult)i), Is.EqualTo(purchases[i]));
@@ -100,6 +103,12 @@ namespace Cryptforge.Tests
             Assert.That(RecordingAnalytics.Format(null, "store_purchase",
                     MonetisationTelemetry.StorePurchase(StoreProducts.SkipRewardVideos, StorePurchaseResult.Purchased)),
                 Is.EqualTo("store_purchase @- product=\"skip_reward_videos\" result=\"purchased\""));
+            // A product the store's query grants that the cache did not hold (2026-12-04): late, or restored.
+            Assert.That(RecordingAnalytics.Format(null, "store_purchase", MonetisationTelemetry.StoreGrant(StoreProducts.SkipRewardVideos, false)),
+                Is.EqualTo("store_purchase @- product=\"skip_reward_videos\" result=\"purchased_late\""));
+            Assert.That(RecordingAnalytics.Format(null, "store_purchase", MonetisationTelemetry.StoreGrant(StoreProducts.SkipRewardVideos, true)),
+                Is.EqualTo("store_purchase @- product=\"skip_reward_videos\" result=\"restored\""));
+            Assert.Throws<ArgumentException>(() => MonetisationTelemetry.StoreGrant(null, true));
 
             var counters = new AdCounters();
             Assert.That(double.IsNaN(counters.MatchRate) && double.IsNaN(counters.ShowRate) && double.IsNaN(counters.Availability), Is.True);

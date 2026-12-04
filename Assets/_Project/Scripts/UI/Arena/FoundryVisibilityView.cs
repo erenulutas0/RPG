@@ -342,18 +342,17 @@ namespace Cryptforge.UI
                 float z = FoundryDepth.ActorZ(region, feet.y + lift);
                 int children = actor.childCount;
                 if (children == 0) MoveToDepth(actor, z, lift);
-                // The hero's ability ring lies on the floor as a contact shadow does. It is found by its name, natively, on
-                // every actor that is not an enemy (no enemy carries one): reading each child's name would allocate a string
-                // for every child of every actor on every frame, and a failed GetComponent allocates in the Editor, so the
-                // shadow is asked for with TryGetComponent - on every child but an enemy's body and bar, which never lie on
-                // the floor. The pass allocates nothing once its lists have grown.
-                Transform ring = look == null && children > 0 ? actor.Find(AbilityRingView.RingName) : null;
+                // The contact shadows and the hero's ability ring lie on the floor. Each was recorded with its renderer as
+                // it attached (GroundedSorting.AttachFloor), so no child is asked for a ContactShadowView or a
+                // SpriteRenderer and the hero is not searched for its ring by name on any render; an enemy's body and bar
+                // never lie on the floor. The pass allocates nothing once its lists have grown.
                 for (int c = 0; c < children; c++)
                 {
                     Transform child = actor.GetChild(c);
+                    SpriteRenderer flat = null;
                     bool floor = !ReferenceEquals(child, bodyTransform) && !ReferenceEquals(child, bar) &&
-                                 (child.TryGetComponent(out ContactShadowView _) || child == ring);
-                    if (floor && child.TryGetComponent(out SpriteRenderer flat)) _ground.Apply(flat, region);
+                                 GroundedSorting.IsFloor(child, out flat);
+                    if (floor) _ground.Apply(flat, child, region);
                     MoveToDepth(child, child == bar ? child.position.z : z, floor ? 0 : lift);
                 }
                 if (look != null) ShowWhenHidden(body, bodyTransform, EnemyXray(), region);
@@ -374,7 +373,7 @@ namespace Cryptforge.UI
             {
                 Transform effect = _effects.SurfaceEffect(i, out Vector3 contact, out bool above, out var floor);
                 if (effect == null) continue;
-                if (floor != null) _ground.Apply(floor, region);
+                if (floor != null) _ground.Apply(floor, floor.transform, region);
                 else
                 {
                     float lift = FoundrySurface.Lift(contact, region);
@@ -461,8 +460,9 @@ namespace Cryptforge.UI
         internal static bool Footprint(SpriteRenderer body, Vector3 region, out Vector2 min, out Vector2 max, out float far) =>
             Footprint(body, body.transform, region, out min, out max, out far);
 
-        // The same, with the body's transform (at) already in hand.
-        private static bool Footprint(SpriteRenderer body, Transform at, Vector3 region, out Vector2 min, out Vector2 max,
+        // The same, with the body's transform (at) already in hand; the ground projection reads a floor sprite's box so too
+        // (FoundryGroundProjection.Reach).
+        internal static bool Footprint(SpriteRenderer body, Transform at, Vector3 region, out Vector2 min, out Vector2 max,
             out float far)
         {
             min = max = default;

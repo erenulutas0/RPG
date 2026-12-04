@@ -346,6 +346,105 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The review of 2026-12-04: the app leaving on the offer (PlaySessionForwarder's pause) writes the launch's
+        // ad_counters and records the open offer in rewards.json, since the process may end without another frame; coming
+        // back forgets it and the offer stands, so its one reward_result is still the screen's own. (A process that never
+        // comes back is the next launch's to report, "left": RewardOfferTests.)
+        [UnityTest, Timeout(120000)]
+        public IEnumerator LeavingTheAppOnTheOfferRecordsItAndComingBackForgetsIt()
+        {
+            yield return Load(1);
+            yield return EndWithGold(40);
+            string runId = _setup.RunId;
+            Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.Video));
+
+            MonetisationRuntime.ApplicationPaused(true);
+            Assert.That(new RewardLedgerStore(TestProfile.Folder).Load().LeftOpenRunId, Is.EqualTo(runId), "On disk as the app leaves.");
+            Assert.That(Lines("ad_counters", null), Is.Not.Empty, "The launch's counts reached the file.");
+            Assert.That(Lines("reward_result", runId), Is.Empty, "No result while the player may still come back.");
+            MonetisationRuntime.ApplicationPaused(false);
+            Assert.That(new RewardLedgerStore(TestProfile.Folder).Load().LeftOpenRunId, Is.Null);
+            Assert.That(MonetisationRuntime.Offer.State, Is.EqualTo(RewardOfferState.Video), "The offer stands for the player who came back.");
+            Assert.That(_result.OfferButtonShown, Is.True);
+
+            yield return Restart();
+            List<string> results = Lines("reward_result", runId);
+            Assert.That(results, Has.Count.EqualTo(1), "One result a run.");
+            Assert.That(results[0], Does.Contain("\"result\":\"declined\""));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The review of 2026-12-04, without the real build flags (MonetisationRuntime.DevelopmentBuildOverride): a release
+        // build's fakes credit nothing - the video never fills (the button says no video), the skip's purchase fails, and a
+        // skip a development build cached is taken back by the boot's query.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AReleaseBuildsFakesGiveNoFreeBonusAndNoFreeSkip()
+        {
+            MonetisationRuntime.DevelopmentBuildOverride = false;
+            try
+            {
+                yield return Load(1, ownsSkip: true);
+                Assert.That(MonetisationRuntime.Store.SellsNothing && MonetisationRuntime.Video.NeverFills, Is.True);
+                Assert.That(MonetisationRuntime.OwnsSkip, Is.False, "The cached skip is taken back.");
+                yield return EndWithGold(40);
+                Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.NoAd), "No video ever fills.");
+                int before = _setup.Profile.Gold;
+                yield return WaitOutTheDelay();
+                Tap(_result.OfferButton);
+                Tap(_result.SkipLink.Button);
+                yield return null;
+                Assert.That(MonetisationRuntime.OwnsSkip, Is.False);
+                Assert.That(MonetisationRuntime.LastPurchase, Is.EqualTo((StorePurchaseResult?)StorePurchaseResult.Failed));
+                Assert.That((_setup.Profile.Gold, MonetisationRuntime.Video.ShowCalls), Is.EqualTo((before, 0)), "No free bonus.");
+                MonetisationRuntime.Flush();
+                List<string> purchases = Lines("store_purchase", null);
+                Assert.That(purchases, Has.Count.EqualTo(1));
+                Assert.That(purchases[0], Does.Contain("\"result\":\"failed\""));
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                MonetisationRuntime.DevelopmentBuildOverride = null;
+            }
+        }
+
+        // The review of 2026-12-04: the store's purchase sheet is a screen the game opens, as the video is - the trip to it
+        // keeps the play session; an ordinary trip still ends it.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ThePurchaseSheetKeepsThePlaySession()
+        {
+            yield return Load(1);
+            MonetisationRuntime.Store.Deferred = true;
+            MonetisationRuntime.BuySkip();
+            Assert.That(MonetisationRuntime.Sessions.ExternalOpen, Is.True, "Up from the purchase's opening.");
+            MonetisationRuntime.ApplicationPaused(true);
+            MonetisationRuntime.ApplicationPaused(false);
+            Assert.That(MonetisationRuntime.Sessions.Ordinal, Is.EqualTo(1), "The trip to the sheet is no new session.");
+            MonetisationRuntime.Store.CompletePending();
+            Assert.That((MonetisationRuntime.OwnsSkip, MonetisationRuntime.Sessions.ExternalOpen), Is.EqualTo((true, false)),
+                "Closed with the store's answer.");
+            MonetisationRuntime.ApplicationPaused(true);
+            MonetisationRuntime.ApplicationPaused(false);
+            Assert.That(MonetisationRuntime.Sessions.Ordinal, Is.EqualTo(2), "An ordinary trip ends the session as before.");
+            Assert.That(Lines("play_session", _setup.RunId), Has.Count.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The review of 2026-12-04: without the consent gate's answer no video can be asked for, so the screen shows no offer
+        // at all (NoConsent) and counts no attempt - the gate never reads as missing fill.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator WithoutConsentTheScreenShowsNoOfferAndCountsNoAttempt()
+        {
+            yield return Load(1);
+            MonetisationRuntime.Consent.CanRequestAds = false;
+            yield return EndWithGold(40);
+            Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.NoConsent));
+            Assert.That(_result.OfferButtonShown || _result.SkipLinkShown || _result.OfferRowShown, Is.False);
+            Assert.That(MonetisationRuntime.Offer.Take(), Is.EqualTo(RewardTakeResult.NotOffered));
+            Assert.That(MonetisationRuntime.Offer.Counters.Attempts, Is.Zero);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // The screen with its offer, in Turkish, at the short and the tall safe area: every label fits at its smallest size
         // and the row stands inside the ledger, clear of the gold above it and the divider below. Each state's words once:
         // the video, a failure's retry and a skipped video; the owner's skip and its credit; no video; two failures.

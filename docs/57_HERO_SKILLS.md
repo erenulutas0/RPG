@@ -158,6 +158,11 @@ Three things follow, and they shape every number in section 3:
   section 13.2): the Warden's and the Regent's telegraphs stay the
   bosses' clocks (docs/41 step 4, docs/50).
 - **Cooldowns are the skill's own**, shortened only by docs/54's efsun line (`GearStat.AbilityCooldown`, capped at 10 %).
+- **The fight's holds hold the skills** (section 14.12, 2026-12-04). While the boss's reveal holds the fight, skills 2 and
+  3 wait with the weapons and the burns: no cooldown runs, the guard and the ward keep their seconds, the glyph neither
+  ticks nor fades, the slows and dazes they laid keep theirs, and a dash under way stops where it is. Myrr's roots refuse
+  the Shield Rush while they plant the hero (its button greys) and stop a dash they catch. The glyph goes out as the run
+  descends; the guard and the ward ride on the hero.
 - **A skill that reads maximum health reads the hero's own**, also in the arena, whose x8 health is the arena's knob
   (docs/55 3.2): measured in an earlier round of this research, the first draft's 30 % ward read off the arena's
   stretched health became 216 points and won every duel alone; the core now reads the hero's own.
@@ -215,7 +220,9 @@ Three things follow, and they shape every number in section 3:
   elites are dazed). Walls slide or stop it as they do the walk. **Phase 2 (section 13.2): it stops on impact** - 0.6
   short of the first enemy ahead on its path, striking up to it - where carried through it ended past its target, in the
   pit's band and the Warden's reach. **No guard**: the Riftblade's Phase Dash turns hits
-  away (docs/46); the Rush plows and is hit while it does. **Every 12 s.**
+  away (docs/46); the Rush plows and is hit while it does. **Every 12 s.** **Not while planted** (section 14.12): a hero
+  Myrr's roots hold cannot take the dash, so the Rush is refused - its button greyed - until they let go, and a dash
+  they catch, or the boss's reveal, stops where it is.
 - **One body with the Riftblade's dash.** docs/46's Phase Dash is a measured travel rule (`PhaseDashRule`, 3 units in
   0.2 s, in the simulation's `RiftbladeRules`); the Rush is the same travel with other numbers and a strike, so the scene
   gets one `HeroDash` body for both heroes - the stamina lesson (docs/21): one body or the parity breaks.
@@ -256,7 +263,8 @@ Three things follow, and they shape every number in section 3:
 - **Numbers (proposal):** **a glyph of radius 2.5 at Ilya's feet for 5 s, every 20 s. Inside it enemies walk 40 % slower
   (a gate boss 20 %), their burn deals double, and an unburnt enemy catches a direct stack every 0.5 s** (direct, so its
   fall passes the burn on through Ember Memory's one generation). The glyph stays where it was drawn: Ilya kites out of
-  it and the crowd that follows crawls through it.
+  it and the crowd that follows crawls through it. It burns on combat time - the boss's reveal holds it - and goes out
+  as the run descends (section 14.12).
 - **Shaped by the duel and the Descent (measured).** At radius 2.0 (the first draft) it never touched a foe standing
   at its own weapon's reach - the Sword's 2.1, the Staff's 2.4 - so a duel with it read exactly as one without (48.2 %
   of a mirror, the shipped kit's own). A glyph that only added stacks still added nothing (50.2 %): the Staff's strikes
@@ -458,7 +466,9 @@ The S23 session reads these against the autopilot's numbers, as docs/46 asked fo
 
 **Built on 2026-11-25 (14.11), telemetry schema 2:** as above, with a locked slot's tap as a third refusal, the Vent and
 the glyph wasted by their own reach too, and the guard and the ward never (they reach nothing by design); the device
-pull and the batch report read them.
+pull and the batch report read them. **Since 2026-12-04 (14.12)** `ability_refused`'s reasons are four: `cooling`,
+`held`, `locked`, and `planted` - a tap on the Shield Rush, whose button greys while Myrr's roots plant the hero - still
+schema 2; the device pull tallies it apart.
 
 ## 6. Balance plan
 
@@ -969,7 +979,8 @@ forges each for 300 and 500 gold.** Precisely (`Progression/HeroSkillUnlock.cs`)
   follows its own finger (a touch that begins off the UI takes it, wherever it stands in the touch list, until it
   lifts). One finger reads as before. **Shield Rush** fires along the stick's steer at the tap (`TryUse(slot, heading)`);
   with no finger down, toward the nearest enemy (`AbilityController.Rush`, as phase 1 built it).
-- **The boss's reveal** greys all three, and a tap on any shown button skips it (`BossRevealView.HeldButtons`).
+- **The boss's reveal** greys all three, and a tap on any shown button skips it (`BossRevealView.HeldButtons`). Since
+  2026-12-04 the Rush's also greys while Myrr's roots plant the hero (`AbilityController.IsBlockedByPlant`, 14.12).
 - Section 5.3's events (`ability_used`'s slot, `ability_refused`, `stick_on_button`, `ability_wasted`), which phase 5's
   device session needs to count mis-taps, were built on 2026-11-25 (14.11). 5.2's one-line toast on the first run with a
   new button was built the same day (14.9).
@@ -1280,7 +1291,7 @@ schema - `DevicePull` reads both, and the pull script's summary counts the skill
 | `ability_used` | `ability_id` (now the slot's own skill), `floor_index`, `room_index`, `room_active_sec`, **`slot`** | each use of a slot the run carries (`AbilityController.Used` for slot 1, `SkillUsed` for 2 and 3) |
 | `run_start` | ... `tier` as before, then **`skill_2_id`**, **`skill_3_id`**, each only where the run carries it | skill 1 is `ability_id`, as it always was, so a run of skill 1 alone keeps its line exactly; a slot opened (`deepest_floor` at its floor, 14.1) and not named here is shown locked |
 | `run_end` | ... the build and `burn_*` as before, then **`skill_1_uses`** on every run, **`skill_2_uses`** and **`skill_3_uses`** for the carried slots, last | the uses that fired, slot by slot |
-| **`ability_refused`** | `slot`, `ability_id`, `reason` (`cooling`, `held`, `locked`), `cooldown_sec`, `floor_index`, `room_index`, `room_active_sec` | a tap on a skill's button that fired nothing: the skill cooling (`cooldown_sec`: how early - impatience), the fight held (the boss's reveal greys all three; the tap still skips the reveal), or a locked slot (`ability_id` null: the run carries no skill there; not in 5.3's words, the same mis-tap on a button the padlock did not stop). Only while the run is live, with no choice or pause open |
+| **`ability_refused`** | `slot`, `ability_id`, `reason` (`cooling`, `held`, `locked`; `planted` since 2026-12-04, 14.12), `cooldown_sec`, `floor_index`, `room_index`, `room_active_sec` | a tap on a skill's button that fired nothing: the skill cooling (`cooldown_sec`: how early - impatience), the fight held (the boss's reveal greys all three; the tap still skips the reveal), or a locked slot (`ability_id` null: the run carries no skill there; not in 5.3's words, the same mis-tap on a button the padlock did not stop). Only while the run is live, with no choice or pause open |
 | **`stick_on_button`** | `slot`, `ability_id`, `stick_held`, `floor_index`, `room_index`, `room_active_sec` | a press that began on a skill's button (locked too) and moved as far as the stick's dead zone (`HeroMovementInput.DeadZonePixels`, 24 px) - the drag the stick would have walked the hero by, which it never takes from the UI. Once a press. `stick_held`: another finger held the stick (two thumbs); false, the one thumb meant to steer |
 | **`ability_wasted`** | `slot`, `ability_id`, `floor_index`, `room_index`, `room_active_sec`, `hero_hp`, `hero_max_hp` | a use that found nothing in its own reach, right after its `ability_used` (the glyph's as it goes out) |
 
@@ -1347,6 +1358,89 @@ above, whose taps on a cooling, held or locked button now write a line.
 prints the counts, and `foundry-gate.md` the line per hero and slot - the uses a minute against the autopilot's, the
 refused taps (impatience, the reveal, the padlock), the drags that began on a button with no other finger on the stick
 (the one-thumb player 5.2 counts before anything is built for it), and the wasted presses.
+
+### 14.12 The reveal, the plant and the descent (2026-12-04)
+
+A review found three places where skills 2 and 3 ran apart from the fight around them. Each is fixed in the scene and in
+the simulation through the same bodies (section 3.0's new rule).
+
+**The boss's reveal holds the skills.** For the reveal's ~2.6 s the fight is held (`EncounterController.FightHold`): no
+weapon readies, no pack walks, no burn ticks (the burns' fix of 2026-11-12). The skills ran on through it - both
+cooldowns, the guard's 4 s and the ward's 2 s, the glyph's ticks and its fade, the Rush's daze and the glyph's slow and
+heat on the enemies - so a guard pressed just before the Warden walked out had spent 2.6 of its 4 s before the fight
+resumed, and a ward all of its 2 s. Each clock now has a held tick, as `BurnState` has: `AbilityRuntime.Tick(deltaTime,
+held)`, `SigilZone.Tick(deltaTime, held)`, `SlowState.Tick(deltaTime, held)`. `AbilityController.Update` ticks the skills
+and the glyph with `FightHold`; `SlowStatus` takes the hold from the skill that touched the enemy
+(`SlowStatus.On(enemy, hold)`, as `BurnStatus.Ignite` takes it); the simulation's `TickSkills` holds on its reveal
+(`_revealHold`). The glyph's decal dims over the zone's own last second (`SigilZone.Elapsed`) rather than a clock of the
+view's, which ran on through the reveal. Skill 1 is as it was: its cooldown still runs through the reveal, which is
+what keeps the default batch; holding it too is the lead's call.
+
+**A planted hero cannot Rush.** Myrr's roots plant the hero for 1 s (docs/64). A Rush pressed then struck and spent its
+12 s at the press while its dash waited, and lunged along the old heading as the roots let go; a dash under way as the
+reveal switched the stick off finished after the reveal. Now:
+- `SkillRule.RefusedWhilePlanted` refuses the Rush alone (the guard, the glyph and the ward stand where the hero stands).
+  `AbilityController.TryUse` reads it with `HeroPlanted` (`WardenSlamService.IsHeroPlanted`, the stick's own, handed over
+  by `CombatSetup`): refused, the Rush strikes nothing and spends nothing. Its button greys for the plant's second
+  (`AbilityButtonView.IsUsable` reads `AbilityController.IsBlockedByPlant`), and the development autopilot skips it.
+- A dash in flight stops where it is while the hero is planted or the fight is held (`HeroDash.Stop`, in
+  `AbilityController.Update`), instead of waiting to lunge on.
+- The simulation's pilot has no moment for the Rush while planted (as for a skill that cools down), its `UseSkill`
+  refuses it as `TryUse` does, and its frame stops the dash, dropping a press that waited for the walk step, when the
+  hero cannot walk.
+- A tap on the greyed Rush is not reported: `ability_refused` keeps its three reasons (14.11). A `planted` reason is a
+  telemetry change for the lead to ask for. **Asked for and built the same night (the follow-up):**
+  `AbilityRefusal.Planted`, `ability_refused` `reason` `planted` (schema 2 still: one value added).
+  `AbilityController.ReportRefusedPress` reads it after the fight's hold and before the cooldown - a hold of the hero, as
+  the reveal's comes first - so a tap on a Rush planted and cooling is `planted`, its `cooldown_sec` saying how early.
+  `DevicePull` tallies it apart (it had read as `cooling`, its word for a reason it does not know) and the gate report's
+  skills line says "(N cooling, N held, N locked, N planted)". Tests: `DevicePullTests.APlantedRefusalIsTalliedApart`,
+  PlayMode `SkillTelemetryFlowTests.ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted`.
+
+**The glyph goes out with its floor.** Nothing in the scene called `SigilZone.End`: a glyph still burning as the run
+descended burned on at the old floor's spot on the floor below, where the simulation put it out.
+`CombatSetup.OnCheckpointChosen` calls `AbilityController.LeaveFloor` before `DescendToNextFloor` - the foundry and the
+hall arena descend the same way - and the glyph and its decal go out, wasted (`ability_wasted`) if none of its ticks
+found an enemy. The simulation's `Descend` puts its own out at the same moment (it did so at the next frame before,
+which plays the same runs).
+
+**Skills off, the default batch.** `FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`,
+`FOUNDRY_FLOORS=2` and `4`, on this branch and on its base 86433cf2 (exported and built apart), each into an empty
+folder with an empty `FOUNDRY_EDITOR` and `FOUNDRY_DEVICE=none`: every CSV, `foundry-cohorts.md`, `foundry-gate.md` and
+(with 4) `foundry-finale.md` byte-identical; in `foundry-batch.md` only the clock in its header and the wall-seconds
+column differ. Nothing a shipped run reads moved: skill 1 ticks as before, and every new line is behind a carried skill.
+
+**Skills on.** `HeroSkillsDescentResearch.TheSkillsInTheDescent`, `SKILLS_OPTIONS=shipped,c1`, seeds 1-200, typical
+hands, the whole Descent, against the same on the base: `shipped`'s 1,600 rows byte-identical. Under `c1` (all three
+skills as phase 2 chose them) 387 of the 1,600 runs move in some field and 45 change how they end:
+
+| Cohort | Completed before / after (Vanguard, Ilya) | Descent P50 change | Bosses (P50 s, floors 1 / 2 / 3) |
+|---|---|---|---|
+| careful | 194, 194 / 194, 194 | 0.00 | unchanged (Ilya's Regent band 56 % to 55 %) |
+| standing | 167, 169 / 168, 168 | 0.00 | unchanged |
+| first-card | 181, 190 / 181, 190 | 0.00 | unchanged |
+| clumsy | 75, 139 / 79, 138 | -0.01 / -0.04 min | within 1 s (Ilya 47 / 47 / 60 to 47 / 46 / 61) |
+
+Completions 1,309 to 1,312 of 1,600; the clumsy cohort's +3 of its 400 (+0.75 points) is small beside section 15's
+3-point margin under the 60 % ceiling. Small, as a 2.6 s reveal a gate and a 1 s plant a catch should be. No pinned
+simulation number moved: no test pins a skills-on figure.
+
+**Tests.** EditMode, also in Tools/CombatChecks: `HeroSkillRuleTests` (a held skill, glyph and slow keep their clocks and
+then run tick for tick as unheld ones; the plant refuses the Rush alone; a stopped dash moves the hero no farther) and
+`FoundrySkillsTests` (every skill clock reads the same to the bit between the trace's `skills_held` and `skills_free`,
+written only in a traced run that carries skills; no Rush while Myrr's roots plant the clumsy Vanguard and no dash
+lunging on after them, her plant lengthened to 4 s and her snare widened; a glyph burning 1000 s goes out with floor 1 -
+each checked to fail with its fix taken out). PlayMode: `HeroSkillsFlowTests` (the fight's hold keeps the guard, both
+cooldowns, the daze, the glyph, its slow and the ward, and stops the dash; a planted hero cannot Rush, its button
+greyed, and the roots stop a dash), `GateBossFlowTests` (the same under the reveal itself; the glyph and its decal go
+out as the run descends), `MyrrFlowTests` (her own snare refuses the Rush until the roots let go). CombatChecks green
+(1,182, `Başarılı`; 8 of them new), the Unity compile check 0 errors. Unity is the lead's:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.FoundrySkillsTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "Cryptforge.Tests.HeroSkillsFlowTests;Cryptforge.Tests.GateBossFlowTests;Cryptforge.Tests.MyrrFlowTests;Cryptforge.Tests.PaintedHeroSkillEffectFlowTests;Cryptforge.Tests.SkillButtonsFlowTests;Cryptforge.Tests.SkillTelemetryFlowTests;Cryptforge.Tests.AbilityFlowTests;Cryptforge.Tests.CinderArcanistTests"
+
+The last five for regressions: the glyph's decal now dims on the zone's clock, the buttons read the plant, a glyph that
+goes out on a descent is written wasted, slot 1 shares the controller.
 
 ## 15. The live re-read (2026-11-23)
 

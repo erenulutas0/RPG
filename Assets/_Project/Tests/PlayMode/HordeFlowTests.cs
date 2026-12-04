@@ -290,8 +290,10 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // A line of the pause screen's readout, as the pause shows it (PauseReadout).
         private static string HudLabel(string name)
         {
+            PauseReadout.Write();
             foreach(var label in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Include,FindObjectsSortMode.None))
                 if(label.name==name)return label.text;
             Assert.Fail($"The HUD has no {name}.");return null;

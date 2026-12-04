@@ -511,6 +511,68 @@ namespace Cryptforge.Tests
             }
         }
 
+        // The pit's clock through a stop, as PitEruptionService runs it (PitEruptionClock.Stop, the review of 2026-12-04): a
+        // fight that stops inside the warning - floor 1's gate boss down and its horde gone with it, nothing standing until
+        // floor 2's first wave - comes back to the warning's start, glowing, and its spill a whole warning later. The clock
+        // before (the research lever PitWarningHeldThroughStop) came back part-spent and spilled in a fraction of a second.
+        [Test]
+        public void AStopInsideThePitsWarningStartsTheWarningOver()
+        {
+            Assert.That(FoundryBatch.Shipped().PitWarningHeldThroughStop, Is.False, "the shipped simulation starts it over, as the scene");
+            // The return's frame steps the clock too, and the trace's clock reads to the millisecond.
+            const float frame = 1f / 60f;
+            float whole = PitEruptionRule.Warning - frame - 2e-3f;
+            int restarted = 0, partSpent = 0, quick = 0;
+            foreach (bool before in new[] { false, true })
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            foreach (int seed in new[] { 1, 11 })
+            {
+                string where = $"{hero.Name} seed {seed}{(before ? ", the clock before" : string.Empty)}";
+                DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped();
+                levers.Floors = 2;
+                levers.PitWarningHeldThroughStop = before;
+                var lines = new List<string>();
+                DescentSimulation.RunFoundry(hero, seed, levers, trace: lines.Add);
+                bool inside = false;
+                float resumed = float.NaN;
+                foreach (string line in lines)
+                {
+                    float at = float.Parse(line.Substring(0, line.IndexOf(' ')), CultureInfo.InvariantCulture);
+                    if (line.Contains(" pit_stop "))
+                    {
+                        inside = Field(line, "warning") > 0f;
+                        resumed = float.NaN;
+                    }
+                    else if (line.Contains(" pit_resume "))
+                    {
+                        resumed = inside ? at : float.NaN;
+                        if (inside && !before)
+                        {
+                            restarted++;
+                            Assert.That(Field(line, "warning"), Is.Zero, $"{where} at {at}: the warning starts over");
+                            Assert.That(line, Does.Contain(" glowing=True"), $"{where} at {at}: from its first frame");
+                        }
+                        else if (inside && Field(line, "warning") > 0f)
+                        {
+                            partSpent++;
+                        }
+                        inside = false;
+                    }
+                    else if (line.Contains(" pit_eruption ") && !float.IsNaN(resumed))
+                    {
+                        if (!before)
+                            Assert.That(at - resumed, Is.GreaterThanOrEqualTo(whole), $"{where}: the spill after the return at {resumed}");
+                        else if (at - resumed < whole)
+                            quick++;
+                        resumed = float.NaN;
+                    }
+                }
+            }
+            Assert.That(restarted, Is.GreaterThan(0), "these runs stop inside a warning and come back");
+            Assert.That(partSpent, Is.GreaterThan(0), "the clock before came back part-spent");
+            Assert.That(quick, Is.GreaterThan(0), "and spilled less than a warning after");
+        }
+
         // The autopilot takes a new weapon while a slot is free (CardScore): it scored a third 10, under every tome level,
         // and walked out to the Warden with two on every seed; on these it now has three.
         [Test]

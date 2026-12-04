@@ -40,7 +40,7 @@ namespace Cryptforge.Tests
         {
             yield return LoadGameplay(null);
             Assert.That(_setup.Relic, Is.Null);
-            Assert.That(Label("Relic Label"), Is.Empty);
+            Assert.That(PauseReadout.Line("Relic Label"), Is.Empty);
 
             _hero.ApplyDamage(new DamageContext(1000f));
             yield return null;
@@ -150,7 +150,7 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Profile.Gold, Is.EqualTo(20), "The new run reads the saved profile.");
             Assert.That(_setup.Relic, Is.Not.Null);
             Assert.That(_setup.Relic.Relic.Id, Is.EqualTo("relic_counterweight"));
-            Assert.That(Label("Relic Label"), Does.StartWith("Relic: Counterweight"));
+            Assert.That(PauseReadout.Line("Relic Label"), Does.StartWith("Relic: Counterweight"));
             Assert.That(_result.IsOpen, Is.False);
             Assert.That(_forge.IsOpen, Is.False);
             Assert.That(_setup.Run.HasEnded, Is.False);
@@ -204,7 +204,7 @@ namespace Cryptforge.Tests
             Assert.That(grunt.Current, Is.EqualTo(50f - 6f * gruntAttack.AttackCount).Within(1e-3f),
                 "Each counter deals 60% of the Sword's 10 to the enemy that struck.");
             Assert.That(mite.Current, Is.EqualTo(Mathf.Max(0f, 15f - 6f * miteAttack.AttackCount)).Within(1e-3f));
-            Assert.That(Label("Relic Label"), Is.EqualTo($"Relic: Counterweight ({_setup.Relic.Triggers}x)"));
+            Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo($"Relic: Counterweight ({_setup.Relic.Triggers}x)"));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -212,12 +212,12 @@ namespace Cryptforge.Tests
         public IEnumerator SecondWindRestoresAQuarterOnceWhenTheHeroFallsToAQuarter()
         {
             yield return LoadGameplay(new PlayerProfile(0, new[] { "relic_second_wind" }, "relic_second_wind", 0));
-            Assert.That(Label("Relic Label"), Is.EqualTo("Relic: Second Wind"));
+            Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Relic: Second Wind"));
 
             _hero.ApplyDamage(new DamageContext(_hero.Current - 20f));
             Assert.That(_hero.Current, Is.EqualTo(45f).Within(1e-3f), "20 HP is below 25%, so 25 HP returns.");
             Assert.That(_setup.Relic.Triggers, Is.EqualTo(1));
-            Assert.That(Label("Relic Label"), Is.EqualTo("Relic: Second Wind (1x)"));
+            Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Relic: Second Wind (1x)"));
 
             _hero.ApplyDamage(new DamageContext(30f));
             Assert.That(_hero.Current, Is.EqualTo(15f).Within(1e-3f), "Once per run.");

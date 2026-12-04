@@ -88,6 +88,129 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new SessionClock(0, double.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => new SessionClock(double.PositiveInfinity, 300));
             Assert.That((SessionClock.DefaultGraceSeconds, SessionClock.DefaultVideoTripSeconds), Is.EqualTo((0.0, 300.0)));
+            Assert.That(SessionClock.DefaultExternalTripSeconds, Is.EqualTo(300.0), "Every screen the game opens has the video's allowance.");
+        }
+
+        // The review of 2026-12-04: the store's purchase sheet sends the game to the background as a video does, so any
+        // screen the game opens over itself (ExternalOpened) keeps the session for the allowance, not the video alone.
+        [Test]
+        public void ATripToAnyScreenTheGameOpensKeepsTheSession()
+        {
+            var clock = new SessionClock();
+            clock.Start(0);
+            clock.ExternalOpened();
+            Assert.That((clock.ExternalOpen, clock.VideoOpen), Is.EqualTo((true, false)));
+            Assert.That(clock.Backgrounded(10), Is.False, "The purchase sheet is the game's own screen.");
+            SessionResume back = clock.Foregrounded(70);
+            clock.ExternalClosed();
+            Assert.That((back.NewSession, back.ExternalTrip, back.VideoTrip, back.TripSeconds, back.Ordinal),
+                Is.EqualTo((false, true, false, 60.0, 1)));
+            Assert.That(clock.ExternalOpen, Is.False);
+
+            // A video is one of them: open with another, the screen counts until both close.
+            clock.VideoOpened();
+            clock.VideoOpened();
+            clock.ExternalOpened();
+            clock.VideoClosed();
+            Assert.That((clock.VideoOpen, clock.ExternalOpen), Is.EqualTo((false, true)), "The second VideoOpened was the same video.");
+            clock.ExternalClosed();
+            clock.ExternalClosed();
+            Assert.That(clock.ExternalOpen, Is.False, "A close never goes below none.");
+            Assert.That(clock.Backgrounded(100), Is.True, "An ordinary trip again.");
+            Assert.That(clock.Foregrounded(101).ExternalTrip, Is.False);
+
+            // Past the allowance the session ends after all, as of leaving.
+            clock.ExternalOpened();
+            clock.Backgrounded(200);
+            SessionResume past = clock.Foregrounded(200 + SessionClock.DefaultExternalTripSeconds + 1);
+            Assert.That((past.NewSession, past.ExternalTrip, past.EndedLength), Is.EqualTo((true, true, 99.0)));
+        }
+
+        // The review of 2026-12-04: the monotonic clock (a Stopwatch: CLOCK_MONOTONIC on Android) stops while the phone
+        // sleeps, so a trip given both clocks is timed on the wall clock - never below the monotonic one, never below zero.
+        [Test]
+        public void ATripIsTimedOnTheWallClockSoThePhonesSleepCounts()
+        {
+            var noon = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+            var clock = new SessionClock();
+            clock.Start(0);
+            clock.VideoOpened();
+            Assert.That(clock.Backgrounded(100, noon), Is.False);
+            // Five seconds on the stopwatch, ten minutes on the wall: the phone slept through the video.
+            SessionResume slept = clock.Foregrounded(105, noon.AddMinutes(10));
+            Assert.That((slept.NewSession, slept.TripSeconds, slept.Ordinal, slept.EndedLength), Is.EqualTo((true, 600.0, 2, 100.0)),
+                "Past the 300 s allowance, which the stopwatch alone never saw.");
+            clock.VideoClosed();
+
+            // A kept trip counts in the session in full, its sleep included.
+            clock.VideoOpened();
+            clock.Backgrounded(110, noon.AddMinutes(11));
+            SessionResume kept = clock.Foregrounded(111, noon.AddMinutes(13));
+            clock.VideoClosed();
+            Assert.That((kept.NewSession, kept.TripSeconds), Is.EqualTo((false, 120.0)));
+            Assert.That(clock.Length(121), Is.EqualTo(16.0 + 119.0), "From 105: 16 s on the stopwatch and the 119 s it slept.");
+
+            // The wall clock set back an hour during a trip: the stopwatch's 30 s stand.
+            clock.Backgrounded(200, noon.AddMinutes(20));
+            SessionResume setBack = clock.Foregrounded(230, noon.AddMinutes(20).AddHours(-1));
+            Assert.That((setBack.NewSession, setBack.TripSeconds, setBack.EndedLength), Is.EqualTo((true, 30.0, 95.0 + 119.0)));
+
+            // Without the wall clock (a caller that gives none) the stopwatch times it, as before.
+            clock.Backgrounded(300);
+            Assert.That(clock.Foregrounded(312, noon.AddDays(1)).TripSeconds, Is.EqualTo(12.0), "Both ends need the wall clock.");
+
+            Assert.That(BackgroundTrip.Seconds(10, noon, 15, noon.AddSeconds(90)), Is.EqualTo(90.0));
+            Assert.That(BackgroundTrip.Seconds(10, noon, 15, noon.AddSeconds(-90)), Is.EqualTo(5.0));
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5, noon.AddSeconds(-1)), Is.EqualTo(0.0), "Never below zero.");
+            Assert.That(BackgroundTrip.Seconds(double.NaN, noon, 5, noon), Is.EqualTo(0.0));
+            Assert.That(BackgroundTrip.Seconds(0, noon.ToLocalTime(), 0, noon.AddSeconds(7)), Is.EqualTo(7.0), "A local time is converted.");
+        }
+
+        // The follow-up to the review of 2026-12-04: the wall clock jumps when the device's time is set, so a clock set
+        // forward an hour during a short trip read as an hour away - a new session, an hour of background_sec. On the Android
+        // player the caller gives the boot clock too (ITelemetryClock.BootSeconds: SystemClock.elapsedRealtime, which counts
+        // the sleep and never moves with the device's time), and where both ends read it the trip is its own, never below the
+        // stopwatch's. The Editor's and the tests' clocks read none (NaN) and keep the wall clock's answer, as does a trip
+        // one end of which did not read it.
+        [Test]
+        public void ATripIsTimedOnTheBootClockWhereBothEndsReadIt()
+        {
+            var noon = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+            var clock = new SessionClock();
+            clock.Start(0);
+            clock.ExternalOpened();
+            // Five seconds on the purchase sheet, the device's clock set forward an hour meanwhile: five seconds away, kept.
+            Assert.That(clock.Backgrounded(100, noon, 5000), Is.False);
+            SessionResume forward = clock.Foregrounded(104, noon.AddHours(1).AddSeconds(5), 5005);
+            Assert.That((forward.NewSession, forward.TripSeconds), Is.EqualTo((false, 5.0)), "Not the hour the wall clock moved.");
+            // Ten minutes asleep on it, three seconds on the stopwatch: past the allowance.
+            clock.Backgrounded(110, noon.AddHours(1).AddSeconds(10), 5011);
+            SessionResume slept = clock.Foregrounded(113, noon.AddHours(1).AddSeconds(610), 5611);
+            Assert.That((slept.NewSession, slept.TripSeconds, slept.EndedLength), Is.EqualTo((true, 600.0, 111.0)),
+                "Its length: to the leaving at 110, and the second the kept trip spent asleep.");
+            clock.ExternalClosed();
+
+            // One end without the boot clock: the wall clock's, as before - the hour forward counts.
+            Assert.That(clock.Backgrounded(200, noon.AddHours(2), 6000), Is.True);
+            Assert.That(clock.Foregrounded(202, noon.AddHours(3)).TripSeconds, Is.EqualTo(3600.0));
+
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), 5006), Is.EqualTo(6.0));
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), 5002), Is.EqualTo(5.0), "Never below the stopwatch's.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 5, noon, 4990), Is.EqualTo(0.0), "Never below zero.");
+            Assert.That(BackgroundTrip.Seconds(double.NaN, noon, 5000, 5, noon, 5007), Is.EqualTo(7.0), "A stopwatch that never read.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), double.NaN), Is.EqualTo(3600.0), "No boot clock at one end.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, double.NaN, 15, noon.AddSeconds(90), double.NaN), Is.EqualTo(90.0));
+
+            // The real clock reads the boot clock it is handed (the Android player's: AndroidBootClock); without one, NaN.
+            Assert.That(new StopwatchTelemetryClock(new FixedBootClock(4321.5)).BootSeconds, Is.EqualTo(4321.5));
+            Assert.That(double.IsNaN(new StopwatchTelemetryClock().BootSeconds), Is.True);
+        }
+
+        private sealed class FixedBootClock : IBootClock
+        {
+            public FixedBootClock(double seconds) => Seconds = seconds;
+
+            public double Seconds { get; }
         }
     }
 }

@@ -110,6 +110,47 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // A fight that stops inside the warning starts the warning over, whole, when it comes back (PitEruptionClock.Stop, the
+        // review of 2026-12-04): the last enemy fell late in the warning, the glow went with the fight, and the next spawn
+        // brought the band back nearly spent, to spill a moment later on a hero who never saw it come.
+        [UnityTest, Timeout(90000)] public IEnumerator AWarningCutShortByTheLastFallStartsOverWhenTheFightComesBack()
+        {
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var view=setup.GetComponent<PitEruptionView>();
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().transform;
+            yield return Until(()=>encounter.AliveEnemyCount>0,20);
+            yield return Until(()=>setup.Pit.Clock.WarningProgress>.5f,20);
+            Assert.That(setup.Pit.Clock.WarningProgress,Is.GreaterThan(.5f),"Well into the warning.");
+            // The hall's last enemy falls: nothing stands, the clock stops and the glow goes.
+            PackTestUtility.KillWave(encounter);
+            yield return null;
+            for(int i=0;i<8&&setup.Choices.IsOpen;i++)setup.Choices.TrySelect(setup.Choices.Current,0);
+            yield return null;
+            Assert.That(encounter.AllAliveCount,Is.Zero);
+            Assert.That(setup.Pit.IsRunning,Is.False,"Nothing stands: the clock stops.");
+            Assert.That(view.ShownAlpha,Is.Zero,"The glow goes with the fight.");
+            Assert.That(setup.Pit.Clock.IsWarning,Is.True,"The warning waits for the fight...");
+            Assert.That(setup.Pit.Clock.WarningProgress,Is.Zero,"...from its start.");
+            // The next hall's wave brings the fight back, and the warning runs whole before the spill.
+            bool erupted=false;setup.Pit.Erupted+=()=>erupted=true;
+            float deadline=Time.realtimeSinceStartup+30f;
+            while(!setup.Pit.IsRunning&&Time.realtimeSinceStartup<deadline)
+            {
+                for(int i=0;i<8&&setup.Choices.IsOpen;i++)setup.Choices.TrySelect(setup.Choices.Current,0);
+                if(encounter.IsRoomSiteOpen)hero.position=new Vector3(encounter.RoomSiteFloorX,ArenaFloor.WorldY(encounter.RoomSiteFloorY),0);
+                yield return null;
+            }
+            Assert.That(setup.Pit.IsRunning,Is.True,"The next hall's wave brings the fight back.");
+            float resumed=Time.time,step=Time.deltaTime;
+            Assert.That(setup.Pit.Clock.WarningProgress,Is.LessThanOrEqualTo(step/PitEruptionRule.Warning+1e-4f),
+                "The warning starts over: at most the return's own frame into it.");
+            while(!erupted&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(erupted,Is.True);
+            Assert.That(Time.time-resumed,Is.GreaterThanOrEqualTo(PitEruptionRule.Warning-step-1e-3f),"A whole warning before the spill.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // Living wave enemies whose floor point lies in the band - the ones the warning holds.
         private static int InBand(EncounterController encounter)
         {

@@ -323,19 +323,21 @@ namespace Cryptforge.Tests
             public float ActiveSeconds = float.NaN;
         }
 
-        // One skill slot of one run: its uses, the taps the HUD refused (by reason), the uses that found nothing in reach,
-        // and the drags begun on its button (those with no other finger on the stick apart).
+        // One skill slot of one run: its uses, the taps the HUD refused (by reason: planted since 2026-12-04, an unknown one
+        // read as cooling), the uses that found nothing in reach, and the drags begun on its button (those with no other
+        // finger on the stick apart).
         internal sealed class SkillTally
         {
             public int Uses;
             public int Cooling;
             public int Held;
             public int Locked;
+            public int Planted;
             public int Wasted;
             public int Drags;
             public int DragsOneThumb;
 
-            public bool Any => Uses + Cooling + Held + Locked + Wasted + Drags > 0;
+            public bool Any => Uses + Cooling + Held + Locked + Planted + Wasted + Drags > 0;
         }
 
         // The run's skills (schema 2 alone: a schema 1 run wrote no refusals, waste or drags, so its uses beside them would
@@ -369,6 +371,7 @@ namespace Cryptforge.Tests
                 row.Cooling += tally.Cooling;
                 row.Held += tally.Held;
                 row.Locked += tally.Locked;
+                row.Planted += tally.Planted;
                 row.Wasted += tally.Wasted;
                 row.Drags += tally.Drags;
                 row.DragsOneThumb += tally.DragsOneThumb;
@@ -384,11 +387,14 @@ namespace Cryptforge.Tests
 
         // The runs of the events: a floor cleared is floor_complete's active_sec (which restarts at each floor_complete,
         // the checkpoint and descent before it counted); the floor a run died on is run_end's active_sec less the floors
-        // before it, on the floor of its last room_start.
+        // before it, on the floor of its last room_start. A run's lines are its own session's (its id is "<session>-<n>"):
+        // since 2026-12-04 a later launch writes one line under an earlier run's id - the result of an offer that launch's
+        // app left open and never came back to (reward_result "left", docs/58 7.3) - which tells nothing of the run's floors
+        // and must not stand for a run whose own lines rotated away.
         public static List<RunRecord> Runs(IEnumerable<TelemetryEvent> events)
         {
             var runs = new List<RunRecord>();
-            foreach (IGrouping<string, TelemetryEvent> group in events.Where(e => e.Run != null).GroupBy(e => e.Run))
+            foreach (IGrouping<string, TelemetryEvent> group in events.Where(e => e.Run != null && IsOwnRun(e)).GroupBy(e => e.Run))
             {
                 TelemetryEvent[] lines = group.OrderBy(e => e.Seq).ToArray();
                 var run = new RunRecord { Id = group.Key, Start = lines[0].Utc, End = lines[lines.Length - 1].Utc };
@@ -442,6 +448,9 @@ namespace Cryptforge.Tests
                                         break;
                                     case "locked":
                                         tally.Locked++;
+                                        break;
+                                    case "planted":
+                                        tally.Planted++;
                                         break;
                                     default:
                                         tally.Cooling++;
@@ -505,6 +514,10 @@ namespace Cryptforge.Tests
             }
             return runs.OrderBy(r => r.Start).ToList();
         }
+
+        // Whether the line's session began the run it names (TelemetrySession.BeginRun: "<session>-<ordinal>").
+        private static bool IsOwnRun(TelemetryEvent e) =>
+            e.Session != null && e.Run.Length > e.Session.Length && e.Run.StartsWith(e.Session + "-", StringComparison.Ordinal);
 
         private static string Text(JsonElement e, string key) =>
             e.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

@@ -49,6 +49,82 @@ namespace Cryptforge.Tests
             Assert.That(store.Lines()[2], Does.EndWith("\"session\":\"s2\",\"event\":\"session_start\",\"schema\":2}"));
         }
 
+        // docs/59 3.3 (the review of 2026-12-04): run_ordinal restarts with every launch, so with the install's counters the
+        // session counts its launch - launch_ordinal, last on session_start - and the install's first launch writes
+        // first_open right after it, once an install. Counters not this build's to keep write null and no first.
+        [Test]
+        public void SessionStartCarriesTheLaunchOrdinalAndTheFirstLaunchWritesFirstOpen()
+        {
+            var clock = new TelemetryLogTests.FakeClock();
+            var store = new TelemetryLogTests.MemoryStore();
+            var counters = new LifetimeCounters();
+            var saved = new List<int>();
+            var lifetime = new LifetimeTelemetry(counters, c => saved.Add(c.Launches));
+            var first = new TelemetrySession(new TelemetryLog(store, clock), clock, "s1", lifetime);
+            Assert.That(first.Lifetime, Is.SameAs(lifetime));
+            first.Start(new TelemetryFields().Add("app_version", "0.1.0"));
+            first.Start(null);
+            Assert.That(first.Flush(), Is.True);
+            Assert.That(store.Lines(), Is.EqualTo(new[]
+            {
+                "{\"v\":2,\"seq\":1,\"t\":\"2026-09-15T12:00:00.000Z\",\"st\":0.000,\"session\":\"s1\",\"event\":\"session_start\"," +
+                "\"schema\":2,\"app_version\":\"0.1.0\",\"launch_ordinal\":1}",
+                "{\"v\":2,\"seq\":2,\"t\":\"2026-09-15T12:00:00.000Z\",\"st\":0.000,\"session\":\"s1\",\"event\":\"first_open\"}"
+            }));
+            Assert.That(saved, Is.EqualTo(new[] { 1 }), "The launch is saved as it is counted, once.");
+
+            // The next launch over the same counters: its ordinal, and no second first_open.
+            var next = new TelemetrySession(new TelemetryLog(store, clock), clock, "s2", new LifetimeTelemetry(counters));
+            next.Start(null);
+            next.Flush();
+            Assert.That(store.Lines().Count, Is.EqualTo(3));
+            Assert.That(store.Lines()[2], Does.EndWith("\"session\":\"s2\",\"event\":\"session_start\",\"schema\":2,\"launch_ordinal\":2}"));
+
+            // A newer build's counters stand: the launch is unknown, and no first is written.
+            var unkept = new TelemetrySession(new TelemetryLog(store, clock), clock, "s3",
+                new LifetimeTelemetry(new LifetimeCounters(), null, false));
+            unkept.Start(null);
+            unkept.Flush();
+            Assert.That(store.Lines().Count, Is.EqualTo(4));
+            Assert.That(store.Lines()[3], Does.EndWith("\"session\":\"s3\",\"event\":\"session_start\",\"schema\":2,\"launch_ordinal\":null}"));
+
+            // launch_ordinal is the session's own, refused before anything is counted.
+            var refused = new TelemetrySession(new TelemetryLog(store, clock), clock, "s4", new LifetimeTelemetry(new LifetimeCounters()));
+            Assert.Throws<ArgumentException>(() => refused.Start(new TelemetryFields().Add("launch_ordinal", 5L)));
+            Assert.That((refused.HasStarted, refused.Lifetime.Counters.Launches), Is.EqualTo((false, 0)));
+            var plain = new TelemetrySession(new TelemetryLog(new TelemetryLogTests.MemoryStore(), clock), clock, "s5");
+            Assert.That(plain.Lifetime, Is.Null, "A session without the counters writes every line as before them.");
+        }
+
+        // The follow-up to the review of 2026-12-04: the counters save first_open as taken as the launch is counted, but its
+        // line waited in the buffer for the log's next flush (its 10 s, or the first choice), so a force-stop in between lost
+        // it for good. Start writes it to the store before it returns, session_start with it in one append; a launch that
+        // writes no first leaves session_start buffered, as every other line; a store that cannot write keeps both for its
+        // next attempt.
+        [Test]
+        public void FirstOpenIsOnTheStoreWhenStartReturns()
+        {
+            var clock = new TelemetryLogTests.FakeClock();
+            var store = new TelemetryLogTests.MemoryStore();
+            var counters = new LifetimeCounters();
+            var first = new TelemetrySession(new TelemetryLog(store, clock), clock, "s1", new LifetimeTelemetry(counters));
+            first.Start(null);
+            Assert.That((store.Appends.Count, first.Log.Buffered), Is.EqualTo((1, 0)), "Written at once, in one append.");
+            Assert.That(Events(store.Lines()), Is.EqualTo(new[] { "session_start", "first_open" }));
+
+            var next = new TelemetrySession(new TelemetryLog(store, clock), clock, "s2", new LifetimeTelemetry(counters));
+            next.Start(null);
+            Assert.That((store.Appends.Count, next.Log.Buffered), Is.EqualTo((1, 1)), "No first: session_start waits for the next flush.");
+
+            var blocked = new TelemetryLogTests.MemoryStore();
+            blocked.Failures.Enqueue(new IOException("blocked"));
+            var failing = new TelemetrySession(new TelemetryLog(blocked, clock), clock, "s3", new LifetimeTelemetry(new LifetimeCounters()));
+            failing.Start(null);
+            Assert.That((failing.Log.Buffered, failing.Log.FailedWrites, blocked.Appends.Count), Is.EqualTo((2, 1, 0)));
+            Assert.That(failing.Flush(), Is.True);
+            Assert.That(Events(blocked.Lines()), Is.EqualTo(new[] { "session_start", "first_open" }), "Kept for the next attempt.");
+        }
+
         [Test]
         public void TheSequenceIncreasesStrictlyAcrossRunsAndFlushesAndRunIdsAreUnique()
         {

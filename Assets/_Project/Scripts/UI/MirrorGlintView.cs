@@ -195,9 +195,13 @@ namespace Cryptforge.UI
 
         private void OnDestroy()
         {
+            // Both unsubscribed under the guard: the second line stood outside it, so a view handed no service, or destroyed
+            // before Initialize, threw on the null service (the review of 2026-12-04).
             if (_service != null)
+            {
                 _service.Reflected -= OnReflected;
                 _service.Blunted -= Glint;
+            }
             // The material is shared (SharedSpriteMaterial), not this view's to destroy.
         }
     }

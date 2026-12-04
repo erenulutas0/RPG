@@ -65,9 +65,40 @@ namespace Cryptforge.Combat
         public const float FeetReach = 1.5f;
 
         // A lane from (ax, ay) through (mx, my), length long from (ax, ay) and halfWidth either side of its line: whether
-        // (px, py) stands in it. A lane whose two points meet runs toward the floor's front (0, -1).
+        // (px, py) stands in it. The lane is the stripe WardenSlamView draws, square at both ends: it starts across its
+        // body's spot and ends length along, so behind the body and past the far end nothing stands in it. It was round at
+        // both ends - the point along it clamped to the lane - and a hero half a unit behind the Regent, or just past the
+        // stripe's end, was struck by a lane drawn clear of it (the review of 2026-12-04). ends lengthens it so far at
+        // either end, as a margin in halfWidth widens it (RegentLanes.Holds: the pilots' margins); 0 for the lane itself.
+        // A lane whose two points meet runs toward the floor's front (0, -1).
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static bool InLane(float px, float py, float ax, float ay, float mx, float my, float length, float halfWidth)
+        public static bool InLane(float px, float py, float ax, float ay, float mx, float my, float length, float halfWidth,
+            float ends = 0f)
+        {
+            float dx = mx - ax, dy = my - ay;
+            float d = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (d > 1e-5f)
+            {
+                dx /= d;
+                dy /= d;
+            }
+            else
+            {
+                dx = 0f;
+                dy = -1f;
+            }
+            float along = (px - ax) * dx + (py - ay) * dy;
+            if (along < -ends || along > length + ends)
+                return false;
+            float cx = ax + dx * along - px, cy = ay + dy * along - py;
+            return cx * cx + cy * cy <= halfWidth * halfWidth;
+        }
+
+        // The lane before 2026-12-04, round at both ends - the point along it clamped to the lane, so a half disc of
+        // halfWidth behind the body and past the far end stood in it too - for a comparison on the same seeds (research
+        // only: RegentLanes' roundEnds, the simulation's FoundryLevers.RegentLaneRoundEnds). Never the scene's.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool InRoundEndedLane(float px, float py, float ax, float ay, float mx, float my, float length, float halfWidth)
         {
             float dx = mx - ax, dy = my - ay;
             float d = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -158,7 +189,8 @@ namespace Cryptforge.Combat
     // The lanes of one beat of the Regent's clock: where the mark went down (the hero's spot) and where each body that casts
     // a lane stood as it went down, every lane from its body through the mark and on (RegentRule.LaneLengthThrough). Fixed
     // as the mark goes down - a mark on the floor, not a beam that follows its caster. The width, length and reach past the
-    // mark are RegentRule's unless a measurement hands others (the simulation's levers).
+    // mark are RegentRule's unless a measurement hands others (the simulation's levers); roundEnds is the lane before
+    // 2026-12-04 (RegentRule.InRoundEndedLane), for a comparison only.
     public sealed class RegentLanes
     {
         private readonly float[] _x = new float[RegentRule.MaxLanes];
@@ -169,7 +201,7 @@ namespace Cryptforge.Combat
         {
         }
 
-        public RegentLanes(float width, float length, float past = RegentRule.LanePast)
+        public RegentLanes(float width, float length, float past = RegentRule.LanePast, bool roundEnds = false)
         {
             if (float.IsNaN(width) || float.IsInfinity(width) || width <= 0f)
                 throw new ArgumentOutOfRangeException(nameof(width));
@@ -180,6 +212,7 @@ namespace Cryptforge.Combat
             Width = width;
             Length = length;
             Past = past;
+            RoundEnds = roundEnds;
         }
 
         public float Width { get; }
@@ -187,6 +220,8 @@ namespace Cryptforge.Combat
         public float Length { get; }
         // How far past the mark a lane reaches at the least (below zero: no farther than Length).
         public float Past { get; }
+        // Research only: the lanes round at both ends, as before 2026-12-04 (false: square, as drawn).
+        public bool RoundEnds { get; }
         // How many lanes are down, 0 with none.
         public int Count { get; private set; }
         // Where the mark went down: every lane runs through it.
@@ -226,12 +261,16 @@ namespace Cryptforge.Combat
         // The beat is over (its blow landed, or the fight stopped): no lane is down.
         public void Clear() => Count = 0;
 
-        // Whether (x, y) stands in any lane down, each widened by margin either side.
+        // Whether (x, y) stands in any lane down, each grown by margin all round - either side and at both ends, so a spot
+        // clear of a lane by a margin is clear of its ends too (FootworkRule.Sidestep); 0 for the lanes themselves, the blow's
+        // test.
         public bool Holds(float x, float y, float margin)
         {
             float half = Width * .5f + margin;
             for (int i = 0; i < Count; i++)
-                if (RegentRule.InLane(x, y, _x[i], _y[i], MarkX, MarkY, _length[i], half))
+                if (RoundEnds
+                        ? RegentRule.InRoundEndedLane(x, y, _x[i], _y[i], MarkX, MarkY, _length[i], half)
+                        : RegentRule.InLane(x, y, _x[i], _y[i], MarkX, MarkY, _length[i], half, margin))
                     return true;
             return false;
         }

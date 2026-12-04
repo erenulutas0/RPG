@@ -184,8 +184,8 @@ namespace Cryptforge.Tests
 
         // One hero's skill slot over the owner's schema 2 runs on the APK (DevicePull): the ability id run_start named (null
         // for a slot only ever shown locked), the runs that carried it and their active seconds, its uses, the taps the HUD
-        // refused (cooling, held, locked), the uses that found nothing in reach, and the drags begun on its button (those
-        // with no other finger on the stick: the player's one thumb meant to steer).
+        // refused (cooling, held, locked, planted), the uses that found nothing in reach, and the drags begun on its button
+        // (those with no other finger on the stick: the player's one thumb meant to steer).
         internal sealed class DeviceSkill
         {
             public string HeroId;
@@ -200,6 +200,7 @@ namespace Cryptforge.Tests
             public int Cooling;
             public int Held;
             public int Locked;
+            public int Planted;
             public int Wasted;
             public int Drags;
             public int DragsOneThumb;
@@ -1055,7 +1056,7 @@ namespace Cryptforge.Tests
                 parts.Add(Name(hero.Key) + " - " + string.Join("; ", hero.OrderBy(s => s.Slot).Select(s =>
                     $"skill {s.Slot} ({s.AbilityId ?? "shown locked"}): {Many(s.Uses, "use")} in {Many(s.Runs, "run")} carrying it" +
                     (s.Seconds > 0f ? $", {F(s.TimedUses / (s.Seconds / 60.0), "0.0")} a minute of active play" : string.Empty) +
-                    $", {Many(s.Cooling + s.Held + s.Locked, "tap")} refused ({s.Cooling} cooling, {s.Held} held, {s.Locked} locked), " +
+                    $", {Many(s.Cooling + s.Held + s.Locked + s.Planted, "tap")} refused ({s.Cooling} cooling, {s.Held} held, {s.Locked} locked, {s.Planted} planted), " +
                     $"{s.Wasted} wasted (nothing in its reach), {Many(s.Drags, "drag")} begun on its button ({s.DragsOneThumb} with no finger on the stick)")));
             return "Skills on the device (docs/57 section 5.3, the owner's schema 2 runs on that APK; reported, no criterion): " +
                    string.Join(". ", parts) + ". A refused tap fired nothing; a wasted use is a use. The autopilot's careful pilot " +

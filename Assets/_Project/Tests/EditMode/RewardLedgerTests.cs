@@ -94,6 +94,40 @@ namespace Cryptforge.Tests
             Assert.That(odd.CreditedRunIds, Is.EqualTo(new[] { "x", "y" }), "Forgiving fields: wrong types skipped, duplicates dropped.");
         }
 
+        // The review of 2026-12-04: the run whose offer the app left open (RewardOfferCoordinator.AppLeft) is kept in the
+        // file until its result is written; it comes last, and only while one is recorded, so every other ledger writes the
+        // bytes it always did (TheFileIsFixedTextAndReadsBack) and a build before it reads the file, the key unknown to it.
+        [Test]
+        public void TheOfferLeftOpenIsKeptLastAndOnlyWhileOneIs()
+        {
+            var ledger = new RewardLedger();
+            ledger.RecordCompletedRun("s1-2");
+            string without = RewardLedgerStore.Write(ledger);
+            Assert.That(without, Does.Not.Contain("leftOpenRunId"));
+
+            Assert.That(ledger.MarkLeftOpen("s1-2"), Is.True);
+            Assert.That(ledger.MarkLeftOpen("s1-2"), Is.False, "The same record.");
+            Assert.Throws<ArgumentException>(() => ledger.MarkLeftOpen(""));
+            string with = RewardLedgerStore.Write(ledger);
+            Assert.That(with, Does.EndWith(
+                "  \"creditedRunIds\": [],\n" +
+                "  \"leftOpenRunId\": \"s1-2\"\n" +
+                "}\n"));
+            Assert.That(RewardLedgerStore.Read(with).LeftOpenRunId, Is.EqualTo("s1-2"));
+            Assert.That(RewardLedgerStore.Read(without).LeftOpenRunId, Is.Null);
+            Assert.That(RewardLedgerStore.Read("{\"saveVersion\": 1, \"leftOpenRunId\": 7}").LeftOpenRunId, Is.Null, "A mistyped value reads as none.");
+            Assert.That(RewardLedgerStore.Read("{\"saveVersion\": 1, \"leftOpenRunId\": \"\"}").LeftOpenRunId, Is.Null);
+
+            Assert.That(ledger.ClearLeftOpen(), Is.True);
+            Assert.That(ledger.ClearLeftOpen(), Is.False);
+            Assert.That(RewardLedgerStore.Write(ledger), Is.EqualTo(without), "Cleared, the bytes are the old ones again.");
+
+            var store = new RewardLedgerStore(_root);
+            ledger.MarkLeftOpen("s1-2");
+            store.Save(ledger);
+            Assert.That(new RewardLedgerStore(_root).Load().LeftOpenRunId, Is.EqualTo("s1-2"));
+        }
+
         [Test]
         public void TheStoreLoadsTheNewestReadableCopy()
         {

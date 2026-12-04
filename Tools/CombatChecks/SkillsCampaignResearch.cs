@@ -466,7 +466,9 @@ namespace Cryptforge.Tests
                 int dropped = 0;
                 for (int e = 0; e < elites; e++)
                     dropped += Whole(reward, dice);
-                profile.Materials[material] += (int)(dropped * keep);
+                // The game keeps what a death does not take: RunLoot.Settle loses floor(n x the risk), so it keeps ceil(n / 2)
+                // of an odd drop (the model once kept floor(n / 2), a bead short a kind a death).
+                profile.Materials[material] += dropped - (int)Math.Floor(dropped * (1.0 - keep));
                 for (int e = 0; e < elites; e++)
                 {
                     if (dice.Next() < Math.Min(1.0, .08 * reward) * keep)

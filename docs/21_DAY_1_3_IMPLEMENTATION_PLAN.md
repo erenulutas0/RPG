@@ -2780,7 +2780,9 @@ three-floor run. The eruption clock started over whenever no enemy stood - betwe
 the 10 s period; and floor 1 has only three later halls, so the pit-rim district (fourth) was never reached. Now the
 clock only pauses between waves (`PitEruptionService`), the period is 7 s, and the pit's south rim is the second hall
 district (workyard, pit rim, east court, north court). 457 .NET / 744 EditMode / 169 PlayMode, zero failures; APK
-41,156,934 bytes, SHA256 FB363A51B49966A970929D1A6F5C5282AFBD4AA2E4DBB3B661F45A2B2C2F7C5E.
+41,156,934 bytes, SHA256 FB363A51B49966A970929D1A6F5C5282AFBD4AA2E4DBB3B661F45A2B2C2F7C5E. (Amended 2026-12-04: a pause
+that falls inside the warning starts the warning over, whole, when the fight comes back - `PitEruptionClock.Stop`; see
+that day's entry.)
 
 ## 2026-10-25 - A development autopilot, and the pit made into a weapon by measuring it on the phone
 
@@ -3274,3 +3276,349 @@ level-up's, the Auto-pick's included), `TurkishTierScreensTests` (the toggle's c
 the delay lasts), `ArenaScreenTests` (a double tap on Continue, Fight, Skip and Next fight lands on nothing; Skip after
 its delay). `Tools/ArtReview/AnvilUiCapture.cs` waits the delay before the inheritance's target. No save, simulation,
 telemetry or arena-rule change.
+
+## 2026-12-04 - Seven telemetry and monetisation fixes: lifetime firsts, an offer left open, a late purchase, release fakes, the purchase sheet, consent, sleep
+
+The review of 2026-12-04 (docs/58 7.9), over the offline fakes. The log stays schema 2 (every addition a key appended or a
+new event) and `DevicePull` reads older pulls as before.
+
+- **Lifetime firsts** (docs/59 3.3). `run_ordinal` restarts with every launch and `session_start` named no launch, so the
+  first open, first death, first basma and the second run could not be read. `telemetry/lifetime.json` (`LifetimeCounters`,
+  `LifetimeCountersStore`: the reward ledger's shape - a temp file, a backup, the newest readable copy, the invariant
+  culture - and its newer-version rule: a newer build's counters are never read nor written over, and the numbers then
+  read null) counts the install's launches, runs, deaths and Anvil strikes. `session_start` appends `launch_ordinal`,
+  `run_start` `lifetime_run`; `first_open`, `first_death` (after its `run_end`) and `first_basma` (after its
+  `anvil_attempt`) are written once an install, outside any run. Counters missing beside an earlier build's events, or
+  unreadable, count on and write no first. `LifetimeTelemetry`, held by `TelemetrySession.Lifetime` and built by
+  `TelemetryRuntime`.
+- **An offer left open.** `reward_result` and `ad_counters` were written only as the result screen closed: a player who
+  left the app on it and never came back got no result line. Leaving (the forwarder's pause) now writes `ad_counters` when
+  they moved and records the open offer in `rewards.json` (`leftOpenRunId`, last and only while one is recorded); coming
+  back forgets it, and the next launch writes a never-returned offer's one `reward_result`, `left`. Not on the trip to the
+  video or the purchase sheet. (Ending the offer at the pause was the other way; the result screen lets the phone sleep,
+  and a locked screen would have taken the bonus from a player who comes back.)
+- **A late purchase.** A Pending purchase that cleared was granted by the next query in silence; the query now writes
+  `store_purchase` `purchased_late` for a product it grants unacknowledged, `restored` for an acknowledged one.
+- **No reward in a release build.** The fake video filled and the fake store sold in a release build (`ads.txt` is read in
+  the Editor and a development build only, and no file meant "completed"). Outside them the video never fills and the store
+  sells and owns nothing (`ConfigureForBuild`); `MonetisationRuntime.DevelopmentBuildOverride` stands in for the flags in a
+  test. docs/61 says so.
+- **The purchase sheet keeps the session.** `SessionClock.ExternalOpened` / `ExternalClosed` generalise the video's
+  exemption; `EntitlementService` opens one around a purchase.
+- **Consent gates attempts.** With `CanRequestAds` false the offer is `NoConsent`: no button, no attempt.
+- **Sleep counts as time away.** The stopwatch (CLOCK_MONOTONIC) stops while the phone sleeps: `BackgroundTrip` times a trip
+  on the wall clock, never below the stopwatch's, for `SessionClock` and for `app_foreground`'s and `run_end` /
+  `run_interrupted`'s `background_sec`.
+
+Tests: `LifetimeTelemetryTests` (new), `TelemetrySessionTests`, `TelemetryStoreTests`, `RunTelemetryTests`,
+`SessionClockTests`, `RewardOfferTests` (`NoVideoIsRequestedWithoutConsent` reads `NoConsent` where it read `NoAd`),
+`RewardLedgerTests`, `EntitlementTests`, `AnalyticsSeamTests` (EditMode, and in Tools/CombatChecks), `DevicePullTests` (a
+later launch's `left` line is no run); PlayMode `TelemetryFlowTests` (a fresh folder's `first_open` in the expected
+sequences; `launch_ordinal`, `lifetime_run`, `first_death`) and `RewardOfferFlowTests` (leaving on the offer, a release
+build's fakes, the purchase sheet, no consent). No profile save, simulation or arena change; `rewards.json` gains one
+optional key, without a version change.
+
+## 2026-12-04 - Three hero-skill fixes: the reveal holds the skills, a planted hero cannot Rush, the glyph goes out with its floor
+
+- **The boss's reveal holds skills 2 and 3.** For the reveal's ~2.6 s every weapon, burn and pack waited, but the
+  skills ran on: both cooldowns, the guard's and the ward's seconds, the glyph's ticks and fade, and the slows and dazes
+  they laid. Each clock now has a held tick, as `BurnState` has since 2026-11-12: `AbilityRuntime.Tick(deltaTime, held)`,
+  `SigilZone.Tick(deltaTime, held)` and `SlowState.Tick(deltaTime, held)`. `AbilityController.Update` ticks the skills
+  and the glyph with `FightHold`, `SlowStatus` takes the hold from the skill that touched the enemy
+  (`SlowStatus.On(enemy, hold)`), and the simulation's `TickSkills` holds on `_revealHold` through the same bodies. The
+  glyph's decal dims on the zone's own clock (`SigilZone.Elapsed`), so a reveal no longer dims a glyph that still burns.
+  Skill 1 is unchanged: its cooldown still runs through the reveal, as it always has, which keeps the default batch.
+- **A planted hero cannot Rush, and a dash stops when the hero cannot walk.** Planted by Myrr's roots, a Rush struck and
+  spent its 12 s at the press while its dash waited, then lunged along the old heading as the roots let go; a dash under
+  way as the reveal switched the stick off finished after the reveal. `SkillRule.RefusedWhilePlanted` (the Rush alone)
+  now refuses the press: `AbilityController.TryUse` says no while `HeroPlanted` (the stick's
+  `WardenSlamService.IsHeroPlanted`, handed over by `CombatSetup`), the Rush's button greys for the plant's second
+  (`AbilityButtonView.IsUsable` reads `AbilityController.IsBlockedByPlant`) and the development autopilot skips it. A dash
+  in flight stops where it is while the hero is planted or the fight is held (`HeroDash.Stop`, its first caller). The
+  simulation's pilot has no moment for the Rush while planted, its `UseSkill` refuses it, and its frame stops the dash -
+  and drops a press waiting for the walk step - when the hero cannot walk. A refused tap is not reported:
+  `ability_refused` keeps its three reasons.
+- **The glyph goes out with its floor.** Nothing in the scene called `SigilZone.End`: a glyph still burning as the run
+  descended burned on at the old floor's spot on the floor below, where the simulation put it out.
+  `CombatSetup.OnCheckpointChosen` calls `AbilityController.LeaveFloor` before `DescendToNextFloor` (the foundry and the
+  hall arena descend the same way): the glyph and its decal go out, wasted (`ability_wasted`) if none of its ticks found
+  an enemy. The simulation's `Descend` puts its own out at the same moment (it did so at the next frame before; the same
+  runs).
+
+**Measured.** The default batch (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`,
+`TheFoundryFloorOverASeedBatch`, `FOUNDRY_FLOORS=2` and `4`; the base 86433cf2 exported and built apart, each into an
+empty folder with an empty `FOUNDRY_EDITOR` and `FOUNDRY_DEVICE=none`): every CSV, `foundry-cohorts.md`,
+`foundry-gate.md` and (with 4) `foundry-finale.md` byte-identical; in `foundry-batch.md` only the clock in its header
+and the wall-seconds column differ. Skills on (`HeroSkillsDescentResearch.TheSkillsInTheDescent`,
+`SKILLS_OPTIONS=shipped,c1`, seeds 1-200, typical hands, the whole Descent): `shipped`'s 1,600 rows byte-identical;
+under `c1` 387 of 1,600 runs move in some field and 45 change how they end, and completions go from 1,309 to 1,312 -
+careful 388 and first-card 371 unchanged, standing 336 unchanged (the Vanguard 167 to 168, Ilya 169 to 168), clumsy 214
+to 217 (the Vanguard 75 to 79, Ilya 139 to 138); the careful pilots' boss P50s unchanged, every cohort's Descent P50
+within 0.04 minutes. Small, as a 2.6 s reveal a gate and a 1 s plant a catch should be. No pinned simulation number
+moved: no test pins a skills-on figure.
+
+Tests: `HeroSkillRuleTests` (EditMode and Tools/CombatChecks: a held skill, glyph and slow keep their clocks and then run
+as unheld ones; the plant refuses the Rush alone; a stopped dash moves no farther); `FoundrySkillsTests` (both too:
+every skill clock reads the same to the bit between the trace's new `skills_held` and `skills_free` lines, written only
+in a traced run that carries skills; no Rush pressed while Myrr's roots plant the clumsy Vanguard and no dash lunging on
+after them, her plant lengthened to 4 s; a glyph that burns 1000 s goes out with floor 1 - each fails with its fix taken
+out). CombatChecks green (1,182, 8 of them new), the Unity compile check 0 errors. PlayMode:
+`HeroSkillsFlowTests` (the fight's hold keeps the guard, the cooldowns, the daze, the glyph, its slow and the ward, and
+stops the dash; a planted hero cannot Rush, its button greyed, and the roots stop a dash), `GateBossFlowTests` (the
+same under the reveal itself; the glyph and its decal go out as the run descends), `MyrrFlowTests` (her own snare
+refuses the Rush until the roots let go).
+
+## 2026-12-04 - Two release-build leaks: every development file behind one gate, the lifetime counters by build kind
+
+The review of 2026-12-04, over a release build installed over the development APK (bundletool's `install-apks` on the
+S23, docs/61 section 5): two things the development build left on the phone still steered it.
+
+- **Every development file is behind one gate.** `DevelopmentStart.GateArrival()` was the one switch without the
+  `Application.isEditor || Debug.isDebugBuild` test, so a release build read `development/gate-arrival.txt`: with any
+  text in it the map choice never opened (`OffersMapChoice`, `CombatSetup`) and `GateArrivalView`'s reveal played. The
+  test now lives in the two helpers every switch reads through, `ReadFirstLine` and `Exists`, which take the file's
+  name: outside the Editor and a development build they build no path and read nothing, so a release build answers
+  every switch as if the folder were empty, and a switch added later cannot forget the test. The switches' own copies
+  of it are gone (`AllHeroesOpen`, which reads no file, asks the same gate); in the Editor and a development build every
+  switch reads as before. `DevelopmentStart.DevelopmentBuildOverride` stands for the platform's answer in a test, as
+  `MonetisationRuntime`'s does, and Project.Gameplay's internals are now visible to the EditMode suite as well as the
+  PlayMode one. `ArenaDevelopmentEntry` (`arena.txt`) and `RenderStatsProbe` (`render-stats.txt`) read their own files
+  and were already gated.
+- **Each kind of build counts its own lifetime.** `telemetry/lifetime.json` (docs/59 3.3) did not say which kind of
+  build wrote it, so a release build carried on the development build's launches and autopilot runs and found its
+  `first_open`, `first_death` and `first_basma` already taken. The file now holds `"build"`: `"development"` (the Editor
+  and a development build, as `session_start`'s `development` flag says) or `"release"` (`LifetimeCounters.Build`,
+  `LifetimeTelemetry.Open(directory, development)`). Counters of the other kind, or naming none (the files written
+  before this fix), are not carried on: this kind's begin afresh, every first still to come unless a copy could not be
+  read, and take the revision on, so their first save outranks the other kind's copy left in the backup
+  (`LifetimeCountersStore.LastLoadFoundAnotherBuild`); the events beside them are that build's, not an older install's.
+  A newer build's copy still makes the store read only, whatever kind wrote the rest. The file stays version 1, one key
+  added. Left as it was: a phone going straight from a development APK older than the counters to a release build finds
+  events and no counters, and takes every first as an older install does.
+
+Tests: `DevelopmentSwitchTests` (new, EditMode: every switch's file read in a development build and ignored in a release
+build, `gate-arrival.txt` included, the run then starting on the map choice; the previews and the depth proof);
+`LifetimeTelemetryTests` (EditMode and Tools/CombatChecks: a release build over the development build's counters writes
+each first once and loads its own save over the development backup; counters that name no build; the newer build's rule
+over another kind's copies; the file's `build` key); PlayMode `TelemetryFlowTests` (`lifetime.json` names the kind of
+build `session_start` does). CombatChecks green (1,212, 6 of them new), the Unity compile check 0 errors. No profile
+save, simulation or arena change.
+
+## 2026-12-04 - Four per-frame savings: the floor sprites' ramp test, the hero's line and the hidden readout, the open gate, the exit seal's arc
+
+Four pieces of work done every render, every blow or every frame for nothing new on screen; each is now done when what it
+shows changes. Nothing a player sees changes: the same pixels, in the same order, on the same frame.
+
+- **The floor sprites' ramp test** (`FoundryGroundProjection.Apply`, from `FoundryVisibilityView.Place`). Every render
+  read `Renderer.bounds` for every contact shadow and the hero's ability ring (up to about 50) on transforms the depth pass
+  had just put back - about 10 us a read in the probe, as the bodies' read was before `FoundryVisibilityView.Footprint` -
+  and asked every child of every actor for a `ContactShadowView` and a `SpriteRenderer`, and the hero for its ring by
+  name. The test now reads the same box from the sprite's transform and its sprite (`FoundryGroundProjection.Reach`,
+  through `Footprint`; a Sliced or Tiled renderer still reads its bounds) - the actor's place and the sprite's size as it
+  stands (the shadow's fit at the platform's edge, the theme's scale) through the matrix Unity's bounds take, so no layout
+  is assumed - for the floor effects too. Each shadow and the ring is recorded with its renderer once, as it attaches
+  (`GroundedSorting.AttachFloor`, read by `IsFloor`; destroyed ones are pruned as the record doubles), so the pass asks no
+  child for a component.
+- **The hero's line and the pause screen's hidden readout** (`RunHud`). The hero's line was formatted on every change of
+  its health - string.Format boxing two floats, and `HeroText.Name` building `<id>.name` anew - about ten a second under a
+  horde. A change now marks it and `LateUpdate` writes it once a frame (`WriteHero`), only when the name, a health or the
+  language changed, with HudText's one-allocation line: `HudText.Format(provider, format, name, float, float)` makes "{0}"
+  and "{1:0}"/"{2:0}" and hands anything else to string.Format, and takes a float as the custom format "0" does - seven
+  significant digits, then half up, so 2.4999998 shows 3 - from zero up to a million (below that a float's eighth
+  significant digit is never a tie). `HeroText` keeps each hero's name key. The bar still moves at once (HudArtView reads
+  it). The detailed readout is seen only while the player pauses, yet its enemy line was formatted and its hidden label
+  laid out on every blow the target or the gate boss took, its relic line on every counter-strike and its gold line on
+  every coin: those three now keep what they would say and are written as the pause opens, again while it is open when
+  the language changes, and at once wherever no panel hides them (`WriteDetails`). The wave and weapon lines change a few
+  times a floor and are written as before. The tests that read those three lines without pausing, or where the run cannot
+  pause, read them as the pause would (`PauseReadout`).
+- **The open gate** (`FoundryGateDoorMotion`). Standing fully open, the leaves were laid out and the whole batch's
+  vertices uploaded again every frame. The opening the mesh shows is remembered: nothing is done while it stands, and a
+  new floor (shut at once), a switch off and on (put back shut, then laid open again) or a test's own pose still lays it
+  out.
+- **The exit seal's arc** (`ExitSealView`). The hold's 65 points (130 sines and cosines) and its LineRenderer were rebuilt
+  every frame the seal showed, held or not. Its points are the plate's own and follow from the progress alone: laid out
+  again only when the progress shown changes.
+
+Checked on the Editor's own Mono runtime (`MonoBleedingEdge/bin/mono.exe`, not Unity): `HudText.cs`'s health line against
+string.Format, 798,016 lines over its formats, names and amounts in seven cultures and both languages' numbers, none
+different; the "0" model alone over 17.5 million floats, none different.
+
+Tests: `FoundryElevationTests.TheRampTestReadsTheBoundsBoxFromTheTransform` (the shipped region's hero, its ring and the
+proof floor's crowd walked over the ramp's foot along three lines: each child's role is the one the pass asked for, the
+box's far corner is `Renderer.bounds`' within 5e-4, the pass projects exactly the sprites whose bounds reach the ramp; a
+turned, squashed shadow too); `FoundryActorDepthTests` (the pass still allocates nothing; its pieces are the new calls);
+`HudTextTests` (the health line as string.Format writes it in every culture, and its one allocation);
+`RunHudProgressTests` (a blow on the target writes nothing on the hidden readout and the pause shows it; the hero's line
+once a frame, as string.Format wrote it, in Turkish at once; the readout written once as the pause opens and in Turkish
+while open, and nothing again when nothing changed); `GateBossFlowTests` and `FoundryDescentFlowTests` (the open gate is
+not laid out again; off and on, it is; the next floor shuts it to the built leaves); `ExitSealPresentationTests` (the arc
+right at a hold and at none, not laid out again while frozen or standing off it). The Unity compile check 0 errors;
+CombatChecks green (1,206).
+
+## 2026-12-04 - Five follow-ups to the telemetry review: firsts on disk, lifetime files by kind, trips on elapsedRealtime, a purchase logged once, the planted Rush's tap
+
+A second read of the evening's telemetry, monetisation and skills fixes (docs/58 7.10). The log stays schema 2; no SDK,
+package, ProjectSettings, profile save, simulation or arena change.
+
+- **A first reaches the disk with its counter.** `LifetimeTelemetry` saves a first as taken the moment it counts it, but
+  `first_open` (with `session_start`) and `first_basma` were only enqueued: the log writes at its 10 s timer, a choice,
+  a run end or the app leaving, so a force-stop in between lost the first for good while the counters said it was
+  written. `TelemetrySession.Start` flushes right after `first_open` (one append with `session_start`); `RunTelemetry`
+  flushes right after `first_basma`, and after `first_death` (which `run_end`'s own flush already wrote in the same
+  call). Every other line stays batched: a launch with no first leaves `session_start` in the buffer. The counter is
+  still saved a moment before its line (with it, not before it): a crash between the two writes is the window left.
+- **Each kind of build has its own lifetime file.** Both kinds shared `telemetry/lifetime.json`: a development build
+  installed over a release build began its own counters, its saves pushed the release build's out of the file and then
+  out of the backup, and the release build installed back began afresh and wrote a second `first_open`.
+  `LifetimeCountersStore` reads and writes `lifetime.development.json` or `lifetime.release.json` (`FileNameFor`), never
+  the other kind's; each keeps the newer-version rule for its own copies (a newer copy makes that kind's store read
+  only, not the other's), and a copy naming another kind counts as unreadable. Tonight's `lifetime.json`
+  (`LegacyFileName`) is migrated once: while a kind's own file has no copy, the newest readable copy naming that kind is
+  its counters (`LastLoadMigrated`) and the first save writes its own file; the old file is left as it is. A copy naming
+  another kind or none, or the other kind's own file, begins this kind afresh with every first to come
+  (`LastLoadFoundAnotherBuild`), as before; a copy it cannot read (a newer version included) takes every first. The
+  phone's development APK of tonight (42060db9) writes a `lifetime.json` that names no build, so the next development
+  APK begins its counters again there, as fa26a3cb already would have.
+- **A trip is timed on elapsedRealtime on Android.** `BackgroundTrip` took the larger of the stopwatch (CLOCK_MONOTONIC,
+  which stops while the phone sleeps) and the wall clock (which counts the sleep but jumps with the device's time), so a
+  clock set forward an hour during a five-second trip read as an hour away: a new play session and an hour of
+  `background_sec`. `ITelemetryClock.BootSeconds` reads the platform's boot clock (`IBootClock`): `AndroidBootClock`
+  calls `android.os.SystemClock.elapsedRealtime` through `AndroidJavaClass` on the Android player only (`UNITY_ANDROID
+  && !UNITY_EDITOR`; a failed read is NaN), and `TelemetryRuntime` hands it to `StopwatchTelemetryClock`. Where both
+  ends of a trip read it, the trip is its difference, never below the stopwatch's or zero
+  (`BackgroundTrip.TryBootClock`); otherwise the wall clock's answer as before - the Editor, other platforms and the
+  tests' `FakeClock` (NaN unless a test sets it). `RunTelemetry` records the boot reading as the app leaves;
+  `SessionClock.Backgrounded` and `Foregrounded` take it as an optional argument and `MonetisationRuntime` passes it.
+  The platform clock, not a cap on the wall clock's excess.
+- **A purchase still open is logged once.** A real store's account owns the product as soon as the payment goes through,
+  before the purchase's answer reaches the game, so a query answered in between wrote `store_purchase` `purchased_late`
+  (and acknowledged it) and the purchase then `purchased`; latent with the fake store, which answers at once or in
+  order. `EntitlementService` keeps the open purchase's product, and the query leaves it to `OnPurchased`: not logged,
+  granted, taken nor acknowledged by the query, the cache keeping it as it was. The purchase writes, logs and
+  acknowledges it once, and one that never answers (the app killed with the sheet up) is not cached unlogged: the next
+  launch's query logs it `purchased_late`. (Asked for out of `newlyOwned`; out of the query's grant too, because a grant
+  there would cache that last purchase and silence it for good.)
+- **A tap on the planted Rush is reported.** `AbilityRefusal.Planted` and `ability_refused` `reason` `planted`
+  (`RunTelemetry.RefusedPlanted`, mapped by `RunTelemetryBridge`), additive in schema 2. `ReportRefusedPress` reads
+  `IsBlockedByPlant` after the fight's hold and before the cooldown, so a planted Rush that also cools is `planted`, its
+  `cooldown_sec` saying how early. `DevicePull` tallies it apart (it read as cooling, its word for an unknown reason)
+  and the gate report's skills line says "(N cooling, N held, N locked, N planted)". docs/57 5.3, 14.11 and 14.12,
+  docs/10.
+
+Tests (EditMode and Tools/CombatChecks unless marked): `TelemetrySessionTests.FirstOpenIsOnTheStoreWhenStartReturns`,
+`RunTelemetryTests.EachFirstIsOnTheStoreAsItIsWritten` and `ATripIsTimedOnTheBootClockWhereTheClockReadsOne`,
+`LifetimeTelemetryTests.ReleaseDevelopmentReleaseKeepsEachKindsCounters` and `TonightsOneFileIsMigratedOnceByItsBuild`
+(the store, newer-build, release-over-development and no-build tests read the per-kind names; the development build
+installed back now finds its own counters, 1 launch where the shared file left it 0, and fresh counters no longer take
+another kind's revision), `SessionClockTests.ATripIsTimedOnTheBootClockWhereBothEndsReadIt`,
+`EntitlementTests.AQueryAnsweredWhileAPurchaseIsOpenLeavesItsProductToThePurchase`, `TelemetryStoreTests` (the lifetime
+files are no events), `DevicePullTests.APlantedRefusalIsTalliedApart` (CombatChecks; the skills line's expectation gains
+"0 planted"); PlayMode `SkillTelemetryFlowTests.ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted` and
+`TelemetryFlowTests` (the per-kind file). The first-open, first-basma, boot-clock and open-purchase tests each fail with
+their fix taken out. The Unity compile check 0 errors; CombatChecks green (1,220).
+
+
+## 2026-12-04 - Four floor-mechanics fixes: the pit's warning after a stop, the Regent's lane ends, the boss readout, the glint's guard
+
+- **A stop inside the pit's warning starts the warning over.** The pit's clock pauses on every frame with no fight to
+  run it - nothing standing (a hall cleared, the horde killed out, a gate boss down with its horde gone, the walk down to
+  the next floor), a swarm room, the run over - and the glow goes with the fight (`PitEruptionView` reads
+  `IsRunning`), but the clock kept its place: the last enemy fell 1.4 s into the 1.5 s warning, the glow vanished, and
+  the next spawn brought the band back at 93 % to spill 0.1 s later, 10 % of the hero's maximum on a hero who had seen no
+  glow. `PitEruptionClock.Stop` - one body, called on each such frame by `PitEruptionService` and the simulation's
+  `StepPit` - sets a clock stopped inside the warning back to the warning's start (`Period - Warning`; the lead's
+  decision); before the warning the clock keeps its time. The pack's hold and the pilots' glow read the clock as before,
+  under `IsRunning`. In the simulation such a stop comes about once a four-floor run - a hall's last wave or a gate boss
+  falling with the band glowing, or the hero killing the horde out: in the game before (seeds 1-40, both heroes, typical hands) the
+  careful cohort's 80 runs stopped inside the warning 70 times and came back part-spent 56 times, 54 of them spilling
+  less than a warning later; the clumsy cohort's 54, 42 and 42.
+- **The Glass Regent's lane strikes the stripe it draws.** `RegentRule.InLane` clamped the point along the lane to
+  [0, length]: a capsule, whose 0.6 half discs behind the Regent and past the far end struck a hero the drawn rectangle
+  (`WardenSlamView`: the lane's two sprites pivoted at the caster's spot, `LengthOf` long and the width across) left
+  clear. RegentRuleTests' own intent was the rectangle ("behind the body only the body's own spot, and past its far end
+  nothing"). Outside [0, length] along the lane is out now; the line across the body's spot and the far end's line are
+  in. A pilot's margin (`RegentLanes.Holds`, the sidestep's 0.175 and 0.35) grows the rectangle on every side, the ends
+  included, so "clear by 0.35" still holds at the ends. Inside the lane's length the arithmetic is unchanged bit for bit.
+- **The boss readout goes with the gate boss.** Once the Regent or Myrr fell with one of its two Cinder Mites standing,
+  `RunHud` fell back to the nearest enemy and the boss banner read "Cinder Mite" over the boss's bar. The 2026-11-12
+  fix (62096e09) named the gate boss while it stands and kept the nearest-enemy fallback for boss rooms without a gate
+  boss; it never meant an escort in the boss's frame. `EncounterController.HasGateBossFallen` (the gate's wave still the
+  floor's, its boss down) now hides the readout - the name and the bar - for the rest of the room; the bar's reading
+  (`RunHud.ShownEnemy`) still goes back to the hero's target, and a boss room with no gate boss still names its nearest
+  enemy.
+- **`MirrorGlintView.OnDestroy`** unsubscribed `Blunted` outside its braceless null guard: a view handed no service, or
+  destroyed before `Initialize`, threw. Both lines are under the guard now.
+
+**The simulation.** Both fixes are its default, as the scene's. The game before them stays for comparisons on the same
+seeds: `FoundryLevers.PitWarningHeldThroughStop` (the clock kept through a stop) and `RegentLaneRoundEnds`
+(`RegentRule.InRoundEndedLane`), research levers off by default. `WeaponRosterResearch` reads them as `pit-lane-before`
+(both), `pit-before` and `lane-before`, and `paired_bootstrap.py` flips them: shipped minus before. With both levers on,
+the fixed code plays the code before it run for run: seeds 1-30, four cohorts, both heroes, typical hands, the whole
+climb, 240 rows of `weapon-roster.csv` identical but for the option's name. The trace gains `pit_stop` and `pit_resume`.
+
+**The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_FLOORS=2`,
+filter `FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty folder; before is
+lead-integrate-25 (86433cf2), after this branch, each built in its own folder of its own sources) moves, as both fixes
+change the shipped simulation:
+- `foundry-batch.csv` (floor 1: the shipped pilot, the Vanguard started with each weapon, the five cohorts): 92 of 2,800
+  rows, all through the pit (the Regent is floor 2's). Floor-1 clears move only for Ilya's clumsy hands (131 to 134) and
+  her standing ones (183 to 182); eruptions and burns on the hero by a few.
+- `foundry-batch-floor2.csv` (the shipped pilot's floor 2): 135 of 400 rows. Outcomes unchanged (Vanguard 198 of 200
+  cleared, Ilya 200); Ilya's pit burns 109 to 95; floor 2's P50 271.0 to 271.8 s (Vanguard), 269.1 to 268.8 s (Ilya).
+- `foundry-cohorts-floor2.csv`: 674 of 1,395 runs (1,391 reached floor 2 before, 1,393 after). Floor-2 clears, Vanguard /
+  Ilya: careful 191 / 195 to 191 / 194, standing 172 / 164 to 170 / 167, first-card 179 / 192 unchanged, clumsy 65 / 106
+  to 64 / 107, auto-farmer 6 / 12 to 6 / 13; the standing cohort's deaths to the Glass Regent 14 / 11 to 16 / 8.
+- `foundry-gate.md` keeps every verdict; a few numbers move by one (Ilya's Warden P90 61 to 60 s, the Vanguard's clears
+  less the wait 170 to 169 s, the Sword's and the Staff's Warden damage a second 29 / 23 to 28 / 24). `foundry-cohorts.md`
+  carries the rows above. At 200 seeds these moves sit inside the noise; the paired read below is the measurement.
+
+**The paired read** (the spent exploration seeds 1-2000; careful, standing, first-card and clumsy, both heroes, typical
+hands, the whole climb: `WeaponRosterResearch` with `ROSTER_OPTIONS=shipped,pit-lane-before`, read by
+`paired_bootstrap.py <folder> 1 2000`; 32,000 four-floor runs). The fixes, shipped minus the game before them, in
+four-floor completions of 4,000 runs a cohort:
+
+| Cohort | Change | Points (90 % CI) | SD per 400 seeds | Seeds 1-1000 / 1001-2000 | Completion after |
+|---|---|---|---|---|---|
+| careful | -3 | -0.07 (-0.30 to +0.15) | 2.3 | -3 / +0 | 95.95 % |
+| first-card | +1 | +0.03 (-0.45 to +0.50) | 5.1 | -12 / +13 | 82.88 % |
+| standing | -3 | -0.07 (-0.65 to +0.50) | 6.3 | +4 / -7 | 81.20 % |
+| clumsy | -12 | -0.30 (-0.75 to +0.15) | 4.9 | -14 / +2 | 38.17 % |
+
+**They do not measurably ease.** Every CI holds 0 and no cohort moves by half a point; by hero, Vanguard / Ilya: careful
+-2 / -1, first-card -9 / +10, standing -5 / +2, clumsy +1 / -13. The fixes moved 8,286 of the 16,000 run pairs (the pit's
+restart touches about one stop a run), and the moves cancel. The clumsy cohort's -12 sits on seeds 1-1000 (-14; +2 on
+1001-2000), where the shipped floors were tuned and any change reads a little worse (docs/56 section 1). Why so little:
+the part-spent spill was real but seldom found the hero: of the spills above that came less than a warning after a
+return, the careful cohort's 54 burnt the hero once and the clumsy cohort's 42 three times - a hero seldom stands in the
+band as a fight comes back (a hall's site opens outside it). The lane's round ends alone caught a
+hero 5 times in 800 runs (seeds 1-100, the four cohorts, both heroes: 5 of 278 lane hits in 5,267 beats; none for the
+careful cohort). The lane alone (`lane-before`, the pit as shipped in both arms) reads clumsy +2 (+0.05 points, CI +0.00
+to +0.12), careful +1 (+0.03, -0.12 to +0.17), first-card -8 (-0.20, -0.50 to +0.12), standing +4 (+0.10, -0.30 to
++0.50); the pit's restart carries the rest of the little there is (`pit-before`, the pit alone, was not read).
+
+**Tests.**
+- EditMode (and Tools/CombatChecks): `PitEruptionRuleTests.AStopInsideTheWarningStartsTheWarningOverWhole` (the class
+  is now in CombatChecks too); `RegentRuleTests` probes (-0.5, 0), (-0.05, 0), the body's own spot, the far end and just
+  past it, the margin at both ends and the capsule before; `FoundrySimulationTests.AStopInsideThePitsWarningStartsTheWarningOver`
+  (the mirror: seeds 1 and 11, two floors, both heroes - every return after a stop inside the warning is the warning's
+  start, its spill a whole warning later; the clock before came back part-spent and spilled sooner).
+- EditMode (Unity only): `FoundrySimulationSceneValueTests` holds `RegentLaneRoundEnds` off, as the scene's lanes.
+- PlayMode: `PitEruptionFlowTests.AWarningCutShortByTheLastFallStartsOverWhenTheFightComesBack` (the hall's Mite killed
+  past half the warning: the clock stops at the warning's start and the glow goes; the next hall's wave gets a whole
+  warning before the spill); `GateBossFlowTests.TheBossReadoutGoesWithTheGateBossThoughAnEscortStands`
+  (`Floor_GateEscortProof`).
+- One pinned choice moved: `FoundrySkillsTests.SkillsOnEachSkillIsPressedAndDoesItsWorkAndASeedReplays` reads seeds 1, 2,
+  3 and 8 (it read 1-4). The careful Vanguard rushes in about one run of four, and seed 2's rush, the only one of the four,
+  came on the clock before. No other pinned number moved.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1178).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "PitEruptionRuleTests;RegentRuleTests;FoundrySimulationTests;FoundrySimulationSceneValueTests;FoundrySkillsTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "PitEruptionFlowTests;GateBossFlowTests;GlassRegentFlowTests;MyrrFlowTests;PaintedHudFlowTests;ArtHudFlowTests"
+```
+
+No APK was built. The confirmation read on a fresh block waits on the lead (docs/56 section 10, "Pending").

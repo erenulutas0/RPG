@@ -158,6 +158,10 @@ namespace Cryptforge.Tests
             // How far past the hero's spot a lane reaches at the least (RegentRule.LanePast); below zero, no farther than
             // RegentLaneLength from the Regent, as the lane was before 2026-11-15.
             public float RegentLanePast = RegentRule.LanePast;
+            // The lane's ends (RegentRule.InLane; shipped since 2026-12-04): square at the Regent's spot and at the far end,
+            // as WardenSlamView draws the stripe. True (research, for a comparison on the same seeds) is the lane before,
+            // round at both ends (RegentRule.InRoundEndedLane): a half disc behind the Regent and past the far end struck too.
+            public bool RegentLaneRoundEnds;
             public float RegentLaneShare = RegentRule.LaneShare;
             public float RegentEvery = RegentRule.Every;
             public float RegentEveryPhaseTwo = RegentRule.EveryPhaseTwo;
@@ -684,7 +688,8 @@ namespace Cryptforge.Tests
             private void RegentMarked(Foe boss)
             {
                 _result.RegentBeats++;
-                _regentLanes ??= new RegentLanes(_levers.RegentLaneWidth, _levers.RegentLaneLength, _levers.RegentLanePast);
+                _regentLanes ??= new RegentLanes(_levers.RegentLaneWidth, _levers.RegentLaneLength, _levers.RegentLanePast,
+                    _levers.RegentLaneRoundEnds);
                 _regentLanes.Mark(_markX, _markY);
                 _regentLanes.Add(boss.X, boss.Y);
                 if (_levers.RegentFeetReach > 0f && !_levers.RegentFeetEveryFrame)

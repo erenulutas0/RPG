@@ -97,7 +97,7 @@ namespace Cryptforge.Tests
             Assert.That(checkpoint.Cards[0].Description, Is.EqualTo("Bank all 116 gold and end the run"));
             Assert.That(checkpoint.Cards[1].Name, Is.EqualTo("Climb"));
             Assert.That(checkpoint.Cards[1].Description, Is.EqualTo("Secure 116 gold. Quicksilver Vaults: +20% enemy damage, +50% gold"));
-            Assert.That(Label("Gold Label"), Is.EqualTo("Gold 116  (116 at risk)"));
+            Assert.That(PauseReadout.Line("Gold Label"), Is.EqualTo("Gold 116  (116 at risk)"));
             Assert.That(_result.IsOpen, Is.False);
 
             Assert.That(_setup.Choices.TrySelect(checkpoint, 0), Is.True);
@@ -148,7 +148,7 @@ namespace Cryptforge.Tests
             AssertPosition(spawned[1], 0f, -2.5f);
             AssertPosition(spawned[2], -5f, 0f);
             Assert.That(_encounters.CurrentEnemy, Is.SameAs(right), "At equal distance the earlier slot is the target.");
-            Assert.That(Label("Enemy Label"), Does.StartWith("Cinder Mite").And.Contain("(+2 more)"));
+            Assert.That(PauseReadout.Line("Enemy Label"), Does.StartWith("Cinder Mite").And.Contain("(+2 more)"));
 
             yield return new WaitForSeconds(0.5f);
             Assert.That(right.transform.position.x, Is.LessThan(spawned[0].x), "The right mite walks in toward the hero.");
@@ -162,7 +162,7 @@ namespace Cryptforge.Tests
             Assert.That(_encounters.CurrentEnemy, Is.SameAs(near), "At equal distance the earlier slot is next.");
             Assert.That(_encounters.AliveEnemyCount, Is.EqualTo(2));
             Assert.That(_encounters.IsCleared, Is.False);
-            Assert.That(Label("Enemy Label"), Does.Contain("(+1 more)"));
+            Assert.That(PauseReadout.Line("Enemy Label"), Does.Contain("(+1 more)"));
 
             near.ApplyDamage(new DamageContext(PackTestUtility.Lethal));
             left.ApplyDamage(new DamageContext(PackTestUtility.Lethal));

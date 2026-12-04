@@ -36,13 +36,13 @@ namespace Cryptforge.UI
             return true;
         }
 
-        internal void Apply(SpriteRenderer renderer, Vector3 region)
+        // at: the renderer's own transform, which the caller has in hand.
+        internal void Apply(SpriteRenderer renderer, Transform at, Vector3 region)
         {
             if (renderer == null || !renderer.enabled || renderer.sprite == null) return;
             // Most combat is on the unchanged court. Avoid grid/material work there;
-            // conservative bounds include any ring that straddles the foot of the ramp.
-            Vector3 high = renderer.bounds.max - region;
-            if ((high.x + high.y * 2) * Cryptforge.Art.FoundryMap.Axis <= FoundrySurface.RampStart) return;
+            // the sprite's whole box includes any ring that straddles the foot of the ramp.
+            if (Reach(renderer, at, region) <= FoundrySurface.RampStart) return;
             using (PerformanceMarkers.GroundApply.Auto())
             {
                 if (!EnsureMaterial()) return;
@@ -56,6 +56,23 @@ namespace Cryptforge.UI
                 renderer.localBounds = bounds;
                 Projections++;
             }
+        }
+
+        // How far up the ramp's axis (design u) the sprite's box reaches, region-local: the far corner (x + 2y) of the box
+        // round its quad, which is Renderer.bounds' box - the sprite's bounds, flipped as the renderer flips them, through
+        // the transform (FoundryVisibilityView.Footprint, the body pass's own reading). Renderer.bounds itself, on the
+        // shadows and the ring whose transforms the depth pass moves and puts back, cost about 10 us a read
+        // (FoundryVisibilityView.Footprint's note); a renderer whose quad its sprite does not size (Sliced, Tiled) is still
+        // asked for it. The same box within float rounding (FoundryElevationTests reads both on the shipped actors).
+        internal static float Reach(SpriteRenderer renderer, Transform at, Vector3 region)
+        {
+            Vector2 high;
+            if (!FoundryVisibilityView.Footprint(renderer, at, region, out _, out high, out _))
+            {
+                Vector3 max = renderer.bounds.max - region;
+                high = new Vector2(max.x, max.y);
+            }
+            return (high.x + high.y * 2) * Cryptforge.Art.FoundryMap.Axis;
         }
 
         // The scene's material of the ground shader, made the first time it is wanted. False when the shader is missing:

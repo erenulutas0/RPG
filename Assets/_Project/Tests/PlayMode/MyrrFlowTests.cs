@@ -264,6 +264,50 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/57's Shield Rush against her roots (the review of 2026-12-04): planted by her snare, the Vanguard cannot Rush -
+        // its button greys, a press strikes nothing and spends nothing (SkillRule.RefusedWhilePlanted) - while its guard
+        // still fires; once the roots let go the Rush fires again. Before, it struck and spent its 12 s at the press while
+        // its dash waited out the roots and lunged along the old heading after. HeroSkillsFlowTests stops a dash the roots
+        // catch under way.
+        [UnityTest, Timeout(120000)] public IEnumerator APlantedHeroCannotRushUntilTheRootsLetGo()
+        {
+            File.WriteAllText(DevelopmentStart.SkillsPath, "3");
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Skills\] the run carries"));
+            yield return Load(false);
+            foreach (var attack in Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))
+                attack.enabled = false;
+            var heroInput = Object.FindFirstObjectByType<HeroMovementInput>();
+            var setup = Object.FindFirstObjectByType<CombatSetup>();
+            EncounterController encounter = setup.Encounters;
+            WardenSlamService service = setup.Warden;
+            var ability = heroInput.GetComponent<AbilityController>();
+            AbilityRuntime rush = ability.SkillAt(3);
+            Assert.That(rush.Kind, Is.EqualTo(AbilityKind.Rush));
+
+            // The hero stands: her first snare goes down on it and the roots catch it where it stands.
+            yield return Until(setup, () => service.IsFighting && !encounter.IsRevealHeld, 30f);
+            AbilityButtonView rushButton = GameObject.Find("Ability Button").GetComponent<AbilityButtonView>().SkillButton(3);
+            Assert.That(rushButton, Is.Not.Null, "the Rush's button shows");
+            yield return Until(setup, () => service.IsHeroPlanted, MyrrRule.Every + MyrrRule.Telegraph + 10f);
+            Assert.That(service.IsHeroPlanted, Is.True, "the roots caught the standing hero");
+            Assert.That(rush.IsReady, Is.True);
+            Assert.That(ability.IsBlockedByPlant(3), Is.True);
+            Assert.That(rushButton.IsUsable, Is.False, "the Rush's button greys while the roots hold");
+            Vector3 caughtAt = heroInput.transform.position;
+            Assert.That(ability.TryUse(3, Vector2.right), Is.False, "the Rush refused");
+            Assert.That((rush.IsReady, rush.UsesMade, ability.Dash.IsDashing), Is.EqualTo((true, 0, false)), "nothing spent, no dash");
+            Assert.That(ability.TryUse(2), Is.True, "the guard fires where the hero stands");
+            yield return null;
+            Assert.That(heroInput.transform.position, Is.EqualTo(caughtAt), "planted: no walk");
+
+            yield return Until(setup, () => !service.IsHeroPlanted, MyrrRule.PlantSeconds + 2f);
+            yield return null;
+            Assert.That(rushButton.IsUsable, Is.True, "the roots gone, the button answers");
+            Assert.That(ability.TryUse(3, Vector2.right), Is.True, "and the Rush fires");
+            Assert.That((rush.UsesMade, rush.IsReady), Is.EqualTo((1, false)), "spent on this press alone");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // Keeps the standing hero at a floor offset from Myrr (its input is off: nothing else moves it).
         private static void Beside(EncounterController encounter, Health boss, Transform hero, float dx, float dy)
         {

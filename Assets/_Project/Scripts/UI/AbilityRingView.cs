@@ -41,8 +41,9 @@ namespace Cryptforge.UI
             if (arena != null && arena.IsFoundryRegion)
                 _sortingOrder = arena.GroundEffectSortingOrder;
             _renderer.sortingOrder = _sortingOrder;
-            // The ring is a ground effect, independent of the hero's grounded body/equipment group.
-            GroundedSorting.Attach(ring.transform, _renderer.sortingLayerID, _sortingOrder);
+            // The ring is a ground effect, independent of the hero's grounded body/equipment group, and lies on the floor
+            // as a contact shadow does (the foundry's depth pass reads that from GroundedSorting).
+            GroundedSorting.AttachFloor(ring.transform, _renderer, _renderer.sortingLayerID, _sortingOrder);
             Refresh();
         }
 

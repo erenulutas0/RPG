@@ -330,19 +330,177 @@ namespace Cryptforge.Tests
             Assert.That(quiet.Analytics.Named("reward_result"), Is.Empty);
         }
 
+        // Without consent no video is requested; since the review of 2026-12-04 no button is shown either (NoConsent, where
+        // this read NoAd) and a tap counts no attempt, so the consent gate never reads as missing fill.
         [Test]
         public void NoVideoIsRequestedWithoutConsent()
         {
             var rig = new Rig();
             rig.Consent.CanRequestAds = false;
             Assert.That(rig.Offer.Prefetch(), Is.False);
-            Assert.That(rig.OpenSecond(10), Is.EqualTo(RewardOfferState.NoAd));
-            rig.Offer.Take();
+            Assert.That(rig.OpenSecond(10), Is.EqualTo(RewardOfferState.NoConsent));
+            Assert.That(RewardOfferRule.IsShown(RewardOfferState.NoConsent), Is.False, "No button.");
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.NotOffered));
             Assert.That((rig.Video.LoadCalls, rig.Offer.Counters.Requests), Is.EqualTo((0, 0)));
+            Assert.That(rig.Offer.Counters.Attempts, Is.Zero, "No attempt without consent.");
 
             rig.Consent.Gather(() => rig.Offer.Prefetch());
             Assert.That((rig.Consent.CanRequestAds, rig.Consent.GatherCalls, rig.Video.LoadCalls), Is.EqualTo((true, 1, 1)));
             Assert.That(rig.Offer.State, Is.EqualTo(RewardOfferState.Video));
+        }
+
+        // The review of 2026-12-04: the consent gate's answer is the rule's - an owner's skip needs no ad, so no consent; a
+        // video loaded before the consent was withdrawn is not offered; and a screen left without consent writes nothing.
+        [Test]
+        public void WithoutConsentTheRuleShowsNoButtonButTheSkipStands()
+        {
+            Assert.That(RewardOfferRule.Evaluate(2, true, 20, false, false, true, 150, 10, false), Is.EqualTo(RewardOfferState.NoConsent));
+            Assert.That(RewardOfferRule.Evaluate(2, true, 20, false, false, false, 150, 10, false), Is.EqualTo(RewardOfferState.NoConsent));
+            Assert.That(RewardOfferRule.Evaluate(2, true, 20, false, true, false, 150, 10, false), Is.EqualTo(RewardOfferState.Skip));
+            Assert.That(RewardOfferRule.Evaluate(2, true, 20, true, false, true, 150, 10, false), Is.EqualTo(RewardOfferState.Resolved));
+            Assert.That(RewardOfferRule.Evaluate(1, true, 20, false, false, true, 150, 10, false), Is.EqualTo(RewardOfferState.TooEarly));
+            Assert.That(RewardOfferRule.Evaluate(2, true, 20, false, false, true), Is.EqualTo(RewardOfferState.Video), "Consent by default.");
+
+            var rig = new Rig();
+            rig.Offer.Prefetch();
+            Assert.That(rig.Video.IsReady, Is.True);
+            rig.Consent.CanRequestAds = false;
+            Assert.That(rig.OpenSecond(40), Is.EqualTo(RewardOfferState.NoConsent), "The ready video is not offered.");
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.NotOffered));
+            rig.Offer.Close();
+            Assert.That((rig.Video.ShowCalls, rig.Gold, rig.Offer.Counters.Attempts), Is.EqualTo((0, 0, 0)));
+            Assert.That(rig.Analytics.Lines, Is.Empty, "Nothing was offered or asked for: no reward_offer, no reward_result.");
+
+            var owner = new Rig { OwnsSkip = true };
+            owner.Consent.CanRequestAds = false;
+            Assert.That(owner.OpenSecond(20), Is.EqualTo(RewardOfferState.Skip));
+            Assert.That(owner.Offer.Take(), Is.EqualTo(RewardTakeResult.Credited));
+            Assert.That(owner.Gold, Is.EqualTo(10));
+        }
+
+        // The review of 2026-12-04: a player who leaves the app on the offer (the home button, a call, the screen locking)
+        // may never come back - the OS ends the process in the background, and Close never runs. Leaving writes the
+        // launch's ad_counters and records the open offer in the ledger; coming back forgets it; never coming back leaves it
+        // to the next launch, which writes the run's one reward_result, left.
+        [Test]
+        public void AnOfferTheAppLeftOpenAndNeverCameBackToEndsAsLeftAtTheNextLaunch()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "cryptforge-left-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new RewardLedgerStore(folder);
+                var first = new Rig(store.Load(), l => store.Save(l));
+                first.Sessions.Start(0);
+                Assert.That(first.OpenSecond(40), Is.EqualTo(RewardOfferState.Video));
+                first.Offer.AppLeft();
+                Assert.That(first.Ledger.LeftOpenRunId, Is.EqualTo("s-2"));
+                Assert.That(new RewardLedgerStore(folder).Load().LeftOpenRunId, Is.EqualTo("s-2"), "On disk before the process can end.");
+                Assert.That(first.Analytics.Lines, Is.EqualTo(new[]
+                {
+                    "reward_offer @s-2 offer=\"video\" run_gold=40 bonus_gold=20 multiplier_pct=150 completed_runs=2",
+                    "ad_counters @- requests=1 matches=1 shows=0 show_failures=0 rewards=0 attempts=0 attempts_ready=0"
+                }), "The launch's counts reach the file as the app leaves; no result yet.");
+                Assert.That(first.Analytics.Flushes, Is.EqualTo(1));
+                first.Offer.AppLeft();
+                Assert.That(first.Analytics.Lines.Count, Is.EqualTo(2), "Leaving again with nothing moved writes nothing more.");
+                Assert.That(first.Offer.State, Is.EqualTo(RewardOfferState.Video), "The offer stands for a player who comes back.");
+
+                // The process ends in the background here. The next launch: the run's one result, left, then no record.
+                var next = new Rig(new RewardLedgerStore(folder).Load(), l => new RewardLedgerStore(folder).Save(l));
+                Assert.That(next.Offer.ReportLeftOffer(), Is.True);
+                Assert.That(next.Analytics.Lines, Is.EqualTo(new[] { "reward_result @s-2 result=\"left\" credited=false bonus_gold=0" }));
+                Assert.That(next.Offer.ReportLeftOffer(), Is.False, "Once.");
+                Assert.That(new RewardLedgerStore(folder).Load().LeftOpenRunId, Is.Null);
+                Assert.That((next.Offer.LastResult, first.Gold), Is.EqualTo(((RewardResultKind?)null, 0)),
+                    "Nothing credited; no screen of this launch shows it.");
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
+        }
+
+        // Coming back forgets the record and the offer goes on - one result, as its screen ends; a screen closed while the
+        // app is away (no return) writes its result as Close always did, and the record goes with it. A trip to the video
+        // itself, or to the store's purchase sheet, is the game's own screen: nothing is recorded or written for it.
+        [Test]
+        public void ComingBackOrClosingForgetsTheOfferLeftOpenAndTheVideosOwnTripRecordsNothing()
+        {
+            var rig = new Rig();
+            rig.Sessions.Start(0);
+            rig.OpenSecond(40);
+            rig.Offer.AppLeft();
+            rig.Offer.AppReturned();
+            Assert.That(rig.Ledger.LeftOpenRunId, Is.Null);
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.VideoShown));
+            Assert.That(rig.Analytics.Named("reward_result"), Is.EqualTo(new[] { "reward_result @s-2 result=\"watched\" credited=true bonus_gold=20" }));
+            Assert.That(rig.Offer.ReportLeftOffer(), Is.False);
+
+            rig.Offer.Close();
+            rig.Open("s-3", 40);
+            rig.Offer.AppLeft();
+            Assert.That(rig.Ledger.LeftOpenRunId, Is.EqualTo("s-3"));
+            rig.Offer.Close();
+            Assert.That(rig.Ledger.LeftOpenRunId, Is.Null, "Its result is written as the screen closes.");
+            Assert.That(rig.Analytics.Named("reward_result")[1], Is.EqualTo("reward_result @s-3 result=\"declined\" credited=false bonus_gold=0"));
+            Assert.That(rig.Offer.ReportLeftOffer(), Is.False, "One result a run.");
+
+            // The video's own trip: the video on screen as the app leaves.
+            var video = new Rig();
+            video.Sessions.Start(0);
+            video.Video.Deferred = true;
+            video.Offer.Prefetch();
+            video.Video.CompleteLoad();
+            video.OpenSecond(40);
+            video.Offer.Take();
+            int lines = video.Analytics.Lines.Count;
+            video.Offer.AppLeft();
+            Assert.That((video.Ledger.LeftOpenRunId, video.Analytics.Lines.Count), Is.EqualTo(((string)null, lines)));
+            video.Video.CompleteShow();
+            video.Offer.AppReturned();
+
+            // The store's purchase sheet up over the offer: the game's own screen too.
+            var sheet = new Rig();
+            sheet.Sessions.Start(0);
+            sheet.OpenSecond(40);
+            sheet.Sessions.ExternalOpened();
+            sheet.Offer.AppLeft();
+            Assert.That(sheet.Ledger.LeftOpenRunId, Is.Null);
+            Assert.That(sheet.Analytics.Named("ad_counters"), Is.Empty);
+
+            // A screen that could not offer (the first run's) records nothing: Close would write nothing for it either.
+            var early = new Rig();
+            Assert.That(early.Open("s-1", 40), Is.EqualTo(RewardOfferState.TooEarly));
+            early.Offer.AppLeft();
+            Assert.That(early.Ledger.LeftOpenRunId, Is.Null);
+            Assert.That(early.Analytics.Named("reward_result"), Is.Empty);
+        }
+
+        // The review of 2026-12-04, without the real build flags: a release build's fake video never fills, whatever
+        // development/ads.txt would say and even scripted, and a ready one is let go - the offer reads NoAd and nothing is
+        // ever credited; a development build's fills as before.
+        [Test]
+        public void AReleaseBuildsFakeVideoNeverFillsSoNothingIsCredited()
+        {
+            var rig = new Rig();
+            rig.Offer.Prefetch();
+            Assert.That(rig.Video.IsReady, Is.True);
+            rig.Video.ConfigureForBuild(false, true, RewardedVideoResult.Completed);
+            Assert.That((rig.Video.IsReady, rig.Video.NeverFills, rig.Video.FillByDefault), Is.EqualTo((false, true, false)), "The ready video is let go.");
+            rig.Video.ScriptLoads(true, true);
+            Assert.That(rig.OpenSecond(40), Is.EqualTo(RewardOfferState.NoAd));
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.NoAd));
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.NoAd));
+            Assert.That((rig.Video.IsReady, rig.Video.ShowCalls, rig.Gold, rig.Ledger.BonusesCredited), Is.EqualTo((false, 0, 0, 0)));
+            Assert.That(rig.Offer.Counters.Matches, Is.EqualTo(1), "Only the load before the switch filled.");
+
+            rig.Video.ConfigureForBuild(true, true, RewardedVideoResult.Completed);
+            Assert.That(rig.Video.NeverFills, Is.False);
+            rig.Offer.Close();
+            Assert.That(rig.Open("s-3", 40), Is.EqualTo(RewardOfferState.Video), "A development build's fills again.");
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.VideoShown));
+            Assert.That(rig.Gold, Is.EqualTo(20));
         }
 
         // The wiring of 2026-11-23: LastResult names its run, so a result screen shows only its own run's words - the next

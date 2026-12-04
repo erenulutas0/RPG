@@ -1618,8 +1618,10 @@ namespace Cryptforge.UI
                 Restart(glyph, _sigilGlyph, SigilFrameDuration, float.MaxValue, true);
                 _sigilStage = SkillStage.Holding;
             }
+            // It dims over the zone's own last second (SigilZone.Elapsed), which the boss's reveal holds with the fight; a
+            // clock of the view's own ran on through the reveal and dimmed a glyph that still burned for seconds.
             Color tint = Color.white;
-            tint.a = Mathf.Lerp(SigilDimTo, 1f, Mathf.Clamp01((zone.Duration - _sigilTime) / SigilDimSeconds));
+            tint.a = Mathf.Lerp(SigilDimTo, 1f, Mathf.Clamp01((zone.Duration - zone.Elapsed) / SigilDimSeconds));
             glyph.Renderer.color = tint;
         }
 

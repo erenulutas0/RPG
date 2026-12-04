@@ -3,7 +3,8 @@
 usage: python Tools/BalanceRule/paired_bootstrap.py <folder> [first-seed last-seed]
 <folder> holds GloamEnemiesResearch, HeroSkillsDescentResearch, DifficultyTiersResearch, WeaponRosterResearch,
 MyrrRoundResearch or SkillsCampaignResearch outputs (gloam-enemies.csv, hero-skills-rule.csv for docs/57's skills,
-difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster, myrr-round.csv for docs/64's Rootmother Myrr,
+difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster (and the floor fixes of 2026-12-04, read against the
+game before them), myrr-round.csv for docs/64's Rootmother Myrr,
 skills-campaign.csv for docs/57 section 15's campaigns, each run read against its shadow), one run each in a subfolder
 (FOUNDRY_OUT=<folder>/<name>),
 every one with `shipped` or paired against a `shipped` run of the same seeds elsewhere in <folder> (since docs/63
@@ -94,6 +95,11 @@ COMPARISONS = [
     ('docs/63 15: the roster as shipped vs the open catalogue before the switch (`legacy`)', 'legacy', True),
     # docs/57 section 15: the skills as built over a profile's campaign, against the same runs with skill 1 alone.
     ('docs/57 15: the skills live over a campaign (`live`) vs the same runs with skill 1 alone', 'live', False, 'live-shadow'),
+    # The floor fixes of 2026-12-04 (docs/21; WeaponRosterResearch's FloorFixesBefore): the game before them put back on the
+    # same seeds by research levers, read flipped - shipped minus before, the fixes' own change.
+    ('2026-12-04: the pit\'s warning restart and the square lane vs before (`pit-lane-before`)', 'pit-lane-before', True),
+    ('2026-12-04: the pit\'s warning restart alone (`pit-before`)', 'pit-before', True),
+    ('2026-12-04: the Regent\'s square lane alone (`lane-before`)', 'lane-before', True),
 ]
 # docs/63's weapon roster (WeaponRosterResearch, exploration seeds 1-2000): the roster as built, its decomposition, the area
 # candidates and phase 2's (section 13). The A/A from floor 1 is docs/57's `aa-f1` row above, read from weapon-roster.csv's

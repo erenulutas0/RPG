@@ -84,6 +84,15 @@ namespace Cryptforge.Combat
             }
         }
 
+        // Tick, unless the fight is held (the boss's reveal, EncounterController.FightHold): a held slow, daze or heat keeps
+        // its seconds, as a held burn does (BurnState.Tick) - the scene's SlowStatus and the simulation's TickSkills both
+        // step it so (the review of 2026-12-04: a Rush's daze ran out through the ~2.6 s reveal while nothing walked).
+        public void Tick(float deltaTime, bool held)
+        {
+            if (!held)
+                Tick(deltaTime);
+        }
+
         public bool IsQuiet => SlowLeft <= 0f && DazeLeft <= 0f && HeatLeft <= 0f;
 
         public void Clear()

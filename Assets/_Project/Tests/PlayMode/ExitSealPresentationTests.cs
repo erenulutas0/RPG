@@ -49,13 +49,34 @@ namespace Cryptforge.Tests
             Time.timeScale=0;yield return null;
             Assert.That(view.ShownProgress,Is.GreaterThan(.1f).And.LessThan(.8f));
             Assert.That(view.ShownProgress,Is.EqualTo(encounter.ExitHeldSeconds/ExitRule.DwellSeconds).Within(.00001f));
-            float held=view.ShownProgress;yield return new WaitForSecondsRealtime(.2f);
+            AssertArc(view,view.ShownProgress);
+            // Frozen, the hold's arc is not laid out again: the progress it shows has not changed.
+            float held=view.ShownProgress;int layouts=view.ArcLayouts;yield return new WaitForSecondsRealtime(.2f);
             Assert.That(view.ShownProgress,Is.EqualTo(held));
+            Assert.That(view.ArcLayouts,Is.EqualTo(layouts),"An unchanged hold lays out no arc.");
+            AssertArc(view,held);
             Time.timeScale=1;hero.position=exit+Vector3.right*2;yield return null;yield return null;
             Assert.That(view.ShownProgress,Is.Zero);Assert.That(setup.Run.HasEnded,Is.False);
+            // Off the seal the arc is laid out once for its empty hold, and then left as it is.
+            AssertArc(view,0f);layouts=view.ArcLayouts;yield return null;yield return null;
+            Assert.That(view.ArcLayouts,Is.EqualTo(layouts),"Standing off the seal lays out no arc.");
             hero.position=exit;yield return new WaitForSeconds(1.2f);yield return null;
             Assert.That(encounter.IsFloorCleared,Is.True);Assert.That(view.IsVisible,Is.False);
             LogAssert.NoUnexpectedReceived();
+        }
+        // The hold's arc as the seal draws it, in the plate's own space: from the top, clockwise, as far round as the
+        // progress shown (ExitSealView.Refresh).
+        private static void AssertArc(ExitSealView view,float progress)
+        {
+            var line=view.transform.Find("Finale Exit Seal/Exit Hold").GetComponent<LineRenderer>();
+            Assert.That(line.positionCount,Is.EqualTo(65),"The hold's arc has its 64 segments.");
+            for(int i=0;i<=64;i++)
+            {
+                float angle=Mathf.PI/2-i*(Mathf.PI*2/64)*progress;
+                var expected=new Vector3(Mathf.Cos(angle)*ExitRule.Radius,ArenaFloor.WorldY(Mathf.Sin(angle)*ExitRule.Radius),0);
+                Assert.That(Vector3.Distance(line.GetPosition(i),expected),Is.LessThan(1e-5f),
+                    $"The arc's point {i} for a hold of {progress}: {line.GetPosition(i)} against {expected}.");
+            }
         }
         [UnityTest] public IEnumerator OffscreenCueDoesNotMoveTheRealSeal()
         {
