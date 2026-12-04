@@ -205,14 +205,15 @@ once any option on it has been read, whatever the verdict; the next confirmation
 | 14801-18000 | docs/63's weapon roster, phase 2's candidate C3 (the guarantee, the Mortar as built and the Cinder Saw striking 8) | 2026-11-25 | `p3-saw8` (`WeaponRosterResearch`, `ROSTER_CONFIRM=14801-18000`), with `shipped` and the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: careful -0.64 (-1.20 to -0.08), first-card +1.77 (+0.83 to +2.69, an easing), clumsy +14.36 (+12.78 to +15.94, an easing, reported), standing +7.58; Ilya's guard holds (her Staff 41.3 / the Mortar 39.7 where held, top in 69.7 % of her runs); the Vanguard alone careful -4.03, first-card -2.91; docs/63 section 14 |
 | 18001-19200 | docs/64's Rootmother Myrr at floor 3's gate, against the Forge Warden (the roster's read took 14801-18000 beside it, its own row) | 2026-11-25 | `mr:share=4.7:sap=0` (`MyrrRoundResearch`), with `shipped` and the A/A `aa-f3`, four cohorts, both heroes, typical hands, 1,200 seeds | **pass**: clumsy +0.62 (+0.33 to +0.96, an easing, reported), careful +0.17 (-0.08 to +0.42), first-card +0.38 (-0.17 to +0.92), standing -0.29 (no better than the Warden); docs/64 section 15 |
 | 19201-22400 | docs/63 section 17's cost-neutral gate fight under the roster: C4, floor 1's Forge Warden at share 10 with its slam and its hammer scaled by 8.5 / 10 (the fight longer, the harm the same) | 2026-11-26 | `shipped~f1=10:blow:weapon` (`WeaponRosterResearch`, `ROSTER_CONFIRM=19201-22400`), with `shipped` (the roster, `p3-saw8`) and the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.39 (-1.11 to +0.33), careful +0.23 (-0.09 to +0.56), first-card +0.81 (+0.38 to +1.25, an easing, reported), standing -0.22 (-0.73 to +0.30); `aa-f1` inside its noise (clumsy +0.27, careful +0.16, first-card +0.25, standing -0.33); Ilya's guard holds (Staff 41.1 / Mortar 39.9 where both are held); docs/63 section 17.8 |
+| 22401-25600 | the floor fixes of 2026-12-04 in the shipped game (docs/21, 2026-12-04): the pit's warning starts over after a stop that fell inside it; the Glass Regent's lane is the drawn rectangle | 2026-12-04 | `WeaponRosterResearch`'s `shipped` against `pit-lane-before` (the game before them, put back by research levers), with the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.06 (-0.44 to +0.33), careful +0.12 (-0.05 to +0.31), first-card -0.22 (-0.59 to +0.16), standing +0.14 (-0.28 to +0.55): no measurable change; `aa-f1` clumsy -0.23, careful -0.55 (-1.02 to -0.08), first-card +0.11, standing -0.45 - the A/A's own draw, wider than the fixes' change |
 
 A change that is on from floor 1 (docs/57's skills) reads the floor-2 count,
 3,200 seeds, and nudges floor 1 for its A/A (`HeroSkillsDescentResearch`'s `aa-f1`), whose SD per 400 seeds (13.0 for the
 clumsy cohort) is wider than `aa-f2`'s 8.1: the divergence runs over four floors. A campaign read (docs/57 section 15)
 spends its block as campaigns of runs, each run a fresh seed: 32 campaigns of 100 runs are 3,200 seeds a hero, the same
 count. The next fresh block after these started at seed 14801; with the roster's 14801-18000, Myrr's
-18001-19200 (2026-11-25) and the roster's cost-neutral gate fight's 19201-22400 (2026-11-26) the next fresh block starts
-at seed **22401**.
+18001-19200 (2026-11-25), the roster's cost-neutral gate fight's 19201-22400 (2026-11-26) and the floor fixes'
+22401-25600 (2026-12-04) the next fresh block starts at seed **25601**.
 
 The tiers' read was begun on 2026-11-17 and stopped by a shutdown in its last tier (Abyssal). It was read again whole on
 the same code on 2026-11-18/19, and the rows the first read had written came back byte for byte (the simulation is
@@ -222,23 +223,4 @@ its gear changes every crit and offer. Its paired change's SD per 400 seeds is a
 0.60 / 0.44 / 0.27 points, and a tier that changes nothing fails the -1.5 lower bound about one time in five for the
 clumsy cohort. A whole-Descent change wants its candidate set a little inside the bar on the exploration seeds.
 
-**Pending, not yet a row: the floor fixes of 2026-12-04** (docs/21, 2026-12-04). The pit's warning starting over after a
-stop that fell inside it and the Glass Regent's lane square at both ends are in the shipped game and the simulation's
-default. They have been read on the exploration seeds 1-2000 only - `WeaponRosterResearch`'s `pit-lane-before`, the game
-before them put back by research levers, against `shipped`, flipped: careful -0.07 points (90 % CI -0.30 to +0.15),
-first-card +0.03 (-0.45 to +0.50), clumsy -0.30 (-0.75 to +0.15), standing -0.07 (-0.65 to +0.50), no measurable change.
-On from floor 1, they await the lead's confirmation read on the next fresh block at the floor-2 count: 3,200 seeds with
-the A/A `aa-f1` (22401-25600 unless another read has taken it first; 76,800 four-floor runs, about two and a half hours on
-a free machine). Record the block here as a row once it is read:
-
-```
-FOUNDRY_FIRST_SEED=22401 FOUNDRY_SEEDS=3200 ROSTER_CONFIRM=22401-25600 \
-  ROSTER_OPTIONS=shipped,aa-f1,pit-lane-before ROSTER_COHORTS=careful,standing,first-card,clumsy \
-  FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder>/floor-fixes \
-  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
-python Tools/BalanceRule/paired_bootstrap.py <folder> 22401 25600
-```
-
-The row to read is "2026-12-04: the pit's warning restart and the square lane vs before (`pit-lane-before`)", shipped
-minus before: the fixes are the change and the game before them the base, under rule 3's bar for the clumsy, careful and
-first-card cohorts; the standing cohort is reported.
+**The floor fixes of 2026-12-04** were read on the exploration seeds 1-2000 first (careful -0.07, first-card +0.03, clumsy -0.30 (-0.75 to +0.15), standing -0.07) and confirmed on 22401-25600 (the row above), by the command `ROSTER_CONFIRM=22401-25600 ROSTER_OPTIONS=shipped,aa-f1,pit-lane-before` with `paired_bootstrap.py <folder> 22401 25600`; its row is "2026-12-04: the pit's warning restart and the square lane vs before", shipped minus before.
