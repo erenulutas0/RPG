@@ -528,7 +528,9 @@ namespace Cryptforge.Tests
             foreach (int seed in new[] { 1, 11 })
             {
                 string where = $"{hero.Name} seed {seed}{(before ? ", the clock before" : string.Empty)}";
-                DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped();
+                // Read on the open catalogue (LegacyLevers), the game these fixes were found and confirmed on (docs/56 section 10,
+                // 22401-25600): under the roster the sample seeds stop inside no warning.
+                DescentSimulation.FoundryLevers levers = DescentSimulation.LegacyLevers(FoundryBatch.Shipped());
                 levers.Floors = 2;
                 levers.PitWarningHeldThroughStop = before;
                 var lines = new List<string>();
