@@ -466,7 +466,9 @@ The S23 session reads these against the autopilot's numbers, as docs/46 asked fo
 
 **Built on 2026-11-25 (14.11), telemetry schema 2:** as above, with a locked slot's tap as a third refusal, the Vent and
 the glyph wasted by their own reach too, and the guard and the ward never (they reach nothing by design); the device
-pull and the batch report read them.
+pull and the batch report read them. **Since 2026-12-04 (14.12)** `ability_refused`'s reasons are four: `cooling`,
+`held`, `locked`, and `planted` - a tap on the Shield Rush, whose button greys while Myrr's roots plant the hero - still
+schema 2; the device pull tallies it apart.
 
 ## 6. Balance plan
 
@@ -1289,7 +1291,7 @@ schema - `DevicePull` reads both, and the pull script's summary counts the skill
 | `ability_used` | `ability_id` (now the slot's own skill), `floor_index`, `room_index`, `room_active_sec`, **`slot`** | each use of a slot the run carries (`AbilityController.Used` for slot 1, `SkillUsed` for 2 and 3) |
 | `run_start` | ... `tier` as before, then **`skill_2_id`**, **`skill_3_id`**, each only where the run carries it | skill 1 is `ability_id`, as it always was, so a run of skill 1 alone keeps its line exactly; a slot opened (`deepest_floor` at its floor, 14.1) and not named here is shown locked |
 | `run_end` | ... the build and `burn_*` as before, then **`skill_1_uses`** on every run, **`skill_2_uses`** and **`skill_3_uses`** for the carried slots, last | the uses that fired, slot by slot |
-| **`ability_refused`** | `slot`, `ability_id`, `reason` (`cooling`, `held`, `locked`), `cooldown_sec`, `floor_index`, `room_index`, `room_active_sec` | a tap on a skill's button that fired nothing: the skill cooling (`cooldown_sec`: how early - impatience), the fight held (the boss's reveal greys all three; the tap still skips the reveal), or a locked slot (`ability_id` null: the run carries no skill there; not in 5.3's words, the same mis-tap on a button the padlock did not stop). Only while the run is live, with no choice or pause open |
+| **`ability_refused`** | `slot`, `ability_id`, `reason` (`cooling`, `held`, `locked`; `planted` since 2026-12-04, 14.12), `cooldown_sec`, `floor_index`, `room_index`, `room_active_sec` | a tap on a skill's button that fired nothing: the skill cooling (`cooldown_sec`: how early - impatience), the fight held (the boss's reveal greys all three; the tap still skips the reveal), or a locked slot (`ability_id` null: the run carries no skill there; not in 5.3's words, the same mis-tap on a button the padlock did not stop). Only while the run is live, with no choice or pause open |
 | **`stick_on_button`** | `slot`, `ability_id`, `stick_held`, `floor_index`, `room_index`, `room_active_sec` | a press that began on a skill's button (locked too) and moved as far as the stick's dead zone (`HeroMovementInput.DeadZonePixels`, 24 px) - the drag the stick would have walked the hero by, which it never takes from the UI. Once a press. `stick_held`: another finger held the stick (two thumbs); false, the one thumb meant to steer |
 | **`ability_wasted`** | `slot`, `ability_id`, `floor_index`, `room_index`, `room_active_sec`, `hero_hp`, `hero_max_hp` | a use that found nothing in its own reach, right after its `ability_used` (the glyph's as it goes out) |
 
@@ -1387,7 +1389,13 @@ reveal switched the stick off finished after the reveal. Now:
   refuses it as `TryUse` does, and its frame stops the dash, dropping a press that waited for the walk step, when the
   hero cannot walk.
 - A tap on the greyed Rush is not reported: `ability_refused` keeps its three reasons (14.11). A `planted` reason is a
-  telemetry change for the lead to ask for.
+  telemetry change for the lead to ask for. **Asked for and built the same night (the follow-up):**
+  `AbilityRefusal.Planted`, `ability_refused` `reason` `planted` (schema 2 still: one value added).
+  `AbilityController.ReportRefusedPress` reads it after the fight's hold and before the cooldown - a hold of the hero, as
+  the reveal's comes first - so a tap on a Rush planted and cooling is `planted`, its `cooldown_sec` saying how early.
+  `DevicePull` tallies it apart (it had read as `cooling`, its word for a reason it does not know) and the gate report's
+  skills line says "(N cooling, N held, N locked, N planted)". Tests: `DevicePullTests.APlantedRefusalIsTalliedApart`,
+  PlayMode `SkillTelemetryFlowTests.ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted`.
 
 **The glyph goes out with its floor.** Nothing in the scene called `SigilZone.End`: a glyph still burning as the run
 descended burned on at the old floor's spot on the floor below, where the simulation put it out.

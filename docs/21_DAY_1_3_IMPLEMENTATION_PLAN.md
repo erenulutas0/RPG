@@ -3453,3 +3453,65 @@ while open, and nothing again when nothing changed); `GateBossFlowTests` and `Fo
 not laid out again; off and on, it is; the next floor shuts it to the built leaves); `ExitSealPresentationTests` (the arc
 right at a hold and at none, not laid out again while frozen or standing off it). The Unity compile check 0 errors;
 CombatChecks green (1,206).
+
+## 2026-12-04 - Five follow-ups to the telemetry review: firsts on disk, lifetime files by kind, trips on elapsedRealtime, a purchase logged once, the planted Rush's tap
+
+A second read of the evening's telemetry, monetisation and skills fixes (docs/58 7.10). The log stays schema 2; no SDK,
+package, ProjectSettings, profile save, simulation or arena change.
+
+- **A first reaches the disk with its counter.** `LifetimeTelemetry` saves a first as taken the moment it counts it, but
+  `first_open` (with `session_start`) and `first_basma` were only enqueued: the log writes at its 10 s timer, a choice,
+  a run end or the app leaving, so a force-stop in between lost the first for good while the counters said it was
+  written. `TelemetrySession.Start` flushes right after `first_open` (one append with `session_start`); `RunTelemetry`
+  flushes right after `first_basma`, and after `first_death` (which `run_end`'s own flush already wrote in the same
+  call). Every other line stays batched: a launch with no first leaves `session_start` in the buffer. The counter is
+  still saved a moment before its line (with it, not before it): a crash between the two writes is the window left.
+- **Each kind of build has its own lifetime file.** Both kinds shared `telemetry/lifetime.json`: a development build
+  installed over a release build began its own counters, its saves pushed the release build's out of the file and then
+  out of the backup, and the release build installed back began afresh and wrote a second `first_open`.
+  `LifetimeCountersStore` reads and writes `lifetime.development.json` or `lifetime.release.json` (`FileNameFor`), never
+  the other kind's; each keeps the newer-version rule for its own copies (a newer copy makes that kind's store read
+  only, not the other's), and a copy naming another kind counts as unreadable. Tonight's `lifetime.json`
+  (`LegacyFileName`) is migrated once: while a kind's own file has no copy, the newest readable copy naming that kind is
+  its counters (`LastLoadMigrated`) and the first save writes its own file; the old file is left as it is. A copy naming
+  another kind or none, or the other kind's own file, begins this kind afresh with every first to come
+  (`LastLoadFoundAnotherBuild`), as before; a copy it cannot read (a newer version included) takes every first. The
+  phone's development APK of tonight (42060db9) writes a `lifetime.json` that names no build, so the next development
+  APK begins its counters again there, as fa26a3cb already would have.
+- **A trip is timed on elapsedRealtime on Android.** `BackgroundTrip` took the larger of the stopwatch (CLOCK_MONOTONIC,
+  which stops while the phone sleeps) and the wall clock (which counts the sleep but jumps with the device's time), so a
+  clock set forward an hour during a five-second trip read as an hour away: a new play session and an hour of
+  `background_sec`. `ITelemetryClock.BootSeconds` reads the platform's boot clock (`IBootClock`): `AndroidBootClock`
+  calls `android.os.SystemClock.elapsedRealtime` through `AndroidJavaClass` on the Android player only (`UNITY_ANDROID
+  && !UNITY_EDITOR`; a failed read is NaN), and `TelemetryRuntime` hands it to `StopwatchTelemetryClock`. Where both
+  ends of a trip read it, the trip is its difference, never below the stopwatch's or zero
+  (`BackgroundTrip.TryBootClock`); otherwise the wall clock's answer as before - the Editor, other platforms and the
+  tests' `FakeClock` (NaN unless a test sets it). `RunTelemetry` records the boot reading as the app leaves;
+  `SessionClock.Backgrounded` and `Foregrounded` take it as an optional argument and `MonetisationRuntime` passes it.
+  The platform clock, not a cap on the wall clock's excess.
+- **A purchase still open is logged once.** A real store's account owns the product as soon as the payment goes through,
+  before the purchase's answer reaches the game, so a query answered in between wrote `store_purchase` `purchased_late`
+  (and acknowledged it) and the purchase then `purchased`; latent with the fake store, which answers at once or in
+  order. `EntitlementService` keeps the open purchase's product, and the query leaves it to `OnPurchased`: not logged,
+  granted, taken nor acknowledged by the query, the cache keeping it as it was. The purchase writes, logs and
+  acknowledges it once, and one that never answers (the app killed with the sheet up) is not cached unlogged: the next
+  launch's query logs it `purchased_late`. (Asked for out of `newlyOwned`; out of the query's grant too, because a grant
+  there would cache that last purchase and silence it for good.)
+- **A tap on the planted Rush is reported.** `AbilityRefusal.Planted` and `ability_refused` `reason` `planted`
+  (`RunTelemetry.RefusedPlanted`, mapped by `RunTelemetryBridge`), additive in schema 2. `ReportRefusedPress` reads
+  `IsBlockedByPlant` after the fight's hold and before the cooldown, so a planted Rush that also cools is `planted`, its
+  `cooldown_sec` saying how early. `DevicePull` tallies it apart (it read as cooling, its word for an unknown reason)
+  and the gate report's skills line says "(N cooling, N held, N locked, N planted)". docs/57 5.3, 14.11 and 14.12,
+  docs/10.
+
+Tests (EditMode and Tools/CombatChecks unless marked): `TelemetrySessionTests.FirstOpenIsOnTheStoreWhenStartReturns`,
+`RunTelemetryTests.EachFirstIsOnTheStoreAsItIsWritten` and `ATripIsTimedOnTheBootClockWhereTheClockReadsOne`,
+`LifetimeTelemetryTests.ReleaseDevelopmentReleaseKeepsEachKindsCounters` and `TonightsOneFileIsMigratedOnceByItsBuild`
+(the store, newer-build, release-over-development and no-build tests read the per-kind names; the development build
+installed back now finds its own counters, 1 launch where the shared file left it 0, and fresh counters no longer take
+another kind's revision), `SessionClockTests.ATripIsTimedOnTheBootClockWhereBothEndsReadIt`,
+`EntitlementTests.AQueryAnsweredWhileAPurchaseIsOpenLeavesItsProductToThePurchase`, `TelemetryStoreTests` (the lifetime
+files are no events), `DevicePullTests.APlantedRefusalIsTalliedApart` (CombatChecks; the skills line's expectation gains
+"0 planted"); PlayMode `SkillTelemetryFlowTests.ATapOnTheRushThePlantGreysWritesAbilityRefusedPlanted` and
+`TelemetryFlowTests` (the per-kind file). The first-open, first-basma, boot-clock and open-purchase tests each fail with
+their fix taken out. The Unity compile check 0 errors; CombatChecks green (1,220).
