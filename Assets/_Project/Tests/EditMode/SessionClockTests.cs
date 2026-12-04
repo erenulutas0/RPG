@@ -165,5 +165,52 @@ namespace Cryptforge.Tests
             Assert.That(BackgroundTrip.Seconds(double.NaN, noon, 5, noon), Is.EqualTo(0.0));
             Assert.That(BackgroundTrip.Seconds(0, noon.ToLocalTime(), 0, noon.AddSeconds(7)), Is.EqualTo(7.0), "A local time is converted.");
         }
+
+        // The follow-up to the review of 2026-12-04: the wall clock jumps when the device's time is set, so a clock set
+        // forward an hour during a short trip read as an hour away - a new session, an hour of background_sec. On the Android
+        // player the caller gives the boot clock too (ITelemetryClock.BootSeconds: SystemClock.elapsedRealtime, which counts
+        // the sleep and never moves with the device's time), and where both ends read it the trip is its own, never below the
+        // stopwatch's. The Editor's and the tests' clocks read none (NaN) and keep the wall clock's answer, as does a trip
+        // one end of which did not read it.
+        [Test]
+        public void ATripIsTimedOnTheBootClockWhereBothEndsReadIt()
+        {
+            var noon = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+            var clock = new SessionClock();
+            clock.Start(0);
+            clock.ExternalOpened();
+            // Five seconds on the purchase sheet, the device's clock set forward an hour meanwhile: five seconds away, kept.
+            Assert.That(clock.Backgrounded(100, noon, 5000), Is.False);
+            SessionResume forward = clock.Foregrounded(104, noon.AddHours(1).AddSeconds(5), 5005);
+            Assert.That((forward.NewSession, forward.TripSeconds), Is.EqualTo((false, 5.0)), "Not the hour the wall clock moved.");
+            // Ten minutes asleep on it, three seconds on the stopwatch: past the allowance.
+            clock.Backgrounded(110, noon.AddHours(1).AddSeconds(10), 5011);
+            SessionResume slept = clock.Foregrounded(113, noon.AddHours(1).AddSeconds(610), 5611);
+            Assert.That((slept.NewSession, slept.TripSeconds, slept.EndedLength), Is.EqualTo((true, 600.0, 111.0)),
+                "Its length: to the leaving at 110, and the second the kept trip spent asleep.");
+            clock.ExternalClosed();
+
+            // One end without the boot clock: the wall clock's, as before - the hour forward counts.
+            Assert.That(clock.Backgrounded(200, noon.AddHours(2), 6000), Is.True);
+            Assert.That(clock.Foregrounded(202, noon.AddHours(3)).TripSeconds, Is.EqualTo(3600.0));
+
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), 5006), Is.EqualTo(6.0));
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), 5002), Is.EqualTo(5.0), "Never below the stopwatch's.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 5, noon, 4990), Is.EqualTo(0.0), "Never below zero.");
+            Assert.That(BackgroundTrip.Seconds(double.NaN, noon, 5000, 5, noon, 5007), Is.EqualTo(7.0), "A stopwatch that never read.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, 5000, 15, noon.AddHours(1), double.NaN), Is.EqualTo(3600.0), "No boot clock at one end.");
+            Assert.That(BackgroundTrip.Seconds(10, noon, double.NaN, 15, noon.AddSeconds(90), double.NaN), Is.EqualTo(90.0));
+
+            // The real clock reads the boot clock it is handed (the Android player's: AndroidBootClock); without one, NaN.
+            Assert.That(new StopwatchTelemetryClock(new FixedBootClock(4321.5)).BootSeconds, Is.EqualTo(4321.5));
+            Assert.That(double.IsNaN(new StopwatchTelemetryClock().BootSeconds), Is.True);
+        }
+
+        private sealed class FixedBootClock : IBootClock
+        {
+            public FixedBootClock(double seconds) => Seconds = seconds;
+
+            public double Seconds { get; }
+        }
     }
 }

@@ -32,7 +32,9 @@ namespace Cryptforge.Analytics
 
             _session?.Flush();
             _store?.Release();
-            var clock = new StopwatchTelemetryClock();
+            // On the Android player a trip away from the app is timed on elapsedRealtime (AndroidBootClock): it counts the
+            // phone's sleep and never moves with the device's time. Elsewhere there is none, and trips keep the wall clock.
+            var clock = new StopwatchTelemetryClock(AndroidBootClock.ForPlatform());
             var store = new FileTelemetryStore(directory);
             // The Editor and a development build, as session_start's development flag says: their counters and a release
             // build's are kept apart, so a release build installed over the development APK neither carries on its

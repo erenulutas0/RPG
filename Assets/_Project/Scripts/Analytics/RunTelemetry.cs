@@ -166,10 +166,11 @@ namespace Cryptforge.Analytics
         private int _chestGoldPending;
 
         private bool _inBackground;
-        // When the app left, on both of the clock's sources: a trip is timed by the wall clock (BackgroundTrip), since the
-        // monotonic one stops while the phone sleeps.
+        // When the app left, on each of the clock's sources: a trip is timed by the boot clock where the platform has one,
+        // else by the wall clock (BackgroundTrip), since the monotonic one stops while the phone sleeps.
         private double _backgroundSince;
         private DateTime _backgroundSinceUtc;
+        private double _backgroundSinceBoot;
         private bool _ignoreNextTick;
 
         // The run's place among every run the install began (run_start's lifetime_run), when the session holds the
@@ -728,8 +729,8 @@ namespace Cryptforge.Analytics
         }
 
         // Leaving the app writes what is buffered, since the OS may end the process without another frame. Returning
-        // adds the gap to background time and skips the next tick, whose delta covers the same gap. The gap is the wall
-        // clock's (BackgroundTrip): the phone's sleep counts in it.
+        // adds the gap to background time and skips the next tick, whose delta covers the same gap. The gap is the boot
+        // clock's on the Android player, else the wall clock's (BackgroundTrip): the phone's sleep counts in it.
         public void ApplicationPaused(bool paused)
         {
             if (_disposed)
@@ -743,6 +744,7 @@ namespace Cryptforge.Analytics
                 _inBackground = true;
                 _backgroundSince = _session.Clock.Seconds;
                 _backgroundSinceUtc = _session.Clock.UtcNow;
+                _backgroundSinceBoot = _session.Clock.BootSeconds;
                 _session.Emit("app_background", new TelemetryFields().Add("run_active", IsRecording));
                 _session.Flush();
                 return;
@@ -1479,10 +1481,13 @@ namespace Cryptforge.Analytics
                 .Add("amount", amount));
         }
 
-        // The trip still open: the wall clock's, never less than the monotonic clock's (BackgroundTrip).
+        // The trip still open: the boot clock's where both ends read it, else the wall clock's, never less than the
+        // monotonic clock's (BackgroundTrip).
         private double CurrentBackgroundGap()
         {
-            return _inBackground ? BackgroundTrip.Seconds(_backgroundSince, _backgroundSinceUtc, _session.Clock) : 0.0;
+            return _inBackground
+                ? BackgroundTrip.Seconds(_backgroundSince, _backgroundSinceUtc, _backgroundSinceBoot, _session.Clock)
+                : 0.0;
         }
 
         // Includes a background gap still open when the run closes, which a later return then no longer adds.

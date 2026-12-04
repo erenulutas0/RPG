@@ -275,9 +275,10 @@ namespace Cryptforge.Monetisation
 
         // The app left the foreground or came back (PlaySessionForwarder): the session clock decides whether a play session
         // ended (a background trip to a screen the game opened - the video, the store's purchase - keeps it, docs/59 3.3; a
-        // trip is timed on the wall clock, the phone's sleep included), and a return that starts a new one writes
-        // play_session with the new session's ordinal and the ended one's length. The offer hears of both (AppLeft: the
-        // launch's ad_counters written and an open offer recorded; AppReturned: the record forgotten).
+        // trip is timed on the Android player's boot clock, else on the wall clock, the phone's sleep included either way:
+        // BackgroundTrip), and a return that starts a new one writes play_session with the new session's ordinal and the
+        // ended one's length. The offer hears of both (AppLeft: the launch's ad_counters written and an open offer recorded;
+        // AppReturned: the record forgotten).
         internal static void ApplicationPaused(bool paused)
         {
             if (_sessions == null || _session == null)
@@ -286,10 +287,10 @@ namespace Cryptforge.Monetisation
             if (paused)
             {
                 _offer?.AppLeft();
-                _sessions.Backgrounded(clock.Seconds, clock.UtcNow);
+                _sessions.Backgrounded(clock.Seconds, clock.UtcNow, clock.BootSeconds);
                 return;
             }
-            SessionResume resume = _sessions.Foregrounded(clock.Seconds, clock.UtcNow);
+            SessionResume resume = _sessions.Foregrounded(clock.Seconds, clock.UtcNow, clock.BootSeconds);
             _offer?.AppReturned();
             if (resume.NewSession)
                 _analytics.Emit(PlaySessionEvent, new TelemetryFields()

@@ -816,6 +816,42 @@ namespace Cryptforge.Tests
             Assert.That(Single(ended.Lines(), "run_end").Number("background_sec"), Is.EqualTo(95.0));
         }
 
+        // The follow-up to the review of 2026-12-04: where the clock reads a boot clock (the Android player's elapsedRealtime:
+        // ITelemetryClock.BootSeconds), a trip is timed on it - the device's time set forward an hour during a five-second
+        // trip adds nothing - in app_foreground and run_end alike, a trip still open as the run ends included; the phone's
+        // sleep still counts.
+        [Test]
+        public void ATripIsTimedOnTheBootClockWhereTheClockReadsOne()
+        {
+            var telemetry = new Telemetry();
+            telemetry.Clock.BootSeconds = 1000;
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            recorder.Begin();
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+
+            // Four seconds on the stopwatch, five on the boot clock, an hour forward on the wall.
+            recorder.ApplicationPaused(true);
+            telemetry.Clock.Seconds += 4;
+            telemetry.Clock.BootSeconds += 5;
+            telemetry.Clock.UtcNow = telemetry.Clock.UtcNow.AddHours(1);
+            recorder.ApplicationPaused(false);
+            recorder.Tick(4f, 4f);
+
+            // Away again as the run ends: ten minutes asleep, two seconds on the stopwatch.
+            recorder.ApplicationPaused(true);
+            telemetry.Clock.Seconds += 2;
+            telemetry.Clock.BootSeconds += 600;
+            telemetry.Clock.UtcNow = telemetry.Clock.UtcNow.AddMinutes(10);
+            scene.Die(null);
+
+            List<Line> lines = telemetry.Lines();
+            AssertLogShape(lines);
+            Assert.That(Single(lines, "app_foreground").Number("background_sec"), Is.EqualTo(5.0), "Not the hour the wall clock moved.");
+            Assert.That(Single(lines, "run_end").Number("background_sec"), Is.EqualTo(605.0));
+        }
+
         // docs/59 3.3 (the review of 2026-12-04): run_ordinal restarts with each launch, so a session holding the install's
         // counters writes run_start's lifetime_run last (2 is the install's second run), the install's first defeat writes
         // first_death right after its run_end and its first strike at the Anvil first_basma right after its anvil_attempt -
