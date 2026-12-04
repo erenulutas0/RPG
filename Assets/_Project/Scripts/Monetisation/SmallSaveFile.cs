@@ -53,6 +53,9 @@ namespace Cryptforge.Monetisation
             File.Move(_tempPath, _path);
         }
 
+        // Whether the file, its temp or its backup is there, readable or not: the file has been written in this folder.
+        public bool AnyCopyExists() => File.Exists(_path) || File.Exists(_tempPath) || File.Exists(_backupPath);
+
         // The texts of the file, its temp and its backup that exist and can be read, in that order; why any could not be
         // read goes to problems.
         public List<KeyValuePair<string, string>> ReadCopies(List<string> problems)

@@ -14,7 +14,7 @@ namespace Cryptforge.Analytics
         public TelemetryLog Log { get; }
         public ITelemetryClock Clock { get; }
         public string SessionId { get; }
-        // The install's counters (TelemetryRuntime: the telemetry folder's lifetime.json); null keeps every line as it was
+        // The install's counters (TelemetryRuntime: the telemetry folder's lifetime file); null keeps every line as it was
         // before them (a test's session).
         public LifetimeTelemetry Lifetime { get; }
         // The current run's id, or null between runs.

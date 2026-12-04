@@ -38,7 +38,7 @@ namespace Cryptforge.Analytics
             // build's are kept apart, so a release build installed over the development APK neither carries on its
             // launches and autopilot runs nor finds its own firsts taken.
             bool development = Debug.isDebugBuild;
-            // The install's counters (lifetime.json, docs/59 3.3), read before the store can open - and so make - the
+            // The install's counters (lifetime.<kind>.json, docs/59 3.3), read before the store can open - and so make - the
             // folder's events.jsonl: counters missing beside an earlier build's events are an older install's.
             LifetimeTelemetry lifetime = LifetimeTelemetry.Open(directory, development);
             if (_holds > 0)

@@ -42,11 +42,12 @@ namespace Cryptforge.Analytics
             Kept = kept;
         }
 
-        // The folder's counters (lifetime.json) for this kind of build, loaded: call before anything writes the folder's
-        // events. development: whether this is the Editor or a development build, as session_start says - each kind counts
-        // its own (LifetimeCountersStore). Counters found missing beside events an earlier build wrote
-        // (FileTelemetryStore.HoldsEvents) belong to an install older than them, which has had its first open: they write no
-        // first. Beside another kind of build's counters, the events are that build's: this kind's firsts are still to come.
+        // The folder's counters for this kind of build (lifetime.development.json or lifetime.release.json, tonight's
+        // lifetime.json migrated once), loaded: call before anything writes the folder's events. development: whether this
+        // is the Editor or a development build, as session_start says - each kind counts its own, in its own file
+        // (LifetimeCountersStore). Counters found missing beside events an earlier build wrote (FileTelemetryStore.
+        // HoldsEvents) belong to an install older than them, which has had its first open: they write no first. Beside
+        // another kind of build's counters, the events are that build's: this kind's firsts are still to come.
         public static LifetimeTelemetry Open(string directory, bool development)
         {
             var store = new LifetimeCountersStore(directory, development);

@@ -71,7 +71,7 @@ namespace Cryptforge.Tests
             Assert.That(sessionStart.Keys[sessionStart.Keys.Count - 1], Is.EqualTo("launch_ordinal"), "Last on the line.");
             Assert.That(sessionStart.Has("run"), Is.False);
             Assert.That(log[1].Has("run"), Is.False, "first_open is the install's, outside any run.");
-            string lifetimePath = Path.Combine(TelemetryLocation.Resolve(), LifetimeCountersStore.FileName);
+            string lifetimePath = Path.Combine(TelemetryLocation.Resolve(), LifetimeCountersStore.FileNameFor(Debug.isDebugBuild));
             Assert.That(File.Exists(lifetimePath), Is.True, "The install's counters beside the events.");
             Assert.That(LifetimeCountersStore.Read(File.ReadAllText(lifetimePath)).Build,
                 Is.EqualTo(LifetimeCounters.BuildKind(Debug.isDebugBuild)), "Counted for the kind of build session_start names.");

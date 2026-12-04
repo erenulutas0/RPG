@@ -7,9 +7,10 @@ namespace Cryptforge.Analytics
     // basma, the second run), which no single session can know: TelemetrySession's run ordinal restarts at every launch.
     // The launches, the runs begun, the deaths (runs ended in defeat), the Anvil's strikes and those that held, and the
     // one-shot events already written (first_open, first_death, first_basma), each written once an install. Pure, with
-    // nothing to load or save: LifetimeCountersStore moves it to and from lifetime.json, LifetimeTelemetry counts on it.
-    // Each kind of build counts its own (Build), its firsts among them: a release build installed over the development APK
-    // neither carries on the development launches and autopilot runs nor finds its own firsts already taken.
+    // nothing to load or save: LifetimeCountersStore moves it to and from its kind's file, LifetimeTelemetry counts on it.
+    // Each kind of build counts its own (Build), its firsts among them, in a file of its own: a release build installed over
+    // the development APK neither carries on the development launches and autopilot runs nor finds its own firsts already
+    // taken, and the development APK installed back over it finds its own.
     public sealed class LifetimeCounters
     {
         public const int CurrentVersion = 1;
@@ -36,8 +37,8 @@ namespace Cryptforge.Analytics
 
         public static string BuildKind(bool development) => development ? DevelopmentBuild : ReleaseBuild;
 
-        // The kind of build these count for, kept in lifetime.json; null for counters that name none (a file written
-        // before 2026-12-04, or a test's), which no build carries on (LifetimeCountersStore.Load).
+        // The kind of build these count for, kept in the file; null for counters that name none (a lifetime.json written
+        // before the kinds on 2026-12-04, or a test's), which no build carries on (LifetimeCountersStore.Load).
         public string Build { get; }
         // Bumped by every save (LifetimeCountersStore); the copy with the highest revision is the one loaded.
         public long Revision { get; internal set; }
