@@ -117,7 +117,7 @@ anvil.hammer.use	Use {booster} x{count}\nthis strike holds	{booster} kullan x{co
 anvil.hammer.using	Using {booster} x{count}\nthis strike holds	{booster} kullanılıyor x{count}\nbu basma kesin tutar	Toggle on, 2 lines.
 anvil.strike.nothing	Nothing to strike	Basılacak eşya yok	Strike button.
 anvil.strike.max	+9: nothing more to strike	+9: daha fazla basılamaz	Strike button at +9.
-anvil.strike.need_gold	Need {gold} more gold	{gold} altın daha gerekli	Strike button.
+anvil.strike.need_gold	Need {gold} more gold	{gold} altın daha gerekli	Strike button; also the Bag's Move while the gold is short of the inheritance's price.
 anvil.strike.need_material	Need {amount} more {material}	{amount} {material} daha gerekli	Strike button.
 anvil.strike.pending_reroll	Keep or discard the reroll first	Önce yeni efsunları tut ya da bırak	Strike button while a reroll waits.
 anvil.strike.hold	Hold to strike {level}	{level} basmak için basılı tut	Strike button: hold 0.4 s. {level} "+8".
@@ -136,8 +136,9 @@ anvil.efsun.new	New	Yeni	Column header of the rerolled lines.
 anvil.efsun.keep_old	Keep old	Eskiyi tut	Button.
 anvil.efsun.take_new	Take new	Yeniyi al	Button.
 anvil.efsun.note	A reroll draws every line again and shows them beside the old.	Yenileme tüm efsunları yeniden çeker ve eskilerin yanında gösterir.	Efsun note.
-anvil.efsun.note_elsewhere	Another piece's reroll waits for Keep old or Take new.	Başka bir eşyanın yenilemesi bekliyor: Eskiyi tut ya da Yeniyi al.	Efsun note.
+anvil.reroll_waits	A reroll waits on {item}: tap Efsun to keep the old lines or take the new.	{item} için yeni efsunlar bekliyor: eski efsunları tutmak ya da yenileri almak için Efsun'a dokun.	While a reroll waits for Keep old or Take new: the Efsun note on another piece, and the Bag's detail under a picked item (Equip, Melt and Inherit wait). {item} the waiting piece's name.
 anvil.efsun.note_pending	Keep the old lines or take the new: nothing is lost until you choose.	Eski efsunları tut ya da yenileri al: seçene kadar hiçbir şey kaybolmaz.	Efsun note.
+anvil.efsun.note_pending_away	A reroll waits on {item}: keep the old lines or take the new.	{item} için yeni efsunlar bekliyor: eski efsunları tut ya da yenileri al.	Efsun note on a waiting reroll's piece the equipped row does not show (another hero's weapon, a bag item not equipped), which the panel picked. {item} the piece's name.
 anvil.efsun.reroll_gold	Reroll\n{gold} gold	Yenile\n{gold} altın	Button, 2 lines.
 anvil.efsun.reroll_scroll	Reroll with an\nEfsun Scroll ({count})	Efsun Parşömeniyle\nyenile ({count})	Button, 2 lines.
 anvil.efsun.rune	Binding Rune ({count}): add a line	Bağlama Rünü ({count}): efsun ekle	Button.

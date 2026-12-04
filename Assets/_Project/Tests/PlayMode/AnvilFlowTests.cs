@@ -13,12 +13,17 @@ using UnityEngine.UI;
 namespace Cryptforge.Tests
 {
     // A profile with gear for the Anvil's scene tests and captures (docs/54 phase 4): every rarity, levels +0 to +9, the
-    // three equipped slots and the Sword's own gear at +7, materials and boosters to spend, and a chosen anvil seed.
+    // three equipped slots and the Sword's own gear at +7, materials and boosters to spend, and a chosen anvil seed. On
+    // request: other gold, a reroll saved waiting on a piece (its key, ProfileGear.KeyOf: "weapon:weapon_sword", "item:6")
+    // with two new lines, and the hero the next run plays.
     internal static class AnvilFixtures
     {
         public const int Gold = 20000;
+        // The lines a reroll saved waiting shows (pendingReroll): no slot's main stat among them.
+        public static readonly string[] WaitingLines = { "luck", "area" };
 
-        public static PlayerProfile Profile(int anvilSeed = 7, int extraItems = 0, int swordLevel = 7, int ringLevel = 9)
+        public static PlayerProfile Profile(int anvilSeed = 7, int extraItems = 0, int swordLevel = 7, int ringLevel = 9,
+            int gold = Gold, string pendingReroll = null, string heroId = null)
         {
             var items = new System.Collections.Generic.List<GearRecord>
             {
@@ -46,9 +51,14 @@ namespace Cryptforge.Tests
                 Materials = new[] { 40, 20, 40 },
                 Boosters = new[] { 3, 2, 4, 2 },
                 NextItemUid = 9 + extraItems,
-                AnvilSeed = anvilSeed
+                AnvilSeed = anvilSeed,
+                PendingRerollKey = pendingReroll,
+                PendingRerollLines = pendingReroll != null
+                    ? new[] { Line(WaitingLines[0], 4), Line(WaitingLines[1], 3) }
+                    : new GearLineRecord[0]
             };
-            return new PlayerProfile(Gold, null, null, 3, null, null, null, null, ProfileGear.Restore(snapshot));
+            return new PlayerProfile(gold, null, null, 3, null, null, heroId != null ? new[] { heroId } : null, heroId,
+                ProfileGear.Restore(snapshot));
         }
 
         // An anvil seed whose first draw holds (roll under the chance) or fails (roll at or over it).
@@ -72,7 +82,9 @@ namespace Cryptforge.Tests
     // The Forge's Anvil, Efsun and Bag tabs in the scene (docs/54 phase 4): the tabs open and close; a held strike holds or
     // fails and never breaks or lowers the item, and a tap is not a strike; a reroll is kept old or taken new; melt asks
     // twice; inherit moves the level for its 10 %; equip; a double tap takes one Efsun or Bag action; the weapon picked
-    // follows the forge's hero chooser; a full bag shows thirty; each item shows its own painted icon.
+    // follows the forge's hero chooser; a reroll left waiting is picked wherever it is, after a relaunch too, and the Bag's
+    // Equip, Melt and Inherit wait with it; Move waits for its gold; a Seal set for a piece that goes does not pass to the
+    // weapon; a full bag shows thirty; each item shows its own painted icon.
     public sealed class AnvilFlowTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -402,6 +414,246 @@ namespace Cryptforge.Tests
             Tap(_anvil.AnvilEntry);
             yield return Settle();
             Assert.That(_anvil.Selected, Is.SameAs(ring), "The ring is every hero's: it stays picked.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A reroll left waiting is picked wherever it is (the review of 2026-12-05): the Vanguard's Sword rerolled and left
+        // without Keep old or Take new, the hero chooser moved to Ilya, and the Anvil showed her Staff - the Strike refused
+        // ("Keep or discard the reroll first"), Efsun grey ("Another piece's reroll waits") and nothing picked the Sword.
+        // Opening the panel, and the Efsun tab, pick the waiting piece, and the note names it; on another piece the note
+        // names it and the way back. A bag item that is not equipped is picked the same way.
+        [UnityTest]
+        public IEnumerator AWaitingRerollIsPickedWhenThePanelOrEfsunOpens()
+        {
+            yield return OpenForge(AnvilFixtures.Profile());
+            ProfileGear gear = _setup.Profile.Gear;
+            Tap(_anvil.AnvilEntry);
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            ItemInstance sword = gear.WeaponGear("weapon_sword");
+            Assert.That(_anvil.Selected, Is.SameAs(sword));
+            Tap(_anvil.RerollWithGold);
+            Assert.That(gear.PendingRerollPiece, Is.SameAs(sword));
+            string shown = _anvil.NewLinesText;
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Forge));
+            Assert.That(_anvil.IsOpen, Is.False, "Left without Keep old or Take new.");
+            _forge.HeroChoice.Cycle();
+            yield return null;
+            string weapon = _setup.NextWeapon.Id;
+            Assert.That(weapon, Is.Not.EqualTo("weapon_sword"), "Another hero, another weapon: " + _setup.NextRunHero.Id);
+
+            Tap(_anvil.AnvilEntry);
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(sword), "The waiting reroll's piece, though the row shows the new hero's weapon.");
+            Assert.That(_anvil.WeaponId, Is.EqualTo("weapon_sword"));
+            Assert.That(_anvil.PieceText(0), Does.EndWith(_setup.ItemDisplayName(weapon)));
+            Assert.That(_anvil.StrikeText, Is.EqualTo("Keep or discard the reroll first"));
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.KeepOld.gameObject.activeInHierarchy && _anvil.TakeNew.gameObject.activeInHierarchy, Is.True,
+                "Keep old and Take new are right there.");
+            Assert.That(_anvil.NewLinesText, Is.EqualTo(shown));
+            Assert.That(_anvil.EfsunNoteText, Is.EqualTo("A reroll waits on Sword: keep the old lines or take the new."));
+            AssertLabelsFit("Efsun, a waiting reroll's piece");
+
+            // Another piece on Efsun: the note names the waiting one and the way back to it.
+            Tap(_anvil.PieceButton(0));
+            Assert.That(_anvil.WeaponId, Is.EqualTo(weapon));
+            Assert.That(_anvil.RerollWithGold.interactable, Is.False);
+            Assert.That(_anvil.EfsunNoteText, Is.EqualTo("A reroll waits on Sword: tap Efsun to keep the old lines or take the new."));
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(sword), "Efsun goes back to it.");
+            Tap(_anvil.TakeNew);
+            Assert.That(gear.PendingRerollPiece, Is.Null);
+            Assert.That(_anvil.CurrentLinesText, Is.EqualTo(shown), "The Sword took its new lines.");
+            yield return Settle();
+
+            // A bag item not equipped, rerolled from Upgrade and left: the panel opens on it again.
+            ItemInstance spore = gear.FindItem(6);
+            Tap(_anvil.TabButton(AnvilView.Tab.Bag));
+            yield return Settle();
+            _anvil.PickBagItem(spore);
+            Tap(_anvil.UpgradeButton);
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(spore));
+            Tap(_anvil.RerollWithScroll);
+            Assert.That(gear.PendingRerollPiece, Is.SameAs(spore));
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Forge));
+            Tap(_anvil.AnvilEntry);
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(spore), "The Spore Locket, in no slot of the row.");
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.KeepOld.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_anvil.EfsunNoteText, Is.EqualTo("A reroll waits on Spore Locket: keep the old lines or take the new."));
+            Tap(_anvil.KeepOld);
+            Assert.That(gear.PendingRerollPiece, Is.Null);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The relaunch (the review of 2026-12-05): the save keeps a reroll waiting (PendingRerollKey), here on the Vanguard's
+        // Sword while Ilya is the next run's hero, so the Anvil stayed locked on her Staff launch after launch. It opens on
+        // the Sword, Keep old and Take new on its Efsun; kept, the next opening is the Staff's.
+        [UnityTest]
+        public IEnumerator ASavedRerollOnAnotherHerosWeaponIsPickedAfterARelaunch()
+        {
+            yield return OpenForge(AnvilFixtures.Profile(pendingReroll: "weapon:weapon_sword", heroId: "hero_cinder_arcanist"));
+            ProfileGear gear = _setup.Profile.Gear;
+            ItemInstance sword = gear.WeaponGear("weapon_sword");
+            Assert.That(gear.PendingRerollPiece, Is.SameAs(sword), "The save brought the Sword's reroll back.");
+            Assert.That(gear.PendingRerollLines.Count, Is.EqualTo(2));
+            string weapon = _setup.NextWeapon.Id;
+            Assert.That(weapon, Is.Not.EqualTo("weapon_sword"), "Ilya's own weapon: " + _setup.NextRunHero.Id);
+
+            Tap(_anvil.AnvilEntry);
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(sword));
+            Assert.That(_anvil.WeaponId, Is.EqualTo("weapon_sword"));
+            Assert.That(_anvil.PieceText(0), Does.EndWith(_setup.ItemDisplayName(weapon)), "The row shows Ilya's weapon.");
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.KeepOld.gameObject.activeInHierarchy && _anvil.TakeNew.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_anvil.EfsunNoteText, Is.EqualTo("A reroll waits on Sword: keep the old lines or take the new."));
+            string old = _anvil.CurrentLinesText;
+            Assert.That(old, Does.Contain("Crit chance"), "The Sword's own lines beside the new.");
+            Assert.That(_anvil.NewLinesText, Is.Not.Empty);
+            Tap(_anvil.KeepOld);
+            Assert.That(gear.PendingRerollPiece, Is.Null);
+            Assert.That(_anvil.CurrentLinesText, Is.EqualTo(old), "Kept the old.");
+            Assert.That(TestProfile.ReadSaved().Gear.PendingRerollPiece, Is.Null, "Saved kept.");
+
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Forge));
+            Tap(_anvil.AnvilEntry);
+            yield return Settle();
+            Assert.That(_anvil.WeaponId, Is.EqualTo(weapon), "Nothing waits: the next run's weapon again.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // While a reroll waits, the Bag's Equip, Melt and Inherit wait with it, greyed, and the detail says why (the review of
+        // 2026-12-05: they stood lit and did nothing - the Anvil refuses every bag change until the reroll is kept or taken).
+        // Upgrade still shows the Anvil tab. Kept, the Bag acts again.
+        [UnityTest]
+        public IEnumerator WhileARerollWaitsTheBagsEquipMeltAndInheritWaitAndSayWhy()
+        {
+            yield return OpenForge(AnvilFixtures.Profile(pendingReroll: "weapon:weapon_sword"));
+            Tap(_anvil.BagEntry);
+            yield return Settle();
+            ProfileGear gear = _setup.Profile.Gear;
+            ItemInstance bark = gear.FindItem(7);
+            _anvil.PickBagItem(bark);
+            Assert.That(_anvil.EquipButton.interactable || _anvil.MeltButton.interactable || _anvil.InheritButton.interactable,
+                Is.False, "Equip, Melt and Inherit wait for the reroll.");
+            Assert.That(_anvil.UpgradeButton.interactable, Is.True, "Upgrade only shows the Anvil tab.");
+            Assert.That(_anvil.DetailText, Does.EndWith("\nA reroll waits on Sword: tap Efsun to keep the old lines or take the new."));
+            AssertLabelsFit("Bag, a reroll waiting");
+            int gold = _setup.Profile.Gold;
+            Tap(_anvil.EquipButton);
+            Tap(_anvil.MeltButton);
+            Tap(_anvil.InheritButton);
+            Assert.That(gear.IsEquipped(bark) || !gear.Owns(bark), Is.False);
+            Assert.That(_anvil.MeltText, Is.EqualTo("Melt"), "Melt not armed.");
+            Assert.That(_anvil.InheritText, Is.EqualTo("Inherit"), "No inheritance begun.");
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(gold));
+
+            Tap(_anvil.TabButton(AnvilView.Tab.Efsun));
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(gear.WeaponGear("weapon_sword")));
+            Tap(_anvil.KeepOld);
+            Assert.That(gear.PendingRerollPiece, Is.Null);
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Bag));
+            yield return Settle();
+            _anvil.PickBagItem(bark);
+            Assert.That(_anvil.EquipButton.interactable && _anvil.MeltButton.interactable && _anvil.InheritButton.interactable,
+                Is.True, "Kept: the Bag acts again.");
+            Assert.That(_anvil.DetailText, Does.Not.Contain("A reroll waits"));
+            Tap(_anvil.EquipButton);
+            Assert.That(gear.Equipped(GearSlot.Armour), Is.SameAs(bark));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Move pays the inheritance's gold: short of it, the button says how much more, as the strike does, and waits - its
+        // tap cleared the inheritance and moved nothing (the review of 2026-12-05). With the gold, Move moves the level.
+        [UnityTest]
+        public IEnumerator InheritsMoveWaitsForItsGoldAndSaysHowMuchMore()
+        {
+            int price = AnvilRule.InheritGold(5);
+            yield return OpenForge(AnvilFixtures.Profile(gold: price / 2));
+            Tap(_anvil.BagEntry);
+            yield return Settle();
+            ProfileGear gear = _setup.Profile.Gear;
+            ItemInstance bark = gear.FindItem(7);
+            ItemInstance mail = gear.FindItem(1);
+            _anvil.PickBagItem(bark);
+            Tap(_anvil.InheritButton);
+            yield return Settle();
+            _anvil.PickBagItem(mail);
+            int gold = _setup.Profile.Gold;
+            Assert.That(gold, Is.LessThan(price));
+            Assert.That(_anvil.InheritText, Is.EqualTo("Need " + GearText.Gold(price - gold) + " more gold"));
+            Assert.That(_anvil.InheritButton.interactable, Is.False);
+            AssertLabelsFit("Bag, Move short of gold");
+            Tap(_anvil.InheritButton);
+            // Even a tap the greyed button would not take moves nothing and clears nothing.
+            _anvil.InheritButton.onClick.Invoke();
+            Assert.That(mail.Level, Is.EqualTo(3));
+            Assert.That(gear.Owns(bark), Is.True);
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(gold));
+            Assert.That(_anvil.InheritText, Does.StartWith("Need "), "The inheritance stands, its target picked.");
+            Assert.That(_anvil.DetailText, Does.Contain("becomes +5"));
+
+            _setup.Profile.Deposit(price);
+            yield return Settle();
+            Assert.That(_anvil.InheritText, Is.EqualTo("Move +5\n" + GearText.Gold(price) + " gold"));
+            Assert.That(_anvil.InheritButton.interactable, Is.True);
+            Tap(_anvil.InheritButton);
+            Assert.That(mail.Level, Is.EqualTo(5));
+            Assert.That(gear.Owns(bark), Is.False, "The source is used up.");
+            Assert.That(_setup.Profile.Gold, Is.EqualTo(gold));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A Seal set for a piece that goes - melted in the Bag - goes with it: it stayed on and landed on the weapon the
+        // Anvil picked in the piece's place, and the next strike spent it there (the review of 2026-12-05).
+        [UnityTest]
+        public IEnumerator ASealSetForAPieceThatGoesDoesNotPassToTheWeapon()
+        {
+            yield return OpenForge(AnvilFixtures.Profile());
+            Tap(_anvil.BagEntry);
+            yield return Settle();
+            ProfileGear gear = _setup.Profile.Gear;
+            ItemInstance bark = gear.FindItem(7);
+            _anvil.PickBagItem(bark);
+            Tap(_anvil.UpgradeButton);
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(bark));
+            Assert.That(_anvil.SealToggle.gameObject.activeSelf, Is.True, "+5 to +6 takes a Seal.");
+            Tap(_anvil.SealToggle);
+            Assert.That(_anvil.BreakdownText, Does.Contain("Seal 10%"));
+
+            Tap(_anvil.TabButton(AnvilView.Tab.Bag));
+            yield return Settle();
+            _anvil.PickBagItem(bark);
+            Tap(_anvil.MeltButton);
+            yield return Settle();
+            Tap(_anvil.MeltButton);
+            Assert.That(gear.Owns(bark), Is.False, "Melted.");
+            yield return Settle();
+            Tap(_anvil.TabButton(AnvilView.Tab.Anvil));
+            yield return Settle();
+            Assert.That(_anvil.Selected, Is.SameAs(gear.WeaponGear("weapon_sword")), "The weapon in the piece's place.");
+            Assert.That(_anvil.SealToggle.gameObject.activeSelf, Is.True, "Its strike could take a Seal...");
+            Assert.That(_anvil.BreakdownText, Does.Not.Contain("Seal"), "...and none is set for it.");
+            int seals = gear.Booster(BoosterKind.ForgeSeal);
+            yield return Hold();
+            Assert.That(gear.Booster(BoosterKind.ForgeSeal), Is.EqualTo(seals), "The strike spent no Seal.");
             LogAssert.NoUnexpectedReceived();
         }
 
