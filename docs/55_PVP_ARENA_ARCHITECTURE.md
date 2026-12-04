@@ -906,9 +906,20 @@ On the 1080-wide canvas, a 1000 x 1800 surface scaled down to the safe area of a
   - *Training*: the rung (the rating's place among the rivals' 700-1500, 1 to 30), the training rating, the record, the
     build and Edit build, then the three rivals of `ArenaLadder.Opponents`. Each card shows its name, its tag ("Training
     rival", or "Your past hero"), its hero, weapon and autopilot, and its rating. Then Fight.
-  - *Open arena*: the open rating and the player's gear power, then `ArenaLadder.OpenOffers`' three cards. Each shows the
-    offer's kind ("2% below you", "Level with you", "2% above you"), the rival, both powers and "Chance to win 68%".
-    Level is chosen first.
+  - *Open arena*: the open rating and the player's gear power, then `ArenaLadder.OpenOffers`' three cards. Each shows
+    the rival, a tag for how far its gear power stands from the player's ("2.2% below you", "Level with you", "2% above
+    you"), both powers and "Chance to win 68%". Level is chosen first.
+  - *The tag* (since 2026-12-05; `ArenaText.Offer`) is the gap between the two powers on the card, the rival's less
+    the player's, to a tenth of a per cent (`ArenaText.OfferTagStep`): the precision the map choice shows a gear power
+    at ("Your gear: +14.7%"). A gap that rounds to none, under 0.05 %, reads "Level with you"; there the card's chance
+    always reads 50 %, since the chance's ratio gap is never wider than the gap itself. Before, the tag was the offer's
+    kind with the fixed 2 % (`ArenaLadder.OfferGap`). That was wrong where the targets stop: at no gear the below card
+    read "2% below you" beside two +0% and a 50 % chance, and at the gear's ceiling (+50.63 %) the above card read
+    "2% above you" beside two equal powers. Both read "Level with you" now. Away from the two ends the below and above
+    cards read their real gaps, 1.6-2.4 %, and less near them. With real gear the level card reads level about one
+    time in five (a probe of 2,000 random sets of gear); otherwise it reads "0.1% below you" to "0.4% above you", as
+    `ArenaRivals.GearNear` misses by up to 0.40 %. Turkish: "Senden %1,9 aşağıda", "Senden %2 yukarıda", "Seninle
+    denk".
 - **Playback** (11.3).
 - **Result.**
   - "Victory", "Defeat" or "Draw", the rival's name, "Rounds 2 - 1" and a dot a round in the winner's colour.
@@ -924,6 +935,9 @@ On the 1080-wide canvas, a 1000 x 1800 surface scaled down to the safe area of a
   second, and its end held after it (96 ticks: "Your round", "Round to Brann" or "Round drawn", the loser fallen);
 - **x2** doubles everything, Skip goes to the result, and Watch again plays the same log from the start;
 - the speed chosen stays for the next fight;
+- Speed and Skip wait out the page's 0.35 s input delay like every other page's buttons, then act at once. Speed stands
+  under Watch again and Fight's left edge, Skip over Fight's right corner. Skip waits since 2026-11-26, Speed since
+  2026-12-05: before, a double tap of Watch again or Fight flipped the speed, and the next duels kept it;
 - the clock runs on unscaled time, since the map choice has the run frozen, and a frame longer than 0.1 s plays as 0.1 s,
   so a hitch never jumps the duel;
 - a best of three of two or three rounds of about 27 s (10.3) watches in about 60-80 s at x1 and 30-40 s at x2.
@@ -956,7 +970,7 @@ On the 1080-wide canvas, a 1000 x 1800 surface scaled down to the safe area of a
 | `Move` | the walk, exactly as `DuelReplay` reads it (each round's positions equal its in a test) |
 | `Strike` | the striker's strike; over the victim its health taken in whole points (larger and gold for a crit or the Daggers' rhythm), what a ward absorbed in amber "(5)", a spark, a hit flash (the painted Vanguard's flash frames; a red tint on Ilya) and a flinch if idle |
 | `Hit` | as a strike; the Rush adds an impact ring, the Vent an eruption on the victim |
-| `Skill` | the skill's name called out over the caster and added to the feed; the cast pose; the Forge Burst's ring at its 2.5-unit radius; Iron Resolve's ring and Cinder Ward's bubble for their lasting ticks; Flame Sigil's glyph on the floor where the log puts it, at its radius, for its ticks; **every Shield Rush drawn as a leap** (below) |
+| `Skill` | the skill's name called out over the caster and added to the feed; the cast pose; the Forge Burst's ring at its 2.5-unit radius; Iron Resolve's ring for its lasting ticks; Cinder Ward's bubble until the first blow that takes health through it, or its lasting ticks (below); Flame Sigil's glyph on the floor where the log puts it, at its radius, for its ticks; **every Shield Rush drawn as a leap** (below) |
 | `Burn` | a small orange number on the burning side |
 | `Stacks` | the burn's stacks as flames over the head |
 | `Daze` | "Dazed" over the head and three circling sparks for its ticks |
@@ -972,6 +986,18 @@ show, two reasons:
 So every Rush is drawn as a leap at the foe: an arc over 12 ticks from where the rusher stood to where the log lands
 it. From within its reach that is where it stood, with the impact and the daze. A logged leap (a `Move` with Aux 1)
 would travel the arc; a hand-written log tests that. See question 3.
+
+**The ward's bubble (2026-12-05).** Cinder Ward is a pool, not a window. It holds a share of the hero's own health, some
+20 points, for at most its 120 ticks. `DuelCore.Land` takes every blow out of the pool before the health: a strike, a
+skill's hit, a burn. So a blow that takes health while the ward stands has spent it. The bubble used to stand for the
+skill's whole 120 ticks. It now ends with the tick of the first blow on the warded side whose log value is above 0
+(`DuelPlaybackState`: `WardUntil` becomes that tick + 1). That is the 1st, 2nd or 3rd blow: in 40 duels of a bold Ilya
+against the Vanguard's three weapons, all 100 wards were spent early, 37, 33 and 30 by those blows. Two notes:
+- the log does not carry the pool's size, so a blow that empties the ward exactly takes no health, and that bubble lasts
+  to the next blow that does, or to its ticks' end (none of the 100 did);
+- what the ward absorbed still shows in amber over the victim, blow by blow.
+
+Only the playback changed. The duel, its log and `ArenaRules.Hash` did not.
 
 ### 11.4 The save, the past heroes, the event
 
