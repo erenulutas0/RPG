@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Localisation;
 using Cryptforge.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -226,6 +227,63 @@ namespace Cryptforge.Tests
             _hero.ApplyDamage(new DamageContext(1000f));
             yield return null;
             Assert.That(Label("Build Label"), Does.StartWith("Build: Sword  |  Second Wind (1x)"));
+        }
+
+        // The pause's language toggle mid-run reaches the relics' words at once (the review of 2026-12-05): the scene makes
+        // its relic options as it loads, and their names and descriptions stayed in the run's first language until the next
+        // load - the forge, shown before it, read "Second Wind" under Turkish headers. The HUD's relic line and the result's
+        // build line and hint follow too. The language and the stored choice the developer had are put back.
+        [UnityTest]
+        public IEnumerator ALanguageSwitchedMidRunReachesTheForgesRelicCards()
+        {
+            bool had = PlayerPrefs.HasKey(LocalisationRuntime.LanguageKey);
+            string stored = PlayerPrefs.GetString(LocalisationRuntime.LanguageKey, string.Empty);
+            Language chosen = Loc.Chosen;
+            Language? pinned = Loc.Override;
+            try
+            {
+                yield return LoadGameplay(new PlayerProfile(0, new[] { "relic_second_wind" }, "relic_second_wind", 0));
+                Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Relic: Second Wind"), "The run begins in English.");
+
+                // The player's choice, English, in place of the tests' pin; then the pause overlay's toggle.
+                Loc.SetLanguage(Language.English);
+                Loc.Override = null;
+                Assert.That(_setup.Pause.TryPause(), Is.True);
+                yield return new WaitForSecondsRealtime(.5f);
+                Object.FindFirstObjectByType<PauseView>().LanguageToggle.Button.onClick.Invoke();
+                Assert.That(Loc.Language, Is.EqualTo(Language.Turkish));
+                Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Kalıntı: İkinci Nefes"), "The HUD's relic line at once.");
+                Assert.That(_setup.Pause.TryResume(), Is.True);
+
+                _hero.ApplyDamage(new DamageContext(1000f));
+                yield return null;
+                Assert.That(Label("Build Label"), Does.StartWith("Yapı: Kılıç  |  İkinci Nefes (0x)"));
+                Assert.That(Label("Forge Hint Label"), Is.EqualTo("Ocak altını 0: Karşı Ağırlık için 150 gerekli"));
+                yield return new WaitForSecondsRealtime(0.6f);
+                Tap(FindButton("Forge Button"));
+                Assert.That(_forge.IsOpen, Is.True);
+                Assert.That(Label("Relics Header"), Is.EqualTo("Kalıntılar: birini kuşan"));
+                Assert.That(CardText(0, "Name Label"), Is.EqualTo("İkinci Nefes"), "Not the English the run began with.");
+                Assert.That(CardText(0, "Description Label"),
+                    Is.EqualTo("Sefer başına bir kez, canın %25 ya da altına inince canının %25 kadarını yenile"));
+                Assert.That(CardText(1, "Name Label"), Is.EqualTo("Karşı Ağırlık"));
+
+                // A switch while the forge is open writes its cards again at once.
+                Loc.SetLanguage(Language.English);
+                Assert.That((CardText(0, "Name Label"), CardText(1, "Name Label")), Is.EqualTo(("Second Wind", "Counterweight")));
+                Assert.That(CardText(0, "Description Label"), Is.EqualTo("Once per run, at 25% health or less, restore 25% of your health"));
+            }
+            finally
+            {
+                if (had)
+                    PlayerPrefs.SetString(LocalisationRuntime.LanguageKey, stored);
+                else
+                    PlayerPrefs.DeleteKey(LocalisationRuntime.LanguageKey);
+                PlayerPrefs.Save();
+                Loc.SetLanguage(chosen);
+                Loc.Override = pinned;
+            }
+            LogAssert.NoUnexpectedReceived();
         }
 
         // Before 2026-11-22 the Vanguard's rack sold the Staff and the Daggers and the next run carried what it forged.

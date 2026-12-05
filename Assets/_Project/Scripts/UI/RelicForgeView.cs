@@ -206,8 +206,9 @@ namespace Cryptforge.UI
             _subscribed = true;
         }
 
-        // The language changed: the status and each card's state are written again at once. A card's name and description
-        // are its shop option's, made as the scene loaded, and follow on the next load (the next run).
+        // The language changed: the status and every card - its name, description and state - are written again at once. A
+        // relic's words are its shop option's, which reads them in the language spoken now (RelicOption); the hero's own
+        // weapon's and the skill's are read from their assets on every refresh.
         private void OnLanguageChanged()
         {
             if (IsOpen)

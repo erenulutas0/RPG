@@ -32,9 +32,13 @@ pass 2 did once the difficulty tiers had merged (section 7), and the run's name 
   title band at the game's start: "Language: English" / "Dil: Türkçe"; a tap switches and stores the choice. The open
   views write their words again at once (`Loc.Changed`: `LocalisedLabel` for fixed words; the forge, the Anvil, the hero
   chooser, the danger readout, the floor clock, the catch-up button, the map choice and the HUD refresh themselves).
-  Text a scene made as it loaded - the level-up cards' names, the forge's cards - follows on the next load, which is the
-  next run. A run started from the map choice after a switch loads the scene again first (`CombatSetup.SceneLanguage`),
-  so the whole run speaks the language chosen.
+  The relics' words follow at once too (since 2026-12-05): a `RelicOption` keeps its asset's English and reads its name
+  and description through `Loc.Text` with its id's keys each time they are shown, so after a switch mid-run the forge's
+  relic cards, the HUD's relic line and the relic the result screen names speak the new language, as the rest of the
+  forge already did. Text a scene made as it loaded - the level-up cards' names and descriptions, the weapons' and the
+  tomes' among them (`UpgradeOption`, `WeaponCard`), and the loadout badges' short names - follows on the next load,
+  which is the next run; a forge room's cards are made as its visit opens. A run started from the map choice after a
+  switch loads the scene again first (`CombatSetup.SceneLanguage`), so the whole run speaks the language chosen.
 - **Numbers shown to the player** are written in the chosen language's format on purpose: `Loc.Numbers` is the
   invariant culture for English ("12,345", "2.5") and a fixed Turkish format for Turkish ("12.345", "2,5"), built in
   code, never read from the phone. **Upper case for display** goes through `Loc.Upper`, which dots the Turkish capital
