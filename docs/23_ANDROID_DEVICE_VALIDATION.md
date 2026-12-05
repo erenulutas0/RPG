@@ -2405,6 +2405,10 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 724b892c with the open map's first playable greybox (docs/65 2.5: development/open-map.txt with
+   A, B or C; the owner's layout from E with the floor's horde walking in by path, the jump landing by the map, a
+   2.5 s recharge and a ready cue; objectives inert) and the open map's cells, layouts and objective rules (docs/65
+   4.4 and 5.1, no behaviour change without the file) on top of
    main b706d60e with the double-tap jump probe in P0a's Outworks phase (docs/62 13: development/outworks.txt, and
    development/jump-button.txt for its button; a greybox lava channel to cross) and the open map's floor-map seam
    (docs/65 3.7, no behaviour change) on top of
@@ -2496,8 +2500,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 4B9F12A03D5144B5... on 2026-12-05 17:46
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67605971
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 9EF56738054AC7E4... on 2026-12-05 21:05
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67815595
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
