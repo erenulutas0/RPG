@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Localisation;
@@ -181,6 +182,45 @@ namespace Cryptforge.Tests
             Assert.That(WeaponCardText(0, "Name Label"), Is.EqualTo("Sword"));
             Assert.That(WeaponCardText(0, "State Label"), Is.EqualTo("Signature weapon"));
             Assert.That(NoMoreWeaponCards(), Is.True, "The Staff is not the Vanguard's, and nothing is for sale.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // development/hero.txt plays its hero whatever the profile chose (the Editor and a development build, docs/45), and
+        // the forge's weapon card, skills band and Anvil follow it (CombatSetup.NextRunHero); the chooser beside them named
+        // the profile's hero (the review of 2026-12-05). It names the file's hero now, and a tap - which could only store a
+        // choice the file overrules - changes nothing, the profile's choice included.
+        [UnityTest]
+        public IEnumerator WithTheDevelopmentHeroFileTheForgesChooserNamesThatHeroAndATapChangesNothing()
+        {
+            const string arcanist = "hero_cinder_arcanist";
+            yield return LoadGameplay(new PlayerProfile(0, null, null, 0), heroId: arcanist);
+            Assert.That((_setup.Hero.Id, _setup.Profile.SelectedHeroId), Is.EqualTo((arcanist, (string)null)),
+                "The file's hero plays; the profile chose the Vanguard.");
+            _hero.ApplyDamage(new DamageContext(1000f));
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Tap(FindButton("Forge Button"));
+            Assert.That(_forge.IsOpen, Is.True);
+
+            HeroChoiceView choice = _forge.HeroChoice;
+            Assert.That(_setup.NextRunHero.Id, Is.EqualTo(arcanist), "The file plays the next run too.");
+            Assert.That(choice.Current.Id, Is.EqualTo(arcanist), "The chooser names it, not the profile's Vanguard.");
+            Assert.That(choice.ShownText, Does.StartWith("Cinder Arcanist"));
+            Assert.That(choice.ShownPortrait, Is.SameAs(choice.Current.Portrait).And.Not.Null);
+            Assert.That(WeaponCardText(0, "Name Label"), Is.EqualTo("Staff"), "Its own weapon beside it.");
+            Assert.That(_forge.SkillsCardText, Does.StartWith("Flame Sigil | "), "And its next skill.");
+
+            choice.Cycle();
+            Assert.That((choice.Current.Id, WeaponCardText(0, "Name Label")), Is.EqualTo((arcanist, "Staff")),
+                "A tap moves nothing while the file decides.");
+            Assert.That(choice.ShownText, Does.StartWith("Cinder Arcanist"));
+            // The profile's choice the same as the file's (the map choice's hero row stores one): a tap would have moved it
+            // off Ilya, unseen, for the run after the file is gone.
+            Assert.That(_setup.Profile.SelectHero(arcanist), Is.True);
+            choice.Cycle();
+            Assert.That(_setup.Profile.SelectedHeroId, Is.EqualTo(arcanist), "No choice stored behind the file.");
+            Assert.That(TestProfile.ReadSaved().SelectedHeroId, Is.EqualTo(arcanist));
+            Assert.That(choice.Current.Id, Is.EqualTo(arcanist));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -512,11 +552,14 @@ namespace Cryptforge.Tests
             }
         }
 
-        // startWeapon: development/start-weapon.txt's weapon (every hero starts with its own alone since 2026-11-22).
-        private IEnumerator LoadGameplay(PlayerProfile seed, string startWeapon = null)
+        // startWeapon: development/start-weapon.txt's weapon (every hero starts with its own alone since 2026-11-22); heroId:
+        // development/hero.txt's hero, played whatever the profile chose.
+        private IEnumerator LoadGameplay(PlayerProfile seed, string startWeapon = null, string heroId = null)
         {
             TestProfile.Begin(seed);
             TestProfile.StartWith(startWeapon);
+            if (heroId != null)
+                File.WriteAllText(DevelopmentStart.HeroPath, heroId);
             Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync(ScenePath);
             // Views format their labels in Start, which runs before the first frame after the load.
