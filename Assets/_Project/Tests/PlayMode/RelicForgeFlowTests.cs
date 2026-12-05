@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Localisation;
 using Cryptforge.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -183,6 +185,45 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // development/hero.txt plays its hero whatever the profile chose (the Editor and a development build, docs/45), and
+        // the forge's weapon card, skills band and Anvil follow it (CombatSetup.NextRunHero); the chooser beside them named
+        // the profile's hero (the review of 2026-12-05). It names the file's hero now, and a tap - which could only store a
+        // choice the file overrules - changes nothing, the profile's choice included.
+        [UnityTest]
+        public IEnumerator WithTheDevelopmentHeroFileTheForgesChooserNamesThatHeroAndATapChangesNothing()
+        {
+            const string arcanist = "hero_cinder_arcanist";
+            yield return LoadGameplay(new PlayerProfile(0, null, null, 0), heroId: arcanist);
+            Assert.That((_setup.Hero.Id, _setup.Profile.SelectedHeroId), Is.EqualTo((arcanist, (string)null)),
+                "The file's hero plays; the profile chose the Vanguard.");
+            _hero.ApplyDamage(new DamageContext(1000f));
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Tap(FindButton("Forge Button"));
+            Assert.That(_forge.IsOpen, Is.True);
+
+            HeroChoiceView choice = _forge.HeroChoice;
+            Assert.That(_setup.NextRunHero.Id, Is.EqualTo(arcanist), "The file plays the next run too.");
+            Assert.That(choice.Current.Id, Is.EqualTo(arcanist), "The chooser names it, not the profile's Vanguard.");
+            Assert.That(choice.ShownText, Does.StartWith("Cinder Arcanist"));
+            Assert.That(choice.ShownPortrait, Is.SameAs(choice.Current.Portrait).And.Not.Null);
+            Assert.That(WeaponCardText(0, "Name Label"), Is.EqualTo("Staff"), "Its own weapon beside it.");
+            Assert.That(_forge.SkillsCardText, Does.StartWith("Flame Sigil | "), "And its next skill.");
+
+            choice.Cycle();
+            Assert.That((choice.Current.Id, WeaponCardText(0, "Name Label")), Is.EqualTo((arcanist, "Staff")),
+                "A tap moves nothing while the file decides.");
+            Assert.That(choice.ShownText, Does.StartWith("Cinder Arcanist"));
+            // The profile's choice the same as the file's (the map choice's hero row stores one): a tap would have moved it
+            // off Ilya, unseen, for the run after the file is gone.
+            Assert.That(_setup.Profile.SelectHero(arcanist), Is.True);
+            choice.Cycle();
+            Assert.That(_setup.Profile.SelectedHeroId, Is.EqualTo(arcanist), "No choice stored behind the file.");
+            Assert.That(TestProfile.ReadSaved().SelectedHeroId, Is.EqualTo(arcanist));
+            Assert.That(choice.Current.Id, Is.EqualTo(arcanist));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest]
         public IEnumerator CounterweightStrikesBackAtWhicheverEnemyHitsTheHero()
         {
@@ -226,6 +267,63 @@ namespace Cryptforge.Tests
             _hero.ApplyDamage(new DamageContext(1000f));
             yield return null;
             Assert.That(Label("Build Label"), Does.StartWith("Build: Sword  |  Second Wind (1x)"));
+        }
+
+        // The pause's language toggle mid-run reaches the relics' words at once (the review of 2026-12-05): the scene makes
+        // its relic options as it loads, and their names and descriptions stayed in the run's first language until the next
+        // load - the forge, shown before it, read "Second Wind" under Turkish headers. The HUD's relic line and the result's
+        // build line and hint follow too. The language and the stored choice the developer had are put back.
+        [UnityTest]
+        public IEnumerator ALanguageSwitchedMidRunReachesTheForgesRelicCards()
+        {
+            bool had = PlayerPrefs.HasKey(LocalisationRuntime.LanguageKey);
+            string stored = PlayerPrefs.GetString(LocalisationRuntime.LanguageKey, string.Empty);
+            Language chosen = Loc.Chosen;
+            Language? pinned = Loc.Override;
+            try
+            {
+                yield return LoadGameplay(new PlayerProfile(0, new[] { "relic_second_wind" }, "relic_second_wind", 0));
+                Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Relic: Second Wind"), "The run begins in English.");
+
+                // The player's choice, English, in place of the tests' pin; then the pause overlay's toggle.
+                Loc.SetLanguage(Language.English);
+                Loc.Override = null;
+                Assert.That(_setup.Pause.TryPause(), Is.True);
+                yield return new WaitForSecondsRealtime(.5f);
+                Object.FindFirstObjectByType<PauseView>().LanguageToggle.Button.onClick.Invoke();
+                Assert.That(Loc.Language, Is.EqualTo(Language.Turkish));
+                Assert.That(PauseReadout.Line("Relic Label"), Is.EqualTo("Kalıntı: İkinci Nefes"), "The HUD's relic line at once.");
+                Assert.That(_setup.Pause.TryResume(), Is.True);
+
+                _hero.ApplyDamage(new DamageContext(1000f));
+                yield return null;
+                Assert.That(Label("Build Label"), Does.StartWith("Yapı: Kılıç  |  İkinci Nefes (0x)"));
+                Assert.That(Label("Forge Hint Label"), Is.EqualTo("Ocak altını 0: Karşı Ağırlık için 150 gerekli"));
+                yield return new WaitForSecondsRealtime(0.6f);
+                Tap(FindButton("Forge Button"));
+                Assert.That(_forge.IsOpen, Is.True);
+                Assert.That(Label("Relics Header"), Is.EqualTo("Kalıntılar: birini kuşan"));
+                Assert.That(CardText(0, "Name Label"), Is.EqualTo("İkinci Nefes"), "Not the English the run began with.");
+                Assert.That(CardText(0, "Description Label"),
+                    Is.EqualTo("Sefer başına bir kez, canın %25 ya da altına inince canının %25 kadarını yenile"));
+                Assert.That(CardText(1, "Name Label"), Is.EqualTo("Karşı Ağırlık"));
+
+                // A switch while the forge is open writes its cards again at once.
+                Loc.SetLanguage(Language.English);
+                Assert.That((CardText(0, "Name Label"), CardText(1, "Name Label")), Is.EqualTo(("Second Wind", "Counterweight")));
+                Assert.That(CardText(0, "Description Label"), Is.EqualTo("Once per run, at 25% health or less, restore 25% of your health"));
+            }
+            finally
+            {
+                if (had)
+                    PlayerPrefs.SetString(LocalisationRuntime.LanguageKey, stored);
+                else
+                    PlayerPrefs.DeleteKey(LocalisationRuntime.LanguageKey);
+                PlayerPrefs.Save();
+                Loc.SetLanguage(chosen);
+                Loc.Override = pinned;
+            }
+            LogAssert.NoUnexpectedReceived();
         }
 
         // Before 2026-11-22 the Vanguard's rack sold the Staff and the Daggers and the next run carried what it forged.
@@ -454,11 +552,14 @@ namespace Cryptforge.Tests
             }
         }
 
-        // startWeapon: development/start-weapon.txt's weapon (every hero starts with its own alone since 2026-11-22).
-        private IEnumerator LoadGameplay(PlayerProfile seed, string startWeapon = null)
+        // startWeapon: development/start-weapon.txt's weapon (every hero starts with its own alone since 2026-11-22); heroId:
+        // development/hero.txt's hero, played whatever the profile chose.
+        private IEnumerator LoadGameplay(PlayerProfile seed, string startWeapon = null, string heroId = null)
         {
             TestProfile.Begin(seed);
             TestProfile.StartWith(startWeapon);
+            if (heroId != null)
+                File.WriteAllText(DevelopmentStart.HeroPath, heroId);
             Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync(ScenePath);
             // Views format their labels in Start, which runs before the first frame after the load.

@@ -3897,3 +3897,48 @@ pwsh -File Tools/Build-Release.ps1 -ReportOnly
 ```
 
 No APK or AAB was built.
+
+## 2026-12-05 - Two low fixes: a relic's words follow a mid-run language switch, the forge's chooser names development/hero.txt's hero
+
+- **A relic's name and description follow the language at once** (`RelicOption`). `RelicDefinition.CreateOption` copied
+  them, in the language spoken as the scene loaded, into the option the relic shop keeps (`CombatSetup.Awake`, through
+  `ForgeCatalog`). After a switch mid-run (the pause's toggle) the forge - shown before the next load - wrote its title,
+  headers, status and states in the new language and its relic cards in the run's first; the HUD's relic line and the
+  relic the result screen names (its build line, the forge hint) the same (`RunHud.RefreshRelic`, `RunResultView`). The
+  option now keeps the asset's English and reads its words through `Loc.Text` over `<id>.name` and `<id>.description`
+  each time they are shown, as `RelicDefinition` reads them, so the open forge and the HUD (both refresh on
+  `Loc.Changed`) and the result speak the language chosen. In English nothing changes. docs/60 section 1 says what
+  follows a switch at once.
+- **Left as they are:** the other options a scene makes as it loads - `UpgradeOption` (the level-up cards, the tomes),
+  `WeaponCard` (a weapon's card and lines) and the loadout badges' short names made from them - and `ForgeOption` (a
+  forge room's cards, made as its visit opens). Their words are copied into an offer's `ChoiceCard`s and into the badges
+  as those are built, and a weapon card's description is formatted with its numbers when the card is made, so reading on
+  demand is not the same small change there; docs/60 keeps them following on the next load.
+- **The forge's hero chooser names the hero the next run plays** (`HeroChoiceView`; the Editor and development builds
+  only). With `development/hero.txt` naming a hero, `CombatSetup.ChooseHero` plays it whatever the profile chose, and
+  the forge's weapon card, skills band and Anvil follow it (`NextRunHero`), but the chooser's `Collect` named the
+  profile's hero. Of the two fixes the review named, `Collect` now takes `Current` from `NextRunHero` - the one that
+  keeps the forge consistent: the chooser's name, portrait and pips agree with the weapon card, the skills, the Anvil
+  and the run. `Cycle` also does nothing while the file decides: a tap there could only have moved the profile's stored
+  choice unseen, for the run after the file is gone. Without the file - every release build - it names the profile's
+  choice as before.
+
+Tests: EditMode (and Tools/CombatChecks) `LocalisationTests.ARelicReadsItsWordsInTheLanguageSpokenNow` (an option made
+in English reads Turkish, then English again; a relic with no row keeps its English and warns once a key). PlayMode
+`RelicForgeFlowTests.ALanguageSwitchedMidRunReachesTheForgesRelicCards` (a run begun in English with Second Wind, the
+pause's toggle to Turkish: the HUD's relic line, the result's build line and hint and the forge's relic names and
+description in Turkish, then English again with the forge open; the stored choice put back) and
+`.WithTheDevelopmentHeroFileTheForgesChooserNamesThatHeroAndATapChangesNothing` (hero.txt naming Ilya over a profile
+that chose the Vanguard: the chooser names Ilya beside her Staff and Flame Sigil; a tap moves neither the chooser nor
+the profile's choice, also once the profile has chosen Ilya). `LocalisationAssetTests`' Turkish `relic.CreateOption()`
+reads as it did. No save, simulation, telemetry, rule, scene or asset change.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` (`FOUNDRY_PARALLEL=2`): Başarılı (1233).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. No asset or `.meta` added; 2,366 `.meta` files, 2,366 unique GUIDs. Not run here (no Unity in a
+worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "LocalisationTests;LocalisationAssetTests;RelicForgeTests;ForgeCatalogTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "RelicForgeFlowTests;TurkishScreensTests;CinderArcanistTests;SkillForgeFlowTests;AnvilFlowTests;PaintedScreensFlowTests;RunResultTests"
+```

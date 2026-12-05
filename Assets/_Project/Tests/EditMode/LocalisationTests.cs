@@ -215,6 +215,34 @@ namespace Cryptforge.Tests
             Assert.That(crossed, Does.Contain("closes"));
         }
 
+        // A relic's words are read in the language spoken when they are shown, not the one its option was made in (the
+        // review of 2026-12-05): the scene makes the forge's options as it loads, and a switch mid-run reached the forge's
+        // relic cards only on the next load. A relic with no row keeps its English, and says so once.
+        [Test]
+        public void ARelicReadsItsWordsInTheLanguageSpokenNow()
+        {
+            var warnings = new List<string>();
+            Loc.Warn = warnings.Add;
+            Loc.UseTable(Table("relic_second_wind.name\tSecond Wind\tİkinci Nefes",
+                "relic_second_wind.description\tAt {1:0}% health, restore {0:0}%\tCanın %{1:0} olunca %{0:0} yenile"));
+            Loc.Override = Language.English;
+            var wind = new RelicOption("relic_second_wind", "Second Wind", "At {1:0}% health, restore {0:0}%",
+                RelicEffect.SecondWind, .3f, .25f, 80);
+            var unlisted = new RelicOption("relic_unlisted", "Unlisted", "Strike back for {0:0}%", RelicEffect.CounterStrike, .6f, 0f, 1);
+            Assert.That((wind.DisplayName, wind.Description), Is.EqualTo(("Second Wind", "At 25% health, restore 30%")));
+
+            Loc.Override = Language.Turkish;
+            Assert.That((wind.DisplayName, wind.Description), Is.EqualTo(("İkinci Nefes", "Canın %25 olunca %30 yenile")),
+                "Made in English, read in Turkish.");
+            Assert.That((unlisted.DisplayName, unlisted.Description), Is.EqualTo(("Unlisted", "Strike back for 60%")));
+            Assert.That((unlisted.DisplayName, unlisted.Description), Is.EqualTo(("Unlisted", "Strike back for 60%")));
+            Assert.That(warnings.Count, Is.EqualTo(2), "Once a key: " + string.Join("\n", warnings));
+
+            Loc.Override = Language.English;
+            Assert.That((wind.DisplayName, wind.DescriptionFormat), Is.EqualTo(("Second Wind", "At {1:0}% health, restore {0:0}%")),
+                "And back.");
+        }
+
         [Test]
         public void TheGearsWordsAndNumbersFollowTheLanguage()
         {

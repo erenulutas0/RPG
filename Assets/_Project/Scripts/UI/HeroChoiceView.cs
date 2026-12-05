@@ -111,9 +111,13 @@ namespace Cryptforge.UI
                 _button.interactable = interactable;
         }
 
-        // The next playable hero after the current one, back to the first after the last.
+        // The next playable hero after the current one, back to the first after the last. Nothing while
+        // development/hero.txt names the next run's hero (the Editor and a development build): the file decides it whatever
+        // the profile chose (CombatSetup.ChooseHero), so a tap would only store a choice that no card shows.
         public void Cycle()
         {
+            if (!string.IsNullOrEmpty(DevelopmentStart.HeroId()))
+                return;
             Collect();
             if (_playable.Count < 2)
                 return;
@@ -132,13 +136,11 @@ namespace Cryptforge.UI
                 if (heroes[i] != null && _setup.IsHeroPlayable(heroes[i]))
                     _playable.Add(heroes[i]);
             }
-            Current = _playable.Count > 0 ? _playable[0] : null;
-            string chosen = _setup.Profile.SelectedHeroId;
-            for (int i = 0; i < _playable.Count; i++)
-            {
-                if (_playable[i].Id == chosen)
-                    Current = _playable[i];
-            }
+            // The hero the next run plays (CombatSetup.NextRunHero), whom the forge's weapon card, its skills band and the
+            // Anvil name: the profile's choice, or development/hero.txt's hero in the Editor and a development build. The
+            // profile's choice alone named a hero the file had overruled (the review of 2026-12-05).
+            HeroDefinition next = _setup.NextRunHero;
+            Current = _playable.Contains(next) ? next : _playable.Count > 0 ? _playable[0] : null;
         }
 
         private void Refresh()

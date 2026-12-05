@@ -25,7 +25,9 @@ namespace Cryptforge.Content
         public RelicEffect Effect => _effect;
         public int Price => _price;
 
+        // With the asset's own English: the option reads its words in the language spoken when they are shown, through the
+        // same keys (RelicOption), so a switch after the scene loaded reaches it.
         public RelicOption CreateOption() =>
-            new RelicOption(_id, DisplayName, DescriptionFormat, _effect, _amount, _threshold, _price);
+            new RelicOption(_id, _displayName, _descriptionFormat, _effect, _amount, _threshold, _price);
     }
 }

@@ -67,9 +67,10 @@ namespace Cryptforge.Core
         public DifficultyTier Tier { get; private set; }
         // The map choice is open: the first wave and the run's telemetry wait for a map (StartOnMap).
         public bool IsChoosingMap { get; private set; }
-        // The language this scene's words were made in (docs/60): the level-up cards, the forge's and the shops' were
-        // named as it loaded. The map choice's toggle may change it before the run starts; StartOnMap then loads the scene
-        // again, so the whole run speaks the language chosen.
+        // The language this scene's words were made in (docs/60): the level-up cards, the weapons' and the tomes' among
+        // them, were named as it loaded (a relic's words are read as they are shown, RelicOption). The map choice's toggle
+        // may change it before the run starts; StartOnMap then loads the scene again, so the whole run speaks the language
+        // chosen.
         public Language SceneLanguage { get; private set; }
         public bool LanguageChangedSinceLoad => Loc.Language != SceneLanguage;
 
