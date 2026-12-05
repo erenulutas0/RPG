@@ -37,6 +37,13 @@ namespace Cryptforge.Combat
             return seconds < hordeFrom ? HordeState.Ramp : seconds < pressureFrom ? HordeState.Horde : HordeState.Pressure;
         }
 
+        // The horde's experience while the phase runs (docs/65 7.2's first lever; the design's section A: "first the horde's
+        // experience share, then the anvils' and chests' count"): a horde enemy - the Bell's swarm too - pays this share of its
+        // authored experience (HordeRule.Experience's shape through TunedHordeExperience). The starting value is the shipped
+        // horde's own, nothing tuned: P0a's 40 % (OutworksRule.HordeExperienceShare) was for a phase the halls still
+        // followed, which the open floor does not have (the design, section A). B6 fits it.
+        public const float HordeExperienceShare = HordeRule.ExperienceShare; // 0.2 (0.2-0.5, docs/65 7.2)
+
         // ---- The Keeper (the design's section D; docs/65 section 1.2 row 5 and owner question 2) ------------------------
 
         // The lead's call on owner question 2 (b): the Keeper first walks on at 1:30, so its key saves only the last 30-45 s
@@ -210,6 +217,21 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(opened));
             return ChestRule.RewardFor(opened, runChestIndex, seed);
         }
+
+        // What a horde enemy - the Bell's swarm too - pays while the open phase runs, from its authored reward: share
+        // (OpenPhaseLevers.HordeExperienceShare) of it, rounded, at least one. At the shipped horde's own share (the default,
+        // HordeRule.ExperienceShare) it is HordeRule.Experience itself, the one body the scene and the simulation's horde
+        // both pay through; another share (B6's sweeps) the same arithmetic as the simulation's TunedHordeExperience.
+        public static int HordeExperience(int authored, float share)
+        {
+            if (share == HordeRule.ExperienceShare)
+                return HordeRule.Experience(authored);
+            if (authored < 0)
+                throw new ArgumentOutOfRangeException(nameof(authored));
+            if (float.IsNaN(share) || share < 0f)
+                throw new ArgumentOutOfRangeException(nameof(share));
+            return authored == 0 ? 0 : Math.Max(1, (int)(authored * share + 0.5f));
+        }
     }
 
     // What the hall-wave challenge's clear pays (the design: "a chest or an alternative card").
@@ -253,6 +275,8 @@ namespace Cryptforge.Combat
         public bool SpawnOnFloor = OpenPhaseRule.SpawnOnFloor;
         public int BellStairSidePercent = OpenPhaseRule.BellStairSidePercent;
         public float LandingGraceSeconds = OpenPhaseRule.LandingGraceSeconds;
+        // The horde's (and the Bell's) experience share while the phase runs (docs/65 B5; the caller's spawns read it).
+        public float HordeExperienceShare = OpenPhaseRule.HordeExperienceShare;
 
         public OpenPhaseLevers Copy() => (OpenPhaseLevers)MemberwiseClone();
 
@@ -276,6 +300,7 @@ namespace Cryptforge.Combat
             Positive(PadDwellSeconds, nameof(PadDwellSeconds));
             Positive(StairHoldSeconds, nameof(StairHoldSeconds));
             NotNegative(LandingGraceSeconds, nameof(LandingGraceSeconds));
+            NotNegative(HordeExperienceShare, nameof(HordeExperienceShare));
             if (CrateDrops < 1 || SecretDrops < 1)
                 throw new ArgumentOutOfRangeException(nameof(CrateDrops), "A cache leaves at least one drop.");
             if (CrateExperience < 0 || CrateGold < 0 || SecretExperience < 0 || SecretGold < 0)

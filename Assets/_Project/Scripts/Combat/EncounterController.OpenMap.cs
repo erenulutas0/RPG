@@ -17,7 +17,8 @@ namespace Cryptforge.Combat
     // (OpenPhase, one a run on the run's map), each frame after the packs, the horde and the drops - the simulation's order
     // (OpenPhase's comment):
     // - the horde's state is the phase's (HordeState: Ramp, Horde from 0:30, Pressure from 1:30 and through the Bell) and
-    //   its pay P0a's open-phase share (OutworksRule.HordeExperience: no hall pays beside it); its spots and the Bell's come
+    //   its pay the phase's lever (OpenPhaseRule.HordeExperience at OpenPhaseLevers.HordeExperienceShare, the shipped
+    //   horde's 0.2 until B6 fits it: the simulation's share, docs/65 B5); its spots and the Bell's come
     //   from the phase's spawns (OpenSpawns.Fill - the ring by walk, the edge mouths off the screen first; the Bell's stair
     //   share first; after a landing, the jump's or the pad's, nothing nearer the hero on foot than its nearest follower),
     //   the first a body's spacing clear of the living horde (TryHordeSpot's rule);

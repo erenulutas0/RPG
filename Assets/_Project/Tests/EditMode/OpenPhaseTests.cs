@@ -883,5 +883,24 @@ namespace Cryptforge.Tests
             Assert.That(a.BellRung && b.BellRung, Is.True);
             Assert.That(a.Anvils.Captured == b.Anvils.Captured && a.Crates.Broken == b.Crates.Broken && a.Seconds == b.Seconds, Is.True);
         }
+
+        // The open phase's horde pay, which the scene and the simulation both read (docs/65 B4b and B5): at the default lever
+        // the shipped horde's own (HordeRule.Experience), at P0a's 0.4 P0a's, and never under one for a paying enemy.
+        [Test]
+        public void TheHordesPayIsTheShippedHordesAtTheDefaultLever()
+        {
+            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.EqualTo(HordeRule.ExperienceShare));
+            Assert.That(new OpenPhaseLevers().HordeExperienceShare, Is.EqualTo(OpenPhaseRule.HordeExperienceShare));
+            for (int authored = 0; authored <= 400; authored++)
+            {
+                Assert.That(OpenPhaseRule.HordeExperience(authored, OpenPhaseRule.HordeExperienceShare),
+                    Is.EqualTo(HordeRule.Experience(authored)), authored.ToString());
+                Assert.That(OpenPhaseRule.HordeExperience(authored, OutworksRule.HordeExperienceShare),
+                    Is.EqualTo(OutworksRule.HordeExperience(authored)), authored.ToString());
+            }
+            Assert.That(OpenPhaseRule.HordeExperience(1, .05f), Is.EqualTo(1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.HordeExperience(-1, .3f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.HordeExperience(5, -.1f));
+        }
     }
 }

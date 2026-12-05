@@ -1,8 +1,9 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
 A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules), B4a
-(the first playable greybox) and B4b (the objectives, the Bell and the swap in the scene) have since been built, and
-sections 3.7, 4.4, 5.1, 2.5 and 2.6 record them as built, with their checks. It turns the owner's direction of 2026-12-05
+(the first playable greybox), B4b (the objectives, the Bell and the swap in the scene) and B5 (the simulation and its
+first probe) have since been built, and sections 3.7, 4.4, 5.1, 2.5, 2.6 and 7.4 record them as built, with their
+checks. It turns the owner's direction of 2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -36,6 +37,11 @@ from it).
 - **Estimate:** P0b about **30 agent-days** (about 15 working days with three agents and the lead's Unity gate), P1 to
   the first release about **30** more. One confirmation block (32001-35200) for P0b, one for the tiers' re-read.
 - **Eight questions for the owner** (section 9.2). The first two decide what P0b builds.
+- **B5's first probe** (section 7.4, seeds 1-200, nothing tuned): the open floor as built is a weaker, healthier and
+  shorter floor 1 than today's - 5-10 picks short at the Warden but at full health (the Forge's Mend now comes right
+  before it), floor 1 3:03-3:59 against 4:10-4:50, the clumsy cohort 22 points kinder over the climb - and standing to
+  farm out-earns every objective. The horde's share alone cannot fit both the key's route and the Bell's: three design
+  questions come before B6's levers.
 
 ## 1. What the design asks versus what the code has
 
@@ -1143,6 +1149,310 @@ fight inside these together, the round stops for a design decision with the owne
   blocks 14801-18000, 19201-22400, 25601-28800). The open floor must be read against the game it will ship beside. The
   roster ships, or is left out of the first release, **before** block 32001 is spent (owner question 8).
 
+### 7.4 B5 as built (2026-12-05)
+
+Step B5 on B0, B1-B2, B3 and the jump probe (lead-integrate-33, `513ae212`): the open floor in the foundry simulation,
+its pilot, the exploit pilots and the probe on the exploration seeds 1-200. Nothing is tuned: every number is B3's rule or
+P0a's, and B6 reads this and tunes. No scene, view, prefab, asset or setting changed (B4a builds the scene apart).
+
+**Files.**
+- `Tests/Support/DescentSimulation.OpenMap.cs`: the open floor behind `FoundryLevers.OpenFloor` (off by default) and
+  `DescentSimulation.OpenFloorLevers(shipped, layout, name, phase)`: `OpenFloorLayout` ("A", "B", "C", or null for the
+  seed's), `OpenFloorPhase` (an `OpenPhaseLevers`, the research's lever set), `OpenFloorExploit` (an exploit pilot),
+  `OpenFloorNoticeShare`. The run's row (`FoundryResult`) gains the phase's account; P0a's fields of the same meaning are
+  reused (anvils, the Keeper, the key, the Bell, the escape, the pads, the level and health at the stair).
+- `Scripts/Core/OpenMapPilot.cs`: the pilot, pure, one body for the simulation and the scene's `DevelopmentAutopilot`
+  later (P0a's `OutworksPilot` is the precedent).
+- `Scripts/Combat/HeroJump.cs`: the jump on a map - `TryLaunch(..., IFloorMap)` and `Move(..., IFloorMap)` ask the map's
+  `CanLand` (the landing), `Segment` (the edge stop's near side) and `CanLand` from the take-off again (the steer), and
+  `HeroJump.WouldLand(map, ...)` is section 3.6's query with no side effect. The court's calls (a channel flag, no map)
+  run the same arithmetic as before, to the bit (`JumpProbeTests`, P0a's probe byte-identical, below).
+- `Scripts/Combat/OpenPhaseRule.cs`: `OpenPhaseRule.HordeExperienceShare` and its lever `OpenPhaseLevers.HordeExperienceShare`
+  - the phase's horde (and the Bell's swarm) pays this share of its authored experience: section 7.2's first lever, its
+  starting value the shipped horde's 0.2 (P0a's 40 % was for a phase the halls still followed, the design's section A).
+- `Scripts/Art/OpenMapLayouts.cs`: `OpenMapLayouts.ForSeed(seed)`, the run's layout on a purpose of its own
+  (`RandomPurpose` 9, past RunRandom's 1-8): one draw the scene and the simulation share.
+- `Tests/Support/DescentSimulation.Foundry.cs` and `.Outworks.cs`: the hooks, each a no-op without the lever, and three
+  reads on every run that change nothing played: the picks earned, the bonus ones and the altars taken as the Warden walks
+  out (`PicksAtGate`, `BonusAtGate`, `AltarsAtGate`), and the gold as a floor ends (`GoldAtEnd`: a cleared floor 1's
+  checkpoint, with `Level` the level floor 2 begins at).
+- `Tests/EditMode/OpenMapSimulationTests.cs` (13 tests, CombatChecks and EditMode) and `Tools/CombatChecks/OpenMapResearch.cs`
+  (explicit: `TheOpenMapProbe`, refusing a seed past 2000, and `OneOpenMapRunTraced`).
+
+**The frame**, as `OpenPhase` prescribes (section 5.1) and the scene will call it:
+1. the walk step: a jump the pilot pressed launches on the open map (an edge stop keeps the charge); a jump or a pad's leap
+   in the air has the step; a pad stood on launches after the walk; the jump's charge comes back on the game's clock; a
+   landing - the jump's, an edge stop's or the pad's - calls `Spawns.Landed`;
+2. the packs: the Keeper's walks to `KeeperGoal`'s point at the patrol share of its pace, at its own once it hunts, back
+   to the patrol share when the leash sends it home; any other wave at the hero;
+3. the horde: its state `phase.HordeState`, its spots `phase.Spawns.Fill`'s (the first a body clear of the horde; the
+   landing's grace reads the nearest follower's walk); a horde enemy past the leash (20 units of walk, 2 s) leaves - its
+   place vacated, no kill counted - and the director fills it again; the drops picked up;
+4. `phase.Step` and its events in their order: the Bell (the Keeper's pack and a running challenge released, the swarm
+   rising in the wave's pack over OutworksRule's ladder, its spots `Fill`'s with the stair's share, a body clear of the
+   horde and the pack), the Keeper's walk-on (the floor's first elite room's first wave round `KeeperStart`'s stop by
+   `IFloorMap.PlacePack`, the Captain at 12 times its health, x3 experience, x2 gold - an elite wave), a card for an anvil,
+   a chest (`ChestRewardFor` by its order and the run's chest ordinal: heal, gold, heal, a book on top), a cache's
+   cluster, the challenge's wave (floor 1's third hall's first wave round the ring, at the hall's strength and pay; its
+   fall pays the chest at the ring), and last the swap.
+
+**The swap and the boss room.** Any flight lands; the swarm, the wave and the horde's bodies go - the horde's director
+and its clock stay, one floor clock as P0a's; the court is the map again with the hero at the floor's origin; floor 1's
+rooms become `OpenPhaseRule.RoomAfter`'s two, the Forge (the autopilot takes Mend, its first option) and the boss's, with
+no gate hold. The Warden walks out of the gate and marches as today, at today's share; the boss room's horde is today's
+(the Boss state, the Horde state once the Warden is enraged); the pit runs from a fresh clock. Floors 2-3 take their
+districts from the authored floor 1 (section 1.2 row 14) and play as before (`FloorsTwoAndThreeKeepTheHallRoute`).
+
+**The pilot** (`OpenMapPilot.Of`): objectives priced by the static fields (`Nav.SiteField` at the hero's node, in walk
+seconds at 3.5), routes by the map's pursuit (`Map.NewPursuit()`, the simulation's steer), the stair first once leaving.
+
+| Cohort | Takes | How it picks | The Keeper | The pad / the lip's jump / escapes | Leaves |
+|---|---|---|---|---|---|
+| careful | anvils, chests, the secret, the challenge; crates within 4 units of detour | best value over cost (anvil 30, chest 15, challenge 20, secret 6, crate 3 against walk + work seconds), only what it can finish before the Bell | hunts it when within 12 units of walk, or once nothing else is left | the pad and the lip's jump where either saves 3 units of walk; every escape | by the key once nothing it would take is left; with nothing left and no key it waits on the stair; else the Bell |
+| standing | anvils and chests; crates beside the way | the nearest it can finish before the Bell | fights it where it comes | the pad; no jump | by the key once done; else the Bell |
+| first-card | anvils and chests; crates beside the way | the nearest, the clock ignored | hunts | the pad; half the shortcuts and half the escapes | at once with the key; else the Bell |
+| clumsy | anvils, chests, crates, the secret | the nearest it has noticed | fights it where it comes | no pad, no lip; half the escapes, one press in ten mistimed (40 degrees off) | at once with the key; else the Bell |
+| auto-farmer | nothing | stands where it starts and fights | fights it where it comes | none | at once with the key; else the Bell |
+
+With typical hands an objective off the screen is noticed with P0a's 70 % (drawn once a run, `OpenNoticePurpose` 4163)
+until it comes in view; the cohorts' jump shares and the mistimed presses draw on `OpenJumpPurpose` (4164). The lip's
+jumps are found on the map: from each lip cell (the owner's `v`) a take-off 0.7 north of its south edge (the middle of
+the 0.2 band, section 4.4's V7) and a jump of 2.4 due south, kept where `WouldLand` holds - three on each layout. A
+shortcut walks to the take-off, stops within 0.08 and presses south; a take-off short of the band edge-stops to the lip
+and presses again. Mid-air the pilot lets go of the stick. An escape is pressed once a surround (enemies within the
+kite's reach on three of the four quadrants): the kite's push, else turned 45 then 90 degrees, the first that lands.
+
+**The exploit pilots** (section 7.1 item 6; the careful cohort's fight, their own objective rule; reported, not gated):
+the **camper** sweeps every anvil, chest, crate and the secret, then stays 90 s past the Bell fighting the swarm where it
+stands; the **stair waiter** walks to the stair at once and waits on it; the **ledge camper** (the hopper) holds the lip's
+middle take-off and drops into the chest's pocket whenever a follower comes within 3 units on foot, then walks back up by
+the ramp, and leaves at the Bell.
+
+**Readings the code takes** (for B4 to match, or to overrule here):
+- What lies on the open map's ground at the swap flies to the hero, as a floor's clear sweeps it. It matters: the careful
+  pilot holds the stair at level 9 and meets the Warden at 13-14 (the table below).
+- The court's pit and altars do not run while the phase runs (their points mean nothing on the open map). After the swap
+  the court's altars stand, but the Warden comes out a second after the Forge: no pilot took one before it.
+- The Keeper's strikes are the hero's weapon, ability and skill hits; a burn's or a bleed's tick neither turns it nor
+  holds its leash.
+- The Keeper, the challenge and the Bell share the one wave pack (section 1.2 row 12); the challenge's wave is placed
+  round its ring by `PlacePack`; a Bell place with no clear candidate takes the first candidate, then `PlacePack` round the
+  hero (a place the swarm counts must fill).
+- The boss room's chest is its authored room's (the shaped floor's seventh room: a heal), not the reshaped floor's
+  second's (a gold), so the fight is today's (`ChestRoomOf`).
+- The open map's chests take the run's chest ordinals, so the later floors' books are drawn on other ordinals than
+  today's.
+- The jump has no guard (docs/62 13.4); the pad keeps P0a's.
+
+**The probe** (`OpenMapResearch.TheOpenMapProbe`): seeds 1-200 (docs/56 rule 1: an exploration spends no block), both
+heroes, the five cohorts, typical hands, the climb's four floors; 25,200 climbs in 37 minutes on the 12-thread desktop
+(45 with other agents' runs beside it).
+
+    FOUNDRY_SEEDS=200 FOUNDRY_FLOORS=4 FOUNDRY_REALISM=typical OPEN_VARIANTS=all OPEN_EXPLOITS=all \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapResearch.TheOpenMapProbe"
+
+It writes `open-map-probe.md` (every table below by hero, cohort and variant, with the killing blows, the experience by
+source, the checkpoint, the chest scene by role, the exploit pilots and the targets) and a row a run in
+`open-map-probe.csv` into `FOUNDRY_OUT`. Its variants: `open` (the seed's layout at OpenPhaseRule's numbers), `open-A`,
+`open-B`, `open-C` (one layout for every seed) and, on the seed's layout, `bell145` / `bell175` (the Bell at 2:25 / 2:55),
+`keeper75` / `keeper105` (the Keeper at 1:15 / 1:45) and `xp30` / `xp40` / `xp50` (the phase's horde share); the three
+exploit pilots on the seed's layout. A seed traced: `OneOpenMapRunTraced` (`OPEN_TRACE_SEED`, `OPEN_TRACE_LAYOUT`,
+`OPEN_TRACE_COHORT`, `OPEN_TRACE_EXPLOIT`, `FOUNDRY_REALISM`, `FOUNDRY_FLOORS`). Seed 1's careful Vanguard on A,
+frame-perfect, reads sensibly: the four anvils by 0:56, the three chests and the secret, seven crates, the challenge's
+wave at 1:13 (down in a second, its chest opened), the Keeper from 1:30 killed at 1:51, the stair held at 1:59 by the key
+at level 7, the swept drops to 12, the Forge, the Warden out at 2:00 and down in 49.5 s, floor 1 cleared at 3:02, level 17.
+
+**Power at the Warden, the floor and the climb**, `shipped` against `open` (P50; floor 1 and the climb P10 / P50 / P90 of
+the clears; Picks: the level's offers and the bonus ones, the bonus in brackets - the court's two altars shipped, the
+four anvils open; Warden fell: of the runs that reached it; of 200 seeds):
+
+| Hero | Cohort | Variant | Floor 1 P10 / P50 / P90 | Climb P10 / P50 / P90 | Phase | Level | Picks (bonus) | Health | Warden s | Warden fell | Floor 1 cleared | Climb completed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Vanguard | careful | shipped | 4:25 / 4:36 / 4:50 | 14:03 / 14:33 / 15:04 | - | 25 | 27 (2) | 0.88 | 51.3 | 195/199 | 195 | 192 |
+| Vanguard | careful | open | 3:00 / 3:17 / 3:35 | 12:40 / 13:10 / 13:38 | 2:14 | 14 | 17 (4) | 1.00 | 47.8 | 200/200 | 200 | 193 |
+| Vanguard | standing | shipped | 4:19 / 4:25 / 4:35 | 13:37 / 13:59 / 14:24 | - | 25 | 27 (2) | 0.88 | 41.4 | 187/199 | 187 | 159 |
+| Vanguard | standing | open | 3:14 / 3:40 / 3:54 | 12:44 / 13:11 / 13:34 | 2:46 | 19 | 22 (4) | 1.00 | 39.0 | 198/200 | 198 | 175 |
+| Vanguard | first-card | shipped | 4:25 / 4:34 / 4:42 | 14:00 / 14:21 / 14:45 | - | 25 | 27 (2) | 0.82 | 49.5 | 182/185 | 182 | 175 |
+| Vanguard | first-card | open | 2:55 / 3:10 / 3:22 | 12:32 / 12:56 / 13:21 | 2:09 | 14 | 18 (4) | 1.00 | 45.3 | 194/195 | 194 | 178 |
+| Vanguard | clumsy | shipped | 4:22 / 4:31 / 4:41 | 13:59 / 14:20 / 14:41 | - | 25 | 27 (2) | 0.56 | 48.0 | 79/104 | 78 | 61 |
+| Vanguard | clumsy | open | 3:38 / 3:58 / 4:21 | 13:04 / 13:31 / 14:00 | 2:53 | 18 | 22 (4) | 1.00 | 50.3 | 172/197 | 171 | 98 |
+| Vanguard | auto-farmer | shipped | 4:07 / 4:12 / 4:20 | 13:12 / 13:23 / 13:28 | - | 25 | 27 (2) | 0.61 | 33.4 | 10/106 | 10 | 4 |
+| Vanguard | auto-farmer | open | 3:16 / 3:43 / 3:47 | 12:22 / 13:00 / 13:09 | 3:02 | 20 | 20 (0) | 1.00 | 31.4 | 47/179 | 47 | 7 |
+| Ilya | careful | shipped | 4:23 / 4:31 / 4:42 | 13:57 / 14:20 / 14:45 | - | 25 | 27 (2) | 0.86 | 45.9 | 198/200 | 198 | 193 |
+| Ilya | careful | open | 2:55 / 3:09 / 3:26 | 12:29 / 12:56 / 13:20 | 2:12 | 13 | 17 (4) | 1.00 | 41.3 | 200/200 | 200 | 194 |
+| Ilya | standing | shipped | 4:17 / 4:22 / 4:30 | 13:37 / 13:55 / 14:12 | - | 25 | 27 (2) | 0.87 | 38.7 | 182/200 | 182 | 159 |
+| Ilya | standing | open | 3:07 / 3:37 / 3:51 | 12:31 / 13:04 / 13:28 | 2:46 | 18 | 22 (4) | 1.00 | 37.6 | 198/200 | 198 | 175 |
+| Ilya | first-card | shipped | 4:21 / 4:28 / 4:35 | 13:52 / 14:11 / 14:31 | - | 25 | 27 (2) | 0.81 | 44.2 | 198/200 | 198 | 183 |
+| Ilya | first-card | open | 2:51 / 3:03 / 3:16 | 12:20 / 12:43 / 13:03 | 2:08 | 14 | 18 (4) | 1.00 | 40.6 | 200/200 | 200 | 192 |
+| Ilya | clumsy | shipped | 4:20 / 4:31 / 4:44 | 13:55 / 14:24 / 14:59 | - | 25 | 27 (2) | 0.57 | 49.0 | 134/185 | 134 | 101 |
+| Ilya | clumsy | open | 3:33 / 3:53 / 4:08 | 13:04 / 13:30 / 14:10 | 2:54 | 18 | 22 (4) | 1.00 | 45.8 | 199/200 | 199 | 151 |
+| Ilya | auto-farmer | shipped | 4:02 / 4:08 / 4:16 | 13:15 / 13:23 / 13:28 | - | 25 | 27 (2) | 0.66 | 28.7 | 29/197 | 29 | 6 |
+| Ilya | auto-farmer | open | 3:10 / 3:40 / 3:44 | 12:37 / 12:58 / 13:14 | 3:02 | 20 | 20 (0) | 1.00 | 29.1 | 67/200 | 67 | 10 |
+
+At floor 1's checkpoint (the runs that cleared it, P50): the level floor 2 begins at is 30-31 shipped (the auto-farmer's 29)
+and 17-18 open for the careful and first-card pilots, 21-22 for the others; the gold the checkpoint extracts is 184
+shipped for every cohort and 153 open for the careful pilot, 135 first-card, 93-99 standing and clumsy, 53 the
+auto-farmer (83 %, 73 %, 51-54 %, 29 % of today's).
+
+By layout, both heroes pooled (P50): the layouts differ by about 20 s of phase and a level; A is the quickest for the
+pilots that walk to their objectives, C for the one that stands (its Keeper's loop rings the south junction, so the
+Keeper comes to it).
+
+| Cohort | Floor 1: A / B / C | Phase: A / B / C | Level at the Warden: A / B / C | Picks: A / B / C | Climb completed: A / B / C |
+|---|---|---|---|---|---|
+| careful | 3:01 / 3:20 / 3:17 | 2:01 / 2:20 / 2:17 | 13 / 14 / 14 | 17 / 18 / 18 | 98% / 97% / 96% |
+| standing | 3:21 / 3:41 / 3:40 | 2:28 / 2:47 / 2:46 | 18 / 18 / 19 | 22 / 22 / 22 | 88% / 87% / 87% |
+| first-card | 2:56 / 3:08 / 3:14 | 1:58 / 2:09 / 2:16 | 14 / 14 / 14 | 18 / 17 / 18 | 94% / 93% / 94% |
+| clumsy | 3:58 / 3:53 / 3:49 | 2:58 / 2:46 / 2:46 | 18 / 17 / 18 | 22 / 21 / 22 | 64% / 62% / 62% |
+| auto-farmer | 3:41 / 3:42 / 3:13 | 3:02 / 3:03 / 2:34 | 20 / 20 / 18 | 20 / 20 / 18 | 5% / 5% / 4% |
+
+The phase (`open`, both heroes pooled; a run's mean unless named; the experience dropped in the phase by its source):
+
+| Cohort | Key / Bell | Escape P50 / P90 | Anvils | Chests | Crates | Secret | Challenge cleared | Keeper killed (its fall P50) | Pads | Jumps: shortcut / escape | Level at the stair / the Warden | Health at the stair | Leashed | Experience: horde / Keeper / challenge / Bell / caches |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| careful | 100% / 0% | - | 3.92 | 3.74 | 5.5 | 96% | 85% | 100% (1:55) | 0.46 | 0.65 / 0.05 | 9 / 14 | 0.63 | 61 | 221 / 42 / 20 / 0 / 43 |
+| standing | 27% / 73% | 7.1 / 19.6 s | 3.48 | 2.69 | 4.9 | 89% | 2% | 29% (2:17) | 0.20 | 0 / 0 | 17 / 19 | 0.98 | 23 | 470 / 12 / 0 / 4 / 38 |
+| first-card | 99% / 0% | - | 3.50 | 2.73 | 5.3 | 75% | 2% | 99% (1:54) | 0.19 | 0.19 / 0.04 | 11 / 14 | 0.62 | 39 | 267 / 42 / 0 / 0 / 39 |
+| clumsy | 8% / 91% | 16.5 / 22.9 s | 3.91 | 2.92 | 7.7 | 94% | 0% | 12% (2:19) | 0 | 0 / 0.04 | 17 / 18 | 0.94 | 42 | 430 / 5 / 0 / 3 / 56 |
+| auto-farmer | 22% / 73% | 22.5 / 23.8 s | 0.19 | 0 | 1.1 | 0% | 0% | 28% (2:11) | 0 | 0 / 0 | 19 / 20 | 0.90 | 30 | 529 / 12 / 0 / 1 / 7 |
+
+No jump edge-stopped (the shortcut presses from inside the band); the Bell killed no one. Deaths in the phase: 8 of 1,600
+playing climbs (first-card 5, clumsy 3, all before the Bell), and 21 auto-farmers of 400.
+
+The lever sweeps, on the seed's layout, both heroes pooled - a cell is the level / the picks at the Warden (P50); the
+phase (P50); the climb completed:
+
+| Cohort | shipped | open | bell145 | bell175 | keeper75 | keeper105 | xp30 | xp40 | xp50 |
+|---|---|---|---|---|---|---|---|---|---|
+| careful | 25 / 27; -; 96.2% | 14 / 17; 2:12; 96.8% | 13 / 17; 2:10; 97.5% | 14 / 17; 2:12; 96.8% | 13 / 17; 2:10; 96.8% | 15 / 19; 2:30; 98.2% | 15 / 19; 2:12; 97.8% | 17 / 21; 2:12; 99.8% | 19 / 22; 2:11; 99.8% |
+| standing | 25 / 27; -; 79.5% | 19 / 22; 2:46; 87.5% | 17 / 21; 2:31; 81.0% | 20 / 23; 3:01; 88.8% | 18 / 22; 2:46; 86.0% | 19 / 22; 2:46; 87.0% | 22 / 25; 2:46; 91.2% | 25 / 28; 2:46; 95.0% | 27 / 31; 2:46; 96.8% |
+| first-card | 25 / 27; -; 89.5% | 14 / 18; 2:09; 92.5% | 14 / 18; 2:09; 92.8% | 14 / 18; 2:09; 92.5% | 12 / 16; 1:55; 91.2% | 16 / 19; 2:23; 94.2% | 16 / 20; 2:08; 93.5% | 18 / 22; 2:07; 96.2% | 20 / 23; 2:07; 97.5% |
+| clumsy | 25 / 27; -; 40.5% | 18 / 22; 2:54; 62.2% | 16 / 20; 2:41; 60.5% | 19 / 23; 3:09; 63.5% | 18 / 22; 2:53; 62.0% | 18 / 22; 2:56; 63.5% | 21 / 25; 2:54; 67.8% | 24 / 28; 2:53; 71.8% | 26 / 30; 2:54; 79.0% |
+| auto-farmer | 25 / 27; -; 2.5% | 20 / 20; 3:02; 4.2% | 18 / 18; 2:47; 3.5% | 21 / 21; 3:17; 4.8% | 20 / 20; 3:02; 4.2% | 20 / 20; 3:02; 4.5% | 23 / 23; 3:02; 8.0% | 26 / 27; 3:01; 9.0% | 29 / 29; 3:01; 13.2% |
+
+Deaths by place, both heroes pooled, of 400 climbs a cohort (`shipped` / `open`): careful - floor 1's Warden 6 / 0, floor 2
+6 / 10, floor 3 2 / 3; standing - the Warden 30 / 4, floor 2 32 / 34, floor 3 19 / 12; first-card - floor 1's halls 15 / 0,
+the phase - / 5, the Warden 5 / 1, floor 2 9 / 4, floor 3 13 / 20; clumsy - floor 1's halls 111 / 0, the phase - / 3, the
+Warden 77 / 27, floor 2 42 / 105, floor 3 8 / 16; auto-farmer - floor 1's halls 97 / 0, the phase - / 21, the Warden
+264 / 265, floor 2 20 / 61, floor 3 9 / 36. Climbs completed: careful 385 / 387, standing 318 / 350, first-card 358 / 370,
+clumsy 162 / 249, auto-farmer 10 / 17.
+
+**The chest scene** (every landing of the lip's shortcut in the layout variants, every cohort): 1,378 landings, 1,301
+struck before the stair; from the landing to the first strike P10 / P50 / P90 9.4 / 27.4 / 58.0 s - by the striker, the
+Runner 12.9 s (406), the Cinder Mite 12.5 s (97), the Grunt 25.3 s (345), the Keeper's Captain 42.2 s (453). Nobody
+follows the jump: the followers left on the ledge walk round at 0.9-3.0 units a second (section 1.2 row 2) and the leash
+retires them, so the next blow comes from a fresh spawn.
+
+**The exploit pilots**, against the careful pilot on `open` (P50; experience gained over the phase a minute of it):
+
+| Hero | Pilot | Phase | Experience a minute | Against careful's | Unharmed after the Bell P50 / max | Deaths in the phase | Level at the Warden | Climb completed |
+|---|---|---|---|---|---|---|---|---|
+| Vanguard | careful | 2:14 | 147 | x1.00 | - | 0 | 14 | 193 |
+| Vanguard | camper | 4:27 | 269 | x1.82 | 55.4 / 113.4 s | 0 | 30 | 200 |
+| Vanguard | stair waiter | 2:41 | 201 | x1.36 | 0.7 / 0.7 s | 0 | 19 | 190 |
+| Vanguard | ledge camper (18 hops a run) | 2:54 | 186 | x1.26 | 14.5 / 19.1 s | 1 | 18 | 190 |
+| Ilya | careful | 2:12 | 147 | x1.00 | - | 0 | 13 | 194 |
+| Ilya | camper | 4:27 | 268 | x1.82 | 54.7 / 114.9 s | 1 | 30 | 199 |
+| Ilya | stair waiter | 2:41 | 202 | x1.37 | 0.7 / 1.0 s | 0 | 19 | 192 |
+| Ilya | ledge camper (18 hops a run) | 2:54 | 187 | x1.27 | 14.0 / 18.5 s | 0 | 19 | 192 |
+
+**What is off** against section 7.2's targets and the design's section A (the probe's own table; the playing cohorts on
+`open` against `shipped`, both heroes; the worst cell named):
+
+| Read | Target | Measured | Status |
+|---|---|---|---|
+| Floor 1, P50 | 4:10-4:50 (the design: about 4:30) | 3:03 (first-card Ilya) to 3:59 (clumsy Vanguard) | **off**: 0:11-1:07 short |
+| The phase to the stair by the Bell, P50 | 2:50-3:15 | standing 2:47-2:48, clumsy 2:56-2:57 (careful and first-card leave by the key) | **off** at the edge for standing |
+| The phase by the key | no sooner than 2:00 | P50 2:08-2:25; P10 1:56 (first-card), 1:59-2:00 (careful) | **off** at the edge (the P10) |
+| Picks at the Warden against shipped's P50 | within 2 | -10 careful, -9 first-card, -5 standing and clumsy | **off** |
+| Health at the Warden against shipped's P50 | within 5 points | +12 (careful) to +44 (clumsy): every cohort at 1.00 | **off** |
+| The Warden's fight against shipped's P50 | within 4 s | -4.6 s (careful Ilya), -4.2 s (first-card Vanguard); -3.6 to +2.3 s the rest | **off** at the edge |
+| The climb, P50 | 13-16 minutes | 12:43 to 13:31 | **off**: first-card and the careful Ilya under 13:00 |
+| Level at floor 2's entry, P50 | 31 +- 1 | 17-18 (careful, first-card) and 21-22 (standing, clumsy) against 30-31 shipped | **off**: 9-14 levels under |
+| Gold extractable at floor 1's checkpoint, P50 | 90-110 % of shipped's | 51 % (standing) to 83 % (careful) of shipped's 184 | **off** |
+| Deaths after the Bell | at most 3 % of its entries | 0 | met |
+| The Bell's escape, P50 | at least 8 s | standing 7.1 s, clumsy 16.5 s; careful and first-card leave by the key | **off** for standing |
+| The careful pilot's anvils, P50 | at least 3 of 4 | 4 | met |
+| The careful pilot kills the Keeper | at least 60 % | 100 % | met |
+| The chest scene: the shortcut's landing to the first strike, P50 | 2.5 s (1.5-4) a role | 26.3 s on `open` (316 struck landings); 12.5-42.2 s by role over the layout variants | **off** |
+| Four-floor completion against shipped | careful, first-card, clumsy at least -0.5 points | +0.5 to +4.5 careful and first-card; +18.5 / +25.0 clumsy | met (the harm bar) |
+| The clumsy cohort's easing | at most about 3 points (the 60 % ceiling) | 62.3 % against 40.5 % pooled: +21.8 points | **off**: far too kind |
+| The exploit pilots | experience a minute at most x1.1 careful's; unharmed after the Bell at most 30 s | camper x1.82 and 55 s P50 unharmed; stair waiter x1.37; ledge camper x1.27 | **off** |
+| Uptime | a fight at least 75 % of the floor | 92-95 % | met |
+
+**My reading** (no lever moved; the numbers are B3's and P0a's):
+1. **The open floor as built is a weaker, healthier and shorter floor 1.** The phase pays its horde 20 % and lasts 2:10-3:00,
+   where today's floor 1 pays three halls, two elites and a gate's wait at Pressure over 4:30: the hero meets the Warden 5-12
+   levels and 5-10 picks down (13-20 against 25), and ends floor 1 9-14 levels under floor 2's 31 with 51-83 % of today's
+   gold (the checkpoint). The design's own rule (section A: first the horde's share, then the anvils and chests) is the right
+   order, but the sweep shows its reach: each 10 points of share buys about two levels to a pilot who leaves by the key at
+   2:10 and three to one who stays to the Bell, so at 0.5 the standing and clumsy pilots reach parity (27 and 26) while the
+   careful and first-card ones are still 6 and 5 levels short. The share alone cannot close parity for both routes: the key
+   route leaves 30-45 s of farming on the table by design (the Keeper at 1:30, owner question 2's (b)). Section 7.2's stop
+   rule applies before any third lever: this is a design question for B6 and the owner, not a tuning knob.
+2. **The Forge now stands right before the Warden.** Its Mend (40 %) tops every cohort up to full health, where today two
+   elite rooms come after it: +12 to +44 points of health at the Warden, the weak cohorts most. With the younger floor clock
+   at the walk-out (2:10-3:00 against 3:30: a younger boss-room horde) and no altar taken (their difficulty), the Warden's
+   fight is 1-5 s shorter (the clumsy Vanguard's 2 s longer) and far safer: the clumsy cohort's Warden deaths fall from 77 to
+   27 and its four-floor completion rises 21.8 points (62.3 % against 40.5 %, the probe's levers without skills 2 and 3) -
+   over the 3-point easing the 60 % ceiling allows. The deaths move to floor 2 (42 to 105), where the clumsy hero now begins
+   at level 22 against its usual 31.
+3. **Time is short.** Floor 1 runs 3:03-3:59 against 4:10-4:50 and the climb 12:43-13:31 against 13-16 minutes: no gate
+   hold, a phase that ends at 2:10 by the key or 2:50 by the Bell, a Warden out a second after the Forge. The Bell and the
+   Keeper levers move the phase by 15-20 s at most; the design's 25 s escape and 15 s transition do not happen (the stair
+   is never far, and the transition is a frame).
+4. **The Bell is not felt and the crowd cannot chase.** No death after it; the standing pilot's escape is 7.1 s, the careful
+   and first-card pilots never hear it. The chest scene's 2.5 s is 27 s: enemies walk 0.9-3.0 against the hero's 3.5, the
+   leash retires 23-61 stragglers a run, and a jump's seconds are worth nothing a walk would not buy (section 1.2 rows 1-2,
+   measured). The pilots jump rarely (0.65 shortcuts a careful run) for the same reason.
+5. **Standing still pays better than playing.** The camper earns 1.8 times the careful pilot's experience a minute and
+   stands unharmed 55 s after the Bell (it meets the Warden at level 30 and completes every climb); the stair waiter earns
+   1.37 times, the ledge camper 1.27 times; the auto-farmer cohort, which only stands, meets the Warden at 20, above the
+   careful pilot's 14. The phase's experience is the horde's (68 % of the careful pilot's, 77 % of the first-card
+   pilot's, 87-96 % of the others' - the design's split is 65 / 25 / 10), so time spent fighting in place beats time spent
+   walking to objectives: the design's "sweeping crates must never pay better than walking to the boss", broken at the
+   scale of the whole phase.
+6. **The layouts read alike** (within about 20 s and a level); A is the quickest. The careful pilot meets the design's own
+   counts (4 anvils, the Keeper at 1:55, 85 % of the challenges, the secret), so the objectives are reachable and readable
+   by the fields; what they pay is the question.
+
+**For B6** (nothing tuned here): section 7.2's order still holds - the horde's share first - but three structural
+questions come before its fit, since no lever of 7.2 reaches them: (a) where the Forge stands (before the stair, or a Mend
+smaller than 40 %), since it decides the health at the Warden; (b) what the key route is worth against the Bell route (the
+key's pay, the Keeper's time, or a top-up at the stair, owner question 2's (c)), since one share cannot fit both; (c) what
+stops a pilot farming in place (the Bell's swarm unpaid past its first waves, the horde's share falling with the phase's
+clock, or the leash's spawns nearer the hero), since the exploit pilots out-earn every playing cohort. The floor's length
+then follows from (a)-(c) and the Bell.
+
+**Checks.**
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,346 passed, none failed (1,333 before; 13 new
+  `OpenMapSimulationTests`). `UnityCompileCheck`: 0 errors, 0 warnings.
+- **The default batch is byte-identical**, as section 3.7 checked it: docs/62 12.6's command on 2 floors and on 4 (seeds
+  1-200, both heroes, the cohorts with typical hands) and P0a's probe on 40 seeds (`OUTWORKS_VARIANTS=p0a`), from binaries
+  built before (`513ae212`, lead-integrate-33) and after (this step's code tip, `94dd13ae`), each with section 3.7's
+  commands, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder and a `FOUNDRY_OUT` of its own a job:
+
+  | Report | Before / after |
+  |---|---|
+  | 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv`, `foundry-cohorts-floor2.csv`, `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+  | 4 floors: the same five, `foundry-cohorts-floor3.csv`, `foundry-finale.csv`, `foundry-finale.md` | byte-identical |
+  | `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+  | `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md`: P0a's probe on seeds 1-40, four floors, typical hands | byte-identical |
+
+  15 of 17 files byte-identical, the other two differing only in time.
+- The probe was run twice, on the code before and after the checkpoint's two readings (a read each, `94dd13ae`): all
+  1,335,600 cells the two CSVs share came back identical. The open floor is deterministic, and reading a value moved
+  nothing; the checkpoint's numbers came back the same again from floor 1 alone.
+- Not built: the edge marks and the telemetry of the phase (B4's); the jump's guard and the landing assist (the probe's
+  open questions, docs/62 13.7); "never both escapes of one pocket at once" (section 3.4); a second wave pack.
+
+Unity's gates are the lead's: EditMode `OpenMapSimulationTests` and the classes over what B5 shares -
+`pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.OpenMapSimulationTests;Cryptforge.Tests.JumpProbeTests;Cryptforge.Tests.OpenPhaseTests;Cryptforge.Tests.OpenMapLayoutTests;Cryptforge.Tests.OutworksSimulationTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundryCohortTests"`;
+PlayMode `OutworksJumpFlowTests` (the court's jump through the shared `HeroJump`). When B4's scene reads the open phase,
+`FoundrySimulationSceneValueTests` gains its copies (the autopilot on `OpenMapPilot`, the spawns on `OpenSpawns`, the
+leash on `OpenMapNav`'s numbers, the drops swept at the swap), and `HordePacingMeasurement` plays the open floor for B7's
+10 % check.
+
 ## 8. The phased plan
 
 Estimates are agent-days as docs/62 counts them: an agent's working day with its checks and a review. Worktrees have
@@ -1159,7 +1469,7 @@ are the three things that do not parallelise.
 | B2 | **Pieces, three layouts, the validator** V1-V11 (as built: section 4.4 - the owner's three whole layouts, no pieces) | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout (as built: section 5.1): the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks. Built 2026-12-05: `OpenPhaseTests` green, the default batch byte-identical; EditMode waits for the lead's Unity run |
 | B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor. B4a built 2026-12-05 (section 2.5): the switch, the run on the open map with the floor's horde, the greybox, the lift, the jump by the map and its ready cue. B4b built 2026-12-05 (section 2.6): one `OpenPhase` a run, the objectives' views, the Keeper, the challenge, the Bell, three edge marks, the HUD's count, the swap to the forge and the Warden, the owner's telemetry; `OpenMapObjectivesFlowTests` runs layout A from E to the Warden's fall and B and C to the forge, timing each swap; EditMode and PlayMode wait for the lead's Unity run |
-| B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
+| B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green. Built 2026-12-05 (section 7.4): the probe on seeds 1-200 and a traced run read, `OpenMapSimulationTests` green, the default batch byte-identical; nothing tuned; EditMode waits for the lead's Unity run |
 | B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner |
 | B7 | **The lead's gate.** EditMode and PlayMode; `HordePacingMeasurement` on six seeds within 10 % of the simulation; a development APK; the S23: p95 at most 20 ms, the rebuild's cost, the swap at most 100 ms, a 15-minute soak; captures | 2 | B4, B6 | The gates of docs/62 section 5 (P0b) met on the device |
 | B8 | **Review and fixes** | 3 | B4-B7 | - |

@@ -1691,8 +1691,9 @@ namespace Cryptforge.Tests
             public FoundryResult Play()
             {
                 // EncounterController.Initialize: the floor's first wave forms up round the hero before the first frame - or,
-                // with the Outworks (docs/62 P0a, DescentSimulation.Outworks.cs), the phase begins before it.
-                if (!BeginOutworks())
+                // with the Outworks (docs/62 P0a, DescentSimulation.Outworks.cs), the phase begins before it; with the open
+                // floor (docs/65 B5, DescentSimulation.OpenMap.cs), the open map's phase instead of the halls.
+                if (!BeginOpenMap() && !BeginOutworks())
                     AdvanceFloor();
                 FoundryResult first = PlayFloor(), last = first;
                 // CombatSetup.OnFloorCleared opens the checkpoint on a floor with a next one, once the sweep's level-ups are
@@ -1728,8 +1729,15 @@ namespace Cryptforge.Tests
                 // docs/64's Myrr: a hero her roots caught stands planted (never without her).
                 if (!_revealHold && _heroHealth.IsAlive && !Planted)
                 {
-                    // docs/62 P0a's pad, mid-arc, has the walk step (LeapWalk); never without the Outworks.
+                    // docs/65 B5's jump on the open map: a press the pilot made launches before the walk step
+                    // (HeroMovementInput's TryJump); nothing without the open floor.
+                    OpenJumpLaunch();
+                    // docs/62 P0a's pad, mid-arc, has the walk step (LeapWalk); never without the Outworks or the open floor.
                     if (LeapWalk())
+                    {
+                    }
+                    // ...and the open map's jump in the air (JumpWalk); never without the open floor.
+                    else if (JumpWalk())
                     {
                     }
                     else if (_rift == null)
@@ -1740,8 +1748,10 @@ namespace Cryptforge.Tests
                     }
                     else
                         RiftWalk();
-                    // ...and a pad under the hero's feet launches it after the walk (nothing without the Outworks).
+                    // ...and a pad under the hero's feet launches it after the walk (nothing without the Outworks or the open
+                    // floor); then the jump's charge and a landing's grace (nothing without the open floor).
                     LeapLaunch();
+                    OpenWalkEnd();
                 }
                 // docs/57's Shield Rush where the hero cannot walk - the reveal holds the fight, or the roots plant it: the dash
                 // in flight stops (AbilityController stops the scene's); never at the default levers.
@@ -2105,6 +2115,9 @@ namespace Cryptforge.Tests
                 _result.DropsCollected += _drops.CollectNear(HeroX, HeroY);
                 // docs/62 P0a's Outworks phase before the halls (DescentSimulation.Outworks.cs): nothing without it.
                 if (OutworksFrame())
+                    return;
+                // docs/65 B5's open phase on the open map (DescentSimulation.OpenMap.cs): nothing without the open floor.
+                if (OpenMapFrame())
                     return;
 
                 if (_roomSiteOpen)
@@ -2526,8 +2539,10 @@ namespace Cryptforge.Tests
                 _chestRoom = _roomIndex;
                 _chestFloor = _floor.FloorNumber;
                 _chestIndex++;
-                ChestRule.SpotFor(_roomIndex, Map, out _chestX, out _chestY);
-                _chestReward = ChestRule.RewardFor(_roomIndex, _chestIndex, _run.Seed);
+                // docs/65 B5: the open floor's boss room keeps its authored room's chest (ChestRoomOf; the room itself
+                // everywhere else).
+                ChestRule.SpotFor(ChestRoomOf(_roomIndex), Map, out _chestX, out _chestY);
+                _chestReward = ChestRule.RewardFor(ChestRoomOf(_roomIndex), _chestIndex, _run.Seed);
                 _chestPlaced = true;
                 _chestOpen = false;
             }
@@ -2539,6 +2554,10 @@ namespace Cryptforge.Tests
                 _revealStarted = true;
                 _revealLeft = _revealFrames - 1;
                 _result.LevelAtGate = _run.Level;
+                // docs/65 B5's parity read: the picks earned by now, the bonus ones among them, the altars taken.
+                _result.PicksAtGate = _run.Level + _run.BonusUpgrades;
+                _result.BonusAtGate = _run.BonusUpgrades;
+                _result.AltarsAtGate = _result.AltarsTaken;
                 _result.WeaponsAtGate = _loadout.Count;
                 _result.TomesAtGate = _upgrades.TomesHeld;
                 _result.WardenHealth = _wave[0].Health.Maximum;
@@ -2631,8 +2650,9 @@ namespace Cryptforge.Tests
                 if (_waveMotion == null || _fight.IsCleared)
                     return;
                 _waveMotion.Held = _pitHeld;
-                // docs/62 P0a's Keeper walks its loop until it turns on the hero (never without the Outworks).
-                if (KeeperPackGoal(out float keeperX, out float keeperY))
+                // docs/62 P0a's Keeper walks its loop until it turns on the hero (never without the Outworks), and docs/65's
+                // on the open map (never without the open floor).
+                if (OpenPackGoal(out float keeperX, out float keeperY) || KeeperPackGoal(out keeperX, out keeperY))
                     _waveMotion.Step(Step, keeperX, keeperY);
                 else
                     _waveMotion.Step(Step, PackGoalX, PackGoalY);
@@ -2658,8 +2678,10 @@ namespace Cryptforge.Tests
 
                 _hordeMotion.Held = _pitHeld;
                 _hordeMotion.Step(Step, PackGoalX, PackGoalY);
-                // docs/62 P0a's Outworks: the state by the phase's clock (never without the Outworks).
-                if (!OutworksHordeState(out HordeState state))
+                // docs/65 B5's leash on the open map (never without the open floor).
+                StepOpenLeash();
+                // docs/62 P0a's Outworks and docs/65's open phase: the state by the phase's clock (never without either).
+                if (!OpenHordeState(out HordeState state) && !OutworksHordeState(out state))
                 {
                     bool bossRoom = _floor.Kinds[_progress.RoomIndex] == RoomKind.Boss;
                     state = bossRoom && _bossEnraged ? HordeState.Horde : HordeRule.StateFor(HallsCleared(), bossRoom);
@@ -2748,6 +2770,9 @@ namespace Cryptforge.Tests
             // the spots are the active map's (IFloorMap.HordeSpot).
             private bool TryHordeSpot(int ordinal, out float x, out float y)
             {
+                // docs/65 B5: on the open map the phase's spawns (OpenSpawns.Fill), never without the open floor.
+                if (InOpenPhase)
+                    return OpenSpawnSpot(ordinal, false, out x, out y);
                 float clearSquared = BodySpacing * BodySpacing;
                 IFloorMap map = Ground;
                 int attempts = map.HordeSpotAttempts;
@@ -2790,8 +2815,10 @@ namespace Cryptforge.Tests
                 // docs/52's Thornling under the ash cannot be struck (DescentSimulation.Gloam.cs).
                 if (!foe.Health.IsAlive || foe.Burrowed)
                     return;
-                // docs/62 P0a: a strike on the Keeper's pack turns it on the hero (nothing without the Outworks).
+                // docs/62 P0a: a strike on the Keeper's pack turns it on the hero (nothing without the Outworks), and docs/65's
+                // on the open map (nothing without the open floor).
                 KeeperStruck(foe);
+                OpenFoeStruck(foe);
                 float before = foe.Health.Current;
                 if (foe.FirstHitAt < 0f && context.Amount > 0f)
                     foe.FirstHitAt = _seconds;
@@ -3185,6 +3212,12 @@ namespace Cryptforge.Tests
                     _result.HordeKills++;
                     _horde?.Fell();
                     _rewards.TryDropKill(foe, foe.Experience, 0, foe.X, foe.Y, _drops);
+                    // docs/65 B5: the open phase's experience by its source (never without the open floor).
+                    OpenHordeFell(foe);
+                }
+                else if (OpenFoeDied(foe))
+                {
+                    // docs/65 B5's Keeper, Bell and challenge (DescentSimulation.OpenMap.cs); never without the open floor.
                 }
                 else if (OutworksFoeDied(foe))
                 {
@@ -3360,7 +3393,11 @@ namespace Cryptforge.Tests
                 _result.Killer = _lastHarm;
                 if (_trace != null)
                     Emit($"run_end defeat room={_roomIndex + 1} killer={_lastHarm} level={_run.Level}");
-                if (RecordOutworksDeath())
+                if (RecordOpenDeath())
+                {
+                    // docs/65 B5's open phase: "open" or "open bell" (never without the open floor).
+                }
+                else if (RecordOutworksDeath())
                 {
                     // docs/62 P0a's phase: "outworks" or "bell" (never without the Outworks).
                 }
@@ -3667,7 +3704,8 @@ namespace Cryptforge.Tests
             // AltarService: staying on an unused altar long enough raises the difficulty and grants an offer.
             private void StepAltars()
             {
-                if (_run.HasEnded || _choices.IsOpen)
+                // docs/65 B5: the court's altars are not on the open map while its phase runs (never without the open floor).
+                if (_run.HasEnded || _choices.IsOpen || InOpenPhase)
                     return;
                 int taken = _altars.Step(HeroX, HeroY, Step);
                 if (taken < 0)
@@ -3686,7 +3724,8 @@ namespace Cryptforge.Tests
             private void StepPit()
             {
                 bool wasRunning = _pitRunning;
-                _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null;
+                // docs/65 B5: nor is the court's pit while the open phase runs (never without the open floor).
+                _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null && !InOpenPhase;
                 if (!_pitRunning)
                 {
                     if (wasRunning && _trace != null)
@@ -3980,6 +4019,9 @@ namespace Cryptforge.Tests
                     _steerX = 0f;
                     _steerY = 0f;
                 }
+                // docs/65 B5: the open map's jump - the lip's shortcut, the ledge camper's hop, an escape - pressed now and
+                // launched at the next walk step; mid-air the stick let go (nothing without the open floor).
+                OpenPilotJump(x, y);
                 // The Riftblade's dash pressed this frame (research 2026-11-11): the pilot holds the stick along its heading,
                 // which the next walk step reads.
                 if (_dashPressed)
@@ -4085,8 +4127,11 @@ namespace Cryptforge.Tests
                     _doing = PilotDoing.Walk;
                     return true;
                 }
-                // docs/62 P0a: leaving the Outworks, the stair before anything else (never without the Outworks).
+                // docs/62 P0a: leaving the Outworks, the stair before anything else (never without the Outworks); docs/65's
+                // open phase the same (never without the open floor).
                 if (OutworksLeaveGoal(x, y, out gx, out gy, out stop))
+                    return true;
+                if (OpenLeaveGoal(x, y, out gx, out gy, out stop))
                     return true;
                 // docs/50's sidestep habit (research 2026-11-12): against the Glass Regent's lanes, the nearest spot clear of
                 // them, read as the Warden's mark is read.
@@ -4242,8 +4287,11 @@ namespace Cryptforge.Tests
                     _doing = PilotDoing.Kite;
                     return true;
                 }
-                // docs/62 P0a: the Outworks' Keeper or nearest anvil after the kite (never without the Outworks).
+                // docs/62 P0a: the Outworks' Keeper or nearest anvil after the kite (never without the Outworks); docs/65's
+                // open phase, its cohort's objective (never without the open floor).
                 if (OutworksObjectiveGoal(x, y, out gx, out gy, out stop))
+                    return true;
+                if (OpenObjectiveGoal(x, y, out gx, out gy, out stop))
                     return true;
                 // A node fight is drawn to the pit's rim while the pit runs - never in the finale's swarm, where it does not
                 // (DevelopmentAutopilot.Goal reads PitEruptionService.IsRunning) - but not while a guarded band glows: then
@@ -4743,6 +4791,8 @@ namespace Cryptforge.Tests
                 if (_bossFellAt >= 0f && _cleared)
                     _result.ExitSeconds = _seconds - _bossFellAt;
                 _result.Level = _run.Level;
+                // docs/65 B5's parity read: the run's gold as the floor ends (a cleared floor's: what its checkpoint extracts).
+                _result.GoldAtEnd = _run.Gold;
                 _result.HeroHealth = _heroHealth.Current;
                 _result.HeroMaximum = _heroHealth.Maximum;
                 _result.Uptime = floorTime > 0f ? _fighting / floorTime : 0f;

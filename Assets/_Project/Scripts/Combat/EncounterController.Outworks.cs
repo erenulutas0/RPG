@@ -138,12 +138,14 @@ namespace Cryptforge.Combat
             FoundryMap.OutworksChannelOpen = false;
         }
 
-        // What a horde enemy walking in now pays: the phase's share while it runs (OutworksRule.HordeExperience, the parity
-        // lever) - P0a's Outworks or docs/65 B4a's open phase, where no hall pays beside the horde either - HordeRule's
-        // everywhere else.
-        private int HordeExperienceOf(EnemyDefinition definition) => IsInOutworks || IsInOpenMap
-            ? OutworksRule.HordeExperience(definition.ExperienceReward)
-            : HordeRule.Experience(definition.ExperienceReward);
+        // What a horde enemy walking in now pays: the phase's share while it runs - P0a's Outworks (OutworksRule.HordeExperience,
+        // the parity lever) or docs/65's open phase (OpenPhaseRule.HordeExperience at the phase's lever, the simulation's
+        // share: docs/65 B5) - HordeRule's everywhere else.
+        private int HordeExperienceOf(EnemyDefinition definition) => IsInOpenMap
+            ? OpenPhaseRule.HordeExperience(definition.ExperienceReward, _openPhase.Levers.HordeExperienceShare)
+            : IsInOutworks
+                ? OutworksRule.HordeExperience(definition.ExperienceReward)
+                : HordeRule.Experience(definition.ExperienceReward);
 
         // Floor 1 of an Outworks run: its halls play OutworksRule's trim.
         private bool TrimsHalls => _outworksRun && FloorNumber == 1;
@@ -408,7 +410,9 @@ namespace Cryptforge.Combat
             enemy.Gold = 0;
             enemy.Experience = _horde != null && !HordeClock.PaysExperience(_horde.Seconds)
                 ? 0
-                : OutworksRule.HordeExperience(definition.ExperienceReward);
+                : IsInOpenMap
+                    ? OpenPhaseRule.HordeExperience(definition.ExperienceReward, _openPhase.Levers.HordeExperienceShare)
+                    : OutworksRule.HordeExperience(definition.ExperienceReward);
             if (spawn.Slot < _motion.Count)
             {
                 RetireFallen(_wave[spawn.Slot]);

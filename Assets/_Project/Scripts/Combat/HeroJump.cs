@@ -37,11 +37,13 @@ namespace Cryptforge.Combat
     // across a wall or a wide pit. While it flies, the stick turns its heading by at most JumpRule.SteerDegrees off the
     // launch's, and only where the landing it would make still stands on the ground.
     //   One charge (JumpRule.Charges), coming back JumpRule.RechargeSeconds after the landing that spent it (Tick, on scaled
-    // time as the skills' cooldowns run). Plain state for the scene alone: the Descent simulation does not model the jump.
+    // time as the skills' cooldowns run).
     //   On docs/65's open map (step B4a) the same press, arc, charge and steer land by the map instead (the overloads that
     // take an IFloorMap): a landing is IFloorMap.CanLand from the take-off - down a lip's one-way drop, over lava or a gap
     // within the arc, never up a level and never through a wall - and an aim that cannot land stops at the last point the
-    // straight walk reaches where it could, as on the court.
+    // straight walk reaches where it could, as on the court. WouldLand is the pilots' query with no side effect (docs/65
+    // B5). The Descent simulation flies the jump on the open map only (DescentSimulation.OpenMap.cs), through these same
+    // bodies; P0a's court never jumps there, and its calls (a channel flag, no map) are the probe's as they were.
     public sealed class HeroJump
     {
         private const float Slack = 1e-4f;
@@ -143,6 +145,34 @@ namespace Cryptforge.Combat
             Launch(source, jumpFloor, otherAirborne, dashing, x, y, moving, headingX, headingY,
                 new Ground(map ?? throw new ArgumentNullException(nameof(map)), false));
 
+        // docs/65 B5's query for the pilots, with no side effect: whether a moving jump from (x, y) along the heading lands
+        // on the map (IFloorMap.CanLand at JumpRule.Range), and where - the very point a launch there would aim at. False for
+        // a heading of no length (a hop).
+        public static bool WouldLand(IFloorMap map, float x, float y, float headingX, float headingY, out float landingX,
+            out float landingY)
+        {
+            if (map == null)
+                throw new ArgumentNullException(nameof(map));
+            landingX = x;
+            landingY = y;
+            if (!Heading(headingX, headingY, out float hx, out float hy))
+                return false;
+            landingX = x + hx * JumpRule.Range;
+            landingY = y + hy * JumpRule.Range;
+            return new Ground(map, false).Lands(x, y, landingX, landingY);
+        }
+
+        // The heading of unit length a launch flies (0, 0 and false for one too short to name a way). One body for Launch
+        // and WouldLand, so the pilots' query aims where the launch does.
+        private static bool Heading(float headingX, float headingY, out float hx, out float hy)
+        {
+            float length = (float)Math.Sqrt(headingX * headingX + headingY * headingY);
+            bool moving = length > 1e-5f;
+            hx = moving ? headingX / length : 0f;
+            hy = moving ? headingY / length : 0f;
+            return moving;
+        }
+
         private JumpRefusal Launch(JumpSource source, bool inOutworks, bool otherAirborne, bool dashing, float x, float y,
             bool moving, float headingX, float headingY, Ground ground)
         {
@@ -159,10 +189,13 @@ namespace Cryptforge.Combat
                 return refusal;
             }
 
-            float length = (float)Math.Sqrt(headingX * headingX + headingY * headingY);
-            moving &= length > 1e-5f;
-            float hx = moving ? headingX / length : 0f;
-            float hy = moving ? headingY / length : 0f;
+            moving &= Heading(headingX, headingY, out float hx, out float hy);
+            // A hop stands still whatever the stick says: no heading.
+            if (!moving)
+            {
+                hx = 0f;
+                hy = 0f;
+            }
             float distance = moving ? JumpRule.Range : 0f;
             float tx = x + hx * distance, ty = y + hy * distance;
             bool edge = moving && !ground.Lands(x, y, tx, ty);

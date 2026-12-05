@@ -109,9 +109,10 @@ namespace Cryptforge.Tests
             private bool InOutworks => _outworks != null && !_outworks.Left;
 
             // The horde's experience share a spawn pays: the phase's lever while it runs (the doc's one parity lever), the
-            // run's everywhere else - the same value at the default levers.
+            // open phase's while it runs (docs/65 B5, OpenPhaseLevers.HordeExperienceShare), the run's everywhere else - the
+            // same value at the default levers.
             private float HordeExperienceShareNow =>
-                InOutworks ? _levers.OutworksHordeExperienceShare : _levers.HordeExperienceShare;
+                InOpenPhase ? OpenHordeShare : InOutworks ? _levers.OutworksHordeExperienceShare : _levers.HordeExperienceShare;
 
             // EncounterController.BeginFirstEncounter with the switch on: on the run's first floor the phase begins instead
             // of the first hall. False, and nothing touched, without the lever or on a later floor.
@@ -143,10 +144,11 @@ namespace Cryptforge.Tests
             private bool LeapWalk() => _leap != null && _leap.IsAirborne && _leap.Move(_heroMotion, Step);
 
             // HeroMovementInput after the walk: a pad launches the hero once it has stood still on the pad's centre for the
-            // pad's beat (HeroLeap.TryLaunch, one body), while the phase runs - the Bell's swarm too.
+            // pad's beat (HeroLeap.TryLaunch, one body), while the phase runs - the Bell's swarm too - P0a's or the open
+            // map's (docs/65 B5), and the hero is not in a jump's air.
             private void LeapLaunch()
             {
-                if (_leap == null || !InOutworks || !_heroHealth.IsAlive || _leap.IsAirborne)
+                if (_leap == null || !(InOutworks || InOpenPhase) || !_heroHealth.IsAlive || _leap.IsAirborne || JumpAirborne)
                     return;
                 if (!_leap.TryLaunch(HeroX, HeroY, Step))
                     return;
