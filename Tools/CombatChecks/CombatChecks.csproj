@@ -68,7 +68,7 @@
     <!-- docs/62's P0a (2026-11-22): the Outworks phase's pure rules - anvils, the Keeper, the Bell, the stair, the pads. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/OutworksRule.cs" />
     <!-- docs/62 section 13's double-tap jump probe (2026-12-05): its numbers, the double tap's recogniser and the jump's arc,
-         charge and edge stop - pure, for the scene alone (the simulation models no jump). -->
+         charge and edge stop - pure; the simulation flies it on docs/65's open map only (B5). -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/JumpRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/DoubleTapRecognizer.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/HeroJump.cs" />
@@ -97,6 +97,9 @@
     <!-- Who the development autopilot plays as (docs/41 step 5's cohorts), one body for the scene's and the simulation's. -->
     <Compile Include="../../Assets/_Project/Scripts/Core/AutopilotCohort.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/OutworksPilot.cs" />
+    <!-- docs/65's P0b, step B5 (2026-12-05): how the autopilot plays the open map's phase, one body for the simulation and
+         the scene's autopilot to come. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/OpenMapPilot.cs" />
     <!-- When the autopilot presses docs/57's skills 2 and 3, one body for the scene's autopilot and the simulation's. -->
     <Compile Include="../../Assets/_Project/Scripts/Core/SkillFootwork.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Economy/RewardService.cs" />
@@ -173,6 +176,8 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.HeroSkills.cs" />
     <!-- docs/62's P0a in the foundry simulation (2026-11-22): the Outworks phase before floor 1's halls, FoundryLevers.Outworks, off by default. -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Outworks.cs" />
+    <!-- docs/65's P0b, step B5 (2026-12-05): floor 1 on the open map, then the Forge and the Warden, FoundryLevers.OpenFloor, off by default. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.OpenMap.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.WeaponRoster.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />
@@ -267,6 +272,9 @@
     <Compile Include="WeaponRosterResearch.cs" />
     <!-- docs/62's P0a measured (2026-11-22): the Outworks phase against the shipped climb, exploration seeds only. -->
     <Compile Include="OutworksResearch.cs" />
+    <!-- docs/65's P0b, step B5 measured (2026-12-05): the open floor against the shipped climb, its layouts, its lever
+         sweeps and the exploit pilots, exploration seeds only (explicit). -->
+    <Compile Include="OpenMapResearch.cs" />
     <!-- docs/57 section 15 (2026-11-23): the skills over a profile's campaign, the unlock and the tiers as built, on demand. -->
     <Compile Include="SkillsCampaignResearch.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/PackTests.cs" />
@@ -313,6 +321,9 @@
     <Compile Include="OpenMapDrawing.cs" />
     <!-- docs/65's P0b, step B3 (2026-12-05): the open phase's rules on the owner's three layouts. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenPhaseTests.cs" />
+    <!-- docs/65's P0b, step B5 (2026-12-05): the open floor in the simulation, its pilot, the jump on the open map and the
+         simulation's numbers against the shared rules. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapSimulationTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />
