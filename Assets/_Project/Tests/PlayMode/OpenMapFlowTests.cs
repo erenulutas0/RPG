@@ -254,6 +254,13 @@ namespace Cryptforge.Tests
             Assert.That(map.Height(hx,hy),Is.EqualTo(OpenMap.LevelLift).Within(1e-5f));
             var lastHeight=new Dictionary<Health,float>();
             var onRamp=new HashSet<Health>();
+            // A body walks in again from the pool (the leash, docs/65 3.4): its record starts over where it stands up.
+            encounter.HordeEnemySpawned+=slot=>
+            {
+                Health body=encounter.HordeEnemyAt(slot);
+                lastHeight.Remove(body);
+                onRamp.Remove(body);
+            };
             Health arrived=null;
             float deadline=Time.realtimeSinceStartup+150f;
             for(int frame=0;frame<3600&&arrived==null&&Time.realtimeSinceStartup<deadline;frame++)
