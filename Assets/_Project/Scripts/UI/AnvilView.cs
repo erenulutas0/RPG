@@ -26,10 +26,11 @@ namespace Cryptforge.UI
     //     after: "+8: the strike held" in gold, or "Missed: +7 kept" in grey with the memory a notch fuller. Never a
     //     break, never a lower level.
     //   - Efsun: the piece's lines with their tiers; a reroll (gold, or an Efsun Scroll) shows the new set beside the old,
-    //     kept with Keep old or Take new; a Binding Rune adds a line.
+    //     kept with Keep old or Take new; a Binding Rune adds a line. A reroll left waiting holds every other change until it
+    //     is kept or taken, so the panel and this tab open on its piece, wherever it is.
     //   - Bag: thirty places on their rarity's ground with each item's level; a tap picks one, then Equip, Melt (a second tap
     //     confirms), Inherit (pick the receiving item of the same slot, a lower level; a second tap pays the 10 %) or Upgrade
-    //     (the Anvil tab on that item).
+    //     (the Anvil tab on that item). Equip, Melt and Inherit wait while a reroll does, and Move while the gold is short.
     // Its words are the language's (Loc, docs/60) and every number is written in that language's format (GearText); the
     // panel writes itself again when the language changes. The Anvil service (CombatSetup.Anvil) does every change.
     public sealed partial class AnvilView : MonoBehaviour
@@ -243,6 +244,7 @@ namespace Cryptforge.UI
         public Button KeepOld => _keepOld;
         public Button TakeNew => _takeNew;
         public Button AddLine => _rune;
+        public string EfsunNoteText => _efsunNote.text;
         public string CurrentLinesText => Join(_current);
         public string NewLinesText => Join(_shown);
         public string BagCountText => _bagCount.text;
@@ -334,7 +336,10 @@ namespace Cryptforge.UI
                 _setup.Profile.Changed += OnProfileChanged;
                 _subscribed = true;
             }
-            if ((_piece == null && _weaponId == null) || SelectionIsStale())
+            // A reroll still waiting for Keep old or Take new comes first: its piece is picked whatever was (the review of
+            // 2026-12-05) - the Vanguard's Sword rerolled and left while the hero chooser moved to Ilya, whose Staff the row
+            // shows, or a bag item not equipped, after a relaunch too (the save keeps the reroll).
+            if (!SelectWaitingReroll() && ((_piece == null && _weaponId == null) || SelectionIsStale()))
                 SelectSlot(0);
             Show(tab == Tab.Forge ? Tab.Anvil : tab);
         }
@@ -357,6 +362,9 @@ namespace Cryptforge.UI
             }
             Current = tab;
             ResetBagState();
+            // The Efsun tab opens on a waiting reroll's piece, so Keep old and Take new stand there.
+            if (tab == Tab.Efsun)
+                SelectWaitingReroll();
             _inputEnabledAt = Time.unscaledTime + InputDelay;
             Refresh();
         }
@@ -407,6 +415,36 @@ namespace Cryptforge.UI
                 return true;
             string weapon = _weaponId ?? (_piece != null && _piece.IsWeapon ? _piece.ItemId : null);
             return weapon != null && weapon != EquippedWeaponId();
+        }
+
+        // Picks the piece a reroll waits on (ProfileGear.PendingRerollPiece), its weapon id with it, though the equipped row
+        // may not show it; the Seal and Hammer go off when the pick changes, as a tap's would. False, and nothing picked,
+        // when no reroll waits.
+        private bool SelectWaitingReroll()
+        {
+            ProfileGear gear = _setup.Profile.Gear;
+            ItemInstance waiting = gear.PendingRerollPiece;
+            if (waiting == null || !gear.Owns(waiting))
+                return false;
+            if (_piece != waiting)
+                _sealOn = _hammerOn = false;
+            _piece = waiting;
+            _weaponId = waiting.IsWeapon ? waiting.ItemId : null;
+            return true;
+        }
+
+        // Whether the equipped row shows this piece: the next run's weapon's gear, or an armour, amulet or ring equipped.
+        private bool ShownInRow(ItemInstance piece) => piece != null &&
+            (piece.IsWeapon ? piece.ItemId == EquippedWeaponId() : _setup.Profile.Gear.IsEquipped(piece));
+
+        // While a reroll waits: its piece by name and the way to it, for the Bag's detail (its Equip, Melt and Inherit wait,
+        // Anvil.BagItemRefusal) and the Efsun note on another piece. Empty when none waits.
+        private string RerollWaits()
+        {
+            ItemInstance waiting = _setup.Profile.Gear.PendingRerollPiece;
+            return waiting == null ? string.Empty
+                : Loc.Format("anvil.reroll_waits", "A reroll waits on {item}: tap Efsun to keep the old lines or take the new.",
+                    ("item", _setup.ItemDisplayName(waiting.ItemId)));
         }
 
         private void OnProfileChanged()
@@ -642,11 +680,14 @@ namespace Cryptforge.UI
             if (_canvas == null)
                 return;
             ProfileGear gear = _setup.Profile.Gear;
-            // The piece may have gone (melted, inherited away) or come (the weapon's gear made by a strike).
+            // The piece may have gone (melted, inherited away) or come (the weapon's gear made by a strike). A Seal or Hammer
+            // set for a piece that went goes with it: it would land on the weapon picked in its place (the review of
+            // 2026-12-05), as a tap on another piece turns them off.
             if (_piece != null && !gear.Owns(_piece))
             {
                 _piece = null;
                 _weaponId = null;
+                _sealOn = _hammerOn = false;
             }
             if (_piece == null && _weaponId != null)
                 _piece = gear.WeaponGear(_weaponId);
@@ -876,9 +917,14 @@ namespace Cryptforge.UI
             int price = EfsunRule.RerollGold(rarity);
             int scrolls = gear.Booster(BoosterKind.EfsunScroll);
             int runes = gear.Booster(BoosterKind.BindingRune);
+            // A waiting reroll's piece the row does not show (another hero's weapon, a bag item not equipped) is named: the
+            // panel picked it. On another piece the note names the waiting one and the way back to it.
             _efsunNote.text = id == null ? string.Empty
+                : pendingHere && !ShownInRow(_piece)
+                    ? Loc.Format("anvil.efsun.note_pending_away", "A reroll waits on {item}: keep the old lines or take the new.",
+                        ("item", _setup.ItemDisplayName(_piece.ItemId)))
                 : pendingHere ? Loc.Text("anvil.efsun.note_pending", "Keep the old lines or take the new: nothing is lost until you choose.")
-                : pendingElsewhere ? Loc.Text("anvil.efsun.note_elsewhere", "Another piece's reroll waits for Keep old or Take new.")
+                : pendingElsewhere ? RerollWaits()
                 : Loc.Text("anvil.efsun.note", "A reroll draws every line again and shows them beside the old.");
             _rerollGold.gameObject.SetActive(!pendingHere);
             _rerollScroll.gameObject.SetActive(!pendingHere);
@@ -918,18 +964,27 @@ namespace Cryptforge.UI
             _detail.text = Detail();
             bool picked = _bagPick != null;
             bool equipped = picked && gear.IsEquipped(_bagPick);
+            // A reroll still waiting holds every change of the bag (Anvil.BagItemRefusal): Equip, Melt and Inherit wait with
+            // it, greyed, and the detail says why (the review of 2026-12-05: they stood lit and did nothing). Upgrade only
+            // shows the Anvil tab.
+            bool waits = gear.PendingRerollPiece != null;
             _equipLabel.text = equipped ? Loc.Text("anvil.bag.equipped", "Equipped") : Loc.Text("anvil.bag.equip", "Equip");
-            _equip.interactable = picked && !equipped && _inheritSource == null;
-            _melt.interactable = picked && !equipped && _inheritSource == null;
+            _equip.interactable = picked && !equipped && _inheritSource == null && !waits;
+            _melt.interactable = picked && !equipped && _inheritSource == null && !waits;
             _meltLabel.text = _meltArmed && picked
                 ? Loc.Format("anvil.bag.melt_confirm", "Melt: +{gold} gold\n+{ember} Ember", ("gold", AnvilTable.MeltGold(_bagPick.Rarity)),
                     ("ember", AnvilTable.MeltEmber(_bagPick.Rarity)))
                 : Loc.Text("anvil.bag.melt", "Melt");
+            // Move pays for the inheritance: short of its gold it says how much more, as the strike does, and waits - its
+            // tap cleared the inheritance and moved nothing (the review of 2026-12-05).
+            int inheritGold = _inheritSource != null ? AnvilRule.InheritGold(_inheritSource.Level) : 0;
+            bool inheritShort = _inheritTarget != null && _setup.Profile.Gold < inheritGold;
             _inheritLabel.text = _inheritSource == null ? Loc.Text("anvil.bag.inherit", "Inherit")
                 : _inheritTarget == null ? Loc.Text("anvil.bag.cancel", "Cancel")
+                : inheritShort ? Loc.Format("anvil.strike.need_gold", "Need {gold} more gold", ("gold", GearText.Gold(inheritGold - _setup.Profile.Gold)))
                 : Loc.Format("anvil.bag.inherit_move", "Move {level}\n{gold} gold", ("level", GearText.Level(_inheritSource.Level)),
-                    ("gold", GearText.Gold(AnvilRule.InheritGold(_inheritSource.Level))));
-            _inherit.interactable = (picked && _bagPick.Level > 0) || _inheritSource != null;
+                    ("gold", GearText.Gold(inheritGold)));
+            _inherit.interactable = !waits && !inheritShort && ((picked && _bagPick.Level > 0) || _inheritSource != null);
             _upgrade.interactable = picked && _inheritSource == null;
         }
 
@@ -958,6 +1013,10 @@ namespace Cryptforge.UI
             text.Append('\n').Append(GearText.MainStat(_bagPick.Slot, _bagPick.Level));
             for (int i = 0; i < _bagPick.Lines.Count; i++)
                 text.Append(i == 0 ? "   |   " : ",  ").Append(GearText.Line(_bagPick.Lines[i]));
+            // Why Equip, Melt and Inherit wait (ShowBag).
+            string waits = RerollWaits();
+            if (waits.Length > 0)
+                text.Append('\n').Append(waits);
             return text.ToString();
         }
 
@@ -1168,6 +1227,9 @@ namespace Cryptforge.UI
                 return;
             }
             ItemInstance source = _inheritSource, target = _inheritTarget;
+            // Short of the gold, Move waits (ShowBag) and the inheritance stands.
+            if (_setup.Profile.Gold < AnvilRule.InheritGold(source.Level))
+                return;
             ResetBagState();
             if (_setup.Anvil.TryInherit(source, target))
                 _bagPick = target;

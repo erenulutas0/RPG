@@ -19,7 +19,8 @@ namespace Cryptforge.UI
     // staff's hand never change sides as the hero turns; a set of only the five east facings mirrors them for the west.
     //
     // The drawing hangs beside the body rather than under it, as PuppetAnimator's does: CombatantView hides the body, and
-    // the weapons under it, at death, and the drawing stays to play the fall. The body keeps its renderer with no sprite
+    // the weapons under it, at death, and the drawing stays to play the fall. So the body's lift on a leap pad
+    // (CombatantView.Lift) is the drawing's to carry too (PlaceRoot). The body keeps its renderer with no sprite
     // and the six loadout renderers stop drawing, as the staff is part of the render. CombatantView's hit flash is drawn
     // here: the shown frame's silhouette in the flash colour (Resources/RenderedCharacterFlash.shader), or a tint of the
     // frame where that shader is missing.
@@ -64,6 +65,19 @@ namespace Cryptforge.UI
         // HeroFeelView's squash of the drawing (a blow's recoil, a level's pop; docs/43 section 1), (1, 1) at rest: the
         // drawing's scale is its mirror times this. Visual only, like the mirror.
         internal Vector2 Squash { get; set; } = Vector2.one;
+        // HeroFeelView's shove of the drawing (a blow's, docs/43 section 1), zero at rest, placed at once: the drawing stands
+        // this far off the hero's root, raised by the hero's lift (CombatantView.Lift, docs/62 P0a's pad arc) as the body
+        // is. Visual only: the hero, its shadow and its sorting keep the ground.
+        internal Vector3 Shove
+        {
+            get => _shove;
+            set
+            {
+                _shove = value;
+                PlaceRoot();
+            }
+        }
+        private Vector3 _shove;
 
         // The run's hero's rendered set, when it has one; null keeps the painted Vanguard. An incomplete set is reported
         // and ignored, so a broken import never leaves the hero invisible.
@@ -200,6 +214,21 @@ namespace Cryptforge.UI
             var scale = new Vector3(x * squash.x, squash.y, 1f);
             if (_root.localScale.x != scale.x || _root.localScale.y != scale.y)
                 _root.localScale = scale;
+            PlaceRoot();
+        }
+
+        // The drawing's place on the hero: the shove, raised by the lift. Written only when it changes, so a standing
+        // hero's drawing is not moved every frame; the lift's own changes are heard at once (CombatantView.LiftChanged).
+        private void PlaceRoot()
+        {
+            if (_root == null)
+                return;
+            Vector3 place = _shove;
+            if (_combatant != null)
+                place.y += _combatant.Lift;
+            Vector3 shown = _root.localPosition;
+            if (shown.x != place.x || shown.y != place.y || shown.z != place.z)
+                _root.localPosition = place;
         }
 
         private void RefreshFlash()
@@ -284,6 +313,8 @@ namespace Cryptforge.UI
                 _health.Damaged += OnDamaged;
                 _health.Died += OnDied;
             }
+            if (_combatant != null)
+                _combatant.LiftChanged += PlaceRoot;
             _subscribed = true;
         }
 
@@ -306,6 +337,8 @@ namespace Cryptforge.UI
                 _health.Damaged -= OnDamaged;
                 _health.Died -= OnDied;
             }
+            if (_combatant != null)
+                _combatant.LiftChanged -= PlaceRoot;
             _subscribed = false;
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Cryptforge.Analytics;
 using Cryptforge.Arena;
 using Cryptforge.Localisation;
@@ -10,8 +11,9 @@ namespace Cryptforge.Tests
 {
     // The arena screen's words and its event, pure (docs/55 section 11): the summary's line for every effect is
     // DuelSummary.Line's English word for word and has its own Turkish, with the language's numbers; the boons and the
-    // skills have their words; the rung follows the rating; and arena_fight's fields reach the game's telemetry in their
-    // order and kinds, outside any run. In Unity's EditMode suite and every plain dotnet test of Tools/CombatChecks.
+    // skills have their words; an open offer's tag reads its two powers; the rung follows the rating; and arena_fight's
+    // fields reach the game's telemetry in their order and kinds, outside any run. In Unity's EditMode suite and every
+    // plain dotnet test of Tools/CombatChecks.
     public sealed class ArenaViewTextTests
     {
         private Language? _override;
@@ -110,9 +112,9 @@ namespace Cryptforge.Tests
             Loc.Override = Language.English;
             Assert.That(ArenaText.Chance(679), Is.EqualTo("Chance to win 68%"));
             Assert.That(ArenaText.Powers(1020, 1220), Is.EqualTo("Your gear +10.2%  Theirs +12.2%"));
-            Assert.That(ArenaText.Offer(ArenaOfferKind.Below, ArenaLadder.OfferGap), Is.EqualTo("2% below you"));
-            Assert.That(ArenaText.Offer(ArenaOfferKind.Level, ArenaLadder.OfferGap), Is.EqualTo("Level with you"));
-            Assert.That(ArenaText.Offer(ArenaOfferKind.Above, ArenaLadder.OfferGap), Is.EqualTo("2% above you"));
+            Assert.That(ArenaText.Offer(1020, 1020 - ArenaLadder.OfferGap), Is.EqualTo("2% below you"));
+            Assert.That(ArenaText.Offer(1020, 1020), Is.EqualTo("Level with you"));
+            Assert.That(ArenaText.Offer(1020, 1020 + ArenaLadder.OfferGap), Is.EqualTo("2% above you"));
             Assert.That(ArenaText.RatingChange(ArenaMode.Ranked, 1000, 1016), Is.EqualTo("Training rating 1,000 -> 1,016 (+16)"));
             Assert.That(ArenaText.Line(ArenaStat.CritChance, 325), Is.EqualTo("Crit chance +3.25 pts"));
             Assert.That(ArenaText.Line(ArenaStat.Damage, 300), Is.EqualTo("Damage +3%"));
@@ -121,6 +123,145 @@ namespace Cryptforge.Tests
             var past = new ArenaRivalData { name = "You, fight 3", pastSelf = true, build = new ArenaSnapshotData { fight = 3 } };
             Assert.That(ArenaText.RivalName(past), Is.EqualTo("You, fight 3"), "A past hero's name, as the core writes it.");
         }
+
+        // An open offer's tag is the gap between the two powers on its card, never the offers' fixed 2 % (the review of
+        // 2026-12-05): in whole per cents (ArenaText.OfferTagStep), a half away from zero, and level when it rounds to none -
+        // under 0.5 %, docs/55's level band (the lead's call), where the card's chance stays inside the chance table's first
+        // step (45-55 %).
+        [Test]
+        public void AnOffersTagIsTheGapBetweenItsTwoPowersInWholePerCents()
+        {
+            Loc.Override = Language.English;
+            Assert.That(ArenaText.Offer(1037, 850), Is.EqualTo("2% below you"), "1.87 points below.");
+            Assert.That(ArenaText.Offer(1037, 812), Is.EqualTo("2% below you"), "2.25 points.");
+            Assert.That(ArenaText.Offer(1037, 1287), Is.EqualTo("3% above you"), "2.50 points: a half away from zero.");
+            Assert.That(ArenaText.Offer(1037, 1187), Is.EqualTo("2% above you"), "1.50 points.");
+            Assert.That(ArenaText.Offer(1037, 1186), Is.EqualTo("1% above you"), "1.49 points.");
+            Assert.That(ArenaText.Offer(1037, 1087), Is.EqualTo("1% above you"), "0.50 points are a whole step.");
+            Assert.That(ArenaText.Offer(1037, 987), Is.EqualTo("1% below you"));
+            Assert.That(ArenaText.Offer(1037, 1086), Is.EqualTo("Level with you"), "0.49 points are none.");
+            Assert.That(ArenaText.Offer(1037, 988), Is.EqualTo("Level with you"));
+            Assert.That(ArenaText.Offer(0, 0), Is.EqualTo("Level with you"));
+
+            ArenaRules rules = ArenaRules.Current;
+            string level = ArenaText.Offer(0, 0);
+            int firstStep = rules.OpenChance(ArenaRules.OpenChanceStep, 0);
+            for (int mine = 0; mine <= 5100; mine += 29)
+            {
+                for (int gap = -ArenaText.OfferTagStep; gap <= ArenaText.OfferTagStep; gap++)
+                {
+                    int theirs = mine + gap;
+                    if (theirs < 0)
+                        continue;
+                    string tag = ArenaText.Offer(mine, theirs);
+                    Assert.That(tag == level, Is.EqualTo(Math.Abs(gap) * 2 < ArenaText.OfferTagStep), $"{mine} against {theirs}");
+                    if (tag == level)
+                        Assert.That(rules.OpenChance(mine, theirs), Is.InRange(1000 - firstStep, firstStep), $"{mine} against {theirs}: a level card's chance");
+                    else
+                        Assert.That(tag, Does.EndWith(gap < 0 ? "% below you" : "% above you"), $"{mine} against {theirs}");
+                }
+            }
+        }
+
+        // With any gear (120 sets drawn from the arena's own random streams) the level card reads level, the level offer
+        // being made within half a per cent; away from the two ends the below and above cards read "2% below you" and "2%
+        // above you", the three the design names; near the ends they read less, down to level.
+        [Test]
+        public void WithAnyGearTheLevelCardReadsLevelAndTheOthersTwoPerCentAwayFromTheEnds()
+        {
+            Loc.Override = Language.English;
+            ArenaRules rules = ArenaRules.Current;
+            ArenaSaveData save = ArenaLadder.NewSave(404, rules);
+            ArenaHero vanguard = rules.Hero(ArenaRules.Vanguard);
+            int ceiling = ArenaGearTable.Power(ArenaGearTable.Totals(ArenaRivals.GearAt(2 * ArenaRivals.TopGearPower)));
+            ArenaStat[] stats = { ArenaStat.Damage, ArenaStat.AttackSpeed, ArenaStat.CritChance, ArenaStat.MaxHealth, ArenaStat.Armour };
+            int inside = 0;
+            for (int n = 0; n < 120; n++)
+            {
+                ArenaRandom dice = ArenaRandom.Stream(20261205, 9001, n);
+                var pieces = new List<ArenaGearPiece>(ArenaGearTable.SlotCount);
+                for (int slot = 0; slot < ArenaGearTable.SlotCount; slot++)
+                {
+                    var lines = new List<ArenaGearLine>();
+                    foreach (ArenaStat stat in stats)
+                    {
+                        if (stat != ArenaGearTable.MainStatOf(slot) && lines.Count < ArenaGearTable.MaxLines - 1 && dice.NextBelow(2) == 0)
+                            lines.Add(new ArenaGearLine(stat, 1 + dice.NextBelow(ArenaGearTable.TierCount)));
+                    }
+                    pieces.Add(new ArenaGearPiece(slot, dice.NextBelow(ArenaGearTable.MaxLevel + 1), lines));
+                }
+                List<ArenaOpenOffer> offers = ArenaLadder.OpenOffers(save, ArenaBuild.Open(vanguard.Id, ArenaRules.Sword,
+                    vanguard.SkillIds, ArenaPolicy.Careful, pieces, rules.Version), rules);
+                int mine = offers[0].PlayerPower;
+                string at = $"gear {n} at +{mine}";
+                Assert.That(Tag(offers[1]), Is.EqualTo("Level with you"), at);
+                if (mine >= ArenaLadder.OfferGap + 50 && mine + ArenaLadder.OfferGap + 50 <= ceiling)
+                {
+                    inside++;
+                    Assert.That(Tag(offers[0]), Is.EqualTo("2% below you"), at);
+                    Assert.That(Tag(offers[2]), Is.EqualTo("2% above you"), at);
+                }
+                else
+                {
+                    Assert.That(Tag(offers[0]), Does.EndWith("% below you").Or.EqualTo("Level with you"), at);
+                    Assert.That(Tag(offers[2]), Does.EndWith("% above you").Or.EqualTo("Level with you"), at);
+                }
+            }
+            Assert.That(inside, Is.GreaterThan(60), "Most sets of gear stand away from the two ends.");
+        }
+
+        // The core's own three offers tagged as their cards are, at no gear, midway and at the gear's ceiling: with no gear
+        // the below offer's target stops at no gear and its card reads level (it read "2% below you" beside two +0% and a
+        // 50 % chance); midway each tag is its own gap; at the ceiling the above offer's target stops there and reads level.
+        // In Turkish the percent sign stands before the number and no suffix rides on it (docs/60's rules).
+        [Test]
+        public void TheOffersTagsReadLevelAtNoGearAndTheCeilingInEnglishAndTurkish()
+        {
+            ArenaRules rules = ArenaRules.Current;
+            ArenaSaveData save = ArenaLadder.NewSave(404, rules);
+            ArenaHero vanguard = rules.Hero(ArenaRules.Vanguard);
+            int ceiling = ArenaGearTable.Power(ArenaGearTable.Totals(ArenaRivals.GearAt(2 * ArenaRivals.TopGearPower)));
+            List<ArenaOpenOffer> Offers(int power) => ArenaLadder.OpenOffers(save, ArenaBuild.Open(vanguard.Id, ArenaRules.Sword,
+                vanguard.SkillIds, ArenaPolicy.Careful, ArenaRivals.GearNear(power), rules.Version), rules);
+            List<ArenaOpenOffer> none = Offers(0);
+            List<ArenaOpenOffer> mid = Offers(2500);
+            List<ArenaOpenOffer> top = Offers(ceiling);
+
+            Loc.Override = Language.English;
+            Assert.That((none[0].PlayerPower, none[0].RivalPower), Is.EqualTo((0, 0)), "Below stops at no gear.");
+            Assert.That(Tag(none[0]), Is.EqualTo("Level with you"));
+            Assert.That(Tag(none[1]), Is.EqualTo("Level with you"));
+            Assert.That(Tag(none[2]), Does.EndWith("% above you"));
+            Assert.That(Tag(mid[0]), Does.EndWith("% below you"));
+            Assert.That(Tag(mid[1]), Is.EqualTo("Level with you"));
+            Assert.That(Tag(mid[2]), Does.EndWith("% above you"));
+            foreach (ArenaOpenOffer offer in mid)
+            {
+                int gap = Math.Abs(offer.RivalPower - offer.PlayerPower);
+                if (Tag(offer) != "Level with you")
+                    Assert.That(Math.Abs(Hundredths(Tag(offer)) - gap), Is.LessThanOrEqualTo(ArenaText.OfferTagStep / 2), $"{offer.Kind}: its own gap, {gap}");
+            }
+            Assert.That(top[0].PlayerPower, Is.EqualTo(ceiling));
+            Assert.That(top[2].RivalPower, Is.EqualTo(ceiling), "Above stops at the gear's ceiling.");
+            Assert.That(Tag(top[2]), Is.EqualTo("Level with you"));
+            Assert.That(Tag(top[1]), Is.EqualTo("Level with you"));
+            Assert.That(Tag(top[0]), Does.EndWith("% below you"));
+
+            Turkish();
+            Assert.That(Tag(none[0]), Is.EqualTo("Seninle denk"));
+            Assert.That(Tag(top[2]), Is.EqualTo("Seninle denk"));
+            Assert.That(ArenaText.Offer(1037, 850), Is.EqualTo("Senden %2 aşağıda"), "The percent sign before the number.");
+            Assert.That(ArenaText.Offer(1020, 1120), Is.EqualTo("Senden %1 yukarıda"));
+            Assert.That(Tag(mid[0]), Does.StartWith("Senden %").And.EndWith(" aşağıda"));
+            Assert.That(Tag(mid[2]), Does.StartWith("Senden %").And.EndWith(" yukarıda"));
+            Assert.That(Tag(none[2]), Does.Not.Contain("{"));
+        }
+
+        private static string Tag(ArenaOpenOffer offer) => ArenaText.Offer(offer.PlayerPower, offer.RivalPower);
+
+        // An English tag's gap in hundredths of a percent: "2% below you" is 200.
+        private static int Hundredths(string tag) =>
+            (int)Math.Round(double.Parse(tag.Substring(0, tag.IndexOf('%')), CultureInfo.InvariantCulture) * 100);
 
         [Test]
         public void TheRungFollowsTheRatingFromTheBottomToTheTop()

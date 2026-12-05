@@ -400,7 +400,8 @@ the captures and a development build can use them until the SDKs come.
   outlast a double report.
 - **The coordinator lives for the launch** (its counters are the launch's); the credit target is passed by each
   screen's `Open`, because CombatSetup reads the profile again with every scene. A video still up when another screen
-  opens credits its own run's profile; no second video is asked for while one is up.
+  opens credits its own run's profile; no second video is asked for while one is up. Since 2026-12-05 the result screen
+  cannot be left while its video is up (7.11), so the profile credited is the live one.
 - **Requests**: `Prefetch` asks only with `CanRequestAds`, never for an owner, and not while a video is ready, loading or
   showing. A screen that could offer but has none asks as it opens; a finished video asks for the next one.
 - **The entitlement**: the cache answers from the first frame, offline. A store that answers is the truth: its list
@@ -677,3 +678,26 @@ change; the log stays schema 2):
 Tests: `TelemetrySessionTests`, `RunTelemetryTests`, `LifetimeTelemetryTests`, `SessionClockTests`, `EntitlementTests`
 (EditMode and Tools/CombatChecks), `DevicePullTests` (CombatChecks); PlayMode `TelemetryFlowTests` (the per-kind file)
 and `SkillTelemetryFlowTests` (docs/21, 2026-12-04).
+
+### 7.11 The result screen waits for its video (2026-12-05)
+
+A latent gap a review found, open only with a real SDK: Restart - or the Forge, whose start button restarts too - tapped
+while the screen's video was on screen (`Showing`: the moment between the tap and the video's own screen, or between the
+app's return and the video's answer a frame later) reloaded the scene, and the answer then credited the profile of the
+scene that had gone. `creditGold` is the scene's `PlayerProfile.Deposit` (7.2), and that profile's `Changed` saved nothing
+any more, while the ledger had recorded the run as credited: the bonus was lost and never offered again.
+
+Of the two fixes the review named, the smaller: the result screen's Restart and Forge wait, greyed, while its offer is
+`Showing` (`RunResultView.SetWaysOutInteractable`), and come back with the video's answer (`RedrawOffer`, on the
+coordinator's `Changed`) once the screen's input delay is over, so the credit always finds the scene that opened the
+offer. The other - a credit whose screen had gone kept in the ledger and paid by the next screen or launch, as an offer
+left open is reported (`leftOpenRunId`, 7.9) - wants a ledger field, its file and a payout path, and nothing needs them
+while the screen cannot be left under its video. The coordinator, the ledger and their files are unchanged; `Close` still
+keeps a video's run when a screen goes with its scene some other way.
+
+At SDK integration the adapter must answer every show (Completed, Skipped or Failed: AdMob's close and failed-to-show
+callbacks), as it already must for the offer to resolve; an unanswered show would now hold Restart and the Forge too.
+
+Test: PlayMode `RewardOfferFlowTests.RestartAndTheForgeWaitWhileTheVideoIsOnScreen` - the fake held on screen
+(`Deferred`): both greyed, a tap and an `onClick` reload and open nothing; `CompleteShow` credits this scene's profile,
+saved, and gives them back; the restarted scene reads the bonus (docs/21, 2026-12-05).

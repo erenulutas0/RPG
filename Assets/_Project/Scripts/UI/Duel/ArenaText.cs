@@ -126,15 +126,27 @@ namespace Cryptforge.UI
         public static string RivalRating(int rating) =>
             Loc.Format("arena.rival.rating", "Rating {rating}", ("rating", Number(rating)));
 
-        public static string Offer(ArenaOfferKind kind, int gapHundredths)
+        // The step an open offer's tag writes the gap between the two gear powers in, hundredths of a percent: a whole per
+        // cent. A gap that rounds to no step is level - under 0.5 %, docs/55's level band (10.10: the level offer is made
+        // within half a per cent, ArenaRivals.GearNear missing by 0.40 % at most), so the level card always reads level
+        // and the below and above cards read "2%" away from the two ends (the lead, 2026-12-05). A tenth, the map choice's
+        // precision, read most level cards "0.1-0.4% below/above you".
+        public const int OfferTagStep = 100;
+
+        // An open offer's tag, from the two gear powers its card shows (hundredths of a percent): how far the rival's stands
+        // below or above the player's, to OfferTagStep - "2% below you", "1% above you" - or "Level with you". Never the
+        // offers' fixed 2 % (ArenaLadder.OfferGap): their targets stop at no gear, where the below offer meets level, and at
+        // the gear's ceiling, where the above one does (the review of 2026-12-05).
+        public static string Offer(int mine, int theirs)
         {
-            string gap = GearText.Number(gapHundredths);
-            switch (kind)
-            {
-                case ArenaOfferKind.Below: return Loc.Format("arena.offer.below", "{gap}% below you", ("gap", gap));
-                case ArenaOfferKind.Above: return Loc.Format("arena.offer.above", "{gap}% above you", ("gap", gap));
-                default: return Loc.Text("arena.offer.level", "Level with you");
-            }
+            int gap = theirs - mine;
+            int steps = (Math.Abs(gap) + OfferTagStep / 2) / OfferTagStep;
+            if (steps == 0)
+                return Loc.Text("arena.offer.level", "Level with you");
+            string shown = GearText.Number(steps * OfferTagStep);
+            return gap < 0
+                ? Loc.Format("arena.offer.below", "{gap}% below you", ("gap", shown))
+                : Loc.Format("arena.offer.above", "{gap}% above you", ("gap", shown));
         }
 
         public static string Powers(int mine, int theirs) =>

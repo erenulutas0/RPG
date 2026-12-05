@@ -282,6 +282,56 @@ namespace Cryptforge.Tests
             Assert.That(againVertices, Is.EqualTo(foundryVertices));
         }
 
+        // The hero's contact patch on each floor of the Descent (docs/49 7.1, docs/51 7.1): a quarter wider on floor 2's ice
+        // and floor 3's garden than on floor 1's foundry, and so through every frame's fit (ContactShadowView.Refresh), then
+        // the foundry's own width again. The dress used to write the wider scale on the shadow's transform, and that
+        // frame's LateUpdate fitted the foundry's width back over it. Every other patch keeps its own width on every floor.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheHerosShadowIsWiderOnTheIceAndInTheGardenThanOnTheFoundry()
+        {
+            yield return LoadFoundry();
+            var encounters = Object.FindFirstObjectByType<CombatSetup>().Encounters;
+            var arena = Object.FindFirstObjectByType<ArenaView>();
+            encounters.enabled = false;
+            foreach (var attack in Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))
+                attack.enabled = false;
+            Object.FindFirstObjectByType<HeroMovementInput>().enabled = false;
+            FloorDefinition first = encounters.Floor, second = first.NextFloor, third = second.NextFloor;
+            Assert.That(first.Theme, Is.EqualTo(FloorTheme.Foundry));
+            Assert.That(second.Theme, Is.EqualTo(FloorTheme.Ice));
+            Assert.That(third.Theme, Is.EqualTo(FloorTheme.Gloam));
+            var hero = Object.FindFirstObjectByType<HeroLookView>();
+            var shadow = hero.transform.Find("Contact Shadow").GetComponent<ContactShadowView>();
+            yield return null;
+            // Floor 1's patch where the hero stands, on open floor: neither width is trimmed by the platform's edge there.
+            float foundry = shadow.transform.localScale.x;
+            Vector3 feet = shadow.transform.position - arena.transform.position;
+            float wider = FoundryRegionView.HeroShadowScale(FloorTheme.Ice);
+            Assert.That(wider, Is.EqualTo(1.25f), "docs/49 7.1's quarter.");
+            Assert.That(FoundryRegionView.HeroShadowScale(FloorTheme.Gloam), Is.EqualTo(wider), "docs/51 7.1's, the same.");
+            Assert.That(ContactShadowArt.Fit(arena.Geometry, feet.x, feet.y, foundry * wider), Is.EqualTo(1f), "Open floor.");
+            Assert.That(shadow.WidthScale, Is.EqualTo(1f));
+
+            foreach (FloorDefinition floor in new[] { second, third, first })
+            {
+                arena.ApplyFloorTheme(floor.Theme);
+                float scale = FoundryRegionView.HeroShadowScale(floor.Theme);
+                Assert.That(shadow.WidthScale, Is.EqualTo(scale), floor.Id + ": the dress gives the patch its width.");
+                for (int frame = 0; frame < 5; frame++)
+                {
+                    yield return null;
+                    Assert.That(shadow.transform.localScale.x, Is.EqualTo(foundry * scale).Within(1e-5f),
+                        floor.Id + ", frame " + frame + ": the frame's fit keeps the floor's width.");
+                    Assert.That(shadow.transform.localScale.y, Is.EqualTo(shadow.transform.localScale.x));
+                }
+                foreach (var other in Object.FindObjectsByType<ContactShadowView>(FindObjectsSortMode.None))
+                    if (other != shadow)
+                        Assert.That(other.WidthScale, Is.EqualTo(1f), floor.Id + ": " + other.transform.parent.name + " keeps its own width.");
+            }
+            Assert.That(shadow.transform.localScale.x, Is.EqualTo(foundry), "Floor 1's width again on the foundry.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // The look on its own: the garden's copy for Gloam, the frosted one for Ice, the painted set on the foundry, each
         // redrawn in place.
         [UnityTest]

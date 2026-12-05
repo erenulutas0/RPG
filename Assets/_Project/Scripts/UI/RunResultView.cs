@@ -4,6 +4,7 @@ using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Economy;
 using Cryptforge.Localisation;
+using Cryptforge.Monetisation;
 using Cryptforge.Progression;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,8 @@ using UnityEngine.UI;
 namespace Cryptforge.UI
 {
     // Shows why and how far the run went, what the Forge holds now, and offers a single restart or the Relic Forge.
-    // Both buttons are briefly disabled after opening so a tap aimed at combat cannot act by accident. In the language the
+    // Both buttons are briefly disabled after opening so a tap aimed at combat cannot act by accident, and again while the
+    // offer's video is on screen, so its bonus lands in this scene's profile (SetWaysOutInteractable). In the language the
     // game speaks (docs/60): the hero's name through HeroText, the numbers in the language's format, the buttons' words
     // following a language change. From the second completed run, the one rewarded offer under the gold and the "Skip
     // reward videos" link under it (docs/58 7.4; RunResultView.Offer.cs).
@@ -270,14 +272,25 @@ namespace Cryptforge.UI
 
         private void SetButtonsInteractable(bool interactable)
         {
-            _restartButton.interactable = interactable;
-            _forgeButton.interactable = interactable;
+            SetWaysOutInteractable(interactable);
             SetOfferInteractable(interactable);
+        }
+
+        // Restart and the Forge (whose start button restarts too) wait, greyed, while this run's video is on screen
+        // (RewardOfferState.Showing): a restart under it reloaded the scene, and the video's bonus went to the profile of
+        // the scene that had gone - never saved, though the ledger counted it paid (the review of 2026-12-05; a real SDK's,
+        // its video a moment behind the tap or its answer a frame behind the app's return). The video's answer gives them
+        // back (RedrawOffer).
+        private void SetWaysOutInteractable(bool interactable)
+        {
+            bool open = interactable && OfferState != RewardOfferState.Showing;
+            _restartButton.interactable = open;
+            _forgeButton.interactable = open;
         }
 
         private void OnRestart()
         {
-            if (_awaitingInputDelay || !_restartButton.interactable)
+            if (_awaitingInputDelay || !_restartButton.interactable || OfferState == RewardOfferState.Showing)
                 return;
 
             SetButtonsInteractable(false);
@@ -288,7 +301,7 @@ namespace Cryptforge.UI
 
         private void OnForge()
         {
-            if (_awaitingInputDelay || !_forgeButton.interactable)
+            if (_awaitingInputDelay || !_forgeButton.interactable || OfferState == RewardOfferState.Showing)
                 return;
 
             _forge.Open();

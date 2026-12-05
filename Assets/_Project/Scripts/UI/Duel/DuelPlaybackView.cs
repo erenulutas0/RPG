@@ -29,9 +29,9 @@ namespace Cryptforge.UI
     // comes from DuelPlaybackState at the playback clock's tick (DuelTimeline, DuelPlaybackClock): each event crossed is
     // shown once - a damage number (gold for a crit or the Daggers' rhythm, amber for what a ward absorbed, orange for a
     // burn), a hit flash, a strike, a skill's call-out and its effect (the Burst's ring, the Vent's eruption, the Rush's
-    // leap and impact, the guard's ring, the ward's bubble, the glyph on the floor where the log puts it, a daze, the burn's
-    // stacks) - and the banner between rounds names the round and who took it. x1 or x2 and Skip; Watch again replays the
-    // same log. Presentation only: it reads the log and never runs a duel.
+    // leap and impact, the guard's ring, the ward's bubble until a blow spends it, the glyph on the floor where the log puts
+    // it, a daze, the burn's stacks) - and the banner between rounds names the round and who took it. x1 or x2 and Skip;
+    // Watch again replays the same log. Presentation only: it reads the log and never runs a duel.
     internal sealed class DuelPlaybackView
     {
         // The lane on the 1000-wide surface: its top, its height and the feet's line within it; 80 UI units a lane unit.
@@ -120,8 +120,10 @@ namespace Cryptforge.UI
 
         // materials: the scene's Foundry materials the lane's ground is drawn with (ArenaView.PlatformMaterials); null
         // draws it in plain colours. skip: what the Skip button does (the arena's: after its input delay, to the result);
-        // null skips the clock at once.
-        public DuelPlaybackView(ArenaUi ui, RectTransform page, PlatformMaterialSet materials = null, Action skip = null)
+        // null skips the clock at once. speed: what the Speed button does (the arena's: after the same delay, x1 or x2);
+        // null toggles the speed at once.
+        public DuelPlaybackView(ArenaUi ui, RectTransform page, PlatformMaterialSet materials = null, Action skip = null,
+            Action speed = null)
         {
             _ui = ui;
             _page = page;
@@ -162,7 +164,7 @@ namespace Cryptforge.UI
                 ArenaUi.Place(_feed[i].rectTransform, 40f, LaneTop + LaneHeight + 8f + i * 46f, 920f, 44f);
             }
 
-            _speed = ui.Button(page, "Arena Speed Button", 48, out _speedLabel, ToggleSpeed);
+            _speed = ui.Button(page, "Arena Speed Button", 48, out _speedLabel, speed ?? ToggleSpeed);
             ArenaUi.Place((RectTransform)_speed.transform, 20f, 1660f, 300f, 120f);
             _skip = ui.Button(page, "Arena Skip Button", 44, out _skipLabel, skip ?? Skip);
             ArenaUi.Place((RectTransform)_skip.transform, 680f, 1660f, 300f, 120f);

@@ -21,7 +21,8 @@ namespace Cryptforge.UI
     // nothing per frame.
     //
     // The puppet hangs beside the body rather than under it: CombatantView hides the body, and the weapons under it, at
-    // death, and the puppet stays to play the collapse. The body keeps its renderer with no sprite, so CombatantView's
+    // death, and the puppet stays to play the collapse. So the body's lift on a leap pad (CombatantView.Lift) is the
+    // puppet's to carry too (PlaceRoot). The body keeps its renderer with no sprite, so CombatantView's
     // nudge and tint have nothing to draw; the puppet's parts show their own silhouettes while CombatantView flashes. The
     // weapons stay where HeroWeaponView shows and hides them and are placed on the puppet's hands each frame.
     [DisallowMultipleComponent]
@@ -81,6 +82,19 @@ namespace Cryptforge.UI
         // RunFeedbackView's evolution flash, from 0 to 1, while no hit flash shows: the body this puppet hides cannot
         // carry it.
         internal float OverlayFlash { get; set; }
+        // HeroFeelView's shove of the puppet (a blow's, docs/43 section 1), zero at rest, placed at once: the puppet stands
+        // this far off the hero's root, raised by the hero's lift (CombatantView.Lift, docs/62 P0a's pad arc), as the body
+        // and the weapons under it are. Visual only: the hero, its shadow and its sorting keep the ground.
+        internal Vector3 Shove
+        {
+            get => _shove;
+            set
+            {
+                _shove = value;
+                PlaceRoot();
+            }
+        }
+        private Vector3 _shove;
 
         // The pose shown this frame and the clocks it came from, so a test can rebuild it with PuppetGait.
         public PuppetPose Pose => _motion.Pose;
@@ -334,9 +348,25 @@ namespace Cryptforge.UI
         private void ApplyPose()
         {
             PuppetRig rig = ActiveRig;
+            PlaceRoot();
             rig.Apply(_motion.Pose);
             ApplyTurn(rig);
             PlaceWeapons(rig);
+        }
+
+        // The puppet's place on the hero: the shove, raised by the lift, before the weapons go on its hands. Written only
+        // when it changes. A change of the lift alone (CombatantView.LiftChanged) moves the root and nothing more: the
+        // body, and the weapons placed under it, rose by the same amount, so they still sit on the hands.
+        private void PlaceRoot()
+        {
+            if (_root == null)
+                return;
+            Vector3 place = _shove;
+            if (_combatant != null)
+                place.y += _combatant.Lift;
+            Vector3 shown = _root.localPosition;
+            if (shown.x != place.x || shown.y != place.y || shown.z != place.z)
+                _root.localPosition = place;
         }
 
         // One frame of a turn: the facing on show swaps at its narrowest.
@@ -495,6 +525,8 @@ namespace Cryptforge.UI
                 _health.Damaged += OnDamaged;
                 _health.Died += OnDied;
             }
+            if (_combatant != null)
+                _combatant.LiftChanged += PlaceRoot;
             _subscribed = true;
         }
 
@@ -514,6 +546,8 @@ namespace Cryptforge.UI
                 _health.Damaged -= OnDamaged;
                 _health.Died -= OnDied;
             }
+            if (_combatant != null)
+                _combatant.LiftChanged -= PlaceRoot;
             _subscribed = false;
         }
     }

@@ -165,20 +165,20 @@ namespace Cryptforge.UI
             if (_atmosphere != null)
                 _atmosphere.SetTheme(theme);
             // The hero's contact patch widens on the ice and in the garden so the Vanguard keeps his footing against the
-            // slate and the ash loam (docs/49 7.1, docs/51 7.1).
+            // slate and the ash loam (docs/49 7.1, docs/51 7.1), and is its own width again on the foundry: the shadow's
+            // width scale, which its Refresh fits inside the floor every frame. The scale this once set on the shadow's
+            // transform lasted only until that frame's LateUpdate refitted it. Every enemy's patch keeps its own width.
             // The hero found once (a scene search is not free inside the change's frame), again only if it went.
-            Transform shadow = _heroShadow;
+            ContactShadowView shadow = _heroShadow;
             if (shadow == null)
             {
                 var hero = FindFirstObjectByType<HeroLookView>();
-                shadow = hero != null ? hero.transform.Find("Contact Shadow") : null;
+                Transform patch = hero != null ? hero.transform.Find("Contact Shadow") : null;
+                if (patch != null && patch.TryGetComponent(out ContactShadowView found))
+                    shadow = _heroShadow = found;
             }
             if (shadow != null)
-            {
-                if (_heroShadow != shadow) { _heroShadow = shadow; _heroShadowScale = shadow.localScale; }
-                float scale = FoundryRegionView.HeroShadowScale(theme);
-                shadow.localScale = scale != 1f ? _heroShadowScale * scale : _heroShadowScale;
-            }
+                shadow.WidthScale = FoundryRegionView.HeroShadowScale(theme);
             if (Backdrop != null && Backdrop.CavernRenderer != null)
             {
                 SpriteRenderer plate = Backdrop.CavernRenderer;
@@ -237,8 +237,7 @@ namespace Cryptforge.UI
         private bool _gloamPlayed;
         private bool _frostPlayed;
         private FoundryAtmosphereView _atmosphere;
-        private Transform _heroShadow;
-        private Vector3 _heroShadowScale;
+        private ContactShadowView _heroShadow;
         private Color _cavernColour;
         private Sprite _cavernSprite;
         private bool _cavernColourKept;

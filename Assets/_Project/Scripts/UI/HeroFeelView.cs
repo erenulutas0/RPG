@@ -583,23 +583,23 @@ namespace Cryptforge.UI
             _felt = active;
         }
 
-        // The puppet squashes on its rigs' roots (at the feet; their mirror kept) and is shoved on its own root's place,
-        // which nothing else moves; the rendered drawing squashes through its mirror and is shoved on its root's place. The
-        // painted frames' weight is rewritten every frame by its animator, so LateUpdate weighs it (WeighPaintedFrames).
+        // The puppet squashes on its rigs' roots (at the feet; their mirror kept) and is shoved on its own root's place; the
+        // rendered drawing squashes through its mirror and is shoved on its root's place. Each places its root itself, the
+        // shove raised by the hero's lift on a leap pad (PuppetAnimator.Shove, RenderedCharacterAnimator.Shove), so a blow
+        // or a pop in the air never sets the figure down. The painted frames' weight is rewritten every frame by its
+        // animator, so LateUpdate weighs it (WeighPaintedFrames).
         private void WriteFigure(float scaleX, float scaleY, Vector3 offset)
         {
             if (_puppet != null)
             {
                 SquashRig(_puppet.RearRig, scaleX, scaleY);
                 SquashRig(_puppet.FrontRig, scaleX, scaleY);
-                if (_puppet.Root != null)
-                    _puppet.Root.localPosition = offset;
+                _puppet.Shove = offset;
             }
             if (_drawn != null)
             {
                 _drawn.Squash = new Vector2(scaleX, scaleY);
-                if (_drawn.Root != null)
-                    _drawn.Root.localPosition = offset;
+                _drawn.Shove = offset;
             }
         }
 

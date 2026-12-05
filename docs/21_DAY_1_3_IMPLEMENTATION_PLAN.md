@@ -3622,3 +3622,194 @@ pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "PitErup
 ```
 
 No APK was built. The confirmation read on a fresh block waits on the lead (docs/56 section 10, "Pending").
+
+## 2026-12-05 - Four visual-state fixes: the hero's shadow on floors 2 and 3, the leap's arc, the walk's line after the language toggle, a later weapon's crit star
+
+Four places where what the screen shows lost the state it was given. Nothing in the rules moves: no simulation, no
+balance, no content, no scene or asset.
+
+- **The hero's contact shadow never widened on the ice or in the garden** (`ContactShadowView`, `ArenaView.DressFloor`).
+  The dress set the hero's shadow transform to 1.25 times its scale (`FoundryRegionView.HeroShadowScale`, docs/49 7.1,
+  docs/51 7.1), and the shadow's own `Refresh` set the scale back to its width times the platform's fit in that frame's
+  LateUpdate, so floors 2 and 3 showed floor 1's patch. The shadow now carries a width scale (`WidthScale`, 1 unless
+  given), which `Refresh` multiplies into the width before the fit - a widened patch at the platform's edge is trimmed as
+  the hero's own is - and the dress gives it (1.25 on the ice and in the garden, 1 on the foundry) in place of the
+  transform's scale. The enemies' shadows never had a theme scale: each keeps its set's `ShadowWidth` (or its drawn
+  look's width) on every floor, and with a scale of 1 their width, fit and scale are what they were (a float times 1).
+- **On an Outworks leap pad the hero slid with no arc** (docs/62 P0a, the development switch only). `CombatantView.Lift`
+  raised only the body, and both heroes draw through `RenderedCharacterAnimator` (the puppet through `PuppetAnimator`),
+  whose drawing hangs beside the body, not under it; the body has no sprite. The lift now says it changed
+  (`CombatantView.LiftChanged`) and each drawing places its own root (`PlaceRoot`): the shove HeroFeelView gives it
+  (`Shove`, set where HeroFeelView wrote the root's place) plus the lift, in the frame the lift is set - OutworksView sets
+  it in its LateUpdate at order 101, after the drawings' own. The puppet places its root before its weapons go on its
+  hands; a change of the lift alone raises the root as CombatantView raises the body and the weapons under it, so they
+  stay on the hands. The hero's root, the shadow, the camera's target, every rule's position, the sorting group and the
+  depth (FoundryVisibilityView reads the actor's feet) keep the ground. A blow or a level's pop in the air shoves the
+  figure from where it flies instead of setting it down for the recoil.
+- **The pause readout's enemy line kept the old language on the walk between halls** (`RunHud`). The walk's line - the
+  hall ahead, or nothing - is kept once, as the room is left, and `RefreshEncounter` keeps nothing more until the next
+  room's spawn, so the language toggle marked the line stale and the readout wrote the name kept in the old language
+  again. A room's line now keeps the room it names (`KeepEnemyLine(RoomDefinition)`) and a language change names it again
+  in the new language. The readout's lines are still written as the pause opens and, while it is open, at once
+  (2026-12-04).
+- **A later weapon's crit starred the first weapon's next strike** (`CombatEffectsView`; latent, as no hero starts with
+  the Daggers or the Bow today). A crit heard on a hit (`OnEnemyDamaged`) was taken only by the first weapon's strike
+  (`OnHeroStruck`): a slot-2 or slot-3 crit stayed pending, and the first weapon's next strike drew the star whether it
+  critted or not. Every weapon's strike now takes the crit pending at it (`TakeCrit`): a weapon's hits land and its strike
+  is reported before the next weapon fires (`AttackController.Fire`), so that crit is its own. A later weapon whose strike
+  draws a star (the Daggers' cuts, the Bow's tracer) now stars its own crits, which the strike's comment had as "not
+  paired yet"; the Sword, Staff, Mortar and Saw strikes draw no star, as before.
+
+**Tests.** All PlayMode, in the suites' own style:
+- `GloamThemeTests.TheHerosShadowIsWiderOnTheIceAndInTheGardenThanOnTheFoundry`: floors 2, 3 and 1's themes in turn
+  (read from the Descent's floors), the hero standing on open floor: its patch 1.25 times floor 1's for five frames on the
+  ice and in the garden, then floor 1's again; every other patch keeps a scale of 1.
+- `OutworksFlowTests.APadCarriesTheHeroOverThePitWhereNoBlowLands` now also reads the Vanguard's rendered drawing through
+  the leap: it rises off the floor, stands at the body's lift plus its shove in every frame the view set it, the shadow
+  keeps its place and the drawing its sorting, and it stands on the floor again once landed.
+- `HeroFeelTests.ALiftRaisesThePuppetAndItsWeaponsAndABlowShovesItWhereItFlies` (the puppet rises at once with time
+  stopped, its right hand and the sword with it; with time running the sword stays on the lifted hand; a blow from the
+  right shoves it left from where it flies and its recoil ends in the air; the lift's end sets it down, the hero, its
+  shadow and its sorting group unmoved) and `ALiftRaisesIlyasDrawingAndABlowShovesItWhereItFlies` (the same for the
+  rendered drawing).
+- `HordeFlowTests.TheHallAheadIsNamedInTheLanguageTheToggleChoseOnTheWalk`: on the walk after floor 1's first hall,
+  paused, the toggle names the hall ahead in Turkish at once and as the pause shows it (`PauseReadout`), and in English
+  again; toggled with the pause shut, the pause opens on the Turkish name.
+- `PaintedFeedbackTests.EachWeaponsCritStarsItsOwnStrikeAndNeverTheDaggersNext`: the Daggers first (a crit every third
+  strike) beside a quicker slot-2 weapon that crits every strike; every strike shows a star exactly when its own hits
+  critted (`CombatEffectsView.CritStarsShown`), plain Daggers strikes right after a slot-2 crit among them.
+
+**Checks.** `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+-p:NuGetAudit=false`: 0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`
+(FOUNDRY_PARALLEL=2): passed, 1,224 of 1,224. No asset or `.meta` added; 2,366 `.meta` files, 2,366 unique GUIDs. Not run
+here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "ContactShadowArtTests;OutworksRuleTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "GloamThemeTests;OutworksFlowTests;HeroFeelTests;HordeFlowTests;PaintedFeedbackTests;IceFloorStartTests;IceFloorPropsTests;IceThemePreparationTests;ArtHudFlowTests;FoundryEnemyAnimationTests;GruntAnimationTests;WardenLookTests;ChestPresentationTests;GroundDropPresentationTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;VanguardAnimationTests;VanguardRenderedAnimationTests;PuppetAnimationTests;CinderArcanistAnimationTests;RunFeedbackFlowTests;SlotCueTests;RunHudProgressTests;TurkishScreensTests;DescentFlowTests;FloorFlowTests;GateBossFlowTests;RelicForgeFlowTests;LoadoutHudFlowTests;WeaponRosterFlowTests"
+```
+
+The first five hold the new and extended tests; the shadow's users and the depth and visibility proofs
+(FoundryActorDepthTests, FoundryElevationTests, DepthProofArrangementTests), the drawings', the HUD's and the strikes'
+follow. EditMode has no new test (the two named read the shadow's fit and the pad's arc, which this leans on).
+
+No APK was built.
+
+## 2026-12-05 - Three arena fixes: the open offer's tag, the ward's bubble, the Speed button's delay
+
+Presentation only: the duel, its log, the rules and `ArenaRules.Hash` (0x1AF9F58A1ED37422, `ArenaBuildTests`' pin) are
+unchanged, and nothing under `Scripts/Arena` moved.
+
+- **The open offer's tag reads its card's two powers.** `ArenaScreen` tagged each open card with the offer's kind and
+  the fixed `ArenaLadder.OfferGap`: "2% below you", "Level with you", "2% above you". But `OpenOffers` stops the below
+  target at no gear, and the gear's tables stop at the ceiling (+50.63 %). So a player with no gear saw "2% below you"
+  over "Your gear +0%  Theirs +0%" and "Chance to win 50%", and one at the ceiling saw "2% above you" over two equal
+  powers. `ArenaText.Offer(mine, theirs)` now writes the gap between the two powers on the card,
+  `offer.RivalPower - offer.PlayerPower`, in whole per cents, a half away from zero: "2% below you", "1% above you".
+- **The threshold: docs/55's level band, the lead's call.** A gap under 0.5 % reads "Level with you". That is 10.10's
+  band for the level offer, which `GearNear` makes within 0.40 %, so the level card always reads level. Under a level
+  tag the card's chance stays inside the chance table's first step, 45-55 %. One constant holds the step,
+  `ArenaText.OfferTagStep` (100 hundredths). It was first built at a tenth of a per cent, the precision the map choice
+  shows a gear power at ("Your gear: +14.7%", `tier.detail`'s `{7:+0.#}`): there a gap under 0.05 % was level and its
+  chance always 50 %, but the level card read level only 445 times in 2,000 random sets of gear (a probe, not kept),
+  and "0.1-0.4% below/above you" otherwise.
+- **What the cards read now.** At no gear: "Level with you", "Level with you", "2% above you". At the ceiling: "2% below
+  you", "Level with you", "Level with you". Away from the two ends (the player's power 2.5 % or more from each) the
+  below and above cards read "2% below you" and "2% above you": their gaps are 1.6-2.4 % (all 2,000 sets). Near the
+  ends they read "1%" or level.
+- **No new text.** The three rows keep their keys, English and Turkish: "Senden %{gap} aşağıda", "Senden %{gap}
+  yukarıda", "Seninle denk" (the percent sign before the number, no suffix on the placeholder: docs/60 rules 2 and 3).
+  Only their notes say what `{gap}` is now.
+- **Cinder Ward's bubble goes with the ward.** `DuelPlaybackState` drew it for the skill's whole 120 ticks
+  (`WardUntil = tick + Extra`). In the duel the ward is a pool: 22.4 % of the hero's own health at rank III, 21-22
+  points. `DuelCore.Land` takes every blow out of it before the health - strikes, skills' hits and burns:
+  `warded = min(Ward, after)`, and health comes through only once the pool is 0. So a blow on the warded side whose log
+  value is above 0 while the bubble stands means the ward is spent. The playback ends the bubble with that tick, by the
+  reviewer's line, checked against `Land`:
+  `if (e.Value > 0 && victim.WardUntil > e.Tick) victim.WardUntil = e.Tick + 1;`. In 40 duels of a bold Ilya against
+  the Vanguard's three weapons, all 100 wards were spent early: by the first blow 37 times, the second 33, the third
+  30. Each bubble had stood on for the rest of its two seconds (53 to 105 of the 120 ticks in seeds 1-6).
+- **The ward's limit.** The log carries no pool size, so a ward emptied exactly (no health through) would stand to the
+  next blow that takes health, or to its ticks' end. None of the 100 was. The amber "(N)" of what it absorbed is as
+  before.
+- **Speed waits the input delay.** `DuelPlaybackView`'s Speed toggled at once. It stands at x 20-320, y 1660-1780 of the
+  playback page: under Watch again (x 20-490, the result page) and Fight's left edge (x 180-820, the ladder). A double
+  tap of either flipped the speed, and `_speedChoice` carried it into the next duels. The view now takes a speed action
+  as it takes Skip's (2026-11-26); the arena's is `() => { if (Ready()) ToggleSpeed(); }` (`ArenaScreen.ToggleSpeed`,
+  the playback page's only). After the 0.35 s one tap acts at once, as the comment in `BuildCanvas` now says.
+
+**Tests.**
+- EditMode (and Tools/CombatChecks): `ArenaViewTextTests.AnOffersTagIsTheGapBetweenItsTwoPowersInWholePerCents` (the
+  rounding, the threshold, a level card's chance inside 45-55 % at every 29th power to 5,100),
+  `.WithAnyGearTheLevelCardReadsLevelAndTheOthersTwoPerCentAwayFromTheEnds` (120 sets of gear drawn from the arena's
+  own random streams) and `.TheOffersTagsReadLevelAtNoGearAndTheCeilingInEnglishAndTurkish` (the core's offers at no
+  gear, +24.85 % and the ceiling, in both languages); `.TheEnglishCardsReadAsTheCoreSaysThem` reads its three tags from
+  two powers 2 % apart, as before. `DuelPlaybackTests.TheWardsBubbleEndsWithTheFirstBlowThatTakesHealthThroughIt` (a
+  hand-written log: a strike, a hit and a burn) and
+  `.EveryWardOfADuelEndsWithTheBlowThatSpendsItAndThePlaybackStillPlaysTheLog` (seeds 1-12: each ward to its spending
+  blow, then DuelReplay's health and positions and the log's events once, in order). The four ward tests fail with the
+  line taken out; `.TheGuardWardGlyphAndDazeLastAsTheLogSays` is unchanged and passes.
+- PlayMode: `ArenaScreenTests.ASecondTapOnSpeedInsideTheDelayFlipsNothing` (the second tap of Fight and of Watch again
+  flips nothing, a tap after the delay acts at once, the next duel plays at the speed chosen) and
+  `.TheOpenOffersTagsReadTheirTwoPowersAtNoGearMidwayAndTheCeiling` (midway "2% below you", "Level with you", "2%
+  above you"; the live profile wears `ArenaRivals`' gear through `ProfileGear`'s internal calls, as the Anvil would
+  leave it). `.EveryPageFitsAndSpeaksTurkish` taps Speed after the delay, so its playback is still drawn at x1.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1231).
+
+## 2026-12-05 - Five Anvil and result-screen fixes: a waiting reroll picked, the Bag waits with it, Move short of gold, a Seal after its piece, Restart under the video
+
+- **A reroll left waiting is picked wherever it is.** A reroll shown and not yet kept or taken holds every other change
+  of the gear (`Anvil`), and the save keeps it (`ProfileGear.PendingRerollKey`). Vanguard, Anvil, Efsun, Reroll, out
+  without Keep old or Take new, Ilya, Anvil: the panel showed her Staff in slot 0, the Strike read "Keep or discard the
+  reroll first", Efsun was grey ("Another piece's reroll waits") and nothing could pick the Sword - launch after launch;
+  a bag item not equipped hid the same way. `AnvilView.Open` and the Efsun tab (`Show`) now pick the waiting piece, its
+  weapon id with it (`SelectWaitingReroll`), ahead of the stale-weapon check, so Keep old and Take new stand there and
+  `Resolve` acts on it as before. A piece the equipped row does not show is named in the Efsun note
+  (`anvil.efsun.note_pending_away`); Efsun on another piece names the waiting one and the way back (`anvil.reroll_waits`,
+  in place of `anvil.efsun.note_elsewhere`, which named nothing).
+- **The Bag waits with it.** While a reroll waits, Equip, Melt and Inherit stood lit and did nothing (the Anvil refuses
+  every bag change, `RerollPending`). They are greyed, and the picked item's detail ends with `anvil.reroll_waits`;
+  Upgrade still shows the Anvil tab.
+- **Move says what it lacks.** With the target picked and the gold short of `AnvilRule.InheritGold`, Move was tappable
+  and its tap cleared the inheritance and moved nothing. It reads "Need N more gold" (the strike's
+  `anvil.strike.need_gold`) and waits; `InheritPick` keeps the inheritance if it is called all the same.
+- **A Seal or Hammer goes with its piece.** `AnvilView.Refresh` dropped a piece no longer owned (melted, inherited away)
+  and fell back to the weapon with the toggles still on, so the next strike spent the Seal or Hammer on the weapon. They
+  go off there, as `SelectSlot` and `SelectItem` turn them off.
+- **Restart and the Forge wait for the video** (latent, a real SDK's only). Restart - or the Forge, whose start button
+  restarts - tapped while the result screen's video was on screen reloaded the scene, and the video's answer credited the
+  profile of the scene that had gone: never saved, though the ledger counted it paid. Of the two fixes the review named,
+  the smaller: `RunResultView.SetWaysOutInteractable` greys both while the offer is `Showing`, and the offer's redraw
+  gives them back with the answer. The coordinator, the ledger and their files are unchanged; the other fix (a late
+  credit kept in the ledger for the next screen or launch, as an offer left open is) is not needed while the screen
+  cannot be left under its video. The SDK adapter must answer every show, as it already must for the offer to resolve
+  (docs/58 7.11).
+
+New strings, with their Turkish (docs/60's glossary): `anvil.efsun.note_pending_away` "A reroll waits on {item}: keep the
+old lines or take the new." / "{item} için yeni efsunlar bekliyor: eski efsunları tut ya da yenileri al.";
+`anvil.reroll_waits` "A reroll waits on {item}: tap Efsun to keep the old lines or take the new." / "{item} için yeni
+efsunlar bekliyor: eski efsunları tutmak ya da yenileri almak için Efsun'a dokun." `anvil.efsun.note_elsewhere` is gone;
+Move short of gold reuses `anvil.strike.need_gold`.
+
+Tests: PlayMode `AnvilFlowTests` - `AWaitingRerollIsPickedWhenThePanelOrEfsunOpens` (the review's steps; Efsun on another
+piece and back; the Spore Locket rerolled from Upgrade and left), `ASavedRerollOnAnotherHerosWeaponIsPickedAfterARelaunch`
+(a reroll saved on the Sword with Ilya next; kept, the next opening is her weapon's),
+`WhileARerollWaitsTheBagsEquipMeltAndInheritWaitAndSayWhy`, `InheritsMoveWaitsForItsGoldAndSaysHowMuchMore`,
+`ASealSetForAPieceThatGoesDoesNotPassToTheWeapon` - the fixture takes gold, a saved reroll and the next hero
+(`AnvilFixtures.Profile`, its old calls unchanged); `RewardOfferFlowTests.RestartAndTheForgeWaitWhileTheVideoIsOnScreen`
+(the fake held on screen with `Deferred`, then `CompleteShow`). EditMode (and Tools/CombatChecks)
+`AnvilTests.AWaitingRerollHoldsTheBagAndAnInheritanceWaitsForItsGold` (the rules the buttons now show). No save,
+simulation, telemetry or Anvil-rule change; docs/54 section 19 and docs/58 7.11 say it.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` (`FOUNDRY_PARALLEL=2`): Başarılı (1225).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "DuelPlaybackTests;ArenaViewTextTests;LocalisationTableTests;LocalisationAssetTests;ArenaBuildTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "ArenaScreenTests;MapChoiceArenaEntryTests"
+
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "AnvilTests;LocalisationTableTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AnvilFlowTests;RewardOfferFlowTests;TurkishScreensTests;RelicForgeFlowTests;SkillForgeFlowTests;RunResultTests"
+```
