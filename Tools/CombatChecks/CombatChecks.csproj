@@ -72,6 +72,11 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/JumpRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/DoubleTapRecognizer.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/HeroJump.cs" />
+    <!-- docs/65's P0b, step B3 (2026-12-05): the open phase's pure rules from the layout - the clock and the Bell, the
+         anvils, the Keeper's loop, the chests, the crates and the secret, the hall-wave challenge, the pad, the spawns, the
+         stair and the swap to the boss room; OutworksPhase's successor on the open map. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/OpenPhaseRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/OpenPhase.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SlowState.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SigilZone.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/RunOutcome.cs" />
@@ -306,6 +311,8 @@
     <Compile Include="../../Assets/_Project/Tests/Support/OpenMapValidator.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapLayoutTests.cs" />
     <Compile Include="OpenMapDrawing.cs" />
+    <!-- docs/65's P0b, step B3 (2026-12-05): the open phase's rules on the owner's three layouts. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenPhaseTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />

@@ -7,9 +7,14 @@ namespace Cryptforge.Art
     // imported verbatim for P0b (docs/65 step B2): each grid's 84 rows of 36 as the doc's code block has them, row 1 north,
     // and the per-object data of its tables - every object's level, the Keeper's stops in the order the patrol walks them
     // (K1 first), the ramps' bounds and levels, the landing lip, the pad's direction, carry and landing, the solid bases
-    // of the tower (T), the crane (V) and the bellows (B) - and the owner's route measures. Nothing here is edited: where
-    // the validator finds a layout breaking a rule, the fix is proposed apart (docs/65, "B1-B2 as built"), and the test
-    // OpenMapLayoutTests.TheGridsAreTheDocsVerbatim compares these rows with the doc's.
+    // of the tower (T), the crane (V) and the bellows (B) - and the owner's route measures. One edit, the lead's call
+    // (2026-12-05, docs/65 4.4's V10; the owner may still refuse it): ramp R4 one column wider to the west over the lava
+    // block beside the chest's lip, five cells a layout, (9; lip - 1) to (9; lip + 3), R4's row x 9...14, and the chest's
+    // walk among the measures re-measured by the owner's own method on the widened grid (the owner's 15.97 / 14.49 / 13.64
+    // become 13.97 / 12.49 / 11.64; at the walkers' 0.6 margin 17.91 / 16.71 / 16.30 become 15.91 / 14.71 / 14.30, inside
+    // V10's 9-16). The design doc's grids, its R4 rows and its chest walks carry the same edit with a note in Turkish;
+    // OpenMapLayoutFixes keeps the five cells and rebuilds the owner's originals; OpenMapLayoutTests.TheGridsAreTheDocsVerbatim
+    // compares these rows with the doc's.
     //
     // A is the first playtest's ("İlk oynanış testi için A"): the chest's shortcut on the west, the largest saving against
     // a follower. B tests reading the cut centre road and switching loops; C whether the same chest is still worth the
@@ -56,11 +61,11 @@ namespace Cryptforge.Art
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
-                "##11111LLRRRRRLRRRRRLLLLLLLRRRRR####",
-                "##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##..C..LLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##.....LLRRRRRL.......LLLLL.....####",
+                "##11111LRRRRRRLRRRRRLLLLLLLRRRRR####",
+                "##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##..C..LRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##.....LRRRRRRL.......LLLLL.....####",
                 "..............LLL.....LLLLL.....####",
                 "..........X...LLL.....LLLLL.....####",
                 "H...........P.LLL.....LLLLL.....####",
@@ -119,7 +124,7 @@ namespace Cryptforge.Art
                 new OpenMapLayoutRamp("R1", 3, 7, 19, 22, 1, 2),
                 new OpenMapLayoutRamp("R2", 16, 20, 19, 22, 1, 2),
                 new OpenMapLayoutRamp("R3", 28, 32, 19, 22, 1, 2),
-                new OpenMapLayoutRamp("R4", 10, 14, 37, 41, 0, 1),
+                new OpenMapLayoutRamp("R4", 9, 14, 37, 41, 0, 1),
                 new OpenMapLayoutRamp("R5", 16, 22, 37, 40, 0, 1),
                 new OpenMapLayoutRamp("R6", 28, 32, 37, 40, 0, 1),
             },
@@ -129,7 +134,7 @@ namespace Cryptforge.Art
             {
                 EntryToStair = 82.02f,
                 TakeOffX = 5f, TakeOffY = 37.6f, LandingX = 5f, LandingY = 40f,
-                Jump = 2.40f, ChestWalk = 15.97f, ChestToPad = 9.02f, PadLandingToStair = 45.25f,
+                Jump = 2.40f, ChestWalk = 13.97f, ChestToPad = 9.02f, PadLandingToStair = 45.25f,
                 KeeperLegs = new[] { 13.04f, 15.00f, 9.43f, 8.95f, 18.00f },
                 AnvilExit = 4.00f
             });
@@ -178,11 +183,11 @@ namespace Cryptforge.Art
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
-                "##11111LLRRRRRLRRRRRLLLLLLLRRRRR####",
-                "##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##...C.LLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##.....LLRRRRRL.......LLLLL.....####",
+                "##11111LRRRRRRLRRRRRLLLLLLLRRRRR####",
+                "##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##...C.LRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##.....LRRRRRRL.......LLLLL.....####",
                 "..............LLL.....LLLLL.....####",
                 "...........X..LLL.....LLLLL.....####",
                 "H...........P.LLL.....LLLLL.....####",
@@ -237,7 +242,7 @@ namespace Cryptforge.Art
                 new OpenMapLayoutRamp("R1", 3, 7, 18, 21, 1, 2),
                 new OpenMapLayoutRamp("R2", 16, 20, 18, 21, 1, 2),
                 new OpenMapLayoutRamp("R3", 25, 36, 18, 21, 1, 2),
-                new OpenMapLayoutRamp("R4", 10, 14, 41, 45, 0, 1),
+                new OpenMapLayoutRamp("R4", 9, 14, 41, 45, 0, 1),
                 new OpenMapLayoutRamp("R5", 16, 22, 41, 44, 0, 1),
                 new OpenMapLayoutRamp("R6", 28, 32, 41, 44, 0, 1),
             },
@@ -247,7 +252,7 @@ namespace Cryptforge.Art
             {
                 EntryToStair = 85.27f,
                 TakeOffX = 6f, TakeOffY = 41.6f, LandingX = 6f, LandingY = 44f,
-                Jump = 2.40f, ChestWalk = 14.49f, ChestToPad = 8.33f, PadLandingToStair = 49.40f,
+                Jump = 2.40f, ChestWalk = 12.49f, ChestToPad = 8.33f, PadLandingToStair = 49.40f,
                 KeeperLegs = new[] { 12.17f, 19.00f, 12.00f, 17.00f },
                 AnvilExit = 4.00f
             });
@@ -300,11 +305,11 @@ namespace Cryptforge.Art
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
                 "##111111111111L11111LLLLLLL11111####",
-                "##11111LLRRRRRLRRRRRLLLLLLLRRRRR####",
-                "##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##....CLLRRRRRLRRRRRRRLLLLLRRRRR####",
-                "##.....LLRRRRRL.......LLLLL.....####",
+                "##11111LRRRRRRLRRRRRLLLLLLLRRRRR####",
+                "##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##....CLRRRRRRLRRRRRRRLLLLLRRRRR####",
+                "##.....LRRRRRRL.......LLLLL.....####",
                 "..............LLL.....LLLLL.....####",
                 "..........X...LLL.....LLLLL.....####",
                 "H...........P.LLL.....LLLLL.....####",
@@ -355,7 +360,7 @@ namespace Cryptforge.Art
                 new OpenMapLayoutRamp("R1", 3, 7, 20, 23, 1, 2),
                 new OpenMapLayoutRamp("R2", 16, 20, 20, 23, 1, 2),
                 new OpenMapLayoutRamp("R3", 28, 32, 20, 23, 1, 2),
-                new OpenMapLayoutRamp("R4", 10, 14, 45, 49, 0, 1),
+                new OpenMapLayoutRamp("R4", 9, 14, 45, 49, 0, 1),
                 new OpenMapLayoutRamp("R5", 16, 22, 45, 48, 0, 1),
                 new OpenMapLayoutRamp("R6", 28, 32, 45, 48, 0, 1),
             },
@@ -365,7 +370,7 @@ namespace Cryptforge.Art
             {
                 EntryToStair = 83.83f,
                 TakeOffX = 7f, TakeOffY = 45.6f, LandingX = 7f, LandingY = 48f,
-                Jump = 2.40f, ChestWalk = 13.64f, ChestToPad = 7.94f, PadLandingToStair = 54.73f,
+                Jump = 2.40f, ChestWalk = 11.64f, ChestToPad = 7.94f, PadLandingToStair = 54.73f,
                 KeeperLegs = new[] { 8.06f, 10.00f, 8.06f, 12.00f },
                 AnvilExit = 4.00f
             });

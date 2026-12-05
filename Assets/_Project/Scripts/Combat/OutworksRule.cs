@@ -319,39 +319,74 @@ namespace Cryptforge.Combat
         private static float Length(float x, float y) => (float)Math.Sqrt(x * x + y * y);
     }
 
-    // The three anvils: each one's charge, whether it is captured, and which the hero stands in. Pure.
+    // A run's Tithe Anvils: each one's charge, whether it is captured, and which the hero stands in - P0a's three on the
+    // court (the default), or an open map's from its layout's A sites (OpenPhase, docs/65 B3) at the open phase's ring,
+    // charge and drain. Pure.
     public sealed class AnvilField
     {
         private readonly float[] _x;
         private readonly float[] _y;
         private readonly float[] _charge;
         private readonly bool[] _captured;
+        private readonly float _radius;
+        private readonly float _chargeSeconds;
+        private readonly float _decayShare;
 
-        public AnvilField()
+        // P0a's three anvils on the court, at OutworksRule's ring, charge and drain.
+        public AnvilField() : this(CourtSites(true), CourtSites(false), OutworksRule.AnvilRadius,
+            OutworksRule.AnvilChargeSeconds, OutworksRule.AnvilDecayShare)
         {
-            int count = OutworksRule.AnvilCount;
-            _x = new float[count];
-            _y = new float[count];
-            _charge = new float[count];
-            _captured = new bool[count];
-            for (int i = 0; i < count; i++)
-                OutworksRule.AnvilSite(i, out _x[i], out _y[i]);
+        }
+
+        // Anvils at the floor points (x[i], y[i]): a ring of radius, captured after chargeSeconds inside it, draining at
+        // decayShare of the fill rate outside it.
+        public AnvilField(float[] x, float[] y, float radius, float chargeSeconds, float decayShare)
+        {
+            if (x == null || y == null || x.Length != y.Length)
+                throw new ArgumentException("Anvil coordinates must pair up.");
+            if (!(radius > 0f) || float.IsInfinity(radius))
+                throw new ArgumentOutOfRangeException(nameof(radius));
+            if (!(chargeSeconds > 0f) || float.IsInfinity(chargeSeconds))
+                throw new ArgumentOutOfRangeException(nameof(chargeSeconds));
+            if (!(decayShare >= 0f) || float.IsInfinity(decayShare))
+                throw new ArgumentOutOfRangeException(nameof(decayShare));
+            _x = (float[])x.Clone();
+            _y = (float[])y.Clone();
+            _charge = new float[_x.Length];
+            _captured = new bool[_x.Length];
+            _radius = radius;
+            _chargeSeconds = chargeSeconds;
+            _decayShare = decayShare;
             Standing = -1;
         }
 
+        private static float[] CourtSites(bool x)
+        {
+            var sites = new float[OutworksRule.AnvilCount];
+            for (int i = 0; i < sites.Length; i++)
+            {
+                OutworksRule.AnvilSite(i, out float sx, out float sy);
+                sites[i] = x ? sx : sy;
+            }
+            return sites;
+        }
+
         public int Count => _x.Length;
+        public float Radius => _radius;
+        public float ChargeSeconds => _chargeSeconds;
+        public float DecayShare => _decayShare;
         public float XOf(int anvil) => _x[anvil];
         public float YOf(int anvil) => _y[anvil];
         public bool IsCaptured(int anvil) => _captured[anvil];
         // Seconds of charge an anvil holds, and as a share of a capture.
         public float ChargeOf(int anvil) => _charge[anvil];
-        public float ShareOf(int anvil) => _charge[anvil] / OutworksRule.AnvilChargeSeconds;
+        public float ShareOf(int anvil) => _charge[anvil] / _chargeSeconds;
         // The uncaptured anvil whose ring the hero stands in, or -1.
         public int Standing { get; private set; }
         public int Captured { get; private set; }
 
         // One frame of deltaTime with the hero's feet at (heroX, heroY): the ring it stands in charges, every other
-        // uncaptured anvil drains at OutworksRule.AnvilDecayShare. The anvil captured this frame, or -1.
+        // uncaptured anvil drains at the decay share. The anvil captured this frame, or -1.
         public int Step(float heroX, float heroY, float deltaTime)
         {
             if (float.IsNaN(deltaTime) || deltaTime < 0f)
@@ -359,7 +394,7 @@ namespace Cryptforge.Combat
             int on = -1;
             for (int i = 0; i < _x.Length; i++)
             {
-                if (!_captured[i] && OutworksRule.Within(heroX, heroY, _x[i], _y[i], OutworksRule.AnvilRadius))
+                if (!_captured[i] && OutworksRule.Within(heroX, heroY, _x[i], _y[i], _radius))
                 {
                     on = i;
                     break;
@@ -374,9 +409,9 @@ namespace Cryptforge.Combat
                 if (i == on)
                 {
                     _charge[i] += deltaTime;
-                    if (_charge[i] >= OutworksRule.AnvilChargeSeconds)
+                    if (_charge[i] >= _chargeSeconds)
                     {
-                        _charge[i] = OutworksRule.AnvilChargeSeconds;
+                        _charge[i] = _chargeSeconds;
                         _captured[i] = true;
                         Captured++;
                         Standing = -1;
@@ -385,7 +420,7 @@ namespace Cryptforge.Combat
                 }
                 else if (_charge[i] > 0f)
                 {
-                    _charge[i] -= deltaTime * OutworksRule.AnvilDecayShare;
+                    _charge[i] -= deltaTime * _decayShare;
                     if (_charge[i] < 0f)
                         _charge[i] = 0f;
                 }
@@ -526,14 +561,77 @@ namespace Cryptforge.Combat
             _stair.Step(deltaTime, StairOpen && !moved && OutworksRule.Within(heroX, heroY, StairX, StairY, OutworksRule.StairRadius));
     }
 
+    // Where a run's pads launch and land, how long the hero stands still on a pad's centre before it carries it, and how
+    // long the carry flies: P0a's four pairs across the court's pit (Court, OutworksRule's sites and times), or an open map's
+    // from its layout's pad data (OpenPhaseRule.PadsOf, docs/65 B3). Immutable, so one set serves every run that reads it.
+    public sealed class PadSet
+    {
+        private readonly float[] _launchX;
+        private readonly float[] _launchY;
+        private readonly float[] _landingX;
+        private readonly float[] _landingY;
+
+        public PadSet(float[] launchX, float[] launchY, float[] landingX, float[] landingY, float dwellSeconds,
+            float flightSeconds)
+        {
+            if (launchX == null || launchY == null || landingX == null || landingY == null || launchY.Length != launchX.Length ||
+                landingX.Length != launchX.Length || landingY.Length != launchX.Length)
+                throw new ArgumentException("Every pad has a launch and a landing.");
+            if (!(dwellSeconds > 0f) || float.IsInfinity(dwellSeconds))
+                throw new ArgumentOutOfRangeException(nameof(dwellSeconds));
+            if (!(flightSeconds > 0f) || float.IsInfinity(flightSeconds))
+                throw new ArgumentOutOfRangeException(nameof(flightSeconds));
+            _launchX = (float[])launchX.Clone();
+            _launchY = (float[])launchY.Clone();
+            _landingX = (float[])landingX.Clone();
+            _landingY = (float[])landingY.Clone();
+            DwellSeconds = dwellSeconds;
+            FlightSeconds = flightSeconds;
+        }
+
+        // P0a's pads on the court (OutworksRule.PadLaunch, PadLanding), at OutworksRule's beat and flight: what every
+        // HeroLeap made without a set flies.
+        public static PadSet Court { get; } = CourtPads();
+
+        public int Count => _launchX.Length;
+        public float DwellSeconds { get; }
+        public float FlightSeconds { get; }
+
+        public void Launch(int pad, out float x, out float y)
+        {
+            x = _launchX[pad];
+            y = _launchY[pad];
+        }
+
+        public void Landing(int pad, out float x, out float y)
+        {
+            x = _landingX[pad];
+            y = _landingY[pad];
+        }
+
+        private static PadSet CourtPads()
+        {
+            int count = OutworksRule.PadCount;
+            float[] lx = new float[count], ly = new float[count], tx = new float[count], ty = new float[count];
+            for (int pad = 0; pad < count; pad++)
+            {
+                OutworksRule.PadLaunch(pad, out lx[pad], out ly[pad]);
+                OutworksRule.PadLanding(pad, out tx[pad], out ty[pad]);
+            }
+            return new PadSet(lx, ly, tx, ty, OutworksRule.PadDwellSeconds, OutworksRule.PadSeconds);
+        }
+    }
+
     // A pad's leap as the walk step carries it (docs/62 section 2.2): Begin at a pad, then each walk step moves the hero
     // along the arc's ground track through HeroMotion.Carry - over the pit, the stick ignored - until it lands. While it
     // travels the hero is airborne: no hit lands on it (the scene's guard, the simulation's HeroDamaged) and nothing it walks
     // into stops it. Plain state, stepped at the walk step (HeroMovementInput's order in the scene, the simulation's frame
-    // start); nothing here draws.
+    // start); nothing here draws. Its pads are P0a's court's (PadSet.Court) unless a set is given: the open map's pad is
+    // the same leap from its layout's launch to its landing (docs/65 B3).
     public sealed class HeroLeap
     {
         private const float Slack = 1e-4f;
+        private readonly PadSet _pads;
         private float _fromX;
         private float _fromY;
         private float _toX;
@@ -548,6 +646,18 @@ namespace Cryptforge.Combat
         private float _lastY;
         private bool _placed;
 
+        // P0a's leap over the court's pads.
+        public HeroLeap() : this(PadSet.Court)
+        {
+        }
+
+        // A leap over the given pads (an open map's, OpenPhaseRule.PadsOf).
+        public HeroLeap(PadSet pads)
+        {
+            _pads = pads ?? throw new ArgumentNullException(nameof(pads));
+        }
+
+        public PadSet Pads => _pads;
         public bool IsAirborne { get; private set; }
         public int Pad { get; private set; } = -1;
         // Where the leap lands: what a spawn round the hero is placed round while it is mid-arc over the pit.
@@ -555,11 +665,11 @@ namespace Cryptforge.Combat
         public float LandingY => _toY;
         public int Launches { get; private set; }
         // How far along the arc, 0 to 1, and the sprite's height above its ground track there.
-        public float Progress => IsAirborne ? Math.Min(1f, _travelled / OutworksRule.PadSeconds) : 0f;
+        public float Progress => IsAirborne ? Math.Min(1f, _travelled / _pads.FlightSeconds) : 0f;
         public float Lift => IsAirborne ? OutworksRule.ArcLift(Progress) : 0f;
         // The pad whose centre the hero stands on (-1 for none) and its dwell so far as a share of the launch's.
         public int DwellPad => IsAirborne ? -1 : _dwellPad;
-        public float DwellShare => DwellPad >= 0 ? Math.Min(1f, _dwell / OutworksRule.PadDwellSeconds) : 0f;
+        public float DwellShare => DwellPad >= 0 ? Math.Min(1f, _dwell / _pads.DwellSeconds) : 0f;
 
         // One step after the walk with the hero's feet at (x, y): whether it launches from a pad now. It does once it has
         // stood still - (x, y) unchanged from the last step - within a pad's PadTriggerRadius for PadDwellSeconds, not
@@ -578,9 +688,9 @@ namespace Cryptforge.Combat
             if (IsAirborne)
                 return false;
             int on = -1;
-            for (int pad = 0; pad < OutworksRule.PadCount; pad++)
+            for (int pad = 0; pad < _pads.Count; pad++)
             {
-                OutworksRule.PadLaunch(pad, out float px, out float py);
+                _pads.Launch(pad, out float px, out float py);
                 if (OutworksRule.Within(x, y, px, py, OutworksRule.PadTriggerRadius))
                 {
                     on = pad;
@@ -602,14 +712,14 @@ namespace Cryptforge.Combat
                 return false;
             }
             _dwell += deltaTime;
-            if (_dwell < OutworksRule.PadDwellSeconds - Slack)
+            if (_dwell < _pads.DwellSeconds - Slack)
                 return false;
             _dwellPad = -1;
             _dwell = 0f;
             Pad = on;
             _spent = on;
-            OutworksRule.PadLaunch(on, out _fromX, out _fromY);
-            OutworksRule.PadLanding(on, out _toX, out _toY);
+            _pads.Launch(on, out _fromX, out _fromY);
+            _pads.Landing(on, out _toX, out _toY);
             _travelled = 0f;
             IsAirborne = true;
             Launches++;
@@ -628,7 +738,7 @@ namespace Cryptforge.Combat
             if (!IsAirborne)
                 return false;
             _travelled += deltaTime;
-            float progress = _travelled / OutworksRule.PadSeconds;
+            float progress = _travelled / _pads.FlightSeconds;
             if (progress >= 1f - Slack)
             {
                 motion.Carry(_toX, _toY);

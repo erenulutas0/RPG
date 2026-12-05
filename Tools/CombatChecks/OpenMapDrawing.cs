@@ -10,8 +10,8 @@ namespace Cryptforge.Tests
 {
     // docs/65 step B2 on demand (2026-12-05): each of the owner's layouts as the pure map has it (OpenMapLayout.Build), with
     // the validator's walks, for Tools/OpenMap/draw_open_map.py to draw beside the owner's plans
-    // (docs/research/images/2026-12-05_openmap_*.png), and the validator's report. Explicit, so a plain `dotnet test`
-    // skips it:
+    // (docs/research/images/2026-12-05_openmap_*.png), and the validator's report - the game's layouts, with V10's widened
+    // cells outlined against the owner's originals. Explicit, so a plain `dotnet test` skips it:
     //
     //   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapDrawing"
     //   python Tools/OpenMap/draw_open_map.py TestResults/openmap docs/research/images
@@ -25,9 +25,11 @@ namespace Cryptforge.Tests
         {
             string folder = OpenMapBenchmark.OutFolder();
             var report = new StringBuilder("# The open map's validator on the owner's three layouts (docs/65 B2)\n\n");
-            // The owner's layouts, then the proposed fix of each (OpenMapLayoutFixes, not applied) as <key>-fix.
+            // The game's layouts (OpenMapLayouts: the owner's with docs/65 4.4's V10 widening, the lead's call), then the
+            // owner's originals (OpenMapLayoutFixes.Originals) as <key>-original, against which the drawing outlines the
+            // widened cells.
             var layouts = new List<OpenMapLayout>(OpenMapLayouts.All);
-            layouts.AddRange(OpenMapLayoutFixes.All);
+            layouts.AddRange(OpenMapLayoutFixes.Originals);
             foreach (OpenMapLayout layout in layouts)
             {
                 OpenMapValidation v = OpenMapValidator.Validate(layout);
