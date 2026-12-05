@@ -15,8 +15,9 @@
   yetenek (skill) butonu var. Şu an zıplama butonu yok.
 - **Kamera:** yukarıdan bakan, ortografik. Ekran genişliğinde **9 dünya birimi** görünür. Zemin yarım yükseklikte
   çiziliyor (y × 0,5), bu yüzden dikey telefonda yukarı doğru **25-30 birim** görünür; ekranın yukarısı yanlarına göre
-  yaklaşık 3 kat daha uzağı gösterir. Kahraman **2,5 birim/sn** yürür: ekranın genişliği 3,6 sn, yüksekliği 10-12 sn
-  yürüme. Sürü kahramanın 7-12 birim ötesinden gelir.
+  yaklaşık 3 kat daha uzağı gösterir. Kahraman üç katta da **3,5 birim/sn** yürür (temel 2,5 × dökümhane bölgesinin 1,4 çarpanı;
+  docs/62 2,5 der, o sayı eski salonun): ekranın genişliği yaklaşık 2,6 sn, yüksekliği 7-8,5 sn yürüme. Joystick
+  serbesttir: düğme olmayan herhangi bir yere basılan parmak çubuk olur, parmak kalkınca kahraman durur. Sürü kahramanın 7-12 birim ötesinden gelir.
 - **Koşu (Tırmanış / Ascent):** 3 kat ve en üstte Final Swarm. Her kat bir boss ile biter:
   - Kat 1: Dökümhane (Ember Halls, lav ve demir). Boss: Forge Warden.
   - Kat 2: Quicksilver Vaults (buz ve cıva). Boss: Glass Regent.
