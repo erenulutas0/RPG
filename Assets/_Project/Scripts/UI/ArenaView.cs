@@ -70,6 +70,21 @@ namespace Cryptforge.UI
             SetCourtShown(false);
         }
 
+        // docs/65 step B4b: the stair held hands the floor to the court, the boss room (EncounterController.SwapToBoss). The
+        // open map's greybox goes dark (built, never shown again), the court's own geometry shows, and the court is the floor
+        // in play for every walk, pursuit, spawn and lift (Geometry, FoundrySurface); the court's pit and altars, which hold
+        // while an open map is shown (IsOpenMapShown), run again. Nothing when no open map is shown.
+        public void HideOpenMap()
+        {
+            if (OpenMap == null)
+                return;
+            OpenMap = null;
+            if (OpenMapView != null)
+                OpenMapView.gameObject.SetActive(false);
+            FoundrySurface.HideOpenMap(this);
+            SetCourtShown(true);
+        }
+
         // The court's own geometry - the region's meshes and dressing, the pit's sparks and haze - on show or hidden. The
         // region itself stays awake: its depth pass places the actors on whatever floor is in play (FoundryVisibilityView).
         private void SetCourtShown(bool shown)

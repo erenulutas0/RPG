@@ -5,11 +5,12 @@ using UnityEngine;
 namespace Cryptforge.UI
 {
     // Presentation only, for docs/65 step B4a's open map (development/open-map.txt; EncounterController owns the phase,
-    // HeroMovementInput the jump): docs/62 section 13's jump drawn as the probe's - the hero's body lifted along its arc while
-    // its shadow keeps the ground (CombatantView.Lift), a short dust ring where it lands and where an edge stopped one short -
-    // on the open map's ground, lifted by its height as every actor is (FoundrySurface.Lift). The greybox itself is the
-    // arena's (OpenMapView); the ready cue is JumpReadyView's. Runs after the drawings place themselves (order 101, as
-    // OutworksView), so a drawing beside the body rises in the frame the body does.
+    // HeroMovementInput the jump and the pad's leap): docs/62 section 13's jump drawn as the probe's - the hero's body lifted
+    // along its arc while its shadow keeps the ground (CombatantView.Lift), as B4b's pad leap lifts it, a short dust ring
+    // where it lands and where an edge stopped one short - on the open map's ground, lifted by its height as every actor is
+    // (FoundrySurface.Lift). The greybox itself is the arena's (OpenMapView), the objectives' marks OpenMapObjectivesView's;
+    // the ready cue is JumpReadyView's. Runs after the drawings place themselves (order 101, as OutworksView), so a drawing
+    // beside the body rises in the frame the body does.
     [DefaultExecutionOrder(101)]
     public sealed class OpenMapRunView : MonoBehaviour
     {
@@ -116,7 +117,9 @@ namespace Cryptforge.UI
             if (_encounters == null)
                 return;
             bool shown = enabled && _encounters.IsInOpenMap && _setup.Run != null && !_setup.Run.HasEnded;
-            ShownLift = shown && _jump != null ? _jump.Lift : 0f;
+            // The jump, or docs/65 B4b's pad leap - never both at once - lifts the body off its shadow.
+            HeroLeap leap = _encounters.Leap;
+            ShownLift = shown ? Mathf.Max(_jump != null ? _jump.Lift : 0f, leap != null ? leap.Lift : 0f) : 0f;
             if (_heroView != null && _heroView.Lift != ShownLift)
                 _heroView.Lift = ShownLift;
             for (int d = 0; d < _dust.Length; d++)

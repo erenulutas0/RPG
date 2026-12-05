@@ -79,10 +79,19 @@ namespace Cryptforge.Combat
         // The phase, while and after it runs (null without the switch); whether it runs now.
         public OutworksPhase Outworks => _outworks;
         public bool IsInOutworks => _outworks != null && !_outworks.Left;
-        public bool IsStairOpen => IsInOutworks && _outworks.StairOpen;
-        public bool IsBellSwarm => IsInOutworks && _bell != null;
-        // The Keeper's Captain while it stands on the court; null otherwise.
-        public Health KeeperLeader => IsInOutworks && _keeperPack && _wave.Count > 0 && !_wave[0].Defeated ? _wave[0].Health : null;
+        // The phase's stair is open (P0a's, or docs/65 B4b's on the open map): where it stands, and its hold as the seal's fill
+        // - P0a's against the opened gate's dwell (ExitRule.DwellSeconds), the open map's its own share (OpenPhase.StairShare,
+        // its 0.7 s).
+        public bool IsStairOpen => (IsInOutworks && _outworks.StairOpen) || (IsInOpenMap && _openPhase.StairOpen);
+        public float StairFloorX => IsInOpenMap ? _openPhase.StairX : _outworks != null ? _outworks.StairX : 0f;
+        public float StairFloorY => IsInOpenMap ? _openPhase.StairY : _outworks != null ? _outworks.StairY : 0f;
+        public float StairHoldShare => IsInOpenMap ? _openPhase.StairShare
+            : _outworks != null ? Mathf.Clamp01(_outworks.StairHeld / ExitRule.DwellSeconds) : 0f;
+        public bool IsBellSwarm => (IsInOutworks || IsInOpenMap) && _bell != null;
+        // The Keeper's Captain while it stands on the court (or on docs/65 B4b's open map); null otherwise.
+        public Health KeeperLeader => (IsInOutworks || IsInOpenMap) && _keeperPack && _wave.Count > 0 && !_wave[0].Defeated
+            ? _wave[0].Health
+            : null;
         // An anvil was captured (its index): CombatSetup grants a level-up's offer of cards. The Keeper's Captain fell (the
         // key), the Bell rang, the stair was held.
         public event Action<int> AnvilCaptured;
@@ -143,8 +152,11 @@ namespace Cryptforge.Combat
 
         private int ExtraElitesOn(FloorDefinition floor) => TrimsHalls ? OutworksRule.TrimmedExtraElites : floor.FoundryExtraElites;
 
+        // docs/65 B4b: on the open map's floor the gate holds for no clock (OpenPhaseRule.GateNotBeforeSeconds, section 6.1):
+        // the forge stands before the boss, and a held gate wants a hall before it (ValidateGateHold).
         private float GateNotBeforeOn(FloorDefinition floor) =>
-            TrimsHalls ? OutworksRule.TrimmedGateSeconds : floor.FoundryGateNotBeforeSeconds;
+            PlaysOpenMap && FloorNumber == 1 ? OpenPhaseRule.GateNotBeforeSeconds
+            : TrimsHalls ? OutworksRule.TrimmedGateSeconds : floor.FoundryGateNotBeforeSeconds;
 
         // BeginFirstEncounter on an Outworks run's floor 1: the phase begins instead of the first hall. False, and nothing
         // touched, otherwise.
@@ -209,6 +221,9 @@ namespace Cryptforge.Combat
         {
             if (_keeperPack && IsInOutworks)
                 _keeperStruck = true;
+            // docs/65 B4b: the open map's Keeper counts its pack's strikes (OpenPhase.KeeperGoal: a rise turns it).
+            if (_keeperPack && IsInOpenMap)
+                _keeperStrikes++;
         }
 
         // One frame of the phase, after the packs, the horde and the drops - the simulation's OutworksFrame: nothing behind an
@@ -256,7 +271,16 @@ namespace Cryptforge.Combat
             RoomDefinition elite = FirstEliteRoom();
             if (elite == null || elite.WaveCount == 0)
                 return;
-            WaveDefinition wave = elite.WaveAt(0);
+            OutworksRule.KeeperWaypoint(start, out float keeperX, out float keeperY);
+            SpawnKeeperPack(elite.WaveAt(0), keeperX, keeperY);
+        }
+
+        // The Keeper's pack walks on round (keeperX, keeperY) (IFloorMap.PlacePack): the elite wave's first enemy its
+        // Captain at OutworksRule.KeeperHealthShare of health and its pay, the pack at its patrol pace; an elite wave (the
+        // Daggers' share, the elite's loot) that starts no room - no EncounterStarted. P0a's on the court and docs/65 B4b's
+        // on the open map alike.
+        private void SpawnKeeperPack(WaveDefinition wave, float keeperX, float keeperY)
+        {
             ReleaseWave(true);
             IsInNonCombatRoom = false;
             FloorModifierDefinition modifier = _currentFloor.Modifier;
@@ -266,7 +290,6 @@ namespace Cryptforge.Combat
             float scale = RunDifficulty;
             float damageBonus = FloorScaling.DamageBonus(FloorDamageMultiplier * scale, damagePercent);
             float floorHealth = FloorHealthMultiplier(false);
-            OutworksRule.KeeperWaypoint(start, out float keeperX, out float keeperY);
             int count = wave.EnemyCount;
             _motion = new PackMotion(_bodySpacing, PackLayout.HalfWidth * _formationSpacing, _arena.Geometry, keeperX, keeperY);
             _arena.Geometry.Map.PlacePack(_waveOrdinal, count, keeperX, keeperY, _bodySpacing, _placements);
@@ -361,8 +384,13 @@ namespace Cryptforge.Combat
             int role = OutworksRule.BellRole(spawn.Wave, spawn.Index, _currentFloor.HordeRoleCount);
             EnemyDefinition definition = _currentFloor.HordeRoleAt(role);
             GroundOf(out float groundX, out float groundY);
-            EntrySides.Place(_waveOrdinal, 1, groundX, groundY, _arena.Geometry, _entryDepth, _formationSpacing, _bodySpacing,
-                _placements);
+            // docs/65 B4b: on the open map the Bell's spawns come off the screen by walk, a share first from the stair's side
+            // (OpenSpawns.Fill with bell set), never round the hero on ground in view.
+            if (IsInOpenMap && TryOpenSpot(_bellOrdinal++, true, groundX, groundY, out float spotX, out float spotY))
+                _placements[0] = new EntryPlacement(EntrySides.SideOf(_waveOrdinal, 0), 0f, spotX, spotY);
+            else
+                EntrySides.Place(_waveOrdinal, 1, groundX, groundY, _arena.Geometry, _entryDepth, _formationSpacing,
+                    _bodySpacing, _placements);
             _waveOrdinal++;
             FloorModifierDefinition modifier = _currentFloor.Modifier;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
@@ -437,15 +465,15 @@ namespace Cryptforge.Combat
             AdvanceFloor();
         }
 
-        // For tests: every phase enemy's own name in the scene, as its kind (the Keeper's pack, the Bell's swarm) - null for
-        // an enemy that is neither or no longer stands.
+        // For tests: every phase enemy's own name in the scene, as its kind (the Keeper's pack, the Bell's swarm, docs/65 B4b's
+        // hall challenge) - null for an enemy that is none of them or no longer stands.
         internal string OutworksKindOf(Health enemy)
         {
             for (int i = 0; i < _wave.Count; i++)
             {
                 if (!ReferenceEquals(_wave[i].Health, enemy))
                     continue;
-                return _wave[i].Keeper ? "keeper" : _wave[i].Bell ? "bell" : null;
+                return _wave[i].Keeper ? "keeper" : _wave[i].Bell ? "bell" : _wave[i].Challenge ? "challenge" : null;
             }
             return null;
         }

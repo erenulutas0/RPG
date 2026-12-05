@@ -33,9 +33,11 @@ namespace Cryptforge.Combat
             // When a horde enemy fell, on the horde's clock, so its body can be taken away a while after.
             public float FellAt;
             public bool Horde;
-            // Of docs/62 P0a's Keeper's pack, and of the Bell's swarm (EncounterController.Outworks.cs).
+            // Of docs/62 P0a's Keeper's pack, and of the Bell's swarm (EncounterController.Outworks.cs); of docs/65 B4b's hall-wave
+            // challenge on the open map (EncounterController.OpenMap.cs).
             public bool Keeper;
             public bool Bell;
+            public bool Challenge;
             // Its death reported to the encounter that spawned it: one delegate for the record's every life, made once
             // (a horde record is reused once its place is filled again or the horde is released).
             public Action OnDied;
@@ -680,6 +682,9 @@ namespace Cryptforge.Combat
         // The floor's rooms as this arena plays them: the foundry's (FoundryRooms), the authored ones on the hall arena.
         private RoomDefinition[] RoomsAsPlayed(FloorDefinition floor)
         {
+            // docs/65 B4b: floor 1 of an open-map run plays its forge and its boss after the stair (OpenMapRooms).
+            if (PlaysOpenMap && FloorNumber == 1)
+                return OpenMapRooms(floor);
             if (_arena != null && _arena.IsFoundryRegion)
                 return FoundryRooms(floor, ExtraElitesOn(floor));
             var rooms = new RoomDefinition[floor.RoomCount];
@@ -783,7 +788,8 @@ namespace Cryptforge.Combat
             if (_drops != null && Time.deltaTime > 0f)
                 _drops.CollectNear(HeroFloorX, HeroFloorY);
 
-            // docs/65 B4a's open phase (EncounterController.OpenMap.cs): while it runs the floor's rooms wait.
+            // docs/65's open phase (EncounterController.OpenMap.cs): while it runs the floor's rooms wait; its stair, held,
+            // swaps the open map for the court and plays the floor's forge and boss.
             if (IsInOpenMap)
             {
                 TickOpenMap(Time.deltaTime);
@@ -1578,6 +1584,7 @@ namespace Cryptforge.Combat
             spawn.Horde = horde;
             spawn.Keeper = false;
             spawn.Bell = false;
+            spawn.Challenge = false;
             spawn.OnDied ??= spawn.ReportDied;
             if (!horde)
                 enemy.Changed += _enemyChanged ??= OnEnemyChanged;
@@ -1613,8 +1620,9 @@ namespace Cryptforge.Combat
         {
             if (enemy.Defeated)
                 return;
-            // docs/62 P0a's Keeper and Bell answer their own deaths (EncounterController.Outworks.cs).
-            if (OnOutworksEnemyDied(enemy))
+            // docs/65 B4b's Keeper, Bell and challenge on the open map (EncounterController.OpenMap.cs), and docs/62 P0a's Keeper
+            // and Bell (EncounterController.Outworks.cs), answer their own deaths.
+            if (OnOpenMapEnemyDied(enemy) || OnOutworksEnemyDied(enemy))
                 return;
 
             enemy.Defeated = true;
@@ -1652,8 +1660,9 @@ namespace Cryptforge.Combat
             // docs/57's slows (SlowStatus), handed to the pack before it steps; nothing while no skill has touched an enemy.
             if (SlowStatus.AnyLive)
                 PushSlows(_motion, _wave);
-            // docs/62 P0a's Keeper walks its loop until it turns on the hero (never without the Outworks).
-            if (KeeperPackGoal(out float keeperX, out float keeperY))
+            // docs/62 P0a's Keeper walks its loop until it turns on the hero (never without the Outworks), and docs/65 B4b's on
+            // the open map's K stops (never without the open map).
+            if (KeeperPackGoal(out float keeperX, out float keeperY) || OpenMapKeeperGoal(deltaTime, out keeperX, out keeperY))
                 _motion.Step(deltaTime, keeperX, keeperY);
             else
                 _motion.Step(deltaTime, HeroFloorX, HeroFloorY);
@@ -1924,6 +1933,10 @@ namespace Cryptforge.Combat
         // spots are the arena's map's (IFloorMap.HordeSpot).
         private bool TryHordeSpot(int ordinal, out float x, out float y)
         {
+            // docs/65 B4b: on the open map the phase's spawns order the ring (OpenSpawns.Fill: the landing's grace), by the
+            // same rule.
+            if (IsInOpenMap)
+                return TryOpenSpot(ordinal, false, HeroFloorX, HeroFloorY, out x, out y);
             float clearSquared = _bodySpacing * _bodySpacing;
             IFloorMap map = _arena.Geometry.Map;
             int attempts = map.HordeSpotAttempts;
@@ -2027,6 +2040,22 @@ namespace Cryptforge.Combat
         // The horde leaves the floor: every body goes, and the hero's targets are the wave's again.
         private void ReleaseHorde(bool destroy)
         {
+            ReleaseHordeBodies(destroy);
+            bool had = _horde != null;
+            _horde = null;
+            _hordeMotion = null;
+            HordeAliveCount = 0;
+            if (!had)
+                return;
+            if (_heroTargeting != null)
+                RebuildTargets();
+            HordeReleased?.Invoke();
+        }
+
+        // Every horde body leaves the floor (destroy: removed, a pooled kind's shelved) and its records are freed; the
+        // director, if one stands, stays - docs/65 B4b's swap carries it into the boss room (EncounterController.OpenMap.cs).
+        private void ReleaseHordeBodies(bool destroy)
+        {
             for (int i = 0; i < _hordeEnemies.Count; i++)
             {
                 SpawnedEnemy enemy = _hordeEnemies[i];
@@ -2041,15 +2070,7 @@ namespace Cryptforge.Combat
             for (int i = 0; i < _hordeEnemies.Count; i++)
                 FreeHordeRecord(_hordeEnemies[i]);
             _hordeEnemies.Clear();
-            bool had = _horde != null;
-            _horde = null;
-            _hordeMotion = null;
             HordeAliveCount = 0;
-            if (!had)
-                return;
-            if (_heroTargeting != null)
-                RebuildTargets();
-            HordeReleased?.Invoke();
         }
     }
 }
