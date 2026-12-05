@@ -89,7 +89,8 @@ def blend(a, b, t):
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def draw(dump, out_path):
+def draw(dump, out_path, owner=None):
+    """Draws one dump; owner, the owner's own layout's dump, marks a proposed fix's changed cells."""
     columns, rows = dump["columns"], dump["rows"]
     ox, oy = dump["origin"]
     width, height = LEFT + columns * SCALE + RIGHT, TOP + rows * SCALE + BOTTOM
@@ -124,6 +125,14 @@ def draw(dump, out_path):
                 for tooth in range(0, SCALE, 5):
                     base = y0 + SCALE - 1
                     pen.polygon([(x0 + tooth, base - 3), (x0 + tooth + 4, base - 3), (x0 + tooth + 2, base + 1)], fill=(30, 30, 30))
+
+    # A proposed fix: every cell that differs from the owner's grid, outlined.
+    if owner is not None:
+        for top, row in enumerate(dump["cells"]):
+            for column, cell in enumerate(row):
+                if owner["cells"][top][column] != cell:
+                    x0, y0 = LEFT + column * SCALE, TOP + top * SCALE
+                    pen.rectangle([x0, y0, x0 + SCALE - 1, y0 + SCALE - 1], outline=(255, 70, 200), width=2)
 
     # The owner's axes: x 1..36 west to east, y 1..84 north to south.
     for x in [1] + list(range(6, columns + 1, 6)):
@@ -176,6 +185,9 @@ def draw(dump, out_path):
     # The title and the panel.
     pen.text((LEFT, 18), "OPEN MAP - THE PURE MAP (docs/65 B2)", fill=MUTED, font=heading)
     pen.text((LEFT, 40), dump["key"] + "  " + dump["name"], fill=TEXT, font=title)
+    if owner is not None:
+        pen.text((LEFT + columns * SCALE + 24, 46), "PROPOSED - NOT THE OWNER'S GRID", fill=(255, 70, 200), font=heading)
+        pen.text((LEFT + columns * SCALE + 24, 66), "changed cells outlined (docs/65 4.4, V10)", fill=(255, 70, 200), font=small)
     px, py = LEFT + columns * SCALE + 24, TOP
     pen.text((px, py), "N up  ·  1 cell = 1 x 1 unit", fill=TEXT, font=heading)
     py += 30
@@ -217,12 +229,16 @@ def main():
         sys.exit(__doc__)
     source = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "research", "images")
-    for key in ("A", "B", "C"):
+    # The owner's layouts and, beside them, any proposed fix the dump holds (<key>-fix, docs/65 4.4: not applied).
+    for key in ("A", "B", "C", "A-fix", "B-fix", "C-fix"):
         path = os.path.join(source, key + ".txt")
         if not os.path.exists(path):
             continue
         target = os.path.join(out, "2026-12-05_openmap_" + key + ".png")
-        draw(load(path), target)
+        owner = None
+        if key.endswith("-fix"):
+            owner = load(os.path.join(source, key[:-len("-fix")] + ".txt"))
+        draw(load(path), target, owner)
         print(target)
 
 

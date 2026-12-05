@@ -25,7 +25,10 @@ namespace Cryptforge.Tests
         {
             string folder = OpenMapBenchmark.OutFolder();
             var report = new StringBuilder("# The open map's validator on the owner's three layouts (docs/65 B2)\n\n");
-            foreach (OpenMapLayout layout in OpenMapLayouts.All)
+            // The owner's layouts, then the proposed fix of each (OpenMapLayoutFixes, not applied) as <key>-fix.
+            var layouts = new List<OpenMapLayout>(OpenMapLayouts.All);
+            layouts.AddRange(OpenMapLayoutFixes.All);
+            foreach (OpenMapLayout layout in layouts)
             {
                 OpenMapValidation v = OpenMapValidator.Validate(layout);
                 report.Append(v.Report()).Append('\n');

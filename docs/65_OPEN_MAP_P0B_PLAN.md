@@ -492,13 +492,26 @@ grows from 3.36 / 2.94 / 2.70 s to about 3.92 / 3.57 / 3.46 s; against the slowe
 second) it grows further, and B5's "seconds from the landing to the first strike, 2.5 (1.5-4) a role" is the reading
 that decides. The grids are not edited. The next commit proposes a minimal fix apart.
 
+**V10, the proposed fix - not applied, not the owner's design** (`Scripts/Art/OpenMapLayoutFixes.cs`, its own commit).
+Ramp R4 one column wider to the west, over the lava block's east column: five cells a layout, (9; y - 1) to (9; y + 3)
+from `L` to `R`, where y is the lip's row (38 in A, 42 in B, 46 in C), and R4's row in the table x = 9...14. The lip, its
+gap, the pocket and the chest stay as authored; the block's west column still parts them from the ramp, so no ledge
+appears. The followers' walk becomes 15.91 / 14.71 / 14.30 at the walkers' margin (13.98 / 12.50 / 11.65 at the owner's)
+and every rule passes on all three, with E to S, the jump and the Keeper's loop unchanged
+(`OpenMapLayoutTests.TheProposedFixPassesEveryRule`). Narrowing the block from the west instead buys 0.4 only: the walk's
+diagonals lengthen as much as its straight legs shorten. Drawn beside the owner's, the changed cells outlined:
+`docs/research/images/2026-12-05_openmap_A-fix.png`, `_B-fix.png`, `_C-fix.png`. The other way out is to read V10 at the
+owner's margin and let B5's seconds decide; the owner chooses. Taking the fix means editing the design doc's three grids
+and `OpenMapLayouts` together, which flips V10 in `TheValidatorsReadingOnTheOwnersLayouts` and changes the checksums
+`TheMapsAndTheirFieldsArePinned` pins.
+
 **What the later steps take.** B3: the sites (`OpenMap.Sites`: anvils, chests, crates, the hall wave, the secret, the
 pad and its landing, the Keeper's stops in order, the mouths, the stair, the entry) with their stands and static fields;
 the spawn rule's choice. B4: `OpenMap` behind `ArenaGeometry.Map`, the greybox from the bytes (`OpenMap.Cell`) and the
 lift from `Height`; a run's map from `OpenMapLayout.Build`. B5: the same, and `IPursuit` for the pilots' objectives.
 
 **Running them.** CombatChecks runs both test classes in every plain run (`OpenMapTests`, 25 tests;
-`OpenMapLayoutTests`, 6). Unity's EditMode:
+`OpenMapLayoutTests`, 7 with the proposal's). Unity's EditMode:
 `pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -Filter "Cryptforge.Tests.OpenMapTests;Cryptforge.Tests.OpenMapLayoutTests" -SkipApk`.
 The drawings: `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapDrawing"`,
 then `python Tools/OpenMap/draw_open_map.py TestResults/openmap docs/research/images`.

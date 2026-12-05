@@ -157,6 +157,43 @@ namespace Cryptforge.Tests
             }
         }
 
+        // PROPOSED, not applied (OpenMapLayoutFixes): ramp R4 one column wider over the lava block between the chest's lip
+        // and the ramp brings V10 inside 9-16 at the walkers' margin, five cells a layout, and every other rule still holds -
+        // with the same walk from E to S, the same jump and the same Keeper's loop.
+        [Test]
+        public void TheProposedFixPassesEveryRule()
+        {
+            for (int i = 0; i < OpenMapLayouts.All.Count; i++)
+            {
+                OpenMapLayout owner = OpenMapLayouts.All[i], fixedLayout = OpenMapLayoutFixes.All[i];
+                int changed = 0;
+                for (int y = 0; y < owner.Rows.Length; y++)
+                    for (int x = 0; x < owner.Columns; x++)
+                        if (owner.Rows[y][x] != fixedLayout.Rows[y][x])
+                        {
+                            changed++;
+                            Assert.That(owner.Rows[y][x], Is.EqualTo('L'), "Only lava changes.");
+                            Assert.That(fixedLayout.Rows[y][x], Is.EqualTo('R'), "It becomes the ramp.");
+                            Assert.That(x + 1, Is.EqualTo(OpenMapLayoutFixes.Column));
+                        }
+                Assert.That(changed, Is.EqualTo(OpenMapLayoutFixes.Edits(owner).Count));
+                Assert.That(changed, Is.EqualTo(5));
+                Assert.That(fixedLayout.Build().RampCount, Is.EqualTo(owner.Ramps.Length), "R4 is still one ramp.");
+                OpenMapValidation before = OpenMapValidator.Validate(owner), after = OpenMapValidator.Validate(fixedLayout);
+                TestContext.Out.WriteLine(after.Report());
+                foreach (OpenMapRuleResult rule in after.Rules)
+                    Assert.That(rule.Passed, Is.True, fixedLayout.Key + " " + rule);
+                Assert.That(after["P"], Is.Null, "Not the owner's measures: nothing to read again.");
+                Assert.That(after.ChestWalk, Is.InRange(OpenMapValidator.FollowerWalkLow, OpenMapValidator.FollowerWalkHigh));
+                Assert.That(after.ChestWalk, Is.LessThan(before.ChestWalk - 1.5f), "About two units shorter.");
+                Assert.That(after.EntryToStair, Is.EqualTo(before.EntryToStair).Within(1e-3f), "The spine is untouched.");
+                Assert.That(after.KeeperLoop, Is.EqualTo(before.KeeperLoop).Within(1e-3f));
+                Assert.That(after.ShortestJump, Is.EqualTo(before.ShortestJump).Within(1e-3f));
+                Assert.That(OpenMapLayouts.All[i].Rows[OpenMapLayouts.All[i].Lips[0].Y - 1][OpenMapLayoutFixes.Column - 1], Is.EqualTo('L'),
+                    "The owner's grid itself is not edited.");
+            }
+        }
+
         // The site fields are built once a layout and kept; PrepareSiteFields builds them all at load.
         [Test]
         public void TheSiteFieldsAreBuiltOnceALayout()

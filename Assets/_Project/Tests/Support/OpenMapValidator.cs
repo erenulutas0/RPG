@@ -881,13 +881,14 @@ namespace Cryptforge.Tests
             if (!m.FromTheOwner)
             {
                 // A layout the owner did not measure (a piece set, a proposed edit): nothing to read again; the Keeper's
-                // loop is still walked for the drawing.
+                // loop is still walked, at both margins, for the drawing.
                 int count = map.SiteCount(OpenMapSiteKind.KeeperStop);
                 for (int k = 1; k <= count; k++)
                 {
                     int a = map.SiteIndex(OpenMapSiteKind.KeeperStop, k), b = map.SiteIndex(OpenMapSiteKind.KeeperStop, k % count + 1);
                     var path = new List<float>();
                     v.KeeperLoop += walk.Length(map.Sites[a].X, map.Sites[a].Y, map.Sites[b].X, map.Sites[b].Y, path);
+                    v.KeeperLoopOwner += OwnerWalk(map, owner, a, b);
                     v.KeeperPath.AddRange(path);
                 }
                 return;
