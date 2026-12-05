@@ -65,6 +65,9 @@ namespace Cryptforge.Tests
             Assert.That(OpenPhaseRule.StairTopUpPerSecond, Is.InRange(0f, 15f));
             Assert.That(OpenPhaseRule.KeeperExperienceShare, Is.InRange(3f, 15f));
             Assert.That(OpenPhaseRule.ForgeMendFraction, Is.InRange(.05f, .4f));
+            // docs/65 B6b's caches' gold (the owner's answer 3), inside its sweep.
+            Assert.That(OpenPhaseRule.CrateGold, Is.InRange(1, 3));
+            Assert.That(OpenPhaseRule.SecretGold, Is.InRange(1, 5));
             Assert.That(OpenPhaseRule.ChestHealFraction, Is.InRange(0f, ChestRule.HealFraction));
             Assert.That(OpenPhaseRule.AnvilRadius, Is.InRange(1.8f, 2.5f));
             Assert.That(OpenPhaseRule.AnvilChargeSeconds, Is.InRange(4f, 6f));
@@ -224,9 +227,11 @@ namespace Cryptforge.Tests
             Assert.That(swap.ArriveX == OpenPhaseRule.ArriveX && swap.ArriveY == OpenPhaseRule.ArriveY, Is.True);
             Assert.That(((IFloorMap)FoundryMap.Court).Contains(swap.ArriveX, swap.ArriveY, HeroMotion.EdgeMargin), Is.True,
                 "the boss room's arrival is the court's floor, where every run begins");
-            Assert.That(OpenPhaseRule.RoomsAfterCount, Is.EqualTo(2));
+            // docs/65 7.6: the Forge, the court's first elite room, the boss's.
+            Assert.That(OpenPhaseRule.RoomsAfterCount, Is.EqualTo(3));
             Assert.That(OpenPhaseRule.RoomAfter(0), Is.EqualTo(RoomKind.Forge));
-            Assert.That(OpenPhaseRule.RoomAfter(1), Is.EqualTo(RoomKind.Boss));
+            Assert.That(OpenPhaseRule.RoomAfter(1), Is.EqualTo(RoomKind.Elite));
+            Assert.That(OpenPhaseRule.RoomAfter(2), Is.EqualTo(RoomKind.Boss));
             Assert.That(OpenPhaseRule.GateNotBeforeSeconds, Is.EqualTo(0f));
             // Over: nothing more.
             float seconds = phase.Seconds;
@@ -894,13 +899,14 @@ namespace Cryptforge.Tests
 
         // The open phase's horde pay, which the scene and the simulation both read (docs/65 B4b and B5): at the shipped horde's
         // share (B5's start) the shipped horde's own (HordeRule.Experience), at P0a's 0.4 P0a's, and never under one for a
-        // paying enemy. docs/65 B6's fitted 0.3 pays a Grunt's or a Runner's 10 as 3, and on floor 1 the share pays in steps:
-        // 0.35 and 0.4 both pay 4.
+        // paying enemy. docs/65 B6's 0.3 paid a Grunt's or a Runner's 10 as 3; B6b's refit is the shipped horde's 0.2 again
+        // (7.6), which pays it 2; on floor 1 the share pays in steps: 0.35 and 0.4 both pay 4.
         [Test]
         public void TheHordesPayIsTheShippedHordesAtTheShippedShare()
         {
             Assert.That(new OpenPhaseLevers().HordeExperienceShare, Is.EqualTo(OpenPhaseRule.HordeExperienceShare));
-            Assert.That(OpenPhaseRule.HordeExperience(10, OpenPhaseRule.HordeExperienceShare), Is.EqualTo(3), "B6's 0.3");
+            Assert.That(OpenPhaseRule.HordeExperience(10, OpenPhaseRule.HordeExperienceShare), Is.EqualTo(2), "B6b's 0.2");
+            Assert.That(OpenPhaseRule.HordeExperience(10, .3f), Is.EqualTo(3), "B6's 0.3");
             Assert.That(OpenPhaseRule.HordeExperience(10, .35f), Is.EqualTo(OpenPhaseRule.HordeExperience(10, .4f)), "a step");
             Assert.That(OpenPhaseRule.HordeExperience(1, OpenPhaseRule.HordeExperienceShare), Is.EqualTo(1), "a Mite's 1");
             for (int authored = 0; authored <= 400; authored++)

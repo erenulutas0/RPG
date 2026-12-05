@@ -443,7 +443,9 @@ namespace Cryptforge.Analytics
 
         // The stair held on the open map: the swap to the boss room with the phase's account (BossSwap) - its clock, the
         // floor's, how the stair opened ("key" or "bell"), the seconds from the Bell to the hold (-1 without it), the anvils,
-        // chests, crates and secret taken, how the challenge and the Keeper ended - and the hero as it arrives.
+        // chests, crates and secret taken, how the challenge and the Keeper ended, the stair's top-up, the rooms the swap
+        // leads to (OpenPhaseRule.RoomAfter's kinds: "forge+elite+boss" since docs/65 7.6, so a phone's log names the build's
+        // rooms) - and the hero as it arrives.
         public void RecordOpenMapSwap(BossSwap swap, float floorClock)
         {
             if (!IsRecording)
@@ -461,6 +463,7 @@ namespace Cryptforge.Analytics
                 .Add("challenge", ChallengeStateName(swap.Challenge))
                 .Add("keeper", KeeperStateName(swap.Keeper))
                 .Add("top_up", swap.TopUpExperience)
+                .Add("rooms", RoomsAfterSwapName)
                 .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
                 .Add("level", _run.Level)
                 .Add("floor_index", _roomFloor));
@@ -1625,6 +1628,17 @@ namespace Cryptforge.Analytics
                 default:
                     return "defeat";
             }
+        }
+
+        // The rooms after the open map's stair, as open_map_swap names them: OpenPhaseRule.RoomAfter's kinds joined by "+".
+        private static readonly string RoomsAfterSwapName = RoomsAfterSwapNames();
+
+        private static string RoomsAfterSwapNames()
+        {
+            var names = new string[OpenPhaseRule.RoomsAfterCount];
+            for (int i = 0; i < names.Length; i++)
+                names[i] = RoomKindName(OpenPhaseRule.RoomAfter(i));
+            return string.Join("+", names);
         }
 
         private static string RoomKindName(RoomKind kind)

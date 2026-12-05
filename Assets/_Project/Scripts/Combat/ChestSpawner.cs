@@ -126,7 +126,9 @@ namespace Cryptforge.Combat
 
             _floorNumber = _encounters.FloorNumber;
             _roomNumber = _encounters.RoomNumber;
-            int roomIndex = _roomNumber - 1;
+            // The room's own index, but after the open map's stair its place on today's floor 1 (docs/65 7.6: the
+            // Captain's post's and the Warden's chests as shipped, the simulation's ChestRoomOf).
+            int roomIndex = _encounters.ChestRoomIndex;
             _chestIndex++;
             // The foundry's finale (a swarm room; docs/47, built 2026-11-11): its chest - room 0's quarter heal - stands
             // where the hero arrives from floor 2's gate, so a hero the Warden left near dead is mended as the swarm opens.

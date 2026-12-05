@@ -10,9 +10,10 @@ namespace Cryptforge.Tests
 {
     // docs/65 step B5: the Foundry's open floor in the foundry simulation - floor 1 played on the open map (OpenMap, one of
     // the owner's three layouts or the seed's) through its open phase (OpenPhase), then the swap to today's court and its
-    // two rooms, the Forge and the Warden as tuned today; floors 2-3 and the Final Swarm go on as today's hall route. Off by
-    // default (FoundryLevers.OpenFloor), so every shipped number stays what it was; nothing here runs unless a run asks for
-    // it. P0a's Outworks partial (DescentSimulation.Outworks.cs) stays as it was beside it.
+    // three rooms, the Forge, the Captain's post (docs/65 7.6) and the Warden as tuned today; floors 2-3 and the Final Swarm
+    // go on as today's hall route. Off by default (FoundryLevers.OpenFloor), so every shipped number stays what it was;
+    // nothing here runs unless a run asks for it. P0a's Outworks partial (DescentSimulation.Outworks.cs) stays as it was
+    // beside it.
     //
     // What it mirrors, frame by frame, in OpenPhase's order (docs/65 5.1's "the frame", the scene's B4 the same calls):
     // 1. the walk step: a jump the pilot pressed launches (HeroJump on the open map: the landing the map's CanLand, an edge
@@ -37,10 +38,12 @@ namespace Cryptforge.Tests
     // The swap (docs/65 2.4 and 6.1): any jump lands, the swarm, the wave and the horde's bodies go - the horde's director and
     // its clock stay, one floor clock as P0a's - whatever lies on the open map flies to the hero (as a floor's clear sweeps
     // it; a reading for B4), the court is the map again with the hero at the floor's origin (OpenPhaseRule.ArriveX, ArriveY),
-    // and floor 1 plays OpenPhaseRule.RoomAfter's rooms: the Forge (Mend, the autopilot's pick), then the Warden out of the
-    // gate with no gate hold (OpenPhaseRule.GateNotBeforeSeconds) - its health, its slam, its horde as tuned today, the boss
-    // room's chest its authored room's (the shaped floor's seventh, a heal). Floors 2-3 take their districts from the
-    // authored floor 1 (docs/65 1.2 row 14) and play as they always did.
+    // and floor 1 plays OpenPhaseRule.RoomAfter's rooms (OpenMapRun.RoomsAfterSwap, the scene's list): the Forge (Mend, the
+    // autopilot's pick), the floor's first elite room as today's floor 1 plays it (docs/65 7.6, the owner's answer of
+    // 2026-12-05: the Captain's post at its district, the horde at Pressure behind its three halls, its chest a heal), then
+    // the Warden out of the gate with no gate hold (OpenPhaseRule.GateNotBeforeSeconds) - its health, its slam, its horde as
+    // tuned today, the boss room's chest its shipped room's (the shaped floor's seventh, a heal). Floors 2-3 take their
+    // districts from the authored floor 1 (docs/65 1.2 row 14) and play as they always did.
     //
     // While the phase runs the court is not there: its pit neither runs nor holds a pack, its altars take no one (their
     // court points mean nothing on the open map). A horde enemy - the Bell's swarm too - pays OpenPhaseLevers'
@@ -62,8 +65,8 @@ namespace Cryptforge.Tests
 
         internal sealed partial class FoundryLevers
         {
-            // docs/65 B5: floor 1 is the open floor - the open map's phase, then the swap to the Forge and the Warden. Off by
-            // default; OpenFloorLevers sets the rest.
+            // docs/65 B5: floor 1 is the open floor - the open map's phase, then the swap to the Forge, the Captain's post and
+            // the Warden (docs/65 7.6). Off by default; OpenFloorLevers sets the rest.
             public bool OpenFloor;
             // The layout: "A" (Crane Way), "B" (Broken Spine), "C" (Cross Scaffold), or null for the seed's
             // (OpenMapLayouts.ForSeed, the scene's one draw).
@@ -164,6 +167,9 @@ namespace Cryptforge.Tests
             // The run's gold as the floor ended (every run): on a cleared floor, what its checkpoint extracts (docs/65 7.2).
             // The level the floor ended at is Level: on floor 1, the level floor 2 begins at.
             public int GoldAtEnd = -1;
+            // The picks earned as the floor ended (every run; the level's offers and the bonus ones, as PicksAtGate): on floor
+            // 1, the picks floor 2 begins with - docs/65 7.6's floor-2 entry target (the owner's answer 4: picks, not level 31).
+            public int PicksAtEnd = -1;
         }
 
         private sealed partial class Foe
@@ -188,7 +194,10 @@ namespace Cryptforge.Tests
             private bool _openChallengePack;
             private int _openBellOrdinal;
             private RunRandom _openDice;
-            private int _openChestOffset;
+            // The rooms after the stair at their places on today's floor 1 (OpenSwap: OpenMapRun.RoomsAfterSwap's indices into
+            // the shaped floor) and that floor's kinds.
+            private int[] _openShipped;
+            private RoomKind[] _openShippedKinds;
             private bool _openSwapped;
             private int _openExperienceFrom;
             private int _openGoldFrom;
@@ -843,8 +852,8 @@ namespace Cryptforge.Tests
 
             // The stair held (SwapToBoss): the phase's account onto the row, then docs/65 2.4's transition - any flight
             // landed, the swarm, the wave and the horde's bodies gone (its director and clock kept), the drops swept to the
-            // hero, the court the map again with the hero at the arrival - and floor 1's rooms after the swap, the Forge and
-            // then the boss's, the boss's chest its authored room's.
+            // hero, the court the map again with the hero at the arrival - and floor 1's rooms after the swap, the Forge, the
+            // first elite room and the boss's, each at its place on today's floor (its district, its chest, the horde's state).
             private void OpenSwap()
             {
                 BossSwap swap = _openPhase.Swap;
@@ -891,16 +900,21 @@ namespace Cryptforge.Tests
                     _hordeMotion = new PackMotion(BodySpacing, PackLayout.HalfWidth * FormationSpacing, Map, HeroX, HeroY);
                 _openSwapped = true;
 
-                int forge = Array.IndexOf(_floor.Kinds, RoomKind.Forge);
-                int boss = Array.LastIndexOf(_floor.Kinds, RoomKind.Boss);
-                var rooms = new Enemy[OpenPhaseRule.RoomsAfterCount][][];
-                var kinds = new RoomKind[OpenPhaseRule.RoomsAfterCount];
-                for (int i = 0; i < kinds.Length; i++)
+                // The rooms after the stair (OpenMapRun.RoomsAfterSwap, the scene's OpenMapRooms): the Forge, the first elite
+                // room, the boss's - picked from the floor as today's foundry plays it (the shaped floor, its extra elite
+                // before the gate), each keeping its place there for its district, its chest and the horde's state.
+                var picked = new int[OpenPhaseRule.RoomsAfterCount];
+                int count = OpenMapRun.RoomsAfterSwap(_floor.Kinds, picked);
+                var rooms = new Enemy[count][][];
+                var kinds = new RoomKind[count];
+                _openShipped = new int[count];
+                _openShippedKinds = _floor.Kinds;
+                for (int i = 0; i < count; i++)
                 {
-                    kinds[i] = OpenPhaseRule.RoomAfter(i);
-                    rooms[i] = _floor.Rooms[kinds[i] == RoomKind.Forge ? forge : boss];
+                    rooms[i] = _floor.Rooms[picked[i]];
+                    kinds[i] = _floor.Kinds[picked[i]];
+                    _openShipped[i] = picked[i];
                 }
-                _openChestOffset = boss - (kinds.Length - 1);
                 _floor = _floor.Reshaped(rooms, kinds);
                 _result.Kinds = _floor.Kinds;
                 _result.RoomSeconds = Filled(kinds.Length, -1f);
@@ -914,10 +928,23 @@ namespace Cryptforge.Tests
                 AdvanceFloor();
             }
 
-            // ChestSpawner's room index for a room's chest: on the open floor after the swap, the boss's authored room's, so
-            // its chest stands and pays as today's (docs/65 6.1: the fight every shipped confirmation read).
-            private int ChestRoomOf(int roomIndex) =>
-                _openSwapped && _floor.FloorNumber == 1 ? roomIndex + _openChestOffset : roomIndex;
+            // ChestSpawner's room index for a room's chest (EncounterController.ChestRoomIndex): on the open floor after the
+            // swap, the room's place on today's floor 1 - the Captain's post's (a heal) and the Warden's (a heal) - so its
+            // chest stands and pays as today's (docs/65 6.1 and 7.6: the fights every shipped confirmation read).
+            private int ChestRoomOf(int roomIndex) => OpenRoomsPlayed ? _openShipped[roomIndex] : roomIndex;
+
+            // Whether floor 1's rooms are the open floor's after the stair (OpenSwap): their districts, chests and the horde's
+            // halls cleared are read at their places on today's floor (_openShipped), the scene's PlaysOpenMapRooms.
+            private bool OpenRoomsPlayed => _openSwapped && _floor.FloorNumber == 1;
+
+            // EncounterController.TryRoomSite after the open map's stair: the room's district on today's floor 1
+            // (OpenMapRun.SiteAfterSwap - the Captain's post's, the third after the first hall's).
+            private bool OpenRoomSite(int roomIndex, out float x, out float y) =>
+                OpenMapRun.SiteAfterSwap(_openShippedKinds, _openShipped[roomIndex], _hallsOnEarlierFloors, out x, out y);
+
+            // EncounterController.HallsCleared after the open map's stair: the halls the room stands behind on today's floor
+            // 1 (OpenMapRun.HallsBefore - the Captain's post three, so the horde's Pressure, as shipped).
+            private int OpenHallsCleared(int roomIndex) => OpenMapRun.HallsBefore(_openShippedKinds, _openShipped[roomIndex]);
 
             // ---- The pilot -----------------------------------------------------------------------------------------
 

@@ -1693,7 +1693,7 @@ namespace Cryptforge.Tests
             Assert.That(swaps.Count, Is.EqualTo(2), "Nothing before Begin.");
             Line swap = swaps[0];
             Assert.That(swap.Keys, Is.EqualTo(With(Envelope, "clock", "floor_clock", "by", "bell_escape", "anvils", "chests",
-                "crates", "secret", "challenge", "keeper", "top_up", "hero_hp", "hero_max_hp", "level", "floor_index")));
+                "crates", "secret", "challenge", "keeper", "top_up", "rooms", "hero_hp", "hero_max_hp", "level", "floor_index")));
             Assert.That((swap.Number("clock"), swap.Number("floor_clock"), swap.Text("by"), swap.Number("bell_escape")),
                 Is.EqualTo((171.5, 174.0, "bell", 11.5)));
             Assert.That((swap.Integer("anvils"), swap.Integer("chests"), swap.Integer("crates"), swap.Bool("secret")),
@@ -1701,6 +1701,8 @@ namespace Cryptforge.Tests
             Assert.That((swap.Text("challenge"), swap.Text("keeper"), swap.Integer("top_up")), Is.EqualTo(("cleared", "withdrawn", 0L)));
             // docs/65 B6: by the key, the stair's top-up.
             Assert.That((swaps[1].Text("by"), swaps[1].Integer("top_up")), Is.EqualTo(("key", 240L)));
+            // docs/65 7.6: the rooms the swap leads to - the forge, the Captain's post, the Warden.
+            Assert.That(swap.Text("rooms"), Is.EqualTo("forge+elite+boss"));
         }
 
         // docs/57 section 5.3's three new events, each inside its room: a tap the HUD refused (cooling, with the seconds left;
