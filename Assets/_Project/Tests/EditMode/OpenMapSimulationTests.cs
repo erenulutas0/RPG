@@ -149,7 +149,8 @@ namespace Cryptforge.Tests
             var rule = new OpenPhaseLevers();
             foreach (FieldInfo field in typeof(OpenPhaseLevers).GetFields(BindingFlags.Public | BindingFlags.Instance))
                 Assert.That(field.GetValue(levers.OpenFloorPhase), Is.EqualTo(field.GetValue(rule)), "OpenPhaseLevers." + field.Name);
-            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.EqualTo(HordeRule.ExperienceShare), "the untuned start: the shipped horde's");
+            // docs/65 B6's fit: the phase's horde pays 0.3 of its authored experience, the shipped horde 0.2.
+            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.GreaterThan(HordeRule.ExperienceShare), "B6's fit, above the shipped horde's");
             // The pilot reads P0a's shared numbers where it keeps them.
             Assert.That(OpenMapPilot.NoticeShare, Is.EqualTo(OutworksPilot.NoticeShare));
             Assert.That(OpenMapPilot.KeeperHuntReach, Is.EqualTo(OutworksPilot.KeeperHuntReach));
@@ -429,6 +430,75 @@ namespace Cryptforge.Tests
             else
                 Assert.That(run.DeathPhase, Is.EqualTo(DescentSimulation.OpenPhaseName).Or.EqualTo(DescentSimulation.OpenBellPhaseName),
                     "a camper that never held the stair died in the phase");
+        }
+
+        // ---- docs/65 B6: the lead's three calls reach the run through OpenPhaseLevers ----------------------------------
+
+        private static DescentSimulation.FoundryLevers With(DescentSimulation.FoundryLevers levers, Action<OpenPhaseLevers> set)
+        {
+            set(levers.OpenFloorPhase);
+            levers.OpenFloorPhase.Check();
+            return levers;
+        }
+
+        // Call (b): the careful pilot leaves by the key; the stair's top-up is granted at the swap - the phase played the same
+        // to the stair, its experience the top-up more - and the Keeper's pay is the lever's.
+        [Test]
+        public void TheKeysExitPaysTheStairsTopUpAndTheKeepersLeverPays()
+        {
+            DescentSimulation.FoundryResult plain = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+                With(Open("A"), p => p.StairTopUpPerSecond = 0f));
+            DescentSimulation.FoundryResult topped = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+                With(Open("A"), p => p.StairTopUpPerSecond = 8f));
+            Assert.That(plain.KeyUsed && topped.KeyUsed, Is.True, "the careful pilot leaves by the key");
+            Assert.That(plain.OpenXpTopUp, Is.EqualTo(0));
+            Assert.That(topped.OpenSeconds, Is.EqualTo(plain.OpenSeconds), "the same phase to the stair");
+            Assert.That(topped.OpenXpHorde, Is.EqualTo(plain.OpenXpHorde));
+            Assert.That(topped.OpenXpTopUp, Is.EqualTo((OpenPhaseRule.BellSeconds - topped.OpenSeconds) * 8f).Within(9f),
+                "8 a second of the phase left to the Bell");
+            Assert.That(topped.OpenExperience, Is.EqualTo(plain.OpenExperience + topped.OpenXpTopUp), "granted with the swap");
+            Assert.That(topped.LevelAtGate, Is.GreaterThan(plain.LevelAtGate), "and met at the Warden");
+
+            DescentSimulation.FoundryResult paid = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+                With(Open("A"), p => p.KeeperExperienceShare = 3f * OpenPhaseRule.KeeperExperienceShare));
+            DescentSimulation.FoundryResult rule = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11, Open("A"));
+            Assert.That(rule.KeeperKilled && paid.KeeperKilled, Is.True);
+            Assert.That(paid.OpenXpKeeper, Is.GreaterThan(rule.OpenXpKeeper), "the Keeper pays its lever's share");
+        }
+
+        // Call (c): with the pay ending at the Bell, the camper - standing past it - is paid nothing by the swarm, where at the
+        // rule's seconds the swarm pays while they run.
+        [Test]
+        public void AfterThePaysEndTheSwarmPaysNothing()
+        {
+            DescentSimulation.FoundryLevers Camper(float seconds)
+            {
+                DescentSimulation.FoundryLevers levers = With(Open("A"), p => p.HordePaysAfterBellSeconds = seconds);
+                levers.OpenFloorExploit = OpenMapPilot.Exploit.Camper;
+                return levers;
+            }
+            DescentSimulation.FoundryResult ended = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 2, Camper(0f));
+            DescentSimulation.FoundryResult paying = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 2, Camper(1000f));
+            Assert.That(ended.BellRung && paying.BellRung, Is.True);
+            Assert.That(ended.OpenXpBell, Is.EqualTo(0), "the swarm walks in unpaid");
+            Assert.That(paying.OpenXpBell, Is.GreaterThan(0));
+            Assert.That(ended.OpenExperience, Is.LessThan(paying.OpenExperience));
+        }
+
+        // Call (a): the open floor's Forge heals the lever's share, so a hero hurt in the phase meets the Warden lower. (No
+        // top-up here: its level-ups' cards may heal too.)
+        [Test]
+        public void TheOpenFloorsForgeHealsItsLeversShare()
+        {
+            DescentSimulation.FoundryResult full = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+                With(Open("A"), p => { p.ForgeMendFraction = .4f; p.StairTopUpPerSecond = 0f; }));
+            DescentSimulation.FoundryResult light = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+                With(Open("A"), p => { p.ForgeMendFraction = .1f; p.StairTopUpPerSecond = 0f; }));
+            Assert.That(light.HealthAtStair, Is.EqualTo(full.HealthAtStair), "the same phase");
+            Assert.That(full.HealthAtStair, Is.LessThan(.85f), "a hero the phase hurt");
+            Assert.That(light.HeroHealthAtGate, Is.LessThan(full.HeroHealthAtGate), "the Forge heals the lever's share");
+            Assert.That(light.HeroHealthAtGate / light.HeroMaximumAtGate,
+                Is.EqualTo(light.HealthAtStair + .1f).Within(.02f), "a tenth of the maximum");
         }
     }
 }

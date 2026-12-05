@@ -7,13 +7,14 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/65 step B3: the open phase's pure rules on the owner's three layouts (OpenPhaseRule, OpenPhase and its fields):
-    // every number in its design range; every objective on its layout's site; the Bell at 2:40 opening the stair; the stair
-    // held standing still for 0.7 s and the swap to the boss room as an event; the Keeper at 1:30 at the stop farthest on
+    // every number in its design range; every objective on its layout's site; the Bell (2:55 since B6) opening the stair; the
+    // stair held standing still for 0.7 s and the swap to the boss room as an event; the Keeper (1:45) at the stop farthest on
     // foot, walking its stops in order, turning within 7 units on foot or when struck, giving the hunt up past the leash
     // and dropping the key; the anvils' capture and drain; the chests opened by staying 0.65 s, paid by their order; the
     // crates' and the secret's clusters on the ground; the hall-wave challenge, sealed while the Keeper stands and after
     // the Bell; the pad's leap 7 units east on the layout's data; the spawns off the screen by walk, the Bell's stair share
-    // and the landing's grace; P0a's court unchanged by the shared bodies; and a scripted run from E to the swap.
+    // and the landing's grace; P0a's court unchanged by the shared bodies; and a scripted run from E to the swap. docs/65 B6:
+    // the horde's pay ending after the Bell, the stair's top-up by the key, the open floor's Forge Mend and chests' heals.
     public sealed class OpenPhaseTests
     {
         private const float Step = 1f / 60f;
@@ -52,12 +53,19 @@ namespace Cryptforge.Tests
         [Test]
         public void EveryNumberSitsInTheDesignsSweep()
         {
-            Assert.That(OpenPhaseRule.BellSeconds, Is.InRange(145f, 175f), "2:40 (2:25-2:55)");
+            Assert.That(OpenPhaseRule.BellSeconds, Is.InRange(145f, 175f), "2:55, B6's (2:25-2:55)");
             Assert.That(OpenPhaseRule.HordeFrom, Is.InRange(20f, 35f));
             Assert.That(OpenPhaseRule.PressureFrom, Is.InRange(75f, 105f));
-            Assert.That(OpenPhaseRule.KeeperSeconds, Is.InRange(75f, 105f), "1:30 (1:15-1:45), the lead's call");
+            Assert.That(OpenPhaseRule.KeeperSeconds, Is.InRange(75f, 105f), "1:45, B6's (1:15-1:45; the lead's call 1:30)");
             Assert.That(OpenPhaseRule.KeeperSeconds, Is.LessThanOrEqualTo(OpenPhaseRule.BellSeconds - 30f),
                 "the key saves at least the last 30 s and the Bell");
+            // docs/65 B6's levers, inside their sweeps.
+            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.InRange(.2f, .5f));
+            Assert.That(OpenPhaseRule.HordePaysAfterBellSeconds, Is.InRange(0f, 20f));
+            Assert.That(OpenPhaseRule.StairTopUpPerSecond, Is.InRange(0f, 15f));
+            Assert.That(OpenPhaseRule.KeeperExperienceShare, Is.InRange(3f, 15f));
+            Assert.That(OpenPhaseRule.ForgeMendFraction, Is.InRange(.05f, .4f));
+            Assert.That(OpenPhaseRule.ChestHealFraction, Is.InRange(0f, ChestRule.HealFraction));
             Assert.That(OpenPhaseRule.AnvilRadius, Is.InRange(1.8f, 2.5f));
             Assert.That(OpenPhaseRule.AnvilChargeSeconds, Is.InRange(4f, 6f));
             Assert.That(OpenPhaseRule.AnvilDecayShare, Is.InRange(.35f, .65f));
@@ -159,7 +167,7 @@ namespace Cryptforge.Tests
         // ---- The clock, the Bell and the stair --------------------------------------------------------------------------
 
         [Test]
-        public void TheBellRingsAtTwoFortyAndOpensTheStairForEveryone()
+        public void TheBellRingsAtItsTimeAndOpensTheStairForEveryone()
         {
             OpenMap map = OpenMapLayouts.CraneWay.Build();
             var phase = new OpenPhase(map);
@@ -884,16 +892,20 @@ namespace Cryptforge.Tests
             Assert.That(a.Anvils.Captured == b.Anvils.Captured && a.Crates.Broken == b.Crates.Broken && a.Seconds == b.Seconds, Is.True);
         }
 
-        // The open phase's horde pay, which the scene and the simulation both read (docs/65 B4b and B5): at the default lever
-        // the shipped horde's own (HordeRule.Experience), at P0a's 0.4 P0a's, and never under one for a paying enemy.
+        // The open phase's horde pay, which the scene and the simulation both read (docs/65 B4b and B5): at the shipped horde's
+        // share (B5's start) the shipped horde's own (HordeRule.Experience), at P0a's 0.4 P0a's, and never under one for a
+        // paying enemy. docs/65 B6's fitted 0.3 pays a Grunt's or a Runner's 10 as 3, and on floor 1 the share pays in steps:
+        // 0.35 and 0.4 both pay 4.
         [Test]
-        public void TheHordesPayIsTheShippedHordesAtTheDefaultLever()
+        public void TheHordesPayIsTheShippedHordesAtTheShippedShare()
         {
-            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.EqualTo(HordeRule.ExperienceShare));
             Assert.That(new OpenPhaseLevers().HordeExperienceShare, Is.EqualTo(OpenPhaseRule.HordeExperienceShare));
+            Assert.That(OpenPhaseRule.HordeExperience(10, OpenPhaseRule.HordeExperienceShare), Is.EqualTo(3), "B6's 0.3");
+            Assert.That(OpenPhaseRule.HordeExperience(10, .35f), Is.EqualTo(OpenPhaseRule.HordeExperience(10, .4f)), "a step");
+            Assert.That(OpenPhaseRule.HordeExperience(1, OpenPhaseRule.HordeExperienceShare), Is.EqualTo(1), "a Mite's 1");
             for (int authored = 0; authored <= 400; authored++)
             {
-                Assert.That(OpenPhaseRule.HordeExperience(authored, OpenPhaseRule.HordeExperienceShare),
+                Assert.That(OpenPhaseRule.HordeExperience(authored, HordeRule.ExperienceShare),
                     Is.EqualTo(HordeRule.Experience(authored)), authored.ToString());
                 Assert.That(OpenPhaseRule.HordeExperience(authored, OutworksRule.HordeExperienceShare),
                     Is.EqualTo(OutworksRule.HordeExperience(authored)), authored.ToString());
@@ -901,6 +913,120 @@ namespace Cryptforge.Tests
             Assert.That(OpenPhaseRule.HordeExperience(1, .05f), Is.EqualTo(1));
             Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.HordeExperience(-1, .3f));
             Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.HordeExperience(5, -.1f));
+        }
+
+        // ---- docs/65 B6: the lead's three calls ----------------------------------------------------------------------
+
+        // Call (c), farming in place: the horde and the swarm pay the phase's share until the lever's seconds after the Bell,
+        // then nothing - the event once, the frame the pay ends (with the Bell's own frame at 0 s).
+        [Test]
+        public void TheHordeStopsPayingItsLeversSecondsAfterTheBell()
+        {
+            OpenMap map = OpenMapLayouts.CraneWay.Build();
+            OpenMapSite e = Site(map, OpenMapSiteKind.Entry, 1);
+            var levers = new OpenPhaseLevers { HordeExperienceShare = .35f, HordePaysAfterBellSeconds = 10f };
+            var phase = new OpenPhase(map, levers);
+            Assert.That(phase.HordePays, Is.True);
+            Assert.That(phase.HordeExperienceNow(10), Is.EqualTo(OpenPhaseRule.HordeExperience(10, .35f)));
+            Assert.That(phase.HordeExperienceNow(10), Is.EqualTo(4), "0.35 of 10, rounded");
+            int frames = FramesUntil(phase, e.X, e.Y, OpenPhaseEvent.BellRang, 12000);
+            Assert.That(frames, Is.GreaterThan(0));
+            Assert.That(phase.Frame & OpenPhaseEvent.HordePayEnded, Is.EqualTo(OpenPhaseEvent.None), "the Bell's frame still pays");
+            Assert.That(phase.HordePays && phase.HordeExperienceNow(10) == 4, Is.True);
+            int after = FramesUntil(phase, e.X, e.Y, OpenPhaseEvent.HordePayEnded, 2000);
+            Assert.That(after * Step, Is.EqualTo(10f).Within(Step * 1.5f), "ten seconds after the Bell");
+            Assert.That(phase.Seconds - phase.BellAt, Is.GreaterThanOrEqualTo(10f));
+            Assert.That(phase.HordePays, Is.False);
+            Assert.That(phase.HordeExperienceNow(10), Is.EqualTo(0));
+            Assert.That(phase.HordeExperienceNow(0), Is.EqualTo(0));
+            Assert.That(Stand(phase, e.X, e.Y, 2f) & OpenPhaseEvent.HordePayEnded, Is.EqualTo(OpenPhaseEvent.None), "once");
+            Assert.Throws<ArgumentOutOfRangeException>(() => phase.HordeExperienceNow(-1));
+
+            // At 0 s the pay ends in the Bell's own frame.
+            var at = new OpenPhase(OpenMapLayouts.CraneWay.Build(), new OpenPhaseLevers { HordePaysAfterBellSeconds = 0f });
+            FramesUntil(at, e.X, e.Y, OpenPhaseEvent.BellRang, 12000);
+            Assert.That(at.Frame & OpenPhaseEvent.HordePayEnded, Is.EqualTo(OpenPhaseEvent.HordePayEnded));
+            Assert.That(at.HordeExperienceNow(10), Is.EqualTo(0));
+            // The scene's default.
+            var rule = new OpenPhase(OpenMapLayouts.CraneWay.Build());
+            Assert.That(rule.Levers.HordePaysAfterBellSeconds, Is.EqualTo(OpenPhaseRule.HordePaysAfterBellSeconds));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenPhaseLevers { HordePaysAfterBellSeconds = -1f }.Check());
+        }
+
+        // Call (b), the key's route: leaving by the key before the Bell pays the lever's experience a second left to the Bell
+        // with the swap; by the Bell nothing.
+        [Test]
+        public void LeavingByTheKeyPaysTheSecondsLeftToTheBell()
+        {
+            Assert.That(OpenPhaseRule.StairTopUp(30f, 6f), Is.EqualTo(180));
+            Assert.That(OpenPhaseRule.StairTopUp(30.1f, 6f), Is.EqualTo(181), "rounded");
+            Assert.That(OpenPhaseRule.StairTopUp(0f, 6f), Is.EqualTo(0));
+            Assert.That(OpenPhaseRule.StairTopUp(-3f, 6f), Is.EqualTo(0), "no time left pays nothing");
+            Assert.That(OpenPhaseRule.StairTopUp(30f, 0f), Is.EqualTo(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.StairTopUp(30f, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.StairTopUp(float.NaN, 1f));
+
+            OpenMap map = OpenMapLayouts.CrossScaffold.Build();
+            OpenMapSite e = Site(map, OpenMapSiteKind.Entry, 1);
+            var phase = new OpenPhase(map, new OpenPhaseLevers { StairTopUpPerSecond = 6f });
+            phase.Step(OpenPhaseRule.KeeperSeconds, e.X, e.Y);
+            phase.KeeperArrived(phase.KeeperStart(e.X, e.Y));
+            phase.Step(10f, e.X, e.Y);
+            phase.KeeperFell();
+            phase.Step(Step, phase.StairX, phase.StairY);
+            Assert.That(FramesUntil(phase, phase.StairX, phase.StairY, OpenPhaseEvent.SwapToBoss), Is.GreaterThan(0));
+            Assert.That(phase.Swap.ByKey, Is.True);
+            Assert.That(phase.Swap.TopUpExperience,
+                Is.EqualTo(OpenPhaseRule.StairTopUp(phase.Levers.BellSeconds - phase.Swap.Seconds, 6f)));
+            Assert.That(phase.Swap.TopUpExperience, Is.InRange(340, 360), "about 59 s left to the Bell at 6 a second");
+
+            // By the Bell: nothing.
+            var late = new OpenPhase(OpenMapLayouts.CrossScaffold.Build(), new OpenPhaseLevers { StairTopUpPerSecond = 6f });
+            late.Step(OpenPhaseRule.BellSeconds, e.X, e.Y);
+            late.Step(Step, late.StairX, late.StairY);
+            Assert.That(FramesUntil(late, late.StairX, late.StairY, OpenPhaseEvent.SwapToBoss), Is.GreaterThan(0));
+            Assert.That(late.Swap.ByKey || late.Swap.TopUpExperience != 0, Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenPhaseLevers { StairTopUpPerSecond = -1f }.Check());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BossSwap(1f, true, false, -1f, 0, 0, 0, false,
+                ChallengeState.Ready, KeeperState.Fallen, 0f, 0f, -1));
+        }
+
+        // Call (a), the health at the Warden: the open floor's Forge heals the lever's share with its heal options (any other
+        // option as authored), and the open map's chests heal the lever's share (the gold and the book ChestRule's).
+        [Test]
+        public void TheOpenFloorsForgeAndChestsHealTheirLeversShares()
+        {
+            var mend = new Cryptforge.Progression.ForgeOption("forge_mend", "Mend", "Restore {0:0}% health",
+                Cryptforge.Progression.ForgeEffect.Heal, .4f);
+            var temper = new Cryptforge.Progression.ForgeOption("forge_temper", "Temper", "{0:0} upgrade",
+                Cryptforge.Progression.ForgeEffect.BonusUpgrade, 1f);
+            Cryptforge.Progression.ForgeOption open = OpenPhaseRule.ForgeOptionOnOpenFloor(mend, .2f);
+            Assert.That(open.Amount, Is.EqualTo(.2f));
+            Assert.That((open.Id, open.DisplayName, open.DescriptionFormat, open.Effect),
+                Is.EqualTo((mend.Id, mend.DisplayName, mend.DescriptionFormat, mend.Effect)));
+            Assert.That(open.DescriptionValue, Is.EqualTo(20f).Within(1e-4f), "the card reads the new share");
+            Assert.That(OpenPhaseRule.ForgeOptionOnOpenFloor(temper, .2f), Is.SameAs(temper), "a bonus option as authored");
+            Assert.That(OpenPhaseRule.ForgeOptionOnOpenFloor(mend, .4f), Is.SameAs(mend), "the same share, the same option");
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.ForgeOptionOnOpenFloor(mend, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.ForgeOptionOnOpenFloor(mend, 1.1f));
+            Assert.Throws<ArgumentNullException>(() => OpenPhaseRule.ForgeOptionOnOpenFloor(null, .2f));
+
+            for (int ordinal = 0; ordinal < 40; ordinal++)
+            {
+                ChestReward heal = OpenPhaseRule.ChestRewardFor(0, ordinal, 7, .1f);
+                ChestReward gold = OpenPhaseRule.ChestRewardFor(1, ordinal, 7, .1f);
+                ChestReward hall = ChestRule.RewardFor(0, ordinal, 7);
+                Assert.That((heal.Kind, heal.HealFraction, heal.HoldsBook), Is.EqualTo((ChestRewardKind.Heal, .1f, hall.HoldsBook)));
+                Assert.That((gold.Kind, gold.Gold, gold.HoldsBook),
+                    Is.EqualTo((ChestRewardKind.Gold, ChestRule.GoldReward, ChestRule.RewardFor(1, ordinal, 7).HoldsBook)));
+                ChestReward rule = OpenPhaseRule.ChestRewardFor(0, ordinal, 7);
+                Assert.That(rule.HealFraction, Is.EqualTo(OpenPhaseRule.ChestHealFraction), "the scene's default");
+            }
+            Assert.That(OpenPhaseRule.ChestRewardFor(0, 3, 7, 0f).HealFraction, Is.EqualTo(0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenPhaseRule.ChestRewardFor(0, 3, 7, 1.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenPhaseLevers { ForgeMendFraction = 0f }.Check());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenPhaseLevers { ChestHealFraction = -.1f }.Check());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenPhaseLevers { KeeperExperienceShare = -1f }.Check());
         }
     }
 }

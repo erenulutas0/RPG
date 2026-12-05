@@ -1603,7 +1603,12 @@ namespace Cryptforge.Combat
 
             var options = new ForgeOption[room.ForgeOptionCount];
             for (int i = 0; i < options.Length; i++)
+            {
                 options[i] = room.ForgeOptionAt(i).CreateOption();
+                // docs/65 B6: the open floor's Forge (floor 1 of an open-map run, after the swap) heals the phase's share.
+                if (HasSwappedToBoss && FloorNumber == 1)
+                    options[i] = OpenPhaseRule.ForgeOptionOnOpenFloor(options[i], _openPhase.Levers.ForgeMendFraction);
+            }
             _forge.Open(options);
             ProgressChanged?.Invoke();
         }

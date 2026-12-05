@@ -308,7 +308,7 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // The Keeper walks on at 1:30 at its start stop, its arrival lit and its lantern under it, the second edge mark while
+        // The Keeper walks on at its time (1:45 since B6) at its start stop, its arrival lit and its lantern under it, the second edge mark while
         // it stands; the hall challenge is sealed meanwhile. Its Captain's fall hands over the key: the stair opens before the
         // Bell, the key's ring where it fell.
         [UnityTest, Timeout(150000)] public IEnumerator TheKeeperWalksOnAndItsFallOpensTheStair()
@@ -321,7 +321,7 @@ namespace Cryptforge.Tests
             OpenPhase phase=encounter.OpenPhase;
             Assert.That(encounter.IsStairOpen,Is.False,"The stair is sealed.");
             encounter.SkipOpenMapClock(phase.KeeperSeconds-phase.Seconds+.05f);
-            Assert.That(phase.Keeper,Is.EqualTo(KeeperState.Patrolling),"The Keeper walks on at 1:30.");
+            Assert.That(phase.Keeper,Is.EqualTo(KeeperState.Patrolling),"The Keeper walks on at its time.");
             Health keeper=encounter.KeeperLeader;
             Assert.That(keeper,Is.Not.Null);
             Assert.That(encounter.OutworksKindOf(keeper),Is.EqualTo("keeper"));
@@ -351,6 +351,48 @@ namespace Cryptforge.Tests
             Assert.That(log,Does.Contain("\"step\":\"keeper_arrived\""));
             Assert.That(log,Does.Contain("\"step\":\"keeper_fell\""));
             Assert.That(log,Does.Contain("\"step\":\"stair_open\""));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/65 B6, the lead's calls (a) and (b) in the scene: leaving by the key before the Bell, the swap pays the stair's
+        // top-up (OpenPhaseRule.StairTopUp for the seconds left to the Bell, the simulation's body) into the run, and the open
+        // floor's forge offers its Mend at the open floor's share (OpenPhaseRule.ForgeOptionOnOpenFloor), not Forge_Mend's.
+        [UnityTest, Timeout(150000)] public IEnumerator TheKeysEarlyExitPaysItsTopUpAndTheForgeMendsTheOpenFloorsShare()
+        {
+            yield return Load();
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var movement=Object.FindFirstObjectByType<HeroMovementInput>();
+            OpenPhase phase=encounter.OpenPhase;
+            encounter.SkipOpenMapClock(phase.KeeperSeconds-phase.Seconds+.05f);
+            Health keeper=encounter.KeeperLeader;
+            Assert.That(keeper,Is.Not.Null);
+            keeper.ApplyDamage(new DamageContext(10000000f));
+            yield return null;
+            Assert.That(phase.KeyHeld&&!phase.BellRung,Is.True,"The key before the Bell.");
+            int before=setup.Run.Experience;
+            int swaps=0;BossSwap swap=default;
+            encounter.OpenMapSwapped+=s=>{swaps++;swap=s;};
+            movement.PlaceAt(phase.StairX,phase.StairY);
+            yield return Until(setup,movement,()=>swaps>0,120);
+            Assert.That(swaps,Is.EqualTo(1));
+            Assert.That(swap.ByKey,Is.True);
+            Assert.That(swap.TopUpExperience,
+                Is.EqualTo(OpenPhaseRule.StairTopUp(phase.Levers.BellSeconds-swap.Seconds,phase.Levers.StairTopUpPerSecond)));
+            Assert.That(swap.TopUpExperience,Is.GreaterThan(0),"About 70 s left to the Bell pay the scene's rate.");
+            Assert.That(setup.Run.Experience,Is.GreaterThanOrEqualTo(before+swap.TopUpExperience),
+                "The top-up is the run's (beside the Keeper's drops swept to the hero).");
+            Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Forge));
+            ForgeOffer offer=setup.Forge.CurrentOffer;
+            Assert.That(offer,Is.Not.Null,"The forge's choice is open.");
+            bool mended=false;
+            foreach(ForgeOption option in offer.Choices)
+                if(option.Effect==ForgeEffect.Heal)
+                {
+                    mended=true;
+                    Assert.That(option.Amount,Is.EqualTo(OpenPhaseRule.ForgeMendFraction),"The open floor's Mend.");
+                }
+            Assert.That(mended,Is.True,"The forge offers its Mend.");
+            Assert.That(TelemetryText(),Does.Contain("\"top_up\":"+swap.TopUpExperience));
             LogAssert.NoUnexpectedReceived();
         }
 

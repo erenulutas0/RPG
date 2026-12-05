@@ -39,6 +39,14 @@ namespace Cryptforge.Tests
     // OPEN_VARIANTS (comma separated variant keys; "all" by default), OPEN_COHORTS (comma separated cohort names; all five),
     // OPEN_EXPLOITS (comma separated exploit keys, "none" for none; all three by default), FOUNDRY_REALISM (typical by
     // default; "none" for the frame-perfect pilot). Writes open-map-probe.md and a row a run in open-map-probe.csv.
+    //
+    // docs/65 B6's fitting adds, all optional: OPEN_PHASE (a lever set every open variant and exploit pilot starts from, as
+    // "Field=value,Field=value" over OpenPhaseLevers' fields or the short names below; OpenPhaseRule's defaults when unset),
+    // OPEN_SWEEP (more variants, "key:Field=value,...;key:..."), OPEN_SHIPPED ("0" skips the shipped climb, for a sweep read
+    // against an earlier run's), OPEN_EXPLOIT_VARIANTS (the variant keys the exploit pilots play on, "open" by default; on
+    // another variant an exploit's key is "<exploit>@<variant>"). Short names: xp (HordeExperienceShare), pays
+    // (HordePaysAfterBellSeconds), topup (StairTopUpPerSecond), keeperxp (KeeperExperienceShare), mend (ForgeMendFraction),
+    // chest (ChestHealFraction), bell (BellSeconds), keeper (KeeperSeconds). OPEN_VARIANTS=none plays only OPEN_SWEEP's.
     [Explicit("docs/65 B5's measurement: run it by name.")]
     public sealed class OpenMapResearch
     {
@@ -52,19 +60,63 @@ namespace Cryptforge.Tests
 
         private static OpenPhaseLevers Phase(Action<OpenPhaseLevers> set)
         {
-            var levers = new OpenPhaseLevers();
+            OpenPhaseLevers levers = BasePhase();
             set(levers);
+            levers.Check();
+            return levers;
+        }
+
+        // OPEN_PHASE's lever set (OpenPhaseRule's defaults when unset), every open variant's start.
+        private static OpenPhaseLevers BasePhase() => Levers(new OpenPhaseLevers(), Environment.GetEnvironmentVariable("OPEN_PHASE"));
+
+        private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
+        {
+            { "xp", nameof(OpenPhaseLevers.HordeExperienceShare) },
+            { "pays", nameof(OpenPhaseLevers.HordePaysAfterBellSeconds) },
+            { "topup", nameof(OpenPhaseLevers.StairTopUpPerSecond) },
+            { "keeperxp", nameof(OpenPhaseLevers.KeeperExperienceShare) },
+            { "mend", nameof(OpenPhaseLevers.ForgeMendFraction) },
+            { "chest", nameof(OpenPhaseLevers.ChestHealFraction) },
+            { "bell", nameof(OpenPhaseLevers.BellSeconds) },
+            { "keeper", nameof(OpenPhaseLevers.KeeperSeconds) }
+        };
+
+        // A lever set from "Field=value,Field=value" (OpenPhaseLevers' public fields by name, or a short name) on a copy.
+        private static OpenPhaseLevers Levers(OpenPhaseLevers start, string spec)
+        {
+            OpenPhaseLevers levers = start.Copy();
+            if (string.IsNullOrWhiteSpace(spec))
+                return levers;
+            foreach (string part in spec.Split(',').Select(p => p.Trim()).Where(p => p.Length > 0))
+            {
+                string[] pair = part.Split('=');
+                if (pair.Length != 2)
+                    throw new ArgumentException("A lever is Field=value: " + part);
+                string name = ShortNames.TryGetValue(pair[0].Trim(), out string full) ? full : pair[0].Trim();
+                var field = typeof(OpenPhaseLevers).GetField(name);
+                if (field == null)
+                    throw new ArgumentException("OpenPhaseLevers has no " + name + ".");
+                string value = pair[1].Trim();
+                object parsed = field.FieldType == typeof(float) ? float.Parse(value, CultureInfo.InvariantCulture)
+                    : field.FieldType == typeof(int) ? int.Parse(value, CultureInfo.InvariantCulture)
+                    : field.FieldType == typeof(bool) ? bool.Parse(value)
+                    : field.FieldType.IsEnum ? Enum.Parse(field.FieldType, value)
+                    : throw new ArgumentException(name + "'s type is not swept.");
+                field.SetValue(levers, parsed);
+            }
             levers.Check();
             return levers;
         }
 
         private static IEnumerable<Variant> Variants()
         {
+            string basis = Environment.GetEnvironmentVariable("OPEN_PHASE");
             yield return new Variant
             {
                 Key = "open", Group = "layout",
-                What = "the open floor as B3's rules and B5's pilot play it: the seed's layout (OpenMapLayouts.ForSeed), OpenPhaseRule's numbers - the Bell at 2:40, the Keeper at 1:30, the horde paying the shipped 20 % - then the Forge and the Warden as tuned today",
-                Shape = levers => DescentSimulation.OpenFloorLevers(levers, null, "open")
+                What = "the open floor as B3's rules and B5's pilot play it: the seed's layout (OpenMapLayouts.ForSeed), OpenPhaseRule's numbers" +
+                       (string.IsNullOrWhiteSpace(basis) ? string.Empty : " with OPEN_PHASE's " + basis) + ", then the Forge and the Warden as tuned today",
+                Shape = levers => DescentSimulation.OpenFloorLevers(levers, null, "open", BasePhase())
             };
             foreach (string layout in new[] { "A", "B", "C" })
             {
@@ -73,7 +125,7 @@ namespace Cryptforge.Tests
                 yield return new Variant
                 {
                     Key = key, Group = "layout", What = "open on layout " + layout + " (" + name + ") for every seed",
-                    Shape = levers => DescentSimulation.OpenFloorLevers(levers, layout, key)
+                    Shape = levers => DescentSimulation.OpenFloorLevers(levers, layout, key, BasePhase())
                 };
             }
             foreach (float bell in new[] { 145f, 175f })
@@ -105,6 +157,22 @@ namespace Cryptforge.Tests
                     Key = key, Group = "sweep",
                     What = "open with the phase's horde and Bell paying " + (s * 100f).ToString("0", CultureInfo.InvariantCulture) + " % of their experience (OpenPhaseLevers.HordeExperienceShare)",
                     Shape = levers => DescentSimulation.OpenFloorLevers(levers, null, key, Phase(p => p.HordeExperienceShare = s))
+                };
+            }
+            // docs/65 B6: OPEN_SWEEP's variants, each a lever set on OPEN_PHASE's.
+            string sweep = Environment.GetEnvironmentVariable("OPEN_SWEEP");
+            if (string.IsNullOrWhiteSpace(sweep))
+                yield break;
+            foreach (string entry in sweep.Split(';').Select(e => e.Trim()).Where(e => e.Length > 0))
+            {
+                int colon = entry.IndexOf(':');
+                string key = colon < 0 ? entry : entry.Substring(0, colon).Trim();
+                string spec = colon < 0 ? string.Empty : entry.Substring(colon + 1);
+                OpenPhaseLevers phase = Levers(BasePhase(), spec);
+                yield return new Variant
+                {
+                    Key = key, Group = "fit", What = "open with " + (spec.Length == 0 ? "OPEN_PHASE's levers" : spec),
+                    Shape = levers => DescentSimulation.OpenFloorLevers(levers, null, key, phase)
                 };
             }
         }
@@ -157,8 +225,11 @@ namespace Cryptforge.Tests
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(RepositoryRoot(), "TestResults");
             Directory.CreateDirectory(output);
             string variantWord = Environment.GetEnvironmentVariable("OPEN_VARIANTS") ?? "all";
-            var variants = Variants().Where(v => variantWord == "all" ||
+            var variants = Variants().Where(v => variantWord == "all" || v.Group == "fit" ||
                 variantWord.Split(',').Select(w => w.Trim()).Contains(v.Key)).ToList();
+            bool playShipped = Environment.GetEnvironmentVariable("OPEN_SHIPPED") != "0";
+            var exploitOn = (Environment.GetEnvironmentVariable("OPEN_EXPLOIT_VARIANTS") ?? "open").Split(',')
+                .Select(w => w.Trim()).Where(w => w.Length > 0).ToList();
             string cohortWord = Environment.GetEnvironmentVariable("OPEN_COHORTS");
             var cohorts = AutopilotCohort.Cohorts.Where(c => string.IsNullOrEmpty(cohortWord) ||
                 cohortWord.Split(',').Select(w => w.Trim()).Contains(c.Name)).ToList();
@@ -176,20 +247,31 @@ namespace Cryptforge.Tests
                 foreach (AutopilotCohort cohort in cohorts)
                 {
                     DescentSimulation.FoundryLevers shipped = FoundryCohorts.Levers(cohort, floors, realism);
-                    var plays = new List<(string Key, DescentSimulation.FoundryLevers Levers)> { ("shipped", shipped) };
+                    var plays = new List<(string Key, DescentSimulation.FoundryLevers Levers)>();
+                    if (playShipped)
+                        plays.Add(("shipped", shipped));
                     foreach (Variant variant in variants)
                         plays.Add((variant.Key, Fit(variant.Shape(shipped), cohort, floors, realism)));
                     foreach (var play in plays)
                         rows.AddRange(Play(hero, cohort.Name, play.Key, play.Levers, seedList, options));
                 }
-                // The exploit pilots: the careful cohort's fight with their own objective rule, on the seed's layout.
-                foreach (Exploit exploit in exploits)
+                // The exploit pilots: the careful cohort's fight with their own objective rule, on the seed's layout - on `open`
+                // (OPEN_PHASE's levers) and on each variant OPEN_EXPLOIT_VARIANTS names (as "<exploit>@<variant>").
+                foreach (string on in exploitOn)
                 {
-                    DescentSimulation.FoundryLevers levers = Fit(DescentSimulation.OpenFloorLevers(
-                        FoundryCohorts.Levers(AutopilotCohort.Careful, floors, realism), null, exploit.Key), AutopilotCohort.Careful,
-                        floors, realism);
-                    levers.OpenFloorExploit = exploit.Kind;
-                    rows.AddRange(Play(hero, AutopilotCohort.Careful.Name, exploit.Key, levers, seedList, options));
+                    Variant variant = variants.FirstOrDefault(v => v.Key == on);
+                    if (variant == null && on != "open")
+                        continue;
+                    foreach (Exploit exploit in exploits)
+                    {
+                        string key = on == "open" ? exploit.Key : exploit.Key + "@" + on;
+                        DescentSimulation.FoundryLevers start = FoundryCohorts.Levers(AutopilotCohort.Careful, floors, realism);
+                        DescentSimulation.FoundryLevers levers = Fit(variant != null && on != "open"
+                            ? variant.Shape(start)
+                            : DescentSimulation.OpenFloorLevers(start, null, key, BasePhase()), AutopilotCohort.Careful, floors, realism);
+                        levers.OpenFloorExploit = exploit.Kind;
+                        rows.AddRange(Play(hero, AutopilotCohort.Careful.Name, key, levers, seedList, options));
+                    }
                 }
             }
             double minutes = (DateTime.UtcNow - started).TotalMinutes;
@@ -760,7 +842,7 @@ namespace Cryptforge.Tests
         private static string Csv(List<Row> rows)
         {
             var text = new StringBuilder();
-            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,level_at_floor2,gold_at_checkpoint,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
+            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_top_up,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,level_at_floor2,gold_at_checkpoint,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
             foreach (Row row in rows)
             {
                 DescentSimulation.FoundryResult run = row.Run;
@@ -775,7 +857,7 @@ namespace Cryptforge.Tests
                     run.KeeperSpawned ? "1" : "0", run.KeeperKilled ? "1" : "0", F(run.KeeperKilledAt, "0.00"), I(run.KeeperLeashes),
                     I(run.PadLaunches), I(run.Jumps), I(run.JumpEdgeStops), I(run.JumpShortcuts), I(run.JumpEscapes), I(run.JumpHops),
                     I(run.JumpsMistimed), I(run.JumpRefusals), I(run.LevelAtStair), F(run.HealthAtStair, "0.000"), I(run.OpenXpHorde),
-                    I(run.OpenXpKeeper), I(run.OpenXpChallenge), I(run.OpenXpBell), I(run.OpenXpCaches), I(run.OpenExperience),
+                    I(run.OpenXpKeeper), I(run.OpenXpChallenge), I(run.OpenXpBell), I(run.OpenXpCaches), I(run.OpenXpTopUp), I(run.OpenExperience),
                     I(run.OpenGold), I(run.OpenLeashed), F(run.OpenUnharmedAfterBell, "0.00"), I(run.LevelAtGate), I(run.PicksAtGate),
                     I(run.BonusAtGate), I(run.AltarsAtGate),
                     F(run.HeroHealthAtGate >= 0f ? run.HeroHealthAtGate / Math.Max(1f, run.HeroMaximumAtGate) : -1f, "0.000"),

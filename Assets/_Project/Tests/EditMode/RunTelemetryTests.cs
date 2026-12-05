@@ -1669,6 +1669,8 @@ namespace Cryptforge.Tests
                 recorder.RecordOpenMap(moment, (int)moment, 10f + (int)moment, 12.5f + (int)moment);
             recorder.RecordOpenMapSwap(new BossSwap(171.5f, false, true, 11.5f, 3, 2, 5, true, ChallengeState.Cleared,
                 KeeperState.Withdrawn, 0f, 0f), 174f);
+            recorder.RecordOpenMapSwap(new BossSwap(130f, true, false, -1f, 4, 3, 6, true, ChallengeState.Cleared,
+                KeeperState.Fallen, 0f, 0f, 240), 132f);
 
             List<Line> lines = telemetry.Lines();
             List<Line> steps = All(lines, "open_map_step");
@@ -1687,14 +1689,18 @@ namespace Cryptforge.Tests
                 Is.EqualTo((7L, 17.0, 19.5)));
             Assert.That(steps[0].Number("hero_hp"), Is.EqualTo(80.0));
 
-            Line swap = Single(lines, "open_map_swap");
+            List<Line> swaps = All(lines, "open_map_swap");
+            Assert.That(swaps.Count, Is.EqualTo(2), "Nothing before Begin.");
+            Line swap = swaps[0];
             Assert.That(swap.Keys, Is.EqualTo(With(Envelope, "clock", "floor_clock", "by", "bell_escape", "anvils", "chests",
-                "crates", "secret", "challenge", "keeper", "hero_hp", "hero_max_hp", "level", "floor_index")));
+                "crates", "secret", "challenge", "keeper", "top_up", "hero_hp", "hero_max_hp", "level", "floor_index")));
             Assert.That((swap.Number("clock"), swap.Number("floor_clock"), swap.Text("by"), swap.Number("bell_escape")),
                 Is.EqualTo((171.5, 174.0, "bell", 11.5)));
             Assert.That((swap.Integer("anvils"), swap.Integer("chests"), swap.Integer("crates"), swap.Bool("secret")),
                 Is.EqualTo((3L, 2L, 5L, true)));
-            Assert.That((swap.Text("challenge"), swap.Text("keeper")), Is.EqualTo(("cleared", "withdrawn")));
+            Assert.That((swap.Text("challenge"), swap.Text("keeper"), swap.Integer("top_up")), Is.EqualTo(("cleared", "withdrawn", 0L)));
+            // docs/65 B6: by the key, the stair's top-up.
+            Assert.That((swaps[1].Text("by"), swaps[1].Integer("top_up")), Is.EqualTo(("key", 240L)));
         }
 
         // docs/57 section 5.3's three new events, each inside its room: a tap the HUD refused (cooling, with the seconds left;

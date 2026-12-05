@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Cryptforge.Art;
+using Cryptforge.Progression;
 
 namespace Cryptforge.Combat
 {
@@ -22,8 +23,9 @@ namespace Cryptforge.Combat
 
         // The Bell rings this long into the phase (its clock: active seconds, frozen through choices as P0a's): the stair
         // opens for everyone, a Keeper still standing withdraws, a running hall wave withdraws, and the swarm rises
-        // (OutworksRule's ladder, SwarmDirector). P0a's 1:45 was for the small court.
-        public const float BellSeconds = 160f; // 2:40 (2:25-2:55)
+        // (OutworksRule's ladder, SwarmDirector). P0a's 1:45 was for the small court. docs/65 B6: 2:55, the sweep's top - the
+        // floor's length (4:10-4:50) is out of reach inside the sweep with parity held, and this is its longest (7.5).
+        public const float BellSeconds = 175f; // 2:55 (2:25-2:55; B3's 2:40)
         // The horde's state by the phase's clock, as P0a's (no halls are cleared): the introduction, then the middle, then
         // the pressure that holds to the Bell and through it. The design's flow: 0:00-0:30 the introduction (20-35 s),
         // 0:30-1:30 the first card and the Keeper (a middle of 45-70 s), 1:30-2:40 the second loop.
@@ -41,23 +43,90 @@ namespace Cryptforge.Combat
         // experience share, then the anvils' and chests' count"): a horde enemy - the Bell's swarm too - pays this share of its
         // authored experience (HordeRule.Experience's shape through TunedHordeExperience). The starting value is the shipped
         // horde's own, nothing tuned: P0a's 40 % (OutworksRule.HordeExperienceShare) was for a phase the halls still
-        // followed, which the open floor does not have (the design, section A). B6 fits it.
-        public const float HordeExperienceShare = HordeRule.ExperienceShare; // 0.2 (0.2-0.5, docs/65 7.2)
+        // followed, which the open floor does not have (the design, section A). docs/65 B6 fitted it at 0.3: the Bell's
+        // pilots (standing, clumsy) meet the Warden at shipped's picks with the Bell at 2:55. On floor 1 the share pays in
+        // steps - a Grunt's or a Runner's 10 rounds to 2 at 0.2, 3 at 0.25-0.34, 4 at 0.35-0.44, 5 at 0.45-0.54; a Cinder
+        // Mite's 1 stays 1 - so 0.35 and 0.4 play the same floor (7.5).
+        public const float HordeExperienceShare = .3f; // (0.2-0.5, docs/65 7.2; B5's 0.2, the shipped horde's)
+
+        // docs/65 B6, the lead's call (c) on farming in place: the horde and the Bell's swarm stop paying experience this long
+        // after the Bell (OpenPhase.HordePays). An enemy walking in from then on pays nothing, and the caller takes the pay off
+        // those still standing (OpenPhaseEvent.HordePayEnded), so no kill pays from then on; drops already on the ground still
+        // count. B5's probe: the camper, standing 90 s past the Bell, earned 1.8 times the careful pilot's experience a minute.
+        // B6 fitted 10 s: the Bell's escape (P50 7-17 s) is paid for its first seconds; 0, 10 and 20 move a playing
+        // cohort's picks by one at most, and at 10 the camper earns 0.6 of the careful pilot's experience a minute (7.5).
+        public const float HordePaysAfterBellSeconds = 10f; // (0-20, the lead's call)
+
+        // ---- The key's route against the Bell's (docs/65 B6, the lead's call (b)) ---------------------------------------
+
+        // Leaving by the stair before the Bell (the Keeper's key) pays this much experience a second of the phase left to the
+        // Bell, granted with the swap (BossSwap.TopUpExperience) after the open map's drops are swept: the early exit keeps
+        // the time it saves - its reward - and no longer costs the power the Bell's route farms in those seconds. 0 pays
+        // nothing (B5). B5's probe: one horde share could not fit both routes - at 0.5 the Bell's pilots met the Warden at
+        // parity while the key's were still five or six picks short.
+        // B6 fitted 10: the key's pilots (careful, first-card) meet the Warden within a pick of shipped (-1, +1), about
+        // 250-340 experience for the 25-35 s they leave before the Bell (7.5).
+        public const float StairTopUpPerSecond = 10f; // experience a second (0-15, B6's sweep; B5's none)
+
+        // The experience the stair's top-up pays for leaving secondsToBell before the Bell at perSecond: rounded, nothing for
+        // no time left. One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static int StairTopUp(float secondsToBell, float perSecond)
+        {
+            if (float.IsNaN(secondsToBell) || float.IsInfinity(secondsToBell))
+                throw new ArgumentOutOfRangeException(nameof(secondsToBell));
+            if (float.IsNaN(perSecond) || float.IsInfinity(perSecond) || perSecond < 0f)
+                throw new ArgumentOutOfRangeException(nameof(perSecond));
+            return secondsToBell > 0f && perSecond > 0f ? (int)(secondsToBell * perSecond + .5f) : 0;
+        }
+
+        // ---- The health the hero brings to the Warden (docs/65 B6, the lead's call (a)) ---------------------------------
+
+        // On an open-map run the court's Forge stands right before the Warden, so Forge_Mend's 40 % put every cohort at full
+        // health there (B5's probe: +12 to +44 points against shipped, whose two elite rooms come after the Forge). On the open
+        // floor - floor 1 of an open-map run, its Forge after the swap; nowhere else - a Forge's heal option heals this share
+        // of the hero's maximum instead (ForgeOptionOnOpenFloor). The Forge stays in the court.
+        // B6 fitted 0.1: the key's pilots reach the stair at 0.66-0.71 of their health and meet the Warden within 4 points
+        // of shipped's (careful -2 to -3, first-card +2 to +4). The Bell's pilots reach the stair at 0.97-0.99 and meet it
+        // at full health whatever the Forge heals: no Mend in (0, 1] brings them to shipped's 0.56-0.88 (7.5).
+        public const float ForgeMendFraction = .1f; // (0.05-0.4, B6's sweep; Forge_Mend's 0.4 shipped)
+        // The open map's chests' heals (heal, gold, heal by their order): this share of the hero's maximum, where a hall's
+        // chest heals ChestRule.HealFraction. The call's second lever, kept at a hall chest's: the chests open early, on a
+        // hero at full health - 0.1 against 0.25 changed 8 runs of 2,000, 0 moved the health at the stair 0.006 (7.5).
+        public const float ChestHealFraction = ChestRule.HealFraction; // (0-0.25, B6's sweep; a hall chest's 0.25)
+
+        // The Forge's option as the open floor's Forge offers it: a heal option heals mendFraction of the maximum (its id,
+        // name and text kept, so the card reads the new share); any other option as authored. One body for the scene's Forge
+        // (EncounterController.EnterForge) and the simulation's, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static ForgeOption ForgeOptionOnOpenFloor(ForgeOption option, float mendFraction)
+        {
+            if (option == null)
+                throw new ArgumentNullException(nameof(option));
+            if (!(mendFraction > 0f && mendFraction <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(mendFraction), "A heal is a fraction in (0, 1].");
+            if (option.Effect != ForgeEffect.Heal || option.Amount == mendFraction)
+                return option;
+            return new ForgeOption(option.Id, option.DisplayName, option.DescriptionFormat, ForgeEffect.Heal, mendFraction);
+        }
 
         // ---- The Keeper (the design's section D; docs/65 section 1.2 row 5 and owner question 2) ------------------------
 
         // The lead's call on owner question 2 (b): the Keeper first walks on at 1:30, so its key saves only the last 30-45 s
         // and the Bell's swarm - about 1:55 with its 20 s fight (the design's 14-26 s) - and nobody meets the Warden at
         // level 9 (P0a's key at 1:26-1:31, docs/62 12.4). The design's own 0:45 (35-60 s) was for a stair that led to the
-        // halls.
-        public const float KeeperSeconds = 90f; // 1:30 (1:15-1:45)
+        // halls. docs/65 B6: 1:45, the sweep's top, with the Bell at 2:55 - the key still saves the last 40 s or so, and its
+        // phase's P10 is 2:16 against 7.2's 2:00 (7.5).
+        public const float KeeperSeconds = 105f; // 1:45 (1:15-1:45; B3's 1:30)
         // P0a's aggro (docs/62 2.4: 7 units or struck), read on the open map by walk - the hero's field at the Keeper's node
         // - since a hero across a ledge 7 units off by the line may be 20 off on foot. On flat ground the same.
         public const float KeeperAggroRadius = OutworksRule.KeeperAggroRadius; // 7 (no range in the design)
         // P0a's patrol pace and pay, its Captain at 12 times its health (the design's fight of 20 s, 14-26).
         public const float KeeperPatrolShare = OutworksRule.KeeperPatrolShare; // 0.7 (docs/62 2.4)
         public const float KeeperHealthShare = OutworksRule.KeeperHealthShare; // 12 (P0a's; B6 fits it to the 14-26 s fight)
-        public const float KeeperExperienceShare = OutworksRule.KeeperExperienceShare; // 3 (P0a's)
+        // What its Captain pays, times its authored experience (OutworksRule.KeeperExperience): docs/65 B6's second lever of
+        // the lead's call (b), since the key's pilots kill it and the Bell's seldom do. P0a's Outworks keeps its own 3.
+        public const float KeeperExperienceShare = OutworksRule.KeeperExperienceShare; // 3 (P0a's; 3-15, B6's sweep)
         public const float KeeperGoldShare = OutworksRule.KeeperGoldShare; // 2 (P0a's)
         // A stop counts as reached within this (P0a's waypoint reach: the Captain stops at its reach, 1.6, short of a goal).
         public const float KeeperStopReach = OutworksRule.KeeperWaypointReach; // 2.2
@@ -210,18 +279,31 @@ namespace Cryptforge.Combat
         // ---- Rewards --------------------------------------------------------------------------------------------------
 
         // What the phase's chest that opened opened-th (0 first) holds: ChestRule's by that order (heal, gold, heal) and the
-        // run's chest ordinal for the book's draw.
-        public static ChestReward ChestRewardFor(int opened, int runChestIndex, int seed)
+        // run's chest ordinal for the book's draw, a heal at ChestHealFraction.
+        public static ChestReward ChestRewardFor(int opened, int runChestIndex, int seed) =>
+            ChestRewardFor(opened, runChestIndex, seed, ChestHealFraction);
+
+        // The same at the phase's lever (OpenPhaseLevers.ChestHealFraction): a heal heals healFraction of the maximum, the
+        // gold and the book as ChestRule's. One body for the scene's ChestSpawner and the simulation, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static ChestReward ChestRewardFor(int opened, int runChestIndex, int seed, float healFraction)
         {
             if (opened < 0)
                 throw new ArgumentOutOfRangeException(nameof(opened));
-            return ChestRule.RewardFor(opened, runChestIndex, seed);
+            if (!(healFraction >= 0f && healFraction <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(healFraction));
+            ChestReward reward = ChestRule.RewardFor(opened, runChestIndex, seed);
+            return reward.Kind == ChestRewardKind.Heal && reward.HealFraction != healFraction
+                ? new ChestReward(ChestRewardKind.Heal, healFraction, reward.Gold, reward.HoldsBook)
+                : reward;
         }
 
         // What a horde enemy - the Bell's swarm too - pays while the open phase runs, from its authored reward: share
         // (OpenPhaseLevers.HordeExperienceShare) of it, rounded, at least one. At the shipped horde's own share (the default,
         // HordeRule.ExperienceShare) it is HordeRule.Experience itself, the one body the scene and the simulation's horde
-        // both pay through; another share (B6's sweeps) the same arithmetic as the simulation's TunedHordeExperience.
+        // both pay through; another share (B6's sweeps) the same arithmetic as the simulation's TunedHordeExperience. The
+        // scene and the simulation call it through OpenPhase.HordeExperienceNow, which pays nothing once the pay has ended.
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public static int HordeExperience(int authored, float share)
         {
             if (share == HordeRule.ExperienceShare)
@@ -277,6 +359,13 @@ namespace Cryptforge.Combat
         public float LandingGraceSeconds = OpenPhaseRule.LandingGraceSeconds;
         // The horde's (and the Bell's) experience share while the phase runs (docs/65 B5; the caller's spawns read it).
         public float HordeExperienceShare = OpenPhaseRule.HordeExperienceShare;
+        // docs/65 B6, the lead's three calls: how long after the Bell the horde and the swarm still pay (c); the stair's
+        // top-up a second before the Bell and the Keeper's pay (b); the open floor's Forge Mend and its chests' heals (a).
+        public float HordePaysAfterBellSeconds = OpenPhaseRule.HordePaysAfterBellSeconds;
+        public float StairTopUpPerSecond = OpenPhaseRule.StairTopUpPerSecond;
+        public float KeeperExperienceShare = OpenPhaseRule.KeeperExperienceShare;
+        public float ForgeMendFraction = OpenPhaseRule.ForgeMendFraction;
+        public float ChestHealFraction = OpenPhaseRule.ChestHealFraction;
 
         public OpenPhaseLevers Copy() => (OpenPhaseLevers)MemberwiseClone();
 
@@ -301,6 +390,13 @@ namespace Cryptforge.Combat
             Positive(StairHoldSeconds, nameof(StairHoldSeconds));
             NotNegative(LandingGraceSeconds, nameof(LandingGraceSeconds));
             NotNegative(HordeExperienceShare, nameof(HordeExperienceShare));
+            NotNegative(HordePaysAfterBellSeconds, nameof(HordePaysAfterBellSeconds));
+            NotNegative(StairTopUpPerSecond, nameof(StairTopUpPerSecond));
+            NotNegative(KeeperExperienceShare, nameof(KeeperExperienceShare));
+            if (!(ForgeMendFraction > 0f && ForgeMendFraction <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(ForgeMendFraction), "A heal is a fraction in (0, 1].");
+            if (!(ChestHealFraction >= 0f && ChestHealFraction <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(ChestHealFraction), "A heal is a fraction in [0, 1].");
             if (CrateDrops < 1 || SecretDrops < 1)
                 throw new ArgumentOutOfRangeException(nameof(CrateDrops), "A cache leaves at least one drop.");
             if (CrateExperience < 0 || CrateGold < 0 || SecretExperience < 0 || SecretGold < 0)
@@ -649,10 +745,17 @@ namespace Cryptforge.Combat
         // Where the hero stands in the boss room: the court's floor point (OpenPhaseRule.ArriveX, ArriveY).
         public readonly float ArriveX;
         public readonly float ArriveY;
+        // The stair's top-up for leaving by the key before the Bell (OpenPhaseRule.StairTopUp, docs/65 B6): experience the
+        // caller grants with the swap, after the open map's drops are swept. 0 by the Bell.
+        public readonly int TopUpExperience;
 
         public BossSwap(float seconds, bool byKey, bool bellRung, float bellEscapeSeconds, int anvilsCaptured, int chestsOpened,
-            int cratesBroken, bool secretOpened, ChallengeState challenge, KeeperState keeper, float arriveX, float arriveY)
+            int cratesBroken, bool secretOpened, ChallengeState challenge, KeeperState keeper, float arriveX, float arriveY,
+            int topUpExperience = 0)
         {
+            if (topUpExperience < 0)
+                throw new ArgumentOutOfRangeException(nameof(topUpExperience));
+            TopUpExperience = topUpExperience;
             Seconds = seconds;
             ByKey = byKey;
             BellRung = bellRung;

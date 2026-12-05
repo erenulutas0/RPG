@@ -109,10 +109,10 @@ namespace Cryptforge.Tests
             private bool InOutworks => _outworks != null && !_outworks.Left;
 
             // The horde's experience share a spawn pays: the phase's lever while it runs (the doc's one parity lever), the
-            // open phase's while it runs (docs/65 B5, OpenPhaseLevers.HordeExperienceShare), the run's everywhere else - the
-            // same value at the default levers.
+            // run's everywhere else - the same value at the default levers. The open phase's pays through its own body
+            // (OpenPhase.HordeExperienceNow, docs/65 B6).
             private float HordeExperienceShareNow =>
-                InOpenPhase ? OpenHordeShare : InOutworks ? _levers.OutworksHordeExperienceShare : _levers.HordeExperienceShare;
+                InOutworks ? _levers.OutworksHordeExperienceShare : _levers.HordeExperienceShare;
 
             // EncounterController.BeginFirstEncounter with the switch on: on the run's first floor the phase begins instead
             // of the first hall. False, and nothing touched, without the lever or on a later floor.
