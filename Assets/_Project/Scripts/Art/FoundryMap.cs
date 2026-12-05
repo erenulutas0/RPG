@@ -64,10 +64,30 @@ namespace Cryptforge.Art
                 (!clipped||i>=4||CourtPlane(u,v)))return true;
             return Bridge(u,v);
         }
+        // docs/62 section 13, the double-tap jump probe (2026-12-05): a narrow lava channel cut through the east court's
+        // paving, the greybox the jump crosses. It exists only while an Outworks phase runs in the scene: EncounterController
+        // opens it as the phase begins and shuts it as the phase ends or the scene goes, so the halls, the Descent
+        // simulation and a release build (which never plays the phase) never meet it. It runs straight up the screen - floor
+        // x fixed, floor y along it - so it is crossed by a sideways jump, the one the tall view does not foreshorten, and the
+        // way across it on the screen is the way across it on the floor. While it is open it is a wall as the pit is: Contains
+        // and Segment refuse it with the actor's clearance measured across it on the floor, Move slides along its faces, the
+        // pursuit walks round its ends (FoundryPursuit), and no horde spot, pack entry or landing stands in it.
+        //   Its lava is ChannelWidth across; a hero walked into its lip stops HeroMotion.EdgeMargin off it on either side, so
+        // the jump across it is 0.8 + 2 x 0.6 = 2.0 of JumpRule.Range's 2.4: straight across, a take-off up to 0.4 short of
+        // the lip still lands, and from the lip a jump up to 33 degrees off square. Walking round it from its middle is about
+        // 14 units, four seconds at the foundry's 3.5 a second, against the jump's 0.55.
+        public const float ChannelX=3.5f,ChannelWidth=.8f,ChannelSouth=-6f,ChannelNorth=5f;
+        public static bool OutworksChannelOpen{get;internal set;}
         public static bool Contains(float x,float y,float margin)
         {
             ToDesign(x,y,out float u,out float v);
-            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin);
+            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin)&&(!OutworksChannelOpen||!ChannelIntersection(x,y,x,y,margin));
+        }
+        // As Contains, with the channel open or shut whatever the scene's phase says (the jump's landing and the tests).
+        public static bool Contains(float x,float y,float margin,bool channel)
+        {
+            ToDesign(x,y,out float u,out float v);
+            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin)&&(!channel||!ChannelIntersection(x,y,x,y,margin));
         }
         // For paving, inlays and exterior mass placement: occupied paving remains
         // a physical surface even though actors cannot walk through its equipment.
@@ -82,7 +102,26 @@ namespace Cryptforge.Art
             ToDesign(x,y,out float u,out float v);ToDesign(tx,ty,out float tu,out float tv);
             return !WorkIslandIntersection(u,v,tu,tv,margin)&&
                 Line(u-margin,v-margin,tu-margin,tv-margin)&&Line(u+margin,v-margin,tu+margin,tv-margin)&&
-                Line(u-margin,v+margin,tu-margin,tv+margin)&&Line(u+margin,v+margin,tu+margin,tv+margin);
+                Line(u-margin,v+margin,tu-margin,tv+margin)&&Line(u+margin,v+margin,tu+margin,tv+margin)&&
+                (!OutworksChannelOpen||!ChannelIntersection(x,y,tx,ty,margin));
+        }
+        // As Segment, with the channel open or shut whatever the scene's phase says (the pursuit's graphs, the jump, tests).
+        public static bool Segment(float x,float y,float tx,float ty,float margin,bool channel)
+        {
+            ToDesign(x,y,out float u,out float v);ToDesign(tx,ty,out float tu,out float tv);
+            return !WorkIslandIntersection(u,v,tu,tv,margin)&&
+                Line(u-margin,v-margin,tu-margin,tv-margin)&&Line(u+margin,v-margin,tu+margin,tv-margin)&&
+                Line(u-margin,v+margin,tu-margin,tv+margin)&&Line(u+margin,v+margin,tu+margin,tv+margin)&&
+                (!channel||!ChannelIntersection(x,y,tx,ty,margin));
+        }
+        // Whether a floor square of half-size margin swept from (x, y) to (tx, ty) meets the channel's lava, on the floor's
+        // own axes (the channel's), its boundary contact blocked as an island's is.
+        private static bool ChannelIntersection(float x,float y,float tx,float ty,float margin)
+        {
+            float clearance=margin+1e-4f;
+            float enter=0,exit=1;
+            return Slab(x,tx-x,ChannelX-ChannelWidth*.5f-clearance,ChannelX+ChannelWidth*.5f+clearance,ref enter,ref exit)&&
+                Slab(y,ty-y,ChannelSouth-clearance,ChannelNorth+clearance,ref enter,ref exit);
         }
         // Exact swept square clearance: endpoint/corner sampling alone can miss
         // a narrow crossing or a tangent. Boundary contact is conservatively blocked.
@@ -131,6 +170,7 @@ namespace Cryptforge.Art
         }
         public static bool Move(ref float x,ref float y,float dx,float dy,float margin)
         {
+            if(OutworksChannelOpen)return MoveBesideChannel(ref x,ref y,dx,dy,margin);
             float startX=x,startY=y;
             int steps=Math.Max(1,(int)Math.Ceiling(Math.Max(Math.Abs(dx),Math.Abs(dy))/.15f));
             ToDesign(dx/steps,dy/steps,out float du,out float dv);
@@ -142,6 +182,29 @@ namespace Cryptforge.Art
                 if(Segment(x,y,x+sx,y+sy,margin)){x+=sx;y+=sy;}
                 ToFloor(0,dv,out sx,out sy);
                 if(Segment(x,y,x+sx,y+sy,margin)){x+=sx;y+=sy;}
+            }
+            return x!=startX||y!=startY;
+        }
+        // Move while the Outworks channel is open: the same steps and slides, and a step the channel stops dead - its faces
+        // run along the floor's axes, not the court's, so neither of the court's slides runs along them - slides along the
+        // floor's axes instead, so a walk pressed into the channel's lip at a slant follows it rather than sticking.
+        private static bool MoveBesideChannel(ref float x,ref float y,float dx,float dy,float margin)
+        {
+            float startX=x,startY=y;
+            int steps=Math.Max(1,(int)Math.Ceiling(Math.Max(Math.Abs(dx),Math.Abs(dy))/.15f));
+            ToDesign(dx/steps,dy/steps,out float du,out float dv);
+            for(int i=0;i<steps;i++)
+            {
+                float nx=x+dx/steps,ny=y+dy/steps;
+                if(Segment(x,y,nx,ny,margin,true)){x=nx;y=ny;continue;}
+                float bx=x,by=y;
+                ToFloor(du,0,out float sx,out float sy);
+                if(Segment(x,y,x+sx,y+sy,margin,true)){x+=sx;y+=sy;}
+                ToFloor(0,dv,out sx,out sy);
+                if(Segment(x,y,x+sx,y+sy,margin,true)){x+=sx;y+=sy;}
+                if(x!=bx||y!=by||!ChannelIntersection(bx,by,nx,ny,margin))continue;
+                if(Segment(x,y,nx,y,margin,true))x=nx;
+                if(Segment(x,y,x,ny,margin,true))y=ny;
             }
             return x!=startX||y!=startY;
         }

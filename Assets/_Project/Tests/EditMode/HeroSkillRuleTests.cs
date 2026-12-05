@@ -155,6 +155,18 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/62 section 13's jump refuses the Shield Rush alone (SkillRule.RefusedWhileAirborne): a second movement cannot
+        // start mid-air. The guard, the glyph and the ward - and skill 1 - fire as ever.
+        [Test]
+        public void TheJumpRefusesTheRushAloneInTheAir()
+        {
+            foreach (AbilityKind kind in Enum.GetValues(typeof(AbilityKind)))
+            {
+                Assert.That(SkillRule.RefusedWhileAirborne(kind, false), Is.False, kind + ", on the ground");
+                Assert.That(SkillRule.RefusedWhileAirborne(kind, true), Is.EqualTo(kind == AbilityKind.Rush), kind + ", in the air");
+            }
+        }
+
         // A dash stopped mid-travel (HeroDash.Stop: the roots plant the hero, or the reveal holds the fight) moves it no
         // farther, now or once the hero walks again: nothing is kept to lunge on along the old heading.
         [Test]

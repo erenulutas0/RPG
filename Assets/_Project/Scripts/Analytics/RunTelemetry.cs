@@ -21,11 +21,29 @@ namespace Cryptforge.Analytics
         // docs/57's skill slots: 1 the hero's own ability, 2 and 3 the skills the Forge forges.
         public const int SkillSlots = 3;
         // ability_refused's reasons (docs/57 5.3): the skill cooling down, the fight held (the boss's reveal), the slot
-        // locked, and (since 2026-12-04, schema 2 still) the hero planted - Myrr's roots refuse the Shield Rush.
+        // locked, (since 2026-12-04, schema 2 still) the hero planted - Myrr's roots refuse the Shield Rush - and (since
+        // 2026-12-05, docs/62 section 13's jump probe only) the hero in the air: the Rush cannot start mid-jump.
         public const string RefusedCooling = "cooling";
         public const string RefusedHeld = "held";
         public const string RefusedLocked = "locked";
         public const string RefusedPlanted = "planted";
+        public const string RefusedAirborne = "airborne";
+
+        // docs/62 section 13's jump probe (development/outworks.txt): jump's "direction" (moving: along the walk's remembered
+        // heading; standing: a hop where the hero stood), its "from" (the double tap or development/jump-button.txt's
+        // button), its "landed" (ok: where it aimed; edge_stop: its aim was off the ground, so it stopped at the near edge
+        // and kept its charge), and jump_refused's "reason" (no charge waiting, already in the air, outside the Outworks
+        // phase, a Shield Rush travelling).
+        public const string JumpMoving = "moving";
+        public const string JumpStanding = "standing";
+        public const string JumpFromDoubleTap = "double_tap";
+        public const string JumpFromButton = "button";
+        public const string JumpLandedOk = "ok";
+        public const string JumpLandedEdgeStop = "edge_stop";
+        public const string JumpRefusedCooldown = "cooldown";
+        public const string JumpRefusedAirborne = "airborne";
+        public const string JumpRefusedNotOutworks = "not_outworks";
+        public const string JumpRefusedRush = "rush";
 
         private const string ResultCleared = "cleared";
 
@@ -391,6 +409,36 @@ namespace Cryptforge.Analytics
                 .Add("clock", (double)clock)
                 .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
                 .Add("level", _run.Level)
+                .Add("floor_index", _roomFloor));
+        }
+
+        // docs/62 section 13's jump (development/outworks.txt): each jump - its way, its input and how it lands (the
+        // JumpMoving ... JumpLandedEdgeStop values) - and each press refused with its reason (JumpRefused...), on the floor's
+        // clock, so a device session counts the jumps, the edge stops and the presses the jump did not take.
+        public void RecordJump(string direction, string from, string landed, float clock)
+        {
+            if (!IsRecording || string.IsNullOrEmpty(direction) || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(landed))
+                return;
+
+            _session.Emit("jump", new TelemetryFields()
+                .Add("direction", direction)
+                .Add("from", from)
+                .Add("landed", landed)
+                .Add("clock", (double)clock)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("level", _run.Level)
+                .Add("floor_index", _roomFloor));
+        }
+
+        public void RecordJumpRefused(string reason, string from, float clock)
+        {
+            if (!IsRecording || string.IsNullOrEmpty(reason) || string.IsNullOrEmpty(from))
+                return;
+
+            _session.Emit("jump_refused", new TelemetryFields()
+                .Add("reason", reason)
+                .Add("from", from)
+                .Add("clock", (double)clock)
                 .Add("floor_index", _roomFloor));
         }
 

@@ -1583,6 +1583,47 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.SkillThreeId = "")));
         }
 
+        // docs/62 section 13's jump probe: each jump with its way (moving, standing), its input (double_tap, button) and how it
+        // landed (ok, edge_stop), and each press it refused with why (cooldown, airborne, not_outworks, rush), on the floor's
+        // clock - the device session's count of jumps. Nothing before Begin, nothing without its words.
+        [Test]
+        public void JumpsAndTheirRefusalsAreLoggedWithTheirWayInputLandingAndReason()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            recorder.RecordJump(RunTelemetry.JumpMoving, RunTelemetry.JumpFromDoubleTap, RunTelemetry.JumpLandedOk, 1f);
+            recorder.RecordJumpRefused(RunTelemetry.JumpRefusedCooldown, RunTelemetry.JumpFromDoubleTap, 1f);
+            recorder.Begin();
+            recorder.Tick(2f, 2f);
+            scene.Hero.Current = 80f;
+            recorder.RecordJump(RunTelemetry.JumpMoving, RunTelemetry.JumpFromDoubleTap, RunTelemetry.JumpLandedOk, 12.5f);
+            recorder.RecordJump(RunTelemetry.JumpStanding, RunTelemetry.JumpFromButton, RunTelemetry.JumpLandedEdgeStop, 14f);
+            recorder.RecordJumpRefused(RunTelemetry.JumpRefusedCooldown, RunTelemetry.JumpFromDoubleTap, 14.25f);
+            recorder.RecordJumpRefused(RunTelemetry.JumpRefusedAirborne, RunTelemetry.JumpFromButton, 14.5f);
+            recorder.RecordJumpRefused(RunTelemetry.JumpRefusedRush, RunTelemetry.JumpFromDoubleTap, 15f);
+            recorder.RecordJumpRefused(RunTelemetry.JumpRefusedNotOutworks, RunTelemetry.JumpFromDoubleTap, 130f);
+            recorder.RecordJumpRefused(null, RunTelemetry.JumpFromButton, 131f);
+            recorder.RecordJump(RunTelemetry.JumpMoving, null, RunTelemetry.JumpLandedOk, 131f);
+
+            List<Line> lines = telemetry.Lines();
+            List<Line> jumps = All(lines, "jump");
+            Assert.That(jumps.Count, Is.EqualTo(2));
+            Assert.That(jumps[0].Keys, Is.EqualTo(With(Envelope,
+                "direction", "from", "landed", "clock", "hero_hp", "hero_max_hp", "level", "floor_index")));
+            Assert.That((jumps[0].Text("direction"), jumps[0].Text("from"), jumps[0].Text("landed"), jumps[0].Number("clock")),
+                Is.EqualTo(("moving", "double_tap", "ok", 12.5)));
+            Assert.That((jumps[0].Number("hero_hp"), jumps[0].Number("hero_max_hp")), Is.EqualTo((80.0, 100.0)));
+            Assert.That((jumps[1].Text("direction"), jumps[1].Text("from"), jumps[1].Text("landed")),
+                Is.EqualTo(("standing", "button", "edge_stop")));
+            List<Line> refused = All(lines, "jump_refused");
+            Assert.That(refused.Count, Is.EqualTo(4));
+            Assert.That(refused[0].Keys, Is.EqualTo(With(Envelope, "reason", "from", "clock", "floor_index")));
+            Assert.That(new[] { refused[0].Text("reason"), refused[1].Text("reason"), refused[2].Text("reason"), refused[3].Text("reason") },
+                Is.EqualTo(new[] { "cooldown", "airborne", "rush", "not_outworks" }));
+            Assert.That((refused[1].Text("from"), refused[3].Number("clock")), Is.EqualTo(("button", 130.0)));
+        }
+
         // docs/57 section 5.3's three new events, each inside its room: a tap the HUD refused (cooling, with the seconds left;
         // held; a locked slot, whose skill the run does not carry: ability_id null), a drag begun on a button, and a use that
         // found nothing in its reach (with the hero's health). Nothing before Begin or after the run's end.
