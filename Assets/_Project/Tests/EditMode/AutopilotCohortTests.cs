@@ -94,13 +94,13 @@ namespace Cryptforge.Tests
             Floor(13f, -8f, out float x, out float y);
             Floor(1f, 0f, out float px, out float py);
             float cos = (float)Math.Cos(Turn), sin = (float)Math.Sin(Turn);
-            Assert.That(AutopilotCohort.Clumsy.Kite(x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
+            Assert.That(AutopilotCohort.Clumsy.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
             Assert.That(gx, Is.EqualTo(x + (px * cos - py * sin) * Stride));
             Assert.That(gy, Is.EqualTo(y + (px * sin + py * cos) * Stride));
             Assert.That(FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin), Is.False, "off the floor");
 
-            Assert.That(AutopilotCohort.Careful.Kite(x, y, px, py, Turn, Stride, false, out gx, out gy), Is.True);
-            Assert.That(FootworkRule.Kite(x, y, px, py, Turn, Stride, false, out float rx, out float ry), Is.True);
+            Assert.That(AutopilotCohort.Careful.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out gx, out gy), Is.True);
+            Assert.That(FootworkRule.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out float rx, out float ry), Is.True);
             Assert.That((gx, gy), Is.EqualTo((rx, ry)));
             Assert.That(FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin), Is.True);
         }
@@ -112,12 +112,12 @@ namespace Cryptforge.Tests
         {
             Floor(-10f, -2.2f, out float x, out float y);
             Floor(0f, 1f, out float px, out float py);
-            Assert.That(AutopilotCohort.Clumsy.Kite(x, y, px, py, Turn, Stride, true, out float gx, out float gy), Is.True);
+            Assert.That(AutopilotCohort.Clumsy.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, true, out float gx, out float gy), Is.True);
             Assert.That(PitEruptionRule.InBand(gx, gy), Is.True, "into the glowing band");
             var roomOnly = new AutopilotCohort("room, no glow", AutopilotCohort.Habit.All & ~AutopilotCohort.Habit.KeepsOutOfTheGlow);
-            Assert.That(roomOnly.Kite(x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
+            Assert.That(roomOnly.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
             Assert.That(PitEruptionRule.InBand(gx, gy), Is.True, "room is not the glow");
-            Assert.That(AutopilotCohort.Careful.Kite(x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
+            Assert.That(AutopilotCohort.Careful.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
             for (int i = 1; i <= 8; i++)
                 Assert.That(PitEruptionRule.InBand(x + (gx - x) * i / 8f, y + (gy - y) * i / 8f), Is.False, $"step {i}");
 
@@ -136,14 +136,14 @@ namespace Cryptforge.Tests
             Floor(4f, -8f, out float markX, out float markY);
             Floor(5f, -8f, out float x, out float y);
             Floor(8f, -8f, out float wardenX, out float wardenY);
-            Assert.That(AutopilotCohort.Clumsy.EscapeMark(x, y, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
-            Assert.That(FootworkRule.EscapeMarkNearest(x, y, markX, markY, Radius, out float nx, out float ny), Is.True);
+            Assert.That(AutopilotCohort.Clumsy.EscapeMark(FoundryMap.Court, x, y, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.EscapeMarkNearest(FoundryMap.Court, x, y, markX, markY, Radius, out float nx, out float ny), Is.True);
             Assert.That((gx, gy), Is.EqualTo((nx, ny)));
             Design(gx, gy, out float u, out float v);
             Assert.That(u, Is.EqualTo(4f + Radius).Within(1e-3f), "east, to the Warden's side");
             Assert.That(v, Is.EqualTo(-8f).Within(1e-3f));
 
-            Assert.That(AutopilotCohort.Careful.EscapeMark(x, y, markX, markY, Radius, wardenX, wardenY, false, out gx, out gy), Is.True);
+            Assert.That(AutopilotCohort.Careful.EscapeMark(FoundryMap.Court, x, y, markX, markY, Radius, wardenX, wardenY, false, out gx, out gy), Is.True);
             Design(gx, gy, out u, out _);
             Assert.That(u, Is.LessThan(4f), "west, away from the Warden");
         }

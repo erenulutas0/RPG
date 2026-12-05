@@ -293,6 +293,9 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/PixelCanvasTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaGeometryTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/FoundryMapTests.cs" />
+    <!-- docs/65's B0 (2026-12-05): the seam - the court through IFloorMap to the bit, and every caller asking the map its
+         ArenaGeometry carries (IFloorMap and IPursuit live in Scripts/Art, compiled by the glob above). -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/FloorMapSeamTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />

@@ -4,8 +4,13 @@ using Cryptforge.Combat;
 namespace Cryptforge.Art
 {
     // One immutable layout shared by rendering, movement, spawn placement and pursuit.
-    public static class FoundryMap
+    public sealed class FoundryMap : IFloorMap
     {
+        // The court as a floor's map (IFloorMap, docs/65 section 3.7): one instance whose every answer is a static's
+        // below. It keeps no state, so the scene and every simulated run share it; the court's own features (the halls'
+        // sites, the gate, the altars, the pit) stay statics, read by the court's own rules.
+        public static readonly FoundryMap Court = new FoundryMap();
+        private FoundryMap() { }
         public const float Axis = .70710678f;
         // Reference-led court: four units of west-yard span are reassigned to the
         // entrance forecourt; pit, gate and bridge endpoints keep their anchors.
@@ -16,6 +21,20 @@ namespace Cryptforge.Art
         // The court, furnace opening and arrival bridge retain their world anchors.
         public const int GateOffset=-4,GateLandingStart=28+GateOffset,GateLandingEnd=32+GateOffset;
         public const float GateLandingCentre=(GateLandingStart+GateLandingEnd)*.5f;
+        // Presentation only: the gate landing's floor rises RampRise screen units between design u RampStart and
+        // RampEnd. Combat, navigation and the simulation never read it; FoundrySurface's lift and IFloorMap.Height are
+        // this one body.
+        public const float RampStart=GateLandingStart+1f,RampEnd=GateLandingEnd-1f,RampRise=1.25f;
+        public static float RampHeight(float u)
+        {
+            float along=(u-RampStart)/(RampEnd-RampStart);
+            return (along<0f?0f:along>1f?1f:along)*RampRise;
+        }
+        public static float Height(float x,float y)
+        {
+            ToDesign(x,y,out float u,out _);
+            return RampHeight(u);
+        }
         // Original west service assemblies were authored against the -24 court edge.
         public const int WestAssemblyOffset=West+24;
         // Interior production equipment moves half the west extension, keeping
@@ -281,5 +300,21 @@ namespace Cryptforge.Art
                 if(!found)throw new InvalidOperationException("Foundry entry has insufficient separated visible floor.");
             }
         }
+        // IFloorMap (docs/65 section 3.7): the statics above, and the court's own answers for the rest - one level and
+        // no wall a flight cannot cross (P0a's pads cross the pit and the islands), so a jump lands wherever the hero
+        // may stand; an enemy stops anywhere on the floor, as PackMotion always let it; no leash.
+        bool IFloorMap.Contains(float x,float y,float margin)=>Contains(x,y,margin);
+        bool IFloorMap.Segment(float x,float y,float tx,float ty,float margin)=>Segment(x,y,tx,ty,margin);
+        bool IFloorMap.Move(ref float x,ref float y,float dx,float dy,float margin)=>Move(ref x,ref y,dx,dy,margin);
+        float IFloorMap.Height(float x,float y)=>Height(x,y);
+        bool IFloorMap.CanLand(float fromX,float fromY,float toX,float toY)=>Contains(toX,toY,HeroMotion.EdgeMargin);
+        bool IFloorMap.IsStoppingPoint(float x,float y,float heroX,float heroY,float margin)=>Contains(x,y,margin);
+        IPursuit IFloorMap.NewPursuit()=>new FoundryPursuit();
+        bool IFloorMap.Leashed(float x,float y,float heroX,float heroY)=>false;
+        int IFloorMap.HordeSpotAttempts=>HordeSpotAttempts;
+        bool IFloorMap.HordeSpot(int ordinal,int attempt,float heroX,float heroY,out float x,out float y)=>
+            HordeSpot(ordinal,attempt,heroX,heroY,out x,out y);
+        void IFloorMap.PlacePack(int ordinal,int count,float heroX,float heroY,float separation,EntryPlacement[] output)
+            =>PlacePack(ordinal,count,heroX,heroY,separation,output);
     }
 }

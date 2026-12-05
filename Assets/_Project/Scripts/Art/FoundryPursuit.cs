@@ -2,12 +2,13 @@ using System;
 
 namespace Cryptforge.Art
 {
-    // Tiny visibility graph around the side loop and passage. No per-frame allocations.
-    // Two graphs: the court's, and the court's with docs/62 section 13's lava channel and the four turning points round its
-    // ends (FoundryMap.OutworksChannelOpen), built the first time a pursuer asks while the channel is open. Each query reads
-    // the one the scene stands on now; the court's is built exactly as it always was, so the simulation, which never opens
-    // the channel, pursues as before.
-    public sealed class FoundryPursuit
+    // Tiny visibility graph around the side loop and passage. No per-frame allocations. The court's pursuit
+    // (IFloorMap.NewPursuit on FoundryMap.Court, docs/65 section 3.7): its goal is the hero for a pack, an objective
+    // for a pilot. Two graphs: the court's, and the court's with docs/62 section 13's lava channel and the four turning
+    // points round its ends (FoundryMap.OutworksChannelOpen), built the first time a pursuer asks while the channel is
+    // open. Each query reads the one the scene stands on now; the court's is built exactly as it always was, so the
+    // simulation, which never opens the channel, pursues as before.
+    public sealed class FoundryPursuit : IPursuit
     {
         private static readonly float[,] Points=
         {

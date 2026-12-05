@@ -245,7 +245,7 @@ namespace Cryptforge.Combat
         }
 
         // The Keeper walks on: the floor's first elite room's first wave, round the waypoint of its loop farthest from the
-        // hero (FoundryMap.PlacePack), its Captain at OutworksRule.KeeperHealthShare of health and its pay, the pack at its
+        // hero (IFloorMap.PlacePack), its Captain at OutworksRule.KeeperHealthShare of health and its pay, the pack at its
         // patrol pace; an elite wave (the Daggers' share, the elite's loot) that starts no room - no EncounterStarted.
         private void SpawnKeeper()
         {
@@ -267,7 +267,7 @@ namespace Cryptforge.Combat
             OutworksRule.KeeperWaypoint(start, out float keeperX, out float keeperY);
             int count = wave.EnemyCount;
             _motion = new PackMotion(_bodySpacing, PackLayout.HalfWidth * _formationSpacing, _arena.Geometry, keeperX, keeperY);
-            FoundryMap.PlacePack(_waveOrdinal, count, keeperX, keeperY, _bodySpacing, _placements);
+            _arena.Geometry.Map.PlacePack(_waveOrdinal, count, keeperX, keeperY, _bodySpacing, _placements);
             _gateBossWave = false;
             _eliteWave = true;
             var candidates = new Health[count];

@@ -24,7 +24,7 @@ namespace Cryptforge.Tests
         {
             Floor(4f, -8f, out float x, out float y);
             Floor(1f, 0f, out float px, out float py);
-            Assert.That(FootworkRule.Kite(x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
             float cos = (float)Math.Cos(Turn), sin = (float)Math.Sin(Turn);
             Assert.That(gx, Is.EqualTo(x + (px * cos - py * sin) * Stride).Within(1e-5f));
             Assert.That(gy, Is.EqualTo(y + (px * sin + py * cos) * Stride).Within(1e-5f));
@@ -41,7 +41,7 @@ namespace Cryptforge.Tests
             float straightX = x + (px * cos - py * sin) * Stride, straightY = y + (px * sin + py * cos) * Stride;
             Assert.That(FoundryMap.Contains(straightX, straightY, HeroMotion.EdgeMargin), Is.False, "the turned push leaves the floor");
 
-            Assert.That(FootworkRule.Kite(x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
             Assert.That(FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin), Is.True);
             Assert.That(FoundryMap.Segment(x, y, gx, gy, HeroMotion.EdgeMargin), Is.True);
             Assert.That(ArenaFloor.FloorDistanceSquared(gx, gy, x, y), Is.EqualTo(Stride * Stride).Within(1e-3f));
@@ -55,7 +55,7 @@ namespace Cryptforge.Tests
         {
             Floor(4f, -8f, out float markX, out float markY);
             Floor(1f, -8f, out float wardenX, out float wardenY);
-            Assert.That(FootworkRule.EscapeMark(markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
             Assert.That(ArenaFloor.FloorDistanceSquared(gx, gy, markX, markY), Is.EqualTo(Radius * Radius).Within(1e-3f));
             Design(gx, gy, out float u, out float v);
             Assert.That(u, Is.GreaterThan(4f + Radius * .9f), "straight away from the Warden, to the east");
@@ -63,7 +63,7 @@ namespace Cryptforge.Tests
 
             // The Warden on the mark: nothing to get away from, so the nearest way out.
             Floor(5f, -8f, out float heroX, out float heroY);
-            Assert.That(FootworkRule.EscapeMark(heroX, heroY, markX, markY, Radius, markX, markY, false, out gx, out gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, heroX, heroY, markX, markY, Radius, markX, markY, false, out gx, out gy), Is.True);
             Design(gx, gy, out u, out v);
             Assert.That(u, Is.EqualTo(4f + Radius).Within(1e-3f));
             Assert.That(v, Is.EqualTo(-8f).Within(1e-3f));
@@ -76,7 +76,7 @@ namespace Cryptforge.Tests
             Floor(4f, -8f, out float markX, out float markY);
             Floor(2.2f, -8f, out float heroX, out float heroY);
             Floor(-2f, -8f, out float wardenX, out float wardenY);
-            Assert.That(FootworkRule.EscapeMark(heroX, heroY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, heroX, heroY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
             Design(gx, gy, out float u, out _);
             Assert.That(u, Is.LessThan(4f), "not across the mark to the east");
         }
@@ -88,7 +88,7 @@ namespace Cryptforge.Tests
         {
             Floor(12.4f, -8f, out float markX, out float markY);
             Floor(8f, -8f, out float wardenX, out float wardenY);
-            Assert.That(FootworkRule.EscapeMark(markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
             Assert.That(FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin + FootworkRule.Room), Is.True);
             Assert.That(FoundryMap.Segment(markX, markY, gx, gy, HeroMotion.EdgeMargin), Is.True);
         }
@@ -100,10 +100,10 @@ namespace Cryptforge.Tests
             Floor(-10f, -2.2f, out float x, out float y);
             Floor(0f, 1f, out float px, out float py);
             Assert.That(PitEruptionRule.InBand(x, y), Is.False);
-            Assert.That(FootworkRule.Kite(x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, false, out float gx, out float gy), Is.True);
             Assert.That(PitEruptionRule.InBand(gx, gy), Is.True, "without the glow it kites into the band");
 
-            Assert.That(FootworkRule.Kite(x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
+            Assert.That(FootworkRule.Kite(FoundryMap.Court, x, y, px, py, Turn, Stride, true, out gx, out gy), Is.True);
             for (int i = 1; i <= 8; i++)
                 Assert.That(PitEruptionRule.InBand(x + (gx - x) * i / 8f, y + (gy - y) * i / 8f), Is.False, $"step {i}");
         }
@@ -115,10 +115,10 @@ namespace Cryptforge.Tests
         {
             Floor(-10f, -3.4f, out float markX, out float markY);
             Floor(-10f, -8f, out float wardenX, out float wardenY);
-            Assert.That(FootworkRule.EscapeMark(markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, markX, markY, markX, markY, Radius, wardenX, wardenY, false, out float gx, out float gy), Is.True);
             Assert.That(PitEruptionRule.InBand(gx, gy), Is.True, "without the glow, straight away: into the band");
 
-            Assert.That(FootworkRule.EscapeMark(markX, markY, markX, markY, Radius, wardenX, wardenY, true, out gx, out gy), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, markX, markY, markX, markY, Radius, wardenX, wardenY, true, out gx, out gy), Is.True);
             for (int i = 1; i <= 8; i++)
                 Assert.That(PitEruptionRule.InBand(markX + (gx - markX) * i / 8f, markY + (gy - markY) * i / 8f), Is.False, $"step {i}");
         }
@@ -199,23 +199,23 @@ namespace Cryptforge.Tests
             Floor(4f, -8f, out float x, out float y);
             Floor(7f, -8f, out float tx, out float ty);
             float hold = 1.8f - FootworkRule.StepInMargin;
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, false, 80f, 100f, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, false, 80f, 100f, out float gx, out float gy), Is.True);
             Assert.That((float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, tx, ty)), Is.EqualTo(hold).Within(1e-4f));
             Assert.That(ArenaFloor.FloorDistanceSquared(gx, gy, x, y), Is.EqualTo((3f - hold) * (3f - hold)).Within(1e-3f), "in, straight at it");
             // Too near, it steps back out to the same ring.
             Floor(6f, -8f, out float nx, out float ny);
-            Assert.That(FootworkRule.StepIn(nx, ny, tx, ty, 1.8f, false, false, 80f, 100f, out gx, out gy), Is.True);
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, nx, ny, tx, ty, 1.8f, false, false, 80f, 100f, out gx, out gy), Is.True);
             Assert.That((float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, tx, ty)), Is.EqualTo(hold).Within(1e-4f));
 
             // Not with a weapon that reaches the kited target anyway, nor far off, nor marked, low, or in the glow.
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 2.1f, false, false, 80f, 100f, out _, out _), Is.False, "the Sword");
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 0f, false, false, 80f, 100f, out _, out _), Is.False, "no weapon");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 2.1f, false, false, 80f, 100f, out _, out _), Is.False, "the Sword");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 0f, false, false, 80f, 100f, out _, out _), Is.False, "no weapon");
             Floor(10f, -8f, out float fx, out float fy);
-            Assert.That(FootworkRule.StepIn(x, y, fx, fy, 1.8f, false, false, 80f, 100f, out _, out _), Is.False, "beyond StepInRange");
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, true, false, 80f, 100f, out _, out _), Is.False, "a mark down");
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, true, 80f, 100f, out _, out _), Is.False, "the band glows");
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, false, 49f, 100f, out _, out _), Is.False, "under half health");
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, false, 50f, 100f, out _, out _), Is.True, "at half");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, fx, fy, 1.8f, false, false, 80f, 100f, out _, out _), Is.False, "beyond StepInRange");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, true, false, 80f, 100f, out _, out _), Is.False, "a mark down");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, true, 80f, 100f, out _, out _), Is.False, "the band glows");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, false, 49f, 100f, out _, out _), Is.False, "under half health");
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, false, 50f, 100f, out _, out _), Is.True, "at half");
         }
 
         // The Daggers land double on an elite room's Captain (EliteRule), so on it their share counts toward the best weapon
@@ -251,10 +251,10 @@ namespace Cryptforge.Tests
             Floor(7f, -8f, out float tx, out float ty);
             // The mirror faces the pilot.
             float facing = MirrorGuardRule.FacingToward(tx, ty, x, y);
-            Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, false, 80f, 100f, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, false, 80f, 100f, out float gx, out float gy), Is.True);
             float hold = 1.8f - FootworkRule.StepInMargin;
             float from = (float)Math.Atan2(y - ty, x - tx);
-            FootworkRule.Flank(x, y, tx, ty, facing, ref gx, ref gy);
+            FootworkRule.Flank(FoundryMap.Court, x, y, tx, ty, facing, ref gx, ref gy);
             Assert.That((float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, tx, ty)), Is.EqualTo(hold).Within(1e-4f), "the same reach");
             float turned = MirrorGuardRule.Wrap((float)Math.Atan2(gy - ty, gx - tx) - from);
             Assert.That(Math.Abs(turned), Is.EqualTo(FootworkRule.FlankStepDegrees * (float)Math.PI / 180f).Within(1e-4f),
@@ -265,8 +265,8 @@ namespace Cryptforge.Tests
             {
                 x = gx;
                 y = gy;
-                Assert.That(FootworkRule.StepIn(x, y, tx, ty, 1.8f, false, false, 80f, 100f, out gx, out gy), Is.True);
-                FootworkRule.Flank(x, y, tx, ty, facing, ref gx, ref gy);
+                Assert.That(FootworkRule.StepIn(FoundryMap.Court, x, y, tx, ty, 1.8f, false, false, 80f, 100f, out gx, out gy), Is.True);
+                FootworkRule.Flank(FoundryMap.Court, x, y, tx, ty, facing, ref gx, ref gy);
             }
             float rear = MirrorGuardRule.Wrap((float)Math.Atan2(gy - ty, gx - tx) - (facing + (float)Math.PI));
             Assert.That(Math.Abs(rear), Is.LessThan(1e-3f), "behind the mirror");
@@ -279,7 +279,7 @@ namespace Cryptforge.Tests
         {
             Floor(-10f, 8f, out float x, out float y);
             Assert.That(FoundryMap.Contains(x, y, HeroMotion.EdgeMargin), Is.False, "the pit's hole");
-            Assert.That(FootworkRule.EscapeMark(x, y, x, y, .5f, x + 1f, y, false, out float gx, out float gy), Is.False);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, x, y, x, y, .5f, x + 1f, y, false, out float gx, out float gy), Is.False);
             Assert.That((gx, gy), Is.EqualTo((x, y)));
         }
     }

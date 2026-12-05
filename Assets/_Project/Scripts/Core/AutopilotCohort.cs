@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Progression;
 
@@ -167,24 +168,26 @@ namespace Cryptforge.Core
         public float ThreatReach(float kiteReach, float enemyReach, bool gateBoss) =>
             gateBoss || Has(Habit.KitesEachAtItsReach) ? FootworkRule.ThreatReach(kiteReach, enemyReach, gateBoss) : kiteReach;
 
-        // The kite's stride: with room, out of the glowing band where this cohort keeps out of it (FootworkRule.Kite; false
-        // when no turn has room), or straight on (FootworkRule.KiteStraight).
-        public bool Kite(float x, float y, float pushX, float pushY, float turn, float stride, bool glowing, out float gx,
-            out float gy)
+        // The kite's stride on the floor's map: with room, out of the glowing band where this cohort keeps out of it
+        // (FootworkRule.Kite; false when no turn has room), or straight on (FootworkRule.KiteStraight).
+        public bool Kite(IFloorMap map, float x, float y, float pushX, float pushY, float turn, float stride,
+            bool glowing, out float gx, out float gy)
         {
             if (Has(Habit.KitesWithRoom))
-                return FootworkRule.Kite(x, y, pushX, pushY, turn, stride, Guards(glowing), out gx, out gy);
+                return FootworkRule.Kite(map, x, y, pushX, pushY, turn, stride, Guards(glowing), out gx, out gy);
             FootworkRule.KiteStraight(x, y, pushX, pushY, turn, stride, out gx, out gy);
             return true;
         }
 
-        // The way out of the Warden's mark: away from the Warden with room, not across the glowing band where this cohort
-        // keeps out of it (FootworkRule.EscapeMark), or the nearest way out (FootworkRule.EscapeMarkNearest).
-        public bool EscapeMark(float x, float y, float markX, float markY, float radius, float wardenX, float wardenY,
-            bool glowing, out float gx, out float gy) =>
+        // The way out of the Warden's mark on the floor's map: away from the Warden with room, not across the glowing
+        // band where this cohort keeps out of it (FootworkRule.EscapeMark), or the nearest way out
+        // (FootworkRule.EscapeMarkNearest).
+        public bool EscapeMark(IFloorMap map, float x, float y, float markX, float markY, float radius, float wardenX,
+            float wardenY, bool glowing, out float gx, out float gy) =>
             Has(Habit.EscapesAwayFromTheWarden)
-                ? FootworkRule.EscapeMark(x, y, markX, markY, radius, wardenX, wardenY, Guards(glowing), out gx, out gy)
-                : FootworkRule.EscapeMarkNearest(x, y, markX, markY, radius, out gx, out gy);
+                ? FootworkRule.EscapeMark(map, x, y, markX, markY, radius, wardenX, wardenY, Guards(glowing), out gx,
+                    out gy)
+                : FootworkRule.EscapeMarkNearest(map, x, y, markX, markY, radius, out gx, out gy);
 
         // Out of the glowing band: FootworkRule.Shelter, or the rim spot depth out wherever it lies.
         public void Shelter(float x, float y, float depth, out float gx, out float gy)

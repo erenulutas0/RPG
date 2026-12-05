@@ -7,7 +7,10 @@ namespace Cryptforge.Core
 {
     // How the development autopilot steps in a fight on the foundry: the arithmetic DevelopmentAutopilot and the Descent
     // simulation's copy of it (DescentSimulation.RunFoundry) share, as one body, so the scene and the simulation choose the
-    // same step on the same frame (the reason ArenaFloor.FloorDistanceSquared is one body, docs/21).
+    // same step on the same frame (the reason ArenaFloor.FloorDistanceSquared is one body, docs/21). Where a step asks
+    // whether the hero can stand somewhere or walk there, it asks the floor's map the caller passes (IFloorMap, docs/65
+    // section 3.7: the scene's arena map, the simulation's active map); the pit's band and its shelter are the court's
+    // own.
     public static class FootworkRule
     {
         // The points round the Warden's mark an escape chooses among.
@@ -46,8 +49,8 @@ namespace Cryptforge.Core
         // (avoidBand), across its band - the first of the push turned the other way, then twice and three times turn
         // either way, that the hero can stand on and walk to in a straight line: so it slides along the wall or turns away
         // from it rather than standing against it. False when no turn has room.
-        public static bool Kite(float x, float y, float pushX, float pushY, float turn, float stride, bool avoidBand,
-            out float gx, out float gy)
+        public static bool Kite(IFloorMap map, float x, float y, float pushX, float pushY, float turn, float stride,
+            bool avoidBand, out float gx, out float gy)
         {
             for (int i = 0; i < 6; i++)
             {
@@ -56,7 +59,7 @@ namespace Cryptforge.Core
                 float sin = (float)Math.Sin(angle);
                 gx = x + (pushX * cos - pushY * sin) * stride;
                 gy = y + (pushX * sin + pushY * cos) * stride;
-                if (Clear(x, y, gx, gy) && !(avoidBand && BandOnWay(x, y, gx, gy)))
+                if (Clear(map, x, y, gx, gy) && !(avoidBand && BandOnWay(x, y, gx, gy)))
                     return true;
             }
             gx = x;
@@ -79,8 +82,8 @@ namespace Cryptforge.Core
         // The escape from the Warden's mark before 2026-11-04, kept for the clumsy cohorts: of eight points radius out from
         // the mark that the hero can stand on and walk to in a straight line, the nearest, whichever side the Warden stands
         // and whatever stands round it. False when no point can be walked to.
-        public static bool EscapeMarkNearest(float x, float y, float markX, float markY, float radius, out float gx,
-            out float gy)
+        public static bool EscapeMarkNearest(IFloorMap map, float x, float y, float markX, float markY, float radius,
+            out float gx, out float gy)
         {
             gx = x;
             gy = y;
@@ -90,7 +93,7 @@ namespace Cryptforge.Core
                 float a = k * 3.14159274f / 4f;
                 float px = markX + (float)Math.Cos(a) * radius;
                 float py = markY + (float)Math.Sin(a) * radius;
-                if (!Clear(x, y, px, py))
+                if (!Clear(map, x, y, px, py))
                     continue;
                 float d = ArenaFloor.FloorDistanceSquared(x, y, px, py);
                 if (d >= best)
@@ -106,8 +109,8 @@ namespace Cryptforge.Core
         // and walk to in a straight line, the one farthest round from the Warden (wardenX, wardenY) less its walk as a share
         // of radius, one without room round it - or, while the pit glows (avoidBand), across its band - counting against
         // it. With the Warden on the mark, the nearest. False when no point can be walked to.
-        public static bool EscapeMark(float x, float y, float markX, float markY, float radius, float wardenX,
-            float wardenY, bool avoidBand, out float gx, out float gy)
+        public static bool EscapeMark(IFloorMap map, float x, float y, float markX, float markY, float radius,
+            float wardenX, float wardenY, bool avoidBand, out float gx, out float gy)
         {
             gx = x;
             gy = y;
@@ -122,11 +125,11 @@ namespace Cryptforge.Core
                 float dy = (float)Math.Sin(angle);
                 float px = markX + dx * radius;
                 float py = markY + dy * radius;
-                if (!Clear(x, y, px, py))
+                if (!Clear(map, x, y, px, py))
                     continue;
                 float score = dx * awayX + dy * awayY -
                               EscapeWalkWeight * (float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(px, py, x, y)) / radius;
-                if (!FoundryMap.Contains(px, py, HeroMotion.EdgeMargin + Room))
+                if (!map.Contains(px, py, HeroMotion.EdgeMargin + Room))
                     score -= EscapeRoomPenalty;
                 if (avoidBand && BandOnWay(x, y, px, py))
                     score -= EscapeBandPenalty;
@@ -177,7 +180,7 @@ namespace Cryptforge.Core
                     float px = x + (float)Math.Cos(angle) * radius;
                     float py = y + (float)Math.Sin(angle) * radius;
                     float outside = PitEruptionRule.DistanceOutside(px, py);
-                    if (outside <= best || !Clear(x, y, px, py))
+                    if (outside <= best || !Clear(FoundryMap.Court, x, y, px, py))
                         continue;
                     best = outside;
                     gx = px;
@@ -248,8 +251,8 @@ namespace Cryptforge.Core
         // point StepInMargin inside that reach on the hero's side of the target - in, or back out to it. False, and no step,
         // when the weapon is not short, the target is beyond StepInRange, or it is not safe (marked, health under
         // StepInHealth, glowing).
-        public static bool StepIn(float x, float y, float tx, float ty, float bestReach, bool marked, bool glowing,
-            float health, float maximum, out float gx, out float gy)
+        public static bool StepIn(IFloorMap map, float x, float y, float tx, float ty, float bestReach, bool marked,
+            bool glowing, float health, float maximum, out float gx, out float gy)
         {
             gx = x;
             gy = y;
@@ -265,7 +268,7 @@ namespace Cryptforge.Core
             float hold = bestReach - StepInMargin;
             gx = tx + awayX * hold;
             gy = ty + awayY * hold;
-            if (FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin))
+            if (map.Contains(gx, gy, HeroMotion.EdgeMargin))
                 return true;
             gx = x;
             gy = y;
@@ -282,7 +285,8 @@ namespace Cryptforge.Core
         public const float FlankStepDegrees = 40f;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static void Flank(float x, float y, float tx, float ty, float facing, ref float gx, ref float gy)
+        public static void Flank(IFloorMap map, float x, float y, float tx, float ty, float facing, ref float gx,
+            ref float gy)
         {
             float r = (float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, tx, ty));
             float at = (float)Math.Atan2(y - ty, x - tx);
@@ -295,7 +299,7 @@ namespace Cryptforge.Core
                 delta = -stepMax;
             float fx = tx + r * (float)Math.Cos(at + delta);
             float fy = ty + r * (float)Math.Sin(at + delta);
-            if (!FoundryMap.Contains(fx, fy, HeroMotion.EdgeMargin))
+            if (!map.Contains(fx, fy, HeroMotion.EdgeMargin))
                 return;
             gx = fx;
             gy = fy;
@@ -315,7 +319,7 @@ namespace Cryptforge.Core
         public static float SidestepRing(int ring) => SidestepRings[ring];
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static bool Sidestep(float x, float y, RegentLanes lanes, out float gx, out float gy)
+        public static bool Sidestep(IFloorMap map, float x, float y, RegentLanes lanes, out float gx, out float gy)
         {
             gx = x;
             gy = y;
@@ -329,7 +333,7 @@ namespace Cryptforge.Core
                     double angle = b * 2.0 * Math.PI / SidestepBearings;
                     float cx = x + SidestepRings[r] * (float)Math.Cos(angle);
                     float cy = y + SidestepRings[r] * (float)Math.Sin(angle);
-                    if (lanes.Holds(cx, cy, SidestepMargin) || !FoundryMap.Contains(cx, cy, HeroMotion.EdgeMargin))
+                    if (lanes.Holds(cx, cy, SidestepMargin) || !map.Contains(cx, cy, HeroMotion.EdgeMargin))
                         continue;
                     float away = ArenaFloor.FloorDistanceSquared(cx, cy, lanes.MarkX, lanes.MarkY);
                     if (away <= best)
@@ -344,9 +348,9 @@ namespace Cryptforge.Core
             return false;
         }
 
-        // A goal the hero can stand on and walk to in a straight line.
-        private static bool Clear(float x, float y, float tx, float ty) =>
-            FoundryMap.Contains(tx, ty, HeroMotion.EdgeMargin) && FoundryMap.Segment(x, y, tx, ty, HeroMotion.EdgeMargin);
+        // A goal the hero can stand on and walk to in a straight line, on the map.
+        private static bool Clear(IFloorMap map, float x, float y, float tx, float ty) =>
+            map.Contains(tx, ty, HeroMotion.EdgeMargin) && map.Segment(x, y, tx, ty, HeroMotion.EdgeMargin);
 
         // The pit's band anywhere along the way from (x, y) to (tx, ty), read at its quarters.
         private static bool BandOnWay(float x, float y, float tx, float ty)

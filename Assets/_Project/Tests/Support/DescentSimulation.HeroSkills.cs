@@ -330,7 +330,7 @@ namespace Cryptforge.Tests
                     crowd++;
                 }
                 if (crowd == 0 || !SkillFootwork.AcrossTheGlyph(_sigil.X, _sigil.Y, _sigil.Radius, cx / crowd, cy / crowd, out gx, out gy) ||
-                    !FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin))
+                    !Ground.Contains(gx, gy, HeroMotion.EdgeMargin))
                     return false;
                 _result.SigilLureSeconds += Step;
                 return true;
