@@ -207,6 +207,7 @@ once any option on it has been read, whatever the verdict; the next confirmation
 | 19201-22400 | docs/63 section 17's cost-neutral gate fight under the roster: C4, floor 1's Forge Warden at share 10 with its slam and its hammer scaled by 8.5 / 10 (the fight longer, the harm the same) | 2026-11-26 | `shipped~f1=10:blow:weapon` (`WeaponRosterResearch`, `ROSTER_CONFIRM=19201-22400`), with `shipped` (the roster, `p3-saw8`) and the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.39 (-1.11 to +0.33), careful +0.23 (-0.09 to +0.56), first-card +0.81 (+0.38 to +1.25, an easing, reported), standing -0.22 (-0.73 to +0.30); `aa-f1` inside its noise (clumsy +0.27, careful +0.16, first-card +0.25, standing -0.33); Ilya's guard holds (Staff 41.1 / Mortar 39.9 where both are held); docs/63 section 17.8 |
 | 22401-25600 | the floor fixes of 2026-12-04 in the shipped game (docs/21, 2026-12-04): the pit's warning starts over after a stop that fell inside it; the Glass Regent's lane is the drawn rectangle | 2026-12-04 | `WeaponRosterResearch`'s `shipped` against `pit-lane-before` (the game before them, put back by research levers), with the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.06 (-0.44 to +0.33), careful +0.12 (-0.05 to +0.31), first-card -0.22 (-0.59 to +0.16), standing +0.14 (-0.28 to +0.55): no measurable change; `aa-f1` clumsy -0.23, careful -0.55 (-1.02 to -0.08), first-card +0.11, standing -0.45 - the A/A's own draw, wider than the fixes' change |
 | 25601-28800 | docs/63 section 18's Glass Regent under the roster, on top of C4: C5a, floor 2's gate share 11 with its lane and its rod scaled by 7/11 (the fight in the band, its harm the same), held with the roster on branch roster-c5 | 2026-12-05 (a first read on 2026-12-04 was stopped with its session and read again whole on the same code, ce3c2b11) | `c4~f2=11:blow:weapon` against `c4` (`shipped~f1=10:blow:weapon`), with `shipped` and the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.33 (-0.69 to +0.02), careful -0.33 (-0.52 to -0.14), first-card -0.36 (-0.66 to -0.06), standing -0.31 (-0.64 to +0.02, the Regent's bite kept); Ilya's guard holds (Staff 41.2 / Mortar 39.6 where both are held); the careful Regent fight P50 46.9 / 49.5 s (Vanguard / Ilya, typical hands); `aa-f1` clumsy -0.80 (-1.78 to +0.19), careful -0.05, first-card +0.44, standing +0.02 |
+| 28801-32000 | the fairness bundle of 2026-12-05 in the shipped game (docs/21, 2026-12-05): the boss's reveal holds skill 1's cooldown as it holds skills 2 and 3; a horde frozen through the forge's pick and its one-second advance strikes no one | 2026-12-05 | `WeaponRosterResearch`'s `shipped` against `fair-before` (the game before them, put back by research levers), with the A/A `aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds | **pass**: clumsy -0.02 (-0.19 to +0.16), careful +0.03 (-0.12 to +0.19), first-card -0.08 (-0.27 to +0.11), standing +0.25 (+0.00 to +0.48, reported): no measurable change; `aa-f1` clumsy -0.45, careful -0.27, first-card -0.25, standing +0.25 |
 
 A change that is on from floor 1 (docs/57's skills) reads the floor-2 count,
 3,200 seeds, and nudges floor 1 for its A/A (`HeroSkillsDescentResearch`'s `aa-f1`), whose SD per 400 seeds (13.0 for the
@@ -214,8 +215,8 @@ clumsy cohort) is wider than `aa-f2`'s 8.1: the divergence runs over four floors
 spends its block as campaigns of runs, each run a fresh seed: 32 campaigns of 100 runs are 3,200 seeds a hero, the same
 count. The next fresh block after these started at seed 14801; with the roster's 14801-18000, Myrr's
 18001-19200 (2026-11-25), the roster's cost-neutral gate fight's 19201-22400 (2026-11-26) and the floor fixes'
-22401-25600 (2026-12-04) and the roster's Glass Regent's 25601-28800 (2026-12-05) the next fresh block starts at
-seed **28801**.
+22401-25600 (2026-12-04), the roster's Glass Regent's 25601-28800 and the fairness bundle's 28801-32000 (2026-12-05) the
+next fresh block starts at seed **32001**.
 
 The tiers' read was begun on 2026-11-17 and stopped by a shutdown in its last tier (Abyssal). It was read again whole on
 the same code on 2026-11-18/19, and the rows the first read had written came back byte for byte (the simulation is
@@ -227,26 +228,4 @@ clumsy cohort. A whole-Descent change wants its candidate set a little inside th
 
 **The floor fixes of 2026-12-04** were read on the exploration seeds 1-2000 first (careful -0.07, first-card +0.03, clumsy -0.30 (-0.75 to +0.15), standing -0.07) and confirmed on 22401-25600 (the row above), by the command `ROSTER_CONFIRM=22401-25600 ROSTER_OPTIONS=shipped,aa-f1,pit-lane-before` with `paired_bootstrap.py <folder> 22401 25600`; its row is "2026-12-04: the pit's warning restart and the square lane vs before", shipped minus before.
 
-**Pending, not yet a row: the fairness bundle of 2026-12-05** (docs/21, 2026-12-05). The boss's reveal holding skill 1's
-cooldown as it holds skills 2 and 3, and the forge's frozen horde holding its strikes through the pick and the advance
-delay's second, are in the shipped game and the simulation's default. They have been read on the exploration seeds
-1-2000 only - `WeaponRosterResearch`'s `fair-before`, the game before them put back by research levers, against
-`shipped`, flipped: careful +0.23 points (90 % CI +0.05 to +0.40, an easing, reported), first-card +0.20 (CI -0.05 to
-+0.47), clumsy -0.07 (-0.28 to +0.15), standing +0.05 (-0.23 to +0.33): no harm. The forge's half alone
-(`forge-before`) changes no ending (+0 in every cohort; 12 of 16,000 run pairs moved at all, each a run whose frozen
-horde struck), so the change is skill 1's hold. On from floor 1, they await the lead's confirmation read on a fresh block at
-the floor-2 count: 3,200 seeds with the A/A `aa-f1`, on seeds 28801-32000 - the block after 25601-28800, in use for the
-Glass Regent's C5a confirmation - 76,800 four-floor runs, about two and a half hours on a free machine. Record the block
-here as a row once it is read:
-
-```
-FOUNDRY_FIRST_SEED=28801 FOUNDRY_SEEDS=3200 ROSTER_CONFIRM=28801-32000 \
-  ROSTER_OPTIONS=shipped,aa-f1,fair-before ROSTER_COHORTS=careful,standing,first-card,clumsy \
-  FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder>/fairness \
-  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
-python Tools/BalanceRule/paired_bootstrap.py <folder> 28801 32000
-```
-
-The row to read is "2026-12-05: skill 1 held through the reveal and the forge's frozen horde held vs before
-(`fair-before`)", shipped minus before: the bundle is the change and the game before it the base, under rule 3's bar for
-the clumsy, careful and first-card cohorts; the standing cohort is reported.
+**The fairness bundle of 2026-12-05** was read on the exploration seeds 1-2000 first (careful +0.23 (+0.05 to +0.40), first-card +0.20, clumsy -0.07, standing +0.05; the forge's half alone changed no ending) and confirmed on 28801-32000 (the row above) by `ROSTER_CONFIRM=28801-32000 ROSTER_OPTIONS=shipped,aa-f1,fair-before` with `paired_bootstrap.py <folder> 28801 32000`; its row is "2026-12-05: skill 1 held through the reveal and the forge's frozen horde held vs before".
