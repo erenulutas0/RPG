@@ -94,6 +94,8 @@ to English.
 | Keeper (the roaming mini-boss) | Muhafız | 2026-11-22, working name: not Bekçi, which is the Warden's (Ocak Bekçisi). MUHAFIZ on its edge arrow; "Muhafızın anahtarıyla" (a common noun, no apostrophe) |
 | the Bell | Çan | 2026-11-22, working name: "Çanın çalmasına 1:05", "ÇAN ÇALDI - Merdivene ulaş" |
 | Ascent Stair / Stair Key | Tırmanış Merdiveni / Merdiven Anahtarı | 2026-11-22, working names. On screen the short MERDİVEN (the seal and the arrow): the full name would run half again the English |
+| jump / double-tap | zıpla / çift dokun | 2026-12-05, docs/62 section 13's jump probe: the button's ZIPLA (capital I without a dot), "Zıplamak için çift dokun" - the design brief's own "çift dokunarak zıpla" |
+| lava channel | lav kanalı | 2026-12-05, the probe's greybox: "LAV KANALI" over it |
 | overrun | İSTİLA | The horde overruns the floor |
 | danger | tehlike | |
 | level / level up | seviye / seviye atladın | "Sv" when short ("Sv 2 -> 3") |
