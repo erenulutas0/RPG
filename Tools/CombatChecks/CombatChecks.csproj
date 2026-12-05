@@ -322,6 +322,8 @@
          switch and the start (OpenMapStart), the jump landing by the map, its 2.5 s recharge and its ready cue. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapGreyboxTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapJumpTests.cs" />
+    <!-- docs/65's P0b, step B4b (2026-12-05): the scene's pure readings of the open phase (OpenMapRun, above). -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapRunTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />
