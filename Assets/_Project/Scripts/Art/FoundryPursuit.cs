@@ -2,8 +2,10 @@ using System;
 
 namespace Cryptforge.Art
 {
-    // Tiny visibility graph around the side loop and passage. No per-frame allocations.
-    public sealed class FoundryPursuit
+    // Tiny visibility graph around the side loop and passage. No per-frame allocations. The court's pursuit
+    // (IFloorMap.NewPursuit on FoundryMap.Court, docs/65 section 3.7): its goal is the hero for a pack, an objective
+    // for a pilot.
+    public sealed class FoundryPursuit : IPursuit
     {
         private static readonly float[,] Points=
         {

@@ -50,7 +50,10 @@ namespace Cryptforge.Combat
         private readonly float _spreadWidth;
         private readonly bool _bounded;
         private readonly ArenaGeometry _platform;
-        private readonly FoundryPursuit _foundryPursuit;
+        // The platform's map (IFloorMap, docs/65 section 3.7), null on a plain rhombus: its walls stop a step, and the
+        // pack's own pursuit from it leads an enemy round them.
+        private readonly IFloorMap _map;
+        private readonly IPursuit _pursuit;
         private readonly IDamageable[] _bodies = new IDamageable[PackLayout.MaxPackSize];
         private readonly float[] _x = new float[PackLayout.MaxPackSize];
         private readonly float[] _y = new float[PackLayout.MaxPackSize];
@@ -105,7 +108,8 @@ namespace Cryptforge.Combat
 
             _bounded = true;
             _platform = platform;
-            if(platform.IsFoundry)_foundryPursuit=new FoundryPursuit();
+            _map = platform.Map;
+            _pursuit = _map?.NewPursuit();
             HeroX = heroX;
             HeroY = heroY;
         }
@@ -326,9 +330,9 @@ namespace Cryptforge.Combat
             float directionY = -_outwardX[i] * _approachSin[i] + _outwardY[i] * _approachCos[i];
             float targetX = heroX + directionX * _stop[i];
             float targetY = heroY + directionY * _stop[i];
-            if (_bounded && !_platform.IsOnPlatform(targetX, targetY, HeroMotion.EdgeMargin))
+            if (_bounded && !_platform.IsStoppingPoint(targetX, targetY, heroX, heroY, HeroMotion.EdgeMargin))
                 TurnOntoPlatform(i, heroX, heroY, ref targetX, ref targetY);
-            _foundryPursuit?.Target(_x[i],_y[i],heroX,heroY,ref targetX,ref targetY);
+            _pursuit?.Target(_x[i],_y[i],heroX,heroY,ref targetX,ref targetY);
             float dx = targetX - _x[i];
             float dy = targetY - _y[i];
             float remainingSquared = dx * dx + dy * dy;
@@ -343,7 +347,7 @@ namespace Cryptforge.Combat
 
             float nextX = stride >= remaining ? targetX : _x[i] + dx / remaining * stride;
             float nextY = stride >= remaining ? targetY : _y[i] + dy / remaining * stride;
-            if(_platform.IsFoundry&&!FoundryMap.Segment(_x[i],_y[i],nextX,nextY,HeroMotion.EdgeMargin))return Walk.Waited;
+            if(_map!=null&&!_map.Segment(_x[i],_y[i],nextX,nextY,HeroMotion.EdgeMargin))return Walk.Waited;
             int blocker = Blocker(i, living, nextX, nextY);
             if (blocker == NoEnemy)
             {
@@ -392,7 +396,7 @@ namespace Cryptforge.Combat
 
             float slidX = _x[i] + slideX;
             float slidY = _y[i] + slideY;
-            if(_platform.IsFoundry&&!FoundryMap.Segment(_x[i],_y[i],slidX,slidY,HeroMotion.EdgeMargin))return Walk.Waited;
+            if(_map!=null&&!_map.Segment(_x[i],_y[i],slidX,slidY,HeroMotion.EdgeMargin))return Walk.Waited;
             float leftX = targetX - slidX;
             float leftY = targetY - slidY;
             if (leftX * leftX + leftY * leftY >= remainingSquared)
@@ -407,9 +411,10 @@ namespace Cryptforge.Combat
             return Walk.Walked;
         }
 
-        // Turns the target round the hero, step by step both ways, to the first point that lies on the platform. When both
-        // ways reach the platform at the same step, the enemy takes the one nearer to where it stands, so it never crosses
-        // in front of the hero to the far side. A platform too small for the reach leaves the target as it was.
+        // Turns the target round the hero, step by step both ways, to the first point that lies on the platform - on a
+        // map, the first the map lets an enemy stop at to strike the hero (ArenaGeometry.IsStoppingPoint). When both
+        // ways reach the platform at the same step, the enemy takes the one nearer to where it stands, so it never
+        // crosses in front of the hero to the far side. A platform too small for the reach leaves the target as it was.
         private void TurnOntoPlatform(int i, float heroX, float heroY, ref float targetX, ref float targetY)
         {
             float offsetX = targetX - heroX;
@@ -422,8 +427,9 @@ namespace Cryptforge.Combat
                 float anticlockwiseY = heroY + offsetX * sin + offsetY * cos;
                 float clockwiseX = heroX + offsetX * cos + offsetY * sin;
                 float clockwiseY = heroY - offsetX * sin + offsetY * cos;
-                bool anticlockwise = _platform.IsOnPlatform(anticlockwiseX, anticlockwiseY, HeroMotion.EdgeMargin);
-                bool clockwise = _platform.IsOnPlatform(clockwiseX, clockwiseY, HeroMotion.EdgeMargin);
+                bool anticlockwise =
+                    _platform.IsStoppingPoint(anticlockwiseX, anticlockwiseY, heroX, heroY, HeroMotion.EdgeMargin);
+                bool clockwise = _platform.IsStoppingPoint(clockwiseX, clockwiseY, heroX, heroY, HeroMotion.EdgeMargin);
                 if (!anticlockwise && !clockwise)
                     continue;
 

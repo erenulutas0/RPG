@@ -1259,7 +1259,13 @@ namespace Cryptforge.Tests
         private sealed partial class FoundryRun : INeighbourhood
         {
             private const float Step = 1f / 60f;
-            private static readonly ArenaGeometry Map = ArenaGeometry.Foundry;
+            // The run's active map (docs/65 section 3.7), as the scene's is ArenaView.Geometry: the foundry court from
+            // the run's first frame until a floor on another map swaps it (the open map's stair, docs/65 B5). Map is
+            // what the walk, the packs and the entries take; Ground, its map, is what the horde's spots, the Keeper's
+            // pack and every floor test of the pilots ask. A map that keeps state about the hero is the run's own.
+            private ArenaGeometry _map = ArenaGeometry.Foundry;
+            private ArenaGeometry Map => _map;
+            private IFloorMap Ground => _map.Map;
 
             private readonly FoundryHero _heroDefinition;
             // The floor being played: as its asset authors it, as the levers shape it, and the levers it plays (the run's
@@ -1399,8 +1405,10 @@ namespace Cryptforge.Tests
             private bool _revealHold;
             private bool _revealStarted;
 
-            // The autopilot's route and the steer the hero holds into the next frame.
-            private readonly FoundryPursuit _route = new FoundryPursuit();
+            // The autopilot's route - the active map's pursuit (IFloorMap.NewPursuit), made anew when the map changes,
+            // as DevelopmentAutopilot's - and the steer the hero holds into the next frame.
+            private IPursuit _route;
+            private IFloorMap _routeMap;
             private float _steerX;
             private float _steerY;
             // The autopilot's drops across a walk (DropDetourRule.Walk).
@@ -1981,7 +1989,7 @@ namespace Cryptforge.Tests
                     // docs/64's Myrr's snare is a ring of its own radius (DescentSimulation.Myrr.cs).
                     float reach = IsMyrr(_slamBoss) ? MyrrRule.EscapeReach(_levers.MyrrSnareRadius) : WardenRule.SlamRadius + .6f;
                     if (mx * mx + my * my < reach * reach &&
-                        cohort.EscapeMark(x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out float gx, out float gy))
+                        cohort.EscapeMark(Ground, x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out float gx, out float gy))
                     {
                         hx = gx - x;
                         hy = gy - y;
@@ -2027,10 +2035,10 @@ namespace Cryptforge.Tests
 
             // The kite's heading from (x, y) against the push (tx, ty): the cohort's kite stride where it has room, else
             // straight along the push.
-            private static bool KiteHeading(AutopilotCohort cohort, float x, float y, float tx, float ty, bool glowing,
+            private bool KiteHeading(AutopilotCohort cohort, float x, float y, float tx, float ty, bool glowing,
                 out float hx, out float hy)
             {
-                if (cohort.Kite(x, y, tx, ty, PilotKiteTurn, PilotKiteStride, glowing, out float gx, out float gy))
+                if (cohort.Kite(Ground, x, y, tx, ty, PilotKiteTurn, PilotKiteStride, glowing, out float gx, out float gy))
                 {
                     hx = gx - x;
                     hy = gy - y;
@@ -2080,7 +2088,7 @@ namespace Cryptforge.Tests
                 Foe boss = GateBoss;
                 if (daggers == null || boss == null || !boss.IsAlive)
                     return false;
-                return FootworkRule.StepIn(x, y, boss.X, boss.Y, daggers.Range, false, glowing, _heroHealth.Current,
+                return FootworkRule.StepIn(Ground, x, y, boss.X, boss.Y, daggers.Range, false, glowing, _heroHealth.Current,
                     _heroHealth.Maximum, out gx, out gy);
             }
 
@@ -2736,13 +2744,16 @@ namespace Cryptforge.Tests
                 _result.HordeSpawned++;
             }
 
-            // EncounterController.TryHordeSpot: the first of the floor's spots on the floor a body clear of the horde.
+            // EncounterController.TryHordeSpot: the first of the floor's spots on the floor a body clear of the horde;
+            // the spots are the active map's (IFloorMap.HordeSpot).
             private bool TryHordeSpot(int ordinal, out float x, out float y)
             {
                 float clearSquared = BodySpacing * BodySpacing;
-                for (int attempt = 0; attempt < FoundryMap.HordeSpotAttempts; attempt++)
+                IFloorMap map = Ground;
+                int attempts = map.HordeSpotAttempts;
+                for (int attempt = 0; attempt < attempts; attempt++)
                 {
-                    if (!FoundryMap.HordeSpot(ordinal, attempt, HeroX, HeroY, out x, out y))
+                    if (!map.HordeSpot(ordinal, attempt, HeroX, HeroY, out x, out y))
                         continue;
                     bool clear = true;
                     for (int i = 0; clear && i < _hordeFoes.Count; i++)
@@ -3912,7 +3923,7 @@ namespace Cryptforge.Tests
                     EntryPlacement p = _placements[i];
                     float x = ax + (p.X - cx) * .5f;
                     float y = ay + (p.Y - cy) * .5f;
-                    if (!FoundryMap.Contains(x, y, HeroMotion.EdgeMargin) ||
+                    if (!Ground.Contains(x, y, HeroMotion.EdgeMargin) ||
                         ArenaFloor.FloorDistanceSquared(x, y, heroX, heroY) < minimum * minimum)
                         continue;
                     _placements[i] = new EntryPlacement(p.Side, p.Lateral, x, y);
@@ -4127,7 +4138,7 @@ namespace Cryptforge.Tests
                         return true;
                     }
                     if (mx * mx + my * my < reach * reach &&
-                        cohort.EscapeMark(x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out gx, out gy))
+                        cohort.EscapeMark(Ground, x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out gx, out gy))
                     {
                         if (_realism != null && _realism.AimError > 0f)
                         {
@@ -4215,7 +4226,7 @@ namespace Cryptforge.Tests
                     return true;
                 }
                 if (cohort.Kites && Threat(cohort, x, y, out float tx, out float ty) &&
-                    cohort.Kite(x, y, tx, ty, PilotKiteTurn, PilotKiteStride, glowing, out gx, out gy))
+                    cohort.Kite(Ground, x, y, tx, ty, PilotKiteTurn, PilotKiteStride, glowing, out gx, out gy))
                 {
                     if (_realism != null && _realism.AimError > 0f)
                     {
@@ -4305,7 +4316,7 @@ namespace Cryptforge.Tests
                 if (target == null || !target.IsAlive)
                     return false;
                 bool marked = (_slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked) || _marks.Count > 0;
-                bool stepped = FootworkRule.StepIn(x, y, target.X, target.Y, FootworkRule.BestSingleTargetReach(_loadout, boss, !boss),
+                bool stepped = FootworkRule.StepIn(Ground, x, y, target.X, target.Y, FootworkRule.BestSingleTargetReach(_loadout, boss, !boss),
                     marked, glowing, _heroHealth.Current, _heroHealth.Maximum, out gx, out gy);
                 // The flank (FootworkRule.Flank): round the Mirror Sentry toward its rear.
                 if (stepped && !boss && target.Guard != null)
@@ -4379,8 +4390,19 @@ namespace Cryptforge.Tests
                 return true;
             }
 
+            // The pilot's pursuit (DevelopmentAutopilot.Route): the map's own, made anew when the map changes.
+            private IPursuit Route(IFloorMap map)
+            {
+                if (!ReferenceEquals(map, _routeMap))
+                {
+                    _routeMap = map;
+                    _route = map.NewPursuit();
+                }
+                return _route;
+            }
+
             // Steer: stop within the stop distance; otherwise straight at the goal, round the work islands and the pit by
-            // the foundry's pursuit graph when the straight line is blocked, at full strength.
+            // the map's pursuit (on the court the foundry's graph) when the straight line is blocked, at full strength.
             private void PilotSteer(float x, float y, float gx, float gy, float stop)
             {
                 if (ArenaFloor.FloorDistanceSquared(x, y, gx, gy) <= stop * stop)
@@ -4391,8 +4413,9 @@ namespace Cryptforge.Tests
                 }
                 float tx = gx;
                 float ty = gy;
-                if (!FoundryMap.Segment(x, y, gx, gy, .6f))
-                    _route.Target(x, y, gx, gy, ref tx, ref ty);
+                IFloorMap map = Ground;
+                if (!map.Segment(x, y, gx, gy, .6f))
+                    Route(map).Target(x, y, gx, gy, ref tx, ref ty);
                 float steerX = tx - x;
                 float steerY = ty - y;
                 if (steerX * steerX + steerY * steerY < 1e-6f || (_bandGuard && FootworkRule.StepsIntoBand(x, y, tx, ty)))
@@ -4476,9 +4499,9 @@ namespace Cryptforge.Tests
             }
 
             // The misplaced step: the goal moved by the drawn offset, where the hero can still stand there.
-            private static void Aim(ref float gx, ref float gy, float ox, float oy)
+            private void Aim(ref float gx, ref float gy, float ox, float oy)
             {
-                if (!FoundryMap.Contains(gx + ox, gy + oy, HeroMotion.EdgeMargin))
+                if (!Ground.Contains(gx + ox, gy + oy, HeroMotion.EdgeMargin))
                     return;
                 gx += ox;
                 gy += oy;
@@ -4505,7 +4528,7 @@ namespace Cryptforge.Tests
                 }
                 if (next == null)
                     return false;
-                if (!cohort.EscapeMark(x, y, next.X, next.Y, next.Radius + 1f, next.SourceX, next.SourceY, glowing, out gx,
+                if (!cohort.EscapeMark(Ground, x, y, next.X, next.Y, next.Radius + 1f, next.SourceX, next.SourceY, glowing, out gx,
                         out gy))
                     return false;
                 if (_realism != null && _realism.AimError > 0f)

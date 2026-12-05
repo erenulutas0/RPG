@@ -54,7 +54,11 @@ namespace Cryptforge.Core
         private CombatSetup _setup;
         private HeroMovementInput _movement;
         private Transform _hero;
-        private readonly FoundryPursuit _route = new FoundryPursuit();
+        // The arena whose map the autopilot walks and asks (Ground), and the walk's pursuit, the map's own
+        // (IFloorMap.NewPursuit), made anew when the arena's map changes (Route).
+        private ArenaView _arena;
+        private IPursuit _route;
+        private IFloorMap _routeMap;
         private float _choiceWait;
         // development/autopilot.txt's measurement modes for the floor's clock (docs/21, the owner's run of 2026-10-26):
         // "linger" fights the horde and gathers every drop from the floor's second room on and never walks to the next
@@ -79,6 +83,7 @@ namespace Cryptforge.Core
             _setup = setup;
             _movement = movement;
             _hero = hero;
+            _arena = FindFirstObjectByType<ArenaView>();
             _ability = hero.GetComponent<AbilityController>();
             _targeting = hero.GetComponent<Targeting>();
             _heroHealth = hero.GetComponent<Health>();
@@ -98,6 +103,20 @@ namespace Cryptforge.Core
         {
             if (_heroHealth != null)
                 _heroHealth.Damaged -= OnHeroHit;
+        }
+
+        // The floor the autopilot walks and asks (IFloorMap, docs/65 section 3.7): the arena's map of the moment, or
+        // the foundry court where the arena has none - the court, which the autopilot has always read.
+        private IFloorMap Ground => (_arena != null ? _arena.Geometry.Map : null) ?? FoundryMap.Court;
+
+        private IPursuit Route(IFloorMap map)
+        {
+            if (!ReferenceEquals(map, _routeMap))
+            {
+                _routeMap = map;
+                _route = map.NewPursuit();
+            }
+            return _route;
         }
 
         private void Update()
@@ -253,7 +272,7 @@ namespace Cryptforge.Core
             bool glowing = _setup.Pit != null && _setup.Pit.IsActive && _setup.Pit.IsRunning && _setup.Pit.Clock.IsWarning;
             if (!Threat(x, y, out float tx, out float ty))
                 return false;
-            if (_cohort.Kite(x, y, tx, ty, KiteTurn, KiteStride, glowing, out float gx, out float gy))
+            if (_cohort.Kite(Ground, x, y, tx, ty, KiteTurn, KiteStride, glowing, out float gx, out float gy))
             {
                 hx = gx - x;
                 hy = gy - y;
@@ -339,7 +358,7 @@ namespace Cryptforge.Core
                 crowd++;
             }
             return crowd > 0 && SkillFootwork.AcrossTheGlyph(glyph.X, glyph.Y, glyph.Radius, cx / crowd, cy / crowd, out gx, out gy) &&
-                   FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin);
+                   Ground.Contains(gx, gy, HeroMotion.EdgeMargin);
         }
 
         private int CountWithin(float x, float y, float radius)
@@ -410,7 +429,7 @@ namespace Cryptforge.Core
             // the clumsy cohorts leave a lane's mark as a circle's, the nearest way, wherever it runs.
             bool lanes = warden != null && warden.MarksLanes && warden.Lanes.Count > 0 && _cohort.Sidesteps;
             if (_cohort.EscapesMarks && lanes && warden.IsFighting && warden.Clock.IsMarked &&
-                FootworkRule.Sidestep(x, y, warden.Lanes, out gx, out gy))
+                FootworkRule.Sidestep(Ground, x, y, warden.Lanes, out gx, out gy))
             {
                 stop = 0f;
                 _bandGuard = false;
@@ -428,7 +447,7 @@ namespace Cryptforge.Core
                     bossX = warden.MarkX; bossY = warden.MarkY;
                 }
                 if (mx * mx + my * my < reach * reach &&
-                    _cohort.EscapeMark(x, y, warden.MarkX, warden.MarkY, reach + .4f, bossX, bossY, glowing, out gx, out gy))
+                    _cohort.EscapeMark(Ground, x, y, warden.MarkX, warden.MarkY, reach + .4f, bossX, bossY, glowing, out gx, out gy))
                 {
                     stop = 0f;
                     _bandGuard = false;
@@ -453,7 +472,7 @@ namespace Cryptforge.Core
             // Kiting with room (FootworkRule.Kite): along a wall or turned away from it, never into it, nor into the band
             // while it glows; straight on for the clumsy cohorts, and not at all for the standing ones.
             if (_cohort.Kites && Threat(x, y, out float tx, out float ty) &&
-                _cohort.Kite(x, y, tx, ty, KiteTurn, KiteStride, glowing, out gx, out gy))
+                _cohort.Kite(Ground, x, y, tx, ty, KiteTurn, KiteStride, glowing, out gx, out gy))
             {
                 stop = 0f;
                 return true;
@@ -610,12 +629,12 @@ namespace Cryptforge.Core
             WardenSlamService warden = _setup.Warden;
             bool marked = warden != null && warden.IsFighting && warden.Clock.IsMarked;
             // Not the gate boss, the target is the elite room's leader, an elite: the Daggers' share on it counts (EliteRule).
-            bool stepped = FootworkRule.StepIn(x, y, tx, ty, FootworkRule.BestSingleTargetReach(_setup.Upgrades.Loadout, boss, !boss),
+            bool stepped = FootworkRule.StepIn(Ground, x, y, tx, ty, FootworkRule.BestSingleTargetReach(_setup.Upgrades.Loadout, boss, !boss),
                 marked, glowing, _heroHealth.Current, _heroHealth.Maximum, out gx, out gy);
             // The flank (docs/50 section 5): a Mirror Sentry's mirror is circled toward its rear at the same reach
             // (FootworkRule.Flank), once MirrorGuardService has turned it.
             if (stepped && !boss && target.TryGetComponent(out MirrorGuard mirror) && mirror.State.IsGuarding)
-                FootworkRule.Flank(x, y, tx, ty, mirror.State.Facing, ref gx, ref gy);
+                FootworkRule.Flank(Ground, x, y, tx, ty, mirror.State.Facing, ref gx, ref gy);
             return stepped;
         }
 
@@ -675,8 +694,9 @@ namespace Cryptforge.Core
                 return;
             }
             float tx = gx, ty = gy;
-            if (!FoundryMap.Segment(x, y, gx, gy, .6f))
-                _route.Target(x, y, gx, gy, ref tx, ref ty);
+            IFloorMap map = Ground;
+            if (!map.Segment(x, y, gx, gy, .6f))
+                Route(map).Target(x, y, gx, gy, ref tx, ref ty);
             var steer = new Vector2(tx - x, ty - y);
             if (steer.sqrMagnitude < 1e-6f || (_bandGuard && FootworkRule.StepsIntoBand(x, y, tx, ty)))
             {

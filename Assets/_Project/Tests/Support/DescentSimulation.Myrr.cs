@@ -245,9 +245,9 @@ namespace Cryptforge.Tests
                 _saplingSide = _saplingSide > 0 ? -1 : 1;
                 MyrrRule.SaplingSpot(boss.X, boss.Y, HeroX, HeroY, _levers.MyrrSaplingDistance, _saplingSide, out float x,
                     out float y);
-                if (!FoundryMap.Contains(x, y, HeroMotion.EdgeMargin))
+                if (!Ground.Contains(x, y, HeroMotion.EdgeMargin))
                     MyrrRule.SaplingSpot(boss.X, boss.Y, HeroX, HeroY, _levers.MyrrSaplingDistance, -_saplingSide, out x, out y);
-                if (!FoundryMap.Contains(x, y, HeroMotion.EdgeMargin))
+                if (!Ground.Contains(x, y, HeroMotion.EdgeMargin))
                 {
                     x = boss.X;
                     y = boss.Y;

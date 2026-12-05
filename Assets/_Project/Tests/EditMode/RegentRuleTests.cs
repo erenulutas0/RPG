@@ -246,7 +246,7 @@ namespace Cryptforge.Tests
             lanes.Mark(x, y);
             lanes.Add(rx, ry);
             Assert.That(lanes.Holds(x, y, 0f), Is.True, "the hero stands on its mark");
-            Assert.That(FootworkRule.Sidestep(x, y, lanes, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.Sidestep(FoundryMap.Court, x, y, lanes, out float gx, out float gy), Is.True);
             Assert.That(lanes.Holds(gx, gy, FootworkRule.SidestepMargin - 1e-4f), Is.False, "clear of the lane by the margin");
             Assert.That(FoundryMap.Contains(gx, gy, HeroMotion.EdgeMargin), Is.True);
             float step = (float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, x, y));
@@ -258,13 +258,13 @@ namespace Cryptforge.Tests
             Assert.That(across, Is.GreaterThan(along), "across the lane, not along it");
 
             // Clear of the lanes, no step: the pilot fights on.
-            Assert.That(FootworkRule.Sidestep(gx, gy, lanes, out float hx, out float hy), Is.False);
+            Assert.That(FootworkRule.Sidestep(FoundryMap.Court, gx, gy, lanes, out float hx, out float hy), Is.False);
             Assert.That((hx, hy), Is.EqualTo((gx, gy)));
-            Assert.That(FootworkRule.Sidestep(x, y, null, out _, out _), Is.False, "nothing down");
+            Assert.That(FootworkRule.Sidestep(FoundryMap.Court, x, y, null, out _, out _), Is.False, "nothing down");
 
             // The Warden's escape, away from the body that marked: along the lane, and still in it.
             float reach = WardenRule.SlamRadius + .6f;
-            Assert.That(FootworkRule.EscapeMark(x, y, x, y, reach + .4f, rx, ry, false, out float ex, out float ey), Is.True);
+            Assert.That(FootworkRule.EscapeMark(FoundryMap.Court, x, y, x, y, reach + .4f, rx, ry, false, out float ex, out float ey), Is.True);
             Assert.That(lanes.Holds(ex, ey, 0f), Is.True, "the circle's escape runs down the lane");
         }
 

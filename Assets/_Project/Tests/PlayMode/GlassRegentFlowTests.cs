@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using System.Text.RegularExpressions;
+using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Progression;
@@ -158,7 +159,7 @@ namespace Cryptforge.Tests
             yield return Until(setup, () => marks > 2, RegentRule.Every + 5f);
             Assert.That(marks, Is.EqualTo(3));
             at = HeroFloor(heroAt);
-            Assert.That(FootworkRule.Sidestep(at.x, at.y, service.Lanes, out float gx, out float gy), Is.True);
+            Assert.That(FootworkRule.Sidestep(FoundryMap.Court, at.x, at.y, service.Lanes, out float gx, out float gy), Is.True);
             Step(heroAt, gx - at.x, gy - at.y);
             Assert.That(Mathf.Sqrt(ArenaFloor.FloorDistanceSquared(gx, gy, at.x, at.y)), Is.LessThan(2f), "a short step across");
             full = hero.Current;

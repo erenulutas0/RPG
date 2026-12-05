@@ -254,7 +254,7 @@ namespace Cryptforge.Tests
                 OutworksRule.KeeperWaypoint(start, out float kx, out float ky);
                 int count = definitions.Length;
                 _waveMotion = new PackMotion(BodySpacing, PackLayout.HalfWidth * FormationSpacing, Map, kx, ky);
-                FoundryMap.PlacePack(_waveOrdinal, count, kx, ky, BodySpacing, _placements);
+                Ground.PlacePack(_waveOrdinal, count, kx, ky, BodySpacing, _placements);
                 for (int i = 0; i < count; i++)
                 {
                     Enemy definition = definitions[i];

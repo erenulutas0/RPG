@@ -7,18 +7,16 @@ namespace Cryptforge.UI
     // orthonormal floor coordinates. All ground contacts use this one projection.
     internal static class FoundrySurface
     {
-        internal const float RampStart = FoundryMap.GateLandingStart + 1f, RampEnd = FoundryMap.GateLandingEnd - 1f, Rise = 1.25f;
-        internal static float Height(float u) => Mathf.Clamp01((u - RampStart) / (RampEnd - RampStart)) * Rise;
+        // The ramp is the court map's: FoundryMap.RampHeight, the one body IFloorMap.Height answers with too.
+        internal const float RampStart = FoundryMap.RampStart, RampEnd = FoundryMap.RampEnd, Rise = FoundryMap.RampRise;
+        internal static float Height(float u) => FoundryMap.RampHeight(u);
         internal static Vector3 Project(float u, float v)
         {
             FoundryMap.ToFloor(u, v, out float x, out float y);
             return new Vector3(x, y * .5f + Height(u), 0);
         }
-        internal static float Lift(Vector3 flatWorld, Vector3 region)
-        {
-            FoundryMap.ToDesign(flatWorld.x - region.x, (flatWorld.y - region.y) * 2, out float u, out _);
-            return Height(u);
-        }
+        internal static float Lift(Vector3 flatWorld, Vector3 region) =>
+            FoundryMap.Height(flatWorld.x - region.x, (flatWorld.y - region.y) * 2);
         // Invert the continuous piecewise-linear surface; never infer floor coordinates
         // from an elevated point with the old flat inverse (lighting and clipping would drift).
         internal static void ToDesign(float x, float projectedY, out float u, out float v)

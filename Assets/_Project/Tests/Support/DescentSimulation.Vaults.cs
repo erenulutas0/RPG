@@ -531,7 +531,7 @@ namespace Cryptforge.Tests
                 float ay = _levers.WispKiteBlink ? _straightY : dy / d;
                 float lx = HeroX + ax * _levers.WispLandDistance;
                 float ly = HeroY + ay * _levers.WispLandDistance;
-                if (!FoundryMap.Contains(lx, ly, HeroMotion.EdgeMargin))
+                if (!Ground.Contains(lx, ly, HeroMotion.EdgeMargin))
                     return;
                 foe.BlinkX = lx;
                 foe.BlinkY = ly;
@@ -650,7 +650,7 @@ namespace Cryptforge.Tests
                     float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
                     float x = HeroX + ox * cos - oy * sin;
                     float y = HeroY + ox * sin + oy * cos;
-                    if (!FoundryMap.Contains(x, y, HeroMotion.EdgeMargin))
+                    if (!Ground.Contains(x, y, HeroMotion.EdgeMargin))
                     {
                         x = boss.X;
                         y = boss.Y;
@@ -830,7 +830,7 @@ namespace Cryptforge.Tests
             // The nearest spot on the floor clear of every lane (FootworkRule.Sidestep); false when the hero already stands
             // clear.
             private bool SidestepGoal(float x, float y, out float gx, out float gy) =>
-                FootworkRule.Sidestep(x, y, _regentLanes, out gx, out gy);
+                FootworkRule.Sidestep(Ground, x, y, _regentLanes, out gx, out gy);
 
             // DevelopmentAutopilot.StepInGoal's flank: against a Sentry whose guard has been stepped, the step-in's spot turned
             // round it toward its rear (FootworkRule.Flank).
@@ -838,7 +838,7 @@ namespace Cryptforge.Tests
             {
                 if (!_levers.FlanksTheSentry || target.Guard == null || !target.Guard.IsGuarding)
                     return;
-                FootworkRule.Flank(x, y, target.X, target.Y, target.Guard.Facing, ref gx, ref gy);
+                FootworkRule.Flank(Ground, x, y, target.X, target.Y, target.Guard.Facing, ref gx, ref gy);
             }
 
             // The back-liner: once a wave's living enemies are Clerks alone, walk to the nearest until the best weapon

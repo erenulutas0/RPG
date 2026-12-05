@@ -7,15 +7,19 @@ namespace Cryptforge.Art
     // behind the hero, its far corner beyond the deepest pack slot, and its half-width at the side corners. Floor depth
     // shows at half length on screen (ArenaFloor.WorldY), so the rhombus is taller than it is wide on the floor and looks
     // like a tall diamond on a portrait screen.
+    //
+    // A floor with a map of its own (IFloorMap, docs/65 section 3.7: the foundry court, the open map to come) carries
+    // it: standing, walking, pursuit and arrivals on it are the map's, and the rhombus is only its framing extent.
     public readonly struct ArenaGeometry
     {
         public readonly float NearCorner;
         public readonly float FarCorner;
         public readonly float HalfWidth;
-        public readonly bool IsFoundry;
-        public static ArenaGeometry Foundry => new ArenaGeometry(-38,40,38,true);
+        // The floor's map; null on a hall's plain rhombus, which the corners alone describe.
+        public readonly IFloorMap Map;
+        public static ArenaGeometry Foundry => new ArenaGeometry(-38,40,38,FoundryMap.Court);
 
-        public ArenaGeometry(float nearCorner, float farCorner, float halfWidth, bool isFoundry = false)
+        public ArenaGeometry(float nearCorner, float farCorner, float halfWidth, IFloorMap map = null)
         {
             if (!(farCorner > nearCorner) || float.IsInfinity(farCorner) || float.IsInfinity(nearCorner))
                 throw new ArgumentOutOfRangeException(nameof(farCorner), "The far corner must lie beyond the near corner.");
@@ -25,8 +29,11 @@ namespace Cryptforge.Art
             NearCorner = nearCorner;
             FarCorner = farCorner;
             HalfWidth = halfWidth;
-            IsFoundry = isFoundry;
+            Map = map;
         }
+
+        // Whether the floor's map is the foundry court (what the court's backdrop reads); the rules ask Map itself.
+        public bool IsFoundry => Map is FoundryMap;
 
         public float Middle => (NearCorner + FarCorner) / 2f;
         public float HalfDepth => (FarCorner - NearCorner) / 2f;
@@ -37,19 +44,32 @@ namespace Cryptforge.Art
         public float WorldMiddle => ArenaFloor.WorldY(Middle);
 
         public bool IsOnPlatform(float floorX, float floorY) =>
-            IsFoundry ? FoundryMap.Contains(floorX,floorY,0) : Math.Abs(floorX) / HalfWidth + Math.Abs(floorY - Middle) / HalfDepth <= 1f;
+            Map != null ? Map.Contains(floorX,floorY,0) : Math.Abs(floorX) / HalfWidth + Math.Abs(floorY - Middle) / HalfDepth <= 1f;
 
-        // True when the floor point lies on the top at least margin floor units inside its rim.
+        // True when the floor point lies on the top at least margin floor units inside its rim (on a map,
+        // IFloorMap.Contains).
         public bool IsOnPlatform(float floorX, float floorY, float margin)
         {
             if (float.IsNaN(margin) || margin < 0f)
                 throw new ArgumentOutOfRangeException(nameof(margin));
-            if (IsFoundry) return FoundryMap.Contains(floorX,floorY,margin);
+            if (Map != null) return Map.Contains(floorX,floorY,margin);
             float halfWidth = HalfWidth - margin;
             float halfDepth = HalfDepth - margin;
             if (halfWidth <= 0f || halfDepth <= 0f)
                 return false;
             return Math.Abs(floorX) / halfWidth + Math.Abs(floorY - Middle) / halfDepth <= 1f;
+        }
+
+        // Whether an enemy may stop at the floor point to strike a hero at (heroX, heroY): on a map,
+        // IFloorMap.IsStoppingPoint (on the court, the point on the floor); on a plain rhombus, the point on the top
+        // margin inside its rim.
+        public bool IsStoppingPoint(float floorX, float floorY, float heroX, float heroY, float margin)
+        {
+            if (Map == null)
+                return IsOnPlatform(floorX, floorY, margin);
+            if (float.IsNaN(margin) || margin < 0f)
+                throw new ArgumentOutOfRangeException(nameof(margin));
+            return Map.IsStoppingPoint(floorX, floorY, heroX, heroY, margin);
         }
 
         // A point on the top by rhombus coordinates: s runs from the near corner toward the right corner, t toward the

@@ -1908,13 +1908,16 @@ namespace Cryptforge.Combat
             return true;
         }
 
-        // The first of the floor's horde spots that is on the floor and a body clear of every living horde enemy.
+        // The first of the floor's horde spots that is on the floor and a body clear of every living horde enemy; the
+        // spots are the arena's map's (IFloorMap.HordeSpot).
         private bool TryHordeSpot(int ordinal, out float x, out float y)
         {
             float clearSquared = _bodySpacing * _bodySpacing;
-            for (int attempt = 0; attempt < FoundryMap.HordeSpotAttempts; attempt++)
+            IFloorMap map = _arena.Geometry.Map;
+            int attempts = map.HordeSpotAttempts;
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                if (!FoundryMap.HordeSpot(ordinal, attempt, HeroFloorX, HeroFloorY, out x, out y))
+                if (!map.HordeSpot(ordinal, attempt, HeroFloorX, HeroFloorY, out x, out y))
                     continue;
                 bool clear = true;
                 for (int i = 0; clear && i < _hordeEnemies.Count; i++)
