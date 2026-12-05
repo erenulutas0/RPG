@@ -196,6 +196,60 @@ namespace Cryptforge.Tests
             TestContext.WriteLine($"{reveals} reveals, {cooling} of them with a skill cooling");
         }
 
+        // Skill 1 waits with the fight too (2026-12-05, docs/57 section 14.12): the review of 2026-12-04 held skills 2 and 3
+        // through the boss's reveal and left skill 1's cooldown - the Forge Burst's, the Crucible Vent's - running through
+        // its ~2.6 s. In the shipped game, skill 1 alone as every report plays it, the trace's skills_held and skills_free
+        // read skill 1's cooldown (s1) the same to the bit; the game before (FoundryLevers.SkillOneThroughReveal, research)
+        // spent the reveal's seconds of it.
+        [Test]
+        public void TheBossRevealHoldsSkillOnesCooldown()
+        {
+            int reveals = 0, cooling = 0, ranBefore = 0;
+            foreach (bool before in new[] { false, true })
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            foreach (AutopilotCohort cohort in new[] { AutopilotCohort.Careful, AutopilotCohort.Clumsy })
+            foreach (int seed in new[] { 1, 2, 3, 4 })
+            {
+                DescentSimulation.FoundryLevers levers = Levers(cohort, 1);
+                levers.SkillOneThroughReveal = before;
+                var trace = new List<string>();
+                Run(hero, seed, levers, trace);
+                float held = float.NaN, heldAt = 0f;
+                foreach ((float at, string rest) in trace.Select(Line))
+                {
+                    if (rest.StartsWith("skills_held", StringComparison.Ordinal))
+                    {
+                        Assert.That(rest, Does.Not.Contain(" s2="), "skill 1 alone");
+                        held = Value(rest, "s1");
+                        heldAt = at;
+                    }
+                    else if (rest.StartsWith("skills_free", StringComparison.Ordinal))
+                    {
+                        string where = $"{hero.Name}, {cohort.Name}, seed {seed}, the reveal at {heldAt}";
+                        Assert.That(float.IsNaN(held), Is.False, where + ": the reveal took the fight first");
+                        Assert.That(at - heldAt, Is.GreaterThan(2f), where + ": the reveal's seconds passed between");
+                        float free = Value(rest, "s1");
+                        if (!before)
+                        {
+                            Assert.That(free, Is.EqualTo(held), where + ": skill 1's cooldown held");
+                            reveals++;
+                            if (held > 0f)
+                                cooling++;
+                        }
+                        else if (free < held)
+                        {
+                            ranBefore++;
+                        }
+                        held = float.NaN;
+                    }
+                }
+            }
+            Assert.That(reveals, Is.GreaterThan(0), "the runs met their gate bosses");
+            Assert.That(cooling, Is.GreaterThan(0), "skill 1 was cooling down as a reveal began");
+            Assert.That(ranBefore, Is.GreaterThan(0), "the game before spent it through the reveal");
+            TestContext.WriteLine($"{reveals} reveals, {cooling} of them with skill 1 cooling; before, {ranBefore} ran through");
+        }
+
         // A planted hero cannot Rush (SkillRule.RefusedWhilePlanted), and the roots stop a dash in flight. Myrr's snare here
         // is wider and creeps faster than the hero walks, and plants it for 4 s instead of 1 (her research levers), so it
         // catches the clumsy Vanguard at most beats and its Rush, pressed on cooldown, meets the roots often: no Rush is

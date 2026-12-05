@@ -108,7 +108,7 @@ namespace Cryptforge.Tests
                     Attacked = Listeners(attack, "Attacked"), Struck = Listeners(attack, "Struck"),
                     StruckWith = Listeners(attack, "StruckWith"),
                     Ready = attack.Weapon.IsReady, Cooldown = attack.Weapon.CooldownRemaining, Held = attack.IsHeld,
-                    OwnHold = ReferenceEquals(attack.FightHold, encounters.FightHold), AttackCount = attack.AttackCount,
+                    OwnHold = ReferenceEquals(attack.FightHold, encounters.HordeFightHold), AttackCount = attack.AttackCount,
                     Weapons = attack.WeaponCount,
                     Frame = look.PaintedFrame, WindupStep = look.WindupStep, Rear = look.RearFacing, Mirrored = look.Mirrored,
                     WindingUp = look.IsWindingUp, Enraged = look.ShowsEnraged, Pose = look.CurrentPose,
@@ -131,6 +131,7 @@ namespace Cryptforge.Tests
                 Assert.That((Ready, Cooldown, Held, OwnHold, AttackCount, Weapons),
                     Is.EqualTo((fresh.Ready, fresh.Cooldown, fresh.Held, fresh.OwnHold, fresh.AttackCount, fresh.Weapons)),
                     "Its attack as a new one's: a new weapon, unheld, held by the reveal, nothing struck.");
+                // The horde's own hold: the reveal's, and since 2026-12-05 the forge's while it holds the horde frozen.
                 Assert.That(OwnHold, Is.True);
                 Assert.That((Frame, WindupStep, Rear, Mirrored, WindingUp, Enraged),
                     Is.EqualTo((fresh.Frame, fresh.WindupStep, fresh.Rear, fresh.Mirrored, fresh.WindingUp, fresh.Enraged)),

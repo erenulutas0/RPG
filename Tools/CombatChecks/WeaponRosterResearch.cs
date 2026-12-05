@@ -32,6 +32,9 @@ namespace Cryptforge.Tests
     // - the floor fixes of 2026-12-04 (FloorFixesBefore, below): `pit-lane-before` puts the game before them back on the
     //   same seeds - the pit's warning kept through a stop, the Regent's lane round at both ends - and `pit-before` and
     //   `lane-before` each part alone; paired_bootstrap.py reads them flipped, shipped minus before.
+    // - the fairness bundle of 2026-12-05 (FairnessBefore, below): `fair-before` puts the game before it back on the same
+    //   seeds - skill 1's cooldown running through the boss's reveal, the forge's frozen horde striking on - and
+    //   `skill1-before` and `forge-before` each part alone; paired_bootstrap.py reads them flipped, shipped minus before.
     //
     // Explicit, so a plain `dotnet test` skips it:
     //
@@ -234,6 +237,38 @@ namespace Cryptforge.Tests
                 yield return next;
             foreach (Option before in FloorFixesBefore())
                 yield return before;
+            foreach (Option before in FairnessBefore())
+                yield return before;
+        }
+
+        // The fairness bundle of 2026-12-05 (docs/21; docs/57 section 14.12), shipped since and on from floor 1: the boss's
+        // reveal holds skill 1's cooldown as it holds skills 2 and 3 (AbilityRuntime.Tick's held), and the horde the forge
+        // holds frozen holds its strikes through the pick and the advance delay's second after it (HordeRule.HoldsStrike).
+        // Each option puts the game before them back on the same seeds through research levers that are off by default, so
+        // `shipped` against it reads the bundle paired (paired_bootstrap.py flips it: shipped minus before). `fair-before`
+        // is both; `skill1-before` and `forge-before` one each, for the decomposition.
+        private static IEnumerable<Option> FairnessBefore()
+        {
+            yield return new Option
+            {
+                Key = "fair-before",
+                What = "the game before 2026-12-05's fairness bundle: skill 1's cooldown running through the boss's reveal, the forge's frozen horde striking on",
+                Set = l =>
+                {
+                    l.SkillOneThroughReveal = true;
+                    l.FrozenHordeStrikes = true;
+                }
+            };
+            yield return new Option
+            {
+                Key = "skill1-before", What = "skill 1's cooldown running through the boss's reveal, as before 2026-12-05 (the forge as shipped)",
+                Set = l => l.SkillOneThroughReveal = true
+            };
+            yield return new Option
+            {
+                Key = "forge-before", What = "the forge's frozen horde striking on, as before 2026-12-05 (skill 1 as shipped)",
+                Set = l => l.FrozenHordeStrikes = true
+            };
         }
 
         // The floor fixes of 2026-12-04 (docs/21; the rules in docs/48 section 4 and docs/50 section 6), shipped since and on
@@ -424,6 +459,12 @@ namespace Cryptforge.Tests
             public int[] Kills = new int[WeaponIds.Length];
             public int WeaponsAtEnd;
             public int WeaponsAfterFloorOne;
+            // The fairness bundle of 2026-12-05 (FairnessBefore), over the climb: the seconds of the boss's reveals that found
+            // skill 1 cooling (held since; run off its cooldown before), and the frozen horde's strikes on the hero at the
+            // forge and what they took (none since).
+            public float RevealSkillOne;
+            public int ForgeStrikes;
+            public float ForgeTaken;
         }
 
         [Test]
@@ -527,6 +568,9 @@ namespace Cryptforge.Tests
                             if (w >= 0)
                                 read.Offered[w]++;
                         }
+                read.RevealSkillOne += floor.RevealSkillOneSeconds;
+                read.ForgeStrikes += floor.ForgeHordeStrikes;
+                read.ForgeTaken += floor.ForgeTakenFromHorde;
                 int held = floor.WeaponWork.Count;
                 read.WeaponsAtEnd = held;
                 if (index == 0)
@@ -597,6 +641,27 @@ namespace Cryptforge.Tests
                                 $"{mine.Average(r => r.FloorsCleared).ToString("0.00", CultureInfo.InvariantCulture)} | " +
                                 $"{mine.Average(r => r.WeaponsAfterFloorOne).ToString("0.00", CultureInfo.InvariantCulture)} | " +
                                 $"{mine.Average(r => r.WeaponsAtEnd).ToString("0.00", CultureInfo.InvariantCulture)} |");
+            }
+            text.AppendLine();
+
+            // The fairness bundle of 2026-12-05 (FairnessBefore): what the two holds touch in these runs.
+            text.AppendLine("### The reveal's hold on skill 1 and the forge's frozen horde (the fairness bundle of 2026-12-05)");
+            text.AppendLine();
+            text.AppendLine("Reveal seconds with skill 1 cooling: the boss's reveals' seconds that found skill 1 cooling down, a run, summed over the climb (held since 2026-12-05: each a second later that it readies; " +
+                            "in `fair-before` and `skill1-before` they ran off its cooldown). Forge strikes: the frozen horde's strikes on the hero through the forge's pick and its second (none since), the runs with any, and the health they took.");
+            text.AppendLine();
+            text.AppendLine("| Option | Hero | Cohort | Reveal seconds with skill 1 cooling (mean a run) | Runs with any | Forge strikes | Runs with any | Health taken |");
+            text.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (Option option in options)
+            foreach (string hero in new[] { "Vanguard", "Ilya" })
+            foreach (string cohort in cohorts)
+            {
+                RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero && r.Cohort == cohort).ToArray();
+                if (mine.Length == 0)
+                    continue;
+                text.AppendLine($"| {option.Key} | {hero} | {cohort} | {mine.Average(r => r.RevealSkillOne).ToString("0.000", CultureInfo.InvariantCulture)} | " +
+                                $"{Pct(mine.Count(r => r.RevealSkillOne > 0f), mine.Length)} | {mine.Sum(r => r.ForgeStrikes)} | " +
+                                $"{Pct(mine.Count(r => r.ForgeStrikes > 0), mine.Length)} | {mine.Sum(r => (double)r.ForgeTaken).ToString("0.0", CultureInfo.InvariantCulture)} |");
             }
             text.AppendLine();
 
@@ -728,6 +793,7 @@ namespace Cryptforge.Tests
             csv.Append("realism,option,cohort,hero,seed,f1_outcome,f2_outcome,f3_outcome,finale_outcome,floors_cleared,died_on,climb_s,weapons_f1,weapons_end");
             foreach (string s in Short)
                 csv.Append($",{s}_held,{s}_first_floor,{s}_offered,{s}_dealt,{s}_kills");
+            csv.Append(",reveal_s1_s,forge_strikes,forge_taken");
             csv.AppendLine();
             foreach (RunRead r in reads)
             {
@@ -738,6 +804,7 @@ namespace Cryptforge.Tests
                     r.WeaponsAtEnd.ToString(CultureInfo.InvariantCulture)));
                 for (int w = 0; w < WeaponIds.Length; w++)
                     csv.Append($",{(r.Held[w] ? 1 : 0)},{r.FirstFloor[w]},{r.Offered[w]},{r.Dealt[w].ToString("0", CultureInfo.InvariantCulture)},{r.Kills[w]}");
+                csv.Append($",{r.RevealSkillOne.ToString("0.000", CultureInfo.InvariantCulture)},{r.ForgeStrikes},{r.ForgeTaken.ToString("0.00", CultureInfo.InvariantCulture)}");
                 csv.AppendLine();
             }
             return csv.ToString();

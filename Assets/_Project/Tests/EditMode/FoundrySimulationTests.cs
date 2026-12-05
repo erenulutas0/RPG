@@ -419,6 +419,54 @@ namespace Cryptforge.Tests
             Assert.That(quick, Is.GreaterThan(0), "and spilled less than a warning after");
         }
 
+        // The forge holds the horde frozen from its offer until the floor moves on from it - the pick and the advance
+        // delay's second after it - and since 2026-12-05 the horde's strikes with it (HordeRule.HoldsStrike, as
+        // EncounterController's horde attackers read it): no frozen enemy takes anything off the hero there, on any floor.
+        // The game before (the research lever FrozenHordeStrikes) let an enemy frozen in reach strike on through that second.
+        // At the shipped levers the hero's weapons have cleared the ring round it by the time the forge freezes the horde -
+        // the game before never struck from it on seeds 1-25 (four cohorts, both heroes, two floors), the nearest horde
+        // enemy standing 2.0 units off or more, out of its 1.5 reach, as the forge froze it on seeds 1-6 - so the horde
+        // here walks in five times as hard (HordeHealthShare 1.5, research), lives on in the hero's reach, and the game
+        // before struck from it at the forge.
+        [Test]
+        public void TheForgesFrozenHordeHoldsItsStrikes()
+        {
+            Assert.That(FoundryBatch.Shipped().FrozenHordeStrikes, Is.False, "the shipped simulation holds them, as the scene");
+            int forges = 0, struckBefore = 0;
+            float takenBefore = 0f;
+            foreach (bool before in new[] { false, true })
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            foreach (Cryptforge.Core.AutopilotCohort cohort in new[]
+                     {
+                         Cryptforge.Core.AutopilotCohort.Careful, Cryptforge.Core.AutopilotCohort.Standing, Cryptforge.Core.AutopilotCohort.FirstCard
+                     })
+            foreach (int seed in new[] { 1, 2, 3, 4, 5, 6 })
+            {
+                string where = $"{hero.Name}, {cohort.Name}, seed {seed}{(before ? ", the horde before" : string.Empty)}";
+                DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, 2, PilotRealism.Typical());
+                levers.HordeHealthShare = 1.5f;
+                levers.FrozenHordeStrikes = before;
+                var lines = new List<string>();
+                DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seed, levers, trace: lines.Add);
+                for (DescentSimulation.FoundryResult floor = run; floor != null; floor = floor.NextFloor)
+                {
+                    if (!before)
+                        Assert.That((floor.ForgeTakenFromHorde, floor.ForgeHordeStrikes), Is.EqualTo((0f, 0)),
+                            $"{where}: nothing struck from the frozen horde");
+                    else
+                    {
+                        takenBefore += floor.ForgeTakenFromHorde;
+                        struckBefore += floor.ForgeHordeStrikes;
+                    }
+                }
+                if (!before)
+                    forges += lines.Count(line => line.Contains(" forge_opened"));
+            }
+            Assert.That(forges, Is.GreaterThan(0), "these runs reach their forges");
+            Assert.That(struckBefore, Is.GreaterThan(0), "the game before: an enemy frozen in reach struck on");
+            TestContext.WriteLine($"{forges} forges; before, the frozen horde struck {struckBefore} times for {takenBefore:0.0}");
+        }
+
         // The autopilot takes a new weapon while a slot is free (CardScore): it scored a third 10, under every tome level,
         // and walked out to the Warden with two on every seed; on these it now has three.
         [Test]

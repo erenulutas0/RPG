@@ -22,9 +22,10 @@ namespace Cryptforge.Combat
     // the Rush strikes along its path and dashes the hero down it (Dash, read by HeroMovementInput), the glyph slows, heats
     // and lights what stands in it on Burn's clock (Sigil, SlowStatus). Every body these read is the foundry simulation's
     // too (SkillRule, HeroDash, SigilZone, SlowState). The cooldowns run on scaled time, so a pause or an open choice holds
-    // them; the boss's reveal (FightHold) holds skills 2 and 3 whole - their cooldowns, their effects' seconds, the glyph and
-    // the slows and dazes they laid - and stops a dash in flight, as Myrr's roots do (HeroPlanted), which refuse the Rush
-    // too (SkillRule.RefusedWhilePlanted). The glyph goes out as the run leaves its floor (LeaveFloor).
+    // them; the boss's reveal (FightHold) holds every slot whole - slot 1's cooldown (since 2026-12-05), skills 2 and 3's
+    // cooldowns, their effects' seconds, the glyph and the slows and dazes they laid - and stops a dash in flight, as Myrr's
+    // roots do (HeroPlanted), which refuse the Rush too (SkillRule.RefusedWhilePlanted). The glyph goes out as the run
+    // leaves its floor (LeaveFloor).
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -428,20 +429,22 @@ namespace Cryptforge.Combat
             if (Ability == null || !_owner.isActiveAndEnabled || !_owner.IsAlive || Time.deltaTime <= 0f)
                 return;
             float deltaTime = Time.deltaTime;
-            Ability.Tick(deltaTime);
+            // The boss's reveal holds the fight (FightHold), and every slot with it as it holds every weapon and burn: no
+            // cooldown readies, no guard or ward runs down, the glyph neither ticks nor fades, and the slows and dazes
+            // they laid keep their seconds (SlowStatus) - the simulation's frame and TickSkills hold on its reveal the same
+            // way (the review of 2026-12-04 held skills 2 and 3; skill 1, the Forge Burst or the Crucible Vent, since
+            // 2026-12-05, its cooldown having run on through the ~2.6 s while every weapon waited). A dash in flight stops
+            // where it is while the hero cannot walk - the reveal switched the stick off, or the roots plant it - rather
+            // than wait to lunge on along its old heading once it walks again (HeroDash.Stop; the simulation stops its own
+            // at its walk step).
+            bool held = IsHeld;
+            Ability.Tick(deltaTime, held);
             if (Heading != null)
             {
                 Vector2 steer = Heading();
                 if (steer.sqrMagnitude >= .05f * .05f)
                     _facing = steer;
             }
-            // The boss's reveal holds the fight (FightHold), and skills 2 and 3 with it as it holds every weapon and burn:
-            // no cooldown readies, no guard or ward runs down, the glyph neither ticks nor fades, and the slows and dazes
-            // they laid keep their seconds (SlowStatus) - the simulation's TickSkills holds on its reveal the same way (the
-            // review of 2026-12-04). A dash in flight stops where it is while the hero cannot walk - the reveal switched
-            // the stick off, or the roots plant it - rather than wait to lunge on along its old heading once it walks again
-            // (HeroDash.Stop; the simulation stops its own at its walk step).
-            bool held = IsHeld;
             if (Dash != null && Dash.IsDashing && (held || IsPlanted))
                 Dash.Stop();
             for (int i = 1; i < SlotCount; i++)

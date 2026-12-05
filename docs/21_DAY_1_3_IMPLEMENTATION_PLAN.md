@@ -3803,6 +3803,115 @@ piece and back; the Spore Locket rerolled from Upgrade and left), `ASavedRerollO
 simulation, telemetry or Anvil-rule change; docs/54 section 19 and docs/58 7.11 say it.
 
 **Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` (`FOUNDRY_PARALLEL=2`): Başarılı (1225).
+
+## 2026-12-05 - The fairness bundle: skill 1 waits out the boss's reveal, the forge's frozen horde holds its strikes
+
+- **Skill 1 waits out the boss's reveal.** The review of 2026-12-04 held skills 2 and 3 through the reveal (~2.6 s: their
+  cooldowns, the guard's and the ward's seconds, the glyph, the slows; docs/57 14.12) and left skill 1 running, because
+  holding it moves the default batch. The lead holds it too, in the scene and the simulation alike:
+  `AbilityController.Update` ticks slot 1 through the same held body as the slots after it (`AbilityRuntime.Tick(deltaTime,
+  held)`, `held` the fight's hold read once a frame), and the simulation's frame ticks its skill 1 held on its reveal
+  (`_revealHold`). A Forge Burst (8 s) or a Crucible Vent (14 s) cooling as a gate boss walks out keeps its cooldown
+  through the reveal and runs on from where it stood; a press was already refused while the reveal holds. The
+  Riftblade's research active (no scene code) runs as docs/46 measured it.
+- **The forge's frozen horde holds its strikes.** From the forge's offer until the floor moves on from it - the pick and
+  the advance delay's second after it - `EncounterController.TickHorde` freezes the horde (`IsInNonCombatRoom`: no walk,
+  no spawn, no body retired, the floor's clock still), but each horde enemy's `AttackController` ran on, so an enemy
+  frozen in reach struck the hero through that second. Read first whether that was meant: the freeze came with the horde
+  (28d90809, 2026-10-26: "a frozen frame - an open choice, the forge, a level-up - moves nothing", said of its pack and its
+  director; an open choice also stops the game's time, so nothing strikes then, where the forge's second runs at full
+  time); ede3d50d (2026-11-11) ended the freeze with the forge's own room and kept "the forge still freezes the horde
+  through its offer and the second after it" - the walk and the clock, as HordeFlowTests reads them; docs/41's statuses,
+  docs/21 and docs/22 say nothing of the horde striking then, and a review of 2026-11-26 noted it as deliberate because
+  the simulation does the same, which says the two agree, not why. No written reason, so it is fixed:
+  `HordeRule.HoldsStrike(horde, forgeHolds)`, one body read by the scene's horde attackers through
+  `EncounterController.HordeFightHold` (the reveal's hold or the forge's, handed to every horde enemy as it stands up) and
+  by the simulation's `EnemyAttack` (`_nonCombat`): a frozen horde enemy neither readies nor strikes until the floor moves
+  on. The hero's weapons and burns still reach the frozen horde and the pit still runs, as before; no node wave stands in
+  a forge.
+
+**The simulation.** Both are its default, as the scene's. The game before stays for comparisons on the same seeds:
+`FoundryLevers.SkillOneThroughReveal` and `FrozenHordeStrikes`, research levers off by default; `WeaponRosterResearch`
+reads them as `fair-before` (both), `skill1-before` and `forge-before`, and `paired_bootstrap.py` flips them: shipped
+minus before. With both levers on, the fixed code plays the code before it run for run: seeds 1-30, four cohorts, both
+heroes, typical hands, the whole climb, 240 rows of `weapon-roster.csv` identical but for the option's name. The trace's
+`skills_held`, `skills_free` and `skills_descend` lines read skill 1's cooldown first (`s1=`) and are written in every
+traced run with a skill 1, a shipped run's included. `FoundryResult.RevealSkillOneSeconds` (the reveal's seconds that
+found skill 1 cooling), `ForgeHordeStrikes` and `ForgeTakenFromHorde` (the frozen horde's strikes at the forge) are
+accounting only; `weapon-roster.csv` carries them (`reveal_s1_s`, `forge_strikes`, `forge_taken`) and `weapon-roster.md`
+a table of them.
+
+**How often they bite** (the read of seeds 1-2000 below, 16,000 runs an arm). A reveal found the Vanguard's Forge Burst
+cooling in 43 / 40 / 33 / 21 % of the careful / standing / first-card / clumsy runs (held 1.46 / 1.41 / 1.09 / 0.67 s a
+run on average), Ilya's Crucible Vent in 7 / 6 / 4 / 4 % (0.19 / 0.17 / 0.12 / 0.11 s). The forge's frozen horde, in the
+game before, struck 113 times in 105 of the 16,000 runs, for 196 health in all, 46 of the strikes on the clumsy Vanguard:
+by the time the forge freezes the horde the hero's weapons have mostly cleared the ring round it (on seeds 1-6, two
+floors, the nearest horde enemy stood 2.0 units off or more as the forge froze it, out of its 1.5 reach), so the hold
+seldom has a strike to stop.
+
+**The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, filter
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_FLOORS=2` and `4`, `FOUNDRY_EDITOR` an
+empty folder, `FOUNDRY_DEVICE=none`; before is main 3f10339f, after this branch, each exported and built in its own
+folder) moves, as both holds change the shipped simulation - nearly all of it the Vanguard's, whose Forge Burst is the
+skill 1 a reveal finds cooling; the auto-farmers, who press no skill, do not move at all:
+- `foundry-batch.csv` (floor 1): 188 of 2,800 rows, 183 of them the Vanguard's (the shipped pilot 21, its Staff and
+  Daggers starts 25 and 36, careful / standing / first-card / clumsy 32 / 28 / 22 / 19), Ilya's 5; mostly the Warden's
+  fight (`warden_fought_s`, `boss_s`) and what follows it. Floor-1 clears unchanged in every group (four clumsy Vanguard runs swap their ending, two
+  each way).
+- `foundry-batch-floor2.csv` (the shipped pilot's floor 2): 39 of 400 rows (37 the Vanguard's); outcomes unchanged.
+- `foundry-cohorts-floor2.csv`: 159 of 1,393 runs; floor-2 clears, Vanguard / Ilya: careful 191 / 194 to 193 / 194,
+  clumsy 64 / 107 to 63 / 107, the rest unchanged.
+- `foundry-cohorts-floor3.csv` and `foundry-finale.csv` (`FOUNDRY_FLOORS=4`): 253 of 1,284 and 241 of 1,228 runs; the
+  climb walked out, Vanguard / Ilya: careful 190 / 193 to 192 / 193, first-card 173 / 182 to 175 / 183, standing 159 / 159,
+  clumsy 61 / 101 and auto-farmer 4 / 6 unchanged - 1,228 to 1,233 of 2,000.
+- `foundry-gate.md` keeps every verdict; the Vanguard's Warden fight P10 44 to 45 s (P50 55, P90 69), its clears less the
+  wait 169 to 170 s, its horde harm at the Warden 5 to 6, its clock at clear P90 276 to 277 s. At 200 seeds these sit in
+  the noise; the paired read below is the measurement.
+
+**The paired read** (the spent exploration seeds 1-2000; careful, standing, first-card and clumsy, both heroes, typical
+hands, the whole climb: `WeaponRosterResearch` with `ROSTER_OPTIONS=shipped,fair-before`, read by
+`paired_bootstrap.py <folder> 1 2000`; 32,000 four-floor runs). The bundle, shipped minus the game before it, in
+four-floor completions of 4,000 runs a cohort:
+
+| Cohort | Change | Points (90 % CI) | SD per 400 seeds | Seeds 1-1000 / 1001-2000 | Completion after |
+|---|---|---|---|---|---|
+| careful | +9 | +0.23 (+0.05 to +0.40) | 1.9 | +7 / +2 | 96.17 % |
+| first-card | +8 | +0.20 (-0.05 to +0.47) | 2.9 | +8 / +0 | 83.08 % |
+| standing | +2 | +0.05 (-0.23 to +0.33) | 3.0 | +2 / +0 | 81.25 % |
+| clumsy | -3 | -0.07 (-0.28 to +0.15) | 2.3 | -4 / +1 | 38.10 % |
+
+**No harm; the careful cohort a little ahead.** By hero, Vanguard / Ilya: careful +9 / 0, first-card +6 / +2, standing
+0 / +2, clumsy -1 / -2. The bundle moved 2,792 of the 16,000 run pairs in some field of play (careful 879, standing 823,
+first-card 645, clumsy 445) and changed how 132 of them end; the careful cohort's CI clears 0 by 0.05 points, every other
+cohort's holds it, and every lower bound sits far above rule 3's -1.5. The forge's half alone (`forge-before`, the same
+seeds, 16,000 runs more) changes no ending: +0 in every cohort, SD 0.0. Its frozen horde struck in 97 runs of the game
+before (104 strikes, 179 health in all; 55 of those runs the clumsy cohort's), and only 12 of them went on otherwise in
+any field of play (standing 2, clumsy 10); no other run moved - a frozen enemy out of reach holds a weapon already
+ready, so holding its clock changes nothing. The bundle's change is skill 1's hold; `skill1-before` alone was not read.
+
+**Tests.**
+- EditMode (and Tools/CombatChecks): `HeroSkillRuleTests.AHeldSkillOneKeepsItsCooldownThenReadiesAsAnUnheldOne` (a held
+  Forge Burst and Crucible Vent keep their cooldowns through 156 held frames, then ready tick for tick as unheld ones);
+  `FoundrySkillsTests.TheBossRevealHoldsSkillOnesCooldown` (skill 1 alone, both heroes, careful and clumsy, seeds 1-4: `s1`
+  the same to the bit between `skills_held` and `skills_free`, 4 of 37 reveals with it cooling; the lever on, it ran down
+  5 times), and `TheBossRevealHoldsEverySkillClock` now reads `s1` with skills 2 and 3;
+  `HordeDirectorTests.TheForgeHoldsTheHordesStrikesAndNothingElse`;
+  `FoundrySimulationTests.TheForgesFrozenHordeHoldsItsStrikes` (three cohorts, both heroes, seeds 1-6, two floors: no
+  frozen horde enemy strikes at a forge; the horde here five times as hard, `HordeHealthShare` 1.5, so that it stands in
+  the hero's reach as the forge freezes it - the game before struck from it 6 times in 13 forges).
+- EditMode (Unity only): `FoundrySimulationSceneValueTests.TheFightsHoldsAreTheSimulations` (both levers off, as the
+  scene).
+- PlayMode: `HeroSkillsFlowTests.TheFightsHoldKeepsTheForgeBurstsCooldown` and
+  `TheFightsHoldKeepsTheCrucibleVentsCooldown` (the fight's hold keeps each cooldown 156 frames, then it runs on);
+  `GateBossFlowTests.TheAbilitysCooldownWaitsWithTheFightWhileTheCameraIsAtTheGate` (the Forge Burst pressed after the
+  boss's own reveal keeps its cooldown through a raised reveal and runs on after it);
+  `HordeFlowTests.TheForgesFrozenHordeHoldsItsStrikes` (Floor_EmberHalls to the forge, the hero set down in a horde enemy's
+  reach: through the pick and its second the enemy neither readies nor strikes, its attacker held by `HordeFightHold`;
+  once the floor moves on it strikes). `HordeBodyPoolTests`' reused body reads the horde's own hold (`HordeFightHold`)
+  where it read the reveal's.
+- No pinned simulation number moved.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1228; 4 of them new).
 `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
 0 errors, 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree), for the lead:
 
@@ -3942,3 +4051,11 @@ worktree), for the lead:
 pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "LocalisationTests;LocalisationAssetTests;RelicForgeTests;ForgeCatalogTests"
 pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "RelicForgeFlowTests;TurkishScreensTests;CinderArcanistTests;SkillForgeFlowTests;AnvilFlowTests;PaintedScreensFlowTests;RunResultTests"
 ```
+
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.FoundrySkillsTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.HordeDirectorTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "Cryptforge.Tests.GateBossFlowTests;Cryptforge.Tests.HeroSkillsFlowTests;Cryptforge.Tests.HordeFlowTests;Cryptforge.Tests.HordeBodyPoolTests;Cryptforge.Tests.FoundryRoomsFlowTests;Cryptforge.Tests.FoundryDescentFlowTests;Cryptforge.Tests.AbilityFlowTests;Cryptforge.Tests.SkillButtonsFlowTests;Cryptforge.Tests.SkillTelemetryFlowTests;Cryptforge.Tests.CinderArcanistTests"
+```
+
+The last six for regressions: the horde and the reveal in the foundry's rooms and descent, slot 1's button, its
+telemetry and Ilya's Vent. No APK was built. The confirmation read on a fresh block (28801-32000) waits on the lead
+(docs/56 section 10, "Pending").

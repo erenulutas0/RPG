@@ -24,6 +24,19 @@ namespace Cryptforge.Tests
             Assert.That(DescentSimulation.RevealHoldSeconds, Is.EqualTo(BossRevealView.HoldSeconds));
         }
 
+        // The fight's holds as the scene has them since 2026-12-05: AbilityController ticks slot 1 held through the boss's
+        // reveal as it ticks skills 2 and 3, and EncounterController's horde attackers hold their strikes while the forge
+        // holds the horde frozen (HordeFightHold, through HordeRule.HoldsStrike). The simulation's defaults are the same;
+        // its research levers SkillOneThroughReveal and FrozenHordeStrikes put the game before back, off unless asked.
+        [Test]
+        public void TheFightsHoldsAreTheSimulations()
+        {
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That(shipped.SkillOneThroughReveal, Is.False, "skill 1 held through the reveal, as AbilityController holds slot 1");
+            Assert.That(shipped.FrozenHordeStrikes, Is.False, "the frozen horde holds its strikes, as the horde's attackers do");
+            Assert.That(HordeRule.HoldsStrike(true, true), Is.True);
+        }
+
         // DevelopmentAutopilot keeps its policy private; read it the way the runtime holds it.
         [Test]
         public void TheAutopilotsPolicyIsTheSimulations()

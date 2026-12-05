@@ -265,9 +265,16 @@ namespace Cryptforge.Combat
         public bool IsRevealHeld => _revealHold;
         // The reveal's hold as every attacker of the fight reads it (AttackController.FightHold): nothing strikes while
         // the camera is at the gate, neither an enemy in reach of the hero who cannot step away nor the hero. One delegate
-        // for every enemy this spawns and for the hero's attacker (CombatSetup).
+        // for every enemy this spawns but the horde's (HordeFightHold, below, holds for the reveal too) and for the hero's
+        // attacker (CombatSetup).
         public Func<bool> FightHold => _fightHold ??= () => _revealHold;
         private Func<bool> _fightHold;
+        // The hold every horde enemy's attacker reads instead: the reveal's, and the forge's while it holds the horde frozen
+        // (HordeRule.HoldsStrike, from the forge's offer until the floor moves on from it: its pick and the advance delay's
+        // second after it), so a frozen enemy in reach neither readies nor strikes - as the horde neither walks, spawns nor
+        // retires a body then (TickHorde). One delegate for every horde enemy this spawns.
+        public Func<bool> HordeFightHold => _hordeFightHold ??= () => _revealHold || HordeRule.HoldsStrike(true, IsInNonCombatRoom);
+        private Func<bool> _hordeFightHold;
         // Floor points where the pack cannot walk (PackMotion.Held); the foundry pit sets it, nothing else does.
         public Func<float, float, bool> PackHeld { get; set; }
         public void HoldForReveal(bool hold) => _revealHold = hold;
@@ -1540,7 +1547,8 @@ namespace Cryptforge.Combat
             if (_heroOnly == null || !ReferenceEquals(_heroOnly[0], _hero))
                 _heroOnly = new[] { _hero };
             enemy.GetComponent<Targeting>().SetCandidates(_heroOnly);
-            attack.FightHold = FightHold;
+            // A horde enemy holds its strike while the forge holds the horde frozen, as well as for the reveal.
+            attack.FightHold = horde ? HordeFightHold : FightHold;
             reach = weapon.Range;
 
             SpawnedEnemy spawn = horde && _freeHordeRecords.Count > 0 ? _freeHordeRecords.Pop() : new SpawnedEnemy { Owner = this };
@@ -1763,7 +1771,8 @@ namespace Cryptforge.Combat
             !_floorProgress.IsComplete && !_gateExitOpen && !_descending;
 
         // One frame of the horde: its pack walks, its director says what walks in, and fallen bodies are taken away. A
-        // frozen frame - an open choice, the forge, a level-up - moves nothing.
+        // frozen frame - an open choice, the forge, a level-up - moves nothing; while the forge holds it, its attackers hold
+        // their strikes too (HordeFightHold, since 2026-12-05).
         private void TickHorde(float deltaTime)
         {
             if (!HordeWanted())

@@ -66,6 +66,37 @@ namespace Cryptforge.Tests
             Assert.That(held.IsReady, Is.True);
         }
 
+        // Skill 1 ticks through the same held body since 2026-12-05 (AbilityController.Update, the simulation's frame): a
+        // Forge Burst and a Crucible Vent held through the reveal's frames keep their cooldowns, then ready frame for frame
+        // as unheld ones - where before the reveal's ~2.6 s ran off them.
+        [Test]
+        public void AHeldSkillOneKeepsItsCooldownThenReadiesAsAnUnheldOne()
+        {
+            foreach (AbilityKind kind in new[] { AbilityKind.Burst, AbilityKind.Vent })
+            {
+                var held = new AbilityRuntime(20f, 2.5f, 8f, kind);
+                var free = new AbilityRuntime(20f, 2.5f, 8f, kind);
+                Assert.That(held.TrySpend(), Is.True, kind.ToString());
+                Assert.That(free.TrySpend(), Is.True, kind.ToString());
+                held.Tick(1f, false);
+                free.Tick(1f, false);
+                float before = held.Remaining;
+                for (int i = 0; i < 156; i++)
+                    held.Tick(Frame, true);
+                Assert.That(held.Remaining, Is.EqualTo(before), kind + ": the reveal's 2.6 s cost it nothing");
+                int frames = 0;
+                while (!held.IsReady && frames < 2000)
+                {
+                    held.Tick(Frame, false);
+                    free.Tick(Frame);
+                    Assert.That((held.Remaining, held.IsReady), Is.EqualTo((free.Remaining, free.IsReady)), kind + ": then tick for tick");
+                    frames++;
+                }
+                Assert.That(held.IsReady, Is.True, kind.ToString());
+                Assert.That(frames * Frame, Is.EqualTo(7f).Within(2f * Frame), kind + ": the 7 s it had left");
+            }
+        }
+
         // A held glyph ticks nothing and keeps its age and its next tick (SigilZone.Tick's held): the reveal neither burns
         // it down nor lets a tick land; then its ticks fall where an unheld glyph's do, ten in all.
         [Test]

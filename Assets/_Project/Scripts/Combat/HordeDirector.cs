@@ -104,6 +104,15 @@ namespace Cryptforge.Combat
             return Math.Max(0, 2 + pressure - role);
         }
 
+        // Whether an enemy holds its strike because the forge holds the horde frozen. From the forge's offer until the floor
+        // moves on from it - the pick, and the advance delay's second after it - the horde neither walks, spawns nor
+        // retires a body (EncounterController.TickHorde's IsInNonCombatRoom, the simulation's _nonCombat), and since
+        // 2026-12-05 its attackers neither ready nor strike either: before, an enemy frozen in reach went on hitting a hero
+        // the frozen crowd still stood round, for the second after the pick. A node wave's enemy is not the horde's (the
+        // forge released the wave). The scene's horde attackers (EncounterController's HordeFightHold) and the
+        // simulation's EnemyAttack read this one rule.
+        public static bool HoldsStrike(bool horde, bool forgeHolds) => horde && forgeHolds;
+
         // The experience a horde enemy pays, from its authored reward: ExperienceShare of it, rounded, at least one.
         public static int Experience(int authored)
         {

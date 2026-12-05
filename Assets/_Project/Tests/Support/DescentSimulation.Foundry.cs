@@ -496,6 +496,16 @@ namespace Cryptforge.Tests
             // PitEruptionService does. True (research, for a comparison on the same seeds) is the clock before: the warning
             // kept its progress through the stop and came back part-spent (StepPit).
             public bool PitWarningHeldThroughStop;
+            // Skill 1 through the boss's reveal (AbilityRuntime.Tick's held; shipped since 2026-12-05): the reveal's hold
+            // holds skill 1's cooldown, the Forge Burst's or the Crucible Vent's, as it holds skills 2 and 3, every weapon
+            // and burn, in AbilityController and the frame alike. True (research, for a comparison on the same seeds) is the
+            // game before: skill 1's cooldown ran on through the reveal's ~2.6 s.
+            public bool SkillOneThroughReveal;
+            // The forge's frozen horde (HordeRule.HoldsStrike; shipped since 2026-12-05): from the forge's offer until the
+            // floor moves on from it - its pick and the advance delay's second after it - the horde stands frozen and holds
+            // its strikes too, as EncounterController's horde attackers do. True (research, for a comparison on the same
+            // seeds) is the game before: a frozen horde enemy in reach went on striking the hero (EnemyAttack).
+            public bool FrozenHordeStrikes;
 
             public bool HasHazards => WardenEchoTelegraph > 0f || SlagEvery > 0f || EliteStompEvery > 0f || VaultsClerks;
 
@@ -871,6 +881,15 @@ namespace Cryptforge.Tests
             public float FightTakenFromHorde;
             public float FightTakenFromPit;
             public float FightTakenFromEscort;
+            // What the horde took off the hero while the forge held it frozen (from the forge's offer until the floor moved
+            // on), and in how many strikes: none since 2026-12-05 (HordeRule.HoldsStrike); FoundryLevers.FrozenHordeStrikes
+            // (research) has the game before, whose frozen horde struck on.
+            public float ForgeTakenFromHorde;
+            public int ForgeHordeStrikes;
+            // The seconds of the boss's reveal that found skill 1 cooling down: held since 2026-12-05, so each is a second
+            // later that skill 1 readies; FoundryLevers.SkillOneThroughReveal (research) has the game before, where these
+            // seconds ran off its cooldown.
+            public float RevealSkillOneSeconds;
             // Offers and what was taken, by OfferCategory; weapons and tomes held at the gate and at the end.
             public int Offers;
             public int[] PicksByCategory = new int[OfferWeights.CategoryCount];
@@ -1735,10 +1754,19 @@ namespace Cryptforge.Tests
                     HeroAttacks();
                 if (_heroHealth.IsAlive)
                 {
+                    // AbilityController: skill 1's cooldown holds with the fight while the boss's reveal holds it, as skills
+                    // 2 and 3 do (2026-12-05; FoundryLevers.SkillOneThroughReveal, research only, lets it run as before). The
+                    // Riftblade's research active (no scene code) runs as docs/46 measured it.
                     if (_ability != null)
-                        _ability.Tick(Step);
+                    {
+                        if (_revealHold && !_ability.IsReady)
+                            _result.RevealSkillOneSeconds += Step;
+                        _ability.Tick(Step, _revealHold && !_levers.SkillOneThroughReveal);
+                    }
                     else
+                    {
                         _active?.Tick(Step);
+                    }
                     // docs/57's skills 2 and 3 (null at the default levers).
                     if (_skills != null)
                         TickSkills();
@@ -1762,7 +1790,8 @@ namespace Cryptforge.Tests
                     _revealHold = false;
                     _steerX = 0f;
                     _steerY = 0f;
-                    // docs/57's skills: their clocks as the reveal gives the fight back (a run carrying them, traced).
+                    // The skills' clocks as the reveal gives the fight back (traced: skill 1's, and skills 2 and 3's in a run
+                    // carrying them).
                     TraceSkillClocks("skills_free");
                 }
                 for (int i = 0; i < _burning.Count; i++)
@@ -2515,7 +2544,8 @@ namespace Cryptforge.Tests
                 GateArrival();
                 if (_revealLeft <= 0)
                     _revealHold = false;
-                // docs/57's skills: their clocks as the reveal takes the fight (a run carrying them, traced).
+                // The skills' clocks as the reveal takes the fight (traced: skill 1's, and skills 2 and 3's in a run carrying
+                // them).
                 else
                     TraceSkillClocks("skills_held");
             }
@@ -2603,6 +2633,7 @@ namespace Cryptforge.Tests
             // EncounterController.TickHorde: the horde stands from the floor's first step to the boss's fall - never on the
             // way down to the next floor - and the forge freezes it, from the forge's offer until the floor moves on from it,
             // as IsInNonCombatRoom reads; the walk to the next hall's district after it runs (until 2026-11-11 it froze too).
+            // A frozen horde holds its strikes too since 2026-12-05 (EnemyAttack, HordeRule.HoldsStrike).
             private void TickHorde()
             {
                 bool wanted = !_progress.IsComplete && !_gateExitOpen && !_descending;
@@ -3257,6 +3288,11 @@ namespace Cryptforge.Tests
                         _result.FightTakenFromHorde += taken;
                     if (foe.Escort && GateBoss != null)
                         _result.FightTakenFromEscort += taken;
+                    if (foe.Horde && _nonCombat)
+                    {
+                        _result.ForgeTakenFromHorde += taken;
+                        _result.ForgeHordeStrikes++;
+                    }
                     if (foe.Horde)
                         _result.TakenFromHorde += taken;
                     else if (foe.GateBoss && _harmIsSlam)
@@ -3539,6 +3575,11 @@ namespace Cryptforge.Tests
             private void EnemyAttack(Foe foe)
             {
                 if (foe.Released || !foe.IsAlive || foe.SpawnFrame == _frame || Harmless(foe))
+                    return;
+                // The forge holds the horde frozen (TickHorde) from its offer until the floor moves on from it, and its
+                // strikes with it (HordeRule.HoldsStrike, as EncounterController's horde attackers read it): a frozen enemy's
+                // weapon neither ticks nor strikes. FoundryLevers.FrozenHordeStrikes (research) puts the strikes back.
+                if (HordeRule.HoldsStrike(foe.Horde, _nonCombat) && !_levers.FrozenHordeStrikes)
                     return;
                 // WardenSlamService holds the gate boss's AttackController from the mark until the hammer is out of the
                 // floor: its weapon neither ticks nor strikes meanwhile, the mark's own frame included (StepWarden runs

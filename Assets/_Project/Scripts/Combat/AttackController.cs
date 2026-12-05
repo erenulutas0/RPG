@@ -39,7 +39,8 @@ namespace Cryptforge.Combat
         // A hold on every fight at once, asked each frame: while it answers true this attacker neither readies nor strikes,
         // as while IsHeld. The foundry's boss reveal holds the fight while the camera is at the gate, so that nothing is
         // fought off screen (BossRevealView, EncounterController.IsRevealHeld): the encounter hands it to every enemy it
-        // spawns and the composition root to the hero. Null where nothing holds the fight.
+        // spawns - a horde enemy's holds while the forge holds the horde frozen too (EncounterController.HordeFightHold) -
+        // and the composition root to the hero. Null where nothing holds the fight.
         public Func<bool> FightHold { get; set; }
         private bool IsFightHeld => FightHold != null && FightHold();
         // The foundry's gate boss while it stands (EncounterController.GateBoss), handed to every strike so a weapon's

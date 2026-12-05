@@ -236,15 +236,23 @@ namespace Cryptforge.Tests
             }
 
             // The trace's read of the skills' clocks as the boss's reveal takes the fight and gives it back (skills_held,
-            // skills_free) and as the run descends, before the glyph goes out (skills_descend); a run carrying skills alone,
-            // so a shipped run's trace is the one it was: each skill's cooldown and effect seconds, the glyph's age and ticks
-            // while it lives, and the slow, daze and heat seconds on the enemies the skills touched that stand on the floor -
-            // every float in round-trip form, so a test reads a clock the reveal held to the bit.
+            // skills_free) and as the run descends, before the glyph goes out (skills_descend): skill 1's cooldown (s1, since
+            // 2026-12-05, when the reveal came to hold it too - so a shipped run's trace has these lines as well), and in a
+            // run carrying skills 2 and 3 each one's cooldown and effect seconds, the glyph's age and ticks while it lives,
+            // and the slow, daze and heat seconds on the enemies the skills touched that stand on the floor - every float in
+            // round-trip form, so a test reads a clock the reveal held to the bit. The Riftblade's research active is not read.
             private void TraceSkillClocks(string what)
             {
-                if (_trace == null || _skills == null)
+                if (_trace == null || (_ability == null && _skills == null))
                     return;
                 var line = new System.Text.StringBuilder(what);
+                if (_ability != null)
+                    line.Append(" s1=").Append(Exact(_ability.Remaining));
+                if (_skills == null)
+                {
+                    Emit(line.ToString());
+                    return;
+                }
                 for (int i = 0; i < _skills.Length; i++)
                     if (_skills[i] != null)
                         line.Append(" s").Append(i + 2).Append('=').Append(Exact(_skills[i].Remaining)).Append('/')
