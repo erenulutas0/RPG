@@ -247,7 +247,7 @@ the pilots' routing, the validator and the edge marks. They replace P0a's walk e
 
   `FoundryMap` gets an instance that forwards to its own statics, and `FoundryPursuit` implements `IPursuit` as it is.
   `ArenaGeometry` carries the map in place of its `IsFoundry` flag. **The seam's gate is the default batch
-  byte-identical**, as docs/62 12.6 checked P0a's switch.
+  byte-identical**, as docs/62 12.6 checked P0a's switch. As built, with each member's contract: section 3.7.
 - The simulation: `FoundryRun.Map` is a static `ArenaGeometry.Foundry` today
   (`Tests/Support/DescentSimulation.Foundry.cs:1262`); it becomes the run's active map. A run rebuilds the hero's field
   at most 700 times a floor (200 s x 3.5): an estimated 20-40 ms a run on the desktop, a few percent of a run.
@@ -277,6 +277,49 @@ A pure body, stepped at the walk step as `HeroLeap` is (`OutworksRule.cs:534-655
 the 0.55 s flight, the range, the 25-degree correction, and the landing asked of the map (`IFloorMap.CanLand`, with
 row 4's assist). The guard is a rule of its own (row 1). The simulation's pilots need "would this jump land" as a
 query with no side effect.
+
+### 3.7 B0: the seam as built (2026-12-05)
+
+The interface is `Scripts/Art/IFloorMap.cs` (`IFloorMap`, `IPursuit`), pure, in CombatChecks through the
+`Scripts/Art/*.cs` glob. It is section 3.3's sketch with three members added (`IsStoppingPoint`, `Leashed`,
+`HordeSpotAttempts`) and `IPursuit.Target`'s hero named the goal, since a pilot walks to an objective by it too.
+
+**Rules for every member.** Floor units, the floor's origin where a run starts. Deterministic: the same arguments
+(and, for a member that takes the hero, the same hero) give the same answer on every runtime, so the scene and the
+simulation agree to the bit. A map's floats come from its own bodies; no caller repeats its arithmetic (docs/21's
+lesson). Nothing allocates once the map is built except `NewPursuit`. A map may keep state about the hero (the open
+map's field, rebuilt lazily when a query names the hero in another cell); such a map serves one run, and the simulation
+gives each run its own instance. The court keeps none and is one shared instance, `FoundryMap.Court`.
+
+| Member | Contract | The court (`FoundryMap.Court`) | The open map (B1) |
+|---|---|---|---|
+| `bool Contains(x, y, margin)` | A walker stands at (x, y) with `margin` round it: the square of half-side `margin` on the map's own axes lies wholly on walkable ground of one piece (no void, gap or wall under it, and no ledge across it). Margin 0 asks for the point alone. Callers pass `HeroMotion.EdgeMargin` (0.6) for anyone standing and 0.62 for a spawn | `FoundryMap.Contains`: the rectangles, bridge and corner cuts on the design axes, less the work islands | The four corners' cells are floor or ramp on the centre's level, or on a ramp that joins it |
+| `bool Segment(x, y, tx, ty, margin)` | The square swept along the straight line stays on walkable ground and crosses no wall and no ledge: a walker changes level only along a ramp. Both ends count; touching a boundary blocks. Not promised symmetric to the bit: callers ask in the direction they walk | `FoundryMap.Segment`: the four corner rays' exact interval union, the islands swept exactly | A traversal over the cells the four rays cross |
+| `bool Move(ref x, ref y, dx, dy, margin)` | max(1, ceil(max(\|dx\|, \|dy\|) / 0.15)) equal sub-steps, each straight where `Segment` allows it, else split along the map's two axes, each part taken where `Segment` allows it (a slide). True when the walker moved; it never leaves the ground | `FoundryMap.Move` (slides along the design axes) | The same, sliding along the floor's axes |
+| `float Height(x, y)` | Presentation only: screen units added to the drawn y (a point draws at x, y x 0.5 + `Height`). No rule, navigation or simulation reads it | The gate ramp: 0 below design u 25, 1.25 above u 27, linear between. One body, `FoundryMap.RampHeight`, which `FoundrySurface` now calls | Level x 0.8, a ramp interpolated along its axis |
+| `bool CanLand(fromX, fromY, toX, toY)` | No side effect. The landing is `Contains(to, 0.6)`, on a level no higher than the take-off's, and the straight track crosses no wall (gaps, void and lower ground may be flown over). The range, the correction, row 4's assist and "stay, spend no charge" are the caller's | `Contains(to, 0.6)`: one level, and a flight crosses the pit and the islands as P0a's pads do | As the contract |
+| `bool IsStoppingPoint(x, y, heroX, heroY, margin)` | An enemy may stop at (x, y) to strike the hero: `Contains(x, y, margin)` and, on a map with levels, a straight walk joins the hero and the point (`Segment` with the margin). `PackMotion` turns each enemy's point round the hero until it holds (section 3.1, item 3) | `Contains(x, y, margin)` alone, as `PackMotion` always asked | `Contains` and `Segment(hero, point, margin)` |
+| `IPursuit NewPursuit()` | A fresh pursuit for one pack or one pilot, never shared between packs or runs; called when a pack is made, never a frame | `new FoundryPursuit()` | A walker's step down the goal's field |
+| `bool Leashed(x, y, heroX, heroY)` | The enemy stands beyond the map's leash from the hero by walking distance; the caller counts the seconds (section 3.4: 2 s, then the body pool) | Never: the court has no leash. No caller reads it yet; B3 and B5's horde are the first | 20 units of path on the hero's field |
+| `int HordeSpotAttempts` | How many candidates `HordeSpot` offers a spawn; fixed for the map's life | 96 (16 angles x 6 rings) | The ring's candidate count |
+| `bool HordeSpot(ordinal, attempt, heroX, heroY, out x, out y)` | The attempt-th candidate (the map's preferred first) for the horde's ordinal-th spawn: true with the spot when it is `Contains(spot, 0.62)`, false and the caller tries the next. No random draw: the ordinal turns the choice. The caller refuses a spot within a body's spacing of a living horde enemy (`TryHordeSpot`, scene and simulation) | `FoundryMap.HordeSpot`: rings 7-12 units by straight line | Section 3.4's ring by path, 7-12 (to 16) units, entry pockets off the screen first |
+| `void PlacePack(ordinal, count, heroX, heroY, separation, output)` | `count` (1 to `PackLayout.MaxPackSize`) enemies round the hero into `output[0..count)`: each spot `Contains(spot, 0.62)`, a straight walk from the hero (`Segment` with 0.6), at least `separation` from the earlier spots (`ArenaFloor.FloorDistanceSquared`), side `EntrySides.SideOf(ordinal, slot)`, lateral 0. Throws `InvalidOperationException` when the ground cannot hold the wave | `FoundryMap.PlacePack`: rings 3.5-12 units | The same, on cells that see the hero |
+| `IPursuit.Target(x, y, goalX, goalY, ref targetX, ref targetY)` | A walker at (x, y) heads for (targetX, targetY), a point at or beside its goal: an enemy's stopping point beside the hero, a pilot's objective. Where a straight walk (`Segment` with 0.6) reaches the target it stays; otherwise it becomes the next point on a way to the goal, reached in a straight walk; with no way, the walker's own spot. Every walker every step: no allocation. The goal may move; the pursuit may redo its work when it does | `FoundryPursuit`: the 36-node graph round the pit and the islands, its costs redone when the goal moves 0.25 | One step down the field, straightened by sight (section 3.2, A) |
+
+**Where the map is read.** `ArenaGeometry.Map` carries it in place of the `IsFoundry` flag (`IsFoundry` stays, as
+"the map is the court", for the region's backdrop); `null` is a hall's plain rhombus. `ArenaGeometry.IsOnPlatform` asks
+`Contains`, and the new `ArenaGeometry.IsStoppingPoint` asks `IsStoppingPoint`. The scene's map of the moment is
+`ArenaView.Geometry` (B4 swaps what it returns); the simulation's is `FoundryRun.Map` and its `Ground`, a run's own
+field in place of the static (B5 swaps it). Through it: `HeroMotion.Move` (and the dash), `PackMotion` (the stopping
+point, the pursuit, the step's and the slide's `Segment`), `EntrySides.Place` (`PlacePack` on a map's floor), the
+horde's `TryHordeSpot` (scene and simulation), the Outworks Keeper's `PlacePack`, the autopilot's footwork
+(`FootworkRule` and `AutopilotCohort`'s kite, escapes, step-in, flank and sidestep take the map) and walk, and every
+`Contains` and `Segment` of the simulation's pilots and research partials.
+
+**What stays the court's.** The halls' districts, the gate, the altars, the pit and its band (`PitEruptionRule`,
+`FootworkRule.Shelter`), P0a's Outworks layout (`OutworksRule`'s sites and `WalkEstimate`), the region's art and the
+depth proof: they are the court's own features, so they keep `FoundryMap`'s statics. Markers (anvils, chests, the
+stair, the start) are each map's own; they are not in the seam.
 
 ## 4. Authoring and seeded layouts
 
@@ -493,7 +536,7 @@ are the three things that do not parallelise.
 
 | Step | Work | Days | Needs | Done when |
 |---|---|---|---|---|
-| B0 | **The seam.** `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed |
+| B0 | **The seam** (as built: section 3.7). `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed |
 | B1 | **`OpenMap` and `OpenMapNav`** (pure): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
 | B2 | **Pieces, three layouts, the validator** V1-V11 | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout: the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks |
