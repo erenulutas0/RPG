@@ -2405,6 +2405,8 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 4f77a103 with the release pipeline's guards (Tools/Build-Release.ps1 and the Editor's release build; nothing in
+   the game changes) on top of
    main b9211942 with the Anvil's waiting-reroll fixes (no lock after a hero change; the Bag greys while a reroll
    waits; Move says the gold it needs), the arena's presentation fixes (the open offer's tag from the real power gap;
    Cinder Ward's bubble ends with the ward; Speed waits its delay) and the visual fixes (the hero's shadow wider on the
@@ -2487,8 +2489,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 8BD05812156E63FC... on 2026-12-05 04:10
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67563563
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # EF546A525C74D884... on 2026-12-05 05:21
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67563559
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
