@@ -265,7 +265,8 @@ namespace Cryptforge.Combat
         public bool IsRevealHeld => _revealHold;
         // The reveal's hold as every attacker of the fight reads it (AttackController.FightHold): nothing strikes while
         // the camera is at the gate, neither an enemy in reach of the hero who cannot step away nor the hero. One delegate
-        // for every enemy this spawns and for the hero's attacker (CombatSetup).
+        // for every enemy this spawns but the horde's (HordeFightHold, below, holds for the reveal too) and for the hero's
+        // attacker (CombatSetup).
         public Func<bool> FightHold => _fightHold ??= () => _revealHold;
         private Func<bool> _fightHold;
         // The hold every horde enemy's attacker reads instead: the reveal's, and the forge's while it holds the horde frozen
