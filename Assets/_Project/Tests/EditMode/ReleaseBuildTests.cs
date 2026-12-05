@@ -10,7 +10,8 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // The release pipeline's pure rules (docs/61): the version file, the signing environment, the settings plan, the
-    // command line, the AAB's protobuf manifest and the JAR signature's entries. The Unity EditMode suite and
+    // command line, the wrapper's rules (the placeholder package, the play-code tags, the provenance, a completed build),
+    // the AAB's protobuf manifest, the JAR signature's entries and the key check's arguments. The Unity EditMode suite and
     // Tools/CombatChecks run these alike; ReleaseBuildSettingsTests (EditMode only) hold the Editor's settings table to the plan.
     public sealed class ReleaseBuildTests
     {
@@ -208,6 +209,122 @@ namespace Cryptforge.Tests
             Assert.That(rows["signing_note"], Is.EqualTo("NOT FOR PLAY: debug key (a=b)"));
         }
 
+        // --- the wrapper's rules: the placeholder package, the play-code tags, the provenance, a completed build, the
+        // command line (2026-12-05) ---
+
+        [Test]
+        public void TheUploadKeyRefusesThePlaceholderPackageUntilThePermanentOneIsChosen()
+        {
+            Assert.That(ReleaseSettings.PermanentPackageChosen, Is.False, "Permanent package chosen: no, until the owner picks it (docs/61 section 7 item 1).");
+            Assert.That(ReleaseSettings.DefaultPackageName, Is.EqualTo(ReleaseSettings.PlaceholderPackageName));
+            Assert.That(ReleaseSettings.IsPlaceholderPackage(ReleaseSettings.DefaultPackageName), Is.True);
+            string problem = ReleaseSettings.UploadKeyPackageProblem("com.cryptforge.prototype");
+            Assert.That(problem, Does.Contain("placeholder package - choose the permanent name first (docs/61 section 7 item 1)"));
+            Assert.That(problem, Does.StartWith("com.cryptforge.prototype"));
+            // A trial package (-PackageName) is not the placeholder; Android's package names are case-sensitive.
+            foreach (string other in new[] { "com.example.game", "com.cryptforge.prototype2", "com.Cryptforge.prototype", "", null })
+            {
+                Assert.That(ReleaseSettings.IsPlaceholderPackage(other), Is.False, other ?? "null");
+                Assert.That(ReleaseSettings.UploadKeyPackageProblem(other), Is.Null, other ?? "null");
+            }
+        }
+
+        [Test]
+        public void ThePlayCodeTagsRefuseACodeAtOrBelowTheHighest()
+        {
+            Assert.That(PlayCodeTags.TagFor(7), Is.EqualTo("play-code-7"));
+            Assert.That(PlayCodeTags.Highest(new string[0]), Is.EqualTo(0));
+            Assert.That(PlayCodeTags.Highest(null), Is.EqualTo(0));
+            Assert.That(PlayCodeTags.Problem(1, new string[0]), Is.Null, "No tag yet: any code goes.");
+
+            var tags = new[] { "play-code-3", "play-code-12", "play-code-9", "v0.1.0", "play-code-", "play-code-x", "play-code-4-retry", " play-code-5 ", null };
+            Assert.That(PlayCodeTags.Highest(tags), Is.EqualTo(12));
+            Assert.That(PlayCodeTags.Problem(13, tags), Is.Null);
+            foreach (int used in new[] { 12, 9, 4, 1 })
+            {
+                string problem = PlayCodeTags.Problem(used, tags);
+                Assert.That(problem, Does.Contain("play-code-12").And.Contain("set versionCode to 13 or more"), used.ToString());
+                Assert.That(problem, Does.StartWith("versionCode " + used + " "), used.ToString());
+            }
+            // A code past Play's ceiling, or past int, still counts as used.
+            Assert.That(PlayCodeTags.Highest(new[] { "play-code-99999999999" }), Is.EqualTo(99999999999L));
+            Assert.That(PlayCodeTags.Problem(ReleaseVersion.MaxVersionCode, new[] { "play-code-99999999999" }), Is.Not.Null);
+        }
+
+        [Test]
+        public void TheProvenanceCountsTheModifiedTrackedFilesAndReadsBackFromTheSummary()
+        {
+            const string commit = "3f10339f0123456789abcdef0123456789abcdef";
+            List<KeyValuePair<string, string>> rows = ReleaseProvenance.Rows(commit + "\n",
+                new[] { " M Tools/Release/version.txt", "M  docs/61_RELEASE_BUILD.md", "R  a.txt -> b.txt\r", "", null });
+            Dictionary<string, string> summary = ReleaseSummary.Read(ReleaseSummary.Write(rows));
+            Assert.That(summary[ReleaseProvenance.CommitKey], Is.EqualTo(commit));
+            Assert.That(summary[ReleaseProvenance.ModifiedKey], Is.EqualTo("3"));
+            string text = ReleaseProvenance.Describe(summary);
+            Assert.That(text, Does.StartWith(commit + " at build start with 3 modified tracked files: "));
+            Assert.That(text, Does.Contain("Tools/Release/version.txt, docs/61_RELEASE_BUILD.md, a.txt -> b.txt"));
+
+            string clean = ReleaseProvenance.Describe(ReleaseSummary.Read(ReleaseSummary.Write(ReleaseProvenance.Rows(commit, new string[0]))));
+            Assert.That(clean, Is.EqualTo(commit + " at build start, no modified tracked file"));
+            string one = ReleaseProvenance.Describe(ReleaseSummary.Read(ReleaseSummary.Write(ReleaseProvenance.Rows(commit, new[] { " M Tools/Release/version.txt" }))));
+            Assert.That(one, Is.EqualTo(commit + " at build start with 1 modified tracked file: Tools/Release/version.txt"));
+
+            string[] eight = Enumerable.Range(1, 8).Select(i => " M Assets/file" + i + ".cs").ToArray();
+            string many = ReleaseProvenance.Describe(ReleaseSummary.Read(ReleaseSummary.Write(ReleaseProvenance.Rows(commit, eight))));
+            Assert.That(many, Does.Contain("8 modified tracked files: Assets/file1.cs").And.Contain("Assets/file5.cs and 3 more"));
+            Assert.That(many, Does.Not.Contain("file6.cs"));
+
+            Assert.That(ReleaseProvenance.Describe(ReleaseSummary.Read("aab=x\nbytes=1\n")), Is.Null, "A build from the Editor's menu records no commit.");
+            Assert.That(ReleaseProvenance.Describe(null), Is.Null);
+        }
+
+        [Test]
+        public void ABuildCompletedOnlyWhenItsSummaryNamesThisAabAtItsSize()
+        {
+            const string aab = "E:/MobileGame/Builds/Release/Cryptforge-0.1.0-2.aab";
+            Dictionary<string, string> summary = ReleaseSummary.Read("aab=" + aab + "\nbytes=57309047\nsigning=upload\n");
+            Assert.That(ReleaseSummary.Completed(summary, aab, 57309047), Is.True);
+            Assert.That(ReleaseSummary.Completed(summary, @"e:\MobileGame\Builds\Release\Cryptforge-0.1.0-2.aab", 57309047), Is.True, "Either slash, either case.");
+            Assert.That(ReleaseSummary.Completed(summary, aab, 57309046), Is.False, "Another size: not the file the build wrote.");
+            Assert.That(ReleaseSummary.Completed(summary, aab, -1), Is.False, "No file.");
+            Assert.That(ReleaseSummary.Completed(summary, "E:/MobileGame/Builds/Release/Cryptforge-0.1.0-2-debugkey.aab", 57309047), Is.False, "Another AAB's summary.");
+            Assert.That(ReleaseSummary.Completed(ReleaseSummary.Read("aab=" + aab + "\n"), aab, 57309047), Is.False, "No bytes row: a summary cut short.");
+            Assert.That(ReleaseSummary.Completed(ReleaseSummary.Read("aab=" + aab + "\nbytes=5730904"), aab, 57309047), Is.False, "Its last row cut short.");
+            Assert.That(ReleaseSummary.Completed(ReleaseSummary.Read(""), aab, 57309047), Is.False);
+            Assert.That(ReleaseSummary.Completed(null, aab, 57309047), Is.False, "No last-build.txt: the build never completed.");
+
+            // The wrapper appends its rows to the build's; the summary still reads as completed, and as the build wrote it.
+            string appended = "aab=" + aab + "\nbytes=57309047\n" + ReleaseSummary.Write(ReleaseProvenance.Rows("ab12", new string[0])) + "unity_exit=1\n";
+            Dictionary<string, string> rows = ReleaseSummary.Read(appended);
+            Assert.That(ReleaseSummary.Completed(rows, aab, 57309047), Is.True);
+            Assert.That(rows["unity_exit"], Is.EqualTo("1"));
+        }
+
+        [Test]
+        public void TheCommandLineQuotesWhatWindowsWouldSplit()
+        {
+            Assert.That(ReleaseArguments.Quote("E:/MobileGame"), Is.EqualTo("E:/MobileGame"));
+            Assert.That(ReleaseArguments.Quote("Cryptforge.Editor.AndroidReleaseBuild.Build"), Is.EqualTo("Cryptforge.Editor.AndroidReleaseBuild.Build"));
+            Assert.That(ReleaseArguments.Quote("E:/My Games/Mobile Game"), Is.EqualTo("\"E:/My Games/Mobile Game\""));
+            Assert.That(ReleaseArguments.Quote(""), Is.EqualTo("\"\""));
+            Assert.That(ReleaseArguments.Quote(null), Is.EqualTo("\"\""));
+            Assert.That(ReleaseArguments.Quote("a\tb"), Is.EqualTo("\"a\tb\""));
+            // Backslashes stay as they are, but double before a quote: the closing one, or one escaped inside.
+            Assert.That(ReleaseArguments.Quote(@"C:\My Games\"), Is.EqualTo(@"""C:\My Games\\"""));
+            Assert.That(ReleaseArguments.Quote(@"C:\My Games\Cryptforge"), Is.EqualTo(@"""C:\My Games\Cryptforge"""));
+            Assert.That(ReleaseArguments.Quote("say \"hi\""), Is.EqualTo(@"""say \""hi\"""""));
+            Assert.That(ReleaseArguments.Quote(@"a\""b"), Is.EqualTo(@"""a\\\""b"""));
+
+            string line = ReleaseArguments.CommandLine(new[]
+            {
+                "-batchmode", "-quit", "-projectPath", "E:/My Games/Cryptforge", "-buildTarget", "Android",
+                "-logFile", "E:/My Games/Cryptforge/Builds/Release/Cryptforge-0.1.0-2.unity.log",
+            });
+            Assert.That(line, Is.EqualTo("-batchmode -quit -projectPath \"E:/My Games/Cryptforge\" -buildTarget Android " +
+                "-logFile \"E:/My Games/Cryptforge/Builds/Release/Cryptforge-0.1.0-2.unity.log\""));
+            Assert.That(ReleaseArguments.CommandLine(new string[0]), Is.EqualTo(""));
+        }
+
         // --- the AAB's manifest and layout ---
 
         // aapt2 36.0.0 `link --proto-format` of a Unity-like release manifest (com.cryptforge.prototype, 0.1.0, code 7, SDK
@@ -365,6 +482,44 @@ namespace Cryptforge.Tests
                         Assert.That(entry.CompressedLength, Is.EqualTo(compressed[entry.FullName]), "Compressed bytes kept: " + entry.FullName);
                     }
                 }
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
+        public void TheKeyCheckSignsWithTheAabsOwnOptionsAndNamesThePasswordsOnly()
+        {
+            ReleaseSigning signing = ReleaseSigning.Resolve(EnvironmentOf(
+                ReleaseSigning.KeystorePathVariable, "D:/Crypt Keys/cryptforge-upload.jks",
+                ReleaseSigning.KeystorePassVariable, Secret,
+                ReleaseSigning.KeyAliasVariable, "cryptforge-upload",
+                ReleaseSigning.KeyPassVariable, Secret + "-key"), path => true);
+            string arguments = AabSigner.SignArguments(signing, "E:/My Builds/work/key-check.jar", "E:/My Builds/work/key-check-signed.jar");
+            Assert.That(arguments, Does.StartWith("-sigalg SHA256withRSA -digestalg SHA-256 -keystore \"D:/Crypt Keys/cryptforge-upload.jks\""));
+            Assert.That(arguments, Does.Contain(" -storepass:env " + ReleaseSigning.KeystorePassVariable + " "));
+            Assert.That(arguments, Does.Contain(" -keypass:env " + ReleaseSigning.KeyPassVariable + " "),
+                "The key's own password, which keytool -list never reads: the check before the build signs with it too.");
+            Assert.That(arguments, Does.EndWith(" -signedjar \"E:/My Builds/work/key-check-signed.jar\" \"E:/My Builds/work/key-check.jar\" \"cryptforge-upload\""));
+            Assert.That(arguments, Does.Not.Contain(Secret));
+        }
+
+        [Test]
+        public void TheKeyChecksArchiveIsOneUnsignedEntry()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "cryptforge-release-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string probe = Path.Combine(folder, "key-check.jar");
+                JarSignature.WriteProbe(probe);
+                List<string> names = ZipEntries.Names(probe);
+                CollectionAssert.AreEqual(new[] { JarSignature.ProbeEntry }, names);
+                Assert.That(JarSignature.IsSignatureEntry(names[0]), Is.False);
+                Assert.That(ZipEntries.Read(probe, JarSignature.ProbeEntry), Is.Not.Empty);
+                Assert.That(JarSignature.StripTo(probe, Path.Combine(folder, "stripped.jar")), Is.EqualTo(0), "Nothing signed in it.");
             }
             finally
             {

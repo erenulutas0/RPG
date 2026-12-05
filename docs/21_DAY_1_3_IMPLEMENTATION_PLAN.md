@@ -3814,6 +3814,90 @@ pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "AnvilTe
 pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AnvilFlowTests;RewardOfferFlowTests;TurkishScreensTests;RelicForgeFlowTests;SkillForgeFlowTests;RunResultTests"
 ```
 
+## 2026-12-05 - Seven release-pipeline fixes: the placeholder package, the play-code tags, no rejected AAB left, the build's own provenance, any AAB's report, paths with spaces, the key password first
+
+The review of docs/61's pipeline (`Tools/Build-Release.ps1`, `AndroidReleaseBuild`, `ReleaseRules`, `AabSigning`); each
+finding was checked against the code before its fix. Nothing in the game, `ProjectSettings/` or `Packages/` changes, and
+the application id stays `com.cryptforge.prototype`.
+
+- **The upload key never signs the placeholder package.** An upload-key build of `com.cryptforge.prototype` passed, and
+  Play would have fixed that name for good at the first upload. `ReleaseSettings.PermanentPackageChosen = false`
+  ("permanent package chosen: no") makes it a placeholder (`PlaceholderPackageName`, `IsPlaceholderPackage`,
+  `UploadKeyPackageProblem`): the wrapper refuses an upload-key build of it before Unity starts ("placeholder package -
+  choose the permanent name first (docs/61 section 7 item 1)"), `AndroidReleaseBuild` refuses it before building (the
+  menu item too), and the report's new *upload-key package* row FAILs an AAB carrying it under any key but the debug
+  key. A debug-key dry build still passes, stamped "NOT FOR PLAY: debug key (...); placeholder package
+  com.cryptforge.prototype". The owner's choice is two constants in one commit (docs/61 section 7 item 1).
+- **A versionCode is used once.** Only `version.txt` held it, so an unbumped rebuild or a reset file could reuse a code
+  Play already holds. Every upload-key build that passes now tags the commit it started from `play-code-<versionCode>`
+  (local and lightweight; the script never pushes; a failed `git tag` fails the build), and an upload-key build whose
+  code is not above the highest `play-code-*` tag is refused before Unity starts, with the code to raise it to
+  (`PlayCodeTags`). Debug-key builds neither check nor tag.
+- **No rejected AAB under its uploadable name; the bump follows the AAB.** A signature, fingerprint or manifest failure
+  after Unity built the bundle threw with the signed file left as `Cryptforge-<name>-<code>.aab`, and a Unity crash at
+  quit after a complete build undid the bump of an AAB that existed. `AndroidReleaseBuild` now deletes the final AAB and
+  `last-build.txt` on any failure after `BuildPlayer` starts; the wrapper clears this build's AAB, report and
+  `last-build.txt` before Unity starts and deletes them again, undoing `-BumpVersion`, whenever the run does not complete,
+  its report FAILs, or the script itself stops on an error before the report has kept the AAB (a scope-wide `trap`,
+  which also removes a tag the run made). The one rule (docs/61 section 4): the bump stands exactly when the AAB does. A Unity that exits
+  with an error after the build completed - `last-build.txt`, its last write, naming this AAB at its size on disk
+  (`ReleaseSummary.Completed`) - keeps both; the report checks the AAB with a WARN for the exit (`unity_exit`). The checks
+  before Unity (the signing variables, the package, the tags) run before the bump is written.
+- **The report's provenance is the build's own.** The report read `git rev-parse --short HEAD` when it was written and
+  counted untracked files (1203 on the first run). The wrapper now takes `git rev-parse HEAD` and `git status --porcelain
+  --untracked-files=no` just before Unity starts and appends them to `last-build.txt` (`commit`, `tracked_modified`,
+  `tracked_modified_paths`; `ReleaseProvenance`), and the report prints those: the full commit and the modified tracked
+  files, counted and the first five named. An AAB that is not the last build's says its commit is not recorded.
+- **`-ReportOnly -Aab` reads any AAB.** For an AAB that is not the last build's, versionName and versionCode were
+  checked against `version.txt` - the next build's - so every older AAB failed. They are printed from its manifest (a
+  *Version* line) and not checked; its package is still checked.
+- **Paths with spaces.** `Start-Process -ArgumentList` joins its array with spaces and quotes nothing, so a checkout
+  under a path with a space reached Unity as split arguments (shown in the sandbox below: `-projectPath .../My` and
+  `Repo`). The wrapper passes one command line from `ReleaseArguments.CommandLine`, each argument quoted as Windows reads
+  it back (backslashes doubled before a quote); the exit-code handling is as it was.
+- **The key password is checked before the build.** `keytool -list` opened the keystore with the store password only,
+  so a wrong `CRYPTFORGE_KEY_PASS` passed it and failed at jarsigner after the whole build. `AabSigner.CheckUploadKey`
+  now also signs a one-entry archive (`JarSignature.WriteProbe`, in `Builds/Release/work/key-check/`, deleted after)
+  with the AAB's own jarsigner arguments (`AabSigner.SignArguments`, which `Sign` uses too; passwords by `:env` name
+  only) and requires the alias's certificate on it.
+- **Documented, not changed: the development APK and the release build on one phone.** Both are
+  `com.cryptforge.prototype` and the APK is always versionCode 1, so after the first bump a release build on the phone
+  blocks `adb install -r` of the APK (`INSTALL_FAILED_VERSION_DOWNGRADE`), and an install from Play cannot stand beside
+  the debug-signed APK (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`); the uninstall between them wipes the profile. docs/61
+  sections 1 and 7 and docs/23's runbook (a warning in step 4, with the backup, uninstall, install and restore commands)
+  carry it, and "a development build with an application id of its own" is listed as the owner's decision.
+
+**Tests.** `ReleaseBuildTests` (EditMode and Tools/CombatChecks), seven new:
+`TheUploadKeyRefusesThePlaceholderPackageUntilThePermanentOneIsChosen`, `ThePlayCodeTagsRefuseACodeAtOrBelowTheHighest`,
+`TheProvenanceCountsTheModifiedTrackedFilesAndReadsBackFromTheSummary`, `ABuildCompletedOnlyWhenItsSummaryNamesThisAabAtItsSize`,
+`TheCommandLineQuotesWhatWindowsWouldSplit`, `TheKeyCheckSignsWithTheAabsOwnOptionsAndNamesThePasswordsOnly` and
+`TheKeyChecksArchiveIsOneUnsignedEntry`. The wrapper also ran end to end in a scratch sandbox: a copy under a path with
+a space, a throwaway Git repo, and a stand-in for Unity.exe replaying each outcome on a copy of the 2026-11-23 debug-key
+AAB (the real llvm-readelf, keytool and jarsigner on the copy). Seen: a clean pass (the arguments whole, the commit
+recorded); -ReportOnly after HEAD moved (the build's commit kept); an older AAB with version.txt ahead (PASS, no
+versionCode row); a report FAIL after -BumpVersion (AAB and summary removed, bump undone); a crash at quit (kept, PASS
+with the WARN, again under -ReportOnly; removed and undone when the report fails); an AAB left by a failing Unity
+(removed, undone); an exit 0 without a summary (failed, removed); a "completed" build whose AAB is not a zip (the
+report throws: removed and undone by the trap; -ReportOnly on such a file deletes nothing); same-name files of an earlier
+build (cleared before Unity); and, refused before Unity with nothing written, the placeholder under four dummy variables, a code at the
+highest tag, a half-configured key and -AskPasswords with a keystore path naming no file. With the sandbox's copy set to
+read the debug certificate as an upload key and PermanentPackageChosen true: the tag made on the start commit, the
+rebuild of its code refused, the tag printed by -ReportOnly, and - the constant false again - the placeholder FAILed
+under that key. The key check itself (item 8) needs the owner's keystore: no agent made or read one.
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1231 passed, 0 failed (one NUnit worker).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. `Tools/Build-Release.ps1` parses. No asset or `.meta` added; no duplicate GUID. Not run here (no
+Unity in a worktree), for the lead:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.ReleaseBuildTests;Cryptforge.Tests.ReleaseBuildSettingsTests"
+pwsh -File Tools/Build-Release.ps1
+pwsh -File Tools/Build-Release.ps1 -ReportOnly
+```
+
+No APK or AAB was built.
+
 ## 2026-12-05 - The weapon roster made ready to ship with its companions: C4 and C5a on the floors (held for the owner)
 
 The roster switch (docs/63 section 15) waits for the owner's word on its own branch; the two gate-fight changes confirmed

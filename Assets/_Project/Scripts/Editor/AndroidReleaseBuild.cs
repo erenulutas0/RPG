@@ -21,7 +21,8 @@ namespace Cryptforge.Editor
     // Tools/Release/version.txt. Every setting it changes is in Settings below, saved first and restored in a finally block;
     // nothing saves the settings asset, so ProjectSettings/ keeps its bytes. Unity signs with its debug key; with the four
     // CRYPTFORGE_* variables set, the upload key replaces that signature through jarsigner (AabSigner) and the passwords
-    // never reach Unity's settings, Library/ or a log.
+    // never reach Unity's settings, Library/ or a log. The upload key never signs the placeholder package, and a build that
+    // fails after Unity wrote its AAB leaves no AAB under its final name (docs/61 sections 1 and 4).
     public static class AndroidReleaseBuild
     {
         const string GradleProject = "Library/Bee/Android/Prj/IL2CPP/Gradle";
@@ -189,14 +190,19 @@ namespace Cryptforge.Editor
             ReleaseSigning signing = Checked(() => ReleaseSigning.Resolve(Environment.GetEnvironmentVariable, File.Exists));
             bool clean = arguments.Any(argument => string.Equals(argument, CleanBuildArgument, StringComparison.OrdinalIgnoreCase));
             Debug.Log("Release build: " + version + ", " + packageName + ", " + signing.Describe() + (clean ? ", clean build" : ""));
-
-            var jdk = new JdkTools(JdkBin(), message => Debug.Log("Release build: " + message));
-            string uploadFingerprint = null;
-            if (signing.Kind == ReleaseSigningKind.UploadKey)
-                uploadFingerprint = Checked(() => AabSigner.CheckUploadKey(jdk, signing));
+            // Play fixes the package at the first upload: the upload key never signs the placeholder (docs/61 section 1).
+            // Build-Release.ps1 refuses it before Unity starts; this holds for the menu item too.
+            string packageProblem = signing.Kind == ReleaseSigningKind.UploadKey ? ReleaseSettings.UploadKeyPackageProblem(packageName) : null;
+            if (packageProblem != null)
+                throw new BuildFailedException(packageProblem);
 
             string outputFolder = Path.Combine(root, ReleaseSettings.OutputFolder);
             string workFolder = Path.Combine(outputFolder, "work");
+            var jdk = new JdkTools(JdkBin(), message => Debug.Log("Release build: " + message));
+            string uploadFingerprint = null;
+            if (signing.Kind == ReleaseSigningKind.UploadKey)
+                uploadFingerprint = Checked(() => AabSigner.CheckUploadKey(jdk, signing, Path.Combine(workFolder, "key-check")));
+
             string summaryPath = Path.Combine(root, ReleaseSettings.SummaryFile);
             string finalAab = Path.Combine(outputFolder, ReleaseSettings.AabFileName(version, signing.Kind));
             string unityAab = signing.Kind == ReleaseSigningKind.UploadKey
@@ -217,56 +223,69 @@ namespace Cryptforge.Editor
 
             var clock = Stopwatch.StartNew();
             Snapshot saved = Save();
-            BuildReport report;
-            List<string> unrestored;
+            // From here a failure leaves no AAB under its final name and no summary naming one, whatever step fails - the
+            // build, the settings' restore, the signature or the AAB's own check: a rejected bundle is never left under the
+            // name that gets uploaded, and Build-Release.ps1 undoes the bump of a build that left no AAB (docs/61 section 4).
+            // The summary is the last write, so one that exists names an AAB that passed everything here.
             try
             {
-                Apply(ReleaseSettings.Plan(version, packageName));
-                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                BuildReport report;
+                List<string> unrestored;
+                try
                 {
-                    scenes = scenes,
-                    locationPathName = unityAab,
-                    target = BuildTarget.Android,
-                    options = clean ? BuildOptions.CleanBuildCache : BuildOptions.None
-                });
+                    Apply(ReleaseSettings.Plan(version, packageName));
+                    report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                    {
+                        scenes = scenes,
+                        locationPathName = unityAab,
+                        target = BuildTarget.Android,
+                        options = clean ? BuildOptions.CleanBuildCache : BuildOptions.None
+                    });
+                }
+                finally
+                {
+                    // Never AssetDatabase.SaveAssets() here or anywhere in this build: the settings return to their values
+                    // in memory, and Tools/Build-Release.ps1 compares ProjectSettings/ byte for byte before and after.
+                    unrestored = saved.Restore();
+                }
+                List<string> changed = saved.Changed();
+                if (unrestored.Count > 0 || changed.Count > 0)
+                    throw new BuildFailedException("Settings not restored after the build: " + string.Join(", ", unrestored.Union(changed)));
+                Debug.Log("Release build: restored " + saved.Names.Count + " settings: " + string.Join(", ", saved.Names));
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new BuildFailedException($"Android release build failed: {report.summary.result}, {report.summary.totalErrors} errors.");
+
+                string fingerprint = signing.Kind == ReleaseSigningKind.UploadKey
+                    ? Checked(() => AabSigner.Sign(jdk, signing, unityAab, finalAab, workFolder, uploadFingerprint))
+                    : AabSigner.Signer(jdk, finalAab)[1];
+
+                List<string> problems = Problems(finalAab, version, packageName);
+                if (problems.Count > 0)
+                    throw new BuildFailedException("The AAB does not match the release plan:\n  " + string.Join("\n  ", problems));
+
+                long bytes = new FileInfo(finalAab).Length;
+                File.WriteAllText(summaryPath, ReleaseSummary.Write(new List<KeyValuePair<string, string>>
+                {
+                    Row("aab", finalAab.Replace('\\', '/')),
+                    Row("bytes", bytes.ToString(CultureInfo.InvariantCulture)),
+                    Row("signing", signing.Kind == ReleaseSigningKind.UploadKey ? "upload" : "debug"),
+                    Row("signing_note", signing.Describe()),
+                    Row("signer_sha256", fingerprint ?? ""),
+                    Row("package", packageName),
+                    Row("versionName", version.Name),
+                    Row("versionCode", version.Code.ToString(CultureInfo.InvariantCulture)),
+                    Row("clean_build", clean ? "true" : "false"),
+                    Row("settings_restored", saved.Names.Count.ToString(CultureInfo.InvariantCulture)),
+                    Row("unity_seconds", ((int)clock.Elapsed.TotalSeconds).ToString(CultureInfo.InvariantCulture)),
+                }));
+                Debug.Log($"Android release built: {finalAab} ({bytes} bytes), {signing.Describe()}");
             }
-            finally
+            catch
             {
-                // Never AssetDatabase.SaveAssets() here or anywhere in this build: the settings return to their values in
-                // memory, and Tools/Build-Release.ps1 compares ProjectSettings/ byte for byte before and after.
-                unrestored = saved.Restore();
+                DeleteAfterFailure(finalAab);
+                DeleteAfterFailure(summaryPath);
+                throw;
             }
-            List<string> changed = saved.Changed();
-            if (unrestored.Count > 0 || changed.Count > 0)
-                throw new BuildFailedException("Settings not restored after the build: " + string.Join(", ", unrestored.Union(changed)));
-            Debug.Log("Release build: restored " + saved.Names.Count + " settings: " + string.Join(", ", saved.Names));
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException($"Android release build failed: {report.summary.result}, {report.summary.totalErrors} errors.");
-
-            string fingerprint = signing.Kind == ReleaseSigningKind.UploadKey
-                ? Checked(() => AabSigner.Sign(jdk, signing, unityAab, finalAab, workFolder, uploadFingerprint))
-                : AabSigner.Signer(jdk, finalAab)[1];
-
-            List<string> problems = Problems(finalAab, version, packageName);
-            if (problems.Count > 0)
-                throw new BuildFailedException("The AAB does not match the release plan:\n  " + string.Join("\n  ", problems));
-
-            long bytes = new FileInfo(finalAab).Length;
-            File.WriteAllText(summaryPath, ReleaseSummary.Write(new List<KeyValuePair<string, string>>
-            {
-                Row("aab", finalAab.Replace('\\', '/')),
-                Row("bytes", bytes.ToString(CultureInfo.InvariantCulture)),
-                Row("signing", signing.Kind == ReleaseSigningKind.UploadKey ? "upload" : "debug"),
-                Row("signing_note", signing.Describe()),
-                Row("signer_sha256", fingerprint ?? ""),
-                Row("package", packageName),
-                Row("versionName", version.Name),
-                Row("versionCode", version.Code.ToString(CultureInfo.InvariantCulture)),
-                Row("clean_build", clean ? "true" : "false"),
-                Row("settings_restored", saved.Names.Count.ToString(CultureInfo.InvariantCulture)),
-                Row("unity_seconds", ((int)clock.Elapsed.TotalSeconds).ToString(CultureInfo.InvariantCulture)),
-            }));
-            Debug.Log($"Android release built: {finalAab} ({bytes} bytes), {signing.Describe()}");
         }
 
         // The AAB the build made, against its plan: the manifest Play reads and the one ABI.
@@ -326,6 +345,22 @@ namespace Cryptforge.Editor
         {
             if (File.Exists(path))
                 File.Delete(path);
+        }
+
+        // In a failed build's catch: deletes and says so, and never hides the failure behind its own.
+        static void DeleteAfterFailure(string path)
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    return;
+                File.Delete(path);
+                Debug.Log("Release build: removed " + path + ", as the build failed after writing it.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("Release build: could not remove " + path + " after the failure: " + exception.Message);
+            }
         }
     }
 }
