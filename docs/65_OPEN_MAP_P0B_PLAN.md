@@ -1,5 +1,13 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
+**SHELVED 2026-12-06 by the owner.** After playing the greybox's plan the owner asked whether the map would be 3D like
+Megabonk; it will not (the game keeps its fixed, angled portrait camera, section 2), and the owner shelved the open map:
+"rafa kaldıralım ama tamamen bitmesin, ayrı bir dosyada dursun". Nothing is removed. Everything built here (B0-B6b)
+stays on main behind `development/open-map.txt` and `FoundryLevers.OpenFloor`, both off; without them the game and the
+default batch are as shipped (each step's byte-identical gate). The tag `shelf/open-map-2026-12-06` marks the last
+commit with the open map live (main 860578f9). To pick it up again: section 7.6's open question (the Bell route's
+danger) first, then B7-B10. The next work is the characters and the other maps.
+
 A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules), B4a
 (the first playable greybox), B4b (the objectives, the Bell and the swap in the scene), B5 (the simulation and its
 first probe), B6 (the lead's three calls and the exploration's fit) and B6b (the owner's five answers: the Captain's
