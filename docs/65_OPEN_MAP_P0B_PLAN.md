@@ -271,6 +271,27 @@ Step B1 ends with two numbers in this document: the rebuild's time on the S23 (a
 `PerformanceMarkers`, 40 enemies on the greybox) and the simulation's run time with the map against without. If the
 rebuild's p99 passes 1 ms, bound it to the leash and slice it.
 
+**B1 on the desktop, as measured (2026-12-05).** `OpenMapBenchmark.TheRebuildWithFortyEnemies` (Tools/CombatChecks,
+explicit; Release, .NET 9, a 12-thread Windows 11 desktop). The hero walks layout A from E to S and back six times at
+3.5 units a second and 60 fps (8,784 frames, 146 s), and 40 enemies of the five roles' walks (0.9-3.0) step every frame
+as `PackMotion` will through B0's seam: the stopping point at a reach of 1.5 turned until `IsStoppingPoint` holds, a
+pursuit an enemy (the costliest case: `PackMotion` makes one a pack), the step's `Segment`, the leash with a respawn from
+the ring by path (147 enemies leashed and respawned: the slow roles fall behind a hero who never stops).
+
+| Microseconds | mean | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|
+| The hero's field rebuilt (531 times, 3.6 a second) | 38 | 31 | 55 | 71 | 1,508 |
+| 40 enemies' step, a frame | 28 | 14 | 67 | 82 | 1,696 |
+| The frame's whole open-map cost | 30 | 15 | 69 | 100 | 1,697 |
+
+The rebuild alone, from every walker node of each layout (1,279-1,302 nodes, three passes): whole, 28-34 µs mean and
+43-68 µs p99; bounded to the leash's 24 units (`OpenMapNav.FieldBound`), 8-10 µs mean and 13-17 µs p99. The maxima of
+1.4-1.7 ms are single frames of the operating system's: the timed code allocates nothing. Against section 3.2's 0.1-0.5 ms
+on the S23, the desktop's 0.03-0.07 ms leaves the phone a factor of 7-15; B7 measures it there. The p99 is far under
+1 ms, so the field is neither bounded nor sliced; the bound exists if the S23 asks for it. The simulation's cost with the
+map waits for B5's partial; at about 700 rebuilds a floor (section 3.3) and 31 µs it is about 22 ms a run, inside 3.3's
+20-40 ms.
+
 ### 3.6 What P0b needs from the jump probe
 
 A pure body, stepped at the walk step as `HeroLeap` is (`OutworksRule.cs:534-655`), with: the charge and its 3 s,
