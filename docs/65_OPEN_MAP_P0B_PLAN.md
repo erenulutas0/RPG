@@ -1,6 +1,7 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
-A plan only. No runtime script, asset, scene, setting or test changed. It turns the owner's direction of 2026-12-05
+A plan only when written; step B0 (the seam) has since been built, and section 3.7 records it as built, with its
+byte-identical check. It turns the owner's direction of 2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -321,6 +322,56 @@ horde's `TryHordeSpot` (scene and simulation), the Outworks Keeper's `PlacePack`
 depth proof: they are the court's own features, so they keep `FoundryMap`'s statics. Markers (anvils, chests, the
 stair, the start) are each map's own; they are not in the seam.
 
+**The gate: no behaviour changed.** Every court answer is the same static body on the same arguments (the explicit
+`IFloorMap` members forward to them; `FoundrySurface`'s ramp is `FoundryMap.RampHeight`, moved, not copied), and no
+arithmetic moved between assemblies. Checked by running the same set from two binaries, one built at `8c8742f7` (before
+B0) and one at `1469344d` (the refactor), each with `dotnet build Tools/CombatChecks/CombatChecks.csproj -c Release
+-p:NuGetAudit=false -o Tools/CombatChecks/bin/<side>` and run as `dotnet test Tools/CombatChecks/bin/<side>/CombatChecks.dll`,
+with `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder (no Editor or device evidence read) and a `FOUNDRY_OUT`
+of its own a job:
+
+    T="dotnet test Tools/CombatChecks/bin/<side>/CombatChecks.dll"
+    # docs/62 12.6's command, on 2 floors and on 4
+    FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_FLOORS=2 \
+      $T --filter "FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch"
+    FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4 \
+      $T --filter "FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch"
+    # the off-by-default partials the seam reaches: the Keeper's PlacePack and the Bell's packs, the Wisp's blink and
+    # the Regent's copies, Myrr's saplings, the Rush and the glyph's lure
+    FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4 \
+      $T --filter "FullyQualifiedName~OutworksResearch.TheOutworksProbe"
+    FOUNDRY_SEEDS=20 VAULTS_OPTIONS=wisp,all FOUNDRY_REALISM=typical \
+      $T --filter "FullyQualifiedName~VaultsEnemiesResearch.TheVaultsEnemiesOnFloorTwo"
+    FOUNDRY_SEEDS=20 FOUNDRY_REALISM=typical $T --filter "FullyQualifiedName~MyrrRoundResearch.MyrrAgainstTheWardenOnFloorThree"
+    FOUNDRY_SEEDS=20 FOUNDRY_REALISM=typical $T --filter "FullyQualifiedName~HeroSkillsDescentResearch.TheSkillsInTheDescent"
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv`, `foundry-cohorts-floor2.csv`, `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv`, `foundry-finale.csv`, `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as docs/62 12.6 found |
+| `outworks-p0a.csv` and `.md`, `vaults-enemies.csv` and `.md`, `myrr-round.csv` and `.md`, `hero-skills-rule.csv` and `.md` | byte-identical |
+
+21 of 23 files byte-identical, the other two differing only in time. `dotnet test Tools/CombatChecks -c Release
+-p:NuGetAudit=false`: 1,250 passed, none failed, with the new `FloorMapSeamTests` (six tests: the court through the seam
+to the bit on a grid of points, moves, horde spots and packs; the court's own answers; `ArenaGeometry` carrying the map;
+the hero, a pack, the entries and the kite giving the court's results to the bit through a map that is not the court,
+and asking it; a second map's walls holding the hero and its pack). `UnityCompileCheck`: 0 errors, 0 warnings.
+
+Unity's gates are the lead's (no Unity in the worktree): EditMode and PlayMode in full, as for any change. The classes on
+the seam, to read first or to run alone with `Tools/Run-UnityTests.ps1 -Filter`:
+- EditMode: `FloorMapSeamTests`, `FoundryMapTests`, `ArenaGeometryTests`, `HeroMotionTests`, `PackMotionTests`,
+  `PackSpacingTests`, `PackTests`, `FootworkRuleTests`, `AutopilotCohortTests`, `RegentRuleTests`, `HordeDirectorTests`,
+  `SwarmDirectorTests`, `OutworksRuleTests`, `OutworksSimulationTests`, `FoundrySimulationTests`,
+  `FoundrySimulationSceneValueTests` (Unity only), `AltarFieldTests` (Unity only), `FoundryCohortTests`,
+  `FoundryFinaleTests`, `FoundryMyrrTests`, `FoundrySkillsTests`.
+- PlayMode, the horde and the Outworks: `OutworksFlowTests`, `HordeFlowTests`, `HordeMotionTests`, `HordeBodyPoolTests`;
+  the foundry's flows: `FoundryDescentFlowTests`, `FoundryRoomsFlowTests`, `RoomSiteFlowTests`, `GateBossFlowTests`,
+  `GateHoldFlowTests`, `PitEruptionFlowTests`, `AltarFlowTests`, `ArenaWalkTests`; the autopilot's footwork:
+  `EliteStepInFlowTests`, `GlassRegentFlowTests`, `MirrorSentryFlowTests`, `MyrrFlowTests`, `CinderBloomFlowTests`,
+  `MapChoiceFlowTests`; the view and the ramp's lift: `ArenaViewTests`, `FoundrySurfaceTests`, `FoundryElevationTests`,
+  `FoundryCavernTests`, `DensityProofParityTests`.
+
 ## 4. Authoring and seeded layouts
 
 ### 4.1 The format
@@ -536,7 +587,7 @@ are the three things that do not parallelise.
 
 | Step | Work | Days | Needs | Done when |
 |---|---|---|---|---|
-| B0 | **The seam** (as built: section 3.7). `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed |
+| B0 | **The seam** (as built: section 3.7). `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed. Built 2026-12-05: the batch and CombatChecks met (section 3.7); EditMode and PlayMode wait for the lead's Unity run |
 | B1 | **`OpenMap` and `OpenMapNav`** (pure): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
 | B2 | **Pieces, three layouts, the validator** V1-V11 | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout: the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks |
