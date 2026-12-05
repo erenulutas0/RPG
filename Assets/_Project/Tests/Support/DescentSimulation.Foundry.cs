@@ -4791,6 +4791,8 @@ namespace Cryptforge.Tests
                 if (_bossFellAt >= 0f && _cleared)
                     _result.ExitSeconds = _seconds - _bossFellAt;
                 _result.Level = _run.Level;
+                // docs/65 B5's parity read: the run's gold as the floor ends (a cleared floor's: what its checkpoint extracts).
+                _result.GoldAtEnd = _run.Gold;
                 _result.HeroHealth = _heroHealth.Current;
                 _result.HeroMaximum = _heroHealth.Maximum;
                 _result.Uptime = floorTime > 0f ? _fighting / floorTime : 0f;

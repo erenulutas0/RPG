@@ -158,6 +158,9 @@ namespace Cryptforge.Tests
             public int BonusAtGate = -1;
             // The court's altars taken on floor 1 (every run).
             public int AltarsAtGate = -1;
+            // The run's gold as the floor ended (every run): on a cleared floor, what its checkpoint extracts (docs/65 7.2).
+            // The level the floor ended at is Level: on floor 1, the level floor 2 begins at.
+            public int GoldAtEnd = -1;
         }
 
         private sealed partial class Foe

@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Progression;
 using NUnit.Framework;
 
 namespace Cryptforge.Tests
@@ -318,6 +319,10 @@ namespace Cryptforge.Tests
         private static List<DescentSimulation.FoundryResult> RunsOf(List<Row> rows, string hero, string cohort, string variant) =>
             rows.Where(r => r.Hero == hero && r.Cohort == cohort && r.Variant == variant).Select(r => r.Run).ToList();
 
+        // The runs that cleared floor 1: their checkpoint's level and gold.
+        private static List<DescentSimulation.FoundryResult> Checkpoint(IEnumerable<DescentSimulation.FoundryResult> runs) =>
+            runs.Where(r => r.Outcome == DescentSimulation.FoundryOutcome.Cleared).ToList();
+
         private static string HeroName(string id) => id.Replace("hero_", string.Empty);
 
         // Where a run's climb ended in a death: the open phase, the Bell, the forge, the Warden (floor 1's boss), floor 1's
@@ -453,6 +458,31 @@ namespace Cryptforge.Tests
                     text.AppendLine($"| {HeroName(hero.Id)} | {cohort.Name} | {key} | {F(horde)} | {F(Mean(runs.Select(r => (float)r.OpenXpKeeper)))} | {F(Mean(runs.Select(r => (float)r.OpenXpChallenge)))} | " +
                                     $"{F(Mean(runs.Select(r => (float)r.OpenXpBell)))} | {F(Mean(runs.Select(r => (float)r.OpenXpCaches)))} | {F(gained)} | {F(horde / gained * 100f)}% | " +
                                     $"{F(Mean(runs.Select(r => (float)r.OpenGold)))} | {F(Percentile(shipped, .5f))} |");
+                }
+            }
+            text.AppendLine();
+
+            // ---- Floor 1's checkpoint ----
+            text.AppendLine("### Floor 1's checkpoint: the level floor 2 begins at, and the gold");
+            text.AppendLine();
+            text.AppendLine("Of the runs that cleared floor 1: the level as it ended (floor 2 begins at it; a direct floor-2 start's is DescentStart.FloorTwoArrivalLevel, " +
+                            DescentStart.FloorTwoArrivalLevel.ToString(CultureInfo.InvariantCulture) + "), P50 (P25-P75), and the gold the checkpoint extracts, P50 and P90, the P50 as a share of the shipped climb's.");
+            text.AppendLine();
+            text.AppendLine("| Hero | Cohort | Variant | Level at floor 2's entry | Gold at the checkpoint P50 / P90 | Gold against shipped's P50 |");
+            text.AppendLine("|---|---|---|---|---|---|");
+            foreach (var hero in heroes)
+            foreach (AutopilotCohort cohort in cohorts)
+            {
+                float shippedGold = Percentile(Checkpoint(RunsOf(rows, hero.Id, cohort.Name, "shipped")).Select(r => (float)r.GoldAtEnd).ToList(), .5f);
+                foreach (string key in new[] { "shipped" }.Concat(variants.Where(v => v.Group == "layout").Select(v => v.Key)))
+                {
+                    var cleared = Checkpoint(RunsOf(rows, hero.Id, cohort.Name, key));
+                    if (cleared.Count == 0)
+                        continue;
+                    var levels = cleared.Select(r => (float)r.Level).ToList();
+                    var gold = cleared.Select(r => (float)r.GoldAtEnd).ToList();
+                    text.AppendLine($"| {HeroName(hero.Id)} | {cohort.Name} | {key} | {F(Percentile(levels, .5f))} ({F(Percentile(levels, .25f))}-{F(Percentile(levels, .75f))}) | " +
+                                    $"{F(Percentile(gold, .5f))} / {F(Percentile(gold, .9f))} | {F(Percentile(gold, .5f) / shippedGold * 100f)}% |");
                 }
             }
             text.AppendLine();
@@ -646,6 +676,18 @@ namespace Cryptforge.Tests
             lines.AppendLine($"| The Warden's fight against shipped's P50 | within 4 s | {F(fightWorst.Value, "+0.0;-0.0;0")} s ({fightWorst.Who}) | {(deltas.All(d => Math.Abs(d.Fight) <= 4f) ? "met" : "off")} |");
             float climbLow = deltas.Min(d => d.Climb), climbHigh = deltas.Max(d => d.Climb);
             lines.AppendLine($"| The climb, P50 | 13-16 minutes (the design's section A) | {Mmss(climbLow)} to {Mmss(climbHigh)} | {(climbLow >= 780f && climbHigh <= 960f ? "met" : "off")} |");
+            float Entry(List<DescentSimulation.FoundryResult> runs) => Percentile(Checkpoint(runs).Select(r => (float)r.Level).ToList(), .5f);
+            Range(Entry, "0", out float entryLow, out float entryHigh, out string entryLowWho, out string entryHighWho);
+            lines.AppendLine($"| Level at floor 2's entry, P50 | {DescentStart.FloorTwoArrivalLevel} +- 1 (DescentStart.FloorTwoArrivalLevel) | {F(entryLow)} ({entryLowWho}) to {F(entryHigh)} ({entryHighWho}); shipped {string.Join(", ", cells.Select(c => F(Entry(c.Shipped))))} | {(entryLow >= DescentStart.FloorTwoArrivalLevel - 1 && entryHigh <= DescentStart.FloorTwoArrivalLevel + 1 ? "met" : "off")} |");
+            var gold = cells.Select(c => (c.Who, Share: Percentile(Checkpoint(c.Open).Select(r => (float)r.GoldAtEnd).ToList(), .5f) /
+                                                  Percentile(Checkpoint(c.Shipped).Select(r => (float)r.GoldAtEnd).ToList(), .5f) * 100f))
+                .Where(g => !float.IsNaN(g.Share)).ToList();
+            if (gold.Count > 0)
+            {
+                var goldLow = gold.OrderBy(g => g.Share).First();
+                var goldHigh = gold.OrderBy(g => g.Share).Last();
+                lines.AppendLine($"| Gold extractable at floor 1's checkpoint, P50 | 90-110 % of shipped's | {F(goldLow.Share)} % ({goldLow.Who}) to {F(goldHigh.Share)} % ({goldHigh.Who}) | {(goldLow.Share >= 90f && goldHigh.Share <= 110f ? "met" : "off")} |");
+            }
 
             float BellDeaths(List<DescentSimulation.FoundryResult> runs)
             {
@@ -680,13 +722,45 @@ namespace Cryptforge.Tests
                 if (!cell.Who.StartsWith("standing", StringComparison.Ordinal))
                     lines.AppendLine($"| Four-floor completion against shipped, {cell.Who} | at least -0.5 points (exploration seeds; 200 seeds read about +-2 points of noise) | {F(change, "+0.0;-0.0;0")} points | {(change >= -.5f ? "met" : "off")} |");
             }
+            // The clumsy cohort's easing, both heroes pooled: docs/65 7.2's "an easing of at most about 3 points" under the 60 %
+            // ceiling (docs/57 13.8's 57.0 % is the game with skills 2 and 3, which this probe's levers do not play).
+            var clumsyOpen = cells.Where(c => c.Who.StartsWith("clumsy", StringComparison.Ordinal)).SelectMany(c => c.Open).ToList();
+            var clumsyShipped = cells.Where(c => c.Who.StartsWith("clumsy", StringComparison.Ordinal)).SelectMany(c => c.Shipped).ToList();
+            if (clumsyOpen.Count > 0)
+            {
+                float easing = Completion(clumsyOpen) - Completion(clumsyShipped);
+                lines.AppendLine($"| The clumsy cohort's pooled completion against shipped | an easing of at most about 3 points (docs/57 13.8's 60 % ceiling) | {F(Completion(clumsyOpen), "0.0")} % against {F(Completion(clumsyShipped), "0.0")} %: {F(easing, "+0.0;-0.0;0")} points | {(easing <= 3f ? "met" : "off")} |");
+            }
+
+            // The chest scene: the lip's shortcut on `open`, every playing cohort.
+            var strikes = cells.SelectMany(c => c.Open).Where(r => r.ShortcutStrikeSeconds != null).SelectMany(r => r.ShortcutStrikeSeconds).ToList();
+            float strikeP50 = Percentile(strikes, .5f);
+            lines.AppendLine($"| The chest scene: the shortcut's landing to the first strike, P50 | 2.5 s (1.5-4), a role | {F(strikeP50, "0.0")} s over {strikes.Count} struck landings | {(strikeP50 >= 1.5f && strikeP50 <= 4f ? "met" : float.IsNaN(strikeP50) ? "-" : "off")} |");
+
+            // The exploit pilots against the careful pilot on `open`: experience a minute, and the longest unharmed stretch after
+            // the Bell.
+            foreach (var hero in heroes)
+            {
+                var carefulOpen = RunsOf(rows, hero.Id, AutopilotCohort.Careful.Name, "open").Where(r => r.OpenSeconds > 0f).ToList();
+                float carefulRate = Percentile(carefulOpen.Select(r => r.OpenExperience / r.OpenSeconds * 60f).ToList(), .5f);
+                foreach (string exploit in new[] { "camper", "stair-waiter", "ledge-camper" })
+                {
+                    var runs = RunsOf(rows, hero.Id, AutopilotCohort.Careful.Name, exploit);
+                    if (runs.Count == 0)
+                        continue;
+                    float rate = Percentile(runs.Where(r => r.OpenSeconds > 0f).Select(r => r.OpenExperience / r.OpenSeconds * 60f).ToList(), .5f);
+                    float unharmed = runs.Where(r => r.OpenUnharmedAfterBell >= 0f).Select(r => r.OpenUnharmedAfterBell).DefaultIfEmpty(float.NaN).Max();
+                    bool met = rate <= carefulRate * 1.1f && !(unharmed > 30f);
+                    lines.AppendLine($"| The {exploit}, {HeroName(hero.Id)} | experience a minute at most 1.1 times careful's; unharmed after the Bell at most 30 s | x{F(rate / carefulRate, "0.00")}; unharmed at most {F(unharmed, "0.0")} s | {(met ? "met" : "off")} |");
+                }
+            }
             return lines.ToString();
         }
 
         private static string Csv(List<Row> rows)
         {
             var text = new StringBuilder();
-            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
+            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,level_at_floor2,gold_at_checkpoint,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
             foreach (Row row in rows)
             {
                 DescentSimulation.FoundryResult run = row.Run;
@@ -705,7 +779,9 @@ namespace Cryptforge.Tests
                     I(run.OpenGold), I(run.OpenLeashed), F(run.OpenUnharmedAfterBell, "0.00"), I(run.LevelAtGate), I(run.PicksAtGate),
                     I(run.BonusAtGate), I(run.AltarsAtGate),
                     F(run.HeroHealthAtGate >= 0f ? run.HeroHealthAtGate / Math.Max(1f, run.HeroMaximumAtGate) : -1f, "0.000"),
-                    F(run.ClockAtGate, "0.00"), F(run.WardenSeconds, "0.00"), F(run.Uptime, "0.000"), run.DeathPhase ?? string.Empty,
+                    F(run.ClockAtGate, "0.00"), F(run.WardenSeconds, "0.00"),
+                    I(run.Outcome == DescentSimulation.FoundryOutcome.Cleared ? run.Level : -1),
+                    I(run.Outcome == DescentSimulation.FoundryOutcome.Cleared ? run.GoldAtEnd : -1), F(run.Uptime, "0.000"), run.DeathPhase ?? string.Empty,
                     DeathPlace(run) ?? string.Empty, (run.Killer ?? string.Empty).Replace(',', ' '), I(cleared),
                     F(floors.Sum(f => f.FloorSeconds), "0.00"), last.Outcome + (last.RunEnd == RunOutcome.Victory ? " victory" : string.Empty)));
             }
