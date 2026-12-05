@@ -266,8 +266,9 @@ FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`, `OutworksResearch.TheOutworksProbe`):
 | `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as section 3.7 and docs/62 12.6 found |
 | `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md` | byte-identical |
 
-15 of 17 files byte-identical, the other two differing only in time. In the scene,
-`OpenMapFlowTests.WithoutTheSwitchNothingChanges` reads the court as shipped.
+15 of 17 files byte-identical, the other two differing only in time; and the same 15 of 17 again from a binary built at
+the merge with B3 (`7c520124`) against `13853203`. In the scene, `OpenMapFlowTests.WithoutTheSwitchNothingChanges` reads
+the court as shipped.
 
 **Tests.** CombatChecks and EditMode: `OpenMapGreyboxTests` (19: the chunks and the vertex budget; at every walkable
 cell's centre the last terrain triangle drawn is its own floor or ramp - the painter's order hides no ground; every lava
