@@ -1,0 +1,599 @@
+# 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
+
+A plan only. No runtime script, asset, scene, setting or test changed. It turns the owner's direction of 2026-12-05
+(the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
+and none in the dungeon) and the design foundations ChatGPT wrote with the owner
+(`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
+into engineering work, checked against the code on `08c0fed0`.
+
+Read with: docs/62 (the proposal; section 12 is P0a as built and measured), docs/56 (the ship rule; the next fresh
+block starts at seed 32001), docs/53 (the map choice), docs/57 section 13.8 (the clumsy cohort's 60 % ceiling).
+
+Conventions: code paths are under `Assets/_Project/` (`Scripts/...`, `Tests/...`, `Data/...`). "Estimate" marks a number
+that is reasoned, not measured. A separate agent is building the double-tap jump into P0a; this plan does not plan that
+step and assumes its result: a pure jump body shared by the scene and the simulation (section 3.6 says what P0b needs
+from it).
+
+## 0. The short version
+
+- **The design's numbers are a good first setting, but five of its assumptions do not hold in the code**
+  (section 1): the jump "passes enemy bodies and contact damage" where enemies neither block nor touch; the horde
+  "follows" a hero it cannot catch (every enemy walks 0.9-3.0 units a second against the hero's 3.5); the key's early
+  exit now leads straight to the boss, 15 levels short; the four anvils pay cards, which the level at the boss does not
+  count; and the "living" boss rooms are three new hazard systems with a balance confirmation each.
+- **The map is small enough to be cheap.** 36 x 84 floor units is 3,024 unit cells, about 1,750 of them walkable in a
+  two-loop layout: the same ground as today's court (about 1,750), re-shaped to 4 screens across and 3 up. A greybox is
+  about 20,000 vertices against the court's 161-172,000.
+- **One scene, two map roots, a swap at the stair.** No scene load. The floor geometry becomes an interface
+  (`IFloorMap`); `FoundryMap` implements it unchanged, and the default batch stays byte-identical.
+- **Navigation: one integer distance field toward the hero on the cell grid**, rebuilt when the hero changes cell (at
+  most 3.5 times a second; estimate 0.1-0.5 ms on the S23), with one static field per objective. The same pure body
+  runs in the simulation. It also gives the spawn ring by path distance, the leash and the layout validator.
+- **Boss rooms in the first release: as tuned today.** The "living" court is staged after the floor's parity is
+  confirmed, the Warden first.
+- **Estimate:** P0b about **30 agent-days** (about 15 working days with three agents and the lead's Unity gate), P1 to
+  the first release about **30** more. One confirmation block (32001-35200) for P0b, one for the tiers' re-read.
+- **Eight questions for the owner** (section 9.2). The first two decide what P0b builds.
+
+## 1. What the design asks versus what the code has
+
+### 1.1 What holds
+
+| The design says | The code |
+|---|---|
+| The camera shows 9 units across and 25-30 up | `_visibleWidth: 9` (`Scenes/Gameplay/Gameplay.unity:222`); the floor is drawn at half height (`Scripts/UI/Arena/FoundrySurface.cs:12-16`, `Scripts/Combat/ArenaFloor.cs:10-12`) |
+| The hero walks 3.5 units a second on all three floors | `_speed: 2.5` (`Gameplay.unity:522`) times `FoundryPace = 1.4f` (`Scripts/UI/HeroMovementInput.cs:29`, applied at `:80`); the simulation the same (`Tests/Support/DescentSimulation.Foundry.cs:36`, `:1526`) |
+| Lifting the finger stops the hero; a touch anywhere off the buttons is the stick | `HeroMovementInput.ReadDrag` (`:159-218`); the movement budget is off (`Scripts/Combat/HeroStamina.cs:23`, `CurrentRulesEnabled => false`), so 3.5 is the speed at every moment |
+| 40 active enemies at most | `HordeRule.SceneCap = 40` (`Scripts/Combat/HordeDirector.cs:60`); the S23's density probe held 10-40 at 59.9 fps, p95 16.7 ms (the comment at `:55-58`, docs/21) |
+| The horde walks in from 7-12 units | `FoundryMap.HordeSpotNear/Far` (`Scripts/Art/FoundryMap.cs:191`) |
+| The boss fight lasts 55-85 s with its checkpoint | the Warden's designed band is 45-65 s (`Scripts/Combat/WardenRule.cs:17-25`); P50 38-51 s in docs/62 section 12.4 |
+| The anvil: ring 2.2, 5 s, half-rate drain; the stair by the key or the Bell | built in P0a (`Scripts/Combat/OutworksRule.cs:26-28`, `:451`) |
+
+### 1.2 Where they part
+
+Each row: what the design assumes, what the code has, the consequence, and my recommendation.
+
+| # | The design (its section) | The code | Consequence | Recommendation |
+|---|---|---|---|---|
+| 1 | The jump passes **ordinary enemies' bodies and contact damage** only while airborne (B, answer 5B); "with the same jump you get behind ordinary enemies" | Nothing blocks the hero but the map's edge: `HeroMotion.Move` (`Scripts/Combat/HeroMotion.cs:35-72`). Enemies keep a spacing among themselves only (`Scripts/Combat/PackMotion.cs:446-480`). There is no contact damage: an enemy stops 0.1 inside its weapon's reach (`PackMotion.cs:27`, `:219`, `:244`) and strikes through `AttackController`, at a reach of 1.5-1.7 (`Data/Weapons/Weapon_GruntStrike.asset:19` and kin). No enemy shoots: there is no projectile type in `Scripts/`. P0a's guard turns away **every** blow mid-arc, hazards included (`Scripts/Combat/EncounterController.Outworks.cs:29-48`). | As written the rule changes nothing: the hero already walks through the crowd. On flat ground the jump moves 2.4 units in 0.55 s (4.36 u/s) where the walk moves 1.93: **0.48 units gained**, then a 3 s wait. A jump "over" a pack lands 1.0 beyond an enemy that stood 1.4 ahead, inside its reach of 1.5. The jump's whole value is terrain (gaps, ledges) and whatever the guard turns away. | Owner question 1. Build 5B as: mid-air, an **ordinary enemy's strike** is turned away; a ground mark (a vent's eruption, the Keeper's Captain, any `IsTick` hazard) lands at the shadow. One shared predicate. Do not make enemies solid in P0b; keep it as a greybox lever if the jump feels pointless. |
+| 2 | "The horde follows the ramps"; the ledge test gives 12 / 3.5 - 0.55 = **2.9 s** "at equal speed" (C) | Every enemy is slower than the hero: Tank 0.9, Captain 1.4, Grunt 1.6, Mite 2.2, Runner 3.0 (`Data/Enemies/Enemy_*.asset:22`). The crowd stays with the hero because the director **spawns** it 7-12 units round the hero by straight line, on any floor point (`FoundryMap.cs:193-201`), not because it catches up. Pursuit exists: a 36-node visibility graph round the pit and the islands (`Scripts/Art/FoundryPursuit.cs:8-37`). | A 12-unit detour is worth 3.5 s against a Runner, 4.9 s a Mite, 7.0 s a Grunt: above the design's own 2.5 s (1.5-4). And it is worth nothing if the next spawns land beside the chest. | Size the detour to the fastest role present: **9-10 units** gives 2.5 s against the Runner. Spawn by **path** distance (section 3.4). Measure "seconds from landing to the first strike" per role in the simulation; it is the acceptance number of the chest scene. |
+| 3 | The map is 36 x 84 on the floor's horizontal and vertical axes: "4 screens across, 2.8-3.4 up" (C) | The court's plan is a design grid turned 45 degrees to the floor axes (`FoundryMap.cs:58-59`): about 1,616 walkable cells for the court and the gate landing (`:14-52`, after the corner cuts) and about 150 of bridge outside it: about 1,750. On screen the court is a diamond about 58 units across. | 36 x 84 is 3,024 cells; a two-loop layout with 4.5-unit paths walks about 1,750 of them. **The open map is the court's area, not docs/62's "2-3 times"**: what changes is the shape. Good for the budget; the owner should know. | Start at 36 x 84. Keep 42 x 96 (4,032 cells) as a format lever. Owner question 5. The grid is **floor-aligned** (section 2.2, owner question 6). |
+| 4 | Jump range 2.4 (2.0-2.8); "no floor at the landing: stay, spend no charge" (B) | The hero stops 0.6 inside every edge (`HeroMotion.EdgeMargin`, `HeroMotion.cs:11`), on both sides of a gap. | The widest gap a 2.4 jump clears is 2.4 - 2 x 0.6 = **1.2 units**, and only from a take-off within 0.6-0.8 of the edge: a window of 0.2 units, 57 ms of walking. Ledge drops are fine (a window of 1.2 units). | Gaps for the jump are **one cell (1.0) wide**. The landing gets an assist: the farthest valid point along the heading up to the range, else the nearest valid one within 0.4 beyond it. Sweep the range to 2.8 in the greybox (gap 1.6). Wide rifts stay the pad's (7 units). |
+| 5 | The Keeper first appears at 0:45 (35-60 s); its key opens the stair early (D, answer 6A) | P0a measured 0:45: the careful pilot left at 1:13, so the rule became 1:00 (`OutworksRule.cs:41-49`). It held the stair at 1:26-1:31 at **level 9** with 56-69 % of its health (docs/62 12.4, 12.9), and then played three halls and the gate's wait to reach the Warden at level 24-25. | In the new flow the stair leads to the Forge and the Warden. A key exit at about 1:30 meets the Warden some 15 levels short. The design allows "less XP on the key route", but docs/56 gates careful and first-card, the two cohorts that leave by the key. | Owner question 2. Recommend the Keeper at **1:30** (1:15-1:45): the key in hand at about 1:55, the exit 30-45 s before the Bell. The alternative is a top-up at the stair with the deeper start's mechanism (`Scripts/Progression/DescentStart.cs:48-58`). |
+| 6 | Four Tithe Anvils (3-6); "if a card already gives power, do not pay XP twice" (D) | A capture is a level-up's offer outside the experience curve (`Scripts/Core/CombatSetup.cs:699`, `RunState.GrantBonusUpgrade`, `Scripts/Core/RunState.cs:105`). P0a's three anvils put the clumsy cohort two levels up and 16-32 clears of 200 ahead (docs/62 12.4). | "Level at the boss" understates power by the anvils captured. Four anvils are a sixth more picks than today's 24. | Define parity on **picks** (level - 1 + bonus picks), on health, and on the fight itself (section 7.3). The horde's experience share falls to make room. |
+| 7 | The halls' XP is 100: split **65 % horde / 25 % objectives / 10 % exploration** (D) | Experience is paid per kill: the authored reward times a share, 0.2 for the horde (`HordeDirector.cs:66`), 0.4 in P0a's phase (`OutworksRule.cs:147`), full for a hall's wave. Objectives pay cards; a chest pays a heal, gold or a book (`Scripts/Combat/ChestRule.cs:7-31`). Nothing stores "the halls' XP". The elite rooms (`_foundryExtraElites: 1`, `Data/Floors/Floor_EmberHalls.asset:90`) and the gate's wait at Pressure also fed today's level 25. | The split cannot be set; it can only be measured. | Add per-source experience columns to the batch (horde, Keeper, challenge wave, crates). Fit the horde's share first, then the anvil and chest counts, as the design's section A says. Report the split that results. |
+| 8 | 12 active enemies in the first 30 s, 25 in the middle, 36 at the Bell (D) | The targets are 4 / 10 / 16 by state, half again by the kill ratio, cap 40 (`HordeDirector.cs:48-60`); P0a's Bell adds waves of 4, 6, 8 (`OutworksRule.cs:110-115`). | The design's opening is three times today's. The horde hits at half damage with 0.3 of its health (`HordeDirector.cs:72-73`), so the count is the floor's whole pressure and most of its experience. | Start from today's targets and a Bell that reaches 32-36; treat 12 / 25 / 36 as a lever. Owner question 7. |
+| 9 | "No silent spawn on visible ground": walk in from the side or from a marked pocket (D) | The ring is all round the hero (`FoundryMap.cs:196-199`), and the band shows 12-15 units up and down, so a spawn 7-12 units up the screen appears in view today. | A new spawn rule, and authored entry pockets where walls leave no off-screen floor. | Section 3.4. |
+| 10 | The Bell at 2:40; the floor 160 + 25 + 15 + 70 = 270 s (A) | P0a's Bell is 1:45 and the halls follow (`OutworksRule.cs:99`); the gate opens no sooner than 210 s (`Floor_EmberHalls.asset:89`). P0a's parity lever was measured against "the gate's wait" (docs/62 12.3), which no longer exists. | P0a's mechanics carry over; **its balance numbers do not**. The boss arrives at about 3:20 against 3:30: the same order. | The Bell and the Keeper are already levers (`OutworksPhase(bellSeconds, keeperSeconds)`, `OutworksRule.cs:424`). |
+| 11 | The whole boss room joins the fight: vents in sequence, the crane's load, lanes from the gate, roots along the rails (E, answer 7B) | Every boss attack is anchored on the hero: the Warden's mark where the hero stands, radius 2.2, 1.1 s (`WardenRule.cs:44-51`); the Regent's lanes 1.2 x 10, 1.7 s (`Scripts/Combat/RegentRule.cs:36-45`); Myrr's snare 1.5, 1.2 s (`Scripts/Combat/MyrrRule.cs:31-38`). Only the pit's eruption is anchored on the map (`Scripts/Combat/PitEruptionRule.cs:15-25`). The crane and the buttresses are art, with a walking footprint at most (`FoundryMap.cs:29-38`). | Three new hazard systems, each with a rule, a view, a simulation mirror, pilots' habits and a docs/56 confirmation: 3,200 + 3,200 + 1,200 seeds. The design's warnings (1.5 / 1.6 / 1.8 s) are not the shipped ones (1.1 / 1.7 / 1.2 s). | Section 6: as tuned in the first release; the Warden's living court after the floor is confirmed. Owner question 3. |
+| 12 | The halls become an optional challenge; the Forge and the boss come directly (answer 7B) | Floor 1 is six rooms: kinds 0, 0, 0, 1, 2, 3 (`Floor_EmberHalls.asset`); the elite's room and the extra elite pay experience, gold and the elite's loot. One wave pack exists at a time: P0a's Keeper and its Bell swarm both use it (`EncounterController.Outworks.cs`, header). | Without the elite rooms their pay moves to the Keeper, which already is that room's wave (`OutworksRule.cs:43-45`). The Keeper, a challenge wave and the Bell cannot stand at once. | P0b: the challenge ring is sealed while the Keeper's pack stands and after the Bell. A second wave pack is a P1 item only if the owner misses it. |
+| 13 | Three chests opened in 0.65 s; eight crates (D) | One chest a combat room, opened by walking onto it (`Scripts/Combat/ChestSpawner.cs:11-13`). No breakable exists in play. | New: a chest field and crates. | Section 5. Crates break when the hero walks over them, so the weapons never aim at a crate. |
+| 14 | A deeper start keeps its catch-up levels (F) | Floor 2 starts at level 31, floor 3 at 44 (`DescentStart.cs:29-30`), read from today's floor 1. Floors 2-3 take their hall districts from the halls the earlier floors opened (`Scripts/Combat/EncounterController.cs:375`, `FoundryMap.cs:148-168`). | An open floor 1 that hands floor 2 another level, or another district order, makes a continued run and a direct start two different games. | Gate the level at floor 2's entry at 31 +- 1. Keep `hallsBefore` computed from the authored floor, so floors 2-3 walk the routes they were measured on. |
+| 15 | The weak player is not forced to fight the Keeper; P0a's Bell killed no one (I) | P0a eased the clumsy cohort by 9.5-21 points of completion on 200 seeds (61 to 80 and 99 to 141 of 200, docs/62 12.4). The clumsy cohort's pooled completion stands at 57.0 % under a ceiling of 60 % (docs/57 13.8). | The gate is two-sided: docs/56's harm bar below, the ceiling above. An open map as kind as P0a breaks the ceiling. | Section 7.3; owner question 4. |
+
+One fact of the lead's brief I could not find in the repository in this pass: "a scene load took 453 ms with 125 MB
+allocated". Section 2.4 uses it as given.
+
+## 2. Map and rendering
+
+### 2.1 How floors and regions are built today
+
+- **The map.** `FoundryMap` is a static, immutable layout: six rectangles, a bridge strip, four diagonal corner cuts and
+  five solid work islands, in design coordinates turned 45 degrees to the floor (`Scripts/Art/FoundryMap.cs:14-59`).
+  It answers `Contains`, `Segment` and `Move` with a square clearance of 0.6 (`:67-147`), places packs and horde spawns
+  (`:188-220`) and names the halls', altars' and gate's spots (`:157-187`).
+- **The switch.** `ArenaGeometry` is a struct with an `IsFoundry` flag that routes to those statics
+  (`Scripts/Art/ArenaGeometry.cs:15`, `:40`, `:47`). `ArenaView.Geometry` returns `ArenaGeometry.Foundry`, resolved
+  once a scene from the development files (`Scripts/UI/ArenaView.cs:28-43`, `Scripts/Core/DevelopmentStart.cs:62-66`).
+  There is no per-floor geometry: a floor changes the **dress** only (`EncounterController.EnterFloor`, `:689-700`;
+  `ArenaView.ApplyFloorTheme`, `:140-194`).
+- **Height** is presentation only. `FoundrySurface.Height` is the gate ramp, a function of design u alone, rising 1.25
+  (`FoundrySurface.cs:10-16`). The lift is applied to the camera (`Scripts/UI/ArenaCameraFollow.cs:52-53`), to every
+  actor (`Scripts/UI/Arena/FoundryVisibilityView.cs:285-386`) and in about ten views. Combat, navigation and the
+  simulation never see it.
+- **The region.** `FoundryRegionView.Build` makes everything once, as batches by material and order
+  (`Scripts/UI/Arena/FoundryRegionView.cs:31-118`), about 15,500 lines over the `FoundryRegion*.cs` partials: 36-41
+  renderers and 161-172,000 vertices against the 174,000 ceiling (docs/62 3.2; floor 2 as captured: 39 renderers,
+  162,743 vertices, docs/51 section 8; the ceiling's test, `Tests/PlayMode/GloamThemeTests.cs:241`).
+- **Floors** are assets: `Data/Floors/Floor_EmberHalls.asset` and kin (rooms, `_foundryHallSurges: 2`,
+  `_foundryGateNotBeforeSeconds: 210`, `_foundryExtraElites: 1`, the horde's roles).
+- **One scene.** `Gameplay.unity` holds the whole climb; it is loaded again only to restart
+  (`Scripts/Core/CombatSetup.cs:536`).
+- **How far the map reaches into the code.** `FoundryMap.` stands on 239 lines of 41 runtime scripts. 162 of them
+  are in the region's own `FoundryRegion*.cs` partials, which stay as they are. The seam is the other **77 lines in 18
+  files** (`FoundryPursuit` 13, `OutworksRule` 12, `FootworkRule` 10, `EncounterController` 8 + 2, `FoundrySurface` 6,
+  the pit's rule and view 6, the altars 3, the autopilot 3, the depth proof 3, two more ground views 4, `PackMotion` 2,
+  `ArenaGeometry` 2, `HeroMotion`, `EntrySide`, `ExitSealView`) and 21 lines in the simulation's partials
+  (`Tests/Support/DescentSimulation*.cs`). 69 test files name the map.
+
+### 2.2 The open map's representation: `OpenMap`, a cell grid on the floor's own axes
+
+A pure class in `Scripts/Art/` (no `UnityEngine`), linked into `Tools/CombatChecks/CombatChecks.csproj` as every shared
+rule is.
+
+- **Grid.** W x H cells of one floor unit, 36 x 84 by default, 42 x 96 at most. Cell (cx, cy) covers floor
+  x in [cx - W/2, cx - W/2 + 1) and y in [cy, cy + 1). On screen a cell is 1 across and 0.5 up.
+- **Floor-aligned, not the court's 45 degrees.** A route that runs up the screen is seen 12-15 units ahead; a route
+  along the court's design axes leaves the 9-unit view after about 6. The court's own arrival bridge is already a
+  floor-aligned strip (`FoundryMap.Bridge`, `FoundryMap.cs:53-55`) and the region already paves, rails and supports it
+  (`FoundryRegionView.cs:55-76`, `FoundryRegionBridgeSupports.cs`), so the art has a precedent. The grid's transform to
+  the floor is one function, so the 45-degree variant stays a half-day experiment (owner question 6).
+- **A cell is one byte.** Kind (void, floor, ramp, gap, wall, entry pocket) and level 0-5. 3,024 bytes a layout.
+- **Levels and height.** A level is 0.8 screen units (0.6-1.0, the design's visual peak for the jump). A ramp cell
+  interpolates along its axis, as `FoundrySurface.Height` does along u. `OpenMap.Height(x, y)` replaces the lift
+  everywhere the lift is read.
+- **Walking.** Two neighbouring cells connect when both are floor or ramp at one level, or through a ramp's ends. A
+  ledge is simply two floor cells of different levels with no ramp: **a wall for every walker, hero and enemy alike**.
+  The design's one-way ledge is then only a rule of the jump's landing, which keeps navigation undirected.
+- **`Contains`, `Segment`, `Move`.** The same contract as `FoundryMap`'s: a square clearance, the four offset corners
+  (`FoundryMap.cs:74-86`), a slide along the two axes in sub-steps of 0.15 (`:132-147`). `Segment` is a grid traversal
+  over the cells the four rays cross.
+- **`CanLand(fromX, fromY, toX, toY)`.** The landing lies on the floor with the margin; its level is not above the
+  take-off's; the track crosses no wall cell (gap cells are allowed). The design's "stay, spend no charge" is the
+  caller's.
+- **Markers.** Anvil slots, chest slots, crate spots, Keeper loops, the stair, the start, entry pockets, pad pairs,
+  the challenge ring, landmarks: lists of floor points a layout.
+
+**The height rule, from the projection.** A point draws at (x, y x 0.5 + height). Three cases follow:
+- A ledge whose high side is **up the screen** shows its whole face, h tall, and hides nothing. This is the only way
+  levels change across a ledge.
+- A ledge whose high side is **down the screen** hides 2h floor units of the low ground behind it: 1.6 units at one
+  level, room for a Mite. The validator rejects walkable cells there.
+- A ledge facing **east or west** has a face of no width. Levels may differ sideways only across a gap or a wall at
+  least a cell wide, drawn as a rail or a channel.
+
+With that rule no actor ever stands behind map geometry, so the greybox needs neither the region's cutaway nor its
+depth cover (`FoundryVisibilityView`, 651 lines). Tall landmarks (the crane, a stack) stand outside the walkable
+columns.
+
+### 2.3 Rendering and culling inside the S23 budget
+
+| | The court today | Open map, greybox (P0b) | Open map, art (P1 target) |
+|---|---|---|---|
+| Walkable cells | about 1,750 | about 1,750 of 3,024 | the same |
+| Renderers | 36-41, all built and alive | 21 chunks of 12 x 12 cells x up to 4 materials: at most 84, **16-40 in view** | at most 60 in view |
+| Vertices | 161-172,000 | about 20,000 (estimate: 12,100 for the floor's quads, 2,400-4,800 for faces and walls, 3,000 for lips, chevrons and rings) | at most 130,000 in view, 300,000 in all (about 10 MB at docs/62's 33 bytes a vertex) |
+| Draw calls with 40 enemies | 50-98 (docs/41) | under today's | at most 110 (docs/62 3.2) |
+
+- **Chunks are renderers.** One mesh a chunk and material, merged at build as the region merges its batches, with
+  tight bounds, so Unity's frustum culling drops what is off the screen. The view is 9 units across and about 39 up
+  with the ground under the HUD: one or two chunk columns by four or five rows. Do not copy the region's widened
+  decal bounds (`FoundryRegionView.cs:112-114`); order by sorting order.
+- **Order.** The floor at the region's paving order (-15), faces and walls at -14, markers above. The camera already
+  sorts sprites along +y (`ArenaView.cs:80-81`).
+- **Effects** (embers, the lava's glow) run only in chunks within a screen and a half (docs/62 3.3).
+- **The greybox is not grey boxes.** It uses the region's paving, wall and coping materials (`PlatformMaterialSet`) on
+  flat shapes, with coloured rings and the baked crane and boiler as landmarks, so the owner can judge it on the phone
+  (docs/62 section 5, P0b).
+- **Frame gates** (unchanged from docs/62): p95 at most 20 ms (the design asks 18), no frame over 35 ms in a steady
+  fight, and a 15-minute soak with the last minute's median at least 55 fps.
+
+### 2.4 One scene or two, and what the transition costs
+
+**One scene, two roots.** The open map's root and the foundry's root coexist under `ArenaView`; the stair swaps which
+one is active.
+
+| | One scene (recommended) | Two scenes |
+|---|---|---|
+| The transition | A fade of 0.25 s; the horde and the Bell's swarm released (`ReleaseHorde`, `EncounterController.cs:2013`); the open map's renderers switched off; the active map swapped; the hero carried (`HeroMotion.Carry`, `HeroMotion.cs:76`); the camera snapped (`ArenaCameraFollow.cs:109-113`); the jump switched off; the rooms set to Forge, then Boss. Budget 100 ms (docs/62 3.2); estimate under 20 ms, since nothing is built. | A scene load: 453 ms and 125 MB allocated (the lead's figure), a collection hitch after it |
+| Run state | Stays where it is: `RunState`, the body pools (`EncounterController.cs:146-162`), the HUD, the telemetry | Everything `CombatSetup` owns must survive the load: a refactor of the scene's wiring |
+| Start-up | The foundry region is built at `ArenaView.Awake` as today (`ArenaView.cs:87-95`); the greybox adds about an eighth of its vertices (estimate 20-40 ms). P1's art builds in slices, as the floor's dress is prepared in 1 ms slices since the 279 ms hitch (docs/62 3.2) | - |
+| Memory | Both maps' meshes: about +1 MB for the greybox, +10 MB at the art target; gate +60 MB (docs/62) | The lower peak, the only gain |
+
+Why the swap is small in code: `HeroMotion.Move` takes the geometry on every call (`HeroMotion.cs:35`), and every
+`PackMotion` is made new with the geometry of the moment (`EncounterController.cs:919`, `:1471`, `:1855`). So the swap
+is: release the packs, change what `ArenaView.Geometry` returns, begin again. `ArenaView.IsFoundryRegion` stays true for
+the scene (the region exists); a new `ArenaView.OpenMapActive` tells the fourteen `IsFoundry` readers outside the
+region which lift to use.
+
+The fallback, if the S23's memory or start-up says so: build the foundry region during the open map's last minute, in
+slices. A run that starts on floor 2 or 3 still builds it at the start.
+
+## 3. Navigation
+
+### 3.1 What terraces, ramps and ledges need
+
+1. The hero's walk: the slide along edges, the margin of 0.6, ledges as walls.
+2. The enemies' pursuit **round by the ramps**. `PackMotion` reaches the map at three points: the target's turn onto
+   the platform (`PackMotion.cs:329-330`), the pursuit's turning point (`:331`) and two segment tests on each step
+   (`:346`, `:395`).
+3. An enemy's stopping point. Today it is the point on an arc at its reach, turned round the hero until it lies on the
+   platform (`PackMotion.cs:413-440`). On terraces "on the platform" is not enough: the point may lie across a ledge,
+   in reach by straight line and a ramp away on foot. It must also see the hero: `Contains` **and**
+   `Segment(hero, point)`.
+4. Spawns by path distance, a leash, and the pilots' walking distances.
+5. The layout's validation: everything in section 4.3 is a question about walking distance.
+
+### 3.2 The options
+
+Cost at 40 enemies on the S23 (estimates; step B1 of section 8 measures them in the Editor's profiler and on the
+device).
+
+| Option | How | Cost a frame | Cost at the hero's move | For | Against |
+|---|---|---|---|---|---|
+| **A. A distance field toward the hero on the cell grid** (recommended) | A breadth-first pass from the hero's cell over walkable neighbours, integer costs 10 straight and 14 diagonal, a bucket queue. Each enemy steps down the field; where it sees its target it walks straight, as today. | One lookup and eight compares an enemy, and up to four sight checks for smoothing: about 1 microsecond each, **under 0.05 ms** | A rebuild when the hero's cell changes: at most 3.5 a second. 3,024 cells x 8 neighbours is about 24,000 relaxations: **0.1-0.5 ms**, or half that bounded to the leash's 24 units of path. It can be sliced over two frames. | One body answers pursuit, spawns, the leash, the validator and the pilots. Integers, so the scene and the simulation cannot part in the last bit. No authored waypoints. 6 KB a field. | Paths are grid-shaped without the sight shortcut. A rebuild is a small spike. |
+| B. A waypoint graph (today's `FoundryPursuit`, grown) | 60-90 nodes at ramp ends and corners; all pairs once a layout (about 730,000 steps, 2 ms). | A blocked enemy tests sight to every node (`FoundryPursuit.cs:52-57`): 90 tests x 0.5 microseconds. On terraces most enemies are blocked most of the time: **up to 1.8 ms** a step. | 90 sight tests and 8,100 minima for each pack: about 0.1 ms | Exists and is proven in the court. Straight paths. | The cost sits in the frame, not at the move. Nodes are authored a piece, and their relief is fragile (`FoundryPursuit.cs:24-25`). It gives no path distance for spawns or validation without more work. |
+| C. Fields baked a layout | The next step for every pair of cells: 3,024 x 3,024 bytes. | A lookup | Nothing | No cost at runtime | 9.1 MB a layout, 27 MB for three, or 1-1.5 s of baking at load. More than 40 enemies need. |
+
+**Recommendation: A, with a static field for each objective.** The hero's field is rebuilt as the hero moves. One
+field each for the stair, the anvils, the chests, the Keeper's waypoints and the start is built once a layout: 12-16
+fields, about 100 KB, 5-8 ms in slices at load. They serve the Keeper's patrol (`KeeperGoal`, `OutworksRule.cs:488`),
+the pilots' routing, the validator and the edge marks. They replace P0a's walk estimate round the pit
+(`OutworksRule.WalkEstimate`, `:259-283`).
+
+### 3.3 The shared pure body
+
+- `OpenMapNav` in `Scripts/Art/`, pure, linked into CombatChecks. Integer costs and a fixed neighbour order: no float
+  enters the field.
+- Floats enter at one place: the step direction from a cell to the next. One method, never inlined, as
+  `ArenaFloor.FloorDistanceSquared` is (`ArenaFloor.cs:25-36`), for the reason the stamina divergence taught (docs/21).
+- The seam:
+
+      public interface IFloorMap
+      {
+          bool Contains(float x, float y, float margin);
+          bool Segment(float x, float y, float tx, float ty, float margin);
+          bool Move(ref float x, ref float y, float dx, float dy, float margin);
+          float Height(float x, float y);                    // presentation only
+          bool HordeSpot(int ordinal, int attempt, float heroX, float heroY, out float x, out float y);
+          void PlacePack(int ordinal, int count, float heroX, float heroY, float separation, EntryPlacement[] output);
+          bool CanLand(float fromX, float fromY, float toX, float toY);
+          IPursuit NewPursuit();                             // one a PackMotion, as FoundryPursuit is today
+      }
+      public interface IPursuit
+      {
+          void Target(float x, float y, float goalX, float goalY, ref float targetX, ref float targetY);
+      }
+
+  `FoundryMap` gets an instance that forwards to its own statics, and `FoundryPursuit` implements `IPursuit` as it is.
+  `ArenaGeometry` carries the map in place of its `IsFoundry` flag. **The seam's gate is the default batch
+  byte-identical**, as docs/62 12.6 checked P0a's switch.
+- The simulation: `FoundryRun.Map` is a static `ArenaGeometry.Foundry` today
+  (`Tests/Support/DescentSimulation.Foundry.cs:1262`); it becomes the run's active map. A run rebuilds the hero's field
+  at most 700 times a floor (200 s x 3.5): an estimated 20-40 ms a run on the desktop, a few percent of a run.
+
+### 3.4 Spawns, the leash and the Bell
+
+- **The spawn ring by path.** `HordeSpot` on the open map picks among cells whose field distance to the hero is 7-12
+  units (up to 16 where the map is narrow), in this order: an entry pocket off the screen; a floor cell off the
+  screen's sides (more than 5.5 units across from the hero); an entry pocket in view, with the spawn's rise as its
+  mark. Never plain floor in view. The validator proves no ring is empty (V6).
+- **After a landing** the ring ignores cells nearer by path than the nearest living follower for 2 s (a lever), so a
+  jump's seconds are not spent by a spawn at the hero's feet. Without this the chest scene cannot work (row 2).
+- **The leash.** A horde enemy more than 20 units of path from the hero for 2 s retires to the body pool and the
+  director fills its place (docs/62 3.3 proposed 18). The detour of a ledge is 9-16, inside it, so followers stay.
+- **The Bell.** 30 % (20-40) of its spawns come from cells nearer the stair than the hero is, by the stair's static
+  field. Never both escapes of one pocket at once (V3 names them).
+
+### 3.5 The cost in the simulation and on the device, to be measured first
+
+Step B1 ends with two numbers in this document: the rebuild's time on the S23 (a development build's
+`PerformanceMarkers`, 40 enemies on the greybox) and the simulation's run time with the map against without. If the
+rebuild's p99 passes 1 ms, bound it to the leash and slice it.
+
+### 3.6 What P0b needs from the jump probe
+
+A pure body, stepped at the walk step as `HeroLeap` is (`OutworksRule.cs:534-655`), with: the charge and its 3 s,
+the 0.55 s flight, the range, the 25-degree correction, and the landing asked of the map (`IFloorMap.CanLand`, with
+row 4's assist). The guard is a rule of its own (row 1). The simulation's pilots need "would this jump land" as a
+query with no side effect.
+
+## 4. Authoring and seeded layouts
+
+### 4.1 The format
+
+Pieces are C# string tables in a pure file (`Scripts/Art/OpenMapPieces.cs`), because the simulation compiles sources,
+not assets (`Tools/CombatChecks/CombatChecks.csproj`), and mirrors asset values as constants under
+`FoundrySimulationSceneValueTests`.
+
+- A **piece** is 12 x 12 cells (docs/62 3.1): two layers of 12 strings.
+  - Terrain: `.` void, `0`-`5` floor at that level, `^` a ramp rising up the screen from the level below it, `~` a gap
+    (lava), `#` a wall, `p` an entry pocket.
+  - Markers: `A` an anvil slot, `C` a chest slot, `c` a crate, `K` a Keeper waypoint, `S` the stair, `H` the start,
+    `L` a landmark, `1`-`4` a pad's launch and `a`-`d` its landing, `X` the challenge ring.
+- A **layout** is a 3 x 7 table of (piece, mirrored or not) and its slot lists. 36 x 84 is exactly 3 x 7 pieces.
+- **Pieces for P0b: about twelve.** The south sill (start, both forks in view), fork left, fork right, the service
+  ramp, the ledge over the chest, the chest pocket, the plaza, the return ramp, the middle junction, the lava rift with
+  its pad pair, the north pass, the stair head; and a solid filler.
+- **Three layouts.** L1 is the acceptance scene of answer 3B: the chest's shortcut on the left. L2 puts the challenge
+  ring on the right and the rift in the middle. L3 crosses the loops at the junction. Each may be mirrored left to
+  right, which the floor-aligned grid makes free.
+- **The seed.** A purpose of its own in the run's random (as `HordeRule.RandomPurpose = 5`, `HordeDirector.cs:79`), so
+  no other draw moves: the layout (3), the mirror (2), four of six anvil slots (15), three of five chest slots (10), one
+  of two Keeper loops (2). 1,800 arrangements, all enumerable.
+
+### 4.2 Why enumerable matters
+
+The validator runs in the tests over **every** arrangement, not at runtime: 1,800 maps x about 20 field passes is a
+few seconds in CombatChecks. A run never rejects and redraws, so the scene and the simulation cannot disagree on which
+map a seed gives, and a bad piece fails the build, not a player's run.
+
+### 4.3 The validation tests (CombatChecks and EditMode, on the pure map)
+
+| # | Rule | How |
+|---|---|---|
+| V1 | Every walkable cell is reached on foot from the start. No pocket exists that only a jump or a pad enters, so no enemy-free ground exists | One field from the start over cells with the hero's clearance |
+| V2 | The stair, every anvil slot, every chest slot, every Keeper waypoint and the challenge ring are reached on foot, with no jump and no pad | The static fields are finite |
+| V3 | Two escapes: each anvil's ring and the stair's approach have two walking routes to the loops that share no cell outside the ring; a chest's pocket has one and either a second or a jump out | Two augmenting paths on the cell graph |
+| V4 | No balcony for farming: no cell from which the hero's longest reach covers a patch of ground whose walk to the hero is long. The Forge Bow reaches 5 and the Mortar 4 against an enemy's 1.5-1.7 (`Data/Weapons/*.asset:19`) | For each cell: the cells within 5 units by straight line whose path is more than 14 longer than the line; flag a patch of 12 cells or more. The simulation's hopper pilot tests what geometry cannot (section 7.2) |
+| V5 | Anvils at least 12 units apart; 70 % of each ring walkable; no ring in a hidden strip | Geometry |
+| V6 | From every hero cell, at least six spawn candidates off the screen within 7-16 units of path | The hero's field a cell |
+| V7 | Every gap meant for the jump is one cell wide; every shortcut ledge has a landing pocket of 2 units (1.6-2.5) clear and a ramp back within 16 units for a hero who misses | Geometry and the fields |
+| V8 | The height rule of section 2.2: no walkable cell within 2h + 0.5 behind a ledge whose high side is down the screen; no bare east or west ledge | Geometry |
+| V9 | Paths: loops at least four cells wide, nothing walkable under two; the start to the stair 60 units or more by the line and 90-130 by either loop | The fields |
+| V10 | The chest scene: from each shortcut ledge's top to its pocket the followers walk 9-16 units | The pocket's field |
+| V11 | The same seed gives the same map in the scene and the simulation, and each layout's field checksums are pinned | A parity test |
+
+## 5. Objectives in the open map
+
+| Objective | P0a has (reusable) | What changes or is new |
+|---|---|---|
+| **Tithe Anvils** | `AnvilField` and its rule: ring 2.2, 5 s, half-rate drain (`OutworksRule.cs:26-37`, `:323-395`); the capture's offer (`CombatSetup.cs:342`, `:699`); the ring and the label (`Scripts/UI/OutworksView.cs`) | The three sites are constants in court coordinates: they come from the layout (four of six slots). The view's lift goes through the map (`OutworksView.cs:493`). No surge at a capture: the design steers the standing crowd. |
+| **The Keeper** | `OutworksPhase`'s states, aggro at 7, the patrol at 0.7 pace, the health share of 12, the key (`OutworksRule.cs:49-57`, `:397-517`); it is the floor's first elite wave | The loop comes from the layout; the patrol walks by a waypoint's static field; the pack is placed by `IFloorMap.PlacePack` (the simulation's call, `Tests/Support/DescentSimulation.Outworks.cs:257`). It takes the removed elite rooms' pay. Its time is owner question 2. |
+| **Chests** | `ChestRule`'s rewards by the run's chest ordinal (`ChestRule.cs`) | New `ChestField`: three of five slots, standing within reach for 0.65 s (0.4-0.9) opens one. `ChestSpawner` stays the hall floors'. |
+| **Crates** | The ground drops and their collection (`EncounterController.cs:780-781`, docs/37) | New: eight (5-12) spots; a crate breaks when the hero walks over it (radius 0.6) and leaves a small experience or gold drop. No targeting change. |
+| **The optional hall wave** | The halls' authored waves and the room-site wait (`EncounterController.cs:791-800`, site radius 1.6) | New inside the phase: standing in the ring for 1.5 s starts one of floor 1's hall waves there; the clear drops a chest. One a map (0-2). Sealed while the Keeper's pack stands and after the Bell (row 12). |
+| **The Bell** | `OutworksPhase.Tick`, the swarm over the ladder 4 / 6 / 8, the HUD's clock ("Bell in 1:05") | 2:40 (2:25-2:55) as a lever; the ladder sized so the horde and the swarm reach 32-36; 30 % from the stair's side (section 3.4). |
+| **The Ascent Stair** | `StepStair` and `ExitDwell`: standing still for 1 s within 1.3 (`OutworksRule.cs:100`, `:525`); the seal and its arrow (`Scripts/UI/ExitSealView.cs`) | The hold becomes 0.7 s (0.5-1.0) with the mark filling first. Held, it starts the transition of section 2.4, not the halls. |
+| **Pads** | `HeroLeap`: a stand of 0.3 s on the centre launches (`OutworksRule.cs:187-191`, `:534-655`) | The pairs come from the layout; a carry of 7 units (6-9) at the pad's own time; one rift a map. |
+| **Edge marks** | `OutworksView`, `EdgeLabel`, merged and stacked labels (docs/62 12.9) | At most three (`OutworksRule.MaxArrows` is 4, `:213`): the stair, the chosen objective, a near chance. |
+| **The pilot** | `OutworksPilot`: objective by cohort habits, the notice share (`Scripts/Core/OutworksPilot.cs`) | Section 7.2. |
+| **Telemetry** | `outworks_step` events (docs/62 12.7) | Add the chest, the crate, the challenge, the jump, the route taken. |
+| **Text** | The `outworks.*` rows, Turkish beside each (`Resources/Localisation/Strings.txt:553-560`) | The chest, the challenge ring, the jump's hint, the map choice's copy (section 8, P1). |
+
+Not in P0b: the vendor, the greed altars on the open map (the court's two stay the hall floors'), a second Keeper, the
+magnet and the gilded anvil. They are slots in the format, empty.
+
+## 6. The boss room
+
+### 6.1 The cheapest first-release version: the bosses as tuned today
+
+- **The flow.** The stair held; the transition of section 2.4; the hero stands where every run starts today, the
+  floor's origin in the east court (`DescentSimulation.Foundry.cs:1527`; the scene places the hero the same). The Forge
+  opens at once, as the room it is (`RoomKind.Forge`); then the boss's room: the Warden walks out of the gate and
+  marches at 3.5 times its pace until 4 units from the hero (`EncounterController.cs:1361-1363`), the boss reveal
+  showing the gate. The rooms as played are two: Forge, Boss. The halls and the elite's post are not played, and the
+  gate's hold reads 0 on the open floor through the knob P0a already routes (`GateNotBeforeOn`,
+  `EncounterController.Outworks.cs:106`): a held gate wants a combat room before it (`ValidateGateHold`,
+  `EncounterController.cs:611`; `GateHoldsForClock`, `:843-851`).
+- **The walk is short because there is none.** The gate is 27 units from the origin, and the boss covers them. The
+  design's rule ("walking to the far end is not a condition of the fight") is how the gate boss already works.
+- **Why the origin and not the bridge.** Any other arrival spot changes the fight's ground against the pit's reach of
+  3 (`PitEruptionRule.cs:20`), which is a balance change. At the origin the fight is the one every shipped
+  confirmation has read.
+- **What differs from today** is only what the hero brings: picks, health, gold, weapons, cooldowns; and the floor
+  clock's reading (about 200 s against 210). That is the parity read of section 7.3.
+- **No jump.** The jump's input is read only while the open phase runs, as the pad's is
+  (`HeroMovementInput.cs:148`); the button hides; the hint "use the ground in the dungeon" shows once.
+- **Floors 2 and 3** keep the hall route whole, on the districts they were measured on (row 14).
+- **Cost:** about 2 agent-days inside step B4, and no confirmation of its own.
+
+### 6.2 What the "living" boss room needs, a boss
+
+| Boss | New rules | Reuses | Balance | Days (estimate) |
+|---|---|---|---|---|
+| **Forge Warden** (floor 1) | (1) The pit's vents heat the rim's four sides in turn, in place of the whole rim every 7 s. (2) The crane's load: a mark at authored drop points, 1.5 s (1.2-2.0), the slam's radius. (3) The fight's weight moves every 15 s (12-22) between the bridge's mouth, the crane and the gate's front: the Warden walks to an anchor, as the Keeper walks its loop. (4) A test over the court's cells: from every cell of a marked zone a safe cell lies within 3.5 x (warning - 0.35) = 4.0 units of walking. | `PitEruptionRule` (warning 1.5 already), `WardenSlamView`'s mark, `KeeperGoal`'s pattern, `FootworkRule` for the pilots | On from floor 1: **3,200 seeds**, at most two candidates. The Warden's share is itself waiting on the roster (C4, share 10, docs/56 block 19201-22400). | 6-7 |
+| **Glass Regent** (floor 2) | Lanes anchored at the gate that cross the court and the bridge on alternate sides of the pit; the crane's foot and a buttress break a lane (a lane clipped by the work islands' footprints, `FoundryMap.cs:29-38`); a walkable gap of 3 units (2.5-4) tested from where the hero stands. | `RegentRule`'s lanes (1.2 x 10, 1.7 s: keep 1.7, inside the design's 1.3-2.2), the lane's view | **3,200 seeds**. The Regent has been read on blocks 801-2000, 2001-5200 and 25601-28800; the standing cohort's bite (docs/56 section 9, decision 3) must hold. | 6 |
+| **Rootmother Myrr** (floor 3) | Roots that spread from the pit's rim along the rails to the crane's base and the gate's road; one arm closes as the last opens; the ground cracks 1.8 s before (1.4-2.4; shipped 1.2); a hero on the bridge or in a dead end keeps one walking escape. | `MyrrRule`'s snare, plant and escape margin (`MyrrRule.cs:31-53`) | **1,200 seeds** (block 18001-19200 was her first) | 6 |
+
+Together: 18-19 agent-days and 7,600 fresh seeds, and the pilots' reading of marks that are no longer where the hero
+stands, which is new modelling in each.
+
+### 6.3 The staging I recommend
+
+1. **First release: 6.1 for all three.** The floor changes; the bosses do not. One structural variable at a time is
+   the design's own rule (its section F), and it is what makes the parity read mean something.
+2. **After the open floor is confirmed and is the new baseline: the Warden's living court**, vents and crane first,
+   the moving weight second, each a candidate with a written reason (docs/56 rule 4). It is the pattern for the other
+   two. If the calendar allows it before the release, it is the last thing in P1, never beside the floor's own read.
+3. **The Regent and Myrr with their floors' open maps (P2)**, when those floors are re-read anyway.
+
+## 7. Simulation and balance
+
+### 7.1 What `DescentSimulation` needs
+
+1. **The seam** (section 3.3): the run's active map in place of the static one; 21 call sites.
+2. **`DescentSimulation.OpenMap.cs`**, the successor of the Outworks partial (522 lines): the open phase's frames in
+   the scene's order (the jump and the pad at the walk step, the packs, the horde by the phase's clock, the drops, then
+   the phase: the clock, the Keeper, the anvils, the chests, the crates, the challenge, the Bell, the stair), then the
+   swap and the two rooms on `FoundryMap`.
+3. **The layout** from the run's seed, by the same pure generator.
+4. **Route choices: `OpenMapPilot`.** The objective with the best value over cost, where cost is the walk by the
+   static field (in seconds at 3.5) plus the crowd on the way, inside the time left to the Bell. A cohort is its
+   habits, as in P0a (`OutworksPilot.Of`, `OutworksPilot.cs:64-81`):
+
+   | Cohort | Habits on the open map |
+   |---|---|
+   | careful | Every anvil it has time for; hunts the Keeper; takes a shortcut chest by the jump; stands near the stair 20 s before the Bell; leaves by the key once its anvils are done |
+   | standing | Walks to the nearest objective and stands; never jumps, never hunts |
+   | first-card | The anvils on its way; leaves by the key at once |
+   | clumsy | Misses objectives off the screen (the notice share, 70 %); never takes a ledge; a jump fails one time in ten and it walks round |
+   | auto-farmer | Stands where it starts (reported, not a playing cohort) |
+
+5. **Jumps for pilots.** As a route: when the jump or the pad saves at least 3 units of walk (P0a's `PadSaving`,
+   `OutworksRule.cs:287`) and the cohort jumps. As an escape: the careful pilot jumps when its kite counts threats on
+   every side and a landing away from them is valid. A realistic pilot mistimes some, on a dice purpose of its own (as
+   `OutworksNoticePurpose = 4162`).
+6. **Exploit pilots** (not cohorts; the design's "auto-farmer to look for exploits"): the **hopper**, which stands at a
+   gap or a ledge and jumps across whenever a follower's path falls under 3 units; the **stair camper**, which walks
+   to the stair and waits for the Bell; the **crate sweeper**.
+7. **Power at the boss.** A run's row gains, at the stair and at the boss's reveal: level, bonus picks, picks in all,
+   health share, gold, the first weapon's level; experience by source; seconds by segment; the route (key, Bell, long
+   detour); where it died. P0a already writes the level and the health at the stair
+   (`DescentSimulation.Outworks.cs`, `FoundryResult`).
+8. **Scene and simulation agree.** Every constant under `FoundrySimulationSceneValueTests`; the Editor's
+   `HordePacingMeasurement` (`Tests/PlayMode/HordePacingMeasurement.cs`) plays the open floor on six seeds within 10 %
+   of the simulation; the map's parity test (V11).
+
+### 7.2 The exploration (seeds 1-2000, as docs/56 rule 1 allows)
+
+2 heroes x 5 cohorts x 200 seeds x 4 floors is 2,000 runs a variant; P0a's 12,000 runs took 23 minutes (docs/62
+12.2), about 4 minutes a variant before the map's own cost. Levers, in the order they are fitted:
+
+1. The horde's experience share on the open floor: 0.2 / 0.3 / 0.4 / 0.5.
+2. The anvils (3 / 4 / 5) and the chests (2 / 3 / 4).
+3. The Keeper's time: 0:45 / 1:15 / 1:30 / 1:45. The Bell: 2:25 / 2:40 / 2:55.
+4. The horde's targets: today's; half again; the design's 12 / 25 / 36.
+5. The jump: range 2.4 / 2.8, wait 3 / 4 s. The map: 36 x 84 / 42 x 96.
+
+The boss's health is not a lever of this round (the design's section A says the same).
+
+**Targets on the exploration seeds**, every playing cohort and both heroes unless said:
+
+| Read | Target |
+|---|---|
+| Floor 1, P50 | 4:10-4:50 |
+| The open phase to the stair held, P50 | 2:50-3:15 by the Bell; no sooner than 2:00 by the key |
+| Picks at the Warden (level - 1 + bonus picks) | within 2 of shipped's P50, a cohort **and a route** |
+| Health share at the Warden | within 5 points of shipped's P50; the low quarter reported |
+| The Warden's fight, P50 | within 4 s of shipped's, inside 45-65 s |
+| Level at floor 2's entry | 31 +- 1 (`DescentStart.FloorTwoArrivalLevel`) |
+| Gold extractable at floor 1's checkpoint, P50 | 90-110 % of shipped's; the P90 of a run that does everything reported |
+| The Bell | deaths at most 3 % of its entries a cohort, and the escape's P50 at least 8 s (P0a's was 1-7 s: the Bell must be felt) |
+| The careful pilot | at least three of four anvils (P50); the Keeper killed in at least 60 % of runs |
+| The chest scene | seconds from the landing to the first strike: 2.5 (1.5-4), a role |
+| Four-floor completion against shipped, 1-2000 | careful, first-card and clumsy each at least -0.5 points (inside docs/56's -1.0, because a change over the whole climb has a standard error of about 0.6 points for the clumsy cohort at 3,200 seeds, docs/56 section 10) |
+| The clumsy cohort's pooled completion | at most 60 % (docs/57 13.8; it stands at 57.0 %): **an easing of at most about 3 points** |
+| The exploit pilots | experience a minute at most 1.1 times the careful pilot's; no pilot unharmed for more than 30 s after the Bell |
+| Uptime | a fight at least 75 % of the phase; no enemy within 6 units for at most 20 % of it (docs/62 4.2) |
+
+If the two levers of the design (the horde's share, then the anvils and chests) cannot bring picks, health and the
+fight inside these together, the round stops for a design decision with the owner, not for a third lever.
+
+### 7.3 The confirmation, under docs/56
+
+- **What it is.** A change that is on from floor 1: 3,200 seeds, both heroes, the four playing cohorts, typical hands,
+  paired against `shipped` on the same code, with `paired_bootstrap.py`. Block **32001-35200**.
+- **Candidates.** One, two at most, each with its reason written here before its read (rule 4).
+- **Two A/A probes.** `aa-f1` (one unread draw as floor 1 begins; its SD is 13.0 completions in 400 seeds for the
+  clumsy cohort) and a new **`aa-layout`**: the open floor with only the layout's draw shifted, which shows how far the
+  choice of map alone moves a cohort. docs/62 7.3 expected this band to be wider than a creature's. A result inside it
+  is "no measurable effect".
+- **Pass.** docs/56's bar for careful, first-card and clumsy (the point at least -1.0, the lower bound at least -1.5);
+  the standing cohort against its design target (no better than shipped by more than the Regent's bite allows on floor
+  2); **and** the ceiling of 60 % for the clumsy cohort. An easing inside the ceiling passes and is reported.
+- **Machine time.** `shipped`, two probes and one candidate: 4 x 3,200 x 2 x 4 = 102,400 runs, about 3.3 hours at
+  P0a's rate.
+- **Then** the open floor is the baseline. Read once on it: the tiers' matched cohorts (docs/54 section 21; 3,200
+  seeds, block 35201-38400) and the deeper starts' levels (`DescentStart.cs:29-30`). P1's art changes no rule, so its
+  check is the default batch byte-identical; a P1 change of a rule (a second layout set, the crates' pay) takes block
+  38401-41600. The Warden's living court takes the block after.
+- **A dependency.** The weapon roster and its two gate fights (C4, C5a) are confirmed and held on a branch (docs/56
+  blocks 14801-18000, 19201-22400, 25601-28800). The open floor must be read against the game it will ship beside. The
+  roster ships, or is left out of the first release, **before** block 32001 is spent (owner question 8).
+
+## 8. The phased plan
+
+Estimates are agent-days as docs/62 counts them: an agent's working day with its checks and a review. Worktrees have
+no Unity, so every Unity gate (EditMode, PlayMode, the Editor's measurement, the APK) is the lead's, on one checkout,
+one run at a time, with no edit under `Assets/` while it runs. That gate, the measuring machine and the owner's plays
+are the three things that do not parallelise.
+
+### 8.1 P0b: the Foundry's open map in greybox, end to end (about 30 agent-days)
+
+| Step | Work | Days | Needs | Done when |
+|---|---|---|---|---|
+| B0 | **The seam.** `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed |
+| B1 | **`OpenMap` and `OpenMapNav`** (pure): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
+| B2 | **Pieces, three layouts, the validator** V1-V11 | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
+| B3 | **The pure rules of the objectives** from the layout: the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks |
+| B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor |
+| B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
+| B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner |
+| B7 | **The lead's gate.** EditMode and PlayMode; `HordePacingMeasurement` on six seeds within 10 % of the simulation; a development APK; the S23: p95 at most 20 ms, the rebuild's cost, the swap at most 100 ms, a 15-minute soak; captures | 2 | B4, B6 | The gates of docs/62 section 5 (P0b) met on the device |
+| B8 | **Review and fixes** | 3 | B4-B7 | - |
+| B9 | **The owner plays** three runs of today's floor 1 and three of the open floor on the S23, and the two acceptance scenes (the chest's shortcut; the Bell's escape) | owner | B7 | "Which do you want to play again?"; the owner finds the stair, an anvil and the Keeper without help; "I would take that risk again for the chest" |
+| B10 | **The confirmation** of section 7.3 on 32001-35200 | 1 (+3.3 h of machine) | B9's yes; owner question 8 answered | Pass; the block recorded in docs/56 section 10 |
+
+**In parallel, with three agents:**
+- Agent 1 (pure code, no Unity): B0, then B5.
+- Agent 2 (pure code, no Unity): B1, then B3, then B6 with agent 1.
+- Agent 3: B2 from B1's second day, then B4 with the lead's Unity gate.
+- The lead: integration, B7, B8's review.
+- The critical path is B0 → B5 → B6 → B7 → B9 → B10: about 15 working days and the owner's play.
+
+**Kill or continue.** After B6: if parity cannot be reached with the design's two levers, stop for the owner. After B9:
+if the owner prefers today's floor 1, the open map stops; the anvils and the Keeper can still join the hall floor as
+P0a did (docs/62 section 5).
+
+### 8.2 P1: the first release (about 30 agent-days after P0b)
+
+The release is: the Foundry's open map with its art; floors 2 and 3 on the hall route; the map choice's copy.
+
+| Step | Work | Days | Needs | Done when |
+|---|---|---|---|---|
+| R1 | **The kit of the Outer Courts**: about 25 modules (paving variants, ledge faces, ramps, the lava channel's edges, the bellows pad, the Tithe Anvil, the stair, crates, rails, the crane and the stack as landmarks) on the Blender pipeline; the chunked view on real materials | 10-11 | B9's yes | In view at most 130,000 vertices, 60 renderers, 110 draw calls with 40 enemies; the owner's art review a module family |
+| R2 | **The jump's art**: 16 frames (2 heroes x 8 directions x one air pose), the shadow's narrowing, the landing's dust | 3 | The probe's result | The owner reads the arc and the landing; no new frame for a weapon |
+| R3 | **Readability**: the ledge's lip, the ramp's chevrons, the landing pocket's mark, the stair's light, the two loops' silhouettes; a sketch of the route on the pause panel only if the owner's test asks | 2 (+1.5) | R1 | The owner finds both loops' ends unprompted on 5 seeds |
+| R4 | **HUD and settings**: the jump's wait ring, the optional jump button (52 dp), the dungeon's hint | 1.5 | The probe | PlayMode tests; Turkish beside each row |
+| R5 | **The map choice's copy** (the design's section F): the Foundry card "Outer Courts → Forge Warden / open exploration, double-tap to jump"; the Vaults and Gardens cards "hall route / three halls → Forge → elite → floor boss"; "Next: Vaults, hall route" at the checkpoint; no lock or "soon" label. Rows through `Loc` (the cards' rows are `Strings.txt:521-532`), the glossary of docs/60 | 1 | - | `MapChoiceFlowTests` and the text-fit tests green in both languages |
+| R6 | **Sound hooks**: the Bell, the stair, an anvil, the jump, a chest | 1 | - | - |
+| R7 | **The switch becomes the game**: floor 1 plays the open map without the development file; a first-run hint; the profile and the run log read the new events; release-build checks | 1.5 | B10 | A release build plays it; a development build can still play the hall floor 1 for comparison |
+| R8 | **Balance on the baseline**: the byte-identical check after the art; the tiers' re-read (35201-38400); the deeper starts; a floor-1 start that continues into the hall route, and direct starts on floors 2 and 3, read apart | 3 (+ machine) | B10, R7 | docs/54 section 21's reads repeat; floor 2's entry level 31 +- 1 |
+| R9 | **The S23**: the full climb, 13-16 minutes, thermal; the jump under the crane; the Bell's escape; a lower phone if one is at hand | 2 | R1, R7 | The design's frame targets (p95 18 ms, p99 30 ms) or docs/62's gates, said which |
+| R10 | **Review, fixes, the owner's reviews** | 4 | all | - |
+
+**In parallel:** art (R1-R3) beside code (R4-R7) beside balance (R8, once B10 has passed). The release path's own work
+(docs/59: SDKs, the store's forms) runs beside all of it and is not counted here.
+
+**P0b + P1: about 60 agent-days.** With three agents, about six calendar weeks and three owner sittings (B9, the art
+review, the release candidate).
+
+### 8.3 After the release (not planned here)
+
+The Warden's living court (6-7 days, one block); the Vaults' and the Gardens' open maps with their own terrain rule
+and their living bosses (about 22 days each by docs/62's count plus section 6.2's).
+
+## 9. Risks and questions
+
+### 9.1 Risks
+
+| Risk | Why | First response |
+|---|---|---|
+| **The jump has nothing to do** (high) | Rows 1, 2 and 4: no body to pass, a crowd that cannot catch a walking hero, a 1.2-unit gap. The design's target sentence rests on rules the game does not have. | Build the chest scene first: one piece with a ledge, a pocket and a ramp, on the phone in B4's first days. Decide owner question 1 on it. |
+| **Parity has a narrow window** (high) | The harm bar below, the 60 % ceiling above, the routes differing by 1-2 minutes of farming, the anvils outside the level. P0a missed both ways at once: careful a level down, clumsy two up. | Parity on picks and on the fight; routes read apart; the two levers in order; stop and ask if they do not suffice. |
+| **The seam breaks the shipped game** (medium) | 77 lines in 18 files and the simulation, under 69 test files that name the map. | B0 alone, first, with byte-identity as its only gate. |
+| **Heights do not read** (medium) | A flat projection: sideways faces have no width, a ledge facing away hides ground. | The height rule (2.2) in the validator; the lip and the shadow in the greybox, not left to the art. |
+| **Spawns pop in a tall view** (medium) | The ring is inside the screen's height today. | Entry pockets and the off-screen rule; V6. |
+| **Performance** (medium) | 25-36 enemies for two and a half minutes, a field rebuild, both maps in memory, a 15-minute climb the S23 has not soaked. | B7 before any art; the rebuild bounded and sliced; the region built late if memory asks. |
+| **The pilots' routing is a guess** (medium) | Human routing varies more than human fighting (docs/62 7.3). | The owner's own run log (`outworks_step`) from B9 laid beside the pilots; the notice share and the route choice are levers. |
+| **One wave pack** (low) | The Keeper, a challenge wave and the Bell share it. | Sequenced in P0b; a second pack only if the owner misses it. |
+| **Three layouts are learnt in an evening** (low) | 1,800 arrangements, six shapes. | The mirror and the slots; a second layout set is P1's lever. |
+| **Scope** (high) | 60 agent-days before a release that also waits on docs/59 and on the roster's decision. | The kill gates after B6 and B9; the development switch until B10; floors 2-3 untouched. |
+
+### 9.2 Questions for the owner
+
+Short and plain; the lead translates them. Questions 1 and 2 are needed before B3; 3-8 before B10.
+
+1. **What should the jump do against the crowd?** Today nothing blocks the hero, and no enemy hurts by touch.
+   - (a) Leave the crowd as it is. The jump crosses gaps and ledges, and an ordinary enemy's blow cannot land in the
+     air. **Recommended.**
+   - (b) Make ordinary enemies solid on the open map, so the hero must jump or go round. A large change: the hero can
+     be boxed in, and every number moves.
+   - (c) (a) now, and (b) as a switch in the greybox, tried only if the jump feels pointless on the chest scene.
+2. **When may the key take a player to the boss?** The stair now leads straight to the Warden.
+   - (a) As the design says: the Keeper at 0:45, the key at any time. The player meets the Warden far too weak.
+   - (b) The Keeper at about 1:30; the key saves the last 30-45 s and the Bell's swarm. **Recommended.**
+   - (c) The key at any time, and the stair tops the hero up to the floor's level, as a deeper start does.
+3. **The boss rooms in the first release?**
+   - (a) As they are tuned today, in today's court, with a short arrival. **Recommended.**
+   - (b) Also the Warden's living court (vents in turn, the crane's load): about 7 more agent-days and one more
+     balance read, after the floor's own.
+   - (c) All three living: about 19 agent-days and three reads.
+4. **May the open floor be easier for a weak player than today's floor 1?** P0a was, by a lot.
+   - (a) No: as hard as today, inside the 60 % ceiling. **Recommended.**
+   - (b) Yes, a little, and the tiers are re-tuned afterwards.
+5. **The size.** 36 x 84 is the ground of today's court, drawn 4 screens across and 3 up.
+   - (a) Start there and decide on the phone. **Recommended.**
+   - (b) 42 x 96 from the start: a third more ground, and probably a floor over 4:50.
+6. **The look of the ground.**
+   - (a) Square to the screen: routes run up the tall screen and ledges face the camera, as the arrival bridge does.
+     **Recommended.**
+   - (b) Diagonal, like the court: the boss room's look, but routes run off a 9-unit screen sideways.
+7. **How thick is the crowd?**
+   - (a) Today's (4, then 10, then 16, more for a fast killer) and 32-36 at the Bell. **Recommended to start.**
+   - (b) The design's 12, then 25, then 36.
+8. **The weapon roster and the open floor.** Both are large; the open floor's balance read needs a fixed game beside
+   it.
+   - (a) Decide the roster first (ship it or leave it out), then read the open floor. **Recommended.**
+   - (b) Read both together: one read, two changes, and no way to tell which one moved a number.
