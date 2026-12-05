@@ -3813,3 +3813,62 @@ pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "ArenaSc
 pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "AnvilTests;LocalisationTableTests"
 pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AnvilFlowTests;RewardOfferFlowTests;TurkishScreensTests;RelicForgeFlowTests;SkillForgeFlowTests;RunResultTests"
 ```
+
+## 2026-12-05 - The weapon roster made ready to ship with its companions: C4 and C5a on the floors (held for the owner)
+
+The roster switch (docs/63 section 15) waits for the owner's word on its own branch; the two gate-fight changes confirmed
+under it now ride with it, so the yes is one merge (`roster-ready`: `roster-c5` with main merged up to 554215b3). docs/63
+sections 18.6-18.8 hold the detail.
+
+- **What was confirmed.** C4 (docs/63 17.8, 19201-22400): the Forge Warden at share 10 with its slam and its hammer
+  x 8.5 / 10. C5a (docs/63 18.6, 25601-28800, pass): the Glass Regent at share 11 with its lane and its rod x 7 / 11, on
+  top of C4 - against C4 clumsy -0.33 (CI -0.69 to +0.02), careful -0.33 (-0.52 to -0.14), first-card -0.36 (-0.66 to
+  -0.06), standing -0.31; Ilya's guard 41.2 / 39.6; the careful Regent fight P50 46.9 / 49.5 s (36.2 / 38.0 under C4).
+- **The floors carry them.** `Floor_EmberHalls`: `_foundryGateHealthShare` 10, `_foundryGateBlowScale` and
+  `_foundryGateWeaponScale` 0.85; `Floor_QuicksilverVaults`: 11 (from 7), both scales 0.6363636 - the floats the research
+  divided (8.5f / 10f, 7f / 11f), bit for bit. No code path changes: the scene reads both knobs since docs/63 17.2 and
+  17.5. Floor 3 (Myrr) and the measured constants (`WardenRule.GateHealthShare` 8.5, `HeroShare`, `RegentRule.LaneShare`)
+  are unchanged; the comments that said every floor ships no scale say what each ships.
+- **The simulation follows the assets.** `FoundryLevers`' Warden share and scales default to floor 1's
+  (`DescentSimulation.FloorOneGateShare` and its two scales, `FoundryFloorOne`'s values), `FoundryFloorTwo` carries floor
+  2's, `FloorTwoRegentShare` keeps the Regent's measured 7; `FoundrySimulationSceneValueTests` holds scene and simulation
+  equal. `DescentSimulation.GatesBeforeC4` puts both gates back as they were; `LegacyLevers` (the open catalogue) plays
+  them, and `VaultsWarden` takes the Warden's own slam and hammer with its share.
+- **The research's names.** `WeaponRosterResearch`'s `shipped` is now the roster with C4 and C5a (`c4~f2=11:blow:weapon`
+  run for run); `roster-pre-c4` and `aa-f1-pre-c4` are sections 15-18's `shipped` and `aa-f1`; `c4` is still C4 alone
+  (`roster-pre-c4~f1=10:blow:weapon`) and `legacy` the open catalogue with 8.5 and 7; every older option plays the old
+  gates. On seeds 1-10 (four cohorts, both heroes, typical hands, the whole climb) the build before read under the old
+  names and this branch under the new ones are alike run for run in every CSV column but the option's name: 1,040 of
+  1,040 runs (the old `shipped` and `aa-f1`, 17's C2, C3 and C4, 18's `c4`, C5a and C5c, `legacy`, `p3-saw8`; C5a is the
+  new `shipped`), and 100 of 100 with the gate's frame-perfect pilot. `paired_bootstrap.py` reads `roster-pre-c4~...`
+  against `roster-pre-c4` and gains the companions' own rows, each against `roster-pre-c4` so a read made before prints
+  none; its rows against `shipped` say what `shipped` is. On the C5a confirmation's CSV its output is the lead's
+  `bootstrap.out` number for number, those rows' labels apart.
+- **The Editor's pacing file** names its gate boss's share and scales (`gate_share`, `gate_blow`, `gate_weapon`); the batch
+  report reads a file without them as another floor's.
+
+**The default batch** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, `FOUNDRY_FLOORS=2`
+and `4`, before: the merge of main, 76089fd6; after: this branch) moves as it should. The whole climb's completions on
+seeds 1-200 stay within the sample's reach (careful 382 -> 382 of 400, standing 361 -> 361, first-card 346 -> 348, clumsy
+208 -> 208, auto-farmer 19 -> 21); the careful Warden fight 40 / 39 -> 44 / 44 s P50 (typical hands), the Regent 36.7 /
+38.5 -> 46.7 / 49.1 s, Myrr as she was; the careful Descent 13.9 -> 14.1 minutes. **The V0.1 gate goes from met 6 to met
+7**: the fight row is met (the frame-perfect careful Vanguard 37 / 47 / 64 s, Ilya 35 / 45 / 59 s); the roles and
+synergy rows stay not met and are read as the roster's shape (docs/63 15.7, 16.4, 16.6).
+
+**Tests.** Changed, each where it pinned the roster's gates: `FoundrySimulationSceneValueTests.TheFoundryFloorIsTheAsset`
+and `TheFoundrysSecondFloorIsTheAsset` (the assets' 10 and 0.85, and 11 and 7 / 11, where they pinned none and 7),
+`ClimbFloorContentTests.EachFloorsGateBossTakesItsFloorsShareOnTheClimbsTier` (renamed; 4,800 and 7,392 at 1.6) and
+`FloorThreesGateBossTakesTheBossGrowthAndItsOwnShare`, `FoundrySimulationTests.EachFloorsGateBossHasItsOwnShare`
+(renamed), `EveryGateBossesBlowTakesItsFloorsScale` (renamed), `TheGateBossesOwnWeaponTakesItsFloorsScale`,
+`TheFloorIsPlayedThroughItsRoomsAndAccountedForWhole` and `TheShippedWardenIsTheGamesAndEveryWardenLeverMovesIt` (the
+floors' own share and scales), `AStopInsideThePitsWarningStartsTheWarningOver` (through `GloamChain`, so `LegacyLevers`'
+floor 2 is the Regent at 7), `WeaponRosterTests.TheShippedLeversPlayTheRosterWithItsGuaranteeAndLegacyIsTheOpenCatalogue`
+(`LegacyLevers`' gates), and two comments or messages (`TheShippedLeversPlayTheConfirmedP3Saw8RunForRun`,
+`WardenFlowTests.AFloorsBlowScaleTakesTheSlamDownInProportion`). Added:
+`WeaponRosterTests.TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun` (the defaults carry C4's and C5a's floats bit for
+bit and play `c4~f2=11:blow:weapon` as the research builds it run for run on seeds 25601 and 27207).
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1241), none failed. `dotnet build
+Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
+0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree): docs/63 section 18.8's
+two filters, the roster's, the gate fight's and the floor, gate and boss flow tests.

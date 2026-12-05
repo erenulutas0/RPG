@@ -26,7 +26,10 @@ at 10 with its slam alone, C2, -0.65 to -1.52), so no block is spent and 17.6 na
 roster), read against C4: at share 11 the careful Regent fight runs 47-50 s for both heroes; with its lane and its rod
 scaled to hold the fight's whole harm (C5c, x0.45) no gated cohort moves (clumsy +0.00, CI -0.38 to +0.40) and the standing
 cohort eases by 1.80 points; scaled by the share ratio alone (C5a, x7 / 11) the clumsy cohort pays 0.72 points, inside
-docs/56's bar. No block is spent; 18.4 gives the confirmation on 22401-25600 for the lead's pick.
+docs/56's bar. No block is spent; 18.4 gives the confirmation on 22401-25600 for the lead's pick. **Sections 18.6-18.8
+(2026-12-05): C5a passed its confirmation on 25601-28800, and C4 and C5a now ship with the held roster** - the floor assets
+carry them, the simulation's default and the research's `shipped` follow (`roster-pre-c4` is the roster before them), and
+the V0.1 gate's fight row is met (met 7 of 9; the roles and synergy rows are read as the roster's shape).
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -2044,3 +2047,255 @@ FOUNDRY_FIRST_SEED=1 FOUNDRY_SEEDS=2000 ROSTER_OPTIONS=c4,c4~f2=11:blow:weapon,c
   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
 python Tools/BalanceRule/paired_bootstrap.py <out> 1 2000
 ```
+
+### 18.6 C5a confirmed (2026-12-05, the lead)
+
+The lead named **C5a** (`c4~f2=11:blow:weapon`, the Regent's bite for the standing hero kept) and read it on the next fresh
+block, **25601-28800** (22401-25600 went to the floor fixes of 2026-12-04, docs/56 section 10): 18.4's command with that
+block, `ROSTER_OPTIONS=c4,c4~f2=11:blow:weapon,shipped,aa-f1`, four cohorts, both heroes, typical hands, 3,200 seeds -
+102,400 runs, 3 h 16 m beside another read. A first read on 2026-12-04 was stopped with its session and read again whole
+on the same code (ce3c2b11, `roster-c5`). `python Tools/BalanceRule/paired_bootstrap.py <folder> 25601 28800`:
+
+| Cohort | C5a vs `c4` (90 % CI) | `aa-f1` vs `shipped` (90 % CI) | `c4` / C5a completion |
+|---|---|---|---|
+| clumsy | -0.33 (-0.69 to +0.02) | -0.80 (-1.78 to +0.19) | 52.7 % / 52.4 % |
+| careful | -0.33 (-0.52 to -0.14) | -0.05 (-0.48 to +0.39) | 95.8 % / 95.5 % |
+| first-card | -0.36 (-0.66 to -0.06) | +0.44 (-0.17 to +1.06) | 86.2 % / 85.8 % |
+| standing (reported) | -0.31 (-0.64 to +0.02) | +0.02 (-0.61 to +0.64) | 88.6 % / 88.3 % |
+
+**Pass.** Clumsy, careful and first-card each at least -1.0 with the lower bound at least -1.5; the careful and first-card
+CIs lie wholly under zero - measured costs of a third of a point, inside the bar with room (18.3 read careful -0.07 and
+first-card -0.20 on 1-2000). The clumsy cohort's -0.33 is under half of 18.3's -0.72. The paired change is narrow, as 18.2
+said (its SD per 400 seeds 2.5-4.9 completions against the A/A's 5.9-13.4), and `aa-f1` sits inside its own noise.
+
+- **The Regent's fight is in the band** (typical hands, careful, P10 / P50 / P90 s, the share in 45-65 s): the Vanguard
+  36.5 / **46.9** / 63.3 (50.6 %), Ilya 36.8 / **49.5** / 66.1 (54.9 %), from C4's 28.1 / 36.2 / 48.8 (17.6 %) and 28.5 /
+  38.0 / 50.8 (23.5 %). The Forge Warden's is C4's (44.4 / 44.1 s P50), Rootmother Myrr's unchanged (46.0 / 47.8 s).
+- **Ilya's guard holds**: her Staff 41.2 % / the Mortar 39.6 % where both are held (`c4` 40.9 / 40.0); the Staff led 70.3 %
+  of her runs (`c4` 68.9 %).
+- **Where it lands** (both heroes, 6,400 runs a cohort; deaths in the Regent's fight, `c4` -> C5a): careful 46 -> 66,
+  first-card 100 -> 141, clumsy 288 -> 355, standing 224 -> 264 - the floor's horde and pit for the seconds the fight adds
+  (the clumsy cohort's pit 121 -> 187, the first-card cohort's Grunts 41 -> 65), while the Regent's own lane and rod take
+  what they took (the clumsy hero's lane 5.9 % -> 4.6 % of its maximum, its rod 4.4 % both). The longer fight's experience
+  gives some back at Myrr: deaths in her fight careful 29 -> 29, first-card 84 -> 74, clumsy 81 -> 56, standing 89 -> 75.
+- **Against the roster before C4** (`shipped` of this read): C4 alone clumsy -0.75 (-1.45 to -0.03), careful +0.48,
+  first-card +0.98, standing +0.31; C4 and C5a together clumsy **-1.08** (-1.80 to -0.36), careful +0.16, first-card +0.62,
+  standing +0.00. Each step passed against its own base; together they cost the clumsy cohort about a point on this block,
+  as wide as its A/A's own reach (-0.80, CI to -1.78). `legacy` was not read here; on 1-2000 the roster eased the clumsy
+  cohort by 13.8 points against it (16.3).
+
+docs/56 section 10 records the block and the next fresh one (the lead's commit 4f77a103). The data:
+`E:/confirm-regent` (`read/confirm/weapon-roster.md` and `.csv`, `bootstrap.out`), outside the repository.
+
+### 18.7 Shipped with the roster: the floors' values, the simulation, the research's names, the default batch and the gate
+
+Built on `roster-ready` (the held roster with C4 and C5a; main merged up to 554215b3), so the owner's yes is one merge.
+Exploration seeds only; no block was read.
+
+**The floor assets carry the values** (only these fields; the scene reads both knobs since 17.2 and 17.5, so no code
+path changes):
+
+| Asset | `_foundryGateHealthShare` | `_foundryGateBlowScale` | `_foundryGateWeaponScale` |
+|---|---|---|---|
+| `Floor_EmberHalls` (the Forge Warden, C4) | 10 (none before: the rule's 8.5) | 0.85 | 0.85 |
+| `Floor_QuicksilverVaults` (the Glass Regent, C5a) | 11 (7 before) | 0.6363636 | 0.6363636 |
+
+Each scale is the float the research divided - `8.5f / 10f` and `7f / 11f`, bit for bit; the shortest decimals read back
+to them. `Floor_GloamGardens` (Myrr, 4.7, unscaled) and the finale are unchanged, and so are the measured constants:
+`WardenRule.GateHealthShare` (8.5, the share where a floor sets none), `HeroShare`, `RegentRule.LaneShare`,
+`MyrrRule.SnareShare` and the bosses' authored weapons. The comments that said every floor ships no scale
+(`FloorDefinition`, `WardenRule`, `WardenSlamService`, `EncounterController`) say what each floor ships now.
+
+**The simulation's defaults follow the assets.** `DescentSimulation.FloorOneGateShare` (10) with
+`FloorOneGateBlowScale` and `FloorOneGateWeaponScale` (`WardenRule.GateHealthShare / FloorOneGateShare`) are
+`FoundryFloorOne`'s values and `FoundryLevers.WardenHealthShare`, `WardenBlowScale` and `WardenWeaponScale`'s defaults
+(the first floor plays the run's levers); `FloorTwoGateShare` is 11 and `FoundryFloorTwo` carries `FloorTwoGateBlowScale`
+and `FloorTwoGateWeaponScale` (`FloorTwoRegentShare / FloorTwoGateShare`); `FloorTwoRegentShare` (7) keeps the Regent's
+measured share. `FoundrySimulationSceneValueTests` holds each asset to the simulation's floor and levers (its "floor 1
+sets none" lines now read 10, 0.85 and 0.85, floor 2's 11 and 7 / 11). What came before stays one call away:
+`DescentSimulation.GatesBeforeC4` puts floor 1's Warden back at 8.5 and floor 2's Regent at 7, both unscaled (floor 2's
+through the Regent's levers, which `VaultsChain` and so `GloamChain` read), and `LegacyLevers` - the open catalogue - now
+gives those gates with its cards: the game before the switch. The scene's `development/weapon-roster.txt` "off" gives back
+the cards alone; its floors keep their assets' gates. `FoundryLevers.VaultsWarden` (floor 2's gate before the Regent)
+puts the Warden's own slam and hammer back with its share.
+
+**The research's names** (`WeaponRosterResearch`; the option list and the parse in its header):
+
+| Option | Since 18.6 | Sections 15-18 read it as |
+|---|---|---|
+| `shipped` | the roster with C4 and C5a, as the assets carry them: `c4~f2=11:blow:weapon` run for run | `c4~f2=11:blow:weapon` |
+| `roster-pre-c4` (new) | the roster before C4 and C5a (`GatesBeforeC4`): `p3-saw8` run for run | `shipped` |
+| `aa-f1` | the A/A on `shipped` | - |
+| `aa-f1-pre-c4` (new) | the A/A on `roster-pre-c4` | `aa-f1` |
+| `c4` | C4 alone, `roster-pre-c4~f1=10:blow:weapon` (the Regent at 7, unscaled) | `c4` (`shipped~f1=10:blow:weapon`) |
+| `legacy` | the open catalogue with its gates (8.5 and 7, unscaled) | `legacy` |
+| every phase-1 and phase-2 option, `p3-saw8`, `p3-saw10` | as written, on the gates before C4 (`Before`) | the same name |
+| `pit-lane-before`, `pit-before`, `lane-before` | `shipped` with the 2026-12-04 fixes undone, so their row stays the fixes' own change | the same name (on that day's `shipped`) |
+
+Section 17's candidates read as `roster-pre-c4~f1=10:blow` (C2), `roster-pre-c4~f1=11.5:blow:weapon~f2=11:blow:weapon`
+(C3) and `roster-pre-c4~f1=10:blow:weapon` or `c4` (C4); section 18's keep their names (`c4~...`). A gate share's
+`:blow` and `:weapon` scale by the share the open catalogue measured over the new one - 8.5 on floor 1, 7 on floor 2
+(`FloorTwoRegentShare`), 4.7 on floor 3 - on any base, so `~f1=10:blow:weapon` is C4's 0.85 and `~f2=11:blow:weapon`
+C5a's 7 / 11 wherever they are named. A confirmation may read `roster-pre-c4` beside its one candidate, as it may `c4`.
+`paired_bootstrap.py` reads an option named `roster-pre-c4~...` against `roster-pre-c4` (beside `c4~...` against `c4`),
+and gains three rows, appended last: C4 (`c4`) and the roster as shipped (`shipped`, C4 and C5a) against
+`roster-pre-c4`, and the A/A on it (`aa-f1-pre-c4`). Each reads against `roster-pre-c4`, which no read made before 18.6
+holds, so such a read prints none of them; C5a against C4 is the row of the option that names it, `c4~f2=11:blow:weapon`
+against `c4` (a row of `shipped` against `c4` would read C4 backwards in a read made before). The rows that read an
+option against `shipped` now say what `shipped` is: "the open catalogue before the switch, the roster since, with C4 and
+C5a since docs/63 18.6".
+
+**The reproduction.** On the exploration seeds 1-10 (four cohorts, both heroes, typical hands, the whole climb), the
+build before this change (76089fd6) read under the old names and this branch under the new ones, every column of
+`weapon-roster.csv` but the option's name compared run for run:
+
+| Read before (sections 15-18's name) | Read now | Runs identical |
+|---|---|---|
+| `shipped` | `roster-pre-c4`, and `p3-saw8` | 80 of 80, 80 of 80 |
+| `aa-f1` | `aa-f1-pre-c4` | 80 of 80 |
+| `shipped~f1=10:blow` (17's C2) | `roster-pre-c4~f1=10:blow` | 80 of 80 |
+| `shipped~f1=11.5:blow:weapon~f2=11:blow:weapon` (17's C3) | `roster-pre-c4~f1=11.5:blow:weapon~f2=11:blow:weapon` | 80 of 80 |
+| `shipped~f1=10:blow:weapon` (C4) | `roster-pre-c4~f1=10:blow:weapon`, and `c4` | 80 of 80, 80 of 80 |
+| `c4` | `c4` | 80 of 80 |
+| `c4~f2=11:blow:weapon` (C5a) | `c4~f2=11:blow:weapon`, and `shipped` | 80 of 80, 80 of 80 |
+| `c4~f2=11:blow=0.45:weapon=0.45` (C5c) | the same | 80 of 80 |
+| `legacy`, `p3-saw8` | the same | 80 of 80 each |
+
+1,040 of 1,040 run pairs; and with the gate's frame-perfect careful pilot (`shipped`, `shipped~f1=10:blow`, `c4` and C5a
+then; `roster-pre-c4`, `roster-pre-c4~f1=10:blow`, `c4`, C5a and `shipped` now) 100 of 100. Sections 17's and 18's reads
+replay through the new names, and `shipped` is the confirmed C5a. `paired_bootstrap.py` on the C5a confirmation's own CSV
+(`E:/confirm-regent/read`, 25601-28800) prints the lead's `bootstrap.out` number for number: only the eight rows read
+against `shipped` differ, in their label's words; on the new read (seeds 1-10) every row reads what its label says, the
+companions' own rows and `roster-pre-c4~...` against `roster-pre-c4` among them.
+
+Every other harness whose `shipped` is the default levers (`GloamEnemiesResearch`, `MyrrRoundResearch`,
+`HeroSkillsDescentResearch`, `DifficultyTiersResearch`, the batch's lever sets and the rest) plays C4 and C5a from now on,
+as 15.7 said of the roster; `GatesBeforeC4` gives back the gates their earlier reads were made with.
+
+**The Editor's pacing file names its gate.** `HordePacingMeasurement`'s levers line adds `gate_share`, `gate_blow` and
+`gate_weapon` (the floor's as the scene reads them), and the batch report reads a file without them as measured with the
+Warden at 8.5, unscaled: another floor's in the gate and the parity table, until the Editor measurement is run again.
+
+**The default batch moves, as it should** (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical
+FOUNDRY_PARALLEL=4`, `FOUNDRY_FLOORS=2` and `4`, filter
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`, `FOUNDRY_EDITOR` an empty folder; before: this
+branch's merge of main, 76089fd6; after: this branch, each built of its own sources). At both floor counts the two
+batches of a side agree on floors 1 and 2 (`foundry-batch.csv`, `foundry-batch-floor2.csv`, `foundry-cohorts-floor2.csv`
+and `foundry-gate.md` byte-identical between `FLOORS=2` and `4`).
+
+Cleared, of 200 a hero (Vanguard + Ilya), before -> after:
+
+| Cohort | Floor 1 | Floors 1-2 | All three floors and the finale walked out of |
+|---|---|---|---|
+| careful | 193 + 197 = 390 -> 192 + 199 = 391 (+1) | 187 + 197 = 384 -> 184 + 199 = 383 (-1) | 185 + 197 = 382 -> 183 + 199 = 382 (+0: -2, +2) |
+| standing | 181 + 195 = 376 -> 184 + 195 = 379 (+3) | 174 + 190 = 364 -> 174 + 191 = 365 (+1) | 172 + 189 = 361 -> 170 + 191 = 361 (+0: -2, +2) |
+| first-card | 173 + 199 = 372 -> 177 + 200 = 377 (+5) | 162 + 195 = 357 -> 158 + 195 = 353 (-4) | 154 + 192 = 346 -> 155 + 193 = 348 (+2: +1, +1) |
+| clumsy | 106 + 161 = 267 -> 108 + 155 = 263 (-4) | 81 + 138 = 219 -> 78 + 135 = 213 (-6) | 78 + 130 = 208 -> 75 + 133 = 208 (+0: -3, +3) |
+| auto-farmer | 8 + 31 = 39 -> 7 + 35 = 42 (+3) | 8 + 22 = 30 -> 7 + 25 = 32 (+2) | 6 + 13 = 19 -> 5 + 16 = 21 (+2: -1, +3) |
+
+On seeds 1-200 the whole climb's completions do not move beyond the sample's reach (a cohort's change on these seeds
+moves by about 2.5 points either way, 13.3); the confirmation block reads the change (18.6). The fights move as
+confirmed (P50 of the felled fights, Vanguard / Ilya, typical hands): the Forge Warden careful 40 / 39 -> 44 / 44 s,
+standing 37 / 35 -> 40 / 38, first-card 40 / 40 -> 44 / 44, clumsy 42 / 41 -> 45 / 45; the Glass Regent careful 36.7 /
+38.5 -> 46.7 / 49.1, standing 32.9 / 32.9 -> 40.2 / 41.4, first-card 35.5 / 37.6 -> 45.6 / 49.2, clumsy 38.1 / 40.3 ->
+51.3 / 52.8; Myrr as she was (careful 47.2 / 48.0 -> 45.9 / 47.8). The whole Descent's P50 for the careful pilot 13.9 ->
+14.1 minutes (Vanguard) and 13.9 -> 14.2 (Ilya), every cohort inside docs/40's 13-16 minutes.
+
+**The V0.1 gate (`foundry-gate.md`, the Vanguard's floor 1, the careful pilot's frame-perfect batch) goes from met 6 to
+met 7**: the fight row is met.
+
+| Row | Before (the roster alone) | After (with C4 and C5a) | Status |
+|---|---|---|---|
+| Warden fight | Vanguard 35 / 42 / 57 s, Ilya 32 / 41 / 54 s: not met | Vanguard 37 / **47** / 64 s, Ilya 35 / 45 / 59 s (her P50 44.95 s, noted): **met** | met (17.5's C2 row, the fight's length the share's) |
+| Three weapons with distinct roles | Sword horde 11, elites 6, Warden 24 a second; Staff 24, 12, 23; Daggers 4, 35, 0 | Sword 11, 6, 26; Staff 25, 12, 24; Daggers 4, 35, 0 | not met: read as the roster's shape (15.7, 16.6, the lead's decision) |
+| One synergy | 45.5 % / 49.5 % of the clears evolve | 45.5 % / 49.5 % | not met: read as the roster's shape (16.4, the lead's decision) |
+| Floor time (the autopilot) | P50 267 / 266 s | 272 / 271 s | met |
+| The hero's health at the Warden (reported) | 8 / 4 health lost, none died | 9 / 5 lost, none died | reported |
+| Clock at clear (reported) | P50 250 / 248 s, none past 300 s | 255 / 252 s, one Vanguard clear of 200 past 300 s | reported |
+
+The uptimes, the first combat, no Warden felled within 5 s and the extract stand as they were; 200 of 200 clears a hero, no
+death at the Warden. The two rows not met are the two the lead reads as the roster's shape, so **every row the roster's
+gate is read on is met**. The report's line on the Editor's files names what a file holds now (the floor's levers, the
+weapon roster, the gate boss's share and scales).
+
+### 18.8 What the owner sees, the tests, the checks, and what Unity must run
+
+**What the owner should feel in play** (with the roster, held for the owner's word; section 15.5 is the roster's own):
+
+- **The Forge Warden and the Glass Regent stand longer and hit lighter.** The Warden walks out with 10 shares of its
+  health for 8.5 (4,800 for 4,080 at a difficulty of 1.6): the careful fight about 4-5 s longer, P50 44 s with a human's
+  hands (40 before), 47 s for the gate's frame-perfect pilot. The Regent with 11 for 7: about 10 s longer, P50 46.9 /
+  49.5 s on the confirmation block (36.2 / 38.0 before), inside docs/41's 45-65 s for both heroes. Their marks read the
+  same and land lighter - the slam 0.17 of the hero's maximum for 0.2, the lane 0.064 for 0.1 - and the hammer strikes
+  at 0.85 and the rod at 0.64 of today's, so a fight costs about what it cost: the hero that reads the marks loses as
+  much over the longer fight in lighter blows; the hero that stands at the Regent's feet keeps its bite (standing -0.31
+  on the block).
+- **Completion barely moves.** Against the roster alone, careful +0.16, first-card +0.62, standing +0.00 points on
+  25601-28800; the clumsy cohort about a point lower (-1.08), most of it the floor's pit and horde in the longer fights.
+  Rootmother Myrr (floor 3) and the finale are unchanged; the whole Descent is about 0.2 minutes longer (14.1 for the
+  careful pilot).
+- **No string changes** (docs/60 untouched); nothing in a menu, the save or the arena moves.
+
+**The tests** that pinned the roster's gate numbers, changed, each with its reason:
+
+- `FoundrySimulationSceneValueTests.TheFoundryFloorIsTheAsset` (EditMode, Unity only): floor 1's gate share and scales are
+  the asset's 10, 0.85 and 0.85 and the simulation's levers, where it pinned "floor 1 sets none".
+- `FoundrySimulationSceneValueTests.TheFoundrysSecondFloorIsTheAsset` (Unity only): floor 2's are 11 and 7 / 11 (the
+  research's float) where it pinned 7 and none.
+- `ClimbFloorContentTests.TheGateBossKeepsFloorOnesHealthAndFloorTwosHasItsClimbCancelled`, renamed
+  `EachFloorsGateBossTakesItsFloorsShareOnTheClimbsTier` (Unity only): the Warden at 10 (4,800) and the Regent at 11
+  (7,392) where it pinned 8.5 and 7 (4,080, 4,704); `FloorThreesGateBossTakesTheBossGrowthAndItsOwnShare` compares Myrr
+  with floor 1's Warden, since the Regent at 11 now outweighs her.
+- `FoundrySimulationTests.FloorTwosGateBossHasItsOwnShareAndFloorOnesIsUnchanged`, renamed
+  `EachFloorsGateBossHasItsOwnShare`: floor 1's share is the floor's 10 now, floor 2's 11; the 8.5, 7 and 8.5 / 1.4 stay as
+  what came before.
+- `FoundrySimulationTests.EveryGateBossesBlowTakesItsFloorsScaleAndTheShippedFloorsTakeTheRules`, renamed
+  `EveryGateBossesBlowTakesItsFloorsScale`: the shipped floors play their own scales (0.85, 7 / 11, none), and the
+  run-for-run check of a scale of 1 against a floor's none moves to floor 3, the one floor that sets none.
+- `FoundrySimulationTests.TheGateBossesOwnWeaponTakesItsFloorsScale`: the same for the weapon; its reference runs name a
+  scale of 1 on floor 2, which sets its own.
+- `FoundrySimulationTests.TheFloorIsPlayedThroughItsRoomsAndAccountedForWhole`: the Warden walks out at floor 1's own
+  share (10), not WardenRule.GateHealthShare.
+- `FoundrySimulationTests.TheShippedWardenIsTheGamesAndEveryWardenLeverMovesIt`: the shipped share is Floor_EmberHalls' 10.
+- `FoundrySimulationTests.AStopInsideThePitsWarningStartsTheWarningOver`: runs through `GloamChain`, so `LegacyLevers`'
+  floor 2 is the Regent at 7 - the game the fix was found and confirmed on, run for run as before.
+- `WeaponRosterTests.TheShippedLeversPlayTheRosterWithItsGuaranteeAndLegacyIsTheOpenCatalogue`: `LegacyLevers` carries the
+  gates the open catalogue was measured with (8.5 and 7, unscaled), the shipped levers C4's 10.
+- `WeaponRosterTests.TheShippedLeversPlayTheConfirmedP3Saw8RunForRun`: its comment only - both sides play the shipped gates,
+  so it holds the roster's own part.
+- `WardenFlowTests.AFloorsBlowScaleTakesTheSlamDownInProportion` (PlayMode): its message only - the proof floor sets no
+  scale; floors 1 and 2 scale theirs.
+
+Added: `WeaponRosterTests.TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun` - the shipped levers carry C4's and C5a's
+floats bit for bit (floor 1's from the levers, floor 2's from `FoundryFloorTwo`) and play `c4~f2=11:blow:weapon` as the
+research builds it (`GatesBeforeC4`, then each boss's share and its scales by the measured share over the new one) run
+for run on seeds 25601 and 27207 of the C5a block: both heroes, the careful and clumsy cohorts with typical hands, the
+whole climb through `GloamChain` - each floor's outcome, length, health, kills, its gate fight and what the boss's blow
+and weapon took, the cards and each weapon's work.
+
+**Checks.**
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1241)**, none failed - the merged branch's
+  1,240 before this change and the one test it adds.
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- No asset or `.meta` added (2,366 metas, no GUID duplicated); two floor assets changed, three fields each at most.
+- Parity: no shared arithmetic added - the scene and the simulation read the same values through the same bodies
+  (`WardenRule.GateHealthShareOn`, `GateBlowScaleOn`, `BlowShare`, `GateWeaponScaleOn`, `GateWeaponMultiplier`).
+
+**What Unity must run** (not run here: no Unity in a worktree). The two floor assets change what every foundry run
+meets at floors 1 and 2's gates, so the roster's lists (15.6), the gate fight's (17.7) and 18.5's, with the floor, gate
+and boss flow tests:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WeaponRosterTests;FoundryCohortTests;FoundrySimulationSceneValueTests;FoundrySimulationTests;ClimbFloorContentTests;WardenRuleTests;RegentRuleTests;MyrrRuleTests;FoundryGateTests;FoundryGateCallTests;FoundryMyrrTests;FoundryFloorThreeTests;FoundryFinaleTests;FoundrySkillsTests;FloorTests;EncounterTests;MapStartFloorTests;FloorThemeTests;WeaponContentTests;WeaponForgeTests;FullSlotRuleTests;OfferCategoryTests;OfferEngineTests;CategoryBookTests;WeaponLoadoutTests;WeaponBehaviorTests;WeaponEvolutionTests;UpgradeIconSetTests;EffectArtTests;PaintedCinderSawTests;GameFeelTests;LocalisationTableTests;LocalisationAssetTests;ProfileStoreTests;HeroSkillUnlockTests;ArenaBuildTests;RiftbladeSimulationTests;DescentSeedTests;AutopilotCohortTests;DifficultyTierTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "WeaponRosterFlowTests;HeroAndMapChoiceFlowTests;TurkishTierScreensTests;TurkishScreensTests;MapChoiceFlowTests;MapChoiceArenaEntryTests;TierChoiceFlowTests;CinderArcanistTests;RelicForgeFlowTests;PaintedScreensFlowTests;SkillForgeFlowTests;AnvilFlowTests;ArenaScreenTests;RunResultTests;WeaponLoadoutFlowTests;LoadoutHudFlowTests;UpgradeIconFlowTests;UpgradeFlowTests;ChoiceCardsFlowTests;PaintedChoiceCardFlowTests;ChoicePanelAllocationTests;RunFeedbackFlowTests;HeroFeelTests;EnemyFeelTests;SlotCueTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;FoundryRegionTests;GearRunStartTests;HordeFlowTests;StaffSplashTests;WardenFlowTests;GlassRegentFlowTests;MyrrFlowTests;GateBossFlowTests;GateHoldFlowTests;GateArrivalTests;BossFeelTests;BossBarkFlowTests;FloorFlowTests;FoundryDescentFlowTests;FoundryRunEndFlowTests;DescentFlowTests;IceFloorStartTests;PitEruptionFlowTests;DensityProofParityTests;SimulationParityTests"
+```
+
+The whole PlayMode suite is the safer gate, as 15.6 said: every foundry scene test plays the roster and now its gates.
+What only Unity shows: the Warden's and the Regent's longer fights on a player's run, their lighter marks and strikes.
+`HordePacingMeasurement` should be run again, so the parity table and the gate's Editor column read files that name the
+gates they were measured with (18.7).
+
+The data (outside the repository, this session's scratch folder; rerun with 18.5's and 18.7's commands): the default
+batch before and after at both floor counts, the reproduction's CSVs.
