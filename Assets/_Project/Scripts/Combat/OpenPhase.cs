@@ -399,7 +399,7 @@ namespace Cryptforge.Combat
         private bool WithinWalk(float x, float y, float heroX, float heroY, float radius)
         {
             int cost = Map.Nav.PathCost(x, y, heroX, heroY);
-            return cost != OpenMapField.Unreached && cost <= (int)(radius * OpenMapField.Unit + .5f);
+            return cost != OpenMapField.Unreached && cost <= (int)((float)(radius * OpenMapField.Unit) + .5f);
         }
 
         // The stop nearest (x, y) on foot, by the stops' static fields; the earlier on a tie, the one it headed for when no

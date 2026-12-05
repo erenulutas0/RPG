@@ -77,7 +77,7 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(secondsToBell));
             if (float.IsNaN(perSecond) || float.IsInfinity(perSecond) || perSecond < 0f)
                 throw new ArgumentOutOfRangeException(nameof(perSecond));
-            return secondsToBell > 0f && perSecond > 0f ? (int)(secondsToBell * perSecond + .5f) : 0;
+            return secondsToBell > 0f && perSecond > 0f ? (int)((float)(secondsToBell * perSecond) + .5f) : 0;
         }
 
         // ---- The health the hero brings to the Warden (docs/65 B6, the lead's call (a)) ---------------------------------
@@ -304,6 +304,9 @@ namespace Cryptforge.Combat
         // both pay through; another share (B6's sweeps) the same arithmetic as the simulation's TunedHordeExperience. The
         // scene and the simulation call it through OpenPhase.HordeExperienceNow, which pays nothing once the pay has ended.
         [MethodImpl(MethodImplOptions.NoInlining)]
+        // The product is cast to float before it is rounded: Unity's Mono reckons float arithmetic wider than .NET and IL2CPP
+        // do, so 10 x 0.35f + 0.5f would be 3 in the Editor and 4 in CombatChecks and on the device; the cast makes all three
+        // round the same single-precision product (the stair's top-up and OpenPhase.WithinWalk alike).
         public static int HordeExperience(int authored, float share)
         {
             if (share == HordeRule.ExperienceShare)
@@ -312,7 +315,7 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(authored));
             if (float.IsNaN(share) || share < 0f)
                 throw new ArgumentOutOfRangeException(nameof(share));
-            return authored == 0 ? 0 : Math.Max(1, (int)(authored * share + 0.5f));
+            return authored == 0 ? 0 : Math.Max(1, (int)((float)(authored * share) + 0.5f));
         }
     }
 
