@@ -519,6 +519,13 @@ there are three arrangements, not 1,800.
 | V11: one layout, one map and fields; pinned by the tests | pass | pass | pass |
 | P: the owner's route measures, read again at their margin of 0.25 | pass | pass | pass |
 
+Since V10's widening (below, the lead's call) the game's layouts read the same but for four rows: V1 1,590 cells and
+1,296 nodes / 1,579, 1,285 / 1,608, 1,308 (five ramp cells more); V10 **pass: 15.91 / 14.71 / 14.30**; V11's checksums
+(cells 06e88838 / 559629f6 / 7b68e840); P with the chest's walk re-measured (13.98 / 12.50 / 11.65 against the doc's new
+13.97 / 12.49 / 11.64) and every other owner number as before. The table above is the owner's originals', and
+`OpenMapLayoutTests.TheWideningIsFiveCellsAndOnlyTheOriginalsFailV10` keeps reading it on them (`OpenMapLayoutFixes.Originals`,
+rebuilt to B2's checksums).
+
 Read beside it (reported, not gated):
 
 - **P, the import's check.** The validator walks the owner's routes again by the owner's own method - the exact
@@ -547,20 +554,23 @@ the pocket and the ramp at four corners, and the wider margin adds about 0.7 a c
 follower at 3.5 units a second leaving with the hero, the 0.55 s flight and the 0.65 s opening) the time the chest buys
 grows from 3.36 / 2.94 / 2.70 s to about 3.92 / 3.57 / 3.46 s; against the slower roles of the game (0.9-3.0 units a
 second) it grows further, and B5's "seconds from the landing to the first strike, 2.5 (1.5-4) a role" is the reading
-that decides. The grids are not edited. The next commit proposes a minimal fix apart.
+that decides. B2 left the grids as authored and proposed a minimal fix apart; the lead took it (below).
 
-**V10, the proposed fix - not applied, not the owner's design** (`Scripts/Art/OpenMapLayoutFixes.cs`, its own commit).
-Ramp R4 one column wider to the west, over the lava block's east column: five cells a layout, (9; y - 1) to (9; y + 3)
-from `L` to `R`, where y is the lip's row (38 in A, 42 in B, 46 in C), and R4's row in the table x = 9...14. The lip, its
-gap, the pocket and the chest stay as authored; the block's west column still parts them from the ramp, so no ledge
-appears. The followers' walk becomes 15.91 / 14.71 / 14.30 at the walkers' margin (13.98 / 12.50 / 11.65 at the owner's)
-and every rule passes on all three, with E to S, the jump and the Keeper's loop unchanged
-(`OpenMapLayoutTests.TheProposedFixPassesEveryRule`). Narrowing the block from the west instead buys 0.4 only: the walk's
-diagonals lengthen as much as its straight legs shorten. Drawn beside the owner's, the changed cells outlined:
-`docs/research/images/2026-12-05_openmap_A-fix.png`, `_B-fix.png`, `_C-fix.png`. The other way out is to read V10 at the
-owner's margin and let B5's seconds decide; the owner chooses. Taking the fix means editing the design doc's three grids
-and `OpenMapLayouts` together, which flips V10 in `TheValidatorsReadingOnTheOwnersLayouts` and changes the checksums
-`TheMapsAndTheirFieldsArePinned` pins.
+**V10's fix, taken - the lead's call, 2026-12-05** (one commit, "V10's widening taken", so the owner may still refuse it:
+revert that commit). Ramp R4 one column wider to the west, over the lava block's east column: five cells a layout,
+(9; y - 1) to (9; y + 3) from `L` to `R`, where y is the lip's row (38 in A, 42 in B, 46 in C), and R4's row in the table
+x = 9...14. The lip, its gap, the pocket and the chest stay as authored; the block's west column still parts them from the
+ramp, so no ledge appears. The followers' walk is 15.91 / 14.71 / 14.30 at the walkers' margin (13.98 / 12.50 / 11.65 at
+the owner's) and every rule passes on all three, with E to S, the jump and the Keeper's loop unchanged; by the design's
+own reckoning the chest buys 3.35 / 3.00 / 2.89 s at the walkers' margin, the 3.36 / 2.94 / 2.70 s the owner designed at
+0.25. Narrowing the block from the west instead buys 0.4 only: the walk's diagonals lengthen as much as its straight legs
+shorten. Applied to `OpenMapLayouts` (the rows, R4's table row and the chest's walk among the measures, re-measured by the
+owner's method) and to the design doc together: its three grids, its R4 rows, its chest walks and the summary table, with a
+note in Turkish (the lead's call, V10, the 0.6 margin, the numbers before and after). `OpenMapLayoutFixes` is now the
+record: the five cells and the owner's originals rebuilt from them, so the validator still reads B2's finding on the
+owner's grids. The drawings `docs/research/images/2026-12-05_openmap_A.png`, `_B.png` and `_C.png` are the game's layouts
+with the five cells outlined; the proposal's `_A-fix.png`, `_B-fix.png` and `_C-fix.png` are retired. The owner's coloured
+plans (`2026-12-05_outworks_plan-*.png`) still show the original grids.
 
 **What the later steps take.** B3: the sites (`OpenMap.Sites`: anvils, chests, crates, the hall wave, the secret, the
 pad and its landing, the Keeper's stops in order, the mouths, the stair, the entry) with their stands and static fields;
@@ -568,7 +578,7 @@ the spawn rule's choice. B4: `OpenMap` behind `ArenaGeometry.Map`, the greybox f
 lift from `Height`; a run's map from `OpenMapLayout.Build`. B5: the same, and `IPursuit` for the pilots' objectives.
 
 **Running them.** CombatChecks runs both test classes in every plain run (`OpenMapTests`, 25 tests;
-`OpenMapLayoutTests`, 7 with the proposal's). Unity's EditMode:
+`OpenMapLayoutTests`, 7 with the widening's). Unity's EditMode:
 `pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -Filter "Cryptforge.Tests.OpenMapTests;Cryptforge.Tests.OpenMapLayoutTests" -SkipApk`.
 The drawings: `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapDrawing"`,
 then `python Tools/OpenMap/draw_open_map.py TestResults/openmap docs/research/images`.

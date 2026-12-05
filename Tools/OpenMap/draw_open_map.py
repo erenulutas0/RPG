@@ -10,6 +10,10 @@ with the points a walker stands at, the pad, and the validator's walks at the wa
 followers' walk from the ledge's top to the chest's pocket (orange), the Keeper's loop (purple), the shortest jump off the
 lip (green). Writes 2026-12-05_openmap_<key>.png into <out> (docs/research/images by default). Needs Pillow.
 
+Since docs/65 4.4's V10 widening (the lead's call, 2026-12-05) the game's layouts differ from the owner's original grids by
+five cells each (ramp R4 one column wider to the west); <dumps> then also holds <key>-original.txt, the owner's original,
+and the drawing outlines every cell that differs from it.
+
 Everything drawn comes from the dump - that is, from the C# map the game and the simulation will read - never from the
 design doc's ASCII, so a difference from the owner's plan is a difference of the import.
 """
@@ -90,7 +94,7 @@ def blend(a, b, t):
 
 
 def draw(dump, out_path, owner=None):
-    """Draws one dump; owner, the owner's own layout's dump, marks a proposed fix's changed cells."""
+    """Draws one dump; owner, the owner's original layout's dump, marks the cells the game's layout changed."""
     columns, rows = dump["columns"], dump["rows"]
     ox, oy = dump["origin"]
     width, height = LEFT + columns * SCALE + RIGHT, TOP + rows * SCALE + BOTTOM
@@ -126,7 +130,7 @@ def draw(dump, out_path, owner=None):
                     base = y0 + SCALE - 1
                     pen.polygon([(x0 + tooth, base - 3), (x0 + tooth + 4, base - 3), (x0 + tooth + 2, base + 1)], fill=(30, 30, 30))
 
-    # A proposed fix: every cell that differs from the owner's grid, outlined.
+    # The V10 widening: every cell that differs from the owner's original grid, outlined.
     if owner is not None:
         for top, row in enumerate(dump["cells"]):
             for column, cell in enumerate(row):
@@ -186,8 +190,11 @@ def draw(dump, out_path, owner=None):
     pen.text((LEFT, 18), "OPEN MAP - THE PURE MAP (docs/65 B2)", fill=MUTED, font=heading)
     pen.text((LEFT, 40), dump["key"] + "  " + dump["name"], fill=TEXT, font=title)
     if owner is not None:
-        pen.text((LEFT + columns * SCALE + 24, 46), "PROPOSED - NOT THE OWNER'S GRID", fill=(255, 70, 200), font=heading)
-        pen.text((LEFT + columns * SCALE + 24, 66), "changed cells outlined (docs/65 4.4, V10)", fill=(255, 70, 200), font=small)
+        changed = sum(1 for top, row in enumerate(dump["cells"]) for column, cell in enumerate(row)
+                      if owner["cells"][top][column] != cell)
+        pen.text((LEFT + columns * SCALE + 24, 46), "R4 WIDENED - THE LEAD'S CALL (V10)", fill=(255, 70, 200), font=heading)
+        pen.text((LEFT + columns * SCALE + 24, 66), f"{changed} cells outlined: lava in the owner's grid (docs/65 4.4)",
+                 fill=(255, 70, 200), font=small)
     px, py = LEFT + columns * SCALE + 24, TOP
     pen.text((px, py), "N up  ·  1 cell = 1 x 1 unit", fill=TEXT, font=heading)
     py += 30
@@ -229,15 +236,15 @@ def main():
         sys.exit(__doc__)
     source = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "research", "images")
-    # The owner's layouts and, beside them, any proposed fix the dump holds (<key>-fix, docs/65 4.4: not applied).
-    for key in ("A", "B", "C", "A-fix", "B-fix", "C-fix"):
+    # The game's layouts, each with the cells it changed from the owner's original outlined (<key>-original, docs/65 4.4's
+    # V10 widening) when the dumps hold the original.
+    for key in ("A", "B", "C"):
         path = os.path.join(source, key + ".txt")
         if not os.path.exists(path):
             continue
         target = os.path.join(out, "2026-12-05_openmap_" + key + ".png")
-        owner = None
-        if key.endswith("-fix"):
-            owner = load(os.path.join(source, key[:-len("-fix")] + ".txt"))
+        original = os.path.join(source, key + "-original.txt")
+        owner = load(original) if os.path.exists(original) else None
         draw(load(path), target, owner)
         print(target)
 

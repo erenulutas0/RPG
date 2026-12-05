@@ -132,6 +132,30 @@ namespace Cryptforge.Tests
             }
         }
 
+        // The widening (OpenMapLayoutFixes) touches no site: on the owner's originals the rules read the same objectives.
+        [Test]
+        public void TheV10WideningMovesNoObjective()
+        {
+            for (int i = 0; i < OpenMapLayouts.All.Count; i++)
+            {
+                var game = new OpenPhase(OpenMapLayouts.All[i].Build());
+                var owner = new OpenPhase(OpenMapLayoutFixes.Originals[i].Build());
+                for (int k = 0; k < game.Anvils.Count; k++)
+                    Assert.That(game.Anvils.XOf(k) == owner.Anvils.XOf(k) && game.Anvils.YOf(k) == owner.Anvils.YOf(k), Is.True);
+                for (int k = 0; k < game.Chests.Count; k++)
+                    Assert.That(game.Chests.XOf(k) == owner.Chests.XOf(k) && game.Chests.YOf(k) == owner.Chests.YOf(k), Is.True);
+                for (int k = 0; k < game.Crates.Count; k++)
+                    Assert.That(game.Crates.XOf(k) == owner.Crates.XOf(k) && game.Crates.YOf(k) == owner.Crates.YOf(k), Is.True);
+                Assert.That(game.StairX == owner.StairX && game.Challenge.X == owner.Challenge.X, Is.True);
+                for (int k = 0; k < game.KeeperStopCount; k++)
+                {
+                    game.KeeperStopSpot(k, out float gx, out float gy);
+                    owner.KeeperStopSpot(k, out float ox, out float oy);
+                    Assert.That(gx == ox && gy == oy, Is.True);
+                }
+            }
+        }
+
         // ---- The clock, the Bell and the stair --------------------------------------------------------------------------
 
         [Test]
