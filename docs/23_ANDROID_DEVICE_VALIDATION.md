@@ -2493,6 +2493,27 @@ report (steps 7-8) only read, so they need no focus check.
    equal the hash printed here. Check that the phone's `development/` holds no `autopilot.txt`, `floor-clock.txt` or
    `horde-probe.txt` (`adb shell ls /sdcard/Android/data/com.cryptforge.prototype/files/development`): the owner's
    runs need none.
+
+   **Warning - a release build on the phone** (2026-12-05, docs/61 sections 1 and 7). The development APK is
+   `com.cryptforge.prototype` at versionCode 1, the release build's package too. Over a release build with a bumped code
+   (bundletool's `install-apks`), `adb install -r` fails with `INSTALL_FAILED_VERSION_DOWNGRADE` (`-d` does not help: the
+   release build is not debuggable); over an install from Play, signed with Google's key, it fails with
+   `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Do not uninstall to get past it on your own: `adb uninstall
+   com.cryptforge.prototype` **deletes the profile and the telemetry with the app**. With the owner's OK, the game
+   closed:
+   ```
+   $b = "TestResults/device-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"; New-Item -ItemType Directory $b | Out-Null
+   adb pull /sdcard/Android/data/com.cryptforge.prototype/files $b        # the profile, its .bak and the telemetry
+   Get-FileHash $b/files/profile.json, $b/files/profile.json.bak -Algorithm SHA256
+   adb uninstall com.cryptforge.prototype
+   adb install Builds/Android/Cryptforge-Prototype.apk
+   adb shell mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files
+   adb push $b/files/profile.json $b/files/profile.json.bak /sdcard/Android/data/com.cryptforge.prototype/files/
+   adb shell sha256sum /sdcard/Android/data/com.cryptforge.prototype/files/profile.json /sdcard/Android/data/com.cryptforge.prototype/files/profile.json.bak
+   ```
+   and the two device hashes must equal the backup's, as in step 9. The telemetry stays in the backup (the lifetime
+   counters are per build kind anyway). A development build with an application id of its own would avoid all
+   of this; that is the owner's decision (docs/61 section 7), and nothing changes the id yet.
 5. **The owner plays** - the floor-time row. Two or three careful **whole Descents with the Vanguard** (floor 1, floor
    2 with its gate at 3:30, the finale's swarm, walk out), about 10 minutes each. Play as usual: a death counts, on the
    floor it happened, with its cause (`killed_by:pit_eruption` for the pit). Pull (step 7) after every two or three

@@ -4,9 +4,10 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-// The release pipeline's pure rules (docs/61): the version file, the signing environment, the settings the build changes
-// and the command line. No UnityEditor here: Unity's EditMode suite, Tools/CombatChecks and Tools/Build-Release.ps1 (through
-// Add-Type) compile this one file alike, so the wrapper bumps and checks the version with the same parser the build reads.
+// The release pipeline's pure rules (docs/61): the version file, the signing environment, the settings the build changes,
+// the command line, the placeholder package, the play-code tags and the build's provenance. No UnityEditor here: Unity's
+// EditMode suite, Tools/CombatChecks and Tools/Build-Release.ps1 (through Add-Type) compile this one file alike, so the
+// wrapper bumps and checks the version with the same parser the build reads, and decides with the same rules.
 namespace Cryptforge.Editor.Release
 {
     // A release setting, file or argument that is wrong: the message names the problem, never a secret's value.
@@ -153,7 +154,28 @@ namespace Cryptforge.Editor.Release
     {
         // The package stays the prototype's until the owner chooses the permanent one: it can never change after the first
         // upload (docs/59 section 2). One constant, and -packageName for a trial build.
-        public const string DefaultPackageName = "com.cryptforge.prototype";
+        public const string DefaultPackageName = PlaceholderPackageName;
+        // The prototype's package, which the development APK carries too (docs/61 section 1).
+        public const string PlaceholderPackageName = "com.cryptforge.prototype";
+        // Permanent package chosen: no. When the owner picks the permanent name (docs/61 section 7 item 1), that name becomes
+        // DefaultPackageName and this turns true, in one commit. Until then the upload key never signs the placeholder: Play
+        // would fix it at the first upload. A debug-key build may still carry it, stamped NOT FOR PLAY.
+        public const bool PermanentPackageChosen = false;
+        public const string PlaceholderPackageMessage = "placeholder package - choose the permanent name first (docs/61 section 7 item 1)";
+
+        // The constant stays on the right of the &&, so neither of its values leaves code the compiler calls unreachable.
+        public static bool IsPlaceholderPackage(string name) =>
+            string.Equals(name, PlaceholderPackageName, StringComparison.Ordinal) && !PermanentPackageChosen;
+
+        // Null when the upload key may sign an AAB of this package; otherwise why not. Build-Release.ps1 asks before Unity
+        // starts and AndroidReleaseBuild before it builds; the report applies IsPlaceholderPackage to any AAB signed with
+        // another key than the debug key.
+        public static string UploadKeyPackageProblem(string name) =>
+            IsPlaceholderPackage(name)
+                ? name + " is a " + PlaceholderPackageMessage + ": Play never lets a package change after the first upload, so " +
+                  "the upload key never signs the placeholder (a debug-key build may, NOT FOR PLAY)."
+                : null;
+
         public const int TargetSdk = 36;
         public const int MinSdk = 26;
 
@@ -253,9 +275,45 @@ namespace Cryptforge.Editor.Release
             ReleaseSettings.RequireValidPackageName(name);
             return name;
         }
+
+        // One argument as a Windows command line reads it back (CommandLineToArgvW, the MSVC runtime): unchanged when it has
+        // no space, tab or quote; otherwise in quotes, a quote inside escaped and the backslashes before a quote, or before
+        // the closing one, doubled. Build-Release.ps1 starts Unity through Start-Process, which joins its arguments with
+        // spaces and quotes nothing, so a project path with a space would otherwise arrive as two arguments.
+        public static string Quote(string argument)
+        {
+            if (argument == null)
+                argument = "";
+            if (argument.Length > 0 && argument.IndexOfAny(new[] { ' ', '\t', '\n', '\v', '"' }) < 0)
+                return argument;
+            var quoted = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in argument)
+            {
+                if (c == '\\')
+                {
+                    backslashes++;
+                    continue;
+                }
+                quoted.Append('\\', c == '"' ? backslashes * 2 + 1 : backslashes);
+                quoted.Append(c);
+                backslashes = 0;
+            }
+            return quoted.Append('\\', backslashes * 2).Append('"').ToString();
+        }
+
+        public static string CommandLine(IEnumerable<string> arguments)
+        {
+            var line = new StringBuilder();
+            foreach (string argument in arguments)
+                line.Append(line.Length > 0 ? " " : "").Append(Quote(argument));
+            return line.ToString();
+        }
     }
 
-    // key=value lines, the build's summary for the wrapper (Builds/Release/last-build.txt).
+    // key=value lines, the build's summary for the wrapper (Builds/Release/last-build.txt). The build writes it as its very
+    // last step; Build-Release.ps1 deletes it before Unity starts and appends its own rows (ReleaseProvenance, unity_exit)
+    // once the build has completed.
     public static class ReleaseSummary
     {
         public static string Write(IList<KeyValuePair<string, string>> rows)
@@ -269,13 +327,121 @@ namespace Cryptforge.Editor.Release
         public static Dictionary<string, string> Read(string text)
         {
             var rows = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (string raw in text.Replace("\r\n", "\n").Split('\n'))
+            foreach (string raw in (text ?? "").Replace("\r\n", "\n").Split('\n'))
             {
                 int equals = raw.IndexOf('=');
                 if (equals > 0)
                     rows[raw.Substring(0, equals)] = raw.Substring(equals + 1);
             }
             return rows;
+        }
+
+        // Whether a Unity run completed its build: its summary names the expected AAB, which is there at the size the summary
+        // records. Unity can still exit with an error after that (a crash at quit); the AAB is then whole, and the wrapper
+        // keeps it, and its bump, for the report to check like any other (docs/61 section 4). A summary cut short, another
+        // AAB's, or a file of another size is not a completed build.
+        public static bool Completed(IDictionary<string, string> summary, string expectedAab, long aabBytes)
+        {
+            if (summary == null || expectedAab == null || aabBytes <= 0)
+                return false;
+            if (!summary.TryGetValue("aab", out string aab) || !summary.TryGetValue("bytes", out string bytes))
+                return false;
+            if (!string.Equals(aab.Replace('\\', '/'), expectedAab.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                return false;
+            return long.TryParse(bytes, NumberStyles.None, CultureInfo.InvariantCulture, out long recorded) && recorded == aabBytes;
+        }
+    }
+
+    // The versionCodes Play may already hold. Build-Release.ps1 tags the commit every upload-key build that passes was built
+    // from play-code-<versionCode> (a local tag; pushing it is the owner's), and refuses an upload-key build whose code is
+    // not above the highest such tag: Play never takes a code twice, even from a discarded draft (docs/61 section 4).
+    // Debug-key builds neither check nor tag.
+    public static class PlayCodeTags
+    {
+        public const string Prefix = "play-code-";
+        static readonly Regex TagName = new Regex(@"^play-code-([0-9]{1,18})$", RegexOptions.CultureInvariant);
+
+        public static string TagFor(int versionCode) => Prefix + versionCode.ToString(CultureInfo.InvariantCulture);
+
+        // The highest code among the tag names (git tag --list 'play-code-*'), 0 when there is none. Names that are not
+        // play-code-<digits> are not codes and are skipped.
+        public static long Highest(IEnumerable<string> tagNames)
+        {
+            long highest = 0;
+            if (tagNames == null)
+                return highest;
+            foreach (string tag in tagNames)
+            {
+                Match match = TagName.Match((tag ?? "").Trim());
+                if (match.Success && long.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out long code) && code > highest)
+                    highest = code;
+            }
+            return highest;
+        }
+
+        // Null when an upload-key build may carry this code; otherwise why not, and the code to raise it to.
+        public static string Problem(int versionCode, IEnumerable<string> tagNames)
+        {
+            long highest = Highest(tagNames);
+            if (versionCode > highest)
+                return null;
+            string code = versionCode.ToString(CultureInfo.InvariantCulture);
+            return "versionCode " + code + " is not above " + Prefix + highest.ToString(CultureInfo.InvariantCulture) +
+                ", the highest code an upload-key build has used, and Play never takes a code twice: set versionCode to " +
+                (highest + 1).ToString(CultureInfo.InvariantCulture) + " or more in " + ReleaseVersion.FilePath +
+                " (-BumpVersion raises it by one) and build again (docs/61 section 4).";
+        }
+    }
+
+    // Where the last build came from, as Build-Release.ps1 saw the checkout just before Unity started, kept in
+    // last-build.txt: the commit (git rev-parse HEAD) and the tracked files that differed from it (git status --porcelain
+    // --untracked-files=no; untracked files - Builds/, TestResults/, drafts - are not counted). A later -ReportOnly prints
+    // these, not the checkout of the moment.
+    public static class ReleaseProvenance
+    {
+        public const string CommitKey = "commit";
+        public const string ModifiedKey = "tracked_modified";
+        public const string PathsKey = "tracked_modified_paths";
+        const int PathsShown = 5;
+
+        // The rows for last-build.txt: the commit, and how many and which tracked files git status listed. A porcelain line
+        // is two status letters, a space and the path as git prints it ("old -> new" for a rename).
+        public static List<KeyValuePair<string, string>> Rows(string commit, IEnumerable<string> porcelainLines)
+        {
+            var paths = new List<string>();
+            if (porcelainLines != null)
+            {
+                foreach (string line in porcelainLines)
+                {
+                    string trimmed = (line ?? "").TrimEnd('\r', '\n');
+                    if (trimmed.Length > 3)
+                        paths.Add(trimmed.Substring(3));
+                }
+            }
+            return new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>(CommitKey, (commit ?? "").Trim()),
+                new KeyValuePair<string, string>(ModifiedKey, paths.Count.ToString(CultureInfo.InvariantCulture)),
+                new KeyValuePair<string, string>(PathsKey, string.Join("; ", paths.ToArray())),
+            };
+        }
+
+        // The report's Commit text from a summary, or null when it records no commit (a build from the Editor's menu).
+        public static string Describe(IDictionary<string, string> summary)
+        {
+            if (summary == null || !summary.TryGetValue(CommitKey, out string commit) || commit.Length == 0)
+                return null;
+            if (!summary.TryGetValue(ModifiedKey, out string countText) ||
+                !int.TryParse(countText, NumberStyles.None, CultureInfo.InvariantCulture, out int count))
+                return commit + " at build start (the modified tracked files were not recorded)";
+            if (count == 0)
+                return commit + " at build start, no modified tracked file";
+            summary.TryGetValue(PathsKey, out string pathsText);
+            string[] paths = string.IsNullOrEmpty(pathsText) ? new string[0] : pathsText.Split(new[] { "; " }, StringSplitOptions.None);
+            int shown = Math.Min(PathsShown, paths.Length);
+            string named = string.Join(", ", paths, 0, shown) + (count > shown ? " and " + (count - shown).ToString(CultureInfo.InvariantCulture) + " more" : "");
+            return commit + " at build start with " + count.ToString(CultureInfo.InvariantCulture) + " modified tracked file" +
+                (count == 1 ? "" : "s") + (shown > 0 ? ": " + named : "");
         }
     }
 }
