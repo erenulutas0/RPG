@@ -87,8 +87,10 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()), Is.EqualTo((false, string.Empty)));
                 Assert.That((DevelopmentStart.HordeProbe(), DevelopmentStart.FloorClockStart(), DevelopmentStart.SkillSlots()),
                     Is.EqualTo((0, 0f, 1)));
+                // The weapon roster ships on (docs/63 section 15): a release build reads no file, so it plays the roster - its
+                // "off" file is a development switch, and the file's "on" changes nothing there.
                 Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
-                    DevelopmentStart.Puppet()), Is.EqualTo((false, false, false, false)));
+                    DevelopmentStart.Puppet()), Is.EqualTo((false, true, false, false)));
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
