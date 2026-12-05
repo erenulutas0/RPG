@@ -332,8 +332,9 @@ namespace Cryptforge.Core
                 Run.Seed, StartFloor, Tier);
             if (arrival) gameObject.AddComponent<GateArrivalView>().Initialize(this, movement);
             // docs/62 P0a (development/outworks.txt): an Outworks run's pads walk the hero, no blow lands mid-arc, each anvil
-            // captured grants a level-up's offer as an altar does, and the phase is drawn. Nothing without the switch.
-            if (_encounters.Leap != null)
+            // captured grants a level-up's offer as an altar does, and the phase is drawn. Nothing without the switch. An
+            // open-map run has a Leap too (docs/65 B4b's layout pad) and is wired below, once, by its own block.
+            if (_encounters.Leap != null && !_encounters.PlaysOpenMap)
             {
                 if (movement != null)
                 {
