@@ -350,7 +350,9 @@ namespace Cryptforge.Combat
             FloorNumber = firstNumber;
             StartFloorNumber = firstNumber;
             _hallsOnEarlierFloors = hallsBefore;
-            // docs/62 P0a: whether this run plays the Outworks before floor 1's halls, decided before the floor's rooms are.
+            // docs/65 B4a: whether this run plays on the open map (which takes precedence over the Outworks), then docs/62
+            // P0a: whether it plays the Outworks before floor 1's halls - both decided before the floor's rooms are.
+            DecideOpenMap(first, firstNumber);
             DecideOutworks(first, firstNumber);
             // The floor a run starts on plays no arrival: the frost and the melt belong to the descent onto it.
             _enteringFirstFloor = true;
@@ -409,8 +411,9 @@ namespace Cryptforge.Combat
 
             // Clear before events fire: an EncounterStarted subscriber may call this method again.
             _firstEncounterPending = false;
-            // docs/62 P0a: with the switch on, floor 1 begins with the Outworks phase; its stair leads into the first hall.
-            if (!BeginOutworks())
+            // docs/65 B4a: on the open map floor 1 begins with the open phase. docs/62 P0a: with its switch on, floor 1 begins
+            // with the Outworks phase; its stair leads into the first hall.
+            if (!BeginOpenMap() && !BeginOutworks())
                 AdvanceFloor();
         }
 
@@ -779,6 +782,13 @@ namespace Cryptforge.Combat
             // player walks to fetch them. A frozen frame is no frame, as the simulation has none while a choice is open.
             if (_drops != null && Time.deltaTime > 0f)
                 _drops.CollectNear(HeroFloorX, HeroFloorY);
+
+            // docs/65 B4a's open phase (EncounterController.OpenMap.cs): while it runs the floor's rooms wait.
+            if (IsInOpenMap)
+            {
+                TickOpenMap(Time.deltaTime);
+                return;
+            }
 
             // docs/62 P0a's Outworks phase (EncounterController.Outworks.cs): while it runs the floor's rooms wait.
             if (IsInOutworks)
@@ -1804,8 +1814,8 @@ namespace Cryptforge.Combat
                     RetireHordeBody(enemy);
             }
 
-            // docs/62 P0a's Outworks: the state by the phase's clock (never without the Outworks).
-            if (!OutworksHordeState(out HordeState state))
+            // docs/62 P0a's Outworks and docs/65 B4a's open phase: the state by the floor's clock (never without either).
+            if (!OutworksHordeState(out HordeState state) && !OpenMapHordeState(out state))
             {
                 bool bossRoom = _rooms[_floorProgress.RoomIndex].Kind == RoomKind.Boss;
                 // An enraged gate boss draws the horde's Horde crowd round it; Pressure there killed the autopilot in three

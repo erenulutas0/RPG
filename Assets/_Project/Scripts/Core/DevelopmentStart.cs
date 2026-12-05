@@ -128,6 +128,17 @@ namespace Cryptforge.Core
             return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
         }
 
+        // docs/65 step B4a, the open map's first playable greybox: a line in it has a run that begins on floor 1 of the
+        // foundry play on the open map in place of the court - "A", "B" or "C" picks the owner's layout, any other text means
+        // A (OpenMapStart.KeyFromSwitch) - with the floor's horde walking in by path from the edge mouths, and docs/62 section
+        // 13's jump landing by the map. It takes precedence over outworks.txt. Only the Editor and a development build look;
+        // nothing without the file (nor with an empty one), so a release build, the default batch and the simulation play the
+        // shipped floor.
+        public const string OpenMapFileName = "open-map.txt";
+        public static string OpenMapPath => PathOf(OpenMapFileName);
+        // The file's first line, for OpenMapStart.KeyFromSwitch; null without the file, off the foundry, or in a release build.
+        public static string OpenMapSwitch() => FoundryRegion() ? ReadFirstLine(OpenMapFileName) : null;
+
         // docs/63's weapon roster, a research lever: any text in it but "off" has a foundry run's cards draw from the roster -
         // the hero's own weapon, then the shared weapons (the Daggers, the Magma Mortar, the Forge Bow, the Cinder Saw), every other hero's
         // own weapon never (CombatSetup, WeaponRoster). Only the Editor and a development build look; nothing without the

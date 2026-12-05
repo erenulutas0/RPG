@@ -1421,6 +1421,32 @@ namespace Cryptforge.Tests
             recorder.Dispose();
         }
 
+        // docs/65 B4a: a run on the open map (development/open-map.txt) names its layout on run_start, after the keys every run
+        // writes, so a device pull can set it apart; a run on the court keeps its line exactly. An empty key is refused.
+        [Test]
+        public void ARunOnTheOpenMapNamesItsLayout()
+        {
+            string[] runStartKeys =
+            {
+                "v", "seq", "t", "st", "session", "run", "event",
+                "run_ordinal", "hero_id", "weapon_id", "relic_id", "ability_id", "forge_gold", "deepest_floor", "seed"
+            };
+            var court = new Telemetry();
+            var courtRecorder = new RunTelemetry(Mutated(new Scene(null), court, c => c.OpenMap = null));
+            courtRecorder.Begin();
+            Assert.That(Single(court.Lines(), "run_start").Keys, Is.EqualTo(runStartKeys), "The court's line as it was.");
+            courtRecorder.Dispose();
+
+            var telemetry = new Telemetry();
+            var recorder = new RunTelemetry(Mutated(new Scene(null), telemetry, c => c.OpenMap = "B"));
+            recorder.Begin();
+            Line start = Single(telemetry.Lines(), "run_start");
+            Assert.That(start.Keys, Is.EqualTo(With(runStartKeys, "open_map")));
+            Assert.That(start.Text("open_map"), Is.EqualTo("B"));
+            recorder.Dispose();
+            Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.OpenMap = string.Empty)));
+        }
+
         // A run that wears gear says so on run_start (docs/54 section 12): its power index in hundredths of a percent and the
         // weapon's, armour's, amulet's and ring's levels, after the keys every run writes, so a device pull can set geared
         // runs apart from the ungeared runs the simulation measures; an ungeared run's line keeps its keys exactly.

@@ -72,6 +72,8 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/JumpRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/DoubleTapRecognizer.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/HeroJump.cs" />
+    <!-- docs/65 B4a (2026-12-05): the jump's ready cue under the hero's feet, pure, for the scene's JumpReadyView. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/JumpReadyCue.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SlowState.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SigilZone.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/RunOutcome.cs" />
@@ -306,6 +308,10 @@
     <Compile Include="../../Assets/_Project/Tests/Support/OpenMapValidator.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapLayoutTests.cs" />
     <Compile Include="OpenMapDrawing.cs" />
+    <!-- docs/65's P0b, step B4a (2026-12-05): the open map's greybox as planned (OpenMapGreybox, Scripts/Art, above), the
+         switch and the start (OpenMapStart), the jump landing by the map, its 2.5 s recharge and its ready cue. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapGreyboxTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapJumpTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cryptforge.Art;
 using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Save;
@@ -54,6 +55,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.SkillsPath, "3");
                 Write(DevelopmentStart.OutworksPath, "on");
                 Write(DevelopmentStart.JumpButtonPath, "on");
+                Write(DevelopmentStart.OpenMapPath, "B");
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
@@ -74,6 +76,7 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
                     DevelopmentStart.Puppet()), Is.EqualTo((true, true, true, true)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
+                Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -92,6 +95,7 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
                     DevelopmentStart.Puppet()), Is.EqualTo((false, false, false, false)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
+                Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -125,6 +129,25 @@ namespace Cryptforge.Tests
             Assert.That((DevelopmentStart.WideRegionPreview(), DevelopmentStart.HallRegion(), DevelopmentStart.FoundryRegion(),
                 DevelopmentStart.DepthProof()), Is.EqualTo((false, false, true, false)));
             Assert.That((DevelopmentStart.GateArrival(), DevelopmentStart.OffersMapChoice()), Is.EqualTo((false, true)));
+        }
+
+        // docs/65 B4a's open-map.txt: its first line names the layout ("A", "B", "C"; any other text A, OpenMapStart), read
+        // only on the foundry; no file, or nothing in it, is no open map.
+        [TestCase("A", "A")]
+        [TestCase("c", "C")]
+        [TestCase("on", "A")]
+        [TestCase("  B  \n", "B")]
+        public void TheOpenMapsFileNamesItsLayout(string text, string key)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch()), Is.Null, "No file, no open map.");
+            Write(DevelopmentStart.OpenMapPath, text);
+            Assert.That(OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch()), Is.EqualTo(key));
+            Write(DevelopmentStart.OpenMapPath, "   ");
+            Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "Nothing in it, no open map.");
+            Write(DevelopmentStart.OpenMapPath, text);
+            Write(DevelopmentStart.RegionPreviewPath, "hall");
+            Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "Only on the foundry.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

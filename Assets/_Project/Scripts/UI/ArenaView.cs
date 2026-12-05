@@ -39,8 +39,77 @@ namespace Cryptforge.UI
                 return _wideRegion;
             }
         }
-        public ArenaGeometry Geometry => IsFoundryRegion ? ArenaGeometry.Foundry : IsWideRegionPreview ? new ArenaGeometry(-27, 27, 18) :
+        // The floor in play: docs/65 B4a's open map while a run plays on it (ShowOpenMap), else the arena as built - the
+        // foundry court, the wide preview or the hall's rhombus.
+        public ArenaGeometry Geometry => OpenMap != null ? _openGeometry : BuiltGeometry;
+        private ArenaGeometry BuiltGeometry => IsFoundryRegion ? ArenaGeometry.Foundry : IsWideRegionPreview ? new ArenaGeometry(-27, 27, 18) :
             new ArenaGeometry(_nearCorner, _farCorner, _halfWidth);
+
+        // docs/65 step B4a: the open map a run plays (development/open-map.txt, EncounterController.DecideOpenMap), shown in
+        // place of the court - its greybox built under this view (OpenMapView), the court's own geometry hidden, the floor
+        // in play for every walk, pursuit and spawn (Geometry) and for every lift (FoundrySurface). Null on the court. The
+        // court stays built for the boss room the stair will lead to (B4b), so IsFoundryRegion stays true.
+        public OpenMap OpenMap { get; private set; }
+        public OpenMapView OpenMapView { get; private set; }
+        public bool IsOpenMapShown => OpenMap != null;
+        private ArenaGeometry _openGeometry;
+
+        // Shows a run's open map, once a scene: before this view's Awake too (CombatSetup.Awake may initialise the encounter
+        // first), when the court is hidden as soon as it is built.
+        public void ShowOpenMap(OpenMap map)
+        {
+            if (map == null)
+                throw new System.ArgumentNullException(nameof(map));
+            if (OpenMap != null)
+                throw new System.InvalidOperationException("The arena already shows an open map.");
+            OpenMap = map;
+            _openGeometry = OpenMapView.Framing(map);
+            FoundrySurface.ShowOpenMap(map, this);
+            OpenMapView = Child<OpenMapView>("Open Map");
+            OpenMapView.Build(map, _material);
+            SetCourtShown(false);
+        }
+
+        // The court's own geometry - the region's meshes and dressing, the pit's sparks and haze - on show or hidden. The
+        // region itself stays awake: its depth pass places the actors on whatever floor is in play (FoundryVisibilityView).
+        private void SetCourtShown(bool shown)
+        {
+            if (Region != null)
+            {
+                Transform region = Region.transform;
+                for (int i = 0; i < region.childCount; i++)
+                {
+                    GameObject child = region.GetChild(i).gameObject;
+                    // The first-use warm-up draws once, unseen, whatever floor is in play.
+                    if (child.name == FoundryVisibilityView.WarmUpName)
+                        continue;
+                    if (child.activeSelf != shown)
+                        child.SetActive(shown);
+                }
+            }
+            if (_atmosphere != null && _atmosphere.gameObject.activeSelf != shown)
+                _atmosphere.gameObject.SetActive(shown);
+        }
+
+        // Whether the court's own geometry is on show (for tests).
+        internal bool IsCourtShown
+        {
+            get
+            {
+                if (_atmosphere != null && !_atmosphere.gameObject.activeSelf)
+                    return false;
+                if (Region == null)
+                    return false;
+                Transform region = Region.transform;
+                for (int i = 0; i < region.childCount; i++)
+                {
+                    GameObject child = region.GetChild(i).gameObject;
+                    if (child.name != FoundryVisibilityView.WarmUpName && child.activeSelf)
+                        return true;
+                }
+                return false;
+            }
+        }
         public Material Material => _material;
         public PlatformMaterialSet PlatformMaterials => _platformMaterials;
         // The foundry's own cavern plate, the backdrop floor 1 wears (the map choice's preview of the Foundry).
@@ -58,7 +127,13 @@ namespace Cryptforge.UI
         private void Awake()
         {
             _awoken = true;
+            // An open map a restart's old scene left in play goes now; this scene's own, if it shows one, stays.
+            FoundrySurface.ForgetOtherOwners(this);
             Build();
+            // An open map shown before this Awake (CombatSetup.Awake initialised the encounter first): the court just built
+            // is hidden at once.
+            if (OpenMap != null)
+                SetCourtShown(false);
             // A dress asked for before this Awake (a run that starts on an ice floor: CombatSetup.Awake's EnterFloor can
             // run first), put on now that there is something to dress.
             if (_themeAsked)
@@ -80,7 +155,8 @@ namespace Cryptforge.UI
             _camera.transparencySortMode = TransparencySortMode.CustomAxis;
             _camera.transparencySortAxis = Vector3.up;
 
-            ArenaGeometry geometry = Geometry;
+            // The arena as built, never the open map a run may already show: the backdrop frames the court's cavern.
+            ArenaGeometry geometry = BuiltGeometry;
             Backdrop = Child<VoidBackdropView>("Void Backdrop");
             using (PerformanceMarkers.BuildBackdrop.Auto())
                 Backdrop.Build(geometry, _material, _sortingOrder, _cavernBackdrop, _camera);
@@ -241,6 +317,8 @@ namespace Cryptforge.UI
         private Color _cavernColour;
         private Sprite _cavernSprite;
         private bool _cavernColourKept;
+
+        private void OnDestroy() => FoundrySurface.HideOpenMap(this);
 
         private T Child<T>(string name) where T : Component
         {

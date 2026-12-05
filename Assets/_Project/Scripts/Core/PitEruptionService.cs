@@ -15,6 +15,7 @@ namespace Cryptforge.Core
     {
         private CombatSetup _setup;
         private Health _hero;
+        private ArenaView _arena;
         private PitEruptionClock _clock;
 
         public PitEruptionClock Clock => _clock;
@@ -38,7 +39,7 @@ namespace Cryptforge.Core
         {
             _setup = setup;
             _hero = hero;
-            var arena = FindFirstObjectByType<ArenaView>();
+            var arena = _arena = FindFirstObjectByType<ArenaView>();
             if (arena == null || !arena.IsFoundryRegion)
                 return;
             _clock = new PitEruptionClock();
@@ -51,7 +52,9 @@ namespace Cryptforge.Core
             if (_clock == null)
                 return;
             var encounter = _setup.Encounters;
-            IsRunning = !_setup.Run.HasEnded && encounter.AllAliveCount > 0 && !encounter.IsInSwarmRoom;
+            // docs/65 B4a: the court's pit is the court's; it does not run while a run plays on the open map.
+            IsRunning = !_setup.Run.HasEnded && encounter.AllAliveCount > 0 && !encounter.IsInSwarmRoom &&
+                        (_arena == null || !_arena.IsOpenMapShown);
             if (!IsRunning)
             {
                 // The glow goes with the fight: a stop inside the warning starts the warning over when the fight comes back.

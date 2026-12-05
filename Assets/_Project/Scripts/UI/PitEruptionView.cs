@@ -53,7 +53,8 @@ namespace Cryptforge.UI
                     FoundryMap.ToFloor(cu[corner] + Mathf.Cos(a) * PitEruptionRule.Reach, cv[corner] + Mathf.Sin(a) * PitEruptionRule.Reach,
                         out float x, out float y);
                     var p = new Vector3(x, ArenaFloor.WorldY(y), 0);
-                    if (arena != null) p.y += FoundrySurface.Lift(p, arena.transform.position);
+                    // The court's pit on the court's ramp, whatever floor is in play (FoundrySurface.CourtLift).
+                    if (arena != null) p.y += FoundrySurface.CourtLift(p, arena.transform.position);
                     points[n++] = p;
                 }
             _band.positionCount = n; _band.SetPositions(points);

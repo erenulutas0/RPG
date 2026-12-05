@@ -16,6 +16,8 @@ namespace Cryptforge.UI
     // (DoubleTapRecognizer, over the same touches) launches the run's HeroJump while the phase runs, along the walk's heading
     // remembered for JumpRule.WalkMemorySeconds, or as a hop where the hero stands; mid-air the jump has the walk step and the
     // stick turns its heading a little; landed, a finger still down walks on at once.
+    //   On a run that plays docs/65's open map (step B4a) the same jump is read while the open phase runs, and lands by the
+    // map (IFloorMap.CanLand: down a lip, over lava within the arc, never up a level) instead of on the court.
     [DefaultExecutionOrder(-60)]
     public sealed class HeroMovementInput : MonoBehaviour
     {
@@ -62,9 +64,9 @@ namespace Cryptforge.UI
         // Outworks.
         public HeroLeap Leap { get; set; }
 
-        // docs/62 section 13's double-tap jump (EncounterController.Jump, handed over by CombatSetup on an Outworks run):
-        // read off the stick's own touches while the run lasts, launched only while the phase runs. Null without the
-        // Outworks, and then no touch is read for it.
+        // docs/62 section 13's double-tap jump (EncounterController.Jump, handed over by CombatSetup on an Outworks run or a run
+        // on docs/65's open map): read off the stick's own touches while the run lasts, launched only while the phase runs.
+        // Null without either, and then no touch is read for it.
         public HeroJump Jump
         {
             get => _jump;
@@ -97,6 +99,17 @@ namespace Cryptforge.UI
 
         // Holds a steer without any touch, until cleared; tests and later an auto-battle option drive the hero this way.
         public void Hold(Vector2 floorSteer) => _heldSteer = floorSteer;
+
+        // Puts the hero down at a floor point of the floor in play, its walk and its drawing together: where docs/65 B4a's
+        // open map starts a run (its entry), after the walk was first placed on the court in Awake.
+        internal void PlaceAt(float floorX, float floorY)
+        {
+            _motion.Place(floorX, floorY, _arena.Geometry);
+            transform.position = new Vector3(floorX, ArenaFloor.WorldY(floorY), transform.position.z);
+        }
+
+        // What the jump lands on: the open map while a run plays on it, else the court (FoundryMap, the probe's channel).
+        private IFloorMap JumpGround => _arena.IsOpenMapShown ? _arena.OpenMap : null;
 
         // Clears the held steer and lets go of the finger on the stick: the hero steers by nothing until a new touch lands.
         public void Release()
@@ -171,7 +184,7 @@ namespace Cryptforge.UI
                 return;
             // A jump still in the air once the phase is over (the stair is held standing still, so only a phase ended some
             // other way) lands at once: the halls never jump.
-            if (_jump != null && _jump.IsAirborne && (_setup.Encounters == null || !_setup.Encounters.IsInOutworks))
+            if (_jump != null && _jump.IsAirborne && (_setup.Encounters == null || !_setup.Encounters.IsJumpFloor))
             {
                 _jump.Land(_motion);
                 transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
@@ -199,7 +212,9 @@ namespace Cryptforge.UI
             // lies under it - the channel's lava - while the stick turns its heading by at most JumpRule.SteerDegrees. Never
             // without the Outworks.
             else if (_jump != null && _jump.IsAirborne)
-                IsMoving = _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, FoundryMap.OutworksChannelOpen);
+                IsMoving = JumpGround is IFloorMap ground
+                    ? _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, ground)
+                    : _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, FoundryMap.OutworksChannelOpen);
             // docs/57's Shield Rush, travelling, has the walk step (HeroDash.Move, the simulation's one body); the stick
             // waits. Null for a hero without the Rush.
             else
@@ -373,9 +388,13 @@ namespace Cryptforge.UI
                 return false;
             EncounterController encounters = _setup.Encounters;
             bool moving = InputSeconds - _walkAt <= JumpRule.WalkMemorySeconds;
-            return _jump.TryLaunch(source, encounters != null && encounters.IsInOutworks, Leap != null && Leap.IsAirborne,
-                Dash != null && Dash.IsDashing, _motion.X, _motion.Y, moving, _walkHeading.x, _walkHeading.y,
-                FoundryMap.OutworksChannelOpen) == JumpRefusal.None;
+            bool jumpFloor = encounters != null && encounters.IsJumpFloor;
+            bool otherAirborne = Leap != null && Leap.IsAirborne, dashing = Dash != null && Dash.IsDashing;
+            return (JumpGround is IFloorMap ground
+                ? _jump.TryLaunch(source, jumpFloor, otherAirborne, dashing, _motion.X, _motion.Y, moving, _walkHeading.x,
+                    _walkHeading.y, ground)
+                : _jump.TryLaunch(source, jumpFloor, otherAirborne, dashing, _motion.X, _motion.Y, moving, _walkHeading.x,
+                    _walkHeading.y, FoundryMap.OutworksChannelOpen)) == JumpRefusal.None;
         }
 
         // Screen pixels to a floor steer: past the dead zone the drag grows to full speed; up on the screen is depth.

@@ -100,8 +100,9 @@ namespace Cryptforge.Combat
                 _channelOpenedBy = null;
                 FoundryMap.OutworksChannelOpen = false;
             }
+            // docs/65 B4a: a run on the open map plays no Outworks (open-map.txt takes precedence over outworks.txt).
             _outworksRun = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor) &&
-                           DevelopmentStart.Outworks();
+                           !PlaysOpenMap && DevelopmentStart.Outworks();
             if (_outworksRun)
             {
                 Leap = new HeroLeap();
@@ -129,8 +130,9 @@ namespace Cryptforge.Combat
         }
 
         // What a horde enemy walking in now pays: the phase's share while it runs (OutworksRule.HordeExperience, the parity
-        // lever), HordeRule's everywhere else.
-        private int HordeExperienceOf(EnemyDefinition definition) => IsInOutworks
+        // lever) - P0a's Outworks or docs/65 B4a's open phase, where no hall pays beside the horde either - HordeRule's
+        // everywhere else.
+        private int HordeExperienceOf(EnemyDefinition definition) => IsInOutworks || IsInOpenMap
             ? OutworksRule.HordeExperience(definition.ExperienceReward)
             : HordeRule.Experience(definition.ExperienceReward);
 

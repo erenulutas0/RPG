@@ -326,7 +326,8 @@ namespace Cryptforge.Core
             if (!IsChoosingMap)
                 BeginRun();
             bool catchUp = StartFloor > 1;
-            bool arrival = !catchUp && DevelopmentStart.GateArrival();
+            // The gate's arrival is the court's: a run on the open map (docs/65 B4a) begins at its entry.
+            bool arrival = !catchUp && DevelopmentStart.GateArrival() && _encounters.OpenMapKeyFor(StartFloor) == null;
             _encounters.Initialize(Choices, Forge, () => HeroStats.Difficulty, Upgrades, Drops, arrival || IsChoosingMap || catchUp,
                 Run.Seed, StartFloor, Tier);
             if (arrival) gameObject.AddComponent<GateArrivalView>().Initialize(this, movement);
@@ -352,6 +353,25 @@ namespace Cryptforge.Core
                 if (movement != null && DevelopmentStart.JumpButton())
                     JumpButtonView.Create(this, movement);
             }
+            // docs/65 B4a (development/open-map.txt): a run on the open map - the encounter has shown it and stood the hero
+            // at its entry, so the walk is put there too; the jump lands by the map and is the hero's walk's, logged as the
+            // probe's; the button as the probe's file asks; and the jump's flight and dust drawn.
+            if (_encounters.PlaysOpenMap)
+            {
+                if (movement != null)
+                {
+                    movement.PlaceAt(_encounters.HeroFloorX, _encounters.HeroFloorY);
+                    movement.Jump = _encounters.Jump;
+                    _ability.HeroAirborne = () => movement.IsJumpAirborne;
+                }
+                telemetry.WatchJump(_encounters.Jump, () => _encounters.FloorClockSeconds);
+                gameObject.AddComponent<OpenMapRunView>().Initialize(this, _hero.transform);
+                if (movement != null && DevelopmentStart.JumpButton())
+                    JumpButtonView.Create(this, movement);
+            }
+            // docs/65 B4a: the jump's ready cue under the hero's feet, wherever the run jumps (the probe's court, the open map).
+            if (_encounters.Jump != null && movement != null)
+                gameObject.AddComponent<JumpReadyView>().Initialize(this, movement);
             // After the encounter knows its floor.
             Altars.Initialize(this, _hero.transform);
             gameObject.AddComponent<AltarView>().Initialize(Altars, _text, _hero.transform);
@@ -524,6 +544,8 @@ namespace Cryptforge.Core
                 DeepestFloorCleared = Profile.DeepestFloorCleared,
                 Seed = Run.Seed,
                 StartFloor = StartFloor,
+                // docs/65 B4a: the open map's layout a run plays (development/open-map.txt), null on the court.
+                OpenMap = _encounters.OpenMapKeyFor(StartFloor),
                 Gear = Gear,
                 Tier = Tier,
                 KillerId = () => KillerTelemetryId,

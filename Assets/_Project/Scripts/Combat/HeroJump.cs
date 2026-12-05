@@ -38,6 +38,10 @@ namespace Cryptforge.Combat
     // launch's, and only where the landing it would make still stands on the ground.
     //   One charge (JumpRule.Charges), coming back JumpRule.RechargeSeconds after the landing that spent it (Tick, on scaled
     // time as the skills' cooldowns run). Plain state for the scene alone: the Descent simulation does not model the jump.
+    //   On docs/65's open map (step B4a) the same press, arc, charge and steer land by the map instead (the overloads that
+    // take an IFloorMap): a landing is IFloorMap.CanLand from the take-off - down a lip's one-way drop, over lava or a gap
+    // within the arc, never up a level and never through a wall - and an aim that cannot land stops at the last point the
+    // straight walk reaches where it could, as on the court.
     public sealed class HeroJump
     {
         private const float Slack = 1e-4f;
@@ -129,7 +133,18 @@ namespace Cryptforge.Combat
         // goes JumpRule.Range that way; otherwise it hops where it stands. channel: whether the Outworks channel is open
         // (FoundryMap.OutworksChannelOpen), which the landing and the edge stop read.
         public JumpRefusal TryLaunch(JumpSource source, bool inOutworks, bool otherAirborne, bool dashing, float x, float y,
-            bool moving, float headingX, float headingY, bool channel)
+            bool moving, float headingX, float headingY, bool channel) =>
+            Launch(source, inOutworks, otherAirborne, dashing, x, y, moving, headingX, headingY, new Ground(null, channel));
+
+        // The same press on a floor with a map of its own that lands the jump (docs/65 B4a's open map): jumpFloor says the
+        // floor jumps now (the open phase runs); map answers every landing (IFloorMap.CanLand) and the edge stop's walk.
+        public JumpRefusal TryLaunch(JumpSource source, bool jumpFloor, bool otherAirborne, bool dashing, float x, float y,
+            bool moving, float headingX, float headingY, IFloorMap map) =>
+            Launch(source, jumpFloor, otherAirborne, dashing, x, y, moving, headingX, headingY,
+                new Ground(map ?? throw new ArgumentNullException(nameof(map)), false));
+
+        private JumpRefusal Launch(JumpSource source, bool inOutworks, bool otherAirborne, bool dashing, float x, float y,
+            bool moving, float headingX, float headingY, Ground ground)
         {
             if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y))
                 throw new ArgumentOutOfRangeException(nameof(x));
@@ -150,12 +165,12 @@ namespace Cryptforge.Combat
             float hy = moving ? headingY / length : 0f;
             float distance = moving ? JumpRule.Range : 0f;
             float tx = x + hx * distance, ty = y + hy * distance;
-            bool edge = moving && !FoundryMap.Contains(tx, ty, HeroMotion.EdgeMargin, channel);
+            bool edge = moving && !ground.Lands(x, y, tx, ty);
             EdgeX = x;
             EdgeY = y;
             if (edge)
             {
-                float reach = NearSide(x, y, hx * distance, hy * distance, channel, out float blocked);
+                float reach = NearSide(x, y, hx * distance, hy * distance, ground, out float blocked);
                 // The edge stands the hero's margin beyond where its clearance first met it.
                 EdgeX = x + hx * (distance * blocked + HeroMotion.EdgeMargin);
                 EdgeY = y + hy * (distance * blocked + HeroMotion.EdgeMargin);
@@ -189,14 +204,14 @@ namespace Cryptforge.Combat
 
         // The share of the aim (dx, dy) from (x, y) the straight walk reaches on the ground, and the share at which it is first
         // blocked: a binary search, the walk's reach shrinking only as the aim does.
-        private static float NearSide(float x, float y, float dx, float dy, bool channel, out float blocked)
+        private static float NearSide(float x, float y, float dx, float dy, Ground ground, out float blocked)
         {
             float reach = 0f;
             blocked = 1f;
             for (int i = 0; i < EdgeSearchSteps; i++)
             {
                 float middle = (reach + blocked) * .5f;
-                if (FoundryMap.Segment(x, y, x + dx * middle, y + dy * middle, HeroMotion.EdgeMargin, channel))
+                if (ground.Reaches(x, y, x + dx * middle, y + dy * middle))
                     reach = middle;
                 else
                     blocked = middle;
@@ -204,12 +219,46 @@ namespace Cryptforge.Combat
             return reach;
         }
 
+        // What a jump lands on: the court - FoundryMap's ground with the Outworks channel open or shut, the probe's - or a
+        // floor's own map (IFloorMap), the open map's. A value, so a launch and a step allocate nothing.
+        private readonly struct Ground
+        {
+            private readonly IFloorMap _map;
+            private readonly bool _channel;
+
+            internal Ground(IFloorMap map, bool channel)
+            {
+                _map = map;
+                _channel = channel;
+            }
+
+            // Whether a jump from (fromX, fromY) lands at (toX, toY): the map's CanLand, or the court's ground at the hero's
+            // margin.
+            internal bool Lands(float fromX, float fromY, float toX, float toY) => _map != null
+                ? _map.CanLand(fromX, fromY, toX, toY)
+                : FoundryMap.Contains(toX, toY, HeroMotion.EdgeMargin, _channel);
+
+            // Whether the straight walk from (x, y) reaches (tx, ty) - and, on a map, could land there too, so an edge stop
+            // never carries the hero up a ramp it could not jump up.
+            internal bool Reaches(float x, float y, float tx, float ty) => _map != null
+                ? _map.Segment(x, y, tx, ty, HeroMotion.EdgeMargin) && _map.CanLand(x, y, tx, ty)
+                : FoundryMap.Segment(x, y, tx, ty, HeroMotion.EdgeMargin, _channel);
+        }
+
         // One walk step of an airborne hero: its ground track at the step's end carried onto motion, the stick's steer (floor
         // units, HeroMovementInput.Steer) turning a jump that goes somewhere by at most JumpRule.SteerDegrees off its launch's
         // heading where its landing stays on the ground. The step that ends the flight puts the hero on its landing, ends the
         // jump and starts the recharge of the charge it spent. True when the hero's place moved. One body, never inlined.
+        public bool Move(HeroMotion motion, float steerX, float steerY, float deltaTime, bool channel) =>
+            Step(motion, steerX, steerY, deltaTime, new Ground(null, channel));
+
+        // The same step on a floor whose map lands the jump (docs/65 B4a's open map): the steer turns the heading only where
+        // the map still lands it from the take-off (IFloorMap.CanLand).
+        public bool Move(HeroMotion motion, float steerX, float steerY, float deltaTime, IFloorMap map) =>
+            Step(motion, steerX, steerY, deltaTime, new Ground(map ?? throw new ArgumentNullException(nameof(map)), false));
+
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public bool Move(HeroMotion motion, float steerX, float steerY, float deltaTime, bool channel)
+        private bool Step(HeroMotion motion, float steerX, float steerY, float deltaTime, Ground ground)
         {
             if (motion == null)
                 throw new ArgumentNullException(nameof(motion));
@@ -224,7 +273,7 @@ namespace Cryptforge.Combat
                 if (hx != _headingX || hy != _headingY)
                 {
                     float lx = _x + hx * _left, ly = _y + hy * _left;
-                    if (FoundryMap.Contains(lx, ly, HeroMotion.EdgeMargin, channel))
+                    if (ground.Lands(FromX, FromY, lx, ly))
                     {
                         _headingX = hx;
                         _headingY = hy;
