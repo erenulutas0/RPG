@@ -436,6 +436,11 @@ built on first use or all at load (`PrepareSiteFields`: 31-32 fields, about 0.4 
 | `HordeSpot` | Section 3.4's ring by walk, in five tiers: a mouth off the screen 7-12 units away; one 12-16 away; plain floor off the screen's sides (more than 5.5 across) 7-12 away; 12-16 away; then the farther mouths, nearest first. Each of the first four turned by the ordinal. Never anything in the 11 x 32 view (9 x 30 and a unit each side); every spot stands the spawn's margin. `SpawnOnFloor` is on; off, the plain floor's tiers are empty - the owner's mouths only |
 | `PlacePack` | The court's rings of 3.5-12 on the open map's `Contains` and `Segment` |
 
+**The benchmark** (section 3.5, the desktop): the hero's field rebuilt in 38 µs mean and 71 µs p99 on layout A with
+40 enemies stepping, whose step costs 28 µs mean and 82 µs p99 a frame; from every walker node of the three layouts
+28-34 µs mean and 43-68 µs p99, 8-10 µs mean bounded to the leash's 24 units. Section 3.2 estimated 0.1-0.5 ms on the
+S23; B7 measures it there.
+
 **The layouts.** `OpenMapLayouts.CraneWay`, `BrokenSpine` and `CrossScaffold`: the doc's 84 rows of 36, verbatim
 (`OpenMapLayoutTests.TheGridsAreTheDocsVerbatim` reads the doc), every object's level, the Keeper's stops K1... in the
 patrol's order, the six ramps' bounds and levels, the lip, the pad (east, 7 units, its landing), the tower's, the crane's
