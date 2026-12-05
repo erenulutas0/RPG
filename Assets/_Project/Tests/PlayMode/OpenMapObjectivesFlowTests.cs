@@ -199,10 +199,45 @@ namespace Cryptforge.Tests
             Assert.That(encounter.GateBoss,Is.Not.Null,"The Warden walks out of the gate.");
             Assert.That(encounter.IsHoldingForGate,Is.False);
             Assert.That(encounter.RoomNumber,Is.EqualTo(2));
+            // The Warden's fall opens the gate, the way up, as shipped.
+            yield return Until(setup,movement,()=>!encounter.IsRevealHeld,900,true);
+            Assert.That(encounter.IsRevealHeld,Is.False,"The boss's reveal ends.");
+            encounter.GateBoss.ApplyDamage(new DamageContext(10000000f));
+            yield return null;Answer(setup);yield return null;Answer(setup);yield return null;
+            Assert.That(encounter.IsFloorCleared,Is.True,"The Warden falls...");
+            Assert.That(encounter.IsGateExitOpen,Is.True,"...and its gate is the way up.");
             string log=TelemetryText();
             Assert.That(log,Does.Contain("\"open_map_swap\""),"The swap is in the run's log...");
             Assert.That(log,Does.Contain("\"by\":\"bell\""));
             Assert.That(log,Does.Contain("\"step\":\"bell\""),"...after the Bell.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Layouts B and C swap the same way: the Bell, the stair held, the hero at the court's origin and the forge open.
+        [UnityTest, Timeout(150000)] public IEnumerator TheStairSwapsOnBrokenSpine(){yield return SwapsOn("B");}
+        [UnityTest, Timeout(150000)] public IEnumerator TheStairSwapsOnCrossScaffold(){yield return SwapsOn("C");}
+
+        private static IEnumerator SwapsOn(string layout)
+        {
+            yield return Load(layout);
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var arena=Object.FindFirstObjectByType<ArenaView>();
+            var movement=Object.FindFirstObjectByType<HeroMovementInput>();
+            OpenPhase phase=encounter.OpenPhase;
+            Assert.That(encounter.OpenMapKey,Is.EqualTo(layout));
+            yield return Frames(movement,10);
+            encounter.SkipOpenMapClock(phase.BellSeconds-phase.Seconds+.05f);
+            Assert.That(encounter.IsStairOpen,Is.True);
+            int swaps=0;
+            encounter.OpenMapSwapped+=s=>swaps++;
+            movement.PlaceAt(phase.StairX,phase.StairY);
+            yield return Until(setup,movement,()=>swaps>0,120);
+            Assert.That(swaps,Is.EqualTo(1),layout+": the stair swaps.");
+            TestContext.Out.WriteLine($"{layout}: the swap's own work {encounter.SwapMilliseconds:0.00} ms");
+            Assert.That(encounter.SwapMilliseconds,Is.LessThan(50.0));
+            Assert.That((movement.Motion.X,movement.Motion.Y),Is.EqualTo((OpenPhaseRule.ArriveX,OpenPhaseRule.ArriveY)));
+            Assert.That((arena.OpenMap==null,arena.IsCourtShown,encounter.IsJumpFloor),Is.EqualTo((true,true,false)));
+            Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Forge));
             LogAssert.NoUnexpectedReceived();
         }
 
