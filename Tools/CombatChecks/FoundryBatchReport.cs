@@ -477,7 +477,8 @@ namespace Cryptforge.Tests
             }
             if (mismatches.Count > 0)
                 md.AppendLine($"**Not the simulated floor** (hall_surges {shipped.HallSurges}, extra_elites {shipped.ExtraElites}, gate_s " +
-                              $"{shipped.GateNotBeforeSeconds.ToString("0.###", CultureInfo.InvariantCulture)}): " +
+                              $"{shipped.GateNotBeforeSeconds.ToString("0.###", CultureInfo.InvariantCulture)}, gate_share " +
+                              $"{shipped.WardenHealthShare.ToString("0.###", CultureInfo.InvariantCulture)}): " +
                               string.Join("; ", mismatches) + ". Read those rows as another floor's.").AppendLine();
             md.AppendLine("| Hero | Source | Cleared | Floor P50 (all) | Walk | Node fights | Gate wait | Warden | Exit | Level at the gate | Level at the end | Uptime | Engaged | Deaths (room) |");
             md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
@@ -713,7 +714,8 @@ namespace Cryptforge.Tests
         }
 
         // The pacing file's floor levers, from its header line "levers floor <id> hall_surges <n> extra_elites <n> gate_s
-        // <seconds>" (HordePacingMeasurement, since 2026-11-03); null for a file that names none.
+        // <seconds>" (HordePacingMeasurement, since 2026-11-03; "roster" since docs/63 section 15, "gate_share", "gate_blow"
+        // and "gate_weapon" since section 18.6); null for a file that names none.
         private static Dictionary<string, string> ReadLevers(string pacing)
         {
             if (!File.Exists(pacing))
@@ -738,15 +740,24 @@ namespace Cryptforge.Tests
             // docs/63's weapon roster as the Editor played it: a file written before docs/63 section 15 names none, and was
             // measured with the open catalogue (the roster's lever off).
             string roster = levers.TryGetValue("roster", out string played) ? played : "off";
+            // Its gate boss's share and scales (docs/63 section 18.6): a file written before then names none, and was measured
+            // with WardenRule.GateHealthShare's Warden, its slam and hammer unscaled.
+            string share = levers.TryGetValue("gate_share", out string playedShare) ? playedShare
+                : Cryptforge.Combat.WardenRule.GateHealthShare.ToString("0.###", CultureInfo.InvariantCulture);
+            string blow = levers.TryGetValue("gate_blow", out string playedBlow) ? playedBlow : "1";
+            string weapon = levers.TryGetValue("gate_weapon", out string playedWeapon) ? playedWeapon : "1";
+            bool Near(string text, float value) =>
+                float.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float read) && Math.Abs(read - value) < 1e-3f;
             bool same = int.TryParse(Read("hall_surges"), out int surges) && surges == shipped.HallSurges &&
                         int.TryParse(Read("extra_elites"), out int elites) && elites == shipped.ExtraElites &&
                         float.TryParse(Read("gate_s").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float gate) &&
                         Math.Abs(gate - shipped.GateNotBeforeSeconds) < 1e-3f &&
-                        (roster == "on") == shipped.WeaponRoster;
+                        (roster == "on") == shipped.WeaponRoster &&
+                        Near(share, shipped.WardenHealthShare) && Near(blow, shipped.WardenBlowScale) && Near(weapon, shipped.WardenWeaponScale);
             return same
                 ? null
                 : $"measured hall_surges {Read("hall_surges")}, extra_elites {Read("extra_elites")}, gate_s {Read("gate_s")}, " +
-                  $"the weapon roster {roster} (docs/63 section 15)";
+                  $"the weapon roster {roster} (docs/63 section 15), the gate boss at share {share}, blow x{blow}, weapon x{weapon} (section 18.6)";
         }
 
         // Pacing files from a Turkish-locale Editor write a decimal comma.

@@ -1034,7 +1034,7 @@ namespace Cryptforge.Tests
                     : $"{b.Hero.Name}: {file.Source}, {Many(file.Seeds.Count, "seed")}" +
                       (file.OtherFloor != null ? " - **another floor**: " + file.OtherFloor : " - the simulated floor's levers"));
             }
-            return "Editor files: " + string.Join("; ", parts) + ". A file names its floor's levers (surges, extra elites, the gate's time), not the Warden's version or the autopilot's.";
+            return "Editor files: " + string.Join("; ", parts) + ". A file names its floor's levers (surges, extra elites, the gate's time, the weapon roster, the gate boss's share and scales), not the Warden's rules or the autopilot's.";
         }
 
         // docs/57 section 5.3's skills on the phone, for the S23 session to read against the autopilot's numbers (section
