@@ -224,3 +224,27 @@ its gear changes every crit and offer. Its paired change's SD per 400 seeds is a
 clumsy cohort. A whole-Descent change wants its candidate set a little inside the bar on the exploration seeds.
 
 **The floor fixes of 2026-12-04** were read on the exploration seeds 1-2000 first (careful -0.07, first-card +0.03, clumsy -0.30 (-0.75 to +0.15), standing -0.07) and confirmed on 22401-25600 (the row above), by the command `ROSTER_CONFIRM=22401-25600 ROSTER_OPTIONS=shipped,aa-f1,pit-lane-before` with `paired_bootstrap.py <folder> 22401 25600`; its row is "2026-12-04: the pit's warning restart and the square lane vs before", shipped minus before.
+
+**Pending, not yet a row: the fairness bundle of 2026-12-05** (docs/21, 2026-12-05). The boss's reveal holding skill 1's
+cooldown as it holds skills 2 and 3, and the forge's frozen horde holding its strikes through the pick and the advance
+delay's second, are in the shipped game and the simulation's default. They have been read on the exploration seeds
+1-2000 only - `WeaponRosterResearch`'s `fair-before`, the game before them put back by research levers, against
+`shipped`, flipped: careful +0.23 points (90 % CI +0.05 to +0.40, an easing, reported), first-card +0.20 (CI -0.05 to
++0.47), clumsy -0.07 (-0.28 to +0.15), standing +0.05 (-0.23 to +0.33): no harm. The forge's half alone
+(`forge-before`) changes no ending (+0 in every cohort; 12 of 16,000 run pairs moved at all, each a run whose frozen
+horde struck), so the change is skill 1's hold. On from floor 1, they await the lead's confirmation read on a fresh block at
+the floor-2 count: 3,200 seeds with the A/A `aa-f1`, on seeds 28801-32000 - the block after 25601-28800, in use for the
+Glass Regent's C5a confirmation - 76,800 four-floor runs, about two and a half hours on a free machine. Record the block
+here as a row once it is read:
+
+```
+FOUNDRY_FIRST_SEED=28801 FOUNDRY_SEEDS=3200 ROSTER_CONFIRM=28801-32000 \
+  ROSTER_OPTIONS=shipped,aa-f1,fair-before ROSTER_COHORTS=careful,standing,first-card,clumsy \
+  FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder>/fairness \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 28801 32000
+```
+
+The row to read is "2026-12-05: skill 1 held through the reveal and the forge's frozen horde held vs before
+(`fair-before`)", shipped minus before: the bundle is the change and the game before it the base, under rule 3's bar for
+the clumsy, careful and first-card cohorts; the standing cohort is reported.

@@ -1373,8 +1373,9 @@ held)`, `SigilZone.Tick(deltaTime, held)`, `SlowState.Tick(deltaTime, held)`. `A
 and the glyph with `FightHold`; `SlowStatus` takes the hold from the skill that touched the enemy
 (`SlowStatus.On(enemy, hold)`, as `BurnStatus.Ignite` takes it); the simulation's `TickSkills` holds on its reveal
 (`_revealHold`). The glyph's decal dims over the zone's own last second (`SigilZone.Elapsed`) rather than a clock of the
-view's, which ran on through the reveal. Skill 1 is as it was: its cooldown still runs through the reveal, which is
-what keeps the default batch; holding it too is the lead's call.
+view's, which ran on through the reveal. Skill 1 was left as it was that night: its cooldown still ran through the
+reveal, which kept the default batch; holding it too was the lead's call, and the lead made it on 2026-12-05 ("Skill 1
+too", at the end of this section).
 
 **A planted hero cannot Rush.** Myrr's roots plant the hero for 1 s (docs/64). A Rush pressed then struck and spent its
 12 s at the press while its dash waited, and lunged along the old heading as the roots let go; a dash under way as the
@@ -1441,6 +1442,37 @@ out as the run descends), `MyrrFlowTests` (her own snare refuses the Rush until 
 
 The last five for regressions: the glyph's decal now dims on the zone's clock, the buttons read the plant, a glyph that
 goes out on a descent is written wasted, slot 1 shares the controller.
+
+**Skill 1 too (2026-12-05).** The lead held skill 1 as well, with the forge's frozen horde in the same bundle (docs/21,
+2026-12-05). `AbilityController.Update` ticks slot 1 through the same held body as the slots after it
+(`AbilityRuntime.Tick(deltaTime, held)`, `held` the fight's hold read once a frame), and the simulation's frame ticks its
+skill 1 held on its reveal (`_revealHold`): a Forge Burst (8 s) or a Crucible Vent (14 s) cooling as a gate boss walks out
+keeps its cooldown through the reveal's ~2.6 s and runs on from where it stood. A press was already refused while the
+reveal holds (`TryUse`, the greyed button); only the clock changed. The trace's `skills_held`, `skills_free` and
+`skills_descend` lines read skill 1's cooldown first (`s1=`), in every traced run with a skill 1 - a run of skill 1 alone
+gains these lines - so `TheBossRevealHoldsEverySkillClock` reads it with the rest. `FoundryLevers.SkillOneThroughReveal`
+(research, off) puts the old clock back for a comparison on the same seeds (`WeaponRosterResearch`'s `skill1-before`;
+`fair-before` with the forge's half). The Riftblade's research active (no scene code) runs as docs/46 measured it.
+
+How much it touches, in the read of seeds 1-2000 (four cohorts, both heroes, typical hands, the whole climb; docs/21,
+2026-12-05): a reveal found the Vanguard's Forge Burst cooling in 43 / 40 / 33 / 21 % of the careful / standing /
+first-card / clumsy runs (held 1.46 / 1.41 / 1.09 / 0.67 s a run on average), Ilya's Vent in 7 / 6 / 4 / 4 % (0.19 / 0.17
+/ 0.12 / 0.11 s). The bundle, shipped minus the game before it (`fair-before`): careful +0.23 points (90 % CI +0.05 to
++0.40), first-card +0.20 (-0.05 to +0.47), standing +0.05 (-0.23 to +0.33), clumsy -0.07 (-0.28 to +0.15) - no harm, the
+careful Vanguard a little ahead (+9 of its 2,000). The forge's half alone (`forge-before`) changes no ending, so the
+change is this hold's. The default batch moved, the Vanguard's runs nearly alone (docs/21). The confirmation read waits
+on the lead (docs/56 section 10, "Pending", seeds 28801-32000).
+
+Tests: EditMode, also in Tools/CombatChecks - `HeroSkillRuleTests.AHeldSkillOneKeepsItsCooldownThenReadiesAsAnUnheldOne`
+(a held Forge Burst and Crucible Vent keep their cooldowns through 156 held frames, then ready tick for tick as unheld
+ones), `FoundrySkillsTests.TheBossRevealHoldsSkillOnesCooldown` (skill 1 alone, both heroes, careful and clumsy, seeds
+1-4: `s1` the same to the bit between `skills_held` and `skills_free`, 4 of 37 reveals with it cooling; the lever on, it
+ran down 5 times). EditMode, Unity only: `FoundrySimulationSceneValueTests.TheFightsHoldsAreTheSimulations`. PlayMode:
+`HeroSkillsFlowTests.TheFightsHoldKeepsTheForgeBurstsCooldown` and `TheFightsHoldKeepsTheCrucibleVentsCooldown` (the
+fight's hold keeps each cooldown 156 frames, then it runs on),
+`GateBossFlowTests.TheAbilitysCooldownWaitsWithTheFightWhileTheCameraIsAtTheGate` (the Forge Burst pressed after the
+boss's own reveal keeps its cooldown through a raised reveal and runs on after it). The Unity filters are docs/21's
+(2026-12-05).
 
 ## 15. The live re-read (2026-11-23)
 
