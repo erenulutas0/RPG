@@ -181,6 +181,11 @@ namespace Cryptforge.Combat
         public RoomDefinition CurrentRoom =>
             _floorProgress != null && _floorProgress.RoomIndex >= 0 ? _rooms[_floorProgress.RoomIndex] : null;
         public int RoomNumber => _floorProgress != null ? _floorProgress.RoomIndex + 1 : 0;
+        // The room index a room's chest is placed and paid by (ChestRule.SpotFor, RewardFor): the room's own, but after the
+        // open map's stair its place on today's floor 1 (docs/65 7.6), so the Captain's post's and the Warden's chests stand
+        // and pay as shipped - the simulation's ChestRoomOf. -1 before the first room.
+        public int ChestRoomIndex => RoomNumber <= 0 ? -1
+            : PlaysOpenMapRooms ? ShippedRoomIndex(RoomNumber - 1) : RoomNumber - 1;
         public int RoomCount => _rooms.Length;
         public int WaveNumber => _floorProgress != null ? _floorProgress.WaveIndex + 1 : 0;
         public int WaveCount => CurrentRoom != null ? WavesIn(_currentFloor, CurrentRoom) : 0;
@@ -682,7 +687,8 @@ namespace Cryptforge.Combat
         // The floor's rooms as this arena plays them: the foundry's (FoundryRooms), the authored ones on the hall arena.
         private RoomDefinition[] RoomsAsPlayed(FloorDefinition floor)
         {
-            // docs/65 B4b: floor 1 of an open-map run plays its forge and its boss after the stair (OpenMapRooms).
+            // docs/65 B4b and 7.6: floor 1 of an open-map run plays its forge, its first elite room and its boss after the
+            // stair (OpenMapRooms).
             if (PlaysOpenMap && FloorNumber == 1)
                 return OpenMapRooms(floor);
             if (_arena != null && _arena.IsFoundryRegion)
@@ -789,7 +795,7 @@ namespace Cryptforge.Combat
                 _drops.CollectNear(HeroFloorX, HeroFloorY);
 
             // docs/65's open phase (EncounterController.OpenMap.cs): while it runs the floor's rooms wait; its stair, held,
-            // swaps the open map for the court and plays the floor's forge and boss.
+            // swaps the open map for the court and plays the floor's forge, its first elite room and its boss.
             if (IsInOpenMap)
             {
                 TickOpenMap(Time.deltaTime);
@@ -1390,8 +1396,14 @@ namespace Cryptforge.Combat
         // districts the run's earlier floors opened.
         private bool TryRoomSite(int roomIndex)
         {
-            if (_arena == null || !_arena.IsFoundryRegion ||
-                !TryRoomSite(_rooms, roomIndex, _hallsOnEarlierFloors, out float x, out float y))
+            if (_arena == null || !_arena.IsFoundryRegion)
+                return false;
+            // docs/65 7.6: a room after the open map's stair opens where today's floor 1 opens it (the Captain's post at its
+            // district), by its place on that floor - the simulation's body (OpenMapRun.SiteAfterSwap).
+            float x, y;
+            if (PlaysOpenMapRooms
+                    ? !OpenMapRun.SiteAfterSwap(_openMapShippedKinds, ShippedRoomIndex(roomIndex), _hallsOnEarlierFloors, out x, out y)
+                    : !TryRoomSite(_rooms, roomIndex, _hallsOnEarlierFloors, out x, out y))
                 return false;
             _roomSiteX = x;
             _roomSiteY = y;
@@ -1849,6 +1861,10 @@ namespace Cryptforge.Combat
         // The floor's halls and elites already behind the hero: the horde's state reads how far the floor has got.
         private int HallsCleared()
         {
+            // docs/65 7.6: after the open map's stair a room reads the halls it stands behind on today's floor 1 (the
+            // Captain's post three: Pressure, as shipped) - the simulation's body (OpenMapRun.HallsBefore).
+            if (PlaysOpenMapRooms && _floorProgress.RoomIndex >= 0 && _floorProgress.RoomIndex < _rooms.Length)
+                return OpenMapRun.HallsBefore(_openMapShippedKinds, ShippedRoomIndex(_floorProgress.RoomIndex));
             int cleared = 0;
             int before = Math.Min(_floorProgress.RoomIndex, _rooms.Length);
             for (int i = 0; i < before; i++)

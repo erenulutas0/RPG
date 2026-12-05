@@ -2395,6 +2395,9 @@ namespace Cryptforge.Tests
             // going on from the districts the run's earlier floors opened.
             private bool TryRoomSite(int roomIndex, out float x, out float y)
             {
+                // docs/65 7.6: after the open map's stair, the room's district on today's floor 1 (the scene's body).
+                if (OpenRoomsPlayed)
+                    return OpenRoomSite(roomIndex, out x, out y);
                 x = y = 0f;
                 if (!IsHallKind(_floor.Kinds[roomIndex]))
                     return false;
@@ -2618,7 +2621,7 @@ namespace Cryptforge.Tests
                     mend = OpenPhaseRule.ForgeOptionOnOpenFloor(mend, _openPhase.Levers.ForgeMendFraction);
                 _forge.Open(new[] { mend, Temper() });
                 if (_trace != null)
-                    Emit("forge_opened");
+                    Emit($"forge_opened mend={N(mend.Amount)} hp={N(_heroHealth.Current)} max={N(_heroHealth.Maximum)}");
             }
 
             private void OpenGateExit()
@@ -2698,6 +2701,9 @@ namespace Cryptforge.Tests
 
             private int HallsCleared()
             {
+                // docs/65 7.6: after the open map's stair, the halls the room stands behind on today's floor 1 (the scene's).
+                if (OpenRoomsPlayed && _progress.RoomIndex >= 0 && _progress.RoomIndex < _floor.Kinds.Length)
+                    return OpenHallsCleared(_progress.RoomIndex);
                 int cleared = 0;
                 for (int i = 0; i < _progress.RoomIndex && i < _floor.Kinds.Length; i++)
                     if (IsHallKind(_floor.Kinds[i]))
@@ -4799,6 +4805,8 @@ namespace Cryptforge.Tests
                 _result.Level = _run.Level;
                 // docs/65 B5's parity read: the run's gold as the floor ends (a cleared floor's: what its checkpoint extracts).
                 _result.GoldAtEnd = _run.Gold;
+                // docs/65 7.6's parity read at floor 2's entry: the picks as the floor ends (a read; nothing played changes).
+                _result.PicksAtEnd = _run.Level + _run.BonusUpgrades;
                 _result.HeroHealth = _heroHealth.Current;
                 _result.HeroMaximum = _heroHealth.Maximum;
                 _result.Uptime = floorTime > 0f ? _fighting / floorTime : 0f;

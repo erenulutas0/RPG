@@ -46,7 +46,8 @@ namespace Cryptforge.Tests
     // against an earlier run's), OPEN_EXPLOIT_VARIANTS (the variant keys the exploit pilots play on, "open" by default; on
     // another variant an exploit's key is "<exploit>@<variant>"). Short names: xp (HordeExperienceShare), pays
     // (HordePaysAfterBellSeconds), topup (StairTopUpPerSecond), keeperxp (KeeperExperienceShare), mend (ForgeMendFraction),
-    // chest (ChestHealFraction), bell (BellSeconds), keeper (KeeperSeconds). OPEN_VARIANTS=none plays only OPEN_SWEEP's.
+    // chest (ChestHealFraction), bell (BellSeconds), keeper (KeeperSeconds), crategold (CrateGold), secretgold (SecretGold).
+    // OPEN_VARIANTS=none plays only OPEN_SWEEP's.
     [Explicit("docs/65 B5's measurement: run it by name.")]
     public sealed class OpenMapResearch
     {
@@ -78,7 +79,10 @@ namespace Cryptforge.Tests
             { "mend", nameof(OpenPhaseLevers.ForgeMendFraction) },
             { "chest", nameof(OpenPhaseLevers.ChestHealFraction) },
             { "bell", nameof(OpenPhaseLevers.BellSeconds) },
-            { "keeper", nameof(OpenPhaseLevers.KeeperSeconds) }
+            { "keeper", nameof(OpenPhaseLevers.KeeperSeconds) },
+            // docs/65 7.6, the owner's answer 3: the caches' gold a drop.
+            { "crategold", nameof(OpenPhaseLevers.CrateGold) },
+            { "secretgold", nameof(OpenPhaseLevers.SecretGold) }
         };
 
         // A lever set from "Field=value,Field=value" (OpenPhaseLevers' public fields by name, or a short name) on a copy.
@@ -115,7 +119,7 @@ namespace Cryptforge.Tests
             {
                 Key = "open", Group = "layout",
                 What = "the open floor as B3's rules and B5's pilot play it: the seed's layout (OpenMapLayouts.ForSeed), OpenPhaseRule's numbers" +
-                       (string.IsNullOrWhiteSpace(basis) ? string.Empty : " with OPEN_PHASE's " + basis) + ", then the Forge and the Warden as tuned today",
+                       (string.IsNullOrWhiteSpace(basis) ? string.Empty : " with OPEN_PHASE's " + basis) + ", then the Forge, the Captain's post and the Warden as tuned today",
                 Shape = levers => DescentSimulation.OpenFloorLevers(levers, null, "open", BasePhase())
             };
             foreach (string layout in new[] { "A", "B", "C" })
@@ -426,14 +430,16 @@ namespace Cryptforge.Tests
                         return "Warden";
                     if (phase == "forge" || phase == "exit")
                         return "forge/exit";
-                    return "floor 1 halls";
+                    // docs/65 7.6: on the open floor the only room left after the swap that is no forge or boss is the
+                    // Captain's post (its walk and its wave).
+                    return floor.OpenLayout != null ? "open elite" : "floor 1 halls";
                 }
                 return floor.Floor == DescentSimulation.FinaleFloor ? "finale" : "floor " + floor.Floor;
             }
             return null;
         }
 
-        private static readonly string[] Places = { "open", "open bell", "floor 1 halls", "forge/exit", "Warden", "floor 2", "floor 3", "finale" };
+        private static readonly string[] Places = { "open", "open bell", "open elite", "floor 1 halls", "forge/exit", "Warden", "floor 2", "floor 3", "finale" };
 
         private static string Report(List<Row> rows, List<Variant> variants, List<Exploit> exploits, List<AutopilotCohort> cohorts,
             DescentSimulation.FoundryHero[] heroes, int[] seeds, int floors, PilotRealism realism, double minutes)
@@ -545,13 +551,13 @@ namespace Cryptforge.Tests
             text.AppendLine();
 
             // ---- Floor 1's checkpoint ----
-            text.AppendLine("### Floor 1's checkpoint: the level floor 2 begins at, and the gold");
+            text.AppendLine("### Floor 1's checkpoint: the level and the picks floor 2 begins at, and the gold");
             text.AppendLine();
             text.AppendLine("Of the runs that cleared floor 1: the level as it ended (floor 2 begins at it; a direct floor-2 start's is DescentStart.FloorTwoArrivalLevel, " +
-                            DescentStart.FloorTwoArrivalLevel.ToString(CultureInfo.InvariantCulture) + "), P50 (P25-P75), and the gold the checkpoint extracts, P50 and P90, the P50 as a share of the shipped climb's.");
+                            DescentStart.FloorTwoArrivalLevel.ToString(CultureInfo.InvariantCulture) + "), P50 (P25-P75); the picks as it ended (the level's offers and the bonus ones - docs/65 7.6's floor-2 entry target, the owner's answer 4), P50 (P25-P75); and the gold the checkpoint extracts, P50 and P90, the P50 as a share of the shipped climb's.");
             text.AppendLine();
-            text.AppendLine("| Hero | Cohort | Variant | Level at floor 2's entry | Gold at the checkpoint P50 / P90 | Gold against shipped's P50 |");
-            text.AppendLine("|---|---|---|---|---|---|");
+            text.AppendLine("| Hero | Cohort | Variant | Level at floor 2's entry | Picks at floor 2's entry | Gold at the checkpoint P50 / P90 | Gold against shipped's P50 |");
+            text.AppendLine("|---|---|---|---|---|---|---|");
             foreach (var hero in heroes)
             foreach (AutopilotCohort cohort in cohorts)
             {
@@ -562,8 +568,10 @@ namespace Cryptforge.Tests
                     if (cleared.Count == 0)
                         continue;
                     var levels = cleared.Select(r => (float)r.Level).ToList();
+                    var picks = cleared.Select(r => (float)r.PicksAtEnd).ToList();
                     var gold = cleared.Select(r => (float)r.GoldAtEnd).ToList();
                     text.AppendLine($"| {HeroName(hero.Id)} | {cohort.Name} | {key} | {F(Percentile(levels, .5f))} ({F(Percentile(levels, .25f))}-{F(Percentile(levels, .75f))}) | " +
+                                    $"{F(Percentile(picks, .5f))} ({F(Percentile(picks, .25f))}-{F(Percentile(picks, .75f))}) | " +
                                     $"{F(Percentile(gold, .5f))} / {F(Percentile(gold, .9f))} | {F(Percentile(gold, .5f) / shippedGold * 100f)}% |");
                 }
             }
@@ -572,7 +580,7 @@ namespace Cryptforge.Tests
             // ---- Deaths by place ----
             text.AppendLine("### Deaths by place");
             text.AppendLine();
-            text.AppendLine("Climbs that ended in a death, by where: the open phase before the Bell, after it, floor 1's halls (shipped), the forge or the exit, floor 1's Warden, floor 2, floor 3, the finale. Of all seeds.");
+            text.AppendLine("Climbs that ended in a death, by where: the open phase before the Bell, after it, the open floor's Captain's post after the swap (its walk and its wave), floor 1's halls (shipped), the forge or the exit, floor 1's Warden, floor 2, floor 3, the finale. Of all seeds.");
             text.AppendLine();
             text.AppendLine("| Hero | Cohort | Variant | " + string.Join(" | ", Places) + " | Phase deaths: killing blows |");
             text.AppendLine("|---|---|---|" + string.Concat(Places.Select(_ => "---|")) + "---|");
@@ -758,9 +766,18 @@ namespace Cryptforge.Tests
             lines.AppendLine($"| The Warden's fight against shipped's P50 | within 4 s | {F(fightWorst.Value, "+0.0;-0.0;0")} s ({fightWorst.Who}) | {(deltas.All(d => Math.Abs(d.Fight) <= 4f) ? "met" : "off")} |");
             float climbLow = deltas.Min(d => d.Climb), climbHigh = deltas.Max(d => d.Climb);
             lines.AppendLine($"| The climb, P50 | 13-16 minutes (the design's section A) | {Mmss(climbLow)} to {Mmss(climbHigh)} | {(climbLow >= 780f && climbHigh <= 960f ? "met" : "off")} |");
+            // docs/65 7.6, the owner's answer 4 (2026-12-05): floor 2's entry is read in picks (the level's offers and the bonus
+            // ones as floor 1 ends) within 2 of shipped's P50, a cohort; the level is reported beside it.
+            float EntryPicks(List<DescentSimulation.FoundryResult> runs) => Percentile(Checkpoint(runs).Select(r => (float)r.PicksAtEnd).ToList(), .5f);
+            var entryDeltas = cells.Select(c => (c.Who, Delta: EntryPicks(c.Open) - EntryPicks(c.Shipped))).Where(d => !float.IsNaN(d.Delta)).ToList();
+            if (entryDeltas.Count > 0)
+            {
+                var entryWorst = entryDeltas.OrderByDescending(d => Math.Abs(d.Delta)).First();
+                lines.AppendLine($"| Picks at floor 2's entry against shipped's P50 | within 2, a cohort (the owner's answer 4) | {F(entryWorst.Delta, "+0;-0;0")} ({entryWorst.Who}); every cell {string.Join(", ", entryDeltas.Select(d => F(d.Delta, "+0;-0;0")))} | {(entryDeltas.All(d => Math.Abs(d.Delta) <= 2f) ? "met" : "off")} |");
+            }
             float Entry(List<DescentSimulation.FoundryResult> runs) => Percentile(Checkpoint(runs).Select(r => (float)r.Level).ToList(), .5f);
             Range(Entry, "0", out float entryLow, out float entryHigh, out string entryLowWho, out string entryHighWho);
-            lines.AppendLine($"| Level at floor 2's entry, P50 | {DescentStart.FloorTwoArrivalLevel} +- 1 (DescentStart.FloorTwoArrivalLevel) | {F(entryLow)} ({entryLowWho}) to {F(entryHigh)} ({entryHighWho}); shipped {string.Join(", ", cells.Select(c => F(Entry(c.Shipped))))} | {(entryLow >= DescentStart.FloorTwoArrivalLevel - 1 && entryHigh <= DescentStart.FloorTwoArrivalLevel + 1 ? "met" : "off")} |");
+            lines.AppendLine($"| Level at floor 2's entry, P50 | (reported; {DescentStart.FloorTwoArrivalLevel} +- 1 before the owner's answer 4) | {F(entryLow)} ({entryLowWho}) to {F(entryHigh)} ({entryHighWho}); shipped {string.Join(", ", cells.Select(c => F(Entry(c.Shipped))))} | - |");
             var gold = cells.Select(c => (c.Who, Share: Percentile(Checkpoint(c.Open).Select(r => (float)r.GoldAtEnd).ToList(), .5f) /
                                                   Percentile(Checkpoint(c.Shipped).Select(r => (float)r.GoldAtEnd).ToList(), .5f) * 100f))
                 .Where(g => !float.IsNaN(g.Share)).ToList();
@@ -792,7 +809,7 @@ namespace Cryptforge.Tests
             Range(Uptime, "0", out float uptimeLow, out _, out string uptimeWho, out _);
             lines.AppendLine($"| Uptime (floor 1: a wave or the horde standing) | a fight at least 75 % | {F(uptimeLow)} % ({uptimeWho}) | {(uptimeLow >= 75f ? "met" : "off")} |");
 
-            foreach (string place in new[] { "open", "open bell" })
+            foreach (string place in new[] { "open", "open bell", "open elite" })
             {
                 int open = cells.Sum(c => c.Open.Count(r => DeathPlace(r) == place));
                 lines.AppendLine($"| Deaths in the phase ({place}) | (reported) | {open} of {cells.Sum(c => c.Open.Count)} climbs | - |");
@@ -842,7 +859,7 @@ namespace Cryptforge.Tests
         private static string Csv(List<Row> rows)
         {
             var text = new StringBuilder();
-            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_top_up,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,level_at_floor2,gold_at_checkpoint,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
+            text.AppendLine("variant,hero,cohort,seed,layout,floor1_outcome,floor1_seconds,open_seconds,key_used,bell_rung,bell_escape,anvils,chests,crates,secret,challenge,keeper_spawned,keeper_killed,keeper_fell_at,keeper_leashes,pads,jumps,edge_stops,shortcuts,escapes,hops,mistimed,refusals,level_at_stair,health_at_stair,xp_horde,xp_keeper,xp_challenge,xp_bell,xp_caches,xp_top_up,xp_in_phase,gold_in_phase,leashed,unharmed_after_bell,level_at_warden,picks_at_warden,bonus_at_warden,altars_at_warden,health_at_warden,clock_at_warden,warden_fight,level_at_floor2,picks_at_floor2,gold_at_checkpoint,uptime,death_phase,death_place,killer,floors_cleared,climb_seconds,climb_outcome");
             foreach (Row row in rows)
             {
                 DescentSimulation.FoundryResult run = row.Run;
@@ -863,6 +880,7 @@ namespace Cryptforge.Tests
                     F(run.HeroHealthAtGate >= 0f ? run.HeroHealthAtGate / Math.Max(1f, run.HeroMaximumAtGate) : -1f, "0.000"),
                     F(run.ClockAtGate, "0.00"), F(run.WardenSeconds, "0.00"),
                     I(run.Outcome == DescentSimulation.FoundryOutcome.Cleared ? run.Level : -1),
+                    I(run.Outcome == DescentSimulation.FoundryOutcome.Cleared ? run.PicksAtEnd : -1),
                     I(run.Outcome == DescentSimulation.FoundryOutcome.Cleared ? run.GoldAtEnd : -1), F(run.Uptime, "0.000"), run.DeathPhase ?? string.Empty,
                     DeathPlace(run) ?? string.Empty, (run.Killer ?? string.Empty).Replace(',', ' '), I(cleared),
                     F(floors.Sum(f => f.FloorSeconds), "0.00"), last.Outcome + (last.RunEnd == RunOutcome.Victory ? " victory" : string.Empty)));

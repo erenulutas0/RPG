@@ -66,9 +66,13 @@ namespace Cryptforge.Combat
     {
         // ---- The rooms after the stair (docs/65 6.1) ----------------------------------------------------------------
 
-        // The floor's rooms the swap plays, in OpenPhaseRule.RoomAfter's order: the floor's first room of each kind but the
-        // boss's, which is its last (the gate's room). Their indices into kinds go to output; the count back. A kind the
-        // floor lacks is skipped (a floor without a forge goes straight to its boss).
+        // The floor's rooms the swap plays, in OpenPhaseRule.RoomAfter's order (the Forge, the elite room, the boss's): the
+        // floor's first room of each kind but the boss's, which is its last (the gate's room). kinds is the floor as today's
+        // foundry plays it (EncounterController.FoundryRooms: its extra elites before the gate), so each index is the room's
+        // place on today's floor 1 - the place that gives it its district (SiteAfterSwap), its chest (ChestRule by that
+        // index) and the horde's state (HallsBefore) as shipped: docs/65 7.6, the court's own first elite room as today's
+        // floor 1 plays it. Their indices into kinds go to output; the count back. A kind the floor lacks is skipped (a floor
+        // without a forge goes straight to its elite room or its boss). The scene and the simulation both call it.
         public static int RoomsAfterSwap(IReadOnlyList<RoomKind> kinds, int[] output)
         {
             if (kinds == null)
@@ -93,6 +97,46 @@ namespace Cryptforge.Combat
             }
             return count;
         }
+
+        // The halls (combat and elite rooms) standing before index on a floor of these kinds: as today's foundry plays it
+        // (RoomsAfterSwap's indices), the halls a room after the swap stands behind on the shipped floor - its order among the
+        // halls (its district, SiteAfterSwap) and the horde's halls cleared when it plays (HordeRule.StateFor: the Captain's
+        // post behind three halls, so Pressure, as shipped). The scene and the simulation both call it after the swap.
+        public static int HallsBefore(IReadOnlyList<RoomKind> kinds, int index)
+        {
+            if (kinds == null)
+                throw new ArgumentNullException(nameof(kinds));
+            if (index < 0 || index > kinds.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            int halls = 0;
+            for (int i = 0; i < index; i++)
+                if (IsHall(kinds[i]))
+                    halls++;
+            return halls;
+        }
+
+        // Where a room after the swap opens on the court (EncounterController.TryRoomSite's rule on today's floor): a combat
+        // or elite room behind at least one hall opens at the district of its order among the halls, after hallsBefore (the
+        // halls the run's earlier floors opened: 0 on floor 1) - floor 1's Captain's post at its shipped district, the third
+        // after the first hall's (FoundryMap.RoomSite). False for any other room, which opens where the hero stands. index is
+        // the room's place on today's floor (RoomsAfterSwap).
+        public static bool SiteAfterSwap(IReadOnlyList<RoomKind> kinds, int index, int hallsBefore, out float x, out float y)
+        {
+            x = y = 0f;
+            if (kinds == null)
+                throw new ArgumentNullException(nameof(kinds));
+            if (index < 0 || index >= kinds.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            if (!IsHall(kinds[index]))
+                return false;
+            int ordinal = HallsBefore(kinds, index);
+            if (ordinal == 0)
+                return false;
+            FoundryMap.RoomSite(hallsBefore, ordinal, out x, out y);
+            return true;
+        }
+
+        private static bool IsHall(RoomKind kind) => kind == RoomKind.Combat || kind == RoomKind.Elite;
 
         // The room whose wave the challenge fields: the floor's hall-th combat room (0 the first), -1 when it has fewer.
         public static int ChallengeRoom(IReadOnlyList<RoomKind> kinds, int hall = OpenPhaseRule.ChallengeHall)

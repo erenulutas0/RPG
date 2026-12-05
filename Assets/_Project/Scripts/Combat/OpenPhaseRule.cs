@@ -46,8 +46,11 @@ namespace Cryptforge.Combat
         // followed, which the open floor does not have (the design, section A). docs/65 B6 fitted it at 0.3: the Bell's
         // pilots (standing, clumsy) meet the Warden at shipped's picks with the Bell at 2:55. On floor 1 the share pays in
         // steps - a Grunt's or a Runner's 10 rounds to 2 at 0.2, 3 at 0.25-0.34, 4 at 0.35-0.44, 5 at 0.45-0.54; a Cinder
-        // Mite's 1 stays 1 - so 0.35 and 0.4 play the same floor (7.5).
-        public const float HordeExperienceShare = .3f; // (0.2-0.5, docs/65 7.2; B5's 0.2, the shipped horde's)
+        // Mite's 1 stays 1 - so 0.35 and 0.4 play the same floor (7.5). docs/65 B6b refitted it at 0.2, the shipped horde's
+        // own, with the Captain's post after the Forge (7.6): the post and the walk to it under the horde's Pressure pay what
+        // 0.3 bought, and at 0.3 the Bell's pilots met the Warden three or four picks over shipped's; at 0.2 every cohort
+        // meets it at shipped's picks (the first-card pilot one over).
+        public const float HordeExperienceShare = .2f; // (0.2-0.5, docs/65 7.2; B5's 0.2, B6's 0.3)
 
         // docs/65 B6, the lead's call (c) on farming in place: the horde and the Bell's swarm stop paying experience this long
         // after the Bell (OpenPhase.HordePays). An enemy walking in from then on pays nothing, and the caller takes the pay off
@@ -65,8 +68,10 @@ namespace Cryptforge.Combat
         // nothing (B5). B5's probe: one horde share could not fit both routes - at 0.5 the Bell's pilots met the Warden at
         // parity while the key's were still five or six picks short.
         // B6 fitted 10: the key's pilots (careful, first-card) meet the Warden within a pick of shipped (-1, +1), about
-        // 250-340 experience for the 25-35 s they leave before the Bell (7.5).
-        public const float StairTopUpPerSecond = 10f; // experience a second (0-15, B6's sweep; B5's none)
+        // 250-340 experience for the 25-35 s they leave before the Bell (7.5). B6b refitted 8 with the share at 0.2 and the
+        // Captain's post in (7.6): the careful pilot at shipped's picks, the first-card one a pick over (7 put the careful
+        // one a pick under, 9 moved no P50).
+        public const float StairTopUpPerSecond = 8f; // experience a second (0-15, B6's sweep; B5's none, B6's 10)
 
         // The experience the stair's top-up pays for leaving secondsToBell before the Bell at perSecond: rounded, nothing for
         // no time left. One body, never inlined.
@@ -88,8 +93,12 @@ namespace Cryptforge.Combat
         // of the hero's maximum instead (ForgeOptionOnOpenFloor). The Forge stays in the court.
         // B6 fitted 0.1: the key's pilots reach the stair at 0.66-0.71 of their health and meet the Warden within 4 points
         // of shipped's (careful -2 to -3, first-card +2 to +4). The Bell's pilots reach the stair at 0.97-0.99 and meet it
-        // at full health whatever the Forge heals: no Mend in (0, 1] brings them to shipped's 0.56-0.88 (7.5).
-        public const float ForgeMendFraction = .1f; // (0.05-0.4, B6's sweep; Forge_Mend's 0.4 shipped)
+        // at full health whatever the Forge heals: no Mend in (0, 1] brings them to shipped's 0.56-0.88 (7.5). The owner
+        // accepted 10 % (2026-12-05), to be refitted only if the health at the Warden left its band with the elite room in:
+        // with the Captain's post after the Forge and the share at 0.2 the careful pilot met the Warden 7-8 points under
+        // shipped's at 0.1, so B6b refitted 0.15 - careful -4 / -2, first-card +1 / +3 (0.12 left careful at -7 / -5, 0.18
+        // put first-card at +4 / +5; 7.6). The card reads "Restore 15%".
+        public const float ForgeMendFraction = .15f; // (0.05-0.4, B6's sweep; Forge_Mend's 0.4 shipped, B6's 0.1)
         // The open map's chests' heals (heal, gold, heal by their order): this share of the hero's maximum, where a hall's
         // chest heals ChestRule.HealFraction. The call's second lever, kept at a hall chest's: the chests open early, on a
         // hero at full health - 0.1 against 0.25 changed 8 runs of 2,000, 0 moved the health at the stair 0.006 (7.5).
@@ -163,12 +172,16 @@ namespace Cryptforge.Combat
         public const float CrateRadius = .6f; // docs/65 5 (no range in the design)
         public const int CrateDrops = 3; // a crate's cluster (not in the design; 2-4)
         public const int CrateExperience = 2; // a drop's (not in the design; 1-3): 6 a crate, 48 the map's eight
-        public const int CrateGold = 1; // a drop's (not in the design; 0-2): 3 a crate, 24 the map's eight
+        // docs/65 B6b (the owner's answer 3, 7.6): the floor's checkpoint gold was 64-97 % of shipped's with the Captain's
+        // post in, so the crates' gold is a fitted lever (OpenPhaseLevers.CrateGold): 3 a drop puts the first-card and clumsy
+        // pilots inside 90-110 % and misses the careful (113 %) and standing (84 %) ones least - no cache lever closes their
+        // 29-point gap, which is the chests', the Keeper's and the challenge's gold the standing pilot leaves.
+        public const int CrateGold = 3; // a drop's (not in the design; B3's 1 of 0-2, B6b's sweep 1-3): 9 a crate, 72 the map's eight
         // The secret ("a cooled slag niche, opened by walking"): walked onto as a crate is, a larger cluster.
         public const float SecretRadius = .6f; // as a crate's (no range in the design)
         public const int SecretDrops = 5; // (not in the design; 3-8)
         public const int SecretExperience = 2; // a drop's (not in the design; 1-3): 10 the secret
-        public const int SecretGold = 3; // a drop's (not in the design; 1-5): 15 the secret
+        public const int SecretGold = 3; // a drop's (not in the design; 1-5): 15 the secret (B6b's sweep 3-5: kept)
         // How far round its centre a cluster's drops lie: inside a spawn's margin, so every drop lies on the ground the
         // cache stands on, and inside the drops' pickup reach (DropRule.PickupRadius, 1).
         public const float ClusterScatter = .35f;
@@ -267,12 +280,15 @@ namespace Cryptforge.Combat
         // ---- The swap to the boss room (docs/65 sections 2.4 and 6.1) -----------------------------------------------------
 
         // Held, the stair swaps the open map for the court: the hero stands where every run begins today, the floor's origin
-        // in the east court (the fight every shipped confirmation read), and the rooms are the Forge and the boss's, the
-        // gate's hold reading 0 (P0a's GateNotBeforeOn knob).
+        // in the east court (the fight every shipped confirmation read), and the rooms are the Forge, the floor's first elite
+        // room and the boss's, the gate's hold reading 0 (P0a's GateNotBeforeOn knob). The elite room is the owner's answer
+        // of 2026-12-05 (docs/65 7.6): the Bell's route must not be easier than today's floor 1, so the court's own first
+        // elite room - its Captain's post, at its district, paid and fought as today's floor 1 plays it
+        // (OpenMapRun.RoomsAfterSwap) - stands between the Forge and the Warden, as it does on the shipped floor.
         public const float ArriveX = 0f;
         public const float ArriveY = 0f;
         public const float GateNotBeforeSeconds = 0f;
-        private static readonly RoomKind[] RoomsAfterSwap = { RoomKind.Forge, RoomKind.Boss };
+        private static readonly RoomKind[] RoomsAfterSwap = { RoomKind.Forge, RoomKind.Elite, RoomKind.Boss };
         public static int RoomsAfterCount => RoomsAfterSwap.Length;
         public static RoomKind RoomAfter(int index) => RoomsAfterSwap[index];
 
@@ -730,7 +746,7 @@ namespace Cryptforge.Combat
 
     // The stair held: what the swap to the boss room carries (docs/65 sections 2.4 and 6.1) - the scene releases the horde,
     // the swarm and any wave, swaps the active map for the court, carries the hero to the arrival, snaps the camera, turns
-    // the jump off and plays the rooms after it (OpenPhaseRule.RoomAfter: the Forge, then the boss's); the simulation does the
+    // the jump off and plays the rooms after it (OpenPhaseRule.RoomAfter: the Forge, the first elite room, the boss's); the simulation does the
     // same on FoundryMap.Court. The phase's account rides with it for the run's row and the telemetry.
     public readonly struct BossSwap
     {

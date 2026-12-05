@@ -33,8 +33,10 @@ namespace Cryptforge.Combat
     //   grant as P0a's), a chest (ChestSpawner pays it by its order), a crate's or the secret's drops on the ground, the hall
     //   challenge's wave round its ring (the floor's ChallengeHall's ChallengeWave; its fall the reward chest), and the
     //   stair held: the swap to the boss room (SwapToBoss, docs/65 2.4 and 6.1) - the open map's packs released, the court
-    //   the floor again, the hero at the court's origin, the forge and then the boss, the gate holding for no clock.
-    // After the swap the floor plays the court's forge and the Warden as shipped, and floor 2 on as it always has.
+    //   the floor again, the hero at the court's origin, the forge, the Captain's post and then the boss, the gate holding
+    //   for no clock.
+    // After the swap the floor plays the court's forge, its first elite room at its district (docs/65 7.6, the owner's answer
+    // of 2026-12-05) and the Warden as shipped, and floor 2 on as it always has.
     public sealed partial class EncounterController
     {
         // The layout this run plays (OpenMapStart: "A", "B" or "C"), null on the court; whether the open phase has begun;
@@ -55,6 +57,10 @@ namespace Cryptforge.Combat
         private int _bellOrdinal;
         private bool _leapWasAirborne;
         private int _secretsLaid;
+        // The rooms after the stair at their places on today's floor 1 (OpenMapRooms): each room's index into the floor as
+        // the foundry plays it today, and that floor's kinds - its district, its chest and the horde's halls cleared.
+        private int[] _openMapShipped;
+        private RoomKind[] _openMapShippedKinds;
 
         // Whether this run plays the open map, and which layout.
         public bool PlaysOpenMap => _openMapKey != null;
@@ -64,7 +70,7 @@ namespace Cryptforge.Combat
         public OpenPhase OpenPhase => _openPhase;
         // Whether the open phase runs: from the first encounter until its stair is held.
         public bool IsInOpenMap => _openMapPhase && _openPhase != null && !_openPhase.Left;
-        // The stair was held: the floor plays the court's forge and boss.
+        // The stair was held: the floor plays the court's forge, its first elite room and its boss.
         public bool HasSwappedToBoss => _openPhase != null && _openPhase.Left;
         // Whether docs/62 section 13's jump may launch now: P0a's Outworks phase, or the open map's - never in the boss room.
         public bool IsJumpFloor => IsInOutworks || IsInOpenMap;
@@ -132,17 +138,34 @@ namespace Cryptforge.Combat
             return true;
         }
 
-        // The floor's rooms on an open-map run's floor 1: those the swap plays (OpenMapRun.RoomsAfterSwap - the forge, then
-        // the boss's room), the halls and the elite's post not played (the challenge and the Keeper field their waves).
-        private static RoomDefinition[] OpenMapRooms(FloorDefinition floor)
+        // The floor's rooms on an open-map run's floor 1: those the swap plays (OpenMapRun.RoomsAfterSwap - the forge, the
+        // first elite room, then the boss's room), the halls and the extra elite not played (the challenge and the Keeper
+        // field their waves). Picked from the floor as today's foundry plays it (FoundryRooms), each keeping its place there
+        // (_openMapShipped): the elite room opens at its shipped district, stands behind three halls for the horde's state and
+        // stands its shipped chest (docs/65 7.6), as the simulation's OpenSwap reads the same body.
+        private RoomDefinition[] OpenMapRooms(FloorDefinition floor)
         {
+            RoomDefinition[] shipped = FoundryRooms(floor, ExtraElitesOn(floor));
+            _openMapShippedKinds = new RoomKind[shipped.Length];
+            for (int i = 0; i < shipped.Length; i++)
+                _openMapShippedKinds[i] = shipped[i].Kind;
             var picked = new int[OpenPhaseRule.RoomsAfterCount];
-            int count = OpenMapRun.RoomsAfterSwap(KindsOf(floor), picked);
+            int count = OpenMapRun.RoomsAfterSwap(_openMapShippedKinds, picked);
             var rooms = new RoomDefinition[count];
+            _openMapShipped = new int[count];
             for (int i = 0; i < count; i++)
-                rooms[i] = floor.RoomAt(picked[i]);
+            {
+                rooms[i] = shipped[picked[i]];
+                _openMapShipped[i] = picked[i];
+            }
             return rooms;
         }
+
+        // Whether the floor's rooms are the open map's after-the-stair rooms (OpenMapRooms): floor 1 of an open-map run.
+        private bool PlaysOpenMapRooms => PlaysOpenMap && FloorNumber == 1 && _openMapShipped != null;
+
+        // A room after the swap (its index among OpenMapRooms') at its place on today's floor 1.
+        private int ShippedRoomIndex(int roomIndex) => _openMapShipped[roomIndex];
 
         // The floor's authored rooms' kinds, in order.
         private static RoomKind[] KindsOf(FloorDefinition floor)
@@ -544,8 +567,8 @@ namespace Cryptforge.Combat
         // on the open map flies to the hero, as at a floor's clear; the court is the floor in play again (ArenaView.HideOpenMap:
         // the greybox dark, the court shown, every walk, pursuit, spawn and lift the court's; its pit and altars run again);
         // the hero stands at the court's origin, where every run starts (the walk and the camera put there by
-        // OpenMapSwapped's listener); and the rooms after the stair begin - the forge at once, then the boss's room, the gate
-        // holding for no clock (GateNotBeforeOn). The jump and the pads are refused from here (IsJumpFloor, IsPadFloor).
+        // OpenMapSwapped's listener); and the rooms after the stair begin - the forge at once, then the Captain's post at its
+        // district (TryRoomSite: the hero walks to it), then the boss's room, the gate holding for no clock (GateNotBeforeOn). The jump and the pads are refused from here (IsJumpFloor, IsPadFloor).
         private void SwapToBoss()
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();

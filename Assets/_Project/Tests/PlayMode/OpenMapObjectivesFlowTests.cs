@@ -20,7 +20,8 @@ namespace Cryptforge.Tests
     // the run's map) - its clock and the HUD's count to the Bell, the edge marks, an anvil's capture into a card offer, the
     // chests paid by their order, a crate's drops, the hall challenge's wave and its reward chest, the Keeper walking on and
     // its fall opening the stair, the Bell's swarm off the screen, and the stair held: the swap to the boss room - the court
-    // the floor again with the hero at its origin, the jump refused, the forge and then the Warden - its own work measured.
+    // the floor again with the hero at its origin, the jump refused, the forge, the Captain's post at its district (docs/65
+    // 7.6) and then the Warden - its own work measured.
     // Nothing allocates a frame with the objectives live, and without the file the court plays as shipped.
     //
     // As OpenMapFlowTests: the stick is the test's (HeroMovementInput.TestTouches, ClockOverride), every frame a fixed 1/60 s
@@ -116,7 +117,7 @@ namespace Cryptforge.Tests
             Assert.That(encounter.Leap,Is.Not.Null);
             Assert.That(encounter.Leap.Pads.Count,Is.EqualTo(1),"The layout's pad, not P0a's court pads.");
             Assert.That(movement.Leap,Is.SameAs(encounter.Leap),"The pad is the hero's walk's.");
-            Assert.That(encounter.RoomCount,Is.EqualTo(2),"The rooms after the stair: the forge and the boss's.");
+            Assert.That(encounter.RoomCount,Is.EqualTo(3),"The rooms after the stair: the forge, the Captain's post and the boss's.");
             var view=setup.GetComponent<OpenMapObjectivesView>();
             Assert.That(view,Is.Not.Null);
 
@@ -193,12 +194,19 @@ namespace Cryptforge.Tests
             Assert.That(seal.IsVisible,Is.False);
             Assert.That(Object.FindFirstObjectByType<AltarView>().IsShown(0),Is.True,"The court's altars stand again.");
 
-            // The forge's pick, then the Warden walks out of the gate, which holds for no clock.
+            // The forge's pick, then the Captain's post at its district (docs/65 7.6), then the Warden walks out of the gate,
+            // which holds for no clock.
+            yield return Until(setup,movement,()=>encounter.IsRoomSiteOpen,600,true);
+            Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Elite),"Then the Captain's post...");
+            movement.PlaceAt(encounter.RoomSiteFloorX,encounter.RoomSiteFloorY);
+            yield return Until(setup,movement,()=>encounter.EliteLeader!=null,120,true);
+            Assert.That(encounter.EliteLeader,Is.Not.Null,"...its Captain on its district.");
+            for(int i=0;i<encounter.WaveEnemyCount;i++)encounter.WaveEnemyAt(i).ApplyDamage(new DamageContext(10000000f));
             yield return Until(setup,movement,()=>encounter.CurrentRoom!=null&&encounter.CurrentRoom.Kind==RoomKind.Boss,600,true);
             Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Boss),"Then the boss's room.");
             Assert.That(encounter.GateBoss,Is.Not.Null,"The Warden walks out of the gate.");
             Assert.That(encounter.IsHoldingForGate,Is.False);
-            Assert.That(encounter.RoomNumber,Is.EqualTo(2));
+            Assert.That(encounter.RoomNumber,Is.EqualTo(3));
             // The Warden's fall opens the gate, the way up, as shipped.
             yield return Until(setup,movement,()=>!encounter.IsRevealHeld,900,true);
             Assert.That(encounter.IsRevealHeld,Is.False,"The boss's reveal ends.");
@@ -238,6 +246,69 @@ namespace Cryptforge.Tests
             Assert.That((movement.Motion.X,movement.Motion.Y),Is.EqualTo((OpenPhaseRule.ArriveX,OpenPhaseRule.ArriveY)));
             Assert.That((arena.OpenMap==null,arena.IsCourtShown,encounter.IsJumpFloor),Is.EqualTo((true,true,false)));
             Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Forge));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/65 7.6 (the owner's answer 1 of 2026-12-05): after the stair the court plays the forge, then its own first elite
+        // room as today's floor 1 plays it - the Captain's post at its district, the horde pressing as behind its three halls,
+        // its chest where and as shipped - and only then the Warden out of the gate; the swap's log line names the rooms.
+        [UnityTest, Timeout(150000)] public IEnumerator AfterTheForgeTheCaptainsPostOpensAtItsDistrictThenTheWarden()
+        {
+            yield return Load();
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var arena=Object.FindFirstObjectByType<ArenaView>();
+            var movement=Object.FindFirstObjectByType<HeroMovementInput>();
+            var spawner=Object.FindFirstObjectByType<ChestSpawner>();
+            OpenPhase phase=encounter.OpenPhase;
+            RoomDefinition[] shipped=EncounterController.FoundryRooms(encounter.Floor);
+            Assert.That(shipped.Length,Is.EqualTo(7),"Today's floor 1: three halls, the forge, two posts, the Warden.");
+            Assert.That(encounter.RoomCount,Is.EqualTo(3),"The forge, the Captain's post, the boss's.");
+            yield return Frames(movement,10);
+            encounter.SkipOpenMapClock(phase.BellSeconds-phase.Seconds+.05f);
+            int swaps=0;
+            encounter.OpenMapSwapped+=s=>swaps++;
+            movement.PlaceAt(phase.StairX,phase.StairY);
+            yield return Until(setup,movement,()=>swaps>0,120);
+            Assert.That(swaps,Is.EqualTo(1));
+            Assert.That(encounter.CurrentRoom,Is.SameAs(shipped[3]),"The forge first...");
+            Assert.That(encounter.IsInNonCombatRoom,Is.True);
+
+            // The forge's pick: the Captain's post opens at its own district and waits for the hero.
+            yield return Until(setup,movement,()=>encounter.IsRoomSiteOpen,600,true);
+            Assert.That(encounter.IsRoomSiteOpen,Is.True);
+            Assert.That(encounter.CurrentRoom,Is.SameAs(shipped[4]),"...then today's first elite room, the Captain's post...");
+            Assert.That(encounter.CurrentRoom.Kind,Is.EqualTo(RoomKind.Elite));
+            Assert.That(encounter.RoomNumber,Is.EqualTo(2));
+            FoundryMap.RoomSite(0,3,out float siteX,out float siteY);
+            Assert.That((encounter.RoomSiteFloorX,encounter.RoomSiteFloorY),Is.EqualTo((siteX,siteY)),
+                "...at its own district on today's floor 1, the fourth hall's.");
+            yield return Frame(movement);
+            yield return Frame(movement);
+            Assert.That(encounter.HordeStateNow,Is.EqualTo(HordeState.Pressure),"The horde presses as behind three halls.");
+            Assert.That(encounter.AliveEnemyCount,Is.Zero,"Nothing stands at the post before the hero comes.");
+
+            // Reached, its wave walks on - the Captain an elite, its escort as authored - and its chest stands where today's
+            // fifth room's does.
+            movement.PlaceAt(siteX,siteY);
+            yield return Until(setup,movement,()=>encounter.EliteLeader!=null,120,true);
+            Assert.That(encounter.EliteLeader,Is.Not.Null,"The post's Captain walks on, an elite.");
+            Assert.That(encounter.WaveEnemyCount,Is.EqualTo(shipped[4].WaveAt(0).EnemyCount),"Its wave as authored.");
+            Assert.That(encounter.ChestRoomIndex,Is.EqualTo(4),"Its chest is today's fifth room's (a heal).");
+            ChestRule.SpotFor(4,arena.Geometry,out float chestX,out float chestY);
+            Assert.That((spawner.ChestFloorX,spawner.ChestFloorY),Is.EqualTo((chestX,chestY)));
+            for(int i=0;i<encounter.WaveEnemyCount;i++)encounter.WaveEnemyAt(i).ApplyDamage(new DamageContext(10000000f));
+
+            // Then the Warden walks out of the gate, its room the floor's last; the gate holds for no clock.
+            yield return Until(setup,movement,()=>encounter.CurrentRoom!=null&&encounter.CurrentRoom.Kind==RoomKind.Boss,600,true);
+            Assert.That(encounter.CurrentRoom,Is.SameAs(shipped[shipped.Length-1]),"Then the Warden's Crucible.");
+            Assert.That(encounter.RoomNumber,Is.EqualTo(3));
+            Assert.That(encounter.GateBoss,Is.Not.Null,"The Warden walks out of the gate.");
+            Assert.That(encounter.IsHoldingForGate,Is.False);
+            Assert.That(encounter.ChestRoomIndex,Is.EqualTo(shipped.Length-1),"Its chest as shipped (the seventh room's heal).");
+            string log=TelemetryText();
+            Assert.That(log,Does.Contain("\"rooms\":\"forge+elite+boss\""),"The swap names its rooms.");
+            Assert.That(log,Does.Contain("\"hall_reached\""),"The post was walked to.");
+            Assert.That(log,Does.Contain("\"room_kind\":\"elite\""));
             LogAssert.NoUnexpectedReceived();
         }
 

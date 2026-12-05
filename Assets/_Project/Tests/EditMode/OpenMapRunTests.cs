@@ -5,8 +5,8 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/65 step B4b: the scene's pure readings of the open phase (OpenMapRun) - the rooms the swap plays (the forge, then
-    // the boss's room: section 6.1), the hall the challenge fields (the floor's third combat hall), the Keeper's elite room,
+    // docs/65 step B4b: the scene's pure readings of the open phase (OpenMapRun) - the rooms the swap plays (the forge, the
+    // Captain's post at its shipped district since 7.6, then the boss's room: section 6.1), the hall the challenge fields (the floor's third combat hall), the Keeper's elite room,
     // the horde's leash with B4a's guard against B3's far mouths, and the three edge marks on the owner's layouts (the stair
     // from the start, the Keeper or the nearest anvil, a near chance within its reach).
     public sealed class OpenMapRunTests
@@ -32,26 +32,77 @@ namespace Cryptforge.Tests
 
         // ---- The rooms ------------------------------------------------------------------------------------------------
 
-        [Test]
-        public void TheSwapPlaysTheForgeThenTheBossRoom()
-        {
-            var picked = new int[OpenPhaseRule.RoomsAfterCount];
-            Assert.That(OpenMapRun.RoomsAfterSwap(FloorOne, picked), Is.EqualTo(2));
-            Assert.That(picked, Is.EqualTo(new[] { 3, 5 }), "The Forge, then the Warden's Crucible: no hall, no Captain's post.");
-            Assert.That((OpenPhaseRule.RoomAfter(0), OpenPhaseRule.RoomAfter(1)), Is.EqualTo((RoomKind.Forge, RoomKind.Boss)));
+        // The Foundry's floor 1 as today's foundry plays it (EncounterController.FoundryRooms: its extra elite, a copy of the
+        // Captain's post, before the gate): the rooms after the swap are picked from it, keeping their places.
+        private static readonly RoomKind[] FloorOneAsPlayed =
+            { RoomKind.Combat, RoomKind.Combat, RoomKind.Combat, RoomKind.Forge, RoomKind.Elite, RoomKind.Elite, RoomKind.Boss };
 
-            // The boss's room is the floor's last (the gate's), the forge its first.
-            Assert.That(OpenMapRun.RoomsAfterSwap(new[] { RoomKind.Forge, RoomKind.Boss, RoomKind.Forge, RoomKind.Boss }, picked),
-                Is.EqualTo(2));
-            Assert.That(picked, Is.EqualTo(new[] { 0, 3 }));
-            // A floor without a forge goes straight to its boss; one without a boss plays its forge alone.
-            Assert.That(OpenMapRun.RoomsAfterSwap(new[] { RoomKind.Combat, RoomKind.Boss }, picked), Is.EqualTo(1));
-            Assert.That(picked[0], Is.EqualTo(1));
+        // docs/65 7.6 (the owner's answer 1 of 2026-12-05): the swap plays the Forge, the court's own first elite room, then
+        // the boss's - each at its place on today's floor 1.
+        [Test]
+        public void TheSwapPlaysTheForgeTheCaptainsPostThenTheBossRoom()
+        {
+            Assert.That(OpenPhaseRule.RoomsAfterCount, Is.EqualTo(3));
+            Assert.That((OpenPhaseRule.RoomAfter(0), OpenPhaseRule.RoomAfter(1), OpenPhaseRule.RoomAfter(2)),
+                Is.EqualTo((RoomKind.Forge, RoomKind.Elite, RoomKind.Boss)));
+            var picked = new int[OpenPhaseRule.RoomsAfterCount];
+            Assert.That(OpenMapRun.RoomsAfterSwap(FloorOneAsPlayed, picked), Is.EqualTo(3));
+            Assert.That(picked, Is.EqualTo(new[] { 3, 4, 6 }),
+                "The Forge, the first Captain's post (not its extra copy), then the Warden's Crucible, the floor's last room.");
+            // On the authored floor the same rooms, the boss one place earlier (no extra elite before it).
+            Assert.That(OpenMapRun.RoomsAfterSwap(FloorOne, picked), Is.EqualTo(3));
+            Assert.That(picked, Is.EqualTo(new[] { 3, 4, 5 }));
+
+            // The boss's room is the floor's last (the gate's), the forge and the elite room their first.
+            Assert.That(OpenMapRun.RoomsAfterSwap(
+                new[] { RoomKind.Forge, RoomKind.Elite, RoomKind.Boss, RoomKind.Forge, RoomKind.Elite, RoomKind.Boss }, picked),
+                Is.EqualTo(3));
+            Assert.That(picked, Is.EqualTo(new[] { 0, 1, 5 }));
+            // A kind the floor lacks is skipped: no forge, no elite room, no boss.
+            Assert.That(OpenMapRun.RoomsAfterSwap(new[] { RoomKind.Combat, RoomKind.Elite, RoomKind.Boss }, picked), Is.EqualTo(2));
+            Assert.That((picked[0], picked[1]), Is.EqualTo((1, 2)));
+            Assert.That(OpenMapRun.RoomsAfterSwap(new[] { RoomKind.Combat, RoomKind.Forge, RoomKind.Boss }, picked), Is.EqualTo(2));
+            Assert.That((picked[0], picked[1]), Is.EqualTo((1, 2)));
             Assert.That(OpenMapRun.RoomsAfterSwap(new[] { RoomKind.Combat, RoomKind.Forge }, picked), Is.EqualTo(1));
             Assert.That(picked[0], Is.EqualTo(1));
-            Assert.Throws<ArgumentException>(() => OpenMapRun.RoomsAfterSwap(FloorOne, new int[1]));
+            Assert.Throws<ArgumentException>(() => OpenMapRun.RoomsAfterSwap(FloorOneAsPlayed, new int[2]));
             Assert.Throws<ArgumentNullException>(() => OpenMapRun.RoomsAfterSwap(null, picked));
             Assert.That(OpenPhaseRule.GateNotBeforeSeconds, Is.Zero, "The gate holds for no clock after the swap.");
+        }
+
+        // The Captain's post after the swap opens where today's floor 1 opens it - the district of its order among the
+        // halls (the fourth hall: FoundryMap.RoomSite's third after the first hall's) - and stands behind three halls, so the
+        // horde presses as shipped (HordeRule.StateFor: Pressure). The Forge and the Warden open where the hero stands.
+        [Test]
+        public void TheCaptainsPostOpensAtItsShippedDistrictBehindThreeHalls()
+        {
+            var picked = new int[OpenPhaseRule.RoomsAfterCount];
+            OpenMapRun.RoomsAfterSwap(FloorOneAsPlayed, picked);
+            int forge = picked[0], elite = picked[1], boss = picked[2];
+
+            Assert.That(OpenMapRun.HallsBefore(FloorOneAsPlayed, elite), Is.EqualTo(3), "Ember Hall, Cinder Walk, Slag Gate.");
+            Assert.That(HordeRule.StateFor(OpenMapRun.HallsBefore(FloorOneAsPlayed, elite), false), Is.EqualTo(HordeState.Pressure));
+            Assert.That(OpenMapRun.HallsBefore(FloorOneAsPlayed, 0), Is.Zero);
+            Assert.That(OpenMapRun.HallsBefore(FloorOneAsPlayed, boss), Is.EqualTo(5), "the copy's district too");
+            Assert.That(OpenMapRun.HallsBefore(FloorOneAsPlayed, FloorOneAsPlayed.Length), Is.EqualTo(5));
+
+            Assert.That(OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, elite, 0, out float x, out float y), Is.True);
+            FoundryMap.RoomSite(0, 3, out float shippedX, out float shippedY);
+            Assert.That((x, y), Is.EqualTo((shippedX, shippedY)), "The Captain's post's own district on today's floor 1.");
+            FoundryMap.RoomSite(0, 1, out float firstX, out float firstY);
+            Assert.That((x, y), Is.Not.EqualTo((firstX, firstY)), "Not the first hall district a fresh room list would give it.");
+            Assert.That(OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, elite, 3, out float laterX, out float laterY), Is.True);
+            FoundryMap.RoomSite(3, 3, out float shippedLaterX, out float shippedLaterY);
+            Assert.That((laterX, laterY), Is.EqualTo((shippedLaterX, shippedLaterY)), "after the earlier floors' halls");
+            Assert.That(OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, forge, 0, out _, out _), Is.False, "the forge opens round the hero");
+            Assert.That(OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, boss, 0, out _, out _), Is.False, "the Warden walks out of the gate");
+            Assert.That(OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, 0, 0, out _, out _), Is.False, "the first hall opens round the hero");
+
+            Assert.Throws<ArgumentNullException>(() => OpenMapRun.HallsBefore(null, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenMapRun.HallsBefore(FloorOneAsPlayed, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenMapRun.HallsBefore(FloorOneAsPlayed, 8));
+            Assert.Throws<ArgumentOutOfRangeException>(() => OpenMapRun.SiteAfterSwap(FloorOneAsPlayed, 7, 0, out _, out _));
+            Assert.Throws<ArgumentNullException>(() => OpenMapRun.SiteAfterSwap(null, 0, 0, out _, out _));
         }
 
         [Test]

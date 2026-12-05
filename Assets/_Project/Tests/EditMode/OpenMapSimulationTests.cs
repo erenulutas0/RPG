@@ -78,17 +78,21 @@ namespace Cryptforge.Tests
             Assert.That(first.AnvilsCaptured, Is.InRange(1, 4));
             Assert.That(first.OpenExperience, Is.GreaterThan(0));
             Assert.That(first.OpenXpHorde, Is.GreaterThan(0), "the horde paid in the phase");
-            // After the swap the floor is the Forge and the boss's room, on the same floor clock.
-            Assert.That(first.Kinds, Is.EqualTo(new[] { RoomKind.Forge, RoomKind.Boss }));
+            // After the swap the floor is the Forge, the Captain's post and the boss's room (docs/65 7.6), on the same floor
+            // clock.
+            Assert.That(first.Kinds, Is.EqualTo(new[] { RoomKind.Forge, RoomKind.Elite, RoomKind.Boss }));
             Assert.That(first.FloorSeconds, Is.GreaterThan(first.OpenSeconds));
             Assert.That(first.LevelAtGate, Is.GreaterThanOrEqualTo(0), "the Warden walked out");
-            // One floor clock: the horde's ran through the phase and stood still in the Forge, as it does today.
-            Assert.That(first.ClockAtGate, Is.EqualTo(first.OpenSeconds).Within(Step * .5f), "the floor's clock ran through the phase");
+            // One floor clock: the horde's ran through the phase, stood still in the Forge, as it does today, and ran on
+            // through the walk to the Captain's post and its fight.
+            Assert.That(first.WalkSeconds[1] + first.RoomSeconds[1], Is.GreaterThan(0f));
+            Assert.That(first.ClockAtGate, Is.EqualTo(first.OpenSeconds + first.RoomSeconds[1]).Within(Step * 1.5f),
+                "the floor's clock ran through the phase and the Captain's post");
             Assert.That(first.PicksAtGate, Is.GreaterThanOrEqualTo(first.LevelAtGate + first.AnvilsCaptured));
         }
 
         [Test]
-        public void TheSwapLeadsToTheForgeThenTheWardenAtTheCourtsOrigin()
+        public void TheSwapLeadsToTheForgeTheCaptainsPostThenTheWardenAtTheCourtsOrigin()
         {
             var lines = new List<string>();
             DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 3, Open("B"),
@@ -100,9 +104,17 @@ namespace Cryptforge.Tests
             Assert.That(begun, Is.GreaterThanOrEqualTo(0));
             Assert.That(held, Is.GreaterThan(begun));
             Assert.That(swap, Is.GreaterThan(held));
+            int elite = lines.FindIndex(l => l.Contains("room_start room=2 kind=Elite"));
+            int reached = lines.FindIndex(elite + 1, l => l.Split(' ').Skip(1).FirstOrDefault() == "hall_reached");
             Assert.That(forge, Is.GreaterThan(swap), "the Forge first");
-            Assert.That(boss, Is.GreaterThan(forge), "then the Warden");
-            Assert.That(lines[swap], Does.Contain("swap x=0 y=0 rooms=Forge+Boss"), "the court's origin, two rooms");
+            Assert.That(elite, Is.GreaterThan(forge), "then the Captain's post (docs/65 7.6)...");
+            Assert.That(reached, Is.GreaterThan(elite), "...reached at its district...");
+            Assert.That(boss, Is.GreaterThan(reached), "then the Warden");
+            Assert.That(lines[swap], Does.Contain("swap x=0 y=0 rooms=Forge+Elite+Boss"), "the court's origin, three rooms");
+            Assert.That(run.Kinds, Is.EqualTo(new[] { RoomKind.Forge, RoomKind.Elite, RoomKind.Boss }));
+            Assert.That(run.WalkSeconds[1], Is.GreaterThan(0f), "the hero walks from the court's origin to the post's district");
+            Assert.That(run.Kills.Count(k => k.Kind == DescentSimulation.Captain.Name && !k.Horde && k.At > run.OpenSeconds),
+                Is.EqualTo(1), "the post's own Captain falls after the swap, as today's floor 1 fields it");
             Assert.That(lines.Take(swap).Any(l => l.Contains("room_start") || l.Contains("hall_reached")), Is.False,
                 "no hall is played on the open floor");
             Assert.That(lines.Any(l => l.Contains("altar_taken") && lines.IndexOf(l) < swap), Is.False,
@@ -149,8 +161,9 @@ namespace Cryptforge.Tests
             var rule = new OpenPhaseLevers();
             foreach (FieldInfo field in typeof(OpenPhaseLevers).GetFields(BindingFlags.Public | BindingFlags.Instance))
                 Assert.That(field.GetValue(levers.OpenFloorPhase), Is.EqualTo(field.GetValue(rule)), "OpenPhaseLevers." + field.Name);
-            // docs/65 B6's fit: the phase's horde pays 0.3 of its authored experience, the shipped horde 0.2.
-            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.GreaterThan(HordeRule.ExperienceShare), "B6's fit, above the shipped horde's");
+            // docs/65 B6b's fit (7.6): with the Captain's post after the Forge the phase's horde pays the shipped horde's own
+            // share again (B6's was 0.3).
+            Assert.That(OpenPhaseRule.HordeExperienceShare, Is.EqualTo(HordeRule.ExperienceShare), "B6b's fit, the shipped horde's");
             // The pilot reads P0a's shared numbers where it keeps them.
             Assert.That(OpenMapPilot.NoticeShare, Is.EqualTo(OutworksPilot.NoticeShare));
             Assert.That(OpenMapPilot.KeeperHuntReach, Is.EqualTo(OutworksPilot.KeeperHuntReach));
@@ -485,20 +498,29 @@ namespace Cryptforge.Tests
             Assert.That(ended.OpenExperience, Is.LessThan(paying.OpenExperience));
         }
 
-        // Call (a): the open floor's Forge heals the lever's share, so a hero hurt in the phase meets the Warden lower. (No
-        // top-up here: its level-ups' cards may heal too.)
+        // Call (a): the open floor's Forge heals the lever's share, so a hero hurt in the phase walks into the Captain's post
+        // (docs/65 7.6) and meets the Warden lower. (No top-up here: its level-ups' cards may heal too.)
         [Test]
         public void TheOpenFloorsForgeHealsItsLeversShare()
         {
+            var fullLines = new List<string>();
+            var lightLines = new List<string>();
             DescentSimulation.FoundryResult full = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
-                With(Open("A"), p => { p.ForgeMendFraction = .4f; p.StairTopUpPerSecond = 0f; }));
+                With(Open("A"), p => { p.ForgeMendFraction = .4f; p.StairTopUpPerSecond = 0f; }), trace: fullLines.Add);
             DescentSimulation.FoundryResult light = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
-                With(Open("A"), p => { p.ForgeMendFraction = .1f; p.StairTopUpPerSecond = 0f; }));
+                With(Open("A"), p => { p.ForgeMendFraction = .1f; p.StairTopUpPerSecond = 0f; }), trace: lightLines.Add);
             Assert.That(light.HealthAtStair, Is.EqualTo(full.HealthAtStair), "the same phase");
             Assert.That(full.HealthAtStair, Is.LessThan(.85f), "a hero the phase hurt");
-            Assert.That(light.HeroHealthAtGate, Is.LessThan(full.HeroHealthAtGate), "the Forge heals the lever's share");
-            Assert.That(light.HeroHealthAtGate / light.HeroMaximumAtGate,
-                Is.EqualTo(light.HealthAtStair + .1f).Within(.02f), "a tenth of the maximum");
+            // The Forge's Mend as it opens, right after the swap (the level-ups the swept drops bring move the maximum between
+            // the swap and the Captain's post, so the option, not a health difference, is read).
+            float Mend(List<string> lines) => float.Parse(lines.First(l => l.Contains(" forge_opened")).Split(' ')
+                .First(w => w.StartsWith("mend=", StringComparison.Ordinal)).Substring(5), System.Globalization.CultureInfo.InvariantCulture);
+            Assert.That(Mend(fullLines), Is.EqualTo(.4f));
+            Assert.That(Mend(lightLines), Is.EqualTo(.1f), "the Forge heals the lever's share, a tenth of the maximum");
+            int forge = lightLines.FindIndex(l => l.Contains(" forge_opened"));
+            int elite = lightLines.FindIndex(l => l.Contains("room_start room=2 kind=Elite"));
+            Assert.That(elite, Is.GreaterThan(forge), "then the Captain's post (docs/65 7.6)");
+            Assert.That(light.HeroHealthAtGate, Is.LessThan(full.HeroHealthAtGate), "and the hero meets the Warden lower");
         }
     }
 }
