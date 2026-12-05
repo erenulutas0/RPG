@@ -111,7 +111,8 @@ namespace Cryptforge.Tests
             Assert.That((encounter.PlaysOpenMap,encounter.OpenMapKey,encounter.IsInOpenMap),Is.EqualTo((true,"A",true)));
             Assert.That((encounter.PlaysOutworks,encounter.IsInOutworks,FoundryMap.OutworksChannelOpen),Is.EqualTo((false,false,false)),
                 "open-map.txt takes precedence over outworks.txt.");
-            Assert.That(encounter.Leap,Is.Null,"No P0a pad.");
+            Assert.That(encounter.Leap,Is.Not.Null,"docs/65 B4b: the layout's pad...");
+            Assert.That(encounter.Leap.Pads,Is.Not.SameAs(PadSet.Court),"...not P0a's court pads.");
             Assert.That(setup.GetComponent<OutworksView>(),Is.Null);
             Assert.That(encounter.RoomNumber,Is.Zero,"No hall: the floor's rooms wait.");
 

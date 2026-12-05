@@ -140,6 +140,22 @@ namespace Cryptforge.Analytics
         private static float OutworksClock(EncounterController encounters) =>
             encounters.Outworks != null ? encounters.Outworks.Seconds : 0f;
 
+        // docs/65 B4b's open phase, on a run that plays the open map: each of its moments - an anvil, a chest, a crate or the
+        // secret, the challenge's start, clear or withdrawal, the Keeper's arrival, fall or withdrawal, the Bell, the stair's
+        // light (RunTelemetry.RecordOpenMap) - and the swap with the phase's account (RecordOpenMapSwap), with the phase's
+        // clock and the floor's. A court run's lines are untouched.
+        public void WatchOpenMap(EncounterController encounters)
+        {
+            if (encounters == null || !encounters.PlaysOpenMap)
+                return;
+            encounters.OpenMapStepped += (moment, index) =>
+                _telemetry.RecordOpenMap(moment, index, OpenPhaseClock(encounters), encounters.FloorClockSeconds);
+            encounters.OpenMapSwapped += swap => _telemetry.RecordOpenMapSwap(swap, encounters.FloorClockSeconds);
+        }
+
+        private static float OpenPhaseClock(EncounterController encounters) =>
+            encounters.OpenPhase != null ? encounters.OpenPhase.Seconds : 0f;
+
         // The recorder's run id (RunTelemetry.RunId): null before Begin and once the scene is going away.
         public string RunId => _telemetry != null ? _telemetry.RunId : null;
 

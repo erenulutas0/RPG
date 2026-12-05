@@ -355,17 +355,28 @@ namespace Cryptforge.Core
             }
             // docs/65 B4a (development/open-map.txt): a run on the open map - the encounter has shown it and stood the hero
             // at its entry, so the walk is put there too; the jump lands by the map and is the hero's walk's, logged as the
-            // probe's; the button as the probe's file asks; and the jump's flight and dust drawn.
+            // probe's; the button as the probe's file asks; and the jump's flight and dust drawn. B4b: the layout's pad is the
+            // walk's too, no blow landing mid-arc (P0a's guard); each moment of the phase logged, each anvil captured a
+            // level-up's offer as P0a's; the objectives, the stair, the Keeper and the edge marks drawn; and the stair's swap
+            // puts the walk and the camera at the court's origin.
             if (_encounters.PlaysOpenMap)
             {
                 if (movement != null)
                 {
                     movement.PlaceAt(_encounters.HeroFloorX, _encounters.HeroFloorY);
                     movement.Jump = _encounters.Jump;
+                    movement.Leap = _encounters.Leap;
                     _ability.HeroAirborne = () => movement.IsJumpAirborne;
                 }
+                if (_encounters.Leap != null)
+                    _hero.Guard = new AirborneGuard(_encounters.Leap);
+                // Logged before the grant, whose offer follows it in the run's log (as P0a's).
+                telemetry.WatchOpenMap(_encounters);
                 telemetry.WatchJump(_encounters.Jump, () => _encounters.FloorClockSeconds);
+                _encounters.AnvilCaptured += OnAnvilCaptured;
+                _encounters.OpenMapSwapped += OnOpenMapSwapped;
                 gameObject.AddComponent<OpenMapRunView>().Initialize(this, _hero.transform);
+                gameObject.AddComponent<OpenMapObjectivesView>().Initialize(this, _hero.transform);
                 if (movement != null && DevelopmentStart.JumpButton())
                     JumpButtonView.Create(this, movement);
             }
@@ -727,8 +738,22 @@ namespace Cryptforge.Core
             _rewards.TryDropKill(enemy, experience, gold, x, y, Drops);
         }
 
-        // docs/62 P0a: a Tithe Anvil captured is a level-up's offer of cards, as an altar's is, without the altar's danger.
+        // docs/62 P0a: a Tithe Anvil captured is a level-up's offer of cards, as an altar's is, without the altar's danger
+        // (docs/65 B4b's anvils on the open map too, and a hall challenge paying a card: anvil -1).
         private void OnAnvilCaptured(int anvil) => Run.GrantBonusUpgrade();
+
+        // docs/65 B4b: the open map's stair was held and the court is the floor again, the hero at its origin: the walk is
+        // put there on the court's ground and the camera on the hero at once, before the forge opens.
+        private void OnOpenMapSwapped(BossSwap swap)
+        {
+            HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
+            if (movement != null)
+                movement.PlaceAt(swap.ArriveX, swap.ArriveY);
+            Camera camera = Camera.main;
+            ArenaCameraFollow follow = camera != null ? camera.GetComponent<ArenaCameraFollow>() : null;
+            if (follow != null)
+                follow.SnapToTarget();
+        }
 
         // The encounter let go of the body and of its death: the kill paid, if it was one, cannot be reported again.
         private void OnEnemyRemoved(Health enemy) => _rewards.Forget(enemy);

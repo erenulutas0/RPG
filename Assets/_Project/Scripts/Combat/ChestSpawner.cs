@@ -51,6 +51,8 @@ namespace Cryptforge.Combat
         public bool IsOpening => _openingRemaining > 0f;
         public float ChestFloorX => _floorX;
         public float ChestFloorY => _floorY;
+        // docs/65 B4b: the open map's chests this spawner has paid (the encounter's OpenMapStepped), for tests.
+        public int OpenMapChestsOpened { get; private set; }
         // The chest's one renderer (null if the spawner could not start), for presentation that restyles it.
         internal SpriteRenderer Body => _renderer;
         public event Action<ChestReward, Vector3> Opened;
@@ -81,6 +83,7 @@ namespace Cryptforge.Combat
             if (_renderer == null)
                 return;
             _encounters.EncounterStarted += OnEncounterStarted;
+            _encounters.OpenMapStepped += OnOpenMapStepped;
             _subscribed = true;
             // The first wave may have spawned before this spawner could listen.
             if (_encounters.WaveEnemyCount > 0)
@@ -92,6 +95,7 @@ namespace Cryptforge.Combat
             if (_subscribed)
             {
                 _encounters.EncounterStarted -= OnEncounterStarted;
+                _encounters.OpenMapStepped -= OnOpenMapStepped;
                 _subscribed = false;
             }
         }
@@ -149,26 +153,51 @@ namespace Cryptforge.Combat
             ChestsOpened++;
             _openingRemaining = _borrowed ? OpeningDuration : 0f;
             _renderer.sprite = _borrowed ? _art.Opening : _open;
-            if (_reward.Kind == ChestRewardKind.Heal)
+            Pay(_reward, _chestIndex);
+            Opened?.Invoke(_reward, _spot);
+        }
+
+        // What a chest holds, into the run: a heal of the hero's maximum, or gold at the floor's rate and the run's tier;
+        // and a book where the chest at that run ordinal holds one.
+        private void Pay(ChestReward reward, int chestIndex)
+        {
+            if (reward.Kind == ChestRewardKind.Heal)
             {
-                _hero.Heal(_hero.Maximum * _reward.HealFraction);
+                _hero.Heal(_hero.Maximum * reward.HealFraction);
             }
             else
             {
                 FloorModifierDefinition modifier = _encounters.Floor != null ? _encounters.Floor.Modifier : null;
-                _setup.Run.AddGold(FloorScaling.Gold(_reward.Gold, modifier != null ? modifier.GoldPercent : 0f, _encounters.Tier));
+                _setup.Run.AddGold(FloorScaling.Gold(reward.Gold, modifier != null ? modifier.GoldPercent : 0f, _encounters.Tier));
             }
             // The book is granted before the opening is announced, so a report of this chest can name what it held.
             LastBook = null;
             LastBookRarity = UpgradeRarity.Common;
-            if (_reward.HoldsBook && _setup.Upgrades != null &&
-                _setup.Upgrades.TryGrantBook(_chestIndex, out UpgradeOption book, out UpgradeRarity rarity))
+            if (reward.HoldsBook && _setup.Upgrades != null &&
+                _setup.Upgrades.TryGrantBook(chestIndex, out UpgradeOption book, out UpgradeRarity rarity))
             {
                 LastBook = book;
                 LastBookRarity = rarity;
                 BooksTaken++;
             }
-            Opened?.Invoke(_reward, _spot);
+        }
+
+        // docs/65 B4b: a chest of the open map opened (the open phase's ChestField; drawn by OpenMapObjectivesView, not by
+        // this spawner's own chest). It takes the run's next chest ordinal - the open map's chests come before the boss
+        // room's, so the book's draw stays one a chest across the run - and pays what OpenPhaseRule.ChestRewardFor gives by the
+        // order the phase's chests opened (heal, gold, heal: the three halls' chests they replace), then says so as every
+        // chest does (Opened: the run's telemetry, the coins and the heal's number).
+        private void OnOpenMapStepped(OpenMapMoment moment, int chest)
+        {
+            OpenPhase phase = _encounters.OpenPhase;
+            if (moment != OpenMapMoment.Chest || phase == null || chest < 0 || chest >= phase.Chests.Count || !_hero.IsAlive ||
+                _setup.Run == null || _setup.Run.HasEnded)
+                return;
+            _chestIndex++;
+            ChestReward reward = OpenPhaseRule.ChestRewardFor(phase.Chests.OrderOf(chest), _chestIndex, _setup.Run.Seed);
+            OpenMapChestsOpened++;
+            Pay(reward, _chestIndex);
+            Opened?.Invoke(reward, new Vector3(phase.Chests.XOf(chest), ArenaFloor.WorldY(phase.Chests.YOf(chest)), 0f));
         }
 
         private void OnDestroy()

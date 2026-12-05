@@ -39,7 +39,8 @@ namespace Cryptforge.UI
         private bool _shownGate;
         private bool _underBoss;
         private float _beatStart = -1f;
-        // docs/62 P0a's Outworks: the label says the Bell's count, or that it has rung, while the phase runs.
+        // docs/62 P0a's Outworks (and docs/65 B4b's open phase): the label says the Bell's count, or that it has rung, while
+        // the phase runs.
         private bool _shownOutworks;
         private bool _shownBell;
 
@@ -121,12 +122,15 @@ namespace Cryptforge.UI
             }
 
             // docs/62 P0a: while the Outworks phase runs the clock counts down to its Bell, then says it has rung, in ember
-            // and without the beat; the floor's own clock takes over from the first hall, written afresh.
-            if (_encounters.IsInOutworks)
+            // and without the beat; the floor's own clock takes over from the first hall, written afresh. docs/65 B4b's open
+            // phase the same, from its own Bell (2:40), until its stair is held; the boss room's clock is the floor's again.
+            bool outworks = _encounters.IsInOutworks;
+            if (outworks || _encounters.IsInOpenMap)
             {
-                OutworksPhase phase = _encounters.Outworks;
-                bool rung = phase.BellRung;
-                int left = rung ? 0 : Mathf.CeilToInt(Mathf.Max(0f, phase.BellSeconds - phase.Seconds));
+                bool rung = outworks ? _encounters.Outworks.BellRung : _encounters.OpenPhase.BellRung;
+                float bellSeconds = outworks ? _encounters.Outworks.BellSeconds : _encounters.OpenPhase.BellSeconds;
+                float phaseSeconds = outworks ? _encounters.Outworks.Seconds : _encounters.OpenPhase.Seconds;
+                int left = rung ? 0 : Mathf.CeilToInt(Mathf.Max(0f, bellSeconds - phaseSeconds));
                 if (_shownOutworks && rung == _shownBell && left == _shownSecond)
                     return;
                 _shownOutworks = true;

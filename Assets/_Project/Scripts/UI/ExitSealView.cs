@@ -94,20 +94,21 @@ namespace Cryptforge.UI
             if(_plate==null)return;
             var encounter=_setup.Encounters;
             bool hall=encounter.IsRoomSiteOpen;
-            // docs/62 P0a's Ascent Stair, once the Keeper's key or the Bell opens it: the gate's seal, held as the gate is.
+            // docs/62 P0a's Ascent Stair, once the Keeper's key or the Bell opens it: the gate's seal, held as the gate is; and
+            // docs/65 B4b's on the open map, its hold the open phase's own (EncounterController.StairHoldShare).
             bool stair=encounter.IsStairOpen;
             bool visible=enabled&&(encounter.IsExitOpen||hall||stair)&&!_setup.Run.HasEnded;
             _plate.SetActive(visible);_label.gameObject.SetActive(visible);_arrow.enabled=false;
-            ShownProgress=visible&&!hall?Mathf.Clamp01((stair?encounter.Outworks.StairHeld:encounter.ExitHeldSeconds)/ExitRule.DwellSeconds):0;
+            ShownProgress=visible&&!hall?(stair?encounter.StairHoldShare:Mathf.Clamp01(encounter.ExitHeldSeconds/ExitRule.DwellSeconds)):0;
             if(!visible)return;
             // A marked hall is entered, not held: the same seal at its district, at the district's radius.
             Vector3 position=hall?new Vector3(encounter.RoomSiteFloorX,ArenaFloor.WorldY(encounter.RoomSiteFloorY),0):
-                stair?new Vector3(encounter.Outworks.StairX,ArenaFloor.WorldY(encounter.Outworks.StairY),0):
+                stair?new Vector3(encounter.StairFloorX,ArenaFloor.WorldY(encounter.StairFloorY),0):
                 new Vector3(encounter.ExitFloorX,ArenaFloor.WorldY(encounter.ExitFloorY),0);
             if(_arena!=null&&_arena.IsFoundryRegion)position.y+=FoundrySurface.Lift(position,_arena.transform.position);
             _plate.transform.position=position;
             // The seal is drawn at the finale's radius; the opened gate's wider hold scales the whole plate.
-            float scale=(hall?FoundryMap.RoomSiteRadius:stair?OutworksRule.StairRadius:encounter.ExitRadius)/ExitRule.Radius;_plate.transform.localScale=new Vector3(scale,scale,1);
+            float scale=(hall?FoundryMap.RoomSiteRadius:stair?(encounter.IsInOpenMap?OpenPhaseRule.StairRadius:OutworksRule.StairRadius):encounter.ExitRadius)/ExitRule.Radius;_plate.transform.localScale=new Vector3(scale,scale,1);
             _progress.enabled=ShownProgress>0;
             // Laid out again only when the progress it shows changes: 130 sines and cosines and a new line every frame the
             // seal stood on show, held or not.

@@ -106,6 +106,14 @@ namespace Cryptforge.UI
             transform.position = Vector3.Lerp(transform.position, goal, t);
         }
 
+        // docs/65 B4b: the open map's stair carries the hero to the court's origin in one frame; the camera is put on it at
+        // once rather than drawn across the void (CombatSetup, EncounterController.OpenMapSwapped).
+        public void SnapToTarget()
+        {
+            if (_camera != null && _target != null)
+                Snap();
+        }
+
         private void Snap()
         {
             transform.position = Goal();

@@ -59,9 +59,9 @@ namespace Cryptforge.UI
         // docs/57's Shield Rush (AbilityController.Dash, handed over by CombatSetup): while it travels it moves the hero in
         // the stick's place. Null for a hero without the Rush.
         public HeroDash Dash { get; set; }
-        // docs/62 P0a's pads (EncounterController.Leap, handed over by CombatSetup on an Outworks run): standing still on a
-        // pad's centre launches the hero while the phase runs, and mid-arc the leap has the walk step. Null without the
-        // Outworks.
+        // docs/62 P0a's pads (EncounterController.Leap, handed over by CombatSetup on an Outworks run, and docs/65 B4b's layout
+        // pad on an open-map run): standing still on a pad's centre launches the hero while the phase runs, and mid-arc the
+        // leap has the walk step. Null without either.
         public HeroLeap Leap { get; set; }
 
         // docs/62 section 13's double-tap jump (EncounterController.Jump, handed over by CombatSetup on an Outworks run or a run
@@ -222,10 +222,11 @@ namespace Cryptforge.UI
                     ? Dash.Move(_motion, _arena.Geometry, Time.deltaTime)
                     : _motion.Move(_steer.x, _steer.y, Time.deltaTime * Stamina.SpeedFactor, _arena.Geometry);
             // ...and after the walk a pad launches the hero once it has stood still on the pad's centre for the pad's beat
-            // (HeroLeap.TryLaunch, the simulation's one body), while the Outworks phase runs - the Bell's swarm too - and the
-            // hero is not in a jump's air (a hop on a pad's centre stands still, but it stands on nothing).
+            // (HeroLeap.TryLaunch, the simulation's one body), while the Outworks phase or docs/65's open phase runs - the
+            // Bell's swarm too (IsPadFloor) - and the hero is not in a jump's air (a hop on a pad's centre stands still, but it
+            // stands on nothing).
             if (Leap != null && !Leap.IsAirborne && !IsJumpAirborne && _setup.Encounters != null &&
-                _setup.Encounters.IsInOutworks && !IsPlanted)
+                _setup.Encounters.IsPadFloor && !IsPlanted)
                 Leap.TryLaunch(_motion.X, _motion.Y, Time.deltaTime);
             // The jump's charge comes back on the game's clock, as the skills' cooldowns do.
             _jump?.Tick(Time.deltaTime);

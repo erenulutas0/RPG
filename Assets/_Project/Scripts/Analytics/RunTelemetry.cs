@@ -421,6 +421,50 @@ namespace Cryptforge.Analytics
                 .Add("floor_index", _roomFloor));
         }
 
+        // docs/65 B4b's open phase (development/open-map.txt): each of its moments (OpenMapMoment, open_map_step's "step":
+        // anvil, chest, crate, secret, challenge_start, challenge_clear, challenge_withdrawn, keeper_arrived, keeper_fell,
+        // keeper_withdrew, bell, stair_open) with its index (the anvil, the chest, the crate, the Keeper's stop; 1 for a
+        // stair opened by the key), the phase's clock and the floor's, so the owner's phone runs can be laid beside B5's
+        // simulated ones. A court run writes none.
+        public void RecordOpenMap(OpenMapMoment moment, int index, float clock, float floorClock)
+        {
+            if (!IsRecording)
+                return;
+
+            _session.Emit("open_map_step", new TelemetryFields()
+                .Add("step", OpenMapStepName(moment))
+                .Add("index", index)
+                .Add("clock", (double)clock)
+                .Add("floor_clock", (double)floorClock)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("level", _run.Level)
+                .Add("floor_index", _roomFloor));
+        }
+
+        // The stair held on the open map: the swap to the boss room with the phase's account (BossSwap) - its clock, the
+        // floor's, how the stair opened ("key" or "bell"), the seconds from the Bell to the hold (-1 without it), the anvils,
+        // chests, crates and secret taken, how the challenge and the Keeper ended - and the hero as it arrives.
+        public void RecordOpenMapSwap(BossSwap swap, float floorClock)
+        {
+            if (!IsRecording)
+                return;
+
+            _session.Emit("open_map_swap", new TelemetryFields()
+                .Add("clock", (double)swap.Seconds)
+                .Add("floor_clock", (double)floorClock)
+                .Add("by", swap.ByKey ? "key" : "bell")
+                .Add("bell_escape", (double)swap.BellEscapeSeconds)
+                .Add("anvils", swap.AnvilsCaptured)
+                .Add("chests", swap.ChestsOpened)
+                .Add("crates", swap.CratesBroken)
+                .Add("secret", swap.SecretOpened)
+                .Add("challenge", ChallengeStateName(swap.Challenge))
+                .Add("keeper", KeeperStateName(swap.Keeper))
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("level", _run.Level)
+                .Add("floor_index", _roomFloor));
+        }
+
         // docs/62 section 13's jump (development/outworks.txt): each jump - its way, its input and how it lands (the
         // JumpMoving ... JumpLandedEdgeStop values) - and each press refused with its reason (JumpRefused...), on the floor's
         // clock, so a device session counts the jumps, the edge stops and the presses the jump did not take.
@@ -1628,6 +1672,75 @@ namespace Cryptforge.Analytics
                     return "extract";
                 case CheckpointKind.Descend:
                     return "descend";
+                default:
+                    return "unknown";
+            }
+        }
+
+        private static string OpenMapStepName(OpenMapMoment moment)
+        {
+            switch (moment)
+            {
+                case OpenMapMoment.Anvil:
+                    return "anvil";
+                case OpenMapMoment.Chest:
+                    return "chest";
+                case OpenMapMoment.Crate:
+                    return "crate";
+                case OpenMapMoment.Secret:
+                    return "secret";
+                case OpenMapMoment.ChallengeStarted:
+                    return "challenge_start";
+                case OpenMapMoment.ChallengeCleared:
+                    return "challenge_clear";
+                case OpenMapMoment.ChallengeWithdrew:
+                    return "challenge_withdrawn";
+                case OpenMapMoment.KeeperArrived:
+                    return "keeper_arrived";
+                case OpenMapMoment.KeeperFell:
+                    return "keeper_fell";
+                case OpenMapMoment.KeeperWithdrew:
+                    return "keeper_withdrew";
+                case OpenMapMoment.Bell:
+                    return "bell";
+                case OpenMapMoment.StairOpened:
+                    return "stair_open";
+                default:
+                    return "unknown";
+            }
+        }
+
+        private static string ChallengeStateName(ChallengeState state)
+        {
+            switch (state)
+            {
+                case ChallengeState.Ready:
+                    return "ready";
+                case ChallengeState.Running:
+                    return "running";
+                case ChallengeState.Cleared:
+                    return "cleared";
+                case ChallengeState.Withdrawn:
+                    return "withdrawn";
+                default:
+                    return "unknown";
+            }
+        }
+
+        private static string KeeperStateName(KeeperState state)
+        {
+            switch (state)
+            {
+                case KeeperState.Waiting:
+                    return "waiting";
+                case KeeperState.Patrolling:
+                    return "patrolling";
+                case KeeperState.Hunting:
+                    return "hunting";
+                case KeeperState.Fallen:
+                    return "fallen";
+                case KeeperState.Withdrawn:
+                    return "withdrawn";
                 default:
                     return "unknown";
             }

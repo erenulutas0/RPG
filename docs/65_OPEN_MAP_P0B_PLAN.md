@@ -1,8 +1,8 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
-A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules) and B4a
-(the first playable greybox) have since been built, and sections 3.7, 4.4, 5.1 and 2.5 record them as built, with their
-checks. It turns the owner's direction of 2026-12-05
+A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules), B4a
+(the first playable greybox) and B4b (the objectives, the Bell and the swap in the scene) have since been built, and
+sections 3.7, 4.4, 5.1, 2.5 and 2.6 record them as built, with their checks. It turns the owner's direction of 2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -314,6 +314,129 @@ suites as usual:
   the greybox).
 - *Not supported*: the development autopilot on the open map (it routes by the court's sites), the gate's arrival
   (`gate-arrival.txt` is ignored on an open-map run).
+
+### 2.6 B4b as built (2026-12-05): the objectives, the Bell and the swap to the boss room
+
+The second half of step B4 (section 8.1), on B4a (section 2.5) and B3's rules (section 5.1): the open phase played in the
+scene - one `OpenPhase` a run on the run's map - with the objectives drawn, the Bell, the stair held and the swap to the
+court's forge and Warden, the HUD's count to the Bell, three edge marks and the owner's telemetry. Behind the same
+`development/open-map.txt` (section 2.5 turns it on); without it nothing changes (the gate below).
+
+**What the owner sees on the phone.** From E the stair's arrow at the top edge and an anvil's beside it, the HUD under
+the top panel counting "Bell in 2:40". Standing in an anvil's ring draws a gold arc round it; full, it is a card offer and
+the ring stays gold with a tick. Staying at a chest fills an arc round it; open, its lid lies thrown back (heal, gold, heal
+in the order they open). Walking over a crate (or the secret) leaves rubble and a little cluster of experience and gold. At
+1:30 the Keeper walks on where the hero cannot see - a column of lantern light rises there, its arrow joins the edge - and
+walks its K stops until the hero comes within 7 units on foot or strikes it; its fall throws a gold ring out (the key) and
+the stair's seal opens. The W ring starts its wave after 1.5 s inside it (grey while the Keeper stands or after the Bell,
+beating red while its wave stands); its clear leaves a chest where it stood. At 2:40 the Bell: "THE BELL - Reach the
+stair", the swarm walking in off the screen, the stair's light flowing up its beacon. Standing still on the open stair
+0.7 s cuts to the court: the hero at the court's origin, the forge's choice, then the Warden out of the gate; no jump there.
+
+**What is built.**
+
+| Piece | As built | Where |
+|---|---|---|
+| The phase | One `OpenPhase` a run, made with the run's map at `Initialize` (`DecideOpenMap`), every site's static field built first (`Nav.PrepareSiteFields`); stepped each frame after the packs, the horde and the drops, nothing behind an open choice (`TickOpenMap`); its events answered in their bits' order (`AnswerOpenPhase`). B4a's interim phase (P0a's timings) is gone | `EncounterController.OpenMap.cs` |
+| The horde | Its state the phase's (`OpenPhase.HordeState`: Ramp, Horde from 0:30, Pressure from 1:30 and through the Bell); its pay P0a's open-phase share, as B4a's | `OpenMapHordeState` |
+| The spawns | The horde's spots and the Bell's from `phase.Spawns.Fill` - the ring by walk, the Bell's stair share first, and while a landing's grace runs nothing nearer the hero on foot than its nearest follower (the horde's or a wave's, `Nav.PathCost`) - the first a body's spacing clear of the living horde (`TryHordeSpot`'s rule); no clear spot, the horde waits; a Bell spawn takes the first candidate, and only an empty ring falls back to P0a's `EntrySides` round the hero. `Spawns.Landed()` at every jump's landing (`HeroJump.Landed`) and the pad's (its leap seen down) | `TryOpenSpot`, `NoteLeapLanding` |
+| The leash | B4a's, its rule now pure (`OpenMapRun.StepLeash`): beyond 20 units of walk (or cut off) for 2 s in which it came no nearer. The guard is kept: `Spawns.Fill`'s last tier is the far mouths, which on A's east terrace lie 25-30 units off when no off-screen floor stands within 16 (the level design's own "a group that set off earlier from a far unseen mouth"); bounding the ring to the leash would leave that terrace without spawns | `StepLeashes`, `OpenMapRun` |
+| The pad | `new HeroLeap(phase.Pads)` - the layout's P, 7 units east - handed to the walk; it launches while the open phase runs (`IsPadFloor`), the body lifted along its arc (`OpenMapRunView`), its centre filling as the hero stands on it, no blow landing mid-arc (P0a's `AirborneGuard`) | `HeroMovementInput`, `CombatSetup` |
+| The anvils | `AnvilCaptured` (the anvil) after the `anvil` step's line: CombatSetup's grant, a level-up's offer of cards, as P0a's | `AnswerOpenPhase`, `CombatSetup.OnAnvilCaptured` |
+| The chests | `ChestSpawner` pays each opened chest on the run's next chest ordinal (the open map's chests come before the boss room's, so the book's draw stays one a chest across the run) by `OpenPhaseRule.ChestRewardFor(phase.Chests.OrderOf(chest), ordinal, seed)` - heal, gold, heal - and raises `Opened` as every chest (the run's `chest_opened`, the coins and the heal's number) | `ChestSpawner.OnOpenMapStepped` |
+| The crates and the secret | `CacheField.Drop`'s cluster into `GroundDrops.Add`, each drop the cache's experience and gold, picked up as a kill's | `LayCache` |
+| The hall challenge | `ChallengeStarted`: the floor's third combat hall's first wave (the Slag Gate's: a Grunt, a Runner, two Cinder Mites; `OpenMapRun.ChallengeRoom`) laid round the ring by `IFloorMap.PlacePack` - in view: the player started it - at the hall's strength and pay, no room started; its last fall `ChallengeCleared` (the reward chest at the ring, paid as the map's; a card reward would go through `AnvilCaptured` with -1); the Bell withdraws it unpaid | `SpawnChallenge`, `ChallengeFell` |
+| The Keeper | `KeeperDue`: the floor's first elite room's first wave (the Captain's post) round `OpenPhase.KeeperStart`'s stop by P0a's pack (`SpawnKeeperPack`, now shared), `KeeperArrived` in the same frame; it walks to `OpenPhase.KeeperGoal`'s point each frame with its pack's strikes counted (a rise turns it), its pace restored when it hunts and its patrol pace again when it gives the hunt up past the leash; its Captain's fall `KeeperFell` (the key); the Bell withdraws it | `SpawnOpenMapKeeper`, `OpenMapKeeperGoal`, `OnOpenMapEnemyDied` |
+| The Bell | P0a's `BeginBell` (the Keeper's pack or the challenge's wave released, `SwarmDirector` over OutworksRule's 4 / 6 / 8), its spawns by `Spawns.Fill` with bell set, a Bell ordinal of its own so the stair share spreads 30 % | `AnswerOpenPhase`, `SpawnBellEnemy` |
+| The stair | Its light (`StairOpened`); the open stair's seal, hold and arrow are `ExitSealView`'s, its fill the phase's own `StairShare` (0.7 s), read through `EncounterController.IsStairOpen`, `StairFloorX`, `StairHoldShare` (P0a's reading unchanged) | `ExitSealView` |
+| The swap | On `SwapToBoss` (section 2.4, a cut): the Bell's swarm, the Keeper's pack, the challenge's wave and the horde's bodies released; the horde's director kept, so the floor's clock and its kill window walk on into the boss room on a new pack on the court; whatever lies on the open map swept to the hero (as a floor's clear, `CombatSetup.OnFloorCleared`); `ArenaView.HideOpenMap` (`ArenaView.OpenMap` null, the greybox dark, `FoundrySurface.HideOpenMap`, `SetCourtShown(true)`: the court's pit and altars run again); the hero at `OpenPhaseRule.ArriveX, ArriveY` (the court's origin) and, through `OpenMapSwapped`, its walk placed there and the camera snapped (`ArenaCameraFollow.SnapToTarget`); then the rooms. Its own work is timed (`SwapMilliseconds`, a stopwatch round all of it) | `SwapToBoss`, `ArenaView.HideOpenMap`, `CombatSetup.OnOpenMapSwapped` |
+| The boss room | The open-map run's floor 1 plays the floor's forge then its boss room (`OpenMapRooms` by `OpenMapRun.RoomsAfterSwap`: the first forge, the last boss), the halls and the Captain's post not played; the gate holds for no clock (`GateNotBeforeOn` gives `OpenPhaseRule.GateNotBeforeSeconds`, 0); the Warden walks out of the gate as shipped; the jump and the pad refused (`IsJumpFloor`, `IsPadFloor` false), the button and the ready cue hidden; after the Warden the floor ends at the gate and floor 2 plays as shipped | `RoomsAsPlayed`, `GateNotBeforeOn` |
+| The HUD's clock | While the phase runs, P0a's: "Bell in m:ss", then "THE BELL - Reach the stair" in ember; the floor's clock again from the swap | `FloorClockView` |
+| The objectives' marks | Drawn over the greybox's marks (orders -15 and -14: over its marks and labels, under the ground effects and actors), in its flat lines: the anvil's charge arc and captured ring with a tick; the chest's stay arc and its lid thrown back (the challenge's chest drawn whole); rubble over a broken crate and the opened secret; the W ring grey while sealed, beating red while its wave stands, gold once cleared; the Keeper's lantern, its arrival's column of light (1.6 s) and the key's ring (1.2 s); the open stair's light flowing up its beacon (three dashes, 1.4 s a climb); the pad's dwell; one world label (an anvil's ring, the W ring that can start, the sealed stair) | `OpenMapObjectivesView` |
+| The edge marks | At most three (`OpenMapRun.ChooseMarks`), drawn as P0a's arrows for those off the screen, merged when one name points one way, the open stair's arrow ExitSealView's: 1. the stair, from the start (the design: "the stair's light and its arrow are seen from the start"); 2. the chosen objective - the Keeper while it stands, else the nearest anvil not captured, on foot; 3. a near chance - the nearest shut chest or uncaptured anvil not already marked within 24 units on foot, else none (the design's "no standing row of icons at the phone's edge") | `OpenMapRun`, `OpenMapObjectivesView` |
+| Telemetry | `open_map_step` (step: `anvil`, `chest`, `crate`, `secret`, `challenge_start`, `challenge_clear`, `challenge_withdrawn`, `keeper_arrived`, `keeper_fell`, `keeper_withdrew`, `bell`, `stair_open`; its index; the phase's clock and the floor's) and `open_map_swap` (the phase's clock and the floor's, `by` key or bell, `bell_escape`, the anvils, chests, crates and secret taken, the challenge's and the Keeper's ends); a court run's lines unchanged | `RunTelemetry.RecordOpenMap`, `RecordOpenMapSwap`, `RunTelemetryBridge.WatchOpenMap` |
+| Text | P0a's `outworks.*` rows for the anvil, the Keeper, the Bell and the stair; two new rows, Turkish beside each: `open_map.chest_direction` (CHEST / SANDIK) and `open_map.challenge_instruction` (HALL WAVE - Stand in the ring to start / SALON DALGASI - Başlatmak için halkada dur). The glossary is still the owner's question | `Strings.txt` |
+
+**Every new number** (named constants): `OpenMapRun.MaxMarks` 3 (the design's 2-4), `NearChanceUnits` 24 (not in the design;
+a little under the screen's 25-30 units of height); `OpenMapObjectivesView.RiseSeconds` 1.6, `RiseHeight` 4, `KeySeconds`
+1.2, `PulseSeconds` 0.8, `Motes` 3, `FlowSeconds` 1.4, `GroundOrder` -15, `FillOrder` -14. Every rule number is B3's
+(section 5.1) at its default.
+
+**Choices where the documents left room** (each the lead's to overturn):
+
+- *The edge marks* (above): the stair from the start, by the design's own line, rather than only once open; the Keeper
+  as the "chosen objective" while it stands (the key's route), the nearest anvil otherwise; the "near chance" bounded by
+  a walk so the third arrow comes and goes.
+- *The leash's guard kept* rather than bounding the ring to the leash (above).
+- *The floor's clock through the swap*: the horde's director is kept, its bodies released, so the boss room starts at the
+  floor clock's reading (about 200 s, section 6.1) and overruns at 5:00 as the court's; B5's simulation should do the same.
+- *The open map's drops swept to the hero at the swap*, as at a floor's clear, so nothing earned is left on a map no one
+  can walk again (B5's to mirror).
+- *The chests' book draw* takes the run's chest ordinal from `ChestSpawner`'s count, so the boss room's chest after it is
+  the next ordinal, not a repeat.
+- *The pad's leap is guarded mid-arc* as P0a's (the design's 5B speaks of the jump; the pad is P0a's leap).
+- *The challenge's start releases a fallen Keeper's standing escort*, unpaid (one wave pack at a time, row 12); the
+  phase's seal reads only the Keeper itself.
+- *The Keeper's arrival is marked* (the column of light) rather than its pack refusing in-view slots: `PlacePack` lays it
+  3.5-12 units round the stop, in sight of it, on every stop of all three layouts (`OpenMapRunTests`).
+- *The Bell's swarm is not leashed* (P0a's was not; a swarm member left behind keeps its place until the stair).
+- *The swap is a cut*: no 0.25 s fade (section 2.4's), the camera snapped; the fade and the hint "use the ground in the
+  dungeon" (section 6.1) are not built.
+- *In the boss room a refused press logs `jump_refused` with `not_outworks`* (the probe's name for "not a jump floor").
+
+**What is still inert.** T, V and B (names); the Keeper's stops (not drawn: the lantern and its arrival mark it); H (marks;
+the horde walks in from them through the ring). Not built: "never both escapes of one pocket at once" (B3's), the swap's
+fade, the jump's hint, the development autopilot on the open map, the pause's way out of the phase (the run ends as the hero
+falls, or by the stair).
+
+**The gate: nothing changes without the file.** The simulation and the default batch never read the switch, the scene or its views;
+the pure files they compile that changed are new code no simulated run calls (`OpenMapRun`, `RunTelemetry`'s two
+methods). Checked as section 2.5 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, and P0a's
+Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at
+`lead-integrate-33` (`724b892c`, B4a merged) and one built at this step's code (`29e5146a`, whose CombatChecks sources the
+tip keeps), each run from its own `Tools/CombatChecks/bin/<side>` with a `FOUNDRY_OUT` of its own a job:
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv` (134,499), `foundry-cohorts-floor2.csv` (501,613), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (466,968), `foundry-finale.csv` (325,894), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+| `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md` | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time. In the scene,
+`OpenMapObjectivesFlowTests.WithoutTheFileTheCourtPlaysAsShipped` reads the court as shipped, and P0a's shared paths
+(`SpawnKeeperPack`, `BeginBell`, the stair's seal, the HUD's Bell count, the pads' gate, `ChestSpawner`'s pay) read the
+Outworks to the bit.
+
+**Tests.** CombatChecks and EditMode: `OpenMapRunTests` (6: the rooms after the swap, the challenge's hall and the Keeper's
+room, both packs placeable round every K stop and the W ring on all three layouts for any wave ordinal, the leash with its
+guard, the three marks from E on all three layouts, and as the Keeper stands, a chest is reached and opened and anvils are
+captured), `RunTelemetryTests` (open_map_step's twelve steps with both clocks, open_map_swap's account). PlayMode:
+`OpenMapObjectivesFlowTests` (8: E through the Bell to the swap on layout A - the stair marked from the start, the HUD's
+count, the Bell's swarm off the screen, the swap once, the court shown and the open map dark, the hero at the court's
+origin, the jump refused and its cue dark, the forge, the Warden out of the gate and its fall opening the gate, the swap's
+own work under 50 ms; B and C from the Bell to the forge, each swap timed; an anvil's card
+offer, a chest's heal then its gold, a crate's drops; the Keeper's arrival, lantern and mark and its fall opening the
+stair; the challenge's wave and its reward chest; nothing allocated with the Keeper walking, an anvil charging and the
+horde on the map - the phase, the packs, the marks, the seal; and without the file the court as shipped). B4a's
+`OpenMapFlowTests` now finds the layout's pad.
+
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,383 passed, none failed (1,376 at
+`724b892c`; 7 new: `OpenMapRunTests` 6, a `RunTelemetryTests` case). No GUID duplicated (four new `.meta` files, fresh
+random GUIDs).
+
+Unity's gates for the lead (no Unity in the worktree), the new classes and those over what changed beside them, then the
+suites as usual:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "OpenMapRunTests;RunTelemetryTests;OpenPhaseTests;OpenMapGreyboxTests;OpenMapJumpTests;JumpProbeTests;DevelopmentSwitchTests;OpenMapTests;OpenMapLayoutTests;FloorMapSeamTests;HeroMotionTests;PackMotionTests;OutworksRuleTests;ChestRuleTests;LocalisationTableTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "OpenMapObjectivesFlowTests;OpenMapFlowTests;OutworksFlowTests;OutworksJumpFlowTests;ChestPresentationTests;ExitSealPresentationTests;GateHoldFlowTests;GateBossFlowTests;FoundryRoomsFlowTests;FoundryDescentFlowTests;RoomSiteFlowTests;RunHudProgressTests;LabelAllocationTests;ArenaViewTests;ArenaWalkTests;FoundrySurfaceTests;FoundryElevationTests;FoundryActorDepthTests;FoundryXrayGateTests;FoundryXrayGateRenderTests;FoundryRegionTests;AltarFlowTests;PitEruptionFlowTests;HordeFlowTests;HordeBodyPoolTests;MapChoiceFlowTests;TelemetryFlowTests;CombatSceneTests"
+
+**Risks.** *Not measured*: the swap's cost in the Editor (the PlayMode test prints it; estimate: re-showing the court's
+region is most of it) and on the S23 (B7's, budget 100 ms); the frame with the objectives' views on the device. *Not run here*: every
+Unity test above (no Unity in the worktree) - the PlayMode flow drives the phase by `SkipOpenMapClock` and carries the hero
+(`PlaceAt`), so it proves the wiring, not the walk between objectives.
 
 ## 3. Navigation
 
@@ -1035,7 +1158,7 @@ are the three things that do not parallelise.
 | B1 | **`OpenMap` and `OpenMapNav`** (pure; as built: sections 3.5 and 4.4): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
 | B2 | **Pieces, three layouts, the validator** V1-V11 (as built: section 4.4 - the owner's three whole layouts, no pieces) | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout (as built: section 5.1): the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks. Built 2026-12-05: `OpenPhaseTests` green, the default batch byte-identical; EditMode waits for the lead's Unity run |
-| B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor. B4a built 2026-12-05 (section 2.5): the switch, the run on the open map with the floor's horde, the greybox, the lift, the jump by the map and its ready cue; B4b (the objectives, the Bell, the swap) on B3's `OpenPhase` |
+| B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor. B4a built 2026-12-05 (section 2.5): the switch, the run on the open map with the floor's horde, the greybox, the lift, the jump by the map and its ready cue. B4b built 2026-12-05 (section 2.6): one `OpenPhase` a run, the objectives' views, the Keeper, the challenge, the Bell, three edge marks, the HUD's count, the swap to the forge and the Warden, the owner's telemetry; `OpenMapObjectivesFlowTests` runs layout A from E to the Warden's fall and B and C to the forge, timing each swap; EditMode and PlayMode wait for the lead's Unity run |
 | B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
 | B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner |
 | B7 | **The lead's gate.** EditMode and PlayMode; `HordePacingMeasurement` on six seeds within 10 % of the simulation; a development APK; the S23: p95 at most 20 ms, the rebuild's cost, the swap at most 100 ms, a 15-minute soak; captures | 2 | B4, B6 | The gates of docs/62 section 5 (P0b) met on the device |
