@@ -102,5 +102,11 @@ namespace Cryptforge.Combat
         // stands, and fire as ever. The scene's AbilityController (TryUse, the button's IsUsable) and the simulation's pilot
         // and UseSkill read this one rule.
         public static bool RefusedWhilePlanted(AbilityKind kind, bool planted) => planted && kind == AbilityKind.Rush;
+
+        // Whether a press of a skill of this kind is refused while the hero is in the air (docs/62 section 13's jump, the
+        // Outworks phase's alone): the Shield Rush, a second movement, cannot start mid-air (the owner's direction, 2026-12-05);
+        // the guard, the glyph and the ward fire as ever. The scene's AbilityController reads it (TryUse, the button's
+        // IsUsable); the simulation models no jump.
+        public static bool RefusedWhileAirborne(AbilityKind kind, bool airborne) => airborne && kind == AbilityKind.Rush;
     }
 }

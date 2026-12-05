@@ -53,6 +53,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.FloorClockPath, "250");
                 Write(DevelopmentStart.SkillsPath, "3");
                 Write(DevelopmentStart.OutworksPath, "on");
+                Write(DevelopmentStart.JumpButtonPath, "on");
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
@@ -72,6 +73,7 @@ namespace Cryptforge.Tests
                     Is.EqualTo((40, 250f, 3)));
                 Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
                     DevelopmentStart.Puppet()), Is.EqualTo((true, true, true, true)));
+                Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -89,6 +91,7 @@ namespace Cryptforge.Tests
                     Is.EqualTo((0, 0f, 1)));
                 Assert.That((DevelopmentStart.Outworks(), DevelopmentStart.WeaponRoster(), DevelopmentStart.PaintedFrames(),
                     DevelopmentStart.Puppet()), Is.EqualTo((false, false, false, false)));
+                Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),

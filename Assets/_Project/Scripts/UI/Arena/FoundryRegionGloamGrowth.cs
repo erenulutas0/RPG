@@ -170,7 +170,8 @@ namespace Cryptforge.UI
         {
             FoundrySurface.ToDesign(point.x,point.y,out float u,out float v);
             FoundryMap.ToFloor(u,v,out float x,out float y);
-            return !FoundryMap.Contains(x,y,GrowthClearance);
+            // The court as built, whatever docs/62 section 13's probe channel says.
+            return !FoundryMap.Contains(x,y,GrowthClearance,false);
         }
 
         private static void Quad(PropGeometry g,Vector3 p,Vector3 q,Vector3 r,Vector3 s,Vector2 up,Vector2 uq,Vector2 ur,Vector2 us,Color c)

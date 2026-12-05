@@ -2,7 +2,8 @@
 
 Design and research only. No runtime script, asset, scene, setting or test changed. Everything here is **proposed** for
 the owner and the lead; numbers marked "target" are starting values to be measured, not results. (Since 2026-11-22
-evening, section 12 records P0a as built behind a development switch and measured.)
+evening, section 12 records P0a as built behind a development switch and measured; since 2026-12-05, section 13 the
+double-tap jump probe built on it.)
 
 **The owner's request (2026-11-22, translated from Turkish):** "The map is too ordinary. Every room has the same thing.
 I want to make the current rooms like boss rooms. Before them, like Megabonk's different worlds, I want a bigger world:
@@ -1091,3 +1092,188 @@ hunts and took 1.1 unasked leaps a run, now stays where the Keeper's loop finds 
 of 200 against 95-104 and leaves by the key in 122-132 against 60-62, so its phase falls from 1:48 to 1:34-1:35 and the
 Bell rings in 68-78 of its runs against 138-140. The auto-farmer is unchanged. Phase deaths: 25 before, 25 after (one
 clumsy Ilya more, one first-card Vanguard fewer).
+
+
+## 13. The double-tap jump probe (2026-12-05)
+
+Step I.1 of the owner's new design (docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md, section B for the jump,
+H for the device targets; the owner's answers 4A - a double tap on the floating stick's field - and 5B - the jump passes
+terrain, but strikes and marked areas still land where the hero's shadow stands). Built on P0a: everything rides
+`development/outworks.txt`, and the jump exists only while the Outworks phase runs - never in a hall, the forge or a boss
+room, never in a release build (development files are read only in the Editor and a development build), never in the
+Descent simulation. Without the file nothing changes: the stick, the shipped floor and the default batch play as before.
+Not measured in the simulation: it is a device-feel probe, and nothing in it is the S23's yet.
+
+### 13.1 What is built
+
+| Piece | As built | Where |
+|---|---|---|
+| The double tap | Read over the stick's own touches (or the mouse in the Editor), each with the frame's unscaled time and its place in dp (`Screen.dpi`; a screen that reports 0 reads as 320 dpi). A tap: released within 0.13 s, never more than 8 dp from where it pressed - a drag past that, even one that comes back, is no tap, so the release of a walking drag never is one. The second press: within 0.20 s of the first release and 32 dp of the first press; it holds 8 dp through a 0.035 s window and the jump launches **once** at the window's end, or at a release inside it. Held on, the same finger is already the stick (the stick takes every press off the HUD as it lands), and its release launches nothing more. Dropped by a drag past the slop, a second finger down at once (two thumbs, two quick sticks set apart), any press on the HUD (a skill's button), a card choice, the pause, a run that is over, and the stick switched off (scene change, reveal). | `DoubleTapRecognizer` (pure), `HeroMovementInput.ReadTaps` |
+| The heading | The walk's heading is noted while the stick steers on the ground (a held steer, or a drag past a tap's slop; a steer the channel's lip refuses still counts) and remembered 0.45 s: a double tap within it jumps that way, a later one hops where the hero stands. | `HeroMovementInput.NoteWalk`, `TryJump` |
+| The jump | 0.55 s in the air, 2.4 units along the floor (4.36 units a second), the body peaking 0.8 world units over its shadow; the shadow, the camera and every rule keep the ground track (the hero's place, `HeroMotion.Carry`) as for a pad's leap, and the drawing follows the body (`CombatantView.Lift`, the visual-state fix of 2026-12-04). The stick turns the heading by at most 25 degrees off the launch's, and only where the landing it would make still stands on the ground. Normal weapons keep firing (nothing holds them). Landed, a finger still down walks on at once; none, the hero stands. | `HeroJump` (pure), `JumpRule`, `HeroMovementInput`, `OutworksView` |
+| Landing | Only on ground (`FoundryMap.Contains` at the hero's 0.6 margin). An aim that would land off it - in the channel's lava, the pit, off the court's rim, on a work island - stops at the last point on the **same side** the straight walk reaches (`FoundryMap.Segment`, a 16-step search), raises a short dust ring at that edge, and **spends no charge**: no jump carries the hero across a wall or a wide pit. Every landing raises a little dust. | `HeroJump.TryLaunch`, `OutworksView` |
+| The charge | One, spent at the launch, back 3.0 s after the landing that spent it (on the game's clock, as the skills' cooldowns: a choice or the pause holds it). A press while none waits, or in the air, is refused and **dropped, never queued**. | `HeroJump.Tick` |
+| Refusals | In order: outside the Outworks phase (`not_outworks`), in the air - this jump or a pad's leap (`airborne`), a Shield Rush travelling (`rush`), no charge (`cooldown`). | `HeroJump.RefusalFor` |
+| The Shield Rush | Cannot start mid-air: its button greys for the jump's 0.55 s, and a press is refused (`ability_refused` with the new reason `airborne`), as Myrr's roots refuse it. | `SkillRule.RefusedWhileAirborne`, `AbilityController.HeroAirborne`, `AbilityButtonView` |
+| The channel | The greybox to jump: a lava strip 0.8 wide and 11 long, cut through the east court's paving and running straight up the screen (section 13.3). A wall while the phase runs - to the walk, the enemies' pursuit, the horde's spots, pack entries and a landing - opened as the phase begins, shut as it ends or the scene goes. Drawn as an ember lip each side of a bright core, with a label near it (LAVA CHANNEL / Double-tap to jump). | `FoundryMap` (`OutworksChannelOpen`, `ChannelX`...), `FoundryPursuit`, `EncounterController.Outworks.cs`, `OutworksView` |
+| The button | `development/jump-button.txt` (any text but "off"): a round button about 52 dp across at the bottom right, out on the arc between skill 2 and skill 3 (its centre at (-350, 415) on the 1080-wide canvas from the safe area's corner, clear of all three), that jumps on the press, not the release - the same jump, the same remembered heading. Its ring fills as the charge comes back. Shown only while the phase runs and the run is live with no choice or pause over it; hidden, and then it takes no touch at all. The double tap stays on beside it. | `JumpButtonView`, `DevelopmentStart.JumpButton` |
+| Telemetry | `jump` - `direction` (moving, standing), `from` (double_tap, button), `landed` (ok, edge_stop), `clock` (the floor's), `hero_hp`, `hero_max_hp`, `level`, `floor_index`; `jump_refused` - `reason` (cooldown, airborne, not_outworks, rush), `from`, `clock`, `floor_index`. A double tap read in a hall is logged as `not_outworks`: the count of double taps in ordinary play. | `RunTelemetry.RecordJump`, `RecordJumpRefused`, `RunTelemetryBridge.WatchJump` |
+| Text | `outworks.channel_instruction` (LAVA CHANNEL\nDouble-tap to jump / LAV KANALI\nZıplamak için çift dokun) and `outworks.jump_button` (JUMP / ZIPLA) through `Loc`, Turkish beside each. | `Strings.txt` |
+
+### 13.2 Every number
+
+Every number is a named constant, its sweep range from section B beside it, to tune on the S23.
+
+| Constant | Value | Sweep | What |
+|---|---|---|---|
+| `JumpRule.TapSeconds` | 0.13 s | 0.10-0.16 | A tap's press to release |
+| `JumpRule.TapSlopDp` | 8 dp | 6-12 | A tap's (and the second press's) farthest stray from its press |
+| `JumpRule.GapSeconds` | 0.20 s | 0.16-0.25 | First release to second press |
+| `JumpRule.PressReachDp` | 32 dp | 24-40 | The two presses apart |
+| `JumpRule.StabilitySeconds` | 0.035 s | 0.020-0.050 | The second press's window before the launch |
+| `JumpRule.WalkMemorySeconds` | 0.45 s | 0.35-0.60 | How long the walk's heading aims the jump |
+| `JumpRule.BaselineDpi`, `FallbackDpi` | 160, 320 | - | A dp; a screen reporting no density |
+| `JumpRule.FlightSeconds` | 0.55 s | 0.45-0.65 | In the air |
+| `JumpRule.Range` | 2.4 units | 2.0-2.8 | Along the floor |
+| `JumpRule.PeakHeight` | 0.8 | 0.6-1.0 | The body over its shadow, world units (a pad's is 1.2) |
+| `JumpRule.SteerDegrees` | 25 degrees | 15-35 | The stick's turn mid-air |
+| `JumpRule.Charges` | 1 | 1-2 | Charges |
+| `JumpRule.RechargeSeconds` | 3.0 s | 2.5-4.0 | From the landing |
+| `JumpRule.ButtonDp` | 52 dp | 48-60 | The button across |
+| `JumpRule.DustSeconds` | 0.35 s | - | A dust ring's life |
+| `JumpButtonView.Centre`, `MinimumSize`, `MaximumSize` | (-350, 415); 96, 150 | - | The button on the 1080-wide canvas (the S23: about 138 across), its size kept between - the Editor's monitor reads as a small screen, and past 158 its box would reach skill 3's |
+| `FoundryMap.ChannelX`, `ChannelWidth`, `ChannelSouth`, `ChannelNorth` | 3.5; 0.8; -6, 5 | - | The channel on the floor (x across, y up the screen) |
+| `HeroMotion.EdgeMargin` | 0.6 (unchanged) | - | The hero's clearance from any edge, the channel's lip too |
+
+The input reads touches once a frame: at 60 fps the 35 ms window ends on the third frame after the second press, 50 ms
+after it (35-52 ms in general), and a touch is timed by the frame that saw it.
+
+### 13.3 The channel: where, how big, and why
+
+**Where.** Floor x 3.1 to 3.9 (centre 3.5), floor y -6 to 5 - the east court, 3.1 units to the right of where every run
+begins (floor 0, 0). From the start it stands on the screen's right side, a lava strip 0.8 world units wide and 5.5 tall
+(the floor's depth shows at half length), and its label shows at once. It is clear of every site the phase and the floor
+use: the anvils, the pads and their landings, the Keeper's loop, the stair, the altars
+(`JumpProbeTests.TheChannelStandsOnTheCourtClearOfEverySite`), and the pit (7.3 units off, 4.3 beyond its eruption band).
+The halls never meet it: it shuts as the stair is held.
+
+**How big (the lead's note of 2026-12-05: 0.6 of margin each side leaves a 2.4 jump at most 1.2 of gap, from a 0.2
+take-off window at 1.0).** I chose a narrower channel and no special take-off or landing rule, so section B's rules stand
+as written and the owner tunes `Range` against honest geometry:
+
+- The lava is **0.8** wide. A hero walked into it stops at its lip (the walk's steps are 0.15 at most, so within 0.15 of
+  the 0.6 margin - measured in `JumpProbeTests`), and the way across, lip to lip for the hero's centre, is 0.8 + 2 x 0.6
+  = **2.0 of the jump's 2.4**.
+- So a jump straight across lands from a take-off up to **0.4** short of the lip; from the lip, a jump up to **33
+  degrees** off square still lands (2.0 / cos 33.6 = 2.4), and one off by the stick's own 25 degrees with 0.19 to spare.
+- A take-off short of that is an **edge stop**: the hero hops to the lip, the dust shows the lava's edge, and the charge
+  is kept - the second double tap, from the lip, crosses (`ATakeOffShortOfTheLipStopsThereKeepingItsChargeAndTheNextCrosses`).
+  That is the forgiveness, instead of a jump that starts inside the margin.
+- It runs **straight up the screen** (along the floor's axes, not the court's diagonals): the way across it on the screen
+  is the way across it on the floor, and the sideways jump shows its full 2.4 world units. A strip along the court's
+  diagonals reads 31 degrees off its true square on the screen, which with the margins turned most "straight across" drags
+  into edge stops. The cost: the walk's slides run along the court's diagonals, so a walk pressed into a floor-axis wall at a
+  slant would stick to it; while the channel is open, a step it stops dead slides along the floor's axes instead
+  (`FoundryMap.MoveBesideChannel`; the court's walk is unchanged with it shut).
+
+**What walking round costs.** From the channel's middle, the way round its end is about 14.6 units (the pursuit's walk in
+`EnemiesWalkRoundTheOpenChannelAndNoSpawnStandsInIt` holds it above 9.6): 4.2 s at the hero's 3.5 a second, against the
+jump's 0.55 s. Enemies walk 0.9-3.0 units a second against the hero's 3.5 (the lead's note), so the probe's feel does not
+rest on the horde catching up: the jump's value here is the walk it saves.
+
+**Enemies.** While the channel is open it is part of the walkable map every actor reads (`FoundryMap.Contains` and
+`Segment`, which the walk, `PackMotion`'s steps, the horde's spots and `PlacePack` use), and `FoundryPursuit` routes round
+its ends by four turning points 0.7 beyond its lava, in a second graph built the first time the channel opens; the
+court's own graph is built exactly as before. An enemy whose own point beside the hero lies in the lava turns round the
+hero to the paving, as at the pit's rim. No body blocking was added: enemies still stop at their reach and strike by
+telegraph.
+
+**A switch, not a map.** `FoundryMap.OutworksChannelOpen` is static, set by the run whose phase opened it and shut only
+by that run (a restart's new scene may begin before the old one's `OnDestroy`; the new run shuts a channel the old one
+left open). The simulation never sets it, so the default batch reads the court as shipped; the court's render-time
+builders (the inlays, the Gloam growth) ask for the court as built (`Contains(..., false)`), so the court's look never
+depends on it. A test that opens it shuts it again.
+
+### 13.4 Blows mid-air, and what the jump shares with the pads
+
+- **The jump has no guard.** P0a's `AirborneGuard` turns every blow away while a pad's leap is in the air (section 12.1);
+  that guard reads the pad's `HeroLeap` alone and is unchanged. A blow, the Keeper's strike or the pit's spill lands on a
+  jumping hero where its shadow stands, mid-air or not, and there is no grace on landing (`OutworksJumpFlowTests`: a blow
+  mid-jump lands; a jump that lands in the pit's glowing band is burnt by the spill by the share a standing hero is).
+- **Shared with the pads** (no change to a pad's own behaviour): `OutworksView` lifts the body by whichever of the two
+  flies (`CombatantView.Lift`); a spawn placed round the hero while it is in the air is placed round its landing, a jump's
+  as a pad's (`GroundOf`: a pack placed round a hero above the lava would find no floor); a pad does not launch while a
+  jump flies (a hop on a pad's centre stands still, but on nothing), and a jump is refused (`airborne`) while a pad's leap
+  flies.
+- **The marked landing hazard** is the pit's eruption band (`PitEruptionRule`: 3 units round the pit, glowing 1.5 s before
+  each spill, every 7 s of fighting): the hero's place is the ground track, so a jump into a glowing band is burnt as a walk
+  into it is - section I.1's "I landed in fire". From where a run begins, a jump to the left lands in it.
+
+### 13.5 Turning it on on the phone
+
+A development APK (docs/23's runbook), then, from a folder holding the two files:
+
+    echo on> outworks.txt
+    echo on> jump-button.txt
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb push outworks.txt jump-button.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+`outworks.txt` alone gives the double tap; `jump-button.txt` adds the button. To take the button away:
+`adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/jump-button.txt` (or write "off" in it);
+removing `outworks.txt` takes the whole probe away. The files are read as a run begins. A release APK ignores both.
+
+### 13.6 What the owner's S23 session should look at (section I.1, section H's targets)
+
+1. **The double tap.** With each hero, about 20 intended jumps and 100 ordinary manoeuvres (walk, stop, turn, re-plant the
+   stick, skills). Section H's targets: at most 1 unintended jump in 100 manoeuvres (0-2), the intended jump on the first
+   try 90 % (85-95). The run log counts `jump` and `jump_refused` (a `not_outworks` in a hall is a double tap read where
+   none jumps); the owner's notes say which jumps were not meant. If taps are missed or false: first the slop and the
+   windows (`TapSlopDp`, `TapSeconds`, `GapSeconds`), as section H says.
+2. **The channel.** Walk into its lip, lift, double-tap: across? From farther back: the edge stop's hop and dust, then
+   across from the lip. Hold the second tap: does the walk go on at the landing? Try the right and the left thumb.
+3. **The arc.** Body up, shadow down, 0.55 s: does the landing read? Is 2.4 too far or too short, 3 s too long?
+4. **Landing in fire.** Stand right of the pit's east corner (where the run begins) while the band glows, jump left:
+   "why did I take damage?" - "I landed in fire"?
+5. **The button.** Is its spot on the skills' arc reachable while the left thumb steers? Did it fight the skills?
+6. **The dungeon.** In the first hall a double tap must do nothing.
+7. **Frames.** Section H: p95 at most 20 ms; note the worst frame of the cold first jump.
+
+Pull afterwards with `Tools/Device/Pull-DeviceEvidence.ps1`, as for section 12.7.
+
+### 13.7 Not built, and the risks
+
+- **Unity has not run any of it** (no Unity in the agent's worktree): the two .NET gates pass (section 13.8); the
+  EditMode and PlayMode suites are the lead's. The legacy Input cannot be driven from a test, so the PlayMode tests hand
+  touches to the stick (`HeroMovementInput.TestTouches`) on the game's clock (`ClockOverride`); the phone's own touch
+  phases are the device session's to confirm (a tap shorter than one frame is not seen).
+- **Not built:** a narrowing shadow mid-air (the shadow keeps its size; section B puts it in the adequacy test), a landing
+  pose (no new frames), one-way ledges, the button as a setting (a development file for now), the jump in the simulation
+  or the autopilot (the pilot walks round the channel by the pursuit and never jumps), body blocking.
+- **The walk beside the channel.** Its floor-axis slide is new movement code, live only while the channel is open; the
+  court's slides elsewhere are untouched.
+- **Questions for the lead and the owner:** (1) keep the narrow 0.8 channel with the edge stop as the take-off's
+  forgiveness, or widen it toward section B's 1.5-2 with a jump that may start inside the margin? (2) the button on the
+  skills' arc, or at the bottom left? (3) should the halls log a double tap at all (`not_outworks`), or is it noise?
+
+### 13.8 Checks and tests
+
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,272 passed (1,244 before, and 28 new).
+- **The default batch unchanged** (the switch off): `FOUNDRY_SEEDS=60 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+  FOUNDRY_REALISM=typical FOUNDRY_FLOORS=2` on the base (08c0fed0's sources) and on this branch: foundry-batch.csv,
+  foundry-batch-floor2.csv, foundry-cohorts-floor2.csv, foundry-gate.md and foundry-cohorts.md byte-identical;
+  foundry-batch.md differs only in its date line and wall seconds - section 12.6's check, on 60 seeds a hero. The
+  pursuit's refactor into two graphs and the map's channel checks leave the simulation as it was.
+- New tests: EditMode `JumpProbeTests` (26, also in Tools/CombatChecks: the double tap's timings, slops and drops, dp, the
+  arc, the steer, edge stops, the charge, the channel's walls, pursuit and spawns), a test each in `RunTelemetryTests`
+  (jump, jump_refused) and `HeroSkillRuleTests` (the Rush refused mid-air), and `DevelopmentSwitchTests` (jump-button.txt
+  ignored by a release build); PlayMode `OutworksJumpFlowTests` (4: a double tap jumps across the channel during the phase,
+  a blow mid-air landing, a second in the cooldown refused, both logged; none in the first hall; the button file's button;
+  a jump into a live eruption mark burnt).
+- No GUID duplicated (six new `.meta` files).
+- Unity's gates for the lead - the new tests and those over what changed beside them (the stick's touch reading, the map's
+  queries, the Rush's refusal, the Outworks view), then the suites as usual:
+
+      pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "JumpProbeTests;RunTelemetryTests;HeroSkillRuleTests;DevelopmentSwitchTests;FoundryMapTests;OutworksRuleTests;OutworksSimulationTests;LocalisationTableTests;LocalisationAssetTests;FoundrySimulationSceneValueTests;PackMotionTests;HeroMotionTests"
+      pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "OutworksJumpFlowTests;OutworksFlowTests;ArenaWalkTests;GateBossFlowTests;HeroSkillsFlowTests;SkillTelemetryFlowTests;MyrrFlowTests;PitEruptionFlowTests;HordeFlowTests;HeroFeelTests;MapChoiceFlowTests;DensityProofParityTests;FoundryRegionTests;TurkishScreensTests"

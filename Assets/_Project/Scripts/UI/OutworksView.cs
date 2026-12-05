@@ -1,3 +1,4 @@
+using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Localisation;
@@ -19,6 +20,11 @@ namespace Cryptforge.UI
     // one edge read as one ANVIL, not two stacked), and a different name that way loses its chevron and stacks its label
     // beside the earlier one's. A pad draws its centre - where the hero stands still to launch - and fills it as it does.
     // Runs after ExitSealView (order 100) so the open stair's label is placed before these are laid round it.
+    //
+    // docs/62 section 13's jump probe: the lava channel (FoundryMap's, open while the phase runs) as a filled strip - an
+    // ember lip each side of a bright core - at the very footprint the walk, the pursuit and a landing read, with a label
+    // when the hero comes near; the jump's body lifted along its arc as a pad's is (the shadow, the camera and every rule
+    // keeping the ground); and a short dust ring where a jump lands, and where an edge stopped one short.
     [DefaultExecutionOrder(101)]
     public sealed class OutworksView : MonoBehaviour
     {
@@ -65,6 +71,17 @@ namespace Cryptforge.UI
         private LineRenderer[] _padDwell;
         private readonly Vector3[] _arc = new Vector3[Segments + 1];
         private readonly Vector3[] _corners = new Vector3[4];
+        // docs/62 section 13: the channel, its mesh, the jump, and the two dust rings (an edge stop's, a landing's) with
+        // their ages in unscaled seconds.
+        private const int EdgeDust = 0, LandingDust = 1;
+        private static readonly Color Lip = new Color(.78f, .22f, .06f, .95f);
+        private static readonly Color Lava = new Color(1f, .62f, .16f, .95f);
+        private static readonly Color Dust = new Color(.8f, .74f, .64f, 1f);
+        private GameObject _channel;
+        private Mesh _channelMesh;
+        private HeroJump _jump;
+        private readonly LineRenderer[] _dust = new LineRenderer[2];
+        private readonly float[] _dustAge = { float.PositiveInfinity, float.PositiveInfinity };
 
         // For tests and captures: whether the phase is drawn, an anvil's ring and charge, the arrows standing (and the
         // labels this view draws, in order), the pad's dwell shown.
@@ -81,6 +98,13 @@ namespace Cryptforge.UI
         public float ShownPadDwell { get; private set; }
         public bool IsLanternShown => _lantern != null && _lantern.activeSelf;
         public float ShownLift { get; private set; }
+        // docs/62 section 13, for tests and captures: the channel drawn, the world label shown (null for none), and the dust
+        // rings standing - an edge stop's, a landing's - with where the edge stop's stands.
+        public bool IsChannelShown => _channel != null && _channel.activeInHierarchy;
+        public string ShownLabel => _label != null && _label.gameObject.activeSelf ? _shownLabel : null;
+        public bool IsEdgeDustShown => _dust[EdgeDust] != null && _dust[EdgeDust].enabled;
+        public bool IsLandingDustShown => _dust[LandingDust] != null && _dust[LandingDust].enabled;
+        public Vector3 EdgeDustPosition => _dust[EdgeDust] != null ? _dust[EdgeDust].transform.position : Vector3.zero;
 
         internal void Initialize(CombatSetup setup, Transform hero)
         {
@@ -97,6 +121,24 @@ namespace Cryptforge.UI
             _root.transform.SetParent(transform, false);
 
             OutworksPhaseShape();
+            ChannelShape();
+            for (int d = 0; d < _dust.Length; d++)
+            {
+                _dust[d] = Line(d == EdgeDust ? "Jump Edge Dust" : "Jump Landing Dust", _root.transform, Dust, .05f, 0);
+                _dust[d].positionCount = Segments + 1;
+                for (int s = 0; s <= Segments; s++)
+                {
+                    float a = s * Mathf.PI * 2 / Segments;
+                    _dust[d].SetPosition(s, Project(new Vector2(Mathf.Cos(a), Mathf.Sin(a))));
+                }
+                _dust[d].enabled = false;
+            }
+            _jump = _encounters.Jump;
+            if (_jump != null)
+            {
+                _jump.Launched += OnJumpLaunched;
+                _jump.Landed += OnJumpLanded;
+            }
             for (int i = 0; i < _arrows.Length; i++)
             {
                 _arrows[i] = Line("Outworks Arrow " + i, transform, Ivory, .045f, 100);
@@ -180,6 +222,91 @@ namespace Cryptforge.UI
             Ring(_lantern.transform, Lantern, .04f, .7f);
         }
 
+        // docs/62 section 13's lava channel: a filled strip, an ember lip each side of a bright core, inside an ember outline,
+        // at FoundryMap's footprint - the one the walk, the pursuit and a landing read. Drawn only while it is open.
+        private void ChannelShape()
+        {
+            _channel = new GameObject("Lava Channel");
+            _channel.transform.SetParent(_root.transform, false);
+            float west = FoundryMap.ChannelX - FoundryMap.ChannelWidth * .5f;
+            float east = FoundryMap.ChannelX + FoundryMap.ChannelWidth * .5f;
+            float lip = FoundryMap.ChannelWidth * .22f;
+            float[] across = { west, west + lip, east - lip, east };
+            var vertices = new Vector3[8];
+            var colours = new Color[8];
+            for (int i = 0; i < across.Length; i++)
+            {
+                vertices[i] = _channel.transform.InverseTransformPoint(Ground(across[i], FoundryMap.ChannelSouth));
+                vertices[i + 4] = _channel.transform.InverseTransformPoint(Ground(across[i], FoundryMap.ChannelNorth));
+                colours[i] = colours[i + 4] = i == 0 || i == across.Length - 1 ? Lip : Lava;
+            }
+            _channelMesh = new Mesh { name = "Lava Channel" };
+            _channelMesh.vertices = vertices;
+            _channelMesh.colors = colours;
+            _channelMesh.triangles = new[] { 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7 };
+            _channelMesh.RecalculateBounds();
+            _channel.AddComponent<MeshFilter>().sharedMesh = _channelMesh;
+            // Over the court's floor and its decals (-15), under the contact shadows (-13): a hero flying over the lava keeps
+            // its shadow on it, where it will land (section H: the shadow read over lava).
+            int order = _arena != null ? _arena.GroundEffectSortingOrder - 1 : -14;
+            var renderer = _channel.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _material;
+            renderer.sortingOrder = order;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            LineRenderer outline = Line("Lava Channel Lip", _channel.transform, Ember, .05f, order);
+            outline.useWorldSpace = true;
+            outline.positionCount = 5;
+            outline.SetPosition(0, Ground(west, FoundryMap.ChannelSouth));
+            outline.SetPosition(1, Ground(east, FoundryMap.ChannelSouth));
+            outline.SetPosition(2, Ground(east, FoundryMap.ChannelNorth));
+            outline.SetPosition(3, Ground(west, FoundryMap.ChannelNorth));
+            outline.SetPosition(4, Ground(west, FoundryMap.ChannelSouth));
+            _channel.SetActive(false);
+        }
+
+        // A jump stopped short at an edge raises dust at that edge at once (why it stopped); every jump raises a little where
+        // it lands.
+        private void OnJumpLaunched()
+        {
+            if (_jump.IsEdgeStop)
+                ShowDust(EdgeDust, _jump.EdgeX, _jump.EdgeY);
+        }
+
+        private void OnJumpLanded() => ShowDust(LandingDust, _jump.LandingX, _jump.LandingY);
+
+        private void ShowDust(int dust, float floorX, float floorY)
+        {
+            if (_dust[dust] == null)
+                return;
+            _dust[dust].transform.position = Ground(floorX, floorY);
+            _dustAge[dust] = 0f;
+            StepDust(dust, 0f);
+        }
+
+        // A dust ring's beat, on unscaled time (a choice opening on a landing does not hold it): it widens from a quarter to
+        // three quarters of a unit and fades over JumpRule.DustSeconds, a landing's a little smaller than an edge's.
+        private void StepDust(int dust, float deltaTime)
+        {
+            LineRenderer ring = _dust[dust];
+            if (ring == null || float.IsPositiveInfinity(_dustAge[dust]))
+                return;
+            _dustAge[dust] += deltaTime;
+            float t = _dustAge[dust] / JumpRule.DustSeconds;
+            if (t >= 1f)
+            {
+                _dustAge[dust] = float.PositiveInfinity;
+                ring.enabled = false;
+                return;
+            }
+            float radius = (dust == EdgeDust ? .75f : .55f) * (.33f + .67f * t);
+            ring.transform.localScale = new Vector3(radius, radius, 1f);
+            Color colour = Dust;
+            colour.a = 1f - t;
+            ring.startColor = ring.endColor = colour;
+            ring.enabled = true;
+        }
+
         private void Rewrite()
         {
             _shownLabel = null;
@@ -192,6 +319,13 @@ namespace Cryptforge.UI
             Loc.Changed -= Rewrite;
             if (_heroView != null)
                 _heroView.Lift = 0f;
+            if (_jump != null)
+            {
+                _jump.Launched -= OnJumpLaunched;
+                _jump.Landed -= OnJumpLanded;
+            }
+            if (_channelMesh != null)
+                Destroy(_channelMesh);
         }
 
         private void LateUpdate() => Refresh();
@@ -204,9 +338,14 @@ namespace Cryptforge.UI
             if (_root.activeSelf != shown)
                 _root.SetActive(shown);
             HeroLeap leap = _encounters.Leap;
-            ShownLift = shown && leap != null ? leap.Lift : 0f;
+            // A pad's leap or docs/62 section 13's jump - never both at once - lifts the body off its shadow.
+            ShownLift = shown ? Mathf.Max(leap != null ? leap.Lift : 0f, _jump != null ? _jump.Lift : 0f) : 0f;
             if (_heroView != null && _heroView.Lift != ShownLift)
                 _heroView.Lift = ShownLift;
+            if (_channel != null && _channel.activeSelf != FoundryMap.OutworksChannelOpen)
+                _channel.SetActive(FoundryMap.OutworksChannelOpen);
+            for (int d = 0; d < _dust.Length; d++)
+                StepDust(d, Time.unscaledDeltaTime);
             ArrowsShown = 0;
             ArrowLabelsShown = 0;
             ShownPadDwell = 0f;
@@ -286,6 +425,12 @@ namespace Cryptforge.UI
                 text = Loc.Text("outworks.stair_sealed", "ASCENT STAIR - Opens at the Bell or with the Keeper's key");
                 at = _stair.transform.position + Vector3.down * .7f;
             }
+            // docs/62 section 13: near the channel, how to cross it, over its north end.
+            else if (FoundryMap.OutworksChannelOpen && NearChannel(heroX, heroY))
+            {
+                text = Loc.Text("outworks.channel_instruction", "LAVA CHANNEL\nDouble-tap to jump");
+                at = Ground(FoundryMap.ChannelX, FoundryMap.ChannelNorth) + Vector3.up * .45f;
+            }
             _label.gameObject.SetActive(text != null);
             if (text != null)
             {
@@ -341,6 +486,14 @@ namespace Cryptforge.UI
         }
 
         private readonly int[] _order = new int[8];
+
+        // Whether the hero's feet stand within LabelReach of the channel's lava.
+        private static bool NearChannel(float heroX, float heroY)
+        {
+            float dx = Mathf.Max(0f, Mathf.Abs(heroX - FoundryMap.ChannelX) - FoundryMap.ChannelWidth * .5f);
+            float dy = Mathf.Max(0f, Mathf.Max(heroY - FoundryMap.ChannelNorth, FoundryMap.ChannelSouth - heroY));
+            return dx * dx + dy * dy < LabelReach * LabelReach;
+        }
 
         // Whether an anvil was already ordered in an earlier pass of this frame.
         private bool Taken(int anvil, int pass)

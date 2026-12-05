@@ -6,13 +6,15 @@ namespace Cryptforge.Combat
 {
     // Why a press on a skill's button fired nothing (docs/57 section 5.3's ability_refused): its skill cooling down, the
     // fight held (the boss's reveal greys every button), the slot locked (its floor cleared, the Forge not yet forged it),
-    // or the hero planted (Myrr's roots grey the Shield Rush for their second: SkillRule.RefusedWhilePlanted).
+    // the hero planted (Myrr's roots grey the Shield Rush for their second: SkillRule.RefusedWhilePlanted), or the hero in
+    // the air (docs/62 section 13's jump greys the Shield Rush while it flies: SkillRule.RefusedWhileAirborne).
     public enum AbilityRefusal
     {
         Cooling = 0,
         Held = 1,
         Locked = 2,
-        Planted = 3
+        Planted = 3,
+        Airborne = 4
     }
 
     // Fires the hero's abilities on request. Slot 1 is the hero's shipped ability: every living enemy within its radius of
@@ -82,6 +84,19 @@ namespace Cryptforge.Combat
         {
             AbilityRuntime ability = SkillAt(slot);
             return ability != null && SkillRule.RefusedWhilePlanted(ability.Kind, IsPlanted);
+        }
+
+        // Whether the hero is in the air (docs/62 section 13's jump, HeroMovementInput.IsJumpAirborne), asked as HeroPlanted
+        // is; the composition root hands it over on a run that plays the Outworks. Null where nothing jumps.
+        public Func<bool> HeroAirborne { get; set; }
+        public bool IsAirborne => HeroAirborne != null && HeroAirborne();
+
+        // Whether the jump refuses slot's skill now (SkillRule.RefusedWhileAirborne: the Shield Rush cannot start mid-air):
+        // TryUse refuses it and its button greys (AbilityButtonView.IsUsable) until the hero lands.
+        public bool IsBlockedInAir(int slot)
+        {
+            AbilityRuntime ability = SkillAt(slot);
+            return ability != null && SkillRule.RefusedWhileAirborne(ability.Kind, IsAirborne);
         }
 
         // What docs/57's skills reach, handed over by the composition root (CombatSetup); each null where nothing plays it.
@@ -155,12 +170,13 @@ namespace Cryptforge.Combat
         private Vector2 _pressHeading;
 
         // False while cooling down, for an empty slot, before Initialize, once the hero has fallen, while the fight is held
-        // (FightHold), or for the Rush while the hero stands planted (HeroPlanted): refused, it neither strikes nor spends.
+        // (FightHold), or for the Rush while the hero stands planted (HeroPlanted) or flies a jump (HeroAirborne): refused, it
+        // neither strikes nor spends.
         public bool TryUse(int slot)
         {
             AbilityRuntime ability = SkillAt(slot);
             if (ability == null || !_owner.isActiveAndEnabled || !_owner.IsAlive || !ability.IsReady || IsHeld ||
-                SkillRule.RefusedWhilePlanted(ability.Kind, IsPlanted))
+                SkillRule.RefusedWhilePlanted(ability.Kind, IsPlanted) || SkillRule.RefusedWhileAirborne(ability.Kind, IsAirborne))
                 return false;
 
             bool used;
@@ -199,8 +215,9 @@ namespace Cryptforge.Combat
         }
 
         // A tap on slot's button that fired nothing (docs/57 5.3), reported by the button: the slot is locked (no runtime:
-        // the run does not carry it), the fight is held, the hero's plant refuses its skill (the Rush: IsBlockedByPlant), or
-        // the skill cools down - the first of these that holds, so a hold of the fight or of the hero comes before the
+        // the run does not carry it), the fight is held, the hero's plant refuses its skill (the Rush: IsBlockedByPlant), the
+        // hero's jump does (the Rush mid-air: IsBlockedInAir), or the skill cools down - the first of these that holds, so a
+        // hold of the fight or of the hero comes before the
         // cooldown, which the line's cooldown_sec still tells. False, and nothing raised, for a press refused for anything
         // else - the button greyed by a choice, the pause or the run's end is not a skill's refusal.
         public bool ReportRefusedPress(int slot)
@@ -215,6 +232,8 @@ namespace Cryptforge.Combat
                 reason = AbilityRefusal.Held;
             else if (IsBlockedByPlant(slot))
                 reason = AbilityRefusal.Planted;
+            else if (IsBlockedInAir(slot))
+                reason = AbilityRefusal.Airborne;
             else if (!ability.IsReady)
                 reason = AbilityRefusal.Cooling;
             else
