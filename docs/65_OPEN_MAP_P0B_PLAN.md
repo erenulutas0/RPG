@@ -1,7 +1,8 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
-A plan only when written; step B0 (the seam) has since been built, and section 3.7 records it as built, with its
-byte-identical check. It turns the owner's direction of 2026-12-05
+A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts) and B3 (the objectives' rules) have
+since been built, and sections 3.7, 4.4 and 5.1 record them as built, with their checks. It turns the owner's direction of
+2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -592,6 +593,161 @@ then `python Tools/OpenMap/draw_open_map.py TestResults/openmap docs/research/im
 Not in P0b: the vendor, the greed altars on the open map (the court's two stay the hall floors'), a second Keeper, the
 magnet and the gilded anvil. They are slots in the format, empty.
 
+### 5.1 B3 as built (2026-12-05)
+
+Step B3 on B0, B1-B2 and the jump probe: the pure rules of the objectives, read from an open map's layout
+(`OpenMap.Sites`). Pure code only - no `UnityEngine`, in CombatChecks and EditMode alike. Nothing in the game reads it
+until B4 (the scene) and B5 (the simulation); no scene, prefab, asset or setting changed, and the default batch is
+byte-identical (below). The rules read the layout's sites, which V10's widening (section 4.4, its own commit after this
+step's, so it reverts alone) does not move: every rule test passes on the owner's grids as authored and as widened. The
+numbers below were read on the widened grids.
+
+**Files.** `Scripts/Combat/OpenPhaseRule.cs`: every number (`OpenPhaseRule`), the levers that carry them
+(`OpenPhaseLevers`), the chests (`ChestField`), the walk-over caches - crates and the secret - (`CacheField`), the
+hall-wave challenge (`HallChallenge`), the spawns' order (`OpenSpawns`) and the swap's record (`BossSwap`).
+`Scripts/Combat/OpenPhase.cs`: the phase, `OutworksPhase`'s successor, and its frame's events (`OpenPhaseEvent`).
+`Scripts/Combat/OutworksRule.cs`: P0a's `AnvilField` and `HeroLeap` take their sites from a layout - `AnvilField(x, y,
+radius, charge, decay)`, and a new `PadSet` for `HeroLeap(PadSet)` - their parameterless constructors the court's to the bit
+(`OpenPhaseTests.TheCourtsPadsAndAnvilsAreP0asToTheBit`; P0a's probe byte-identical, below). `Tests/EditMode/OpenPhaseTests.cs`,
+22 tests on the three layouts, and a 23rd that comes with the widening's commit (`TheV10WideningMovesNoObjective`: the five
+cells move no site the rules read, on `OpenMapLayoutFixes.Originals`).
+
+**Reused from P0a**, not copied: `AnvilField` (the capture and the drain), `HeroLeap` (the pad: the stand on the centre,
+the beat, the arc, never a walk across), `KeeperState` and the Keeper's goal (`OutworksPhase.KeeperGoal`'s loop and
+turn), `OutworksRule.Within` (every radius, one body), the Keeper's pay (`OutworksRule.KeeperHealthShare` and kin, aliased),
+the Bell's ladder and `SwarmDirector` (unchanged: the caller's), `ChestRule.RewardFor` (a chest's pay). The stair's hold is
+`ExitDwell`'s rule - standing still on it, a step or a move starts it again - written in the phase, since `ExitDwell`'s 1 s
+is the shipped finale's and gate's. `OutworksPilot` waits for B5's `OpenMapPilot`. From B1: `OpenMapNav`'s fields (every walk
+here: the Keeper's aggro, its leash, its start, the spawns) and its ring (`HordeSpot`).
+
+**Every number** (`OpenPhaseRule`; each one a lever in `OpenPhaseLevers`, which the phase copies and checks; the scene
+plays the defaults):
+
+| Constant | Value | Sweep | What |
+|---|---|---|---|
+| `BellSeconds` | 160 s (2:40) | 145-175 (2:25-2:55), design A | The Bell: the stair opens for everyone, a standing Keeper and a running challenge withdraw, the swarm rises |
+| `HordeFrom` | 30 s | 20-35, design A's introduction | The horde's state by the phase's clock: Ramp, then Horde |
+| `PressureFrom` | 90 s | 75-105, design A's middle of 45-70 s | Pressure from here, through the Bell |
+| `KeeperSeconds` | 90 s (1:30) | 75-105 (1:15-1:45) | The Keeper's first appearance: the lead's call on owner question 2 (b), so the key saves only the last 30-45 s and the Bell |
+| `KeeperAggroRadius` | 7 units **of walk** | - (P0a's 7) | It turns on a hero this near on foot, or on a strike |
+| `KeeperPatrolShare` | 0.7 | - (P0a's) | Its patrol pace, a share of its walk |
+| `KeeperHealthShare`, `KeeperExperienceShare`, `KeeperGoldShare` | 12, 3, 2 | - (P0a's; B6 fits the health to the design's 20 s fight, 14-26) | Its Captain's health and pay |
+| `KeeperStopReach` | 2.2 | - (P0a's waypoint reach) | A stop counts as reached |
+| `KeeperLeashUnits`, `KeeperLeashSeconds` | 20 units of walk, 2 s | - (`OpenMapNav`'s leash, section 3.4) | A hunting Keeper left this far behind this long walks back to its loop |
+| `AnvilRadius` | 2.2 | 1.8-2.5, design D | The ring; moving inside it charges |
+| `AnvilChargeSeconds` | 5 s | 4-6 | The capture: today's card pick (`RunState.GrantBonusUpgrade`), as P0a's |
+| `AnvilDecayShare` | 0.5 | 0.35-0.65 | The drain outside the ring, a share of the fill rate |
+| `ChestOpenSeconds` | 0.65 s | 0.4-0.9, design C and D | A chest opens once the hero has stayed this long within its reach |
+| `ChestReach` | 0.75 | - (`ChestRule.PickupRadius`) | The reach; walking inside it is fine |
+| `CrateRadius` | 0.6 | - (section 5) | A crate breaks under the hero's feet |
+| `CrateDrops`, `CrateExperience`, `CrateGold` | 3 drops of 2 experience and 1 gold | not in the design: 2-4, 1-3, 0-2 | A crate's cluster: 6 and 3 a crate, 48 and 24 the map's eight - starting values for B6's split (design D: exploration 10 %, 5-15) |
+| `SecretRadius` | 0.6 | - | The secret, walked onto |
+| `SecretDrops`, `SecretExperience`, `SecretGold` | 5 drops of 2 and 3 | not in the design: 3-8, 1-3, 1-5 | Its cluster: 10 and 15 |
+| `ClusterScatter` | 0.35 | - | A cluster's drops round its centre (inside the spawn margin and the pickup reach); eight fixed directions as float literals, no trigonometry |
+| `ChallengeRadius` | 1.6 | - (`FoundryMap.RoomSiteRadius`, a hall's site) | The W ring |
+| `ChallengeStartSeconds` | 1.5 s | not in the design: 1-2 (section 5) | The stay that starts the wave; a walk through at 3.5 never does (0.9 s) |
+| `ChallengeHall`, `ChallengeWave` | 2, 0 | 0-2 | The wave: floor 1's third combat hall's first (the Slag Gate: Grunt, Runner, two Cinder Mites), at the hall's strength and pay |
+| `ChallengeRewardKind` | Chest | Chest or Card, design D | The clear's reward: a chest at the ring, or a card |
+| `PadDwellSeconds` | 0.3 s | 0.22-0.40, design B | The stand on the pad's centre (P0a's 0.35 trigger) |
+| `PadCarry` | 7 units | 6-9, design B | The layout's own carry (`OpenMapLayoutPad.Carry`), east; the tests hold the two equal |
+| `PadSeconds` | 0.9 s | - (P0a's) | The flight |
+| `StairHoldSeconds` | 0.7 s | 0.5-1.0, design E | The stair's hold, the mark filling first (`StairShare`) |
+| `StairRadius` | 1.3 | - (P0a's, the gate's) | Standing still within it holds |
+| `SpawnOnFloor` | on | on / off | Off-screen floor joins the ring after the mouths; off, the owner's mouths only |
+| `BellStairSidePercent` | 30 % | 20-40, design D | The Bell's spawns, by ordinal, that come first from cells nearer the stair than the hero (`StairSide`: integers, spread 0, 4, 7, 10 ...) |
+| `LandingGraceSeconds` | 2 s | - (section 3.4's lever) | After a landing, nothing spawns nearer the hero on foot than its nearest follower |
+| `ArriveX`, `ArriveY`, `GateNotBeforeSeconds`, `RoomAfter` | (0, 0), 0 s, the Forge then the Boss | - (section 6.1) | The swap: the court's origin, no gate hold, two rooms |
+
+Counts are the layout's: four anvils, three chests, eight crates, one secret, one challenge, one pad, the Keeper's 4-5
+stops. `OpenPhaseLevers.AnvilCount` and `ChestCount` play only the first n (section 7.2's 3 / 4 anvils, 2 / 3 chests).
+
+**The frame.** `OpenPhase.Step(deltaTime, hero)` is the frame's last step and returns its events (`OpenPhaseEvent`, also
+`Frame`; the anvil, chest and crate behind them in `FrameAnvil`, `FrameChest`, `FrameCrate`), in this order: the clock and
+the Bell (`BellRang`, with `KeeperWithdrew` and `ChallengeWithdrew`), the stair's light (`StairOpened`, by the key or the
+Bell), the Keeper due (`KeeperDue`), the anvils (`AnvilCaptured`), the chests (`ChestOpened`), the crates and the secret
+(`CrateBroken`, `SecretOpened`), the challenge (`ChallengeStarted`), the spawns' grace, and the stair's hold
+(`SwapToBoss`). The caller answers them in their bits' order; the scene and the simulation call it the same way:
+1. the walk step (the jump, the pad's `HeroLeap` over `phase.Pads`; a landing calls `Spawns.Landed`);
+2. the packs - the Keeper's walks to `KeeperGoal`'s point;
+3. the horde, its state `phase.HordeState`, its spots by `Spawns.Fill`; the drops picked up;
+4. `Step`, unless a choice is open (P0a's rule: nothing advances behind one).
+
+`KeeperFell` and `ChallengeCleared` are the caller's, when those packs fall.
+
+**The swap** is an event three ways: `SwapToBoss` among the frame's events, `SwappedToBoss` (a C# event, raised once, after
+the frame's events are set) and `phase.Swap`, a `BossSwap` - the clock, by the key or the Bell, the Bell's escape seconds,
+the anvils, chests, crates and secret taken, the challenge's and the Keeper's ends, and the arrival (the court's origin).
+After it `Step` does nothing.
+
+**Readings the code takes** (each with its test; the lead may want another):
+- **The Keeper's aggro is by walk** (7 units on the hero's field), where P0a's was by the line: across a ledge a hero 4
+  units off by the line is a ramp's walk away (`TheKeeperTurnsWithinSevenUnitsOnFootOrWhenStruck`: the lip's top and the
+  chest's pocket in A, 4 by the line, 16.8 on the hero's field). On flat ground the same.
+- **The leash.** P0a had none (its court was small). On the open map a hunting Keeper the hero leaves more than 20 units
+  behind on foot for 2 s - the horde's leash, section 3.4 - gives up and walks back to the stop of its loop nearest it on
+  foot (`KeeperLeashes` counts it; a strike resets the count; the caller sets its patrol pace again when the state is back to
+  `Patrolling`). Its Captain walks 1.4 against the hero's 3.5, so without it the Keeper would trail the hero over the map.
+- **Its strikes are a count**, `strikes` (its pack's strikes since it walked on): a rise turns it. P0a's caller passed a
+  flag that stayed set; with a leash that would turn it again at once.
+- **Its start**: the stop farthest from the hero on foot among those out of view, else the farthest; from E, K4 in A
+  (76.8 units on the field), K2 in B (60.0), K1 in C (27.8: C's loop rings the south junction). Its pack is placed round
+  the stop (`IFloorMap.PlacePack`, 3.5-12 units in sight of the stop), so an escort can stand in view when the stop lies
+  near the view's edge: B4 marks the arrival (the lantern's rise) or places the pack refusing in-view slots.
+- **One wave pack at a time** (row 12): the challenge is sealed while the Keeper stands or is due and after the Bell; the
+  Keeper waits while the challenge's wave stands; the Bell withdraws a running wave unrewarded.
+- **A chest's stay allows walking** inside its 0.75 reach, as the altars and anvils do (the altars' lesson of
+  2026-10-24); stepping out starts it again. Its pay is `ChestRule`'s by the order the phase's chests open (heal, gold, heal
+  - the three halls' chests it replaces) and the run's chest ordinal (the book).
+- **Every rule reads the ground track**, mid-air too (docs/62 13.1's rule): a jump's or a pad's track over a crate breaks
+  it; the stair's hold needs stillness, so a flight never holds it.
+- **The Bell's swarm** keeps OutworksRule's ladder (4 / 6 / 8): with the horde's Pressure target of 16, half again at a
+  kill ratio of one, 24 + 8 = 32, inside section 5's 32-36. Its spots come from `Spawns.Fill(ordinal, hero, bell: true)`,
+  not P0a's `EntrySides.Place` round the hero, which would pop enemies in on visible ground. The ring is uneven: from E
+  30-39 candidates (no mouth within 16 on foot there, 6 far mouths); from the twelve anvils 6-96, of which 2-79 lie
+  nearer the stair. Where none does, a stair-side spawn takes the ring as it is.
+- **Not built:** "never both escapes of one pocket at once" (section 3.4) - the Bell's stair share does not yet read V3's
+  escapes; the edge marks, the telemetry and the text (B4).
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false` at the tip (B3 and the widening): 1,333
+passed, none failed (with the 23 new `OpenPhaseTests`); on B3's commit alone, before the widening, its 22 pass beside B2's
+`OpenMapLayoutTests` as B2 left them. `UnityCompileCheck`: 0 errors, 0 warnings. **The default batch is byte-identical**,
+as B0 checked (section 3.7): docs/62 12.6's command on 2 floors and on 4
+(seeds 1-200, both heroes, the cohorts with typical hands) and P0a's probe on 40 seeds (`OUTWORKS_VARIANTS=p0a`, which
+plays the shared `AnvilField` and `HeroLeap`), from binaries built before (`13853203`, lead-integrate-33) and after (this
+step's tip, B3 and the widening), each run as section 3.7's commands with `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty
+folder and a `FOUNDRY_OUT` of its own a job:
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv`, `foundry-cohorts-floor2.csv`, `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv`, `foundry-finale.csv`, `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column, as docs/62 12.6 found |
+| `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md`: P0a's probe on seeds 1-40, four floors, typical hands | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time.
+
+**For B4 (the scene).** Make one `OpenPhase` a run on the run's map (`OpenMapLayout.Build`) and build the map's static
+fields at load (`Map.Nav.PrepareSiteFields()`: the stair's and the stops' fields are otherwise built the first time the
+Bell's stair share or a leashed Keeper asks); `new HeroLeap(phase.Pads)` for the pad; the horde's and the Bell's spots from `phase.Spawns.Fill` (take the first a body's spacing clear of the horde,
+`TryHordeSpot`'s rule), `Spawns.Landed()` at every landing and the nearest follower's walk (`Nav.PathCost`) while
+`Spawns.GraceActive`; `HordeState` for the horde; the frame's events in their order - `AnvilCaptured` is the card (as
+`CombatSetup.OnAnvilCaptured`), `ChestOpened` pays `OpenPhaseRule.ChestRewardFor(phase.Chests.OrderOf(chest), the run's chest
+ordinal, seed)`, `CrateBroken` and `SecretOpened` lay `CacheField.Drop`'s spots with `Experience` and `Gold` each
+(`GroundDrops.Add`), `ChallengeStarted` places the floor's `ChallengeHall`'s `ChallengeWave` round the ring (a rise mark: it is
+the player's start, in view by design), `KeeperDue` spawns the Keeper's wave at `KeeperStart` and calls `KeeperArrived`,
+`KeeperWithdrew` / `ChallengeWithdrew` / `BellRang` release and raise as P0a's `BeginBell`, `SwapToBoss` runs section 2.4's
+transition with `phase.Swap`. The views read `Anvils` (charge, `ShareOf`), `Chests.HeldShare`, `Challenge.HeldShare`,
+`StairShare`, `KeeperStop`. The jump's grace and the Keeper's arrival mark are the scene's.
+
+**For B5 (the simulation).** The same load and frame on the same calls (`DescentSimulation.OpenMap.cs` beside the Outworks
+partial, which stays as it is; a run's own map and phase, as the seam asks); `OpenPhaseLevers` is the research's lever set (each sweep above); the run's row takes `BossSwap`'s
+account; `IPursuit` (`Map.NewPursuit()`) walks the pilot to an objective, the static fields (`Nav.SiteField`) price it; the
+pilot's habits are B5's `OpenMapPilot`. Strikes on the Keeper's pack are a count the caller keeps from its walk-on.
+
+**Running them.** CombatChecks runs `OpenPhaseTests` in every plain run. Unity's EditMode, the class and those over what it
+shares: `pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.OpenPhaseTests;Cryptforge.Tests.OpenMapLayoutTests;Cryptforge.Tests.OpenMapTests;Cryptforge.Tests.OutworksRuleTests;Cryptforge.Tests.OutworksSimulationTests;Cryptforge.Tests.JumpProbeTests"`;
+PlayMode, P0a's flows over the shared `AnvilField` and `HeroLeap`: `OutworksFlowTests;OutworksJumpFlowTests`.
+
 ## 6. The boss room
 
 ### 6.1 The cheapest first-release version: the bosses as tuned today
@@ -744,7 +900,7 @@ are the three things that do not parallelise.
 | B0 | **The seam** (as built: section 3.7). `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed. Built 2026-12-05: the batch and CombatChecks met (section 3.7); EditMode and PlayMode wait for the lead's Unity run |
 | B1 | **`OpenMap` and `OpenMapNav`** (pure; as built: sections 3.5 and 4.4): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
 | B2 | **Pieces, three layouts, the validator** V1-V11 (as built: section 4.4 - the owner's three whole layouts, no pieces) | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
-| B3 | **The pure rules of the objectives** from the layout: the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks |
+| B3 | **The pure rules of the objectives** from the layout (as built: section 5.1): the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks. Built 2026-12-05: `OpenPhaseTests` green, the default batch byte-identical; EditMode waits for the lead's Unity run |
 | B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor |
 | B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
 | B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner |
