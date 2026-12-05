@@ -2405,6 +2405,9 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main fe6a7278 with the open floor's first fit (docs/65 7.5: the horde's share 0.3 and its pay ending
+   10 s after the Bell, the stair's top-up for a key's early exit, the open floor's Forge Mend 10 %, the Bell at 2:55
+   and the Keeper at 1:45; development/open-map.txt only) on top of
    main c940ecdd with the open map's objectives, the Bell and the stair's swap to the court's forge and
    Warden (docs/65 2.6: development/open-map.txt; the anvils' cards, chests, crates, the Keeper and its key, the hall
    challenge, three edge marks, the Bell's count, open_map_step telemetry) and the open floor's simulation (docs/65
@@ -2504,8 +2507,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # CD96BC3AFD8AB0D3... on 2026-12-05 22:26
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67862955
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # E506ECD84B7ABDF1... on 2026-12-05 23:32
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67862787
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
