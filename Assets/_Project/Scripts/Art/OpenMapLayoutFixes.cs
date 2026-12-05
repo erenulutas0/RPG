@@ -3,33 +3,39 @@ using System.Collections.Generic;
 
 namespace Cryptforge.Art
 {
-    // PROPOSED - NOT THE OWNER'S DESIGN, NOT APPLIED. docs/65 section 4.4's V10: by the walkers' real margin of 0.6 the
-    // followers' walk from the chest's ledge to its pocket is 17.91 / 16.71 / 16.30 (A / B / C) against docs/65 4.3's 9-16
-    // and the design's own 10-16. The walk goes round the two-cell lava block that parts the lip and the pocket from the
-    // ramp R4, down the ramp's west edge; the minimal fix widens R4 one column west over the block's east column (x = 9),
-    // five cells a layout, so the walk rounds a one-cell block:
+    // docs/65 section 4.4's V10 widening - TAKEN at the lead's call (2026-12-05), one commit, so the owner may still refuse
+    // it. By the walkers' real margin of 0.6 the followers' walk from the chest's ledge to its pocket was 17.91 / 16.71 /
+    // 16.30 (A / B / C) on the owner's grids against docs/65 4.3's 9-16 and the design's own 10-16: the walk rounds the
+    // two-cell lava block that parts the lip and the pocket from the ramp R4. R4 is now one column wider to the west, over
+    // the block's east column, five cells a layout:
     //
-    //   (9; y - 1) ... (9; y + 3)   L -> R    R4 is x 9...14 in place of 10...14
+    //   (9; y - 1) ... (9; y + 3)   L -> R    R4 is x 9...14, the owner's 10...14
     //
-    // where y is the lip's row (38 in A, 42 in B, 46 in C). The lip, its gap, the pocket and the chest are the owner's as
-    // authored; the block's west column (x = 8) still parts them from the ramp, so no ledge appears and every other rule
-    // holds (OpenMapLayoutTests.TheProposedFixPassesEveryRule). Narrowing the block from the west instead buys 0.4 only:
-    // the walk's diagonals lengthen as much as its straight legs shorten. The owner's grids in OpenMapLayouts and in the
-    // design doc stay as they are until the owner takes or refuses this; the game reads nothing here.
+    // where y is the lip's row (38 in A, 42 in B, 46 in C). The lip, its gap, the pocket and the chest are the owner's; the
+    // block's west column (x = 8) still parts them from the ramp, so no ledge appears. OpenMapLayouts and the design doc's
+    // three grids carry the widening (the doc says so in Turkish); this class is its record: the five cells (Edits) and the
+    // owner's original layouts rebuilt from them with the owner's own measures (Original, Originals), so the validator still
+    // reads B2's finding on the owner's grids (OpenMapLayoutTests.TheWideningIsFiveCellsAndOnlyTheOriginalsFailV10) and the
+    // drawing outlines the five cells (Tools/CombatChecks' OpenMapDrawing). To refuse it: revert the widening's commit.
     public static class OpenMapLayoutFixes
     {
-        // The lava block's column the fix turns to ramp, in the owner's x.
+        // The lava block's column the widening turned to ramp, in the owner's x.
         public const int Column = 9;
 
-        public static readonly OpenMapLayout CraneWay = Widened(OpenMapLayouts.CraneWay);
-        public static readonly OpenMapLayout BrokenSpine = Widened(OpenMapLayouts.BrokenSpine);
-        public static readonly OpenMapLayout CrossScaffold = Widened(OpenMapLayouts.CrossScaffold);
-
-        public static IReadOnlyList<OpenMapLayout> All { get; } = new[] { CraneWay, BrokenSpine, CrossScaffold };
-
-        // The fix's cells on a layout: the owner's (x; y), the glyph there and the glyph proposed.
-        public static IReadOnlyList<(int X, int Y, char Was, char Becomes)> Edits(OpenMapLayout layout)
+        // The owner's own measure of the followers' walk (the chest's) on the original grids, the design doc's before the
+        // widening: (5; 37.6) to (5; 40) in A and the like, at the owner's 0.25 margin.
+        private static readonly Dictionary<string, float> OwnersChestWalk = new Dictionary<string, float>
         {
+            ["A"] = 15.97f,
+            ["B"] = 14.49f,
+            ["C"] = 13.64f,
+        };
+
+        // The widened cells on a layout of OpenMapLayouts: the owner's (x; y), the owner's glyph and the game's.
+        public static IReadOnlyList<(int X, int Y, char Owner, char Game)> Edits(OpenMapLayout layout)
+        {
+            if (layout == null)
+                throw new ArgumentNullException(nameof(layout));
             OpenMapLayoutLip lip = layout.Lips[0];
             var edits = new List<(int, int, char, char)>();
             for (int y = lip.Y - 1; y <= lip.Y + 3; y++)
@@ -37,44 +43,50 @@ namespace Cryptforge.Art
             return edits;
         }
 
-        private static OpenMapLayout Widened(OpenMapLayout layout)
+        // The owner's original layout behind one of OpenMapLayouts: the five cells back to lava, R4 back to x 10...14, and
+        // the owner's own chest walk among its measures - the design doc's grid before the widening, verbatim.
+        public static OpenMapLayout Original(OpenMapLayout layout)
         {
+            if (layout == null)
+                throw new ArgumentNullException(nameof(layout));
             var rows = (string[])layout.Rows.Clone();
-            foreach ((int x, int y, char was, char becomes) in Edits(layout))
+            foreach ((int x, int y, char ownerGlyph, char gameGlyph) in Edits(layout))
             {
                 char[] row = rows[y - 1].ToCharArray();
-                if (row[x - 1] != was)
-                    throw new InvalidOperationException(layout.Key + ": the fix expects '" + was + "' at (" + x + "; " + y + ").");
-                row[x - 1] = becomes;
+                if (row[x - 1] != gameGlyph)
+                    throw new InvalidOperationException(layout.Key + ": the widening put '" + gameGlyph + "' at (" + x + "; " + y + ").");
+                row[x - 1] = ownerGlyph;
                 rows[y - 1] = new string(row);
             }
-            // R4: the ramp whose west edge the block's east column touches.
             OpenMapLayoutLip lip = layout.Lips[0];
             var ramps = (OpenMapLayoutRamp[])layout.Ramps.Clone();
-            int widened = Array.FindIndex(ramps, r => r.X0 == Column + 1 && r.Y0 == lip.Y - 1);
+            int widened = Array.FindIndex(ramps, r => r.X0 == Column && r.Y0 == lip.Y - 1);
             if (widened < 0)
-                throw new InvalidOperationException(layout.Key + ": no ramp starts at x = " + (Column + 1) + " beside the lip.");
+                throw new InvalidOperationException(layout.Key + ": no ramp starts at x = " + Column + " beside the lip.");
             OpenMapLayoutRamp r4 = ramps[widened];
-            ramps[widened] = new OpenMapLayoutRamp(r4.Label, Column, r4.X1, r4.Y0, r4.Y1, r4.Low, r4.High);
-            // The jump's ends stay the owner's; the owner's walks were measured on the owner's grid, not on this one.
-            OpenMapLayoutMeasures owner = layout.Measures;
+            ramps[widened] = new OpenMapLayoutRamp(r4.Label, Column + 1, r4.X1, r4.Y0, r4.Y1, r4.Low, r4.High);
+            OpenMapLayoutMeasures game = layout.Measures;
             var measures = new OpenMapLayoutMeasures
             {
-                FromTheOwner = false,
-                TakeOffX = owner.TakeOffX,
-                TakeOffY = owner.TakeOffY,
-                LandingX = owner.LandingX,
-                LandingY = owner.LandingY,
-                Jump = owner.Jump,
-                EntryToStair = float.NaN,
-                ChestWalk = float.NaN,
-                ChestToPad = float.NaN,
-                PadLandingToStair = float.NaN,
-                KeeperLegs = new float[0],
-                AnvilExit = owner.AnvilExit,
+                FromTheOwner = true,
+                EntryToStair = game.EntryToStair,
+                TakeOffX = game.TakeOffX,
+                TakeOffY = game.TakeOffY,
+                LandingX = game.LandingX,
+                LandingY = game.LandingY,
+                Jump = game.Jump,
+                ChestWalk = OwnersChestWalk[layout.Key],
+                ChestToPad = game.ChestToPad,
+                PadLandingToStair = game.PadLandingToStair,
+                KeeperLegs = (float[])game.KeeperLegs.Clone(),
+                AnvilExit = game.AnvilExit,
             };
-            return new OpenMapLayout(layout.Key + "-fix", layout.Name + " (proposed fix)", rows, layout.Objects, ramps,
-                layout.Lips, layout.Pads, measures);
+            return new OpenMapLayout(layout.Key + "-original", layout.Name + " (the owner's original)", rows, layout.Objects,
+                ramps, layout.Lips, layout.Pads, measures);
         }
+
+        // The owner's three originals, in OpenMapLayouts.All's order.
+        public static IReadOnlyList<OpenMapLayout> Originals { get; } =
+            new[] { Original(OpenMapLayouts.CraneWay), Original(OpenMapLayouts.BrokenSpine), Original(OpenMapLayouts.CrossScaffold) };
     }
 }

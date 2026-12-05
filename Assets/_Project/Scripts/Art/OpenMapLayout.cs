@@ -98,8 +98,10 @@ namespace Cryptforge.Art
     // the same walks on the imported map (OpenMapValidator, V9 and V10).
     public sealed class OpenMapLayoutMeasures
     {
-        // The owner's own numbers, measured on this grid: the validator reads them again (its rule P). A layout made
-        // otherwise (a piece set, a proposed edit) keeps the chest jump's ends here and none of the walks.
+        // The design doc's numbers, measured on this grid by the owner's method: the validator reads them again (its rule P).
+        // The owner's own, but the chest's walk on the three layouts since docs/65 4.4's V10 widening - the lead's re-measure
+        // by the same method on the widened grid (OpenMapLayoutFixes). A layout made otherwise (a piece set, a proposed
+        // edit) keeps the chest jump's ends here and none of the walks.
         public bool FromTheOwner = true;
         // E to S.
         public float EntryToStair;

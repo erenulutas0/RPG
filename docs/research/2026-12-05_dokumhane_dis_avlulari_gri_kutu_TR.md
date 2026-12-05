@@ -16,6 +16,8 @@
 - **Doğma.** H ağızları dış kenardadır. Yalnız kamera dikdörtgeninin her kenardan 1 birim genişletilmiş sınırı dışında kalan H’den bir grup yürüyerek girer. Köşede görünür hâle gelen ağız bekler. Önce eski 7–12 birimlik doğma bandında uygun ağız aranır. Haritanın ortasında iki kenar da daha uzak olabilir. Böyle bir anda uzaktaki görünmeyen ağızdan önceden yola çıkan grup kullanılır; yoksa bir sonraki dalga gecikir. Bu, önceki mesafe bandına bilinçli bir esneklik getirir. Bell sırasında Muhafız ve salon dalgası dahil toplam 30–40 aktif düşman hedeflenir.
 - **Ölçüm.** Yürünebilir hücreler birleştirildi, çevreden 0,25 birim içeri alındı. Bu sürekli zemin çokgeninde birbirini gören köşeler ve hedefler arasında Öklid uzunluğuyla en kısa yol hesaplandı. Rampa mesafesi zemine izdüşümüdür, rampa hız çarpanı 1 kabul edildi. Yürüyüşte sıçrama, ped, tek yönlü iniş ve savaş beklemeleri kapalıdır. Bütün yürüyüş süreleri **3,5 birim/sn** ile hesaplanan tasarım ölçümüdür. Unity, gerçek düşman hızları ve S23 kare süreleri bu çalışmada ölçülmedi.
 
+> **Not · R4 rampası bir sütun genişletildi (5 Aralık 2026, lead kararı; docs/65 §4.4, V10).** Oyunda kahraman ve bütün düşmanlar her kenardan 0,6 birim pay bırakır; bu belgenin ölçüleri 0,25 paylıdır. 0,6 payla takipçinin vinç çıkıntısından sandık cebine yürüyüşü üç düzende 17,91 / 16,71 / 16,30 birimdi, yani V10’un 9–16 birimlik sınırının dışındaydı: yol, dudakla cebi rampadan ayıran iki hücre genişliğindeki lav bloğunu dört köşeden dolanıyordu. Lead’in kararıyla her düzende beş hücre lavdan rampaya çevrildi: (9; y−1) … (9; y+3), y iniş dudağının satırı (A’da 38, B’de 42, C’de 46). R4 artık x=9…14; özgün planda x=10…14’tü. Dudak, lav aralığı, cep ve sandık aynı kaldı; lav bloğunun batı sütunu (x=8) cebi rampadan ayırmaya devam ediyor, yeni bir çıkıntı oluşmadı. E→S yürüyüşü, sıçrama ve Muhafız turu değişmedi. Takipçinin yolu 0,6 payla 15,91 / 14,71 / 14,30 birime indi; sandığı açtıktan sonra kazanılan süre 3,35 / 3,00 / 2,89 sn oldu, yani tasarımın 0,25 payla hedeflediği 3,36 / 2,94 / 2,70 sn’ye denk. Aşağıdaki üç ızgara, R4 satırları ve sandık yürüyüşü ölçüleri genişletilmiş hâli gösterir; aynı 0,25 paylı yöntemle yol 15,97 / 14,49 / 13,64 birimden 13,97 / 12,49 / 11,64 birime indi. Gömülü renkli planlar (plan-A/B/C) hâlâ özgün ızgarayı gösterir; genişletilmiş hâlin çizimleri `images/2026-12-05_openmap_A.png`, `_B.png` ve `_C.png`’dir ve değişen beş hücre orada çerçevelidir. Sahip bu değişikliği reddederse tek bir commit geri alınır.
+
 ### Plan anahtarı
 
 | İşaret | Anlam | İşaret | Anlam |
@@ -29,11 +31,11 @@ Nesne işareti altındaki zemini örter. Kotunu nesne tablosu verir. Numaralar �
 
 | Düzen | E → S yürüyüşü | Saf yürüyüş süresi | Sandığa uçuş / rampa | Sandığı açtıktan sonra kazanılan süre* |
 |---|---:|---:|---:|---:|
-| A · Vinç Yolu | 82,02 birim | 23,43 sn | 2,40 / 15,97 birim | 3,36 sn |
-| B · Kırık Omurga | 85,27 birim | 24,36 sn | 2,40 / 14,49 birim | 2,94 sn |
-| C · Çapraz İskele | 83,83 birim | 23,95 sn | 2,40 / 13,64 birim | 2,70 sn |
+| A · Vinç Yolu | 82,02 birim | 23,43 sn | 2,40 / 13,97 birim | 2,79 sn |
+| B · Kırık Omurga | 85,27 birim | 24,36 sn | 2,40 / 12,49 birim | 2,37 sn |
+| C · Çapraz İskele | 83,83 birim | 23,95 sn | 2,40 / 11,64 birim | 2,13 sn |
 
-\* Takipçi ve oyuncu aynı noktadan aynı anda ayrılır. Karşılaştırma için takipçi de 3,5 birim/sn yürür. Uçuş 0,55 sn ve sandığı açış 0,65 sn düşülür. Bu süre kazanımı, başka yönden gelen bir grubun saldırısından korunmayı garanti etmez.
+\* Takipçi ve oyuncu aynı noktadan aynı anda ayrılır. Karşılaştırma için takipçi de 3,5 birim/sn yürür. Uçuş 0,55 sn ve sandığı açış 0,65 sn düşülür. Bu süre kazanımı, başka yönden gelen bir grubun saldırısından korunmayı garanti etmez. Sandık sütunları R4 genişletildikten sonraki 0,25 paylı ölçüdür (özgün planda 15,97 / 14,49 / 13,64 birim ve 3,36 / 2,94 / 2,70 sn); oyundaki 0,6 payla kazanılan süre 3,35 / 3,00 / 2,89 sn’dir (yukarıdaki not).
 
 ## A · Vinç Yolu
 
@@ -82,11 +84,11 @@ H222222222222LL22222LLLLLLL22222####
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
-##11111LLRRRRRLRRRRRLLLLLLLRRRRR####
-##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####
-##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####
-##..C..LLRRRRRLRRRRRRRLLLLLRRRRR####
-##.....LLRRRRRL.......LLLLL.....####
+##11111LRRRRRRLRRRRRLLLLLLLRRRRR####
+##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####
+##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####
+##..C..LRRRRRRLRRRRRRRLLLLLRRRRR####
+##.....LRRRRRRL.......LLLLL.....####
 ..............LLL.....LLLLL.....####
 ..........X...LLL.....LLLLL.....####
 H...........P.LLL.....LLLLL.....####
@@ -175,15 +177,15 @@ H......X............LLLLLLL.....####
 | R1 | x=3…7, y=19…22 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R2 | x=16…20, y=19…22 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R3 | x=28…32, y=19…22 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
-| R4 | x=10…14, y=37…41 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
+| R4 | x=9…14, y=37…41 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. V10 için bir sütun genişletildi (özgün planda x=10…14; bkz. not). |
 | R5 | x=16…22, y=37…40 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R6 | x=28…32, y=37…40 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 
 ### Rota ölçümleri
 
 - **E → S.** En kısa yürüyüş **82,02 birim / 23,43 sn**. Şemadaki turkuaz çizgi bu güzergâhtır.
-- **Vinç çıkıntısı → C1.** Kalkış (5; 37,6), iniş (5; 40). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **15,97 birim / 4,56 sn**. Yolun kırıldığı noktalar sırayla (5; 37,6) → (7,25; 36,25) → (9,75; 36,25) → (9,75; 41,75) → (7,25; 41,75) → (5; 40).
-- **Sandığı kaptıktan sonra.** C1’den P’ye 9,02 birim yürü, doğu körüğünü kullan, (20; 44) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 45,25 birim. Takipçi C1’e dönerken ham zaman kazancı 4,01 sn, kapak açıldıktan sonra **3,36 sn**.
+- **Vinç çıkıntısı → C1.** Kalkış (5; 37,6), iniş (5; 40). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **13,97 birim / 3,99 sn** (R4 genişletilmeden önce 15,97 birim / 4,56 sn). Yolun kırıldığı noktalar sırayla (5; 37,6) → (7,25; 36,25) → (8,75; 36,25) → (8,75; 41,75) → (7,25; 41,75) → (5; 40).
+- **Sandığı kaptıktan sonra.** C1’den P’ye 9,02 birim yürü, doğu körüğünü kullan, (20; 44) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 45,25 birim. Takipçi C1’e dönerken ham zaman kazancı 3,44 sn, kapak açıldıktan sonra **2,79 sn** (R4 genişletilmeden önce 4,01 / 3,36 sn; oyundaki 0,6 payla 3,35 sn).
 - **Muhafız.** K1 → K2 → K3 → K4 → K5 → K1. Bacaklar sırasıyla 13,04 / 15,00 / 9,43 / 8,95 / 18,00 birim. Toplam 64,42 birim. Duraklar arasında şemadaki kesik mor yürüyüş hattını ve rampaları kullanır.
 
 **Örs çıkışları.** Ölçü merkezi terk ederken başlar. Halka sınırı 2,20 birimdedir. Kaçış ağzı, 7 × 7 örs meydanının dışında ilk tam genişlikteki yol kesitinin merkezidir. Eşit en kısa ağızlardan ikisi aşağıda verilmiştir.
@@ -248,11 +250,11 @@ H2222222222222222222LLL222A222######
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
-##11111LLRRRRRLRRRRRLLLLLLLRRRRR####
-##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####
-##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####
-##...C.LLRRRRRLRRRRRRRLLLLLRRRRR####
-##.....LLRRRRRL.......LLLLL.....####
+##11111LRRRRRRLRRRRRLLLLLLLRRRRR####
+##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####
+##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####
+##...C.LRRRRRRLRRRRRRRLLLLLRRRRR####
+##.....LRRRRRRL.......LLLLL.....####
 ..............LLL.....LLLLL.....####
 ...........X..LLL.....LLLLL.....####
 H...........P.LLL.....LLLLL.....####
@@ -336,15 +338,15 @@ H.....X.............################
 | R1 | x=3…7, y=18…21 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R2 | x=16…20, y=18…21 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R3 | x=25…36, y=18…21 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
-| R4 | x=10…14, y=41…45 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
+| R4 | x=9…14, y=41…45 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. V10 için bir sütun genişletildi (özgün planda x=10…14; bkz. not). |
 | R5 | x=16…22, y=41…44 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R6 | x=28…32, y=41…44 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 
 ### Rota ölçümleri
 
 - **E → S.** En kısa yürüyüş **85,27 birim / 24,36 sn**. Şemadaki turkuaz çizgi bu güzergâhtır.
-- **Vinç çıkıntısı → C1.** Kalkış (6; 41,6), iniş (6; 44). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **14,49 birim / 4,14 sn**. Yolun kırıldığı noktalar sırayla (6; 41,6) → (7,25; 40,25) → (9,75; 40,25) → (9,75; 45,75) → (7,25; 45,75) → (6; 44).
-- **Sandığı kaptıktan sonra.** C1’den P’ye 8,33 birim yürü, doğu körüğünü kullan, (20; 48) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 49,40 birim. Takipçi C1’e dönerken ham zaman kazancı 3,59 sn, kapak açıldıktan sonra **2,94 sn**.
+- **Vinç çıkıntısı → C1.** Kalkış (6; 41,6), iniş (6; 44). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **12,49 birim / 3,57 sn** (R4 genişletilmeden önce 14,49 birim / 4,14 sn). Yolun kırıldığı noktalar sırayla (6; 41,6) → (7,25; 40,25) → (8,75; 40,25) → (8,75; 45,75) → (7,25; 45,75) → (6; 44).
+- **Sandığı kaptıktan sonra.** C1’den P’ye 8,33 birim yürü, doğu körüğünü kullan, (20; 48) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 49,40 birim. Takipçi C1’e dönerken ham zaman kazancı 3,02 sn, kapak açıldıktan sonra **2,37 sn** (R4 genişletilmeden önce 3,59 / 2,94 sn; oyundaki 0,6 payla 3,00 sn).
 - **Muhafız.** K1 → K2 → K3 → K4 → K1. Bacaklar sırasıyla 12,17 / 19,00 / 12,00 / 17,00 birim. Toplam 60,17 birim. Duraklar arasında şemadaki kesik mor yürüyüş hattını ve rampaları kullanır.
 
 **Örs çıkışları.** Ölçü merkezi terk ederken başlar. Halka sınırı 2,20 birimdedir. Kaçış ağzı, 7 × 7 örs meydanının dışında ilk tam genişlikteki yol kesitinin merkezidir. Eşit en kısa ağızlardan ikisi aşağıda verilmiştir.
@@ -413,11 +415,11 @@ H222222222222LL22222LLLLLLL22222####
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
 ##111111111111L11111LLLLLLL11111####
-##11111LLRRRRRLRRRRRLLLLLLLRRRRR####
-##vvvvvLLRRRRRLRRRRRRRLLLLLRRRRR####
-##LLLLLLLRRRRRLRRRRRRRLLLLLRRRRR####
-##....CLLRRRRRLRRRRRRRLLLLLRRRRR####
-##.....LLRRRRRL.......LLLLL.....####
+##11111LRRRRRRLRRRRRLLLLLLLRRRRR####
+##vvvvvLRRRRRRLRRRRRRRLLLLLRRRRR####
+##LLLLLLRRRRRRLRRRRRRRLLLLLRRRRR####
+##....CLRRRRRRLRRRRRRRLLLLLRRRRR####
+##.....LRRRRRRL.......LLLLL.....####
 ..............LLL.....LLLLL.....####
 ..........X...LLL.....LLLLL.....####
 H...........P.LLL.....LLLLL.....####
@@ -497,15 +499,15 @@ H......X................LLL.....####
 | R1 | x=3…7, y=20…23 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R2 | x=16…20, y=20…23 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R3 | x=28…32, y=20…23 | 1 ↔ 2 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
-| R4 | x=10…14, y=45…49 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
+| R4 | x=9…14, y=45…49 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. V10 için bir sütun genişletildi (özgün planda x=10…14; bkz. not). |
 | R5 | x=16…22, y=45…48 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 | R6 | x=28…32, y=45…48 | 0 ↔ 1 | R hücrelerinin dış sınırı. Yokuş kuzeye çıkar. |
 
 ### Rota ölçümleri
 
 - **E → S.** En kısa yürüyüş **83,83 birim / 23,95 sn**. Şemadaki turkuaz çizgi bu güzergâhtır.
-- **Vinç çıkıntısı → C1.** Kalkış (7; 45,6), iniş (7; 48). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **13,64 birim / 3,90 sn**. Yolun kırıldığı noktalar sırayla (7; 45,6) → (7,25; 44,25) → (9,75; 44,25) → (9,75; 49,75) → (7,25; 49,75) → (7; 48).
-- **Sandığı kaptıktan sonra.** C1’den P’ye 7,94 birim yürü, doğu körüğünü kullan, (20; 52) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 54,73 birim. Takipçi C1’e dönerken ham zaman kazancı 3,35 sn, kapak açıldıktan sonra **2,70 sn**.
+- **Vinç çıkıntısı → C1.** Kalkış (7; 45,6), iniş (7; 48). Güneye 0,90 birim üst sahanlık + 1,00 birim açık lav + 0,50 birim alt sahanlık = **2,40 birim**. Yalnız aşağı geçilir. Aynı noktalar arasında en kısa yaya yolu **11,64 birim / 3,33 sn** (R4 genişletilmeden önce 13,64 birim / 3,90 sn). Yolun kırıldığı noktalar sırayla (7; 45,6) → (7,25; 44,25) → (8,75; 44,25) → (8,75; 49,75) → (7,25; 49,75) → (7; 48).
+- **Sandığı kaptıktan sonra.** C1’den P’ye 7,94 birim yürü, doğu körüğünü kullan, (20; 52) sahanlığından kuzeye dön. Oradan merdivene yürüyüş 54,73 birim. Takipçi C1’e dönerken ham zaman kazancı 2,78 sn, kapak açıldıktan sonra **2,13 sn** (R4 genişletilmeden önce 3,35 / 2,70 sn; oyundaki 0,6 payla 2,89 sn).
 - **Muhafız.** K1 → K2 → K3 → K4 → K1. Bacaklar sırasıyla 8,06 / 10,00 / 8,06 / 12,00 birim. Toplam 38,12 birim. Duraklar arasında şemadaki kesik mor yürüyüş hattını ve rampaları kullanır.
 
 **Örs çıkışları.** Ölçü merkezi terk ederken başlar. Halka sınırı 2,20 birimdedir. Kaçış ağzı, 7 × 7 örs meydanının dışında ilk tam genişlikteki yol kesitinin merkezidir. Eşit en kısa ağızlardan ikisi aşağıda verilmiştir.

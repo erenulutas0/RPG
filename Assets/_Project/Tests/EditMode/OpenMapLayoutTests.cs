@@ -11,9 +11,10 @@ namespace Cryptforge.Tests
 {
     // docs/65 step B2: the owner's three Outworks layouts (docs/research/2026-12-05_dokumhane_dis_avlulari_gri_kutu_TR.md)
     // imported verbatim (OpenMapLayouts) and docs/65 4.3's validator, adapted (OpenMapValidator), on each: what it reads,
-    // rule by rule, is in docs/65's "B1-B2 as built". Every rule holds on every layout but V10, the followers' walk to the
-    // chest's pocket, which the owner's 0.25 measure puts at 13.6-16.0 and the walkers' 0.6 margin at 16.3-17.9: reported,
-    // not edited, with a minimal fix proposed apart.
+    // rule by rule, is in docs/65's "B1-B2 as built". On the owner's originals every rule held but V10, the followers' walk
+    // to the chest's pocket (13.6-16.0 by the owner's 0.25 measure, 16.3-17.9 at the walkers' 0.6 margin); the lead took the
+    // minimal fix (OpenMapLayoutFixes: R4 one column wider, five cells a layout, in the doc's grids too), and every rule now
+    // holds on the game's layouts.
     public sealed class OpenMapLayoutTests
     {
         private const string DesignPath = "docs/research/2026-12-05_dokumhane_dis_avlulari_gri_kutu_TR.md";
@@ -108,26 +109,23 @@ namespace Cryptforge.Tests
             Assert.Throws<InvalidOperationException>(() => new OpenMapLayout("A?", "no lip", a.Rows, a.Objects, a.Ramps, new OpenMapLayoutLip[0], a.Pads).Build(), "A v in no lip's row.");
         }
 
-        // docs/65 4.3, adapted, on the owner's three layouts.
+        // docs/65 4.3, adapted, on the game's three layouts: the owner's with V10's widening (OpenMapLayoutFixes), every rule
+        // held.
         [Test]
-        public void TheValidatorsReadingOnTheOwnersLayouts()
+        public void TheValidatorsReadingOnTheGamesLayouts()
         {
             foreach (OpenMapLayout layout in OpenMapLayouts.All)
             {
                 OpenMapValidation v = OpenMapValidator.Validate(layout);
                 TestContext.Out.WriteLine(v.Report());
                 foreach (OpenMapRuleResult rule in v.Rules)
-                {
-                    if (rule.Id == "V10")
-                        continue;
                     Assert.That(rule.Passed, Is.True, layout.Key + " " + rule);
-                }
-                // V10: the followers' walk to the chest's pocket. Inside docs/65's 9-16 by the owner's 0.25 measure, outside it
-                // by the walkers' 0.6 (docs/65 "B1-B2 as built"; the proposed fix is OpenMapLayoutFixes).
-                Assert.That(v["V10"].Passed, Is.False, layout.Key + ": V10 has its proposed fix; when the grid takes it, this reading flips.");
-                Assert.That(v.ChestWalk, Is.GreaterThan(OpenMapValidator.FollowerWalkHigh), layout.Key);
+                // V10: the followers' walk to the chest's pocket, inside docs/65's 9-16 at the walkers' 0.6 margin since the
+                // widening (17.91 / 16.71 / 16.30 on the owner's originals: TheWideningIsFiveCellsAndOnlyTheOriginalsFailV10).
+                Assert.That(v.ChestWalk, Is.InRange(OpenMapValidator.FollowerWalkLow, OpenMapValidator.FollowerWalkHigh), layout.Key);
                 Assert.That(v.ChestWalkOwner, Is.InRange(OpenMapValidator.FollowerWalkLow, OpenMapValidator.FollowerWalkHigh), layout.Key);
-                // The import reads the owner's own measures again to their second decimal.
+                // The import reads the doc's measures again to their second decimal (the chest's walk the lead's re-measure by
+                // the owner's method on the widened grid, the rest the owner's own).
                 Assert.That(v.EntryToStairOwner, Is.EqualTo(layout.Measures.EntryToStair).Within(OpenMapValidator.ParityTolerance), layout.Key);
                 Assert.That(v.ChestWalkOwner, Is.EqualTo(layout.Measures.ChestWalk).Within(OpenMapValidator.ParityTolerance), layout.Key);
                 Assert.That(v.EntryToStair, Is.GreaterThan(v.EntryToStairOwner), "The walkers' wider margin walks farther.");
@@ -136,15 +134,16 @@ namespace Cryptforge.Tests
         }
 
         // docs/65 V11: each layout's map and its two fixed fields, pinned. A change here is a change of the game's ground
-        // (or of the navigation's arithmetic) and needs a reason in docs/65.
+        // (or of the navigation's arithmetic) and needs a reason in docs/65. Last changed by V10's widening (docs/65 4.4,
+        // the lead's call); B2's pins of the owner's originals stand in TheWideningIsFiveCellsAndOnlyTheOriginalsFailV10.
         [Test]
         public void TheMapsAndTheirFieldsArePinned()
         {
             var pinned = new Dictionary<string, (uint Cells, uint Entry, uint Stair)>
             {
-                ["A"] = (0x7c31438du, 0x2161db53u, 0x4c904436u),
-                ["B"] = (0xa766f043u, 0x887ea529u, 0xf0a5b539u),
-                ["C"] = (0xc8bab92du, 0xa0247580u, 0x72e87ec0u),
+                ["A"] = (0x06e88838u, 0xa6cb00cbu, 0x47f2f0c6u),
+                ["B"] = (0x559629f6u, 0x6f7a7d09u, 0x890f455cu),
+                ["C"] = (0x7b68e840u, 0xde99928du, 0xa034608cu),
             };
             foreach (OpenMapLayout layout in OpenMapLayouts.All)
             {
@@ -157,40 +156,53 @@ namespace Cryptforge.Tests
             }
         }
 
-        // PROPOSED, not applied (OpenMapLayoutFixes): ramp R4 one column wider over the lava block between the chest's lip
-        // and the ramp brings V10 inside 9-16 at the walkers' margin, five cells a layout, and every other rule still holds -
-        // with the same walk from E to S, the same jump and the same Keeper's loop.
+        // docs/65 4.4's V10 widening, the lead's call (OpenMapLayoutFixes): the game's layouts are the owner's but for five
+        // cells each - lava turned ramp, R4 one column wider - and on the owner's originals the validator still reads B2's
+        // finding: every rule but V10 (the followers' walk 17.91 / 16.71 / 16.30), the owner's own measures read again to
+        // their second decimal. The widening keeps the walk from E to S, the jump and the Keeper's loop as they were.
         [Test]
-        public void TheProposedFixPassesEveryRule()
+        public void TheWideningIsFiveCellsAndOnlyTheOriginalsFailV10()
         {
+            float[] originalWalk = { 17.91f, 16.71f, 16.30f };
+            // B2's pins of the owner's grids (the cells, E's field, S's field): the originals are rebuilt to the bit.
+            uint[,] b2Pins =
+            {
+                { 0x7c31438du, 0x2161db53u, 0x4c904436u },
+                { 0xa766f043u, 0x887ea529u, 0xf0a5b539u },
+                { 0xc8bab92du, 0xa0247580u, 0x72e87ec0u },
+            };
             for (int i = 0; i < OpenMapLayouts.All.Count; i++)
             {
-                OpenMapLayout owner = OpenMapLayouts.All[i], fixedLayout = OpenMapLayoutFixes.All[i];
+                OpenMapLayout game = OpenMapLayouts.All[i], original = OpenMapLayoutFixes.Originals[i];
+                OpenMap owners = original.Build();
+                Assert.That(owners.Checksum(), Is.EqualTo(b2Pins[i, 0]), original.Key + " cells");
+                Assert.That(owners.Nav.SiteField(owners.SiteIndex(OpenMapSiteKind.Entry, 1)).Checksum(), Is.EqualTo(b2Pins[i, 1]));
+                Assert.That(owners.Nav.SiteField(owners.SiteIndex(OpenMapSiteKind.Stair, 1)).Checksum(), Is.EqualTo(b2Pins[i, 2]));
                 int changed = 0;
-                for (int y = 0; y < owner.Rows.Length; y++)
-                    for (int x = 0; x < owner.Columns; x++)
-                        if (owner.Rows[y][x] != fixedLayout.Rows[y][x])
+                for (int y = 0; y < game.Rows.Length; y++)
+                    for (int x = 0; x < game.Columns; x++)
+                        if (original.Rows[y][x] != game.Rows[y][x])
                         {
                             changed++;
-                            Assert.That(owner.Rows[y][x], Is.EqualTo('L'), "Only lava changes.");
-                            Assert.That(fixedLayout.Rows[y][x], Is.EqualTo('R'), "It becomes the ramp.");
+                            Assert.That(original.Rows[y][x], Is.EqualTo('L'), "Only lava changed.");
+                            Assert.That(game.Rows[y][x], Is.EqualTo('R'), "It became the ramp.");
                             Assert.That(x + 1, Is.EqualTo(OpenMapLayoutFixes.Column));
                         }
-                Assert.That(changed, Is.EqualTo(OpenMapLayoutFixes.Edits(owner).Count));
+                Assert.That(changed, Is.EqualTo(OpenMapLayoutFixes.Edits(game).Count));
                 Assert.That(changed, Is.EqualTo(5));
-                Assert.That(fixedLayout.Build().RampCount, Is.EqualTo(owner.Ramps.Length), "R4 is still one ramp.");
-                OpenMapValidation before = OpenMapValidator.Validate(owner), after = OpenMapValidator.Validate(fixedLayout);
-                TestContext.Out.WriteLine(after.Report());
-                foreach (OpenMapRuleResult rule in after.Rules)
-                    Assert.That(rule.Passed, Is.True, fixedLayout.Key + " " + rule);
-                Assert.That(after["P"], Is.Null, "Not the owner's measures: nothing to read again.");
+                Assert.That(game.Build().RampCount, Is.EqualTo(original.Ramps.Length), "R4 is still one ramp.");
+                OpenMapValidation before = OpenMapValidator.Validate(original), after = OpenMapValidator.Validate(game);
+                TestContext.Out.WriteLine(before.Report());
+                foreach (OpenMapRuleResult rule in before.Rules)
+                    Assert.That(rule.Passed, Is.EqualTo(rule.Id != "V10"), original.Key + " " + rule);
+                Assert.That(before.ChestWalk, Is.EqualTo(originalWalk[i]).Within(.01f), original.Key + ": B2's reading.");
+                Assert.That(before["P"].Passed, Is.True, "The owner's own measures, the chest's walk too, on the owner's grid.");
                 Assert.That(after.ChestWalk, Is.InRange(OpenMapValidator.FollowerWalkLow, OpenMapValidator.FollowerWalkHigh));
-                Assert.That(after.ChestWalk, Is.LessThan(before.ChestWalk - 1.5f), "About two units shorter.");
+                Assert.That(after.ChestWalk, Is.EqualTo(before.ChestWalk - 2f).Within(.02f), "Two units shorter: a cell less each way.");
+                Assert.That(after.ChestWalkOwner, Is.EqualTo(before.ChestWalkOwner - 2f).Within(.02f));
                 Assert.That(after.EntryToStair, Is.EqualTo(before.EntryToStair).Within(1e-3f), "The spine is untouched.");
                 Assert.That(after.KeeperLoop, Is.EqualTo(before.KeeperLoop).Within(1e-3f));
                 Assert.That(after.ShortestJump, Is.EqualTo(before.ShortestJump).Within(1e-3f));
-                Assert.That(OpenMapLayouts.All[i].Rows[OpenMapLayouts.All[i].Lips[0].Y - 1][OpenMapLayoutFixes.Column - 1], Is.EqualTo('L'),
-                    "The owner's grid itself is not edited.");
             }
         }
 
