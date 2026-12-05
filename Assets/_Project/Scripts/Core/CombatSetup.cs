@@ -743,9 +743,12 @@ namespace Cryptforge.Core
         private void OnAnvilCaptured(int anvil) => Run.GrantBonusUpgrade();
 
         // docs/65 B4b: the open map's stair was held and the court is the floor again, the hero at its origin: the walk is
-        // put there on the court's ground and the camera on the hero at once, before the forge opens.
+        // put there on the court's ground and the camera on the hero at once, before the forge opens. docs/65 B6: leaving by
+        // the key before the Bell, the stair's top-up (BossSwap.TopUpExperience) is the run's, after the open map's drops were
+        // swept to the hero (EncounterController.SwapToBoss) - the simulation's order.
         private void OnOpenMapSwapped(BossSwap swap)
         {
+            Run.AddExperience(swap.TopUpExperience);
             HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
             if (movement != null)
                 movement.PlaceAt(swap.ArriveX, swap.ArriveY);

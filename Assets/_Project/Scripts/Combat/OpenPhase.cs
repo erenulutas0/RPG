@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Cryptforge.Art;
 
 namespace Cryptforge.Combat
@@ -32,7 +33,11 @@ namespace Cryptforge.Combat
         // its ring and answers its fall with ChallengeCleared.
         ChallengeStarted = 1 << 9,
         // The stair was held: the phase is over and the swap to the boss room follows (OpenPhase.Swap, SwappedToBoss).
-        SwapToBoss = 1 << 10
+        SwapToBoss = 1 << 10,
+        // docs/65 B6: the horde and the Bell's swarm stopped paying experience (OpenPhase.HordePays, HordePaysAfterBellSeconds
+        // after the Bell): the caller takes the pay off every horde and swarm enemy still standing. Answered with the Bell's,
+        // before the stair's light (its bit is the last only because it came last).
+        HordePayEnded = 1 << 11
     }
 
     // docs/65 step B3: the open map's phase as one state, the successor of P0a's OutworksPhase on the court - its clock and
@@ -61,6 +66,7 @@ namespace Cryptforge.Combat
         private float _lastX = float.NaN;
         private float _lastY = float.NaN;
         private float _stairHeld;
+        private bool _payEnded;
 
         public OpenPhase(OpenMap map) : this(map, null)
         {
@@ -114,6 +120,23 @@ namespace Cryptforge.Combat
         public HordeState HordeState => BellRung
             ? HordeState.Pressure
             : OpenPhaseRule.HordeStateAt(Seconds, Levers.HordeFrom, Levers.PressureFrom);
+        // docs/65 B6, the lead's call (c): the horde and the Bell's swarm pay experience until HordePaysAfterBellSeconds after
+        // the Bell, nothing from then on (HordePayEnded). One body, never inlined: the scene and the simulation read it alike.
+        public bool HordePays
+        {
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => !BellRung || Seconds < BellAt + Levers.HordePaysAfterBellSeconds;
+        }
+
+        // What a horde or swarm enemy walking in now pays, from its authored experience: OpenPhaseRule.HordeExperience at the
+        // phase's share while the horde pays, nothing after. The scene's horde and Bell and the simulation's call it alike.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public int HordeExperienceNow(int authored)
+        {
+            if (authored < 0)
+                throw new ArgumentOutOfRangeException(nameof(authored));
+            return HordePays ? OpenPhaseRule.HordeExperience(authored, Levers.HordeExperienceShare) : 0;
+        }
 
         public AnvilField Anvils { get; }
         public ChestField Chests { get; }
@@ -317,6 +340,11 @@ namespace Cryptforge.Combat
                 if (Challenge != null && Challenge.Withdraw())
                     events |= OpenPhaseEvent.ChallengeWithdrew;
             }
+            if (BellRung && !_payEnded && !HordePays)
+            {
+                _payEnded = true;
+                events |= OpenPhaseEvent.HordePayEnded;
+            }
             if (StairOpen && !_stairWasOpen)
             {
                 _stairWasOpen = true;
@@ -349,10 +377,13 @@ namespace Cryptforge.Combat
             if (_stairHeld >= Levers.StairHoldSeconds)
             {
                 Left = true;
-                Swap = new BossSwap(Seconds, KeyHeld && !BellRung, BellRung, BellRung ? Seconds - BellAt : -1f, Anvils.Captured,
+                bool byKey = KeyHeld && !BellRung;
+                // The stair's top-up (docs/65 B6): by the key, the seconds left to the Bell at the phase's rate.
+                int topUp = byKey ? OpenPhaseRule.StairTopUp(Levers.BellSeconds - Seconds, Levers.StairTopUpPerSecond) : 0;
+                Swap = new BossSwap(Seconds, byKey, BellRung, BellRung ? Seconds - BellAt : -1f, Anvils.Captured,
                     Chests.Opened, Crates.Broken, Secret.Broken > 0,
                     Challenge != null ? Challenge.State : ChallengeState.Ready, Keeper, OpenPhaseRule.ArriveX,
-                    OpenPhaseRule.ArriveY);
+                    OpenPhaseRule.ArriveY, topUp);
                 events |= OpenPhaseEvent.SwapToBoss;
             }
             Frame = events;

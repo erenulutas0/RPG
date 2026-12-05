@@ -134,6 +134,9 @@ namespace Cryptforge.Tests
             public int OpenXpChallenge;
             public int OpenXpBell;
             public int OpenXpCaches;
+            // docs/65 B6: the stair's top-up for leaving by the key before the Bell (BossSwap.TopUpExperience), in
+            // OpenExperience too.
+            public int OpenXpTopUp;
             public int OpenExperience = -1;
             public int OpenGold = -1;
             // Jumps: launched and landed (an edge stop apart), edge stops, refused presses; by why - the lip's shortcut, an
@@ -212,7 +215,6 @@ namespace Cryptforge.Tests
 
             private bool InOpenPhase => _openPhase != null && !_openPhase.Left;
             private bool JumpAirborne => _jump != null && _jump.IsAirborne;
-            private float OpenHordeShare => _openPhase.Levers.HordeExperienceShare;
 
             // The point the hero's spawns and packs read: its ground track, or the pad's landing mid-leap.
             private float GroundX => Airborne ? _leap.LandingX : HeroX;
@@ -344,6 +346,8 @@ namespace Cryptforge.Tests
                 OpenPhaseEvent events = _openPhase.Step(Step, HeroX, HeroY);
                 if ((events & OpenPhaseEvent.BellRang) != 0)
                     OpenBell(events);
+                if ((events & OpenPhaseEvent.HordePayEnded) != 0)
+                    OpenHordePayEnded();
                 if ((events & OpenPhaseEvent.StairOpened) != 0 && _trace != null)
                     Emit($"stair_open clock={N(_openPhase.Seconds)} key={_openPhase.KeyHeld} bell={_openPhase.BellRung}");
                 if ((events & OpenPhaseEvent.KeeperDue) != 0)
@@ -534,7 +538,7 @@ namespace Cryptforge.Tests
                     int gold = FloorScaling.Gold(definition.Gold, _floor.ModifierGoldPercent, _tier);
                     foe.Gold = captain ? OutworksRule.KeeperGold(gold) : gold;
                     foe.Experience = captain
-                        ? OutworksRule.KeeperExperience(definition.Experience, OpenPhaseRule.KeeperExperienceShare)
+                        ? OutworksRule.KeeperExperience(definition.Experience, _openPhase.Levers.KeeperExperienceShare)
                         : definition.Experience;
                     foe.Motion = _waveMotion;
                     foe.Slot = _waveMotion.Add(foe, _placements[i], definition.Speed * OpenPhaseRule.KeeperPatrolShare,
@@ -626,6 +630,20 @@ namespace Cryptforge.Tests
                 _waveStartedAt = _seconds;
             }
 
+            // docs/65 B6 (HordePayEnded): the horde and the swarm stop paying - every one still standing pays nothing when it
+            // falls, as every one walking in from now (OpenPhase.HordeExperienceNow). The scene's AnswerOpenPhase alike.
+            private void OpenHordePayEnded()
+            {
+                for (int i = 0; i < _hordeFoes.Count; i++)
+                    if (!_hordeFoes[i].Defeated)
+                        _hordeFoes[i].Experience = 0;
+                for (int i = 0; i < _wave.Count; i++)
+                    if (!_wave[i].Defeated && _wave[i].Open == OpenRole.Bell)
+                        _wave[i].Experience = 0;
+                if (_trace != null)
+                    Emit($"horde_pay_ended clock={N(_openPhase.Seconds)} level={_run.Level}");
+            }
+
             // One enemy of the Bell's swarm into one place: the horde's role the ladder names, as fodder as the horde's (its
             // shares, the floor's clock grown) hardened by the swarm's ramp, paying the phase's horde share and no gold; its
             // spot the open spawns' (the stair's share first by its ordinal), else the first candidate however crowded, else
@@ -661,7 +679,7 @@ namespace Cryptforge.Tests
                 foe.Gold = 0;
                 foe.Experience = _horde != null && !HordeClock.PaysExperience(HordeClockNow)
                     ? 0
-                    : TunedHordeExperience.Experience(definition.Experience, OpenHordeShare);
+                    : _openPhase.HordeExperienceNow(definition.Experience);
                 foe.Open = OpenRole.Bell;
                 foe.Motion = _waveMotion;
                 foe.Slot = spawn.Slot;
@@ -688,7 +706,8 @@ namespace Cryptforge.Tests
             private void OpenChest(int chest)
             {
                 _chestIndex++;
-                ChestReward reward = OpenPhaseRule.ChestRewardFor(_openPhase.Chests.OrderOf(chest), _chestIndex, _run.Seed);
+                ChestReward reward = OpenPhaseRule.ChestRewardFor(_openPhase.Chests.OrderOf(chest), _chestIndex, _run.Seed,
+                    _openPhase.Levers.ChestHealFraction);
                 _result.OpenChests++;
                 if (_trace != null)
                     Emit($"chest_opened chest={chest + 1} order={_openPhase.Chests.OrderOf(chest)} reward={reward.Kind} book={reward.HoldsBook} hp={N(_heroHealth.Current)}");
@@ -858,6 +877,9 @@ namespace Cryptforge.Tests
                 _hordeFoes.Clear();
                 _hordeAlive = 0;
                 _result.DropsSwept += _drops.CollectAll();
+                // The stair's top-up for leaving by the key (docs/65 B6), after the sweep: CombatSetup.OnOpenMapSwapped's.
+                _result.OpenXpTopUp = swap.TopUpExperience;
+                _run.AddExperience(swap.TopUpExperience);
                 _result.OpenExperience = _run.Experience - _openExperienceFrom;
                 _result.OpenGold = _run.Gold - _openGoldFrom;
 

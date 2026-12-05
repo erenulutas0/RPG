@@ -185,8 +185,9 @@ namespace Cryptforge.Combat
         // docs/65 B4b: a chest of the open map opened (the open phase's ChestField; drawn by OpenMapObjectivesView, not by
         // this spawner's own chest). It takes the run's next chest ordinal - the open map's chests come before the boss
         // room's, so the book's draw stays one a chest across the run - and pays what OpenPhaseRule.ChestRewardFor gives by the
-        // order the phase's chests opened (heal, gold, heal: the three halls' chests they replace), then says so as every
-        // chest does (Opened: the run's telemetry, the coins and the heal's number).
+        // order the phase's chests opened (heal, gold, heal: the three halls' chests they replace) - a heal at the phase's
+        // lever (OpenPhaseLevers.ChestHealFraction, docs/65 B6; the simulation's body) - then says so as every chest does
+        // (Opened: the run's telemetry, the coins and the heal's number).
         private void OnOpenMapStepped(OpenMapMoment moment, int chest)
         {
             OpenPhase phase = _encounters.OpenPhase;
@@ -194,7 +195,8 @@ namespace Cryptforge.Combat
                 _setup.Run == null || _setup.Run.HasEnded)
                 return;
             _chestIndex++;
-            ChestReward reward = OpenPhaseRule.ChestRewardFor(phase.Chests.OrderOf(chest), _chestIndex, _setup.Run.Seed);
+            ChestReward reward = OpenPhaseRule.ChestRewardFor(phase.Chests.OrderOf(chest), _chestIndex, _setup.Run.Seed,
+                phase.Levers.ChestHealFraction);
             OpenMapChestsOpened++;
             Pay(reward, _chestIndex);
             Opened?.Invoke(reward, new Vector3(phase.Chests.XOf(chest), ArenaFloor.WorldY(phase.Chests.YOf(chest)), 0f));

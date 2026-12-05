@@ -460,6 +460,7 @@ namespace Cryptforge.Analytics
                 .Add("secret", swap.SecretOpened)
                 .Add("challenge", ChallengeStateName(swap.Challenge))
                 .Add("keeper", KeeperStateName(swap.Keeper))
+                .Add("top_up", swap.TopUpExperience)
                 .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
                 .Add("level", _run.Level)
                 .Add("floor_index", _roomFloor));

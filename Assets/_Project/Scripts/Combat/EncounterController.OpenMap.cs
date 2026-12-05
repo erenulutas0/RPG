@@ -323,6 +323,8 @@ namespace Cryptforge.Combat
                 BeginBell();
                 Moment(OpenMapMoment.Bell, 0);
             }
+            if ((events & OpenPhaseEvent.HordePayEnded) != 0)
+                EndHordePay();
             if ((events & OpenPhaseEvent.StairOpened) != 0)
                 Moment(OpenMapMoment.StairOpened, phase.KeyHeld && !phase.BellRung ? 1 : 0);
             if ((events & OpenPhaseEvent.KeeperDue) != 0)
@@ -357,6 +359,19 @@ namespace Cryptforge.Combat
 
         private void Moment(OpenMapMoment moment, int index) => OpenMapStepped?.Invoke(moment, index);
 
+        // docs/65 B6 (HordePayEnded, the lead's call on farming in place): the horde and the Bell's swarm stop paying - every
+        // one still standing pays nothing when it falls, as every one walking in from now (OpenPhase.HordeExperienceNow). The
+        // simulation's OpenHordePayEnded alike.
+        private void EndHordePay()
+        {
+            for (int i = 0; i < _hordeEnemies.Count; i++)
+                if (!_hordeEnemies[i].Defeated)
+                    _hordeEnemies[i].Experience = 0;
+            for (int i = 0; i < _wave.Count; i++)
+                if (!_wave[i].Defeated && _wave[i].Bell)
+                    _wave[i].Experience = 0;
+        }
+
         // A crate's or the secret's cluster on the ground (CacheField.Drop), each drop its experience and gold, picked up as
         // a kill's drops are (GroundDrops).
         private void LayCache(CacheField cache, int index)
@@ -383,7 +398,7 @@ namespace Cryptforge.Combat
             if (room != null && room.WaveCount > 0)
             {
                 _challengePack = false;
-                SpawnKeeperPack(room.WaveAt(0), x, y);
+                SpawnKeeperPack(room.WaveAt(0), x, y, _openPhase.Levers.KeeperExperienceShare);
                 _keeperStrikes = 0;
             }
             Moment(OpenMapMoment.KeeperArrived, stop);

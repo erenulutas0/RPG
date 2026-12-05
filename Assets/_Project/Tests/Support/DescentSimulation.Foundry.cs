@@ -2613,6 +2613,9 @@ namespace Cryptforge.Tests
                 ForgeOption mend = _floor.FloorNumber >= 2 && _levers.LaterMendAmount > 0f
                     ? new ForgeOption("forge_mend", "Mend", "Restore {0:0}% health", ForgeEffect.Heal, Math.Min(1f, _levers.LaterMendAmount))
                     : Mend();
+                // docs/65 B6: the open floor's Forge, after the swap, heals the phase's share (the scene's EnterForge alike).
+                if (_openSwapped && _floor.FloorNumber == 1)
+                    mend = OpenPhaseRule.ForgeOptionOnOpenFloor(mend, _openPhase.Levers.ForgeMendFraction);
                 _forge.Open(new[] { mend, Temper() });
                 if (_trace != null)
                     Emit("forge_opened");
@@ -2744,10 +2747,13 @@ namespace Cryptforge.Tests
                         FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale * _levers.HordeHealthShare * HordeHealthNow,
                         _floor.ModifierHealthPercent),
                     damageBonus, true);
-                // An overrun floor's horde pays nothing (HordeClock.PaysExperience); otherwise its share.
+                // An overrun floor's horde pays nothing (HordeClock.PaysExperience); otherwise its share - in the open phase
+                // the phase's own body (OpenPhase.HordeExperienceNow: its share, nothing once the pay has ended), the scene's.
                 foe.Experience = !HordeClock.PaysExperience(HordeClockNow)
                     ? 0
-                    : TunedHordeExperience.Experience(definition.Experience, HordeExperienceShareNow);
+                    : InOpenPhase
+                        ? _openPhase.HordeExperienceNow(definition.Experience)
+                        : TunedHordeExperience.Experience(definition.Experience, HordeExperienceShareNow);
                 foe.Motion = _hordeMotion;
                 var placement = new EntryPlacement(EntrySides.SideOf(spawn.Ordinal, 0), 0f, x, y);
                 if (slot >= 0)

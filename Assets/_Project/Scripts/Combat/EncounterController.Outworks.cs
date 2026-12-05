@@ -139,10 +139,11 @@ namespace Cryptforge.Combat
         }
 
         // What a horde enemy walking in now pays: the phase's share while it runs - P0a's Outworks (OutworksRule.HordeExperience,
-        // the parity lever) or docs/65's open phase (OpenPhaseRule.HordeExperience at the phase's lever, the simulation's
-        // share: docs/65 B5) - HordeRule's everywhere else.
+        // the parity lever) or docs/65's open phase (OpenPhase.HordeExperienceNow: OpenPhaseRule.HordeExperience at the phase's
+        // lever, nothing once the pay has ended after the Bell - the simulation's body: docs/65 B5, B6) - HordeRule's
+        // everywhere else.
         private int HordeExperienceOf(EnemyDefinition definition) => IsInOpenMap
-            ? OpenPhaseRule.HordeExperience(definition.ExperienceReward, _openPhase.Levers.HordeExperienceShare)
+            ? _openPhase.HordeExperienceNow(definition.ExperienceReward)
             : IsInOutworks
                 ? OutworksRule.HordeExperience(definition.ExperienceReward)
                 : HordeRule.Experience(definition.ExperienceReward);
@@ -274,14 +275,15 @@ namespace Cryptforge.Combat
             if (elite == null || elite.WaveCount == 0)
                 return;
             OutworksRule.KeeperWaypoint(start, out float keeperX, out float keeperY);
-            SpawnKeeperPack(elite.WaveAt(0), keeperX, keeperY);
+            SpawnKeeperPack(elite.WaveAt(0), keeperX, keeperY, OutworksRule.KeeperExperienceShare);
         }
 
         // The Keeper's pack walks on round (keeperX, keeperY) (IFloorMap.PlacePack): the elite wave's first enemy its
-        // Captain at OutworksRule.KeeperHealthShare of health and its pay, the pack at its patrol pace; an elite wave (the
-        // Daggers' share, the elite's loot) that starts no room - no EncounterStarted. P0a's on the court and docs/65 B4b's
-        // on the open map alike.
-        private void SpawnKeeperPack(WaveDefinition wave, float keeperX, float keeperY)
+        // Captain at OutworksRule.KeeperHealthShare of health and its pay (experienceShare times its authored experience:
+        // P0a's OutworksRule.KeeperExperienceShare, the open map's lever - docs/65 B6), the pack at its patrol pace; an elite
+        // wave (the Daggers' share, the elite's loot) that starts no room - no EncounterStarted. P0a's on the court and
+        // docs/65 B4b's on the open map alike.
+        private void SpawnKeeperPack(WaveDefinition wave, float keeperX, float keeperY, float experienceShare)
         {
             ReleaseWave(true);
             IsInNonCombatRoom = false;
@@ -308,7 +310,7 @@ namespace Cryptforge.Combat
                 if (captain)
                 {
                     spawn.Gold = OutworksRule.KeeperGold(spawn.Gold);
-                    spawn.Experience = OutworksRule.KeeperExperience(definition.ExperienceReward, OutworksRule.KeeperExperienceShare);
+                    spawn.Experience = OutworksRule.KeeperExperience(definition.ExperienceReward, experienceShare);
                     spawn.Health.name = "Keeper " + spawn.Health.name;
                 }
                 spawn.Keeper = true;
@@ -411,7 +413,7 @@ namespace Cryptforge.Combat
             enemy.Experience = _horde != null && !HordeClock.PaysExperience(_horde.Seconds)
                 ? 0
                 : IsInOpenMap
-                    ? OpenPhaseRule.HordeExperience(definition.ExperienceReward, _openPhase.Levers.HordeExperienceShare)
+                    ? _openPhase.HordeExperienceNow(definition.ExperienceReward)
                     : OutworksRule.HordeExperience(definition.ExperienceReward);
             if (spawn.Slot < _motion.Count)
             {
