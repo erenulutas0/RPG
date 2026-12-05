@@ -1482,7 +1482,7 @@ namespace Cryptforge.Combat
             // The gate boss's share on this floor: the floor's own, or WardenRule.GateHealthShare.
             float gateShare = atGate ? WardenRule.GateHealthShareOn(_currentFloor.FoundryGateHealthShare) : 1f;
             // Its own weapon at the floor's scale, hardened as the rest (WardenRule.GateWeaponMultiplier; docs/63 section
-            // 17.3): the floor's own damage on every floor as it ships.
+            // 17.3): floors 1 and 2 scale it since section 18.6, a floor that sets none keeps the floor's own damage.
             float gateDamageBonus = atGate
                 ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(FloorDamageMultiplier * scale,
                     WardenRule.GateWeaponScaleOn(_currentFloor.FoundryGateWeaponScale)), damagePercent)

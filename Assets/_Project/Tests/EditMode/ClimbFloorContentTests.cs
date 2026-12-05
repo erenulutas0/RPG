@@ -104,12 +104,13 @@ namespace Cryptforge.Tests
         }
 
         // The gate boss as the foundry's gate sends it out (EncounterController.SpawnWave): its authored 300 at the floor's
-        // tier, the run's difficulty - 1.6 here - and the floor's gate share (WardenRule.GateHealthShareOn). Floor 1's Forge
-        // Warden takes WardenRule.GateHealthShare's, as before. Floor 2's own 8.5 / 1.4 cancelled the climb's x1.4 on its
-        // Warden - 4080 instead of 5712, floor 1's Warden's at the same difficulty (docs/41, status 2026-11-10 later) - and
-        // since 2026-11-12 its gate boss is the Glass Regent at 7.0 (docs/50, the lead's decisions), 4704.
+        // tier, the run's difficulty - 1.6 here - and the floor's gate share (WardenRule.GateHealthShareOn). Floor 2's own
+        // 8.5 / 1.4 cancelled the climb's x1.4 on its Warden - 4080 instead of 5712, floor 1's Warden's at the same
+        // difficulty (docs/41, status 2026-11-10 later) - and from 2026-11-12 its gate boss was the Glass Regent at 7.0
+        // (docs/50, the lead's decisions), 4704. Since the weapon roster shipped with its companions (docs/63 section 18.6)
+        // floor 1's Forge Warden walks out at 10 (WardenRule.GateHealthShare's 8.5 before), 4800, and the Regent at 11, 7392.
         [Test]
-        public void TheGateBossKeepsFloorOnesHealthAndFloorTwosHasItsClimbCancelled()
+        public void EachFloorsGateBossTakesItsFloorsShareOnTheClimbsTier()
         {
             const float difficulty = 1.6f;
             var first = AssetDatabase.LoadAssetAtPath<FloorDefinition>(FirstFloor);
@@ -132,15 +133,16 @@ namespace Cryptforge.Tests
                     modifier != null ? modifier.EnemyHealthPercent : 0f);
             }
 
-            Assert.That(first.FoundryGateHealthShare, Is.Zero, "floor 1 keeps the rule's share");
-            Assert.That(Warden(first, 1), Is.EqualTo(300f * WardenRule.GateHealthShare * difficulty).Within(.01f), "floor 1's, unchanged");
+            Assert.That(first.FoundryGateHealthShare, Is.EqualTo(10f), "floor 1 sets its own since docs/63 section 18.6");
+            Assert.That(Warden(first, 1), Is.EqualTo(300f * 10f * difficulty).Within(.01f), "floor 1's Forge Warden at 10");
+            Assert.That(Warden(first, 1), Is.EqualTo(4800f).Within(.01f), "where WardenRule.GateHealthShare's 8.5 gave 4080");
             RoomDefinition[] gates = EncounterController.FoundryRooms(first);
             Assert.That(gates[gates.Length - 1].WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_forge_warden"), "floor 1's Forge Warden");
             gates = EncounterController.FoundryRooms(second);
             Assert.That(gates[gates.Length - 1].WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_glass_regent"), "floor 2's Glass Regent");
-            Assert.That(second.FoundryGateHealthShare, Is.EqualTo(7f));
-            Assert.That(Warden(second, 2), Is.EqualTo(300f * 7f * 1.4f * difficulty).Within(.01f));
-            Assert.That(Warden(second, 2), Is.EqualTo(4704f).Within(.01f), "the Regent at 7.0, where the Warden at 8.5 / 1.4 had 4080");
+            Assert.That(second.FoundryGateHealthShare, Is.EqualTo(11f));
+            Assert.That(Warden(second, 2), Is.EqualTo(300f * 11f * 1.4f * difficulty).Within(.01f));
+            Assert.That(Warden(second, 2), Is.EqualTo(7392f).Within(.01f), "the Regent at 11, where at 7.0 it had 4704");
         }
 
         // The climb's floor 3 (docs/48, Gloam Gardens) is the first floor whose gate boss ClimbScaling.Boss hardens (x1.15 at
@@ -173,7 +175,7 @@ namespace Cryptforge.Tests
             float warden = FloorScaling.Health(boss.MaximumHealth,
                 ClimbScaling.Health(3) * ClimbScaling.Boss(3) * difficulty * WardenRule.GateHealthShareOn(third.FoundryGateHealthShare), 0f);
             Assert.That(warden, Is.EqualTo(300f * 1.96f * 1.15f * third.FoundryGateHealthShare * difficulty).Within(.05f));
-            Assert.That(warden, Is.GreaterThan(4704f), "a harder gate boss than floor 2's Regent at the same difficulty");
+            Assert.That(warden, Is.GreaterThan(4800f), "more health than floor 1's Forge Warden at the same difficulty");
         }
 
         // A floor's gate share (FloorDefinition.FoundryGateHealthShare) is 0 for the rule's, or a finite share above 0:

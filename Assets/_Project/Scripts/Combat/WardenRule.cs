@@ -26,11 +26,13 @@ namespace Cryptforge.Combat
         public const float GateHealthShare = 8.5f;
 
         // The gate boss's share on a floor whose own (FloorDefinition.FoundryGateHealthShare) is floorShare: that share
-        // where the floor sets one, GateHealthShare where it is 0. Floor 2 sets 8.5 / 1.4 (Floor_QuicksilverVaults.asset):
+        // where the floor sets one, GateHealthShare where it is 0. Floor 2 first set 8.5 / 1.4 (Floor_QuicksilverVaults.asset):
         // the climb's x1.4 (ClimbScaling.Health(2)) cancelled on its Warden, which with GateHealthShare was 300 x 8.5 x 1.4
         // and lasted a P50 of 70 s (Vanguard) and 64 s (Ilya); 8.5 / 1.4 gives 58 and 51 s, 56 and 50 s with a human's
-        // hands, inside docs/41 step 4's 45-65 s (docs/41, status 2026-11-10 later). Floor 1 keeps GateHealthShare. One
-        // body, never inlined, for EncounterController.SpawnWave and the foundry simulation's floors after the first.
+        // hands, inside docs/41 step 4's 45-65 s (docs/41, status 2026-11-10 later); its Glass Regent 7 from 2026-11-12.
+        // Since the weapon roster shipped with its companions (docs/63 section 18.6) floor 1 sets 10 and floor 2 11, each
+        // with its blow and its weapon scaled down in proportion. One body, never inlined, for EncounterController.SpawnWave
+        // and the foundry simulation's floors after the first.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float GateHealthShareOn(float floorShare)
         {
@@ -45,7 +47,7 @@ namespace Cryptforge.Combat
 
         // The gate boss's blow against its rule's on a floor whose own (FloorDefinition.FoundryGateBlowScale) is floorScale:
         // that scale where the floor sets one, 1 - the rule's own blow (HeroShare, RegentRule.LaneShare,
-        // MyrrRule.SnareShare) - where it is 0, as every floor ships. docs/63 section 17's cost-neutral fight: a gate boss
+        // MyrrRule.SnareShare) - where it is 0, as floor 3 ships. docs/63 section 17's cost-neutral fight: a gate boss
         // whose share goes up takes its blow down by the old share over the new, so its fight is longer and costs what it
         // cost. One body, never inlined, for WardenSlamService and the foundry simulation's floors after the first.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -69,7 +71,7 @@ namespace Cryptforge.Combat
 
         // The gate boss's own weapon - the Warden's hammer, the Regent's rod, Myrr's hook - against its authored damage on a
         // floor whose own (FloorDefinition.FoundryGateWeaponScale) is floorScale: that scale where the floor sets one, 1
-        // where it is 0, as every floor ships. docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
+        // where it is 0, as floor 3 ships. docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
         // whole. One body, never inlined, for EncounterController.SpawnWave and the foundry simulation's floors.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float GateWeaponScaleOn(float floorScale)

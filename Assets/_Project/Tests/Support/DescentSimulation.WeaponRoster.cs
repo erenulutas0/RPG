@@ -207,13 +207,34 @@ namespace Cryptforge.Tests
         }
 
         // The levers given with the open catalogue every hero drew from before the switch (docs/63 section 15): the roster
-        // and its guarantee off - the Sword, the Staff and the Daggers for both heroes, no guarantee - as the scene plays
-        // behind development/weapon-roster.txt "off" and the research reads as `legacy`.
+        // and its guarantee off - the Sword, the Staff and the Daggers for both heroes, no guarantee - as the scene's cards
+        // are behind development/weapon-roster.txt "off", and the gate bosses the open catalogue was measured with
+        // (GatesBeforeC4): the game before the switch, which the research reads as `legacy`. The scene's "off" file gives
+        // back the cards alone; its floors keep their assets' gates.
         internal static FoundryLevers LegacyLevers(FoundryLevers shipped, string name = "legacy")
         {
             FoundryLevers levers = (shipped ?? new FoundryLevers()).Copy(name);
             levers.WeaponRoster = false;
             levers.CrowdWeaponGuarantee = false;
+            GatesBeforeC4(levers);
+            return levers;
+        }
+
+        // The gate bosses of floors 1 and 2 as the open catalogue measured them and the roster first shipped them (docs/63
+        // sections 15-17), before C4 and C5a shipped with the roster (section 18.6): the Forge Warden at
+        // WardenRule.GateHealthShare (8.5) with its own slam and hammer, the Glass Regent at FloorTwoRegentShare (7) with its
+        // own lane and rod. Floor 1's through the run's Warden levers; floor 2's through the Regent's (RegentHealthShare,
+        // RegentBlowScale, RegentWeaponScale), which VaultsChain reads - so a run past floor 1 plays them through VaultsChain
+        // or GloamChain, as every research does. A scale of 1 is the rule's own blow and the authored weapon, bit for bit
+        // (WardenRule.BlowShare, GateWeaponMultiplier): the runs are those read before section 18.6.
+        internal static FoundryLevers GatesBeforeC4(FoundryLevers levers)
+        {
+            levers.WardenHealthShare = WardenRule.GateHealthShare;
+            levers.WardenBlowScale = 1f;
+            levers.WardenWeaponScale = 1f;
+            levers.RegentHealthShare = FloorTwoRegentShare;
+            levers.RegentBlowScale = 1f;
+            levers.RegentWeaponScale = 1f;
             return levers;
         }
     }

@@ -13,7 +13,8 @@ namespace Cryptforge.Tests
     // the Cinder Saw - strike through the weapon code every weapon uses. The simulation plays the roster through the same
     // body (FoundryLevers.WeaponRoster): no hero meets another's own weapon, three slots at most, and with three held no new
     // weapon is offered. Since the switch (docs/63 section 15) the shipped levers play it with the crowd-weapon guarantee -
-    // section 14's confirmed `p3-saw8`, run for run - and LegacyLevers gives back the open catalogue of before.
+    // section 14's confirmed `p3-saw8`, run for run, with its companions C4 and C5a since section 18.6 - and LegacyLevers
+    // gives back the open catalogue of before, with the gates it was measured with.
     public sealed class WeaponRosterTests
     {
         private const string Sword = "weapon_sword";
@@ -107,7 +108,12 @@ namespace Cryptforge.Tests
                 Assert.That((levers.WeaponRoster, levers.CrowdWeaponGuarantee), Is.EqualTo((true, true)), levers.Name);
             DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(shipped);
             Assert.That((legacy.WeaponRoster, legacy.CrowdWeaponGuarantee, legacy.Name), Is.EqualTo((false, false, "legacy")));
+            // ...with the gates the open catalogue was measured with (docs/63 section 18.6, GatesBeforeC4): the Forge Warden
+            // at 8.5 and the Glass Regent at 7, each with its own blow and weapon.
+            Assert.That((legacy.WardenHealthShare, legacy.WardenBlowScale, legacy.WardenWeaponScale), Is.EqualTo((WardenRule.GateHealthShare, 1f, 1f)));
+            Assert.That((legacy.RegentHealthShare, legacy.RegentBlowScale, legacy.RegentWeaponScale), Is.EqualTo((7f, 1f, 1f)));
             Assert.That((shipped.WeaponRoster, shipped.CrowdWeaponGuarantee), Is.EqualTo((true, true)), "A copy, the shipped levers untouched.");
+            Assert.That((shipped.WardenHealthShare, shipped.RegentHealthShare), Is.EqualTo((10f, 0f)), "C4 on floor 1, floor 2 its own (C5a)");
             DescentSimulation.FoundryLevers back = DescentSimulation.RosterLevers(legacy);
             Assert.That((back.WeaponRoster, back.CrowdWeaponGuarantee), Is.EqualTo((true, false)), "Phase 1's roster: no guarantee.");
         }
@@ -117,7 +123,9 @@ namespace Cryptforge.Tests
         // the research's own body) - and the shipped levers play the very same climb, run for run, on seeds of that block:
         // every floor's outcome, length, health and kills, and each weapon's work. So the switch ships what was confirmed.
         // A sample of the block, both heroes, the careful and clumsy cohorts with typical hands as the read played them, the
-        // whole climb through GloamChain; the whole block is read by WeaponRosterResearch (docs/63 section 15).
+        // whole climb through GloamChain; the whole block is read by WeaponRosterResearch (docs/63 section 15). Both sides
+        // play the shipped gates (C4 and C5a since section 18.6, TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun): this
+        // holds the roster's own part.
         [Test]
         public void TheShippedLeversPlayTheConfirmedP3Saw8RunForRun()
         {
@@ -141,6 +149,61 @@ namespace Cryptforge.Tests
                         Assert.That(b, Is.Not.Null, where);
                         Assert.That((b.Outcome, b.Cleared, b.FloorSeconds, b.HeroHealth, b.Kills.Count),
                             Is.EqualTo((a.Outcome, a.Cleared, a.FloorSeconds, a.HeroHealth, a.Kills.Count)), where);
+                        Assert.That(b.Picks, Is.EqualTo(a.Picks), where + ": every card taken");
+                        Assert.That(b.WeaponWork.Select(w => (w.Id, w.Dealt)), Is.EqualTo(a.WeaponWork.Select(w => (w.Id, w.Dealt))), where);
+                        floors++;
+                    }
+                    Assert.That(b, Is.Null, $"{cohort.Name} {hero.Name} seed {seed}: the same floors");
+                    Assert.That(floors, Is.GreaterThan(0));
+                }
+            }
+        }
+
+        // docs/63 section 18.6: the roster ships with its companions, confirmed one on top of the other - C4 (section 17.8,
+        // 19201-22400: floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10) and C5a (section 18,
+        // 25601-28800: floor 2's Glass Regent at share 11, its lane and its rod x 7 / 11). WeaponRosterResearch read C5a as
+        // `c4~f2=11:blow:weapon`: the roster with the gates before them (GatesBeforeC4), then each boss's share and its scales
+        // by the measured share over the new one, as its parse divides them. The shipped levers - floor 1's from
+        // FoundryFloorOne's values, floor 2's from the floor's own (FoundryFloorTwo, Floor_QuicksilverVaults' values) - carry
+        // those floats bit for bit and play the very same climb, run for run, on seeds of the C5a block: both heroes, the
+        // careful and clumsy cohorts with typical hands, the whole climb through GloamChain.
+        [Test]
+        public void TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun()
+        {
+            float wardenShare = 10f, regentShare = 11f;
+            float wardenScale = WardenRule.GateHealthShare / wardenShare;
+            float regentScale = DescentSimulation.FloorTwoRegentShare / regentShare;
+            int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+            PilotRealism typical = PilotRealism.Named("typical");
+            foreach (AutopilotCohort cohort in new[] { AutopilotCohort.Careful, AutopilotCohort.Clumsy })
+            {
+                DescentSimulation.FoundryLevers shipped = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, typical);
+                DescentSimulation.FoundryLevers candidate = DescentSimulation.GatesBeforeC4(shipped.Copy("c4~f2=11:blow:weapon"));
+                candidate.WardenHealthShare = wardenShare;
+                candidate.WardenBlowScale = wardenScale;
+                candidate.WardenWeaponScale = wardenScale;
+                candidate.RegentHealthShare = regentShare;
+                candidate.RegentBlowScale = regentScale;
+                candidate.RegentWeaponScale = regentScale;
+                Assert.That((shipped.RegentHealthShare, shipped.RegentBlowScale, shipped.RegentWeaponScale), Is.EqualTo((0f, 0f, 0f)),
+                    "The shipped levers leave floor 2 its own.");
+                Assert.That((Bits(shipped.WardenHealthShare), Bits(shipped.WardenBlowScale), Bits(shipped.WardenWeaponScale)),
+                    Is.EqualTo((Bits(wardenShare), Bits(wardenScale), Bits(wardenScale))), "C4's floats.");
+                DescentSimulation.FoundryFloor two = DescentSimulation.GloamChain(shipped).Next, read = DescentSimulation.GloamChain(candidate).Next;
+                Assert.That((Bits(two.GateHealthShare), Bits(two.GateBlowScale), Bits(two.GateWeaponScale)),
+                    Is.EqualTo((Bits(read.GateHealthShare), Bits(read.GateBlowScale), Bits(read.GateWeaponScale))), "C5a's floats.");
+                foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+                foreach (int seed in new[] { 25601, 27207 })
+                {
+                    DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(hero, seed, shipped, DescentSimulation.GloamChain(shipped));
+                    DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(hero, seed, candidate, DescentSimulation.GloamChain(candidate));
+                    int floors = 0;
+                    for (int floor = 1; a != null; floor++, a = a.NextFloor, b = b.NextFloor)
+                    {
+                        string where = $"{cohort.Name} {hero.Name} seed {seed} floor {floor}";
+                        Assert.That(b, Is.Not.Null, where);
+                        Assert.That((b.Outcome, b.Cleared, b.FloorSeconds, b.HeroHealth, b.Kills.Count, b.WardenSeconds, b.TakenFromSlams, b.TakenFromWarden),
+                            Is.EqualTo((a.Outcome, a.Cleared, a.FloorSeconds, a.HeroHealth, a.Kills.Count, a.WardenSeconds, a.TakenFromSlams, a.TakenFromWarden)), where);
                         Assert.That(b.Picks, Is.EqualTo(a.Picks), where + ": every card taken");
                         Assert.That(b.WeaponWork.Select(w => (w.Id, w.Dealt)), Is.EqualTo(a.WeaponWork.Select(w => (w.Id, w.Dealt))), where);
                         floors++;

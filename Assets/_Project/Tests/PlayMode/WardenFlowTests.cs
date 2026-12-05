@@ -101,14 +101,14 @@ namespace Cryptforge.Tests
 
         // docs/63 section 17, the cost-neutral fight: the floor's blow scale (FloorDefinition.FoundryGateBlowScale) takes the
         // slam down in proportion, through WardenRule.BlowShare as the simulation's slam takes it (FoundryLevers.WardenBlowScale);
-        // 0, as every floor ships, is the slam's own fifth.
+        // 0, as the proof floor sets it, is the slam's own fifth (floors 1 and 2 scale theirs since docs/63 section 18.6).
         [UnityTest, Timeout(90000)] public IEnumerator AFloorsBlowScaleTakesTheSlamDownInProportion()
         {
             yield return Load("foundry");
             var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;var warden=setup.Warden;
             var hero=Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();
             Assert.That(BlowScaleField,Is.Not.Null);
-            Assert.That(encounter.Floor.FoundryGateBlowScale,Is.Zero,"The floor sets none, as every floor ships.");
+            Assert.That(encounter.Floor.FoundryGateBlowScale,Is.Zero,"The proof floor sets none.");
             Assert.That(warden.BlowScale,Is.EqualTo(1f),"The slam's own fifth.");
             _scaledFloor=encounter.Floor;_scaledFloorWas=_scaledFloor.FoundryGateBlowScale;
             BlowScaleField.SetValue(_scaledFloor,.5f);

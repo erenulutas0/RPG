@@ -39,6 +39,16 @@ namespace Cryptforge.Tests
     // the options against `legacy` for what `shipped` meant in sections 9-14; every phase-1 and phase-2 option turns the
     // guarantee off unless it names it, so each still reads the runs it read.
     //
+    // Since the roster's companions shipped with it (docs/63 section 18.6) `shipped` is the roster with C4 and C5a - floor
+    // 1's Forge Warden at share 10 with its slam and its hammer x 8.5 / 10, floor 2's Glass Regent at share 11 with its lane
+    // and its rod x 7 / 11, as the floor assets carry them (`c4~f2=11:blow:weapon` run for run) - and `roster-pre-c4` the
+    // roster before them (`shipped` of sections 15-18: the gates as the open catalogue measured them, DescentSimulation's
+    // GatesBeforeC4), `aa-f1-pre-c4` its A/A. `c4` is still C4 alone (`roster-pre-c4~f1=10:blow:weapon`, the Regent at 7
+    // unscaled), `legacy` the open catalogue with its own gates (8.5 and 7, unscaled), and every option written before
+    // section 18.6 plays those gates too (Before), so sections 9-18's reads replay by their names but `shipped`'s and
+    // `aa-f1`'s, which read as `roster-pre-c4` and `aa-f1-pre-c4`. The floor fixes' options (`pit-lane-before` and its two
+    // halves) are the shipped game with the fixes undone, whatever it ships.
+    //
     // Explicit, so a plain `dotnet test` skips it:
     //
     //   dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
@@ -71,13 +81,15 @@ namespace Cryptforge.Tests
 
         // The bases a change is read against: `shipped`, and `legacy` - the catalogue `shipped` was before the switch
         // (docs/63 section 15) - when it was run. A confirmation may read either beside its one candidate. docs/63 section 18:
-        // `c4` too, section 17.8's confirmed Warden that would ship with the roster, the base a floor-2 candidate named on it
-        // ("c4~f2=11:blow:weapon") is read against.
-        private static readonly string[] Bases = { "shipped", "legacy", "c4" };
+        // `c4` too, section 17.8's confirmed Warden that ships with the roster, the base a floor-2 candidate named on it
+        // ("c4~f2=11:blow:weapon") is read against; and since section 18.6 `roster-pre-c4`, the roster before C4 and C5a
+        // (`shipped` until then), the base sections 15-18 read their candidates against.
+        private static readonly string[] Bases = { "shipped", "legacy", "c4", "roster-pre-c4" };
 
-        // docs/63 section 17.8's C4, confirmed on 19201-22400 and held with the roster: floor 1's Forge Warden at share 10, its
-        // slam and its hammer by 8.5 / 10. `c4` plays it through the same parse, so it is this option run for run.
-        private const string C4Key = "shipped~f1=10:blow:weapon";
+        // docs/63 section 17.8's C4, confirmed on 19201-22400 and shipped with the roster: floor 1's Forge Warden at share 10,
+        // its slam and its hammer by 8.5 / 10, on the roster before it (the Glass Regent at 7, unscaled). `c4` plays it
+        // through the same parse, so it is this option run for run - `shipped~f1=10:blow:weapon` as sections 17 and 18 read it.
+        private const string C4Key = "roster-pre-c4~f1=10:blow:weapon";
 
         private sealed class Option
         {
@@ -99,12 +111,12 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "shipped",
-                What = "the shipped game since the switch (docs/63 section 15): the roster with the crowd-weapon guarantee, the Magma Mortar as built (34 / 1.8 s, blast 2.5) and the Cinder Saw striking 8 every 0.2 s within 2.0 - `p3-saw8`, run for run"
+                What = "the shipped game since the roster's companions shipped with it (docs/63 section 18.6): the roster (section 15: the crowd-weapon guarantee, the Magma Mortar as built (34 / 1.8 s, blast 2.5) and the Cinder Saw striking 8 every 0.2 s within 2.0, `p3-saw8`) with C4 - floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10 - and C5a - floor 2's Glass Regent at share 11, its lane and its rod x 7 / 11 - as the floor assets carry them: `c4~f2=11:blow:weapon`, run for run"
             };
             yield return new Option
             {
                 Key = "legacy",
-                What = "the open catalogue before the switch: the Sword, the Staff and the Daggers for both heroes, no guarantee (FoundryLevers.WeaponRoster and CrowdWeaponGuarantee off; `shipped` before docs/63 section 15)",
+                What = "the open catalogue before the switch: the Sword, the Staff and the Daggers for both heroes, no guarantee (FoundryLevers.WeaponRoster and CrowdWeaponGuarantee off), the Forge Warden at 8.5 and the Glass Regent at 7, unscaled (DescentSimulation.LegacyLevers; `shipped` before docs/63 section 15)",
                 Set = Legacy
             };
             yield return new Option
@@ -112,12 +124,25 @@ namespace Cryptforge.Tests
                 Key = "aa-f1", What = "A/A: the shipped game, one unread draw of the pilot's dice on entering floor 1",
                 Set = l => l.NudgeFloor = 1
             };
+            // docs/63 section 18.6: the roster before C4 and C5a - `shipped` of sections 15-18, `p3-saw8` run for run - and
+            // its A/A, so the reads made before it replay by name.
+            yield return new Option
+            {
+                Key = "roster-pre-c4",
+                What = "the roster as docs/63 section 15 shipped it, before C4 and C5a: the crowd-weapon guarantee, the Mortar as built and the Saw striking 8 (`p3-saw8`), the Forge Warden at 8.5 and the Glass Regent at 7, unscaled (GatesBeforeC4; `shipped` of sections 15-18), run for run",
+                Set = Before(_ => { })
+            };
+            yield return new Option
+            {
+                Key = "aa-f1-pre-c4", What = "A/A: the roster before C4 and C5a (`roster-pre-c4`), one unread draw of the pilot's dice on entering floor 1 (`aa-f1` of sections 15-18)",
+                Set = Before(l => l.NudgeFloor = 1)
+            };
             // docs/63 section 18: the base a floor-2 candidate is read against (Named's lambda runs only as a run is set up,
             // so Options() does not call itself).
             yield return new Option
             {
                 Key = "c4",
-                What = "C4 (docs/63 17.8, confirmed on 19201-22400, held with the roster): floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10 - `" + C4Key + "`, run for run",
+                What = "C4 (docs/63 17.8, confirmed on 19201-22400, shipped with the roster): floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10, the Glass Regent at 7 unscaled - `" + C4Key + "` (`shipped~f1=10:blow:weapon` as sections 17-18 read it), run for run",
                 Set = l => Named(C4Key).Set(l)
             };
             // Phase 1's readings (docs/63 section 9) keep their pool - the five weapons, the Mortar at 2.5 every 1.8 s, no Cinder
@@ -125,48 +150,48 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "roster", What = "docs/63's roster as built in phase 1: each hero's own weapon its alone (Vanguard Sword, Ilya Staff), the Daggers, the Magma Mortar (34 / 1.8 s, reach 4, blast 2.5 at full damage) and the Forge Bow (25 / 1.2 s, reach 5, a crit every 4th) shared",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne();
-                }
+                })
             };
             yield return new Option
             {
                 Key = "exclusive", What = "decomposition: each hero's own weapon its alone and no new weapon (Vanguard: Sword + Daggers; Ilya: Staff + Daggers)",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = DescentSimulation.WeaponCatalogue();
-                }
+                })
             };
             yield return new Option
             {
                 Key = "open", What = "decomposition: all five weapons for both heroes, no exclusivity (the new weapons added to today's catalogue)",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     l.RosterSignatureIds = new string[0];
-                }
+                })
             };
             yield return new Option
             {
                 Key = "roster-no-bow", What = "decomposition: the roster without the Forge Bow",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne().Where(w => w.Id != WeaponRoster.ForgeBowId).ToArray();
-                }
+                })
             };
             yield return new Option
             {
                 Key = "roster-no-mortar", What = "decomposition: the roster without the Magma Mortar",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne().Where(w => w.Id != WeaponRoster.MagmaMortarId).ToArray();
-                }
+                })
             };
             // Candidates (exploration only), one design reason written before the read (docs/63 section 9): under the roster
             // the Staff is Ilya's alone, and in today's runs it deals about two thirds of the Vanguard's weapon damage (seeds
@@ -184,11 +209,11 @@ namespace Cryptforge.Tests
                 yield return new Option
                 {
                     Key = key, What = what,
-                    Set = l =>
+                    Set = Before(l =>
                     {
                         NoGuarantee(l);
                         l.RosterPool = MortarAt(r, s, PhaseOne());
-                    }
+                    })
                 };
             }
             // Read after `roster` (seeds 1-2000): the Vanguard's runs that were offered the Mortar and passed it completed 2 %,
@@ -202,33 +227,33 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "pref-area", What = "the roster as built, the pilot taking the area weapon (the Magma Mortar) first among new weapons",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     AutopilotCohort cohort = l.Cohort;
                     l.Picker = (pick, upgrades) => AreaFirst(cohort, pick, upgrades);
-                }
+                })
             };
             yield return new Option
             {
                 Key = "c-sweep", What = "the roster as built with the Vanguard's Sword sweeping (every enemy within 2.5 of the hero takes 60 %, reach 2.5)",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = PhaseOne();
                     Sweep(l);
-                }
+                })
             };
             yield return new Option
             {
                 Key = "c-sweep-m15", What = "c-sweep with c-mortar15's Mortar (blast 3.0 every 1.5 s)",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseOne());
                     Sweep(l);
-                }
+                })
             };
 
             // Phase 2 (docs/63 section 13, 2026-11-23): the lead's two candidates of section 10, both on c-mortar15's Mortar
@@ -245,31 +270,31 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "p2-c2", What = "C2: the roster with c-mortar15's Mortar (blast 3.0 every 1.5 s) and the Cinder Saw (an aura: 5 every 0.2 s to every enemy within 2 of the hero) shared",
-                Set = l =>
+                Set = Before(l =>
                 {
                     NoGuarantee(l);
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseTwoSaw());
-                }
+                })
             };
             yield return new Option
             {
                 Key = "p2-c1", What = "C1: phase 1's roster with c-mortar15's Mortar and the crowd-weapon guarantee (no Saw)",
-                Set = l =>
+                Set = Before(l =>
                 {
                     l.WeaponRoster = true;
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseOne());
                     l.CrowdWeaponGuarantee = true;
-                }
+                })
             };
             yield return new Option
             {
                 Key = "p2-c1c2", What = "C1 + C2: the roster with c-mortar15's Mortar and the Cinder Saw, and the crowd-weapon guarantee",
-                Set = l =>
+                Set = Before(l =>
                 {
                     l.WeaponRoster = true;
                     l.RosterPool = MortarAt(3f, 1.5f, PhaseTwoSaw());
                     l.CrowdWeaponGuarantee = true;
-                }
+                })
             };
             foreach (Option next in NextCandidates())
                 yield return next;
@@ -319,7 +344,9 @@ namespace Cryptforge.Tests
         // docs/63 section 17: ":blow" after a share scales that boss's blow by the shipped share over the new one
         // ("shipped~f1=11.5:blow~f2=11:blow", the cost-neutral fight), ":blow=<scale>" names a scale (GateShare).
         // docs/63 section 18: `c4` (17.8's C4) is a base like `shipped`, so a floor-2 candidate on top of it is
-        // "c4~f2=11:blow:weapon" - `shipped~f1=10:blow:weapon~f2=11:blow:weapon` run for run - read against `c4`.
+        // "c4~f2=11:blow:weapon" - `roster-pre-c4~f1=10:blow:weapon~f2=11:blow:weapon` run for run - read against `c4`.
+        // Since section 18.6 sections 15-18's `shipped~...` options read as "roster-pre-c4~..." (17's C2
+        // "roster-pre-c4~f1=10:blow", its C3 "roster-pre-c4~f1=11.5:blow:weapon~f2=11:blow:weapon").
         private static Option Named(string key)
         {
             Option known = Options().FirstOrDefault(o => o.Key == key);
@@ -408,12 +435,14 @@ namespace Cryptforge.Tests
         }
 
         // docs/63 sections 16 and 17: "f1=<share>", "f2=<share>" or "f3=<share>" - the Forge Warden's health share on floor 1
-        // (WardenHealthShare, the shipped WardenRule.GateHealthShare 8.5), the Glass Regent's on floor 2 (RegentHealthShare,
-        // the shipped FloorTwoGateShare 7), Rootmother Myrr's on floor 3 (MyrrHealthShare, the shipped FloorThreeGateShare
-        // 4.7) - and after it, section 17's cost-neutral fight, ":blow" for the boss's blow (WardenBlowScale, RegentBlowScale,
-        // MyrrBlowScale: the slam, the lane, the roots) scaled by the shipped share over the new one, or ":blow=<scale>" and
-        // ":blow=<a>/<b>" for a scale named; section 17.3's ":weapon" the same for the boss's own weapon (WardenWeaponScale,
-        // RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook; the scene's FloorDefinition.FoundryGateWeaponScale).
+        // (WardenHealthShare), the Glass Regent's on floor 2 (RegentHealthShare), Rootmother Myrr's on floor 3
+        // (MyrrHealthShare) - and after it, section 17's cost-neutral fight, ":blow" for the boss's blow (WardenBlowScale,
+        // RegentBlowScale, MyrrBlowScale: the slam, the lane, the roots) scaled by the measured share over the new one, or
+        // ":blow=<scale>" and ":blow=<a>/<b>" for a scale named; section 17.3's ":weapon" the same for the boss's own weapon
+        // (WardenWeaponScale, RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook; the scene's
+        // FloorDefinition.FoundryGateWeaponScale). The measured share is the one the open catalogue's fight was measured at
+        // and the roster first shipped (`shipped` of sections 16-18): WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7,
+        // FloorThreeGateShare 4.7 - so "~f1=10:blow:weapon" is C4's 0.85 and "~f2=11:blow:weapon" C5a's 7 / 11 on any base.
         // False for any other part.
         private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
         {
@@ -424,8 +453,8 @@ namespace Cryptforge.Tests
             string floor = head[0];
             if (!float.TryParse(head[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float share) || !(share > 0f))
                 throw new ArgumentException($"Option {key}: {part} names no share above 0.");
-            float shipped = floor == "f1" ? WardenRule.GateHealthShare
-                : floor == "f2" ? DescentSimulation.FloorTwoGateShare
+            float measured = floor == "f1" ? WardenRule.GateHealthShare
+                : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
                 : DescentSimulation.FloorThreeGateShare;
             float blow = 0f, weapon = 0f;
             for (int s = 1; s < segments.Length; s++)
@@ -433,7 +462,7 @@ namespace Cryptforge.Tests
                 string[] pair = segments[s].Split('=');
                 if ((pair[0] != "blow" && pair[0] != "weapon") || pair.Length > 2)
                     throw new ArgumentException($"Option {key}: {segments[s]} is not blow or weapon, =<scale> or =<a>/<b>.");
-                float scale = shipped / share;
+                float scale = measured / share;
                 if (pair.Length == 2)
                 {
                     float[] n = pair[1].Split('/').Select(t => float.Parse(t, CultureInfo.InvariantCulture)).ToArray();
@@ -498,7 +527,7 @@ namespace Cryptforge.Tests
                     Key = "p3-saw" + d.ToString(CultureInfo.InvariantCulture),
                     What = string.Format(CultureInfo.InvariantCulture,
                         "C1 + C2 with the Mortar as built (2.5 every 1.8 s) and the Saw {0} every 0.2 s within 2.0", d),
-                    Set = l => DescentSimulation.SawCandidate(l, d)
+                    Set = Before(l => DescentSimulation.SawCandidate(l, d))
                 };
             }
         }
@@ -519,12 +548,24 @@ namespace Cryptforge.Tests
         private static DescentSimulation.HeroWeapon[] SawAt(float damage, float interval, float radius, DescentSimulation.HeroWeapon[] pool) =>
             DescentSimulation.SawAt(damage, interval, radius, pool);
 
-        // The open catalogue before the switch (DescentSimulation.LegacyLevers' two levers): `legacy`.
+        // The open catalogue before the switch, with the gates it was measured with (DescentSimulation.LegacyLevers' levers):
+        // `legacy`.
         private static void Legacy(DescentSimulation.FoundryLevers levers)
         {
             levers.WeaponRoster = false;
             levers.CrowdWeaponGuarantee = false;
+            DescentSimulation.GatesBeforeC4(levers);
         }
+
+        // An option written before C4 and C5a shipped with the roster (docs/63 section 18.6): it plays the gates of floors 1
+        // and 2 as they were then (DescentSimulation.GatesBeforeC4: the Forge Warden at 8.5, the Glass Regent at 7, both
+        // unscaled), and then its own levers, so it reads the runs it read. A gate share named after it ("~f1=10:blow")
+        // still sets its floor's boss.
+        private static Action<DescentSimulation.FoundryLevers> Before(Action<DescentSimulation.FoundryLevers> set) => l =>
+        {
+            DescentSimulation.GatesBeforeC4(l);
+            set(l);
+        };
 
         // The roster without the crowd-weapon guarantee, as phase 1 and phase 2's C2 read it while the guarantee was off by
         // default (docs/63 sections 9 and 13): every option that does not name the guarantee starts here, so it reads the
@@ -620,7 +661,7 @@ namespace Cryptforge.Tests
                 Assert.That(first, Is.GreaterThan(2000), "A confirmation block is fresh: past the exploration seeds.");
                 string[] read = List(Environment.GetEnvironmentVariable("ROSTER_OPTIONS") ?? string.Empty);
                 Assert.That(read.Count(o => !Bases.Contains(o) && !o.StartsWith("aa-", StringComparison.Ordinal)), Is.EqualTo(1),
-                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` (and `legacy`, the catalogue before the switch, or `c4`, the base of a floor-2 candidate named on it) and the A/A.");
+                    "One candidate a confirmation (docs/56 rule 4), beside `shipped` (and `legacy`, the catalogue before the switch, `c4`, the base of a floor-2 candidate named on it, or `roster-pre-c4`, the roster before C4 and C5a) and the A/A.");
             }
             int parallel = Setting("FOUNDRY_PARALLEL", Environment.ProcessorCount);
             int[] seeds = FoundryBatch.Seeds(first, count);
@@ -750,7 +791,7 @@ namespace Cryptforge.Tests
             text.AppendLine("## docs/63: the weapon roster in the simulation");
             text.AppendLine();
             text.AppendLine($"Seeds {first}-{first + count - 1} (exploration; docs/56 rule 1), both heroes, {hands} hands, the whole climb (floors 1-3 and the finale). " +
-                            "Every option plays the same seeds as `shipped` (the roster since docs/63 section 15; `legacy` the open catalogue before it). Completion: the finale walked out of.");
+                            "Every option plays the same seeds as `shipped` (the roster since docs/63 section 15, with C4 and C5a since section 18.6; `roster-pre-c4` the roster before them, `legacy` the open catalogue before it). Completion: the finale walked out of.");
             text.AppendLine();
             text.AppendLine("| Option | What |");
             text.AppendLine("|---|---|");
@@ -919,7 +960,7 @@ namespace Cryptforge.Tests
             text.AppendLine();
             text.AppendLine("| Option | Hero | Weapon | Held: completed | Offered, not taken: completed |");
             text.AppendLine("|---|---|---|---|---|");
-            foreach (Option option in options.Where(o => o.Key != "legacy" && o.Key != "aa-f1"))
+            foreach (Option option in options.Where(o => o.Key != "legacy" && !o.Key.StartsWith("aa-", StringComparison.Ordinal)))
             foreach (string hero in new[] { "Vanguard", "Ilya" })
             {
                 RunRead[] mine = reads.Where(r => r.Option == option.Key && r.Hero == hero).ToArray();

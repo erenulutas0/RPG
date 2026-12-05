@@ -34,8 +34,9 @@ namespace Cryptforge.Core
     //
     // Every gate boss's blow - the Warden's slam, the Regent's lane, Myrr's roots - takes its rule's share of the hero's
     // maximum times the floor's blow scale (FloorDefinition.FoundryGateBlowScale, read through WardenRule.GateBlowScaleOn as
-    // the blow lands; 1 on every floor as it ships), through WardenRule.BlowShare, the one body the simulation's slam
-    // takes it through too (docs/63 section 17: a share raised for a longer fight takes the blow down in proportion).
+    // the blow lands; 0.85 on floor 1 and 7 / 11 on floor 2 since docs/63 section 18.6, 1 on floor 3), through
+    // WardenRule.BlowShare, the one body the simulation's slam takes it through too (docs/63 section 17: a share raised
+    // for a longer fight takes the blow down in proportion).
     //
     // It runs after EncounterController (-50), which brings the gate boss out, and before every script of the default
     // order, every AttackController among them: the Warden's weapon is held from the very frame its mark goes down, not
@@ -95,8 +96,9 @@ namespace Cryptforge.Core
         // How far from the mark's centre the hero stood when the last blow landed, on the floor.
         public float LastSlamDistance { get; private set; }
         // The gate boss's blow against its rule's on the floor being played (WardenRule.GateBlowScaleOn,
-        // FloorDefinition.FoundryGateBlowScale; docs/63 section 17): 1 on every floor as it ships. Read as each blow lands,
-        // as the simulation's slam reads its floor's (FoundryLevers.WardenBlowScale).
+        // FloorDefinition.FoundryGateBlowScale; docs/63 section 17): 0.85 on floor 1 and 7 / 11 on floor 2 since section
+        // 18.6, 1 where a floor sets none. Read as each blow lands, as the simulation's slam reads its floor's
+        // (FoundryLevers.WardenBlowScale).
         public float BlowScale
         {
             get

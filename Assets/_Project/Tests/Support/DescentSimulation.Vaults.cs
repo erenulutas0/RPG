@@ -81,7 +81,12 @@ namespace Cryptforge.Tests
             }
             FoundryFloor shaped = two.Reshaped(rooms, two.Kinds);
             if (levers.VaultsWarden)
+            {
+                // The gate as it was then: the Warden's own slam and hammer, none of the Regent's scales (docs/63 18.6).
                 shaped.GateHealthShare = FloorTwoWardenShare;
+                shaped.GateBlowScale = 0f;
+                shaped.GateWeaponScale = 0f;
+            }
             else if (levers.RegentHealthShare > 0f)
                 shaped.GateHealthShare = levers.RegentHealthShare;
             if (levers.RegentBlowScale > 0f)
