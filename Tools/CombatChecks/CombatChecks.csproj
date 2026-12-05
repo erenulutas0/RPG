@@ -293,6 +293,11 @@
          micro-benchmark. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapTests.cs" />
     <Compile Include="OpenMapBenchmark.cs" />
+    <!-- docs/65's P0b, step B2 (2026-12-05): docs/65 4.3's validator on the owner's three layouts, and on demand their
+         drawings for Tools/OpenMap/draw_open_map.py. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/OpenMapValidator.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapLayoutTests.cs" />
+    <Compile Include="OpenMapDrawing.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />

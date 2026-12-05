@@ -388,6 +388,121 @@ map a seed gives, and a bad piece fails the build, not a player's run.
 | V10 | The chest scene: from each shortcut ledge's top to its pocket the followers walk 9-16 units | The pocket's field |
 | V11 | The same seed gives the same map in the scene and the simulation, and each layout's field checksums are pinned | A parity test |
 
+### 4.4 B1-B2 as built (2026-12-05)
+
+Steps B1 and B2, on `8c8742f7` with B0's contract (section 3.7) cherry-picked beneath them. Pure code only: nothing in
+the game reads it until B4, and no scene, prefab, asset or setting changed.
+
+**Files.** `Scripts/Art/OpenMap.cs` (the map, an `IFloorMap`), `OpenMapNav.cs` (the fields, the pursuit, the ring, the
+leash), `OpenMapLayout.cs` (the authored format and its import) and `OpenMapLayouts.cs` (the owner's three layouts);
+`Tests/Support/OpenMapValidator.cs` (section 4.3 adapted, with an exact walk for its measures);
+`Tests/EditMode/OpenMapTests.cs` (B1) and `OpenMapLayoutTests.cs` (B2), run by CombatChecks and EditMode alike;
+`Tools/CombatChecks/OpenMapBenchmark.cs` and `OpenMapDrawing.cs` (explicit); `Tools/OpenMap/draw_open_map.py`; the
+drawings `docs/research/images/2026-12-05_openmap_A.png`, `_B.png` and `_C.png`, beside the owner's plans.
+
+**The cell.** One byte: bits 0-2 the level (0-5; a ramp's is the level it rises to), bits 3-5 the kind (0 void, 1 solid,
+2 lava, 3 floor, 4 ramp), bit 6 a lip (a jump may drop south off this floor: the owner's `v`), bit 7 an edge mouth
+(`H`). Section 2.2's axes: cell (c, r) covers x in [c - 18, c - 17) and y in [r, r + 1); the owner's (x; y) is column
+x - 1, row 84 - y, so E (18; 81) stands at (-0.5, 3.5) and S (18; 4) at (-0.5, 80.5). A ramp rises one level to the
+north along its group's rows (its R cells side by side). Two cells side by side are linked when the ground's height runs
+on across their edge, so a level step, a ramp's side and a gap are walls to every walker and navigation stays undirected:
+the only one-way move is the jump's drop off a lip. An objective hides its cell, which is floor at the level its table
+gives; each site has a stand, its cell's centre or the nearest point (a tenth-unit grid within a unit) where a spawn's
+margin of 0.62 fits on its level - an edge mouth's lies 0.2 in from its cell's centre, 0.7 from the map's edge; C1's
+0.2-0.3 from its centre, 0.7 off the lava.
+
+**The fields.** The navigation runs on the cell corners: a corner is a node when its four cells are walkable and linked,
+which for a margin between 0.5 and 1 (every walker's 0.6) is exactly where a walker stands, and a move between two nodes
+is exactly a walk (`OpenMapTests.TheLatticeIsExactForTheWalkersMargin` checks every node and move of the three
+layouts against `Contains` and `Segment`). A field is Dijkstra with a bucket queue over the eight moves, 10 a straight
+step and 14 a diagonal, in a fixed order: integers only, a function of its goal alone, so the scene and the simulation
+cannot part on it whatever order they ask in. The nav keeps four goal fields - the hero's, held while the hero stands
+in its node, and a pilot's objective's beside it, so neither rebuilds the other's - and one static field a site,
+built on first use or all at load (`PrepareSiteFields`: 31-32 fields, about 0.4 MB a layout).
+
+**The seam's answers** (section 3.7's right-hand column, as built). No adapter is needed: `OpenMap : IFloorMap` and
+`OpenMapPursuit : IPursuit`. A map carries its hero's field, so each run builds its own map (`OpenMapLayout.Build`).
+
+| Member | The open map |
+|---|---|
+| `Contains`, `Segment` | Every cell the closed square touches (swept along the line for `Segment`) is walkable, and every two of them side by side are linked. Not "the four rays": at a margin over half a cell the square's middle sweeps over a one-cell gap that all four corner rays miss (`OpenMapTests.TheSweptSquareCatchesAGapBetweenItsCorners`). Touching a boundary blocks |
+| `Move` | The court's sub-steps of 0.15 and two-axis slide, along the floor's axes |
+| `Height` | The level x 0.8; a ramp's height along its run |
+| `CanLand` | The take-off on the ground; the landing `Contains(to, 0.6)`, on the same level or lower only where the track leaves a lip across its south edge (the owner's one-way drop; "the same or lower via a drop"); the track crosses no wall, no map edge and no higher ground; lava and void are flown over. No range: the range, the correction and the assist are the jump's |
+| `IsStoppingPoint` | `Contains(point, margin)` and `Segment(hero, point, margin)` |
+| `NewPursuit` | `OpenMapPursuit`: the target kept when a straight walk reaches it; else the farthest of the next four nodes down its goal's field that the walker sees; else its own node; else it waits. The goal is the hero (the kept hero field) or a pilot's objective (a kept field of its own) |
+| `Leashed` | More than 20 units of walk on the hero's field, or none |
+| `HordeSpotAttempts` | 96 |
+| `HordeSpot` | Section 3.4's ring by walk, in five tiers: a mouth off the screen 7-12 units away; one 12-16 away; plain floor off the screen's sides (more than 5.5 across) 7-12 away; 12-16 away; then the farther mouths, nearest first. Each of the first four turned by the ordinal. Never anything in the 11 x 32 view (9 x 30 and a unit each side); every spot stands the spawn's margin. `SpawnOnFloor` is on; off, the plain floor's tiers are empty - the owner's mouths only |
+| `PlacePack` | The court's rings of 3.5-12 on the open map's `Contains` and `Segment` |
+
+**The layouts.** `OpenMapLayouts.CraneWay`, `BrokenSpine` and `CrossScaffold`: the doc's 84 rows of 36, verbatim
+(`OpenMapLayoutTests.TheGridsAreTheDocsVerbatim` reads the doc), every object's level, the Keeper's stops K1... in the
+patrol's order, the six ramps' bounds and levels, the lip, the pad (east, 7 units, its landing), the tower's, the crane's
+and the bellows' solid bases, and the owner's route measures. `Build` throws where a table and the grid disagree. Section
+4.1's pieces are not built: a piece set would assemble rows and table rows and call the same `Build`, so the map, the
+navigation and the validator never know how a layout was made - `OpenMapLayout` is the seam for pieces. With whole maps
+there are three arrangements, not 1,800.
+
+**The validator** on the owner's layouts (the walkers' margin of 0.6; jumps, drops and pads off but in V7):
+
+| Rule | A Crane Way | B Broken Spine | C Cross Scaffold |
+|---|---|---|---|
+| C: 4 anvils, 3 chests, 8 crates, 1 hall wave, 1 secret, 1 pad, 6 mouths, one Keeper | pass (K1-K5) | pass (K1-K4) | pass (K1-K4) |
+| V1: every walkable cell on foot from E, by linked neighbours and by walker node | pass: 1,585 cells, 1,290 nodes | pass: 1,574, 1,279 | pass: 1,603, 1,302 |
+| V2: every objective on foot from E | pass: 32 sites | pass: 31 | pass: 31 |
+| V3: two final approaches to S (8 units out); two escapes an anvil (4 units out, each walking 8 more without coming back) | pass: S 2; A1-A4 2, 2, 3, 3 | pass: S 2; 2, 3, 2, 2 | pass: S 2; 2, 2, 2, 2 |
+| V4: no safe balcony - levels meet only at ramps; every raised terrace has one | pass: no bare ledge; 3 raised terraces | pass; 2 | pass; 3 |
+| V5: each anvil's 2.2 ring on walkable ground (the hero stands on all of it); anvils 12 apart | pass: 100 %; 20.0 | pass: 100 %; 17.7 | pass: 100 %; 22.0 |
+| V6: the six mouths outside the 9 x 30 view round E | pass | pass | pass |
+| V7: the chest's jump within 2.4 with the 0.6 margin; the gap at most 1.2 | pass: gap 1.0; shortest jump 2.21; a 0.20 band of take-off | pass: the same | pass: the same |
+| V8: no ground hidden behind a ledge high to the south; no east-west ledge | pass: 0; 0 | pass | pass |
+| V9: E to S 60 by the line; no ground too narrow to stand on | pass: 77 by the line, 83.14 walked; 0 | pass: 86.48; 0 | pass: 85.24; 0 |
+| V10: the followers walk 9-16 from the ledge's top to the pocket | **fail: 17.91** | **fail: 16.71** | **fail: 16.30** |
+| V11: one layout, one map and fields; pinned by the tests | pass | pass | pass |
+| P: the owner's route measures, read again at their margin of 0.25 | pass | pass | pass |
+
+Read beside it (reported, not gated):
+
+- **P, the import's check.** The validator walks the owner's routes again by the owner's own method - the exact
+  shortest walk between corners that see each other, the cells shrunk 0.25 - and every number of the doc comes back to
+  its second decimal: E to S 82.02 / 85.27 / 83.84 (theirs 83.83), the chest's walk 15.98 / 14.50 / 13.65, C1 to the pad,
+  the pad's landing to S, every Keeper leg, every anvil's exits at 4.00. The grids, the ramps' levels and the links are
+  the owner's design as the owner measured it.
+- **V6, the owner's spawn rule.** From every walker node as the hero's: a mouth off the screen within 7-12 units of
+  walk from 16-17 % of the nodes, within 7-16 from 29 %; six off-screen floor spots within 7-16 (section 4.3's V6)
+  from 90-98 %. With mouths only, most of the floor has no mouth inside 16 units of walk: a group sets out early from a
+  far mouth or the wave waits, as the owner's design says it will. Which rule B3 plays is a decision (`SpawnOnFloor`).
+- **V7, the jump against the margin.** The owner's own jump, (5; 37.6) to (5; 40), lands 0.5 from the lava, inside the
+  far edge's 0.6. With the game's margin the shortest jump off the lip is 2.21, and a straight 2.4 jump lands only from a
+  0.20-unit band of the lip: section 1.2 row 4, exactly. Row 4's 0.4 of assist, read as "the range's end, else up to 0.4
+  past it", widens the band to 0.60; read literally ("the farthest valid point up to the range" first), the assist never
+  reaches past the range from standing ground, since the take-off's own ground is always a valid short landing - a point
+  for the jump probe, whose landing rule this is. In C the owner's jump line, x = 7, runs along the pocket's east edge,
+  0.5 from the lava beside it, inside the margin: a straight jump goes from x 3.1-6.9.
+- **V9.** Section 4.3's 90-130 units by either loop is met by no layout. The owner designed 23-24 s of pure walk from E
+  to S (82-85 units); the band was this plan's estimate before the design existed. Not gated.
+
+**V10, the finding.** By the walkers' real margin (every enemy keeps `HeroMotion.EdgeMargin`, 0.6, from every edge) the
+followers' walk from the ledge's top to the chest's pocket is 17.91, 16.71 and 16.30 against section 4.3's 9-16 and the
+design's own 10-16; by the owner's measure it is 15.98, 14.50 and 13.65. The walk rounds the two-cell lava block between
+the pocket and the ramp at four corners, and the wider margin adds about 0.7 a corner. By the design's own reckoning (a
+follower at 3.5 units a second leaving with the hero, the 0.55 s flight and the 0.65 s opening) the time the chest buys
+grows from 3.36 / 2.94 / 2.70 s to about 3.92 / 3.57 / 3.46 s; against the slower roles of the game (0.9-3.0 units a
+second) it grows further, and B5's "seconds from the landing to the first strike, 2.5 (1.5-4) a role" is the reading
+that decides. The grids are not edited. The next commit proposes a minimal fix apart.
+
+**What the later steps take.** B3: the sites (`OpenMap.Sites`: anvils, chests, crates, the hall wave, the secret, the
+pad and its landing, the Keeper's stops in order, the mouths, the stair, the entry) with their stands and static fields;
+the spawn rule's choice. B4: `OpenMap` behind `ArenaGeometry.Map`, the greybox from the bytes (`OpenMap.Cell`) and the
+lift from `Height`; a run's map from `OpenMapLayout.Build`. B5: the same, and `IPursuit` for the pilots' objectives.
+
+**Running them.** CombatChecks runs both test classes in every plain run (`OpenMapTests`, 25 tests;
+`OpenMapLayoutTests`, 6). Unity's EditMode:
+`pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -Filter "Cryptforge.Tests.OpenMapTests;Cryptforge.Tests.OpenMapLayoutTests" -SkipApk`.
+The drawings: `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapDrawing"`,
+then `python Tools/OpenMap/draw_open_map.py TestResults/openmap docs/research/images`.
+
 ## 5. Objectives in the open map
 
 | Objective | P0a has (reusable) | What changes or is new |
@@ -558,8 +673,8 @@ are the three things that do not parallelise.
 | Step | Work | Days | Needs | Done when |
 |---|---|---|---|---|
 | B0 | **The seam** (as built: section 3.7). `IFloorMap`, `IPursuit`; `FoundryMap` and `FoundryPursuit` behind them; `ArenaGeometry` carries the map; the simulation's active map | 3 | - | The default batch byte-identical on 4 floors and on 2 (docs/62 12.6's command); CombatChecks, EditMode and PlayMode green; no behaviour changed |
-| B1 | **`OpenMap` and `OpenMapNav`** (pure): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
-| B2 | **Pieces, three layouts, the validator** V1-V11 | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
+| B1 | **`OpenMap` and `OpenMapNav`** (pure; as built: sections 3.5 and 4.4): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
+| B2 | **Pieces, three layouts, the validator** V1-V11 (as built: section 4.4 - the owner's three whole layouts, no pieces) | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout: the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks |
 | B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor |
 | B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
