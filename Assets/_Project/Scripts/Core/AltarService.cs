@@ -14,6 +14,7 @@ namespace Cryptforge.Core
     {
         private CombatSetup _setup;
         private Transform _hero;
+        private ArenaView _arena;
         private AltarField _field;
         private int _floor;
 
@@ -26,7 +27,7 @@ namespace Cryptforge.Core
         {
             _setup = setup;
             _hero = hero;
-            var arena = FindFirstObjectByType<ArenaView>();
+            var arena = _arena = FindFirstObjectByType<ArenaView>();
             if (arena == null || !arena.IsFoundryRegion)
                 return;
             var x = new float[FoundryMap.AltarCount];
@@ -42,7 +43,8 @@ namespace Cryptforge.Core
 
         private void Update()
         {
-            if (_field == null || _setup.Run.HasEnded)
+            // docs/65 B4a: the court's altars hold while a run plays on the open map.
+            if (_field == null || _setup.Run.HasEnded || (_arena != null && _arena.IsOpenMapShown))
                 return;
             if (_setup.Encounters.FloorNumber != _floor)
             {

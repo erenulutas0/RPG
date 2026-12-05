@@ -49,9 +49,11 @@ namespace Cryptforge.Combat
         public const float Range = 2.4f; // (2.0-2.8)
         public const float PeakHeight = .8f; // (0.6-1.0)
         public const float SteerDegrees = 25f; // (15-35)
-        // One charge, coming back RechargeSeconds after the landing; a press while none waits is dropped, never queued.
+        // One charge, coming back RechargeSeconds after the landing; a press while none waits is dropped, never queued. The
+        // recharge was 3.0 until the owner's S23 session of 2026-12-05 (13 jumps, 25 presses refused, 21 of them in the
+        // cooldown): 2.5, the sweep's low end (docs/65 B4a).
         public const int Charges = 1; // (1-2)
-        public const float RechargeSeconds = 3f; // (2.5-4.0)
+        public const float RechargeSeconds = 2.5f; // (2.5-4.0)
 
         // ---- The button (section B's accessibility) ----------------------------------------------------------------------
 
@@ -62,6 +64,17 @@ namespace Cryptforge.Combat
 
         // The dust a landing raises, and the dust that shows the edge a jump stopped at, last this long.
         public const float DustSeconds = .35f;
+
+        // ---- The ready cue (docs/65 B4a, the owner's S23 session) --------------------------------------------------------
+
+        // A small glow under the hero's feet lights when the charge is back - for the double tap as for the button, no
+        // text - with a short swell as it comes back (ReadyFlashSeconds, from ReadyFlashScale times its size and full
+        // alpha), then holds at ReadyAlpha while the jump stays ready; dark while the charge recharges or the hero flies.
+        public const float ReadyAlpha = .42f;
+        public const float ReadyFlashSeconds = .35f;
+        public const float ReadyFlashScale = 1.7f;
+        // Its radius on the floor, floor units (the hero's contact shadow is about 0.45).
+        public const float ReadyRadius = .5f;
 
         // How high above its shadow the body flies at progress (0 at the take-off, 1 at the landing): a parabola peaking at
         // PeakHeight halfway. One body, never inlined.

@@ -47,7 +47,8 @@ namespace Cryptforge.UI
                 glyph.SetPositions(new[]{Project(new Vector2(-.16f,-.12f)),Project(new Vector2(-.06f,.12f)),Project(new Vector2(0,-.02f)),
                     Project(new Vector2(.06f,.16f)),Project(new Vector2(.16f,-.12f))});
                 Vector3 p = new Vector3(service.Field.XOf(i), ArenaFloor.WorldY(service.Field.YOf(i)), 0);
-                if (_arena != null && _arena.IsFoundryRegion) p.y += FoundrySurface.Lift(p, _arena.transform.position);
+                // The court's altars stand on the court's ramp, whatever floor is in play (FoundrySurface.CourtLift).
+                if (_arena != null && _arena.IsFoundryRegion) p.y += FoundrySurface.CourtLift(p, _arena.transform.position);
                 sigil.transform.position = p;
                 _sigils[i] = sigil;
             }
@@ -92,9 +93,11 @@ namespace Cryptforge.UI
             var field = _service.Field;
             float heroX = _hero.position.x, heroY = ArenaFloor.FloorY(_hero.position.y);
             int nearest = -1; float best = LabelReach * LabelReach;
+            // docs/65 B4a: the court's altars are the court's, hidden while a run plays on the open map (AltarService holds).
+            bool court = _arena == null || !_arena.IsOpenMapShown;
             for (int i = 0; i < _sigils.Length; i++)
             {
-                bool shown = enabled && !field.IsUsed(i);
+                bool shown = enabled && court && !field.IsUsed(i);
                 _sigils[i].SetActive(shown);
                 if (!shown) continue;
                 float dx = heroX - field.XOf(i), dy = heroY - field.YOf(i), d = dx * dx + dy * dy;

@@ -42,6 +42,10 @@ namespace Cryptforge.UI
     // stand on in the same render window, so the structure that hides an enemy hides its hit and its fall too. Their pooled
     // transforms are asked for afresh on every apply, never remembered. Floor pulses already sort under the structures and
     // the numbers stay readable over everything, so both keep z 0.
+    //   docs/65 step B4a: while a run plays on the open map (FoundrySurface.IsOpenMapInPlay) the court is hidden and nothing
+    // can stand behind map geometry (docs/65 2.2's height rule), so the pass only lifts: every actor, its floor sprites
+    // with it (no court ramp to bend them over) and every effect by the open map's height at its feet, and no body wears
+    // a silhouette.
     [DefaultExecutionOrder(10000)]
     public sealed class FoundryVisibilityView : MonoBehaviour
     {
@@ -322,6 +326,7 @@ namespace Cryptforge.UI
         {
             RestoreActorDepth();
             Vector3 region = transform.position;
+            bool open = FoundrySurface.IsOpenMapInPlay;
             GateRefusal = cameraRefusal ?? CoverRefusal();
             _gated = GateRefusal == null;
             ShownBodies = OnePassBodies = CoveredBodies = BeyondCoverBodies = UnmeasuredBodies = 0;
@@ -352,20 +357,20 @@ namespace Cryptforge.UI
                     SpriteRenderer flat = null;
                     bool floor = !ReferenceEquals(child, bodyTransform) && !ReferenceEquals(child, bar) &&
                                  GroundedSorting.IsFloor(child, out flat);
-                    if (floor) _ground.Apply(flat, child, region);
-                    MoveToDepth(child, child == bar ? child.position.z : z, floor ? 0 : lift);
+                    if (floor && !open) _ground.Apply(flat, child, region);
+                    MoveToDepth(child, child == bar ? child.position.z : z, floor && !open ? 0 : lift);
                 }
-                if (look != null) ShowWhenHidden(body, bodyTransform, EnemyXray(), region);
+                if (look != null && !open) ShowWhenHidden(body, bodyTransform, EnemyXray(), region);
             }
-            ShowLootWhenHidden(region);
-            PlaceEffects(region);
+            if (!open) ShowLootWhenHidden(region);
+            PlaceEffects(region, open);
             _applied = true;
             _appliedFrame = Time.frameCount;
         }
 
         // Each combat effect on show above the floor moves to the depth of the floor it stands on: a hit spark to its
         // enemy's feet rather than its own height on the body, so it shares that enemy's depth.
-        private void PlaceEffects(Vector3 region)
+        private void PlaceEffects(Vector3 region, bool open)
         {
             if (_effects == null) return;
             int slots = _effects.EffectSlotCount;
@@ -373,7 +378,9 @@ namespace Cryptforge.UI
             {
                 Transform effect = _effects.SurfaceEffect(i, out Vector3 contact, out bool above, out var floor);
                 if (effect == null) continue;
-                if (floor != null) _ground.Apply(floor, floor.transform, region);
+                if (floor != null && !open) _ground.Apply(floor, floor.transform, region);
+                // On the open map a floor effect lies on the ground in play, lifted with it, its depth unchanged.
+                else if (floor != null) MoveToDepth(effect, effect.position.z, FoundrySurface.Lift(contact, region));
                 else
                 {
                     float lift = FoundrySurface.Lift(contact, region);

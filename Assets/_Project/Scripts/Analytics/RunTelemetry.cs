@@ -109,6 +109,8 @@ namespace Cryptforge.Analytics
         private readonly int _deepestFloorCleared;
         private readonly int _seed;
         private readonly int _startFloor;
+        // docs/65 B4a's open map, its layout key; null on the court, whose run_start keeps its keys exactly.
+        private readonly string _openMap;
         // What the run wears (docs/54 section 12): the power index and the four levels, or -1 / null for an ungeared run,
         // whose run_start keeps its keys exactly.
         private readonly int _gearPower = -1;
@@ -243,6 +245,9 @@ namespace Cryptforge.Analytics
             _deepestFloorCleared = context.DeepestFloorCleared;
             _seed = context.Seed;
             _startFloor = context.StartFloor > 1 ? context.StartFloor : 1;
+            if (context.OpenMap != null && context.OpenMap.Length == 0)
+                throw new ArgumentException("RunTelemetryContext.OpenMap is either null or not empty.", nameof(context));
+            _openMap = context.OpenMap;
             if (context.Gear != null && !context.Gear.IsEmpty)
             {
                 _gearPower = context.Gear.Power;
@@ -296,6 +301,10 @@ namespace Cryptforge.Analytics
             // DevicePull) can set it apart; a floor-1 run's line stays as it was.
             if (_startFloor > 1)
                 start.Add("start_floor", _startFloor);
+            // A run on docs/65's open map (development/open-map.txt) names its layout, so a device pull can set it apart from
+            // the court's runs; a run on the court keeps its line as it was.
+            if (_openMap != null)
+                start.Add("open_map", _openMap);
             // A run that wears gear says so (docs/54 section 12), so a reader of the floors (DevicePull, the gate's device
             // rows) can set it apart from the ungeared runs the simulation measures; an ungeared run's line stays as it was.
             // gear_power is the index in hundredths of a percent (4190 is +41.9 %); gear_levels the weapon's, the armour's,

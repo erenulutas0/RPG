@@ -1,8 +1,8 @@
 # 65 - The Foundry's open map: the P0b engineering plan and the path to the first release (2026-12-05)
 
-A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts) and B3 (the objectives' rules) have
-since been built, and sections 3.7, 4.4 and 5.1 record them as built, with their checks. It turns the owner's direction of
-2026-12-05
+A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules) and B4a
+(the first playable greybox) have since been built, and sections 3.7, 4.4, 5.1 and 2.5 record them as built, with their
+checks. It turns the owner's direction of 2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -190,6 +190,130 @@ region which lift to use.
 
 The fallback, if the S23's memory or start-up says so: build the foundry region during the open map's last minute, in
 slices. A run that starts on floor 2 or 3 still builds it at the start.
+
+### 2.5 B4a as built (2026-12-05): the first playable greybox
+
+The first half of step B4 (section 8.1): the owner walks the open map on the phone with the floor's horde and the jump.
+Built on B0, B1-B2 and the jump probe (`13853203`), then merged with B3 and V10's widening (`513ae212`, sections 5.1 and
+4.4). Everything rides a development file; without it nothing changes (the gate below). The objectives, the Bell and the
+stair's swap are B4b's, on B3's rules.
+
+**Turning it on on the phone.** A development APK (docs/23's runbook), then, from a folder holding the file:
+
+    echo A> open-map.txt
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb push open-map.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+`A`, `B` or `C` picks the owner's layout (Crane Way, Broken Spine, Cross Scaffold); any other text means A; an empty file
+is no open map. `jump-button.txt` (docs/62 13.5) adds the jump's button here too. `outworks.txt` is ignored while
+`open-map.txt` is there. The map choice still opens: the Foundry plays the open map, a deeper map plays its floor as
+shipped. To take it away: `adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/open-map.txt`. The
+file is read as a run begins; a release build ignores it (`DevelopmentSwitchTests`).
+
+**What is built.**
+
+| Piece | As built | Where |
+|---|---|---|
+| The switch | `development/open-map.txt`, read as every development file is (the Editor and a development build only, on the foundry); its first line through `OpenMapStart.KeyFromSwitch`. It takes precedence over `outworks.txt`: an open-map run plays no Outworks, opens no channel, makes no pad | `DevelopmentStart.OpenMapSwitch`, `OpenMapStart` (pure), `EncounterController.DecideOpenMap`, `DecideOutworks` |
+| The run | A run that begins on floor 1 of the authored foundry (no start-floor file, the map choice's Foundry) builds its own `OpenMap` from the layout and hands it to the arena (`ArenaView.ShowOpenMap`): `ArenaView.Geometry` then carries it (`ArenaGeometry.Map`), so the hero's walk and dash (`HeroMotion`, `HeroDash`), every pack's step, stopping point and pursuit (`PackMotion`, `OpenMapPursuit`) and the horde's spots ask it through B0's seam. The hero starts at E's stand, (-0.5, 3.5) on all three. The floor's rooms wait while the open phase runs, as they wait through P0a's; nothing ends the phase yet | `EncounterController.OpenMap.cs`, `ArenaView`, `HeroMovementInput.PlaceAt`, `CombatSetup` |
+| The horde | Today's floor-1 horde director as the court runs it (its three roles, targets 4 / 10 / 16 by state and half again by the kill ratio, cap 40, the floor's clock growing it and overrunning the floor at 5:00), its state by the floor's clock on P0a's timings (`OutworksRule.HordeStateAt`: Horde from 0:20, Pressure from 0:60) and its pay P0a's open-phase share (0.4: no hall pays beside it). It walks in by the open map's ring (`OpenMap.HordeSpot`, section 3.4 as B1 built it): an edge mouth off the screen 7-12 units of walk away first, then 12-16, then plain floor off the screen's sides, then the far mouths - never ground in view. The leash: a horde enemy left behind - beyond 20 units of walk, or cut off, for 2 s in which it came no nearer - leaves unpaid for the body pool and the director fills its place; one walking in from a far mouth and still closing is never taken (section 3.4's leash with that guard: on terraces joined only by ramps the ring's first spots can lie beyond 20) | `EncounterController.OpenMap.cs` (`TickOpenMap`, `LeashHordeEnemy`) |
+| The greybox | Built in code under the arena as the run starts, from `OpenMap.Cell` alone (`OpenMapGreybox`, pure): 21 chunks of 12 x 12 cells, each its own lava, terrain and markers renderers with tight bounds (up to 63; about 6-12 in view), on the scene's Sprites/Default. Flat colours: each level its own shade at its height (0.8 a level, the projection every actor uses: x, y / 2 + height); under every edge whose high side faces the camera a dark wall face, under a lit border on its top - the lip's (v) a brighter gold with teeth pointing down the one-way drop, ember where the drop is into lava; ramps as bands of steps (two a cell, a darker riser at each foot) rising north; lava sunk 0.15 under its own tiling ember texture, its tint breathing between 0.84 and 1.12 every 2.6 s (one colour set a frame), an ember edge on the ground round it; solid cells as dark blocks 0.2 above the ground beside them, never more than that above the surface north of them (so a block hides 0.4 of a unit, less than a walker's 0.6 margin); the map's south rim a face into the void; a faint unit grid on the ground (one tile a cell). The painter's order is a matter of rows (section 2.2's height rule): each chunk draws north first, the chunks north first by the camera's sort along +y. **About 3,500 vertices a layout** (A 3,496; B 3,532; C 3,556 on the widened grids: terrain about 2,300, lava 160, marks about 1,040) against the court floor's 161-172,000 | `OpenMapGreybox`, `OpenMapView` |
+| The marks | Simple shapes and a label each, inert: E the owner's double lane; S a stepped plate in its hold ring with a column of light over it; each anvil its 2.2 ring and an anvil; chests, crates, the hall wave's seal (W), the secret (?), the pad (P) with its chevron and its carry dashed to its landing (P'), each edge mouth (H) a dark opening and a chevron in; T, V and B named on their bases; the Keeper's stops not drawn | `OpenMapGreybox.PlanMarkers`, `OpenMapView` |
+| The court | Built as before (the boss room the stair will lead to) and hidden while the open map is shown: the region's meshes and dressing and the pit's sparks switched off, the region itself awake for its depth pass. The court's own pit and altars hold (`PitEruptionService`, `AltarService`, `AltarView`); placed once, they keep the court's ramp (`FoundrySurface.CourtLift`) | `ArenaView.SetCourtShown` |
+| The lift | `FoundrySurface.Lift`, which the camera, the depth pass and every view that follows an actor read, is the open map's height while it is the floor in play (`IFloorMap.Height`): the camera follows the hero lifted by the ground, as by the court's ramp. Set and cleared by the arena that shows the map alone (a restart's new scene may begin before the old one goes) | `FoundrySurface`, `ArenaCameraFollow` |
+| The depth pass | On the open map nothing stands behind map geometry, so `FoundryVisibilityView` only lifts: every actor, its floor sprites with it (no court ramp to bend them over) and every effect by the open map's height at its feet; no silhouettes | `FoundryVisibilityView.Place` |
+| The jump | docs/62 section 13's double tap and button, the same 2.4 in 0.55 s, landing by the map: `HeroJump` takes an `IFloorMap` (`IFloorMap.CanLand`: down a lip, over lava or a gap within the arc, never up a level, never through a wall), an aim that cannot land stops at the last point the straight walk reaches and could land on (the edge stop's dust, no charge spent), and the stick turns it in the air only where the map still lands it. Enabled only while the open phase runs (`EncounterController.IsJumpFloor`) | `HeroJump`, `HeroMovementInput`, `OpenMapRunView` |
+| The recharge | **2.5 s** (was 3.0), the owner's S23 session (13 jumps, 25 presses refused, 21 of them in the cooldown) - the P0a probe's too, which shares `JumpRule` | `JumpRule.RechargeSeconds` |
+| The ready cue | A small warm glow on the floor under the hero's feet (radius 0.5): lit while a charge waits on a floor that jumps, dark in the air and through the recharge, and as the charge comes back a swell - 1.7 times its size at full alpha, settling over 0.35 s to a faint 0.42 - for the double tap and the button alike, on the open map and on P0a's court; no text. A hop or an edge stop, which spend nothing, relight it without a swell | `JumpReadyCue` (pure), `JumpReadyView` |
+| Telemetry | `run_start` carries `open_map` (the layout's key) on an open-map run, a court run's line unchanged; `jump` and `jump_refused` as the probe's | `RunTelemetry`, `RunTelemetryContext.OpenMap` |
+
+**Every number** (all named constants; the pure ones in CombatChecks): `OpenMapGreybox.ChunkCells` 12, `LavaDepth` 0.15,
+`BlockRaise` 0.2, `VoidDrop` 1.4, `BorderWidth` 0.14, `EmberWidth` 0.1, `StepsPerCell` 2, `RiserShare` 0.26, `ToothSpacing`
+0.5, `ToothDepth` 0.32, `BeaconHeight` 4.5; `OpenMapView.GlowLow` 0.84, `GlowHigh` 1.12, `GlowSeconds` 2.6, sorting orders
+lava -19, terrain -18, marks -17, labels -16 (all under the ground effects' -13 and the actors); `JumpRule.RechargeSeconds`
+2.5, `ReadyAlpha` 0.42, `ReadyFlashSeconds` 0.35, `ReadyFlashScale` 1.7, `ReadyRadius` 0.5; the leash `OpenMapNav.LeashUnits`
+20 and `LeashSeconds` 2 (B1's).
+
+**What B4b must add**, on B3's rules (section 5.1, "For B4"): one `OpenPhase` a run on the run's map in place of B4a's
+open phase - its `HordeState` in place of P0a's timings, the horde's and the Bell's spots from `phase.Spawns.Fill` in place
+of the ring alone, `Spawns.Landed()` at every jump's landing (the grace), the static fields built at load
+(`Nav.PrepareSiteFields`), `new HeroLeap(phase.Pads)` for the pad - and the frame's events wired with their views: the
+anvils' cards, the chests, the crates and the secret, the hall challenge (W), the Keeper on its stops, the Bell and its
+swarm, the stair's hold (S); then the swap of section 2.4 on `SwapToBoss` - `FoundrySurface.HideOpenMap` and the court shown
+again (`ArenaView.SetCourtShown(true)`), the arena's map back to the court (`ArenaView.OpenMap` null), the hero carried to
+the court's origin, the rooms Forge and Boss, the court's pit and altars running again (they hold only while the open map
+is shown), the jump refused in the boss room (`IsJumpFloor` false once the phase ends); the edge marks and the HUD's clock
+(the floor clock counts to the overrun now); and B4a's leash guard reconciled with B3's spawns.
+
+**What is still inert.** S (its mark and light only: nothing ends the phase, so a run on the open map ends as the hero
+falls - the floor's clock overruns it after 5:00 as on the court - and the pause has no way out); every A, C, X, W, ? and
+P (marks only; the pad carries nothing); H (marks; the horde walks in from them through the ring); the Keeper's stops (not
+drawn); T, V and B (names). The lips are live: the jump drops off them.
+
+**The gate: nothing changes without the file.** The simulation and the default batch never read the switch, the views or
+the open map's scene code; the pure changes they compile (`JumpRule`, `HeroJump`, `JumpReadyCue`, `OpenMapStart`,
+`OpenMapGreybox`) are the jump's and the greybox's, which no simulated run calls. Checked as section 3.7 did: docs/62 12.6's
+command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`,
+`FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, from a binary built at `lead-integrate-33` (`13853203`) and one
+built at this step's code (`1fa59e43`), each run from its own `Tools/CombatChecks/bin/<side>` with a `FOUNDRY_OUT` of its
+own; and, as the jump's numbers moved, P0a's Outworks probe beside it (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a
+FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`, `OutworksResearch.TheOutworksProbe`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv` (134,499), `foundry-cohorts-floor2.csv` (501,613), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (466,968), `foundry-finale.csv` (325,894), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as section 3.7 and docs/62 12.6 found |
+| `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md` | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time; and the same 15 of 17 again from a binary built at
+the merge with B3 (`7c520124`) against `13853203`. In the scene, `OpenMapFlowTests.WithoutTheSwitchNothingChanges` reads
+the court as shipped.
+
+**Tests.** CombatChecks and EditMode: `OpenMapGreyboxTests` (19: the chunks and the vertex budget; at every walkable
+cell's centre the last terrain triangle drawn is its own floor or ramp - the painter's order hides no ground; every lava
+cell under the lava; a face under every ledge facing the camera with its border, the lip's five cells in gold; blocks
+hiding less than a walker's margin; a mark and a label for every objective; the plan a function of the map) and
+`OpenMapJumpTests` (23: the switch's rule and the entry; the chest gap off A's lip into the pocket across the lava row;
+the edge stop that keeps its charge; nothing climbs; lava crossed at one level; a drop only off a lip; the steer only
+where the map lands it; refused off its floor; the 2.5 s recharge; the ready cue; a frame on the open map allocating
+nothing). EditMode only: `DevelopmentSwitchTests` (the file read, and ignored by a release build) and `RunTelemetryTests`
+(`open_map` on run_start; also in CombatChecks). PlayMode: `OpenMapFlowTests` (7: the switch starts a run at E on layout
+A over `outworks.txt`, the greybox and the lift, the horde walking in off the screen, the court's pit and altars idle,
+run_start's key; "B" names Broken Spine; the hero held by the lane's wall and a lava channel and lifted up ramp R5, the
+camera with it; on A's east terrace, joined only by ramps, every enemy reaching the hero came by a ramp, none ever on lava,
+none changing height but along a ramp; the double tap across the chest gap into the pocket with the cue dark in the air
+and through the recharge and swelling as the charge comes back, the button shown; nothing changes without the file; and
+walking with the horde, the frame's own work allocates nothing - the walk, the lava's breath, the jump's views, the depth
+pass, the camera's lift, the leash).
+
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,376 passed, none failed, with
+B3 merged (1,333 at `513ae212`; 1,353 on B4a alone against 1,310 at `13853203`; 43 new: `OpenMapGreyboxTests` 19,
+`OpenMapJumpTests` 23, a `RunTelemetryTests` case). No GUID duplicated (ten new `.meta` files, fresh random GUIDs).
+
+Unity's gates for the lead (no Unity in the worktree), the new tests and those over what changed beside them, then the
+suites as usual:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "OpenMapGreyboxTests;OpenMapJumpTests;JumpProbeTests;DevelopmentSwitchTests;RunTelemetryTests;OpenMapTests;OpenMapLayoutTests;FloorMapSeamTests;HeroMotionTests;PackMotionTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "OpenMapFlowTests;OutworksJumpFlowTests;OutworksFlowTests;ArenaViewTests;ArenaWalkTests;FoundrySurfaceTests;FoundryElevationTests;FoundryActorDepthTests;FoundryXrayGateTests;FoundryXrayGateRenderTests;FoundryRegionTests;AltarFlowTests;PitEruptionFlowTests;HordeFlowTests;HordeBodyPoolTests;MapChoiceFlowTests;TelemetryFlowTests;CombatSceneTests"
+
+**Decisions and risks.**
+
+- *"Today's floor-1 horde director and waves"* is read as the director and its walk-ins as P0a played them in its phase:
+  the floor's hall waves wait (the design makes them the optional challenge, W, B4b's). If the owner's walk feels empty,
+  the first lever is the horde's targets (owner question 7), not the halls.
+- *The leash's guard.* B1's leash alone (20 units, 2 s) would take an enemy walking in from a far mouth before it arrives
+  wherever the ring's first spots lie beyond 20 (A's east terrace, joined only by ramps R3 and R6: no off-screen floor
+  within 16, so the far mouths at 25-30). The scene counts the seconds only while the enemy comes no nearer; B3 and B5
+  may prefer bounding the ring to the leash instead.
+- *The painter's order* holds by section 2.2's height rule; the greybox tests prove it on all three layouts (no walkable
+  cell's centre is drawn over). A layout breaking the rule would show it there first.
+- *Not measured on the S23*: the frame (B7's), the build's cost at the run's start (estimate a few milliseconds: the plan
+  is pure C# over 3,024 cells, about 50 renderers and 33 labels made once), memory (the court stays built: about +0.2 MB for
+  the greybox).
+- *Not supported*: the development autopilot on the open map (it routes by the court's sites), the gate's arrival
+  (`gate-arrival.txt` is ignored on an open-map run).
 
 ## 3. Navigation
 
@@ -911,7 +1035,7 @@ are the three things that do not parallelise.
 | B1 | **`OpenMap` and `OpenMapNav`** (pure; as built: sections 3.5 and 4.4): cells, levels, `Contains`, `Segment`, `Move`, `Height`, `CanLand`, the hero's field, the static fields, the stopping point that sees the hero, the spawn ring, the leash; unit tests; a micro-benchmark | 4 | The interface agreed (B0's first day) | Tests green; the rebuild's time written into section 3.5 (desktop now, the S23 at B7) |
 | B2 | **Pieces, three layouts, the validator** V1-V11 (as built: section 4.4 - the owner's three whole layouts, no pieces) | 2.5 | B1's format (its first day) | All 1,800 arrangements pass; a picture of each layout (a PNG from the pure map) for the owner |
 | B3 | **The pure rules of the objectives** from the layout (as built: section 5.1): the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks. Built 2026-12-05: `OpenPhaseTests` green, the default batch byte-identical; EditMode waits for the lead's Unity run |
-| B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor |
+| B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor. B4a built 2026-12-05 (section 2.5): the switch, the run on the open map with the floor's horde, the greybox, the lift, the jump by the map and its ready cue; B4b (the objectives, the Bell, the swap) on B3's `OpenPhase` |
 | B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green |
 | B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner |
 | B7 | **The lead's gate.** EditMode and PlayMode; `HordePacingMeasurement` on six seeds within 10 % of the simulation; a development APK; the S23: p95 at most 20 ms, the rebuild's cost, the swap at most 100 ms, a 15-minute soak; captures | 2 | B4, B6 | The gates of docs/62 section 5 (P0b) met on the device |

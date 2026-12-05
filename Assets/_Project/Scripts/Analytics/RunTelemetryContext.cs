@@ -40,6 +40,9 @@ namespace Cryptforge.Analytics
         // The floor the run begins on: 1 (or 0, read as 1), or the deeper map the player chose (MapChoiceView); run_start
         // writes it as start_floor only when it is deeper than 1.
         public int StartFloor;
+        // docs/65 B4a: the open map's layout key ("A", "B", "C") a run plays on (development/open-map.txt), or null on the
+        // court; run_start writes it as open_map only when there is one.
+        public string OpenMap;
         // What the run wears (docs/54 phase 5): run_start writes gear_power and gear_levels when it wears anything that
         // changes the run (GearLoadout.IsEmpty false); null or empty for an ungeared run, whose run_start keeps its keys.
         public GearLoadout Gear;

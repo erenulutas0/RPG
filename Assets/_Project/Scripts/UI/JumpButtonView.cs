@@ -15,7 +15,10 @@ namespace Cryptforge.UI
     // the run is live with no choice or pause over it; hidden, and so taking no touch, everywhere else - a hall, the forge,
     // a boss room, the result. Its ring fills as the jump's charge comes back (HeroJump.ReadyShare). The double tap stays on
     // beside it. A greybox built in code: a ring, a disc and a word; it hides by switching its graphics off, so it keeps
-    // watching the phase.
+    // watching the phase. On a run that plays docs/65's open map (step B4a) it is shown while the open phase runs, as the
+    // jump is.
+    //   The ready cue under the hero's feet (JumpReadyView) says the same as its ring, for a player who never looks down
+    // at the button.
     public sealed class JumpButtonView : MonoBehaviour, IPointerDownHandler
     {
         // Its centre from the safe area's bottom-right corner, in the 1080-wide canvas's units: on the arc through skill 2
@@ -131,7 +134,7 @@ namespace Cryptforge.UI
         private void Update()
         {
             bool shown = _setup != null && _movement != null && _movement.isActiveAndEnabled && _movement.Jump != null &&
-                         _setup.Encounters != null && _setup.Encounters.IsInOutworks && _setup.Run != null &&
+                         _setup.Encounters != null && _setup.Encounters.IsJumpFloor && _setup.Run != null &&
                          !_setup.Run.HasEnded && _setup.Choices != null && !_setup.Choices.IsOpen && _setup.Pause != null &&
                          !_setup.Pause.IsPlayerPaused;
             Show(shown);
