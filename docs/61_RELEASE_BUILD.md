@@ -23,9 +23,25 @@ Signing uses it, how versions are numbered, what the report checks, and what the
 - **The version** from `Tools/Release/version.txt` (section 4). The build bumps nothing.
 - **The package** `com.cryptforge.prototype`, behind one constant (`ReleaseSettings.DefaultPackageName`) and an optional
   `-PackageName` for a trial build. **The permanent name is chosen with the owner before the first upload: Play never
-  lets it change afterwards** (docs/59 section 2).
+  lets it change afterwards** (docs/59 section 2). Until then `ReleaseSettings.PermanentPackageChosen` is `false`
+  ("permanent package chosen: no") and `com.cryptforge.prototype` is a placeholder (2026-12-05): **the upload key never
+  signs it**. An upload-key build of it fails before Unity starts with "placeholder package - choose the permanent name
+  first (docs/61 section 7 item 1)", the build refuses it as well (the Editor's menu item included), and the report
+  FAILs any AAB that carries it under another key than the debug key. A debug-key dry build still passes, stamped
+  **NOT FOR PLAY: debug key (...); placeholder package com.cryptforge.prototype**. A trial package is not the placeholder.
 - **Signed with the upload key** when the four `CRYPTFORGE_*` variables are set (section 2), otherwise with Unity's debug
   key: the file is then named `...-debugkey.aab` and the report says **NOT FOR PLAY: debug key**.
+- **The development APK and a release build do not take turns on one phone** (2026-12-05). Both are
+  `com.cryptforge.prototype`, and the development APK is always versionCode 1 (ProjectSettings' `AndroidBundleVersionCode`;
+  only the release build reads `version.txt`). After the first bump, a release build installed on the phone (section 5's
+  `install-apks`) blocks `adb install -r` of the development APK with `INSTALL_FAILED_VERSION_DOWNGRADE` (`adb install -d`
+  downgrades a debuggable app only, and a release build is not one). An install from Play carries Google's app signing
+  key (section 3), so the debug-signed development APK can neither replace it nor stand beside it, and Play cannot
+  install over the APK either (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, signatures that differ). The only way across is
+  `adb uninstall com.cryptforge.prototype`, which **deletes the phone's profile and telemetry** with the app: back them
+  up first and push the profile back after the install (docs/23's runbook, steps 3, 4 and 9; the owner's OK for each).
+  A development build with an application id of its own would let both stay installed: the owner's decision (section 7);
+  the id is not changed.
 - **No reward over the offline fakes** (2026-12-04, docs/58 7.9): until the SDKs come (docs/59 item 5) the release build
   runs the monetisation's fakes as no network at all. Outside the Editor and a development build the rewarded video never
   fills (the result screen says "No video right now") and the store sells and owns nothing (every purchase fails, and the
@@ -52,8 +68,13 @@ the build program's input data (`Player*-inputdata.json`, field `KeystorePasswor
 `launcher/build.gradle` (`storePassword '...'`, the template in `Unity.Android.Gradle.dll`), both checked on 2026-11-19.
 So the build keeps `useCustomKeystore = false`. Unity signs with its debug key, then `AabSigner`:
 
-1. checks the upload key before the build: `keytool -list ... -storepass:env CRYPTFORGE_KEYSTORE_PASS`, which fails in
-   seconds on a wrong password or alias;
+1. checks the upload key before the build: `keytool -list ... -storepass:env CRYPTFORGE_KEYSTORE_PASS` opens the
+   keystore and finds the alias's private key; then `jarsigner` signs a one-entry test archive in
+   `Builds/Release/work/key-check/` with the very arguments of step 3 (`AabSigner.SignArguments`), which open the key
+   itself with `-keypass:env CRYPTFORGE_KEY_PASS` (`keytool -list` never reads the key's password), and the archive must
+   come out signed by the alias's certificate. A wrong keystore password, alias or **key password** fails in seconds,
+   not after the build (2026-12-05: a wrong key password used to pass this check and fail only at step 3); the test
+   archive is deleted either way;
 2. removes the debug signature (`META-INF/MANIFEST.MF` and the `.SF`/`.RSA` pair; every other entry keeps its bytes);
 3. signs with `jarsigner -sigalg SHA256withRSA -digestalg SHA-256 ... -storepass:env CRYPTFORGE_KEYSTORE_PASS
    -keypass:env CRYPTFORGE_KEY_PASS`, the JAR signature Play expects on a bundle;
@@ -134,9 +155,24 @@ versionCode=1
 - **versionCode is a counter:** one higher for every AAB that may be uploaded to Play, on any track. Play keeps every
   code it has seen, even from a discarded draft, so a code is **never reused and never lowered**. Gaps are harmless.
   Ceiling 2,100,000,000. Not derived from versionName: a hotfix of the same name still needs a new code.
-- `pwsh -File Tools/Build-Release.ps1 -BumpVersion` raises it by one before the build and **undoes the bump when the build
-  fails** (nothing was built, so nothing can have been uploaded). The build itself bumps nothing; local trial builds
-  without `-BumpVersion` reuse the current code.
+- `pwsh -File Tools/Build-Release.ps1 -BumpVersion` raises it by one before the build. The build itself bumps nothing;
+  local trial builds without `-BumpVersion` reuse the current code.
+- **The bump stands exactly when the AAB does** (2026-12-05). A build that fails once Unity has started - in Unity, at
+  the signature, at the build's own check of the AAB, at the report, or the wrapper itself stopping on an error before
+  its report has kept the AAB - leaves **no AAB, no report and no `last-build.txt`** under its name (nor a tag it made),
+  so a rejected bundle is never left under the name that gets uploaded, and the bump is undone: nothing of it can have
+  been uploaded. A build refused before Unity starts never writes the bump. One case
+  keeps both: Unity exiting with an error **after** the build completed, that is `last-build.txt` - the build's very last
+  write, deleted by the wrapper before Unity starts - naming this AAB at the size it has on disk (a crash at quit). That
+  AAB is whole: the report checks it like any other with a **WARN** for Unity's exit, and the bump stays with the AAB
+  that carries the code.
+- **The codes upload-key builds used are tagged** (2026-12-05). Every upload-key build that passes its report gets the
+  local Git tag `play-code-<versionCode>` on the commit it started from (a lightweight tag; the script never pushes);
+  should `git tag` fail, the build fails and leaves no AAB. An upload-key build whose code is not above the highest
+  `play-code-*` tag is refused before Unity starts, with the code to raise it to. Debug-key builds neither check nor tag.
+  Never delete a `play-code-*` tag: a gap in the codes is harmless, a code used twice is refused by Play. The tags live
+  in the clone that made them: push them with the release commit (`git push origin play-code-<N>`, the owner's call), and
+  fetch them (`git fetch --tags`) before a release build in another clone.
 - **Commit the bumped file** with the release candidate (`release: 0.1.0 (2)`), so the code an uploaded AAB carries is in
   Git.
 - **versionName** is MAJOR.MINOR.PATCH, edited by hand: 0.x through the closed test, 1.0.0 at the Turkish release, PATCH
@@ -156,11 +192,18 @@ versionCode=1
 | 16 KB alignment | every `base/lib/arm64-v8a/*.so`, extracted and read with the NDK's `llvm-readelf -lW`: each LOAD segment's alignment must be 0x4000 or more |
 | base module under 200 MB | the compressed size of `base/` in the bundle, an approximation of Play's limit on the install-time download |
 | signature verifies | `jarsigner -verify`; the signer's owner and SHA-256 from `keytool -printcert -jarfile` |
+| upload-key package | the manifest's package against the placeholder (`ReleaseSettings.IsPlaceholderPackage`, section 1): FAIL when any key but the debug key signed it; PASS with the debug key, the report stamped NOT FOR PLAY |
+| play-code tag | made after an upload-key build that passes (section 4); FAIL, and no AAB kept, when `git tag` fails. Any AAB not signed with the debug key prints its tag, or its absence, as "Play tag" |
 | Gradle's merged manifest agrees | `Library/Bee/.../merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`, removed before each build so it is this build's; a cross-check only, skipped when absent |
 | ProjectSettings unchanged | SHA-256 of every file before and after (WARN, put back, when not) |
+| Unity exit | WARN when Unity exited with an error after the build completed (section 4) |
 
 Also listed: size and SHA-256 of the AAB, each library's size, the base module by folder, the manifest's permissions (for
-the data-safety form, docs/59 item 6), the commit and whether the tree was clean.
+the data-safety form, docs/59 item 6), and **where the build came from**: the commit (`git rev-parse HEAD`) and the
+tracked files modified then (`git status --porcelain --untracked-files=no`: counted, the first five named; untracked files
+are not counted), both taken by the wrapper before Unity starts and kept in `last-build.txt`, so a later `-ReportOnly`
+prints the build's own record and not the checkout of the moment (2026-12-05: the report read HEAD when it was written,
+and counted every untracked file - 1203 on the first run).
 
 **Not run yet, optional later checks** (bundletool is a download, and downloads are the owner's call):
 
@@ -168,7 +211,10 @@ the data-safety form, docs/59 item 6), the commit and whether the tree was clean
 - `bundletool build-apks --connected-device` then `install-apks` installs the bundle on the S23 exactly as Play would split
   it (the closest local test of the AAB).
 
-`-ReportOnly` writes the report again without Unity; `-ReportOnly -Aab <path>` inspects any AAB.
+`-ReportOnly` writes the report again without Unity; `-ReportOnly -Aab <path>` inspects any AAB. For an AAB that is not
+the last build's, its versionName and versionCode are printed as its manifest gives them and not checked against
+`version.txt`, which names the next build (2026-12-05: an older AAB failed on its versionCode), and its commit is not
+recorded; its package is still checked, against `-PackageName` or the default. `-ReportOnly` never deletes, bumps or tags.
 
 ## 6. The command the lead runs (main checkout)
 
@@ -187,18 +233,25 @@ NOT FOR PLAY: that is the expected result until the owner's upload key exists. T
 - `git status ProjectSettings` must be clean, and the report's Settings line must say *unchanged*;
 - every check PASS; the alignment rows list libunity, libil2cpp, libmain, libswappywrapper and libc++_shared, as
   docs/59 section 2 measured on the APK;
+- since 2026-12-05: the stamp reads *NOT FOR PLAY: debug key (...); placeholder package com.cryptforge.prototype*, the
+  *upload-key package* row PASSes as the debug key's, and the Commit line names the commit the build started from with
+  its modified tracked files (none, or `version.txt` after `-BumpVersion`), not the untracked ones; `last-build.txt`
+  ends with the wrapper's rows (`commit`, `tracked_modified`, `tracked_modified_paths`, `unity_exit`);
 - note the AAB's size beside the APK's 60,957,067 bytes of docs/23.
 
 Expect the first release build to take longer than a prototype build: IL2CPP's Release configuration has its own cache,
 and switching back to the development APK afterwards rebuilds the Development one. `-Clean` rebuilds everything when a
 build looks stale. The Unity log is `Builds/Release/Cryptforge-<name>-<code>.unity.log`; exit 198 means the license
-lapsed (docs/23).
+lapsed (docs/23). The checkout may sit under a path with spaces: the wrapper quotes Unity's arguments itself
+(`ReleaseArguments.CommandLine`), as `Start-Process` quotes none (2026-12-05).
 
 ## 7. What the closed test still needs
 
 From docs/59 sections 3 and 4, in the order they block the first upload:
 
-1. **The permanent package name**, chosen with the owner, then `ReleaseSettings.DefaultPackageName` changed in one place.
+1. **The permanent package name**, chosen with the owner, then `ReleaseSettings.DefaultPackageName` set to it and
+   `ReleaseSettings.PermanentPackageChosen` to `true` in one commit (with the two values `ReleaseBuildTests` pins). Until
+   then an upload-key build of the placeholder fails (section 1).
 2. **The owner's Play Console account** (personal, verified on an Android 10+ phone) and the app created in it with that
    name.
 3. **The upload key** (section 2) and a build with it: no NOT FOR PLAY stamp, every check PASS, versionCode bumped and
@@ -213,6 +266,16 @@ From docs/59 sections 3 and 4, in the order they block the first upload:
    to upload or symbols inside the bundle); decide before the first upload. The pipeline does not change it yet.
 7. **The closed track:** at least 12 testers opted in for 14 continuous days (docs/59 section 4); Play's pre-launch report
    runs on every upload and is worth reading.
+
+**The owner's decision, not blocking the upload: a development build with an application id of its own** (2026-12-05).
+The development APK and the release build share `com.cryptforge.prototype`, and the APK is always versionCode 1. After
+the first bump, a release build on the phone blocks `adb install -r` of the APK (`INSTALL_FAILED_VERSION_DOWNGRADE`),
+and an install from Play, signed with Google's key, cannot be replaced by the debug-signed APK nor stand beside it
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). The way back is an uninstall, which wipes the phone's profile and telemetry: back
+them up first (docs/23's runbook, step 3, and the warning in its step 4). A development id (for example
+`com.cryptforge.prototype.dev`, set by the development build alone) would let both stay installed, each with its own
+data folder - and then the runbook's `/sdcard/Android/data/...` paths and focus checks follow the development id. Until
+the owner decides, nothing changes the id.
 
 ## The first run (2026-11-23, the lead, in the main checkout)
 

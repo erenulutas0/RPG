@@ -6,9 +6,10 @@ using System.IO.Compression;
 using System.Text.RegularExpressions;
 
 // The upload key's signature on the release AAB (docs/61). Unity builds the AAB with its debug key and never sees the upload
-// key's passwords; this removes the debug signature and signs with the upload key through the JDK's jarsigner, which reads
-// both passwords from the environment by name (-storepass:env, -keypass:env). No password passes through this code, a
-// command line, a file or a log. No UnityEditor here: AndroidReleaseBuild passes the JDK's folder.
+// key's passwords; this checks both passwords before the build, then removes the debug signature and signs with the upload
+// key through the JDK's jarsigner, which reads both passwords from the environment by name (-storepass:env, -keypass:env).
+// No password passes through this code, a command line, a file or a log. No UnityEditor here: AndroidReleaseBuild passes
+// the JDK's folder.
 namespace Cryptforge.Editor.Release
 {
     // An AAB is a ZIP signed the JAR way (v1): META-INF/MANIFEST.MF and a .SF/.RSA pair per signer, at the archive's top.
@@ -46,6 +47,18 @@ namespace Cryptforge.Editor.Release
                     entry.Delete();
                 return doomed.Count;
             }
+        }
+
+        // The one entry of the archive the upload key signs before the build (AabSigner.CheckUploadKey).
+        public const string ProbeEntry = "cryptforge-key-check.txt";
+
+        // A small unsigned archive: one text entry, no META-INF.
+        public static void WriteProbe(string path)
+        {
+            using (var file = new FileStream(path, FileMode.Create, FileAccess.Write))
+            using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
+            using (var writer = new StreamWriter(zip.CreateEntry(ProbeEntry).Open()))
+                writer.Write("The upload key's check before a release build (docs/61). Deleted after the check.\n");
         }
     }
 
@@ -113,9 +126,21 @@ namespace Cryptforge.Editor.Release
 
     public static class AabSigner
     {
-        // keytool -list: the keystore opens with the password, the alias holds a private key. Returns the key's certificate
-        // fingerprint. Run before the build, so a wrong password fails in seconds, not after the build.
-        public static string CheckUploadKey(JdkTools jdk, ReleaseSigning signing)
+        // jarsigner's arguments for signing an archive with the upload key: the same for the key check and for the AAB, so
+        // the check proves what the signing needs. SHA-256 throughout, as the Android Gradle plugin signs a bundle with an
+        // RSA key (docs/61's keytool command makes one); jarsigner's own default for a 4096-bit key would be SHA-384. Both
+        // passwords by variable name only.
+        public static string SignArguments(ReleaseSigning signing, string unsignedPath, string signedPath) =>
+            "-sigalg SHA256withRSA -digestalg SHA-256 -keystore " + JdkTools.Quote(signing.KeystorePath) +
+            " -storepass:env " + ReleaseSigning.KeystorePassVariable + " -keypass:env " + ReleaseSigning.KeyPassVariable +
+            " -signedjar " + JdkTools.Quote(signedPath) + " " + JdkTools.Quote(unsignedPath) + " " + JdkTools.Quote(signing.KeyAlias);
+
+        // Before the build, so a wrong password or alias fails in seconds, not after it. keytool -list opens the keystore
+        // with CRYPTFORGE_KEYSTORE_PASS and finds a private key under the alias, but never reads CRYPTFORGE_KEY_PASS; so
+        // jarsigner then signs a one-entry archive in probeFolder exactly as Sign signs the AAB, which opens the key itself
+        // with CRYPTFORGE_KEY_PASS, and the archive must come out signed by the alias's certificate. The archive is deleted
+        // either way. Returns the key's certificate fingerprint.
+        public static string CheckUploadKey(JdkTools jdk, ReleaseSigning signing, string probeFolder)
         {
             string output = jdk.Run("keytool", "-list -keystore " + JdkTools.Quote(signing.KeystorePath) + " -alias " +
                 JdkTools.Quote(signing.KeyAlias) + " -storepass:env " + ReleaseSigning.KeystorePassVariable);
@@ -124,6 +149,34 @@ namespace Cryptforge.Editor.Release
             string fingerprint = JdkTools.FingerprintIn(output);
             if (fingerprint == null)
                 throw new ReleaseConfigException("keytool printed no SHA-256 fingerprint for " + signing.KeyAlias + ".");
+
+            Directory.CreateDirectory(probeFolder);
+            string probe = Path.Combine(probeFolder, "key-check.jar");
+            string signedProbe = Path.Combine(probeFolder, "key-check-signed.jar");
+            try
+            {
+                JarSignature.WriteProbe(probe);
+                try
+                {
+                    jdk.Run("jarsigner", SignArguments(signing, probe, signedProbe));
+                }
+                catch (ReleaseConfigException exception)
+                {
+                    throw new ReleaseConfigException("The keystore opens with " + ReleaseSigning.KeystorePassVariable +
+                        ", but jarsigner cannot sign with the key " + signing.KeyAlias + " (a wrong " + ReleaseSigning.KeyPassVariable +
+                        ", or a key that is not RSA). " + exception.Message);
+                }
+                string signer = JdkTools.FingerprintIn(jdk.Run("keytool", "-printcert -jarfile " + JdkTools.Quote(signedProbe)));
+                if (!string.Equals(signer, fingerprint, StringComparison.Ordinal))
+                    throw new ReleaseConfigException("The key check came out signed by " + (signer ?? "no certificate") + ", not by the alias's " + fingerprint + ".");
+            }
+            finally
+            {
+                if (File.Exists(probe))
+                    File.Delete(probe);
+                if (File.Exists(signedProbe))
+                    File.Delete(signedProbe);
+            }
             return fingerprint;
         }
 
@@ -136,11 +189,7 @@ namespace Cryptforge.Editor.Release
             JarSignature.StripTo(unityAab, unsigned);
             if (File.Exists(signedAab))
                 File.Delete(signedAab);
-            // SHA-256 throughout, as the Android Gradle plugin signs a bundle with an RSA key (docs/61's keytool command
-            // makes one); jarsigner's own default for a 4096-bit key would be SHA-384.
-            jdk.Run("jarsigner", "-sigalg SHA256withRSA -digestalg SHA-256 -keystore " + JdkTools.Quote(signing.KeystorePath) +
-                " -storepass:env " + ReleaseSigning.KeystorePassVariable + " -keypass:env " + ReleaseSigning.KeyPassVariable +
-                " -signedjar " + JdkTools.Quote(signedAab) + " " + JdkTools.Quote(unsigned) + " " + JdkTools.Quote(signing.KeyAlias));
+            jdk.Run("jarsigner", SignArguments(signing, unsigned, signedAab));
             string verify = jdk.Run("jarsigner", "-verify " + JdkTools.Quote(signedAab));
             if (verify.IndexOf("jar verified", StringComparison.Ordinal) < 0)
                 throw new ReleaseConfigException("jarsigner -verify did not verify " + signedAab + ": " + verify);
