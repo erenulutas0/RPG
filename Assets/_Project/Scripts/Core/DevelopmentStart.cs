@@ -116,6 +116,18 @@ namespace Cryptforge.Core
             return FoundryRegion() && !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
         }
 
+        // docs/62 section 13's jump probe: on a run that plays the Outworks (outworks.txt above) the hero jumps with a double tap
+        // on the stick's field; any text in this file but "off" adds a jump button at the bottom right while the phase runs
+        // (JumpButtonView), the double tap staying on beside it. Only the Editor and a development build look; nothing without
+        // the file, and nothing at all without the Outworks.
+        public const string JumpButtonFileName = "jump-button.txt";
+        public static string JumpButtonPath => PathOf(JumpButtonFileName);
+        public static bool JumpButton()
+        {
+            string line = ReadFirstLine(JumpButtonFileName);
+            return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
+        }
+
         // docs/63's weapon roster, a research lever: any text in it but "off" has a foundry run's cards draw from the roster -
         // the hero's own weapon, then the shared weapons (the Daggers, the Magma Mortar, the Forge Bow, the Cinder Saw), every other hero's
         // own weapon never (CombatSetup, WeaponRoster). Only the Editor and a development build look; nothing without the

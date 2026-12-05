@@ -24,8 +24,14 @@ namespace Cryptforge.Combat
     //
     // With the switch on, floor 1's halls are trimmed by OutworksRule's knobs (HallSurgesOn, ExtraElitesOn, GateNotBeforeOn),
     // measured in docs/62 section 12; the floors above and every switch-off run read their asset's own.
+    //
+    // docs/62 section 13's jump probe rides the same switch: the run's HeroJump (the double tap, HeroMovementInput's; the
+    // button, development/jump-button.txt's), which only the phase lets launch, and the greybox lava channel it crosses
+    // (FoundryMap.OutworksChannelOpen), opened as the phase begins and shut as it ends - the halls play the court as shipped.
+    //
     // The hero's health on an Outworks run (CombatSetup sets it, Health.Guard): while a pad's leap is mid-arc no blow lands
-    // - an enemy's strike, the pit's spill - as the simulation's HeroDamaged turns it away. Every other moment, untouched.
+    // - an enemy's strike, the pit's spill - as the simulation's HeroDamaged turns it away. Every other moment, untouched:
+    // docs/62 section 13's jump has no guard (the owner's answer 5B), and this one reads the pad's leap alone.
     public sealed class AirborneGuard : IDamageGuard
     {
         private readonly HeroLeap _leap;
@@ -65,6 +71,10 @@ namespace Cryptforge.Combat
         // The hero's pad leap, made with the run when it plays the Outworks (CombatSetup hands it to HeroMovementInput and
         // guards the hero's health with it); null otherwise.
         public HeroLeap Leap { get; private set; }
+        // docs/62 section 13's double-tap jump, made with the run when it plays the Outworks (CombatSetup hands it to
+        // HeroMovementInput, which launches and flies it, and to the run's telemetry); null otherwise. No guard rides on it:
+        // a blow or a pit's spill lands on the hero where its shadow stands, mid-air or not (the owner's answer 5B).
+        public HeroJump Jump { get; private set; }
         public bool PlaysOutworks => _outworksRun;
         // The phase, while and after it runs (null without the switch); whether it runs now.
         public OutworksPhase Outworks => _outworks;
@@ -84,10 +94,38 @@ namespace Cryptforge.Combat
         // trimmed). first is the floor the run begins on, firstNumber its number.
         private void DecideOutworks(FloorDefinition first, int firstNumber)
         {
+            // A channel another scene's run left open is shut first: a restart's new scene begins before the old one goes.
+            if (!ReferenceEquals(_channelOpenedBy, null) && !ReferenceEquals(_channelOpenedBy, this))
+            {
+                _channelOpenedBy = null;
+                FoundryMap.OutworksChannelOpen = false;
+            }
             _outworksRun = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor) &&
                            DevelopmentStart.Outworks();
             if (_outworksRun)
+            {
                 Leap = new HeroLeap();
+                Jump = new HeroJump();
+            }
+        }
+
+        // docs/62 section 13's lava channel (FoundryMap.OutworksChannelOpen) is the phase's: opened as it begins, shut as it
+        // ends or this scene goes - by the run that opened it alone, so a restart's new scene, which may begin before the
+        // old one's OnDestroy, keeps its own (as CombatSetup's screen keep does).
+        private static EncounterController _channelOpenedBy;
+
+        private void OpenChannel()
+        {
+            _channelOpenedBy = this;
+            FoundryMap.OutworksChannelOpen = true;
+        }
+
+        private void ShutChannel()
+        {
+            if (!ReferenceEquals(_channelOpenedBy, this))
+                return;
+            _channelOpenedBy = null;
+            FoundryMap.OutworksChannelOpen = false;
         }
 
         // What a horde enemy walking in now pays: the phase's share while it runs (OutworksRule.HordeExperience, the parity
@@ -115,6 +153,8 @@ namespace Cryptforge.Combat
             _outworks = new OutworksPhase();
             _stairHeroX = HeroFloorX;
             _stairHeroY = HeroFloorY;
+            // Before the horde's first walk-in, so no spot it takes stands in the lava.
+            OpenChannel();
             ProgressChanged?.Invoke();
             return true;
         }
@@ -295,12 +335,20 @@ namespace Cryptforge.Combat
             ProgressChanged?.Invoke();
         }
 
-        // Where a spawn round the hero is placed: the hero's feet, or its leap's landing while it is mid-arc over the pit.
+        // Where a spawn round the hero is placed: the hero's feet, or where it lands while it is in the air - a pad's leap
+        // over the pit, or docs/62 section 13's jump over the channel (a pack placed round a hero above the lava would find no
+        // floor it can walk to).
         private void GroundOf(out float x, out float y)
         {
-            bool airborne = Leap != null && Leap.IsAirborne;
-            x = airborne ? Leap.LandingX : HeroFloorX;
-            y = airborne ? Leap.LandingY : HeroFloorY;
+            if (Leap != null && Leap.IsAirborne)
+            {
+                x = Leap.LandingX;
+                y = Leap.LandingY;
+                return;
+            }
+            bool jumping = Jump != null && Jump.IsAirborne;
+            x = jumping ? Jump.LandingX : HeroFloorX;
+            y = jumping ? Jump.LandingY : HeroFloorY;
         }
 
         // One Bell enemy into one place, as a swarm's (SpawnSwarmEnemy): the horde role the ladder names, fodder as the
@@ -375,6 +423,8 @@ namespace Cryptforge.Combat
         // hero stands, the horde and the floor's clock running on.
         private void LeaveOutworks()
         {
+            // The channel is the phase's: the halls play the court as shipped.
+            ShutChannel();
             _bell = null;
             _keeperPack = false;
             ReleaseWave(true);

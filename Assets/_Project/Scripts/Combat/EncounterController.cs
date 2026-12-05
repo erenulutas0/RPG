@@ -1730,6 +1730,8 @@ namespace Cryptforge.Combat
 
         private void OnDestroy()
         {
+            // docs/62 section 13: an Outworks phase's lava channel goes with its scene.
+            ShutChannel();
             ReleaseWave(false);
             ReleaseHorde(false);
             ClearBodyPools();

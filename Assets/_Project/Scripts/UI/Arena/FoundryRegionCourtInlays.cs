@@ -121,7 +121,8 @@ namespace Cryptforge.UI
         {
             if(Vector2.Distance(design,CourtSealCentre)<CourtStoneRadius+.1f)return false;
             FoundryMap.ToFloor(design.x,design.y,out float x,out float y);
-            if(!FoundryMap.Contains(x,y,CourtInlayClearance))return false;
+            // The court's paving as built, whatever docs/62 section 13's probe channel says while its phase runs.
+            if(!FoundryMap.Contains(x,y,CourtInlayClearance,false))return false;
             foreach(Vector2 boiler in BoilerCentres)
                 if(Vector2.Distance(design,boiler)<BoilerPlinth+CourtInlayClearance)return false;
             foreach(var lamp in ForgeLamps())

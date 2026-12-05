@@ -298,8 +298,51 @@ namespace Cryptforge.Analytics
                     return RunTelemetry.RefusedLocked;
                 case AbilityRefusal.Planted:
                     return RunTelemetry.RefusedPlanted;
+                case AbilityRefusal.Airborne:
+                    return RunTelemetry.RefusedAirborne;
                 default:
                     return RunTelemetry.RefusedCooling;
+            }
+        }
+
+        // docs/62 section 13's jump on a run that plays the Outworks: each jump (its way, its input, how it lands) and each
+        // press it refused (why), on clock - the floor's (RunTelemetry.RecordJump, RecordJumpRefused) - so the device session
+        // counts the jumps, the edge stops and the refused presses.
+        public void WatchJump(HeroJump jump, Func<float> clock)
+        {
+            if (jump == null || clock == null || _jump != null)
+                return;
+            _jump = jump;
+            _jumpClock = clock;
+            _jump.Launched += OnJumped;
+            _jump.Refused += OnJumpRefused;
+        }
+
+        private HeroJump _jump;
+        private Func<float> _jumpClock;
+
+        private void OnJumped() => _telemetry?.RecordJump(
+            _jump.Moving ? RunTelemetry.JumpMoving : RunTelemetry.JumpStanding, JumpSourceName(_jump.Source),
+            _jump.IsEdgeStop ? RunTelemetry.JumpLandedEdgeStop : RunTelemetry.JumpLandedOk, _jumpClock());
+
+        private void OnJumpRefused(JumpSource source, JumpRefusal reason) =>
+            _telemetry?.RecordJumpRefused(JumpRefusalName(reason), JumpSourceName(source), _jumpClock());
+
+        private static string JumpSourceName(JumpSource source) =>
+            source == JumpSource.Button ? RunTelemetry.JumpFromButton : RunTelemetry.JumpFromDoubleTap;
+
+        private static string JumpRefusalName(JumpRefusal reason)
+        {
+            switch (reason)
+            {
+                case JumpRefusal.Airborne:
+                    return RunTelemetry.JumpRefusedAirborne;
+                case JumpRefusal.NotOutworks:
+                    return RunTelemetry.JumpRefusedNotOutworks;
+                case JumpRefusal.Rush:
+                    return RunTelemetry.JumpRefusedRush;
+                default:
+                    return RunTelemetry.JumpRefusedCooldown;
             }
         }
 
@@ -362,6 +405,12 @@ namespace Cryptforge.Analytics
                 _chests.Opened -= OnChestOpened;
             if (_drops != null)
                 _drops.Collecting -= OnDropCollecting;
+            if (_jump != null)
+            {
+                _jump.Launched -= OnJumped;
+                _jump.Refused -= OnJumpRefused;
+                _jump = null;
+            }
 
             if (_telemetry != null)
             {

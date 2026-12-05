@@ -335,12 +335,22 @@ namespace Cryptforge.Core
             if (_encounters.Leap != null)
             {
                 if (movement != null)
+                {
                     movement.Leap = _encounters.Leap;
+                    // docs/62 section 13: the double-tap jump, the phase's alone - no guard rides on it (a blow or a spill lands
+                    // where the shadow stands, the owner's 5B), and a Shield Rush cannot start mid-air.
+                    movement.Jump = _encounters.Jump;
+                    _ability.HeroAirborne = () => movement.IsJumpAirborne;
+                }
                 _hero.Guard = new AirborneGuard(_encounters.Leap);
                 // Logged before the grant, whose offer follows it in the run's log (as an altar's is).
                 telemetry.WatchOutworks(_encounters);
+                telemetry.WatchJump(_encounters.Jump, () => _encounters.FloorClockSeconds);
                 _encounters.AnvilCaptured += OnAnvilCaptured;
                 gameObject.AddComponent<OutworksView>().Initialize(this, _hero.transform);
+                // development/jump-button.txt: the jump's button beside the skills, while the phase runs.
+                if (movement != null && DevelopmentStart.JumpButton())
+                    JumpButtonView.Create(this, movement);
             }
             // After the encounter knows its floor.
             Altars.Initialize(this, _hero.transform);

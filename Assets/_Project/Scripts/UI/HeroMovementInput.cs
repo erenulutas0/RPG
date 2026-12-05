@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
@@ -10,6 +12,10 @@ namespace Cryptforge.UI
     // whose displacement from where it landed steers the hero; lifting it stops the hero. Screen up is floor depth, so a
     // diagonal drag walks the hero along the same diagonal on screen. It runs before the encounter, so the packs chase the
     // hero's position of this frame, in the order the Descent simulation uses.
+    //   On a run that plays docs/62's Outworks it also reads docs/62 section 13's jump: a double tap on the same field
+    // (DoubleTapRecognizer, over the same touches) launches the run's HeroJump while the phase runs, along the walk's heading
+    // remembered for JumpRule.WalkMemorySeconds, or as a hop where the hero stands; mid-air the jump has the walk step and the
+    // stick turns its heading a little; landed, a finger still down walks on at once.
     [DefaultExecutionOrder(-60)]
     public sealed class HeroMovementInput : MonoBehaviour
     {
@@ -56,6 +62,39 @@ namespace Cryptforge.UI
         // Outworks.
         public HeroLeap Leap { get; set; }
 
+        // docs/62 section 13's double-tap jump (EncounterController.Jump, handed over by CombatSetup on an Outworks run):
+        // read off the stick's own touches while the run lasts, launched only while the phase runs. Null without the
+        // Outworks, and then no touch is read for it.
+        public HeroJump Jump
+        {
+            get => _jump;
+            set
+            {
+                _jump = value;
+                _taps = value != null ? new DoubleTapRecognizer() : null;
+            }
+        }
+
+        public bool IsJumpAirborne => _jump != null && _jump.IsAirborne;
+        // The double tap being read (null without the jump), for tests.
+        internal DoubleTapRecognizer Taps => _taps;
+
+        // For tests: touches handed in for the next frames in place of the touch screen's (the legacy Input cannot be driven
+        // from a test), read by the stick and the double tap alike; null reads the touch screen. And the double tap's clock in
+        // place of the unscaled time.
+        internal List<Touch> TestTouches { get; set; }
+        internal Func<float> ClockOverride { get; set; }
+
+        private HeroJump _jump;
+        private DoubleTapRecognizer _taps;
+        // The walk's last heading on the floor and when the stick last steered it, on the double tap's clock.
+        private Vector2 _walkHeading;
+        private float _walkAt = float.NegativeInfinity;
+
+        private int TouchCount => TestTouches != null ? TestTouches.Count : Input.touchCount;
+        private Touch GetTouch(int index) => TestTouches != null ? TestTouches[index] : Input.GetTouch(index);
+        private float InputSeconds => ClockOverride != null ? ClockOverride() : Time.unscaledTime;
+
         // Holds a steer without any touch, until cleared; tests and later an auto-battle option drive the hero this way.
         public void Hold(Vector2 floorSteer) => _heldSteer = floorSteer;
 
@@ -99,6 +138,14 @@ namespace Cryptforge.UI
         {
             ForgetDrag();
             _steer = Vector2.zero;
+            // docs/62 section 13: the double tap pending goes, and its fingers with it; a jump in the air lands at once, so the
+            // hero never waits above the channel's lava.
+            _taps?.Forget();
+            if (_jump != null && _jump.IsAirborne && _motion != null)
+            {
+                _jump.Land(_motion);
+                transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
+            }
         }
 
         private void ForgetDrag()
@@ -115,9 +162,20 @@ namespace Cryptforge.UI
         {
             ReadDrag();
             _steer = _dragging ? DragSteer() : _heldSteer;
+            // docs/62 section 13: the walk's heading noted, then the double tap read - after the stick, so a press it takes
+            // is the stick's as well.
+            NoteWalk();
+            ReadTaps();
             IsMoving = false;
             if (_setup.Run == null || _setup.Run.HasEnded || !_hero.IsAlive || Time.deltaTime <= 0f)
                 return;
+            // A jump still in the air once the phase is over (the stair is held standing still, so only a phase ended some
+            // other way) lands at once: the halls never jump.
+            if (_jump != null && _jump.IsAirborne && (_setup.Encounters == null || !_setup.Encounters.IsInOutworks))
+            {
+                _jump.Land(_motion);
+                transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
+            }
 
             // Read the budget before walking and spend it after, on the displacement that really happened: a steer the
             // rim refuses costs nothing. The Descent simulation does the same in the same order.
@@ -137,6 +195,11 @@ namespace Cryptforge.UI
             // anything in the way; the stick waits. Never without the Outworks.
             else if (Leap != null && Leap.IsAirborne)
                 IsMoving = Leap.Move(_motion, Time.deltaTime);
+            // docs/62 section 13's jump, mid-air, has the walk step (HeroJump.Move): its arc carries the hero over whatever
+            // lies under it - the channel's lava - while the stick turns its heading by at most JumpRule.SteerDegrees. Never
+            // without the Outworks.
+            else if (_jump != null && _jump.IsAirborne)
+                IsMoving = _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, FoundryMap.OutworksChannelOpen);
             // docs/57's Shield Rush, travelling, has the walk step (HeroDash.Move, the simulation's one body); the stick
             // waits. Null for a hero without the Rush.
             else
@@ -144,9 +207,13 @@ namespace Cryptforge.UI
                     ? Dash.Move(_motion, _arena.Geometry, Time.deltaTime)
                     : _motion.Move(_steer.x, _steer.y, Time.deltaTime * Stamina.SpeedFactor, _arena.Geometry);
             // ...and after the walk a pad launches the hero once it has stood still on the pad's centre for the pad's beat
-            // (HeroLeap.TryLaunch, the simulation's one body), while the Outworks phase runs - the Bell's swarm too.
-            if (Leap != null && !Leap.IsAirborne && _setup.Encounters != null && _setup.Encounters.IsInOutworks && !IsPlanted)
+            // (HeroLeap.TryLaunch, the simulation's one body), while the Outworks phase runs - the Bell's swarm too - and the
+            // hero is not in a jump's air (a hop on a pad's centre stands still, but it stands on nothing).
+            if (Leap != null && !Leap.IsAirborne && !IsJumpAirborne && _setup.Encounters != null &&
+                _setup.Encounters.IsInOutworks && !IsPlanted)
                 Leap.TryLaunch(_motion.X, _motion.Y, Time.deltaTime);
+            // The jump's charge comes back on the game's clock, as the skills' cooldowns do.
+            _jump?.Tick(Time.deltaTime);
             Stamina.Step(Time.deltaTime, fighting && IsMoving);
             if (IsMoving)
                 transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
@@ -158,14 +225,14 @@ namespace Cryptforge.UI
         // the steer, neither starts, moves nor ends it. With one finger this is the stick as it always read touch 0.
         private void ReadDrag()
         {
-            if (Input.touchCount > 0)
+            if (TouchCount > 0)
             {
                 if (_dragging && _fingerId >= 0)
                 {
                     bool found = false;
-                    for (int i = 0; i < Input.touchCount; i++)
+                    for (int i = 0; i < TouchCount; i++)
                     {
-                        Touch held = Input.GetTouch(i);
+                        Touch held = GetTouch(i);
                         if (held.fingerId != _fingerId)
                             continue;
                         found = true;
@@ -186,9 +253,9 @@ namespace Cryptforge.UI
                 if (!_dragging)
                 {
                     _fingerId = -1;
-                    for (int i = 0; i < Input.touchCount; i++)
+                    for (int i = 0; i < TouchCount; i++)
                     {
-                        Touch touch = Input.GetTouch(i);
+                        Touch touch = GetTouch(i);
                         if (touch.phase != TouchPhase.Began || OverUi(touch.fingerId))
                             continue;
                         _dragging = true;
@@ -218,6 +285,98 @@ namespace Cryptforge.UI
         }
 
         private Vector2 _dragCurrent;
+
+        // docs/62 section 13: the double tap, read over the same touches as the stick (or the mouse in the Editor), each with
+        // the frame's unscaled time and its place in dp (JumpRule.PixelsPerDp: the phone's density, not its pixels). A press
+        // on the HUD drops what is pending (the recogniser's), and so do a card choice, the pause and a run that is over: a
+        // double tap read then launches nothing and is not kept. One read launches the jump at most once (TryJump).
+        private void ReadTaps()
+        {
+            if (_taps == null)
+                return;
+            float now = InputSeconds;
+            float perDp = JumpRule.PixelsPerDp(Screen.dpi);
+            bool fire = _taps.Tick(now);
+            int count = TouchCount;
+            if (count > 0)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Touch touch = GetTouch(i);
+                    float x = touch.position.x / perDp, y = touch.position.y / perDp;
+                    switch (touch.phase)
+                    {
+                        case TouchPhase.Began:
+                            _taps.Press(touch.fingerId, now, x, y, OverUi(touch.fingerId));
+                            break;
+                        case TouchPhase.Ended:
+                            fire |= _taps.Release(touch.fingerId, now, x, y);
+                            break;
+                        case TouchPhase.Canceled:
+                            _taps.Lift(touch.fingerId);
+                            break;
+                        default:
+                            _taps.Move(touch.fingerId, now, x, y);
+                            break;
+                    }
+                }
+            }
+            // The mouse only where there is no touch screen to read (the Editor): a phone mirrors its touches on the mouse, and
+            // a mirrored press read in a frame with no touch would be a phantom tap.
+            else if (TestTouches == null && (Application.isEditor || !Input.touchSupported))
+            {
+                Vector2 mouse = Input.mousePosition;
+                float x = mouse.x / perDp, y = mouse.y / perDp;
+                if (Input.GetMouseButtonDown(0))
+                    _taps.Press(DoubleTapRecognizer.MouseFinger, now, x, y, OverUi(-1));
+                else if (Input.GetMouseButton(0))
+                    _taps.Move(DoubleTapRecognizer.MouseFinger, now, x, y);
+                if (Input.GetMouseButtonUp(0))
+                    fire |= _taps.Release(DoubleTapRecognizer.MouseFinger, now, x, y);
+            }
+            if (!IsRunLive)
+            {
+                _taps.Cancel();
+                return;
+            }
+            if (fire)
+                TryJump(JumpSource.DoubleTap);
+        }
+
+        // The run on, the hero standing, no card choice and no pause over it: a press then may jump.
+        private bool IsRunLive => _setup.Run != null && !_setup.Run.HasEnded && _hero.IsAlive &&
+                                  (_setup.Choices == null || !_setup.Choices.IsOpen) &&
+                                  (_setup.Pause == null || !_setup.Pause.IsPlayerPaused);
+
+        // The walk's heading for the jump, noted while the stick steers on the ground: a held steer, or a drag past a tap's
+        // slop (a tap's own drift is no walk, on a screen dense enough for it to pass the dead zone). A steer the lip of the
+        // channel refuses still counts - the hero pressed against the lava faces it.
+        private void NoteWalk()
+        {
+            if (_jump == null || _jump.IsAirborne || (Dash != null && Dash.IsDashing) || (Leap != null && Leap.IsAirborne) ||
+                _steer.sqrMagnitude < .05f * .05f)
+                return;
+            if (_dragging && (_dragCurrent - _dragStart).magnitude <= JumpRule.TapSlopDp * JumpRule.PixelsPerDp(Screen.dpi))
+                return;
+            _walkHeading = _steer.normalized;
+            _walkAt = InputSeconds;
+        }
+
+        // A press of the jump - the double tap, or development/jump-button.txt's button (JumpButtonView): one body for both.
+        // Nothing at all without the Outworks' jump, while the stick is switched off, or with the run over, a choice open or
+        // the game paused; otherwise the jump launches, or refuses and says why (HeroJump.Refused: outside the phase, in the
+        // air, a Shield Rush travelling, no charge - a press then is dropped, never kept). The walk's heading remembered within
+        // JumpRule.WalkMemorySeconds aims it; past that the hero hops where it stands. True when it launched.
+        internal bool TryJump(JumpSource source)
+        {
+            if (_jump == null || !isActiveAndEnabled || _motion == null || !IsRunLive)
+                return false;
+            EncounterController encounters = _setup.Encounters;
+            bool moving = InputSeconds - _walkAt <= JumpRule.WalkMemorySeconds;
+            return _jump.TryLaunch(source, encounters != null && encounters.IsInOutworks, Leap != null && Leap.IsAirborne,
+                Dash != null && Dash.IsDashing, _motion.X, _motion.Y, moving, _walkHeading.x, _walkHeading.y,
+                FoundryMap.OutworksChannelOpen) == JumpRefusal.None;
+        }
 
         // Screen pixels to a floor steer: past the dead zone the drag grows to full speed; up on the screen is depth.
         private Vector2 DragSteer()
