@@ -385,6 +385,14 @@ namespace Cryptforge.Art
             return null;
         }
 
+        // docs/65 4.1's seed: the run's layout drawn on a purpose of its own in the run's random (RunRandom; HordeRule's is
+        // 5, RunRandom's own 1-8), so no other draw moves. With whole maps and no mirror there are three arrangements (B2).
+        public const int RandomPurpose = 9;
+
+        // The layout a run's seed plays: one draw, the same in the scene (B4) and the simulation (B5).
+        public static OpenMapLayout ForSeed(int seed) =>
+            All[Cryptforge.Progression.RunRandom.Stream(seed, RandomPurpose, 0).NextBelow(All.Count)];
+
         private static OpenMapLayoutObject O(string label, int x, int y, int level) => new OpenMapLayoutObject(label, x, y, level);
     }
 }
