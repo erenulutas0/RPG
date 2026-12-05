@@ -92,7 +92,9 @@ namespace Cryptforge.Tests
             public bool BodyShown;
             public float Alpha, Arrival;
 
-            public static Walk Of(Health enemy, EncounterController encounters)
+            // horde: a horde enemy's body, whose attacker reads the horde's own hold (EncounterController.HordeFightHold);
+            // else a swarm enemy's, whose attacker reads the reveal's alone (FightHold) - the forge never holds a swarm.
+            public static Walk Of(Health enemy, EncounterController encounters, bool horde)
             {
                 var attack = enemy.GetComponent<AttackController>();
                 var look = enemy.GetComponent<EnemyLookView>();
@@ -108,8 +110,8 @@ namespace Cryptforge.Tests
                     Attacked = Listeners(attack, "Attacked"), Struck = Listeners(attack, "Struck"),
                     StruckWith = Listeners(attack, "StruckWith"),
                     Ready = attack.Weapon.IsReady, Cooldown = attack.Weapon.CooldownRemaining, Held = attack.IsHeld,
-                    OwnHold = ReferenceEquals(attack.FightHold, encounters.HordeFightHold), AttackCount = attack.AttackCount,
-                    Weapons = attack.WeaponCount,
+                    OwnHold = ReferenceEquals(attack.FightHold, horde ? encounters.HordeFightHold : encounters.FightHold),
+                    AttackCount = attack.AttackCount, Weapons = attack.WeaponCount,
                     Frame = look.PaintedFrame, WindupStep = look.WindupStep, Rear = look.RearFacing, Mirrored = look.Mirrored,
                     WindingUp = look.IsWindingUp, Enraged = look.ShowsEnraged, Pose = look.CurrentPose,
                     Burning = enemy.TryGetComponent(out BurnStatus _), Elite = elite,
@@ -131,8 +133,9 @@ namespace Cryptforge.Tests
                 Assert.That((Ready, Cooldown, Held, OwnHold, AttackCount, Weapons),
                     Is.EqualTo((fresh.Ready, fresh.Cooldown, fresh.Held, fresh.OwnHold, fresh.AttackCount, fresh.Weapons)),
                     "Its attack as a new one's: a new weapon, unheld, held by the reveal, nothing struck.");
-                // The horde's own hold: the reveal's, and since 2026-12-05 the forge's while it holds the horde frozen.
-                Assert.That(OwnHold, Is.True);
+                // Its own kind's hold: a horde body's is the horde's - the reveal's, and since 2026-12-05 the forge's while it
+                // holds the horde frozen - and a swarm body's the reveal's alone (Walk.Of).
+                Assert.That(OwnHold, Is.True, "Held by its own kind's hold.");
                 Assert.That((Frame, WindupStep, Rear, Mirrored, WindingUp, Enraged),
                     Is.EqualTo((fresh.Frame, fresh.WindupStep, fresh.Rear, fresh.Mirrored, fresh.WindingUp, fresh.Enraged)),
                     "Standing, facing front, nothing wound up or enraged.");
@@ -163,7 +166,7 @@ namespace Cryptforge.Tests
             {
                 Health enemy = encounters.HordeEnemyAt(slot);
                 EnemyDefinition kind = encounters.DefinitionOf(enemy);
-                Walk walk = Walk.Of(enemy, encounters);
+                Walk walk = Walk.Of(enemy, encounters, horde: true);
                 if (seen.TryGetValue(enemy, out float maximum))
                 {
                     if (reused == null && fresh.TryGetValue(kind, out Walk first))
@@ -507,7 +510,7 @@ namespace Cryptforge.Tests
             {
                 Health enemy = encounters.WaveEnemyAt(slot);
                 EnemyDefinition kind = encounters.DefinitionOf(enemy);
-                Walk walk = Walk.Of(enemy, encounters);
+                Walk walk = Walk.Of(enemy, encounters, horde: false);
                 spawns++;
                 if (seen.Add(enemy))
                 {

@@ -4059,3 +4059,16 @@ pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "Cryptfo
 The last six for regressions: the horde and the reveal in the foundry's rooms and descent, slot 1's button, its
 telemetry and Ilya's Vent. No APK was built. The confirmation read on a fresh block (28801-32000) waits on the lead
 (docs/56 section 10, "Pending").
+
+### 2026-12-05 (afternoon) - the swarm test reads each body's own hold
+
+The fairness bundle's full gate (lead-integrate-31) failed one PlayMode test,
+`HordeBodyPoolTests.TheFinalesSwarmReusesBodiesWithoutLosingAPlace`: the bundle had changed the shared `Walk.Of` helper
+to expect every body's attacker to read `EncounterController.HordeFightHold`, but only a horde enemy reads it
+(`attack.FightHold = horde ? HordeFightHold : FightHold`, rewired on every spawn, pooled or new); a finale swarm body
+reads the reveal's `FightHold` alone, as `HordeRule.HoldsStrike` intends (the forge never holds a swarm). The game code
+was right; the test now takes the body's kind (`Walk.Of(enemy, encounters, horde)`) and expects that kind's hold - a
+horde body wired to the reveal-only hold, or a swarm body to the horde's, still fails. PlayMode
+`AbilityFlowTests;HordeBodyPoolTests;HordeFlowTests` 22/22. A class-only run of `HordeBodyPoolTests` hung (more than
+50 minutes, no test activity after entering play mode): its first test loads no scene, so the class's `[UnityTearDown]`
+likely unloads the runner's own init scene; run it behind a fixture that loads Gameplay (as above), not alone.
