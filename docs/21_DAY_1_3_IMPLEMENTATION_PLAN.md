@@ -3901,7 +3901,7 @@ No APK or AAB was built.
 ## 2026-12-05 - The weapon roster made ready to ship with its companions: C4 and C5a on the floors (held for the owner)
 
 The roster switch (docs/63 section 15) waits for the owner's word on its own branch; the two gate-fight changes confirmed
-under it now ride with it, so the yes is one merge (`roster-ready`: `roster-c5` with main merged up to 554215b3). docs/63
+under it now ride with it, so the yes is one merge (`roster-ready`: `roster-c5` with main merged up to 583bb5a9). docs/63
 sections 18.6-18.8 hold the detail.
 
 - **What was confirmed.** C4 (docs/63 17.8, 19201-22400): the Forge Warden at share 10 with its slam and its hammer
@@ -3952,7 +3952,7 @@ floor 2 is the Regent at 7), `WeaponRosterTests.TheShippedLeversPlayTheRosterWit
 `WeaponRosterTests.TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun` (the defaults carry C4's and C5a's floats bit for
 bit and play `c4~f2=11:blow:weapon` as the research builds it run for run on seeds 25601 and 27207).
 
-**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1241), none failed. `dotnet build
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: Başarılı (1248), none failed. `dotnet build
 Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
 0 warnings. No asset or `.meta` added; no duplicate GUID. Not run here (no Unity in a worktree): docs/63 section 18.8's
 two filters, the roster's, the gate fight's and the floor, gate and boss flow tests.

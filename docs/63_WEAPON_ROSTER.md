@@ -2089,7 +2089,7 @@ docs/56 section 10 records the block and the next fresh one (the lead's commit 4
 
 ### 18.7 Shipped with the roster: the floors' values, the simulation, the research's names, the default batch and the gate
 
-Built on `roster-ready` (the held roster with C4 and C5a; main merged up to 554215b3), so the owner's yes is one merge.
+Built on `roster-ready` (the held roster with C4 and C5a; main merged up to 583bb5a9), so the owner's yes is one merge.
 Exploration seeds only; no block was read.
 
 **The floor assets carry the values** (only these fields; the scene reads both knobs since 17.2 and 17.5, so no code
@@ -2275,11 +2275,13 @@ and weapon took, the cards and each weapon's work.
 
 **Checks.**
 
-- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1241)**, none failed - the merged branch's
-  1,240 before this change and the one test it adds.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1248)**, none failed, with main merged up to
+  583bb5a9 (its release-pipeline tests among them); 1,241 before that merge - 1,240 on the first merge and the one test this
+  change adds. The default batch and the reproduction were read before it: main's merge touches nothing the simulation reads.
 - `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
   0 errors, 0 warnings.
-- No asset or `.meta` added (2,366 metas, no GUID duplicated); two floor assets changed, three fields each at most.
+- No asset or `.meta` added (2,368 metas with main's merge, no GUID duplicated); two floor assets changed, three fields
+  each at most.
 - Parity: no shared arithmetic added - the scene and the simulation read the same values through the same bodies
   (`WardenRule.GateHealthShareOn`, `GateBlowScaleOn`, `BlowShare`, `GateWeaponScaleOn`, `GateWeaponMultiplier`).
 
