@@ -2,8 +2,9 @@
 
 A plan only when written; steps B0 (the seam), B1-B2 (the open map and its layouts), B3 (the objectives' rules), B4a
 (the first playable greybox), B4b (the objectives, the Bell and the swap in the scene), B5 (the simulation and its
-first probe) and B6 (the lead's three calls and the exploration's fit) have since been built, and sections 3.7, 4.4,
-5.1, 2.5, 2.6, 7.4 and 7.5 record them as built, with their checks. It turns the owner's direction of 2026-12-05
+first probe), B6 (the lead's three calls and the exploration's fit) and B6b (the owner's five answers: the Captain's
+post between the Forge and the Warden, the refit) have since been built, and sections 3.7, 4.4, 5.1, 2.5, 2.6, 7.4, 7.5
+and 7.6 record them as built, with their checks. It turns the owner's direction of 2026-12-05
 (the hand-built maps become each floor's boss room; a Megabonk-style open map below each floor; a double-tap jump there
 and none in the dungeon) and the design foundations ChatGPT wrote with the owner
 (`docs/research/2026-12-05_acik_harita_tasarim_temelleri_TR.md`, answers 1B 2B 3B 4A 5B 6A 7B 8B; "the design" below)
@@ -1019,8 +1020,9 @@ PlayMode, P0a's flows over the shared `AnvilField` and `HeroLeap`: `OutworksFlow
   floor's origin in the east court (`DescentSimulation.Foundry.cs:1527`; the scene places the hero the same). The Forge
   opens at once, as the room it is (`RoomKind.Forge`); then the boss's room: the Warden walks out of the gate and
   marches at 3.5 times its pace until 4 units from the hero (`EncounterController.cs:1361-1363`), the boss reveal
-  showing the gate. The rooms as played are two: Forge, Boss. The halls and the elite's post are not played, and the
-  gate's hold reads 0 on the open floor through the knob P0a already routes (`GateNotBeforeOn`,
+  showing the gate. The rooms as played are two: Forge, Boss (since section 7.6, the owner's answer of 2026-12-05,
+  three: Forge, the Captain's post at its own district, Boss). The halls and the elite's post (since 7.6 its extra
+  copy) are not played, and the gate's hold reads 0 on the open floor through the knob P0a already routes (`GateNotBeforeOn`,
   `EncounterController.Outworks.cs:106`): a held gate wants a combat room before it (`ValidateGateHold`,
   `EncounterController.cs:611`; `GateHoldsForClock`, `:843-851`).
 - **The walk is short because there is none.** The gate is 27 units from the origin, and the boss covers them. The
@@ -1114,7 +1116,7 @@ The boss's health is not a lever of this round (the design's section A says the 
 | Picks at the Warden (level - 1 + bonus picks) | within 2 of shipped's P50, a cohort **and a route** |
 | Health share at the Warden | within 5 points of shipped's P50; the low quarter reported |
 | The Warden's fight, P50 | within 4 s of shipped's, inside 45-65 s |
-| Level at floor 2's entry | 31 +- 1 (`DescentStart.FloorTwoArrivalLevel`) |
+| Picks at floor 2's entry (the level's offers and the bonus picks as floor 1 ends) | within 2 of shipped's P50, a cohort (the owner's answer of 2026-12-05, section 9.2; until then the level, 31 +- 1, `DescentStart.FloorTwoArrivalLevel`, which the anvils' picks without levels cannot meet - the level is now reported) |
 | Gold extractable at floor 1's checkpoint, P50 | 90-110 % of shipped's; the P90 of a run that does everything reported |
 | The Bell | deaths at most 3 % of its entries a cohort, and the escape's P50 at least 8 s (P0a's was 1-7 s: the Bell must be felt) |
 | The careful pilot | at least three of four anvils (P50); the Keeper killed in at least 60 % of runs |
@@ -1661,6 +1663,212 @@ pay): `pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "
 `OpenMapObjectivesFlowTests.TheKeysEarlyExitPaysItsTopUpAndTheForgeMendsTheOpenFloorsShare` is new: the key before the
 Bell, the swap's top-up in the run and in `open_map_swap`, and the forge's Mend at the open floor's 10 %.
 
+### 7.6 B6b as built (2026-12-05)
+
+Step B6b on lead-integrate-35 (`fe6a7278`: B0-B6 merged and the lead's Mono rounding fix): the owner's answers to 7.5's
+five questions (section 9.2, every one the lead's recommendation), one structural change, then 7.5's levers refitted in
+7.2's order on the new structure. Exploration seeds 1-200 only (docs/56 rule 1); 32001+ untouched.
+
+**The owner's answers** (2026-12-05): (1) the Bell's route must not be easier than today's floor 1 - after the swap the
+court plays the Forge, **one elite room**, then the Warden, the elite room the court's own first (the Captain's post) as
+today's floor 1 plays it; (2) floor 1's length follows from (1), the Bell and the Keeper refitted inside B3's ranges only
+if still needed; (3) gold: see what the elite room brings, then fit a lever for the crates' and the secret's gold if the
+checkpoint is still under 90 %; (4) floor 2's entry is read in **picks** (within 2 of shipped's P50), not level 31; (5)
+the open floor's Mend at 10 % is accepted, refitted only if the health at the Warden leaves its band.
+
+**The room change, one body for the scene and the simulation.**
+- `OpenPhaseRule.RoomAfter` is the Forge, the elite room, the boss's (`RoomsAfterCount` 3).
+- `OpenMapRun.RoomsAfterSwap(kinds, output)` now picks from the floor **as today's foundry plays it**
+  (`EncounterController.FoundryRooms`: three halls, the Forge, the Captain's post, its extra copy, the Warden's Crucible)
+  - the first Forge, the first elite room, the last boss room, indices 3, 4 and 6 - so each room keeps its place on
+  today's floor 1. That place gives it, through two new pure readings both sides call, everything "as shipped":
+  `OpenMapRun.SiteAfterSwap` (its district: a hall behind at least one hall opens at `FoundryMap.RoomSite` of its order -
+  the post at the fourth hall's district, `RoomSite(0, 3)`, not round the hero) and `OpenMapRun.HallsBefore` (the halls it
+  stands behind: three, so the horde's state while the hero walks to it and fights it is `HordeRule.StateFor(3)`,
+  Pressure, as shipped - a fresh room list would have read 0 halls and Ramp). Its chest is placed and paid by that index
+  too (room 4: a heal at `ChestRule.SpotFor(4)`), and so is the Warden's (room 6, as B5's simulation already read it).
+- The scene: `EncounterController.OpenMapRooms` builds the list from `FoundryRooms(floor, ExtraElitesOn(floor))` and keeps
+  the indices (`_openMapShipped`); `TryRoomSite` and `HallsCleared` read `OpenMapRun.SiteAfterSwap` / `HallsBefore` on an
+  open-map run's floor 1; `ChestRoomIndex` (new) gives `ChestSpawner` the room's place for the chest's spot and reward.
+  The last also closes a parity gap B4b left: the scene paid the open floor's Warden room's chest as room 1 (gold) where the
+  simulation paid room 6 (a heal). The Captain's post is the shipped room in every other way: its wave as authored, its
+  Captain an elite (`EliteRoom`), its pay the floor's, the hero walking to it from the court's origin while the horde runs
+  on the floor's clock; the gate still holds for no clock (`GateNotBeforeSeconds` 0), so the Warden walks out as the post
+  is cleared.
+- The simulation: `OpenSwap` reshapes floor 1 by `OpenMapRun.RoomsAfterSwap` on the shaped floor's kinds; `TryRoomSite`,
+  `HallsCleared` and `ChestRoomOf` read the same two bodies and the kept indices (`_openShipped`) after the swap.
+- Telemetry: `open_map_swap` gains `rooms` ("forge+elite+boss", `OpenPhaseRule.RoomAfter`'s kinds), so a phone's log names
+  the build's rooms; the post itself logs as any hall (`room_start` with `room_kind` elite, `hall_reached`).
+- The probe: `FoundryResult.PicksAtEnd` (a read: the level's offers and the bonus ones as a floor ends) and the CSV's
+  `picks_at_floor2`; the checkpoint table and the targets read floor 2's entry in picks (answer 4), the level reported; a
+  death in the post after the swap is its own place (`open elite`); `crategold` and `secretgold` sweep the caches' gold
+  (`OpenPhaseLevers.CrateGold`, `SecretGold`, B3's fields, now fitted levers); the simulation's trace writes the Forge's
+  Mend on `forge_opened`.
+
+**The baseline: the post in, B6's levers** (share 0.3, the pay ending 10 s after the Bell, a top-up of 10 a second,
+the Mend 0.1, the Bell 2:55, the Keeper 1:45; 7.5's final command; the phase itself is 7.5's to the cell - its length,
+routes, exploit pilots and their rates unchanged). Floor 1 grows 27-37 s (3:39-4:40 against 7.5's 3:12-4:08), as the
+owner expected: the walk from the court's origin to the post's district and its fight take 23-24 s for the key's
+pilots, 34-35 s for the Bell's, on the floor's clock at Pressure. The post pays: picks at the Warden +2 (careful) to +4
+(standing, first-card) against 7.5's -1 to +1, and floor 2's entry +1 to +3 picks. It hurts the key's pilots (careful
+-5 / -5 points, first-card -2 / 0) and barely the Bell's (standing +11 / +11, clumsy +27 / +36). Gold 64-97 % (the post's
+Captain and escort; its chest is a heal). The clumsy cohort's easing +25.8 points (7.5's +29.0). The Warden's fight
+-1.6 to -4.1 s against shipped's (7.5's -2.1 to -9.4): it walks out later on the floor's clock.
+
+**The sweeps** (floor 1 only, 200 seeds, both heroes, the four playing cohorts with typical hands; `OPEN_SWEEP` on the
+probe, 1,600 runs a variant; the Bell 2:55, the Keeper 1:45, the pay ending 10 s after the Bell and the Mend 0.1 unless
+named). A cell is the change in picks at the Warden against shipped's 27, Vanguard / Ilya:
+
+| Variant | careful | standing | first-card | clumsy |
+|---|---|---|---|---|
+| B6's: share 0.3, top-up 10 | +2 / +2 | +4 / +4 | +4 / +4 | +3 / +3 |
+| share 0.3, top-up 6 / 4 | 0 / 0; -1 / -1 | +4 / +3; +3 / +3 | +2 / +2; 0 / 0 | +3 / +3 |
+| share 0.2, top-up 10 | 0 / 0 | 0 / 0 | +2 / +2 | 0 / 0 |
+| **share 0.2, top-up 8** | **0 / 0** | **0 / 0** | **+1 / +1** | **0 / 0** |
+| share 0.2, top-up 6 / 4 | -1 / -1; -2 / -2 | 0 / 0 | -1 / 0; -2 / -2 | 0 / 0 |
+| share 0.2, top-up 7 / 9 (Mend 0.15) | -1 / -1; 0 / 0 | 0 / 0 | 0 / 0; +1 / +1 | 0 / 0 |
+| share 0.2, top-up 10, the pay ending at the Bell / 20 s after | 0 / 0 | 0 / 0 | +2 / +2 | 0 / -1; 0 / 0 |
+
+Picks at floor 2's entry at share 0.2 and top-up 8: careful -1 / -1, standing 0 / 0, first-card 0 / 0, clumsy 0 / -1
+(top-up 6: careful -2 / -1; 4: -3 / -2). Health against shipped's at share 0.2 and top-up 8, by the Mend (careful;
+first-card): 0.1 -8 / -7, -4 / -2; 0.12 -7 / -5, -2 / 0; **0.15 -4 / -2, +1 / +3**; 0.18 -1 / 0, +4 / +5; 0.2 +1 / +2,
++5 / +7. The standing cohort +10 / +9 to +11 / +11 and the clumsy +23 / +33 to +27 / +34 at every Mend: they reach the
+Forge at 0.94-0.97 and the post does not hurt them. Floor 1 moves at most 4 s across every sweep (careful 3:53-4:03,
+first-card 3:40-3:50, standing 4:26-4:32, clumsy 4:40-4:44).
+
+The caches' gold (at share 0.2, top-up 8; floor 1's checkpoint P50 against shipped's 184, careful / standing /
+first-card / clumsy; no picks or health cell moved): a crate's drop 1 and the secret's 3 (B3's) 97 / 64 / 87 / 67 %;
+2 and 3: 105 / 74 / 95 / 80; 2 and 4: 108 / 77 / 98 / 83; 2 and 5: 110 / 79 / 101 / 86; **3 and 3: 113 / 84 / 103 / 93**;
+3 and 4: 116 / 86 / 106 / 96.
+
+**The fit** (each a named constant in `OpenPhaseRule` with its reason, the levers' defaults):
+
+| Lever | 7.5 (B6) | 7.6 (B6b) | Why |
+|---|---|---|---|
+| `HordeExperienceShare` | 0.3 | **0.2** (the shipped horde's) | The post and the walk to it pay what 0.3 bought: at 0.3 the Bell's pilots stood 3-4 picks over shipped's at every top-up; at 0.2 every Bell route is at parity |
+| `HordePaysAfterBellSeconds` | 10 | 10 (kept) | 0 and 20 move one clumsy cell by a pick |
+| `StairTopUpPerSecond` | 10 | **8** | The key's pilots: careful at parity, first-card a pick over; 7 puts careful a pick under, 9 moves no P50 |
+| `ForgeMendFraction` | 0.1 | **0.15** | Owner answer 5's condition met: at 0.1 the careful pilot meets the Warden 7-8 points under shipped's with the post in; 0.15 centres both key cohorts (careful -4 / -2, first-card +1 / +3) |
+| `BellSeconds`, `KeeperSeconds` | 175, 105 | 175, 105 (kept) | Already B3's tops; nothing inside the ranges lengthens the key's route (below) |
+| `CrateGold` (a crate's drop) | 1 | **3** | Owner answer 3's condition met (64-97 % with the post in): 3 puts first-card and clumsy inside 90-110 % and misses careful (113 %) and standing (84 %) least; no cache lever closes their gap |
+| `SecretGold`, `KeeperExperienceShare`, `ChestHealFraction` | 3, 3, 0.25 | kept | - |
+
+**The final read** (the defaults in code, 4 floors, seeds 1-200, both heroes, every cohort, the three exploit pilots;
+6 minutes of machine):
+
+    FOUNDRY_SEEDS=200 FOUNDRY_FLOORS=4 FOUNDRY_REALISM=typical OPEN_VARIANTS=open OPEN_EXPLOITS=all \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~OpenMapResearch.TheOpenMapProbe"
+
+| Hero | Cohort | Floor 1 P10 / P50 / P90 | Climb P10 / P50 / P90 | Phase (key / Bell) | Level | Picks (by key / by Bell) | Health (P25) | Warden s against shipped | Level at floor 2 | Picks at floor 2 (against shipped) | Gold | Climb completed (shipped) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Vanguard | careful | 3:45 / 4:00 / 4:20 | 13:28 / 13:57 / 14:32 | 2:31 (100 % / 0 %) | 21 | 27 (27 / -) | 0.84 (0.75) | -0.3 | 26 | 32 (-1) | 113 % | 192 (192) |
+| Vanguard | standing | 4:05 / 4:31 / 4:46 | 13:36 / 14:04 / 14:30 | 3:01 (25 % / 75 %) | 22 | 27 (28 / 27) | 0.98 (0.93) | -0.6 | 27 | 32 (0) | 84 % | 176 (159) |
+| Vanguard | first-card | 3:30 / 3:49 / 4:05 | 13:10 / 13:37 / 14:04 | 2:24 (98 % / 0 %) | 22 | 28 (28 / -) | 0.82 (0.72) | -1.8 | 27 | 32 (0) | 103 % | 183 (175) |
+| Vanguard | clumsy | 4:25 / 4:44 / 4:59 | 13:56 / 14:26 / 15:05 | 3:10 (7 % / 91 %) | 21 | 27 (26 / 27) | 0.82 (0.38) | -1.4 | 27 | 33 (0) | 93 % | 92 (61) |
+| Ilya | careful | 3:41 / 3:54 / 4:12 | 13:16 / 13:42 / 14:11 | 2:29 (100 % / 0 %) | 21 | 27 (27 / -) | 0.84 (0.73) | -0.2 | 25 | 31 (-1) | 113 % | 196 (193) |
+| Ilya | standing | 3:59 / 4:28 / 4:43 | 13:24 / 13:57 / 14:20 | 3:01 (30 % / 70 %) | 22 | 27 (29 / 27) | 0.97 (0.92) | -0.4 | 27 | 32 (0) | 84 % | 178 (159) |
+| Ilya | first-card | 3:26 / 3:43 / 4:00 | 13:00 / 13:24 / 13:52 | 2:23 (100 % / 0 %) | 22 | 28 (28 / -) | 0.83 (0.74) | -0.7 | 27 | 32 (0) | 103 % | 189 (183) |
+| Ilya | clumsy | 4:21 / 4:41 / 5:00 | 13:58 / 14:25 / 15:08 | 3:08 (11 % / 89 %) | 21 | 27 (26 / 27) | 0.92 (0.86) | -1.9 | 27 | 32 (-1) | 93 % | 161 (101) |
+
+Shipped, for the same columns (7.4, unchanged): picks 27, health 0.88 / 0.86 careful, 0.88 / 0.87 standing, 0.82 / 0.81
+first-card, 0.56 / 0.57 clumsy, picks at floor 2's entry 32-33, level 30-31, gold 184 (its P90 184). The Warden walks out
+at 2:46 (first-card) to 3:43 (clumsy) on the floor's clock against shipped's 3:30. The open floor's gold P90 (a run that
+takes everything): careful 235 (128 %). The phase's experience (careful): the horde 45 %, the top-up 37 %, the Keeper,
+the challenge and the caches 19 %; the standing pilot's 85 % the horde's. Deaths, both heroes, of 400 climbs a cohort:
+the phase 7 of 1,600 playing climbs (first-card 3, clumsy 4), none after the Bell; the post 16 (all clumsy); the
+Warden careful 2, standing 20, first-card 2, clumsy 85 (shipped 6, 30, 5, 77); floor 1's halls, shipped, 1, 1, 15, 111.
+
+The exploit pilots, against the careful pilot on the same seeds (experience a minute of the phase; the careful pilot's
+counts its top-up - in brackets without it):
+
+| Pilot | Phase | Experience a minute against careful's | Unharmed after the Bell P50 / max | Level at the Warden |
+|---|---|---|---|---|
+| camper | 4:42 / 4:41 | x0.59 / x0.59 (x0.89 / x0.90) | 42.7 / 113.6 s; 35.0 / 114.3 s | 22 |
+| stair waiter | 2:56 | x0.92 / x0.91 (x1.39 / x1.41) | 0.7 / 1.3 s; 0.7 / 1.2 s | 21 |
+| ledge camper | 3:09 | x0.86 / x0.85 (x1.29 / x1.31) | 13.9 / 19.0 s; 13.9 / 18.4 s | 21 |
+
+**Seed noise** (the bootstrap SD of a P50 over the 200 seeds, 400 resamples): picks at the Warden 0-0.46, health
+0.4-1.6 points (the clumsy Vanguard's 4.9), floor 1 0.8-1.8 s. The first-card pilot's +1 is a whole pick, past it; the
+careful Vanguard's -4.0 and Ilya's -2.2 points of health differ by about their noise.
+
+**The off-target table, 7.5 and 7.6:**
+
+| Read | Target | 7.5 | 7.6 | Status |
+|---|---|---|---|---|
+| Floor 1, P50 | 4:10-4:50 | 3:12-4:08 | 3:43 (first-card Ilya) to 4:44 (clumsy Vanguard): the Bell's pilots 4:28-4:44, the key's 3:43-4:00 | **off** for the key's pilots: 10-27 s short |
+| The phase to the stair by the Bell, P50 | 2:50-3:15 | standing 3:01, clumsy 3:09-3:10 | 3:02-3:12 | met |
+| The phase by the key, P10 | no sooner than 2:00 | 2:10 | 2:10 (first-card Vanguard) | met |
+| Picks at the Warden against shipped's P50 | within 2, a cohort and a route | -1 to +1 | 0 to +1 (first-card); by route 26-29 | met |
+| Health at the Warden against shipped's P50 | within 5 points | careful -3 / -2, first-card +2 / +4; standing +12 / +13, clumsy +34 / +43 | careful -4.0 / -2.2, first-card +0.6 / +2.5; standing +10.4 / +10.3, clumsy +26.1 / +34.3 | **off** for the Bell's pilots |
+| The Warden's fight against shipped's P50 | within 4 s | -9.4 to -2.1 | -1.9 to -0.2 | met |
+| The climb, P50 | 13-16 minutes | 12:49-13:45 | 13:24-14:26 | met |
+| Picks at floor 2's entry against shipped's P50 (answer 4) | within 2, a cohort | (the level: 25-27 against 31, off) | -1 to 0 (the level 25-27, reported) | met |
+| Gold at floor 1's checkpoint, P50 | 90-110 % of shipped's | 51-83 % | first-card 103 %, clumsy 93 %; careful 113 %, standing 84 % | **off** for careful (+3) and standing (-6) |
+| Deaths after the Bell | at most 3 % of its entries | 0 | 0 | met |
+| The Bell's escape, P50 | at least 8 s | standing 6.8 / 7.1 s | standing 7.0 s | **off** for standing (not this round's lever) |
+| The careful pilot's anvils / its Keeper | 3 of 4 / 60 % | 4 / 100 % | 4 / 100 % | met |
+| The chest scene, P50 | 2.5 s (1.5-4) | 32.2 s | 26.6 s | **off** (no lever here) |
+| Four-floor completion against shipped | careful, first-card, clumsy at least -0.5 | +3.5 to +36.0 | 0 (careful Vanguard) to +30.0 | met (the harm bar) |
+| The clumsy cohort's easing | at most about 3 points | +29.0 (69.5 % against 40.5 %) | **+22.8** (63.3 % against 40.5 %) | **off**: 6 points back, still over the 60 % ceiling |
+| The exploit pilots' experience a minute | at most x1.1 careful's | x0.61-x0.99 (x0.94-x1.52) | x0.59-x0.92 (x0.89-x1.41) | met, by the top-up |
+| Unharmed after the Bell | at most 30 s | camper 113.7 / 113.9 s max | camper 113.6 / 114.3 s max (P50 43 / 35); the others at most 19 s | **off** for the camper |
+| Uptime | a fight at least 75 % | 92 % | 93 % | met |
+
+**What is still off, and why.**
+1. **The Bell's route is still easier than today's floor 1** (the owner's answer 1 is built but not met). The post is
+   today's room, at today's Pressure, but it meets a hero of level 21-22 at 0.94-0.97 of its health - the Bell's
+   pilots reach the Forge almost whole, as in 7.5 - and it kills 16 clumsy climbs in 400 where floor 1's three halls kill
+   111. Their Warden is today's again (the clumsy cohort's deaths there 85 against shipped's 77, the fight within 2 s),
+   so the whole gap is the halls': the clumsy cohort finishes the climb 22.8 points more often (7.5: 29.0), over the
+   60 % ceiling, and the standing pilot meets the Warden 10 points healthier. No lever of 7.2 reaches it - the Mend has
+   nothing to heal, the share is at parity - so it goes back to the owner: the court's second elite room as well (the
+   shipped floor's extra copy at its own district; an estimate: 15-25 s more and a second post's damage, the picks to
+   refit again), the horde's damage on the open map, or a harder Bell (7.5's options), or accept an easier floor 1 for
+   the weakest players.
+2. **Floor 1 is short for the key's pilots only**: 3:43-4:00 against 4:10, with the Bell and the Keeper at B3's tops
+   (2:55, 1:45). The Bell's pilots are inside now (4:28-4:44). The line stops here: a longer key route needs a Keeper
+   past 1:45 or a Bell past 2:55, outside B3's ranges (7.5's question 2).
+3. **Gold misses at both ends by little**: careful 113 %, standing 84 %. The 29-point gap is what the standing pilot
+   leaves on the map (the Keeper's double gold, the challenge's chest, a chest in three); a crate pays every pilot
+   alike, so no cache value puts both inside. 3 a drop misses least.
+4. **The exploit target is met only by the top-up** (as 7.5): without it the stair waiter earns x1.39-x1.41 and the
+   ledge camper x1.29-x1.31; the camper earns x0.59 but stands unharmed up to 114 s after the Bell (P50 35-43 s).
+5. **The Bell's escape** (standing 7.0 s) and **the chest scene** (26.6 s) are not this round's levers.
+
+**Checks.**
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,404 passed, none failed (1,403 at `fe6a7278`; new:
+  `OpenMapRunTests.TheCaptainsPostOpensAtItsShippedDistrictBehindThreeHalls`; changed: `OpenMapRunTests.TheSwapPlaysTheForgeTheCaptainsPostThenTheBossRoom`
+  (renamed), `OpenMapSimulationTests.TheSwapLeadsToTheForgeTheCaptainsPostThenTheWardenAtTheCourtsOrigin` (renamed: the
+  post at its district, its Captain after the swap), `TheOpenFloorPlaysTheSameWayEveryTime` (three rooms, one clock
+  through the post), `TheOpenFloorsForgeHealsItsLeversShare` (the Mend read off the Forge's offer: the swept drops' level-ups
+  move the maximum before the post), `TheSimulationsNumbersAreTheRules` (the share the shipped horde's again),
+  `OpenPhaseTests` (three rooms after the swap, the share's pay, the caches' gold in its sweep), `RunTelemetryTests`
+  (`open_map_swap`'s `rooms`)). `UnityCompileCheck`: 0 errors, 0 warnings. No new file, so no new `.meta`.
+- **The default batch is byte-identical**, as 7.5 checked it: docs/62 12.6's command on 2 floors and on 4 (seeds 1-200,
+  both heroes, the cohorts with typical hands) and P0a's probe on 40 seeds (`OUTWORKS_VARIANTS=p0a`), from binaries
+  built before (`fe6a7278`, lead-integrate-35) and after (this step's code, `5e8b552a`), each with `FOUNDRY_PARALLEL=6`,
+  `FOUNDRY_EDITOR` at an empty folder and a bin and a `FOUNDRY_OUT` of its own a job:
+
+  | Report | Before / after |
+  |---|---|
+  | 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv` (134,499), `foundry-cohorts-floor2.csv` (501,613), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+  | 4 floors: the same five, `foundry-cohorts-floor3.csv` (466,968), `foundry-finale.csv` (325,894), `foundry-finale.md` | byte-identical |
+  | `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+  | `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md`: P0a's probe on seeds 1-40, four floors, typical hands | byte-identical |
+
+  15 of 17 files byte-identical, the other two differing only in time.
+
+Unity's gates are the lead's (no Unity in the worktree). EditMode, the classes changed and those over what they share:
+`pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.OpenMapRunTests;Cryptforge.Tests.OpenPhaseTests;Cryptforge.Tests.OpenMapSimulationTests;Cryptforge.Tests.RunTelemetryTests;Cryptforge.Tests.ChestRuleTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.OutworksSimulationTests"`.
+PlayMode, the new case and the flows through the changed scene paths (the room sites, the horde's halls cleared, every
+chest's index, the swap's log line):
+`pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "OpenMapObjectivesFlowTests;OpenMapFlowTests;RoomSiteFlowTests;ChestPresentationTests;FoundryRoomsFlowTests;FoundryDescentFlowTests;GateBossFlowTests;GateHoldFlowTests;HordeFlowTests;TelemetryFlowTests;OutworksFlowTests"` -
+`OpenMapObjectivesFlowTests.AfterTheForgeTheCaptainsPostOpensAtItsDistrictThenTheWarden` is new (the forge, the post at
+`FoundryMap.RoomSite(0, 3)` with the horde at Pressure and nothing standing there until the hero comes, its Captain an
+elite and its wave as authored, its chest at room 4's spot, then the Warden out of the gate as room 3 with room 6's chest,
+and `"rooms":"forge+elite+boss"` in the log); `FromTheEntryThroughTheBellTheStairSwapsToTheBossRoom` now walks through
+the post (three rooms, the Warden as room 3).
+
 ## 8. The phased plan
 
 Estimates are agent-days as docs/62 counts them: an agent's working day with its checks and a review. Worktrees have
@@ -1678,7 +1886,7 @@ are the three things that do not parallelise.
 | B3 | **The pure rules of the objectives** from the layout (as built: section 5.1): the anvils' sites, the Keeper's loop, `ChestField`, crates, the challenge ring, pads, the Bell's placement, the stair's hold, the open phase's state (the successor of `OutworksPhase`) | 1.5 | B1 | Rule tests green in CombatChecks. Built 2026-12-05: `OpenPhaseTests` green, the default batch byte-identical; EditMode waits for the lead's Unity run |
 | B4 | **The scene.** The greybox view in chunks; the camera's lift by the map; the objectives' views; three edge marks; the HUD's clock; the swap at the stair; the rooms Forge, Boss; the jump off in the boss room; the development switch | 5 | B0, B1, B3 | PlayMode flow tests: start to the Warden's fall on each layout; the swap's frame under 50 ms in the Editor. B4a built 2026-12-05 (section 2.5): the switch, the run on the open map with the floor's horde, the greybox, the lift, the jump by the map and its ready cue. B4b built 2026-12-05 (section 2.6): one `OpenPhase` a run, the objectives' views, the Keeper, the challenge, the Bell, three edge marks, the HUD's count, the swap to the forge and the Warden, the owner's telemetry; `OpenMapObjectivesFlowTests` runs layout A from E to the Warden's fall and B and C to the forge, timing each swap; EditMode and PlayMode wait for the lead's Unity run |
 | B5 | **The simulation.** `DescentSimulation.OpenMap.cs`, `OpenMapPilot`, the exploit pilots, the batch's tables, the scene-value tests | 5 | B0, B1, B2, B3 | The research test writes its report on seeds 1-200; a traced run reads sensibly; simulation tests green. Built 2026-12-05 (section 7.4): the probe on seeds 1-200 and a traced run read, `OpenMapSimulationTests` green, the default batch byte-identical; nothing tuned; EditMode waits for the lead's Unity run |
-| B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner. Built 2026-12-05 (section 7.5): the lead's three calls as levers (the pay ending 10 s after the Bell, the stair's top-up of 10 a second by the key, the open floor's Mend at 10 %), the share 0.3, the Bell 2:55, the Keeper 1:45; picks at parity a cohort and a route, the key's pilots' health and the exploit pilots inside; stopped with five owner questions - the Bell's pilots at full health, the clumsy cohort 29 points easier, floor 1 3:12-4:08, gold 51-83 %; EditMode and PlayMode wait for the lead's Unity run |
+| B6 | **The exploration** of section 7.2 and the tuning it asks for | 3 | B5 | Every target of 7.2 met, or the round stopped with a question for the owner. Built 2026-12-05 (section 7.5): the lead's three calls as levers (the pay ending 10 s after the Bell, the stair's top-up of 10 a second by the key, the open floor's Mend at 10 %), the share 0.3, the Bell 2:55, the Keeper 1:45; picks at parity a cohort and a route, the key's pilots' health and the exploit pilots inside; stopped with five owner questions - the Bell's pilots at full health, the clumsy cohort 29 points easier, floor 1 3:12-4:08, gold 51-83 %; EditMode and PlayMode wait for the lead's Unity run. B6b (section 7.6): the owner's answers - the Captain's post between the Forge and the Warden as today's floor 1 plays it, floor 2's entry in picks - and the refit (share 0.2, top-up 8, Mend 0.15, a crate's drop 3 gold): picks at parity at the Warden and at floor 2, floor 1 3:43-4:44, the Warden's fight within 2 s; still off: the Bell's pilots 10-34 points healthier and the clumsy cohort 22.8 points easier, the key's floor 1 10-27 s short, gold 84-113 % |
 | B7 | **The lead's gate.** EditMode and PlayMode; `HordePacingMeasurement` on six seeds within 10 % of the simulation; a development APK; the S23: p95 at most 20 ms, the rebuild's cost, the swap at most 100 ms, a 15-minute soak; captures | 2 | B4, B6 | The gates of docs/62 section 5 (P0b) met on the device |
 | B8 | **Review and fixes** | 3 | B4-B7 | - |
 | B9 | **The owner plays** three runs of today's floor 1 and three of the open floor on the S23, and the two acceptance scenes (the chest's shortcut; the Bell's escape) | owner | B7 | "Which do you want to play again?"; the owner finds the stair, an anvil and the Keeper without help; "I would take that risk again for the chest" |
@@ -1776,3 +1984,19 @@ Short and plain; the lead translates them. Questions 1 and 2 are needed before B
    it.
    - (a) Decide the roster first (ship it or leave it out), then read the open floor. **Recommended.**
    - (b) Read both together: one read, two changes, and no way to tell which one moved a number.
+
+**The owner's answers of 2026-12-05 to section 7.5's five questions** (every one the lead's recommendation; built and
+read in section 7.6):
+1. *May the open floor be easier for a player who only fights in place?* **No: the Bell's route must not be easier than
+   today's floor 1.** On floor 1 of an open-map run the court plays, after the swap, the Forge, then one elite room, then
+   the Warden - the court's own first elite room (the Captain's post) as today's floor 1 plays it (its definition, its
+   district, its pay and its rules as shipped), not a new enemy; scene and simulation through one pure room list
+   (`OpenMapRun.RoomsAfterSwap`).
+2. *A shorter floor 1?* Floor 1's length follows from answer 1 (the lead expected 30-40 s more); the Bell and the Keeper
+   are refitted inside B3's ranges only if still needed.
+3. *Gold on the open floor?* See first what the elite room brings; if floor 1's checkpoint gold is still under 90 % of
+   shipped's, a lever for the crates' (and the secret's) gold is fitted.
+4. *The level at floor 2's entry?* **The target is picks**: the level's offers and the bonus picks as floor 1 ends, within
+   2 of shipped's P50 a cohort, not level 31 (section 7.2's target row).
+5. *A Mend of 10 % on the open floor's Forge?* **Accepted**; refitted only if the health at the Warden leaves its band
+   with the elite room in.
