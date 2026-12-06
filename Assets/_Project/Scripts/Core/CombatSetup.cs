@@ -112,6 +112,8 @@ namespace Cryptforge.Core
         // The hero's active ability this run, from the hero definition.
         public AbilityRuntime Ability { get; private set; }
         public UpgradeService Upgrades { get; private set; }
+        // docs/67's progression lever behind development/progression.txt (ProgressionLever.Proposed); null without it.
+        public ProgressionLever Progression { get; private set; }
         // The Descent's rewards lying on the floor (docs/27, S6d), for whatever shows them.
         public GroundDrops Drops { get; private set; }
         // The foundry's altars (inactive elsewhere).
@@ -291,10 +293,14 @@ namespace Cryptforge.Core
             // docs/63 section 13's crowd-weapon guarantee goes with the roster (on by default, as the simulation's
             // FoundryLevers.CrowdWeaponGuarantee): while the hero holds no crowd weapon and a slot is free, its new-weapon cards
             // are crowd weapons (UpgradeService, the simulation's body).
+            // docs/67's progression lever (development/progression.txt, a foundry run only; null without it, and always in a
+            // release build): the overlevel here, the danger curve and the horde's pay on the encounters, the sweep's share
+            // at the floor's end (OnFloorCleared) - the simulation's FoundryLevers.Progression.
+            Progression = categories && DevelopmentStart.Progression() ? ProgressionLever.Proposed() : null;
             Upgrades = new UpgradeService(Run, Weapon, options,
                 categories ? _economy.CategoryChoiceCount : _economy.UpgradeChoiceCount, HeroStats,
                 movement != null ? movement.Stamina.Enabled : HeroStamina.CurrentRulesEnabled, loadout, weaponCards, tomes,
-                categories && DevelopmentStart.WeaponRoster());
+                categories && DevelopmentStart.WeaponRoster(), Progression != null ? Progression.OverlevelShare : 0f);
             // A weapon taken from an offer joins the hero's attack after the ones it already carries.
             Upgrades.WeaponAcquired += (card, runtime) =>
             {
@@ -349,6 +355,8 @@ namespace Cryptforge.Core
             _encounters.EnemyDefeated += OnEnemyDefeated;
             _encounters.EnemyRemoved += OnEnemyRemoved;
             _encounters.FloorCleared += OnFloorCleared;
+            // docs/67: the danger curve and the horde's pay past the clock, before the first horde begins (null: today's).
+            _encounters.Progression = Progression;
             if (!IsChoosingMap)
                 BeginRun();
             bool catchUp = StartFloor > 1;
@@ -1085,8 +1093,12 @@ namespace Cryptforge.Core
         private void OnFloorCleared()
         {
             // Whatever still lies on the floor flies to the hero before anything else happens, so the floor's gold is
-            // whole when the checkpoint shows it and its level-ups are offered before the checkpoint opens.
-            Drops.CollectAll();
+            // whole when the checkpoint shows it and its level-ups are offered before the checkpoint opens. Under docs/67's lever
+            // its experience at the lever's share (GroundDrops.CollectAll; the simulation's SweepDrops).
+            if (Progression != null)
+                Drops.CollectAll(Progression.SweepExperienceShare);
+            else
+                Drops.CollectAll();
             Profile.RecordFloorCleared(_encounters.FloorNumber, Tier);
             Loot.FloorCleared(_encounters.FloorNumber);
             UnlockHeroesForFloor(_encounters.FloorNumber);

@@ -59,6 +59,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
                 Write(DevelopmentStart.RiftbladePath, "on");
+                Write(DevelopmentStart.ProgressionPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -79,6 +80,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
                 Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade on the roster (docs/46).");
+                Assert.That(DevelopmentStart.Progression(), Is.True, "docs/67's progression lever.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -101,6 +103,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
                 Assert.That(DevelopmentStart.Riftblade(), Is.False, "No Riftblade in a release build: the two heroes as shipped.");
+                Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -175,6 +178,23 @@ namespace Cryptforge.Tests
                 HeroPassive.QuicksilverStride)));
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That(DevelopmentStart.Riftblade(), Is.False, "A release build ignores it.");
+        }
+
+        // docs/67's progression.txt: any text in it but "off" turns the progression lever on; no file, nothing in it or "off"
+        // leaves today's game.
+        [TestCase("on", true)]
+        [TestCase("farm", true)]
+        [TestCase("off", false)]
+        [TestCase("   ", false)]
+        public void TheProgressionFileTurnsTheLeverOn(string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(DevelopmentStart.Progression(), Is.False, "No file, today's game.");
+            Write(DevelopmentStart.ProgressionPath, text);
+            Assert.That(DevelopmentStart.Progression(), Is.EqualTo(on));
+            Assert.That(Path.GetFileName(DevelopmentStart.ProgressionPath), Is.EqualTo("progression.txt"));
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That(DevelopmentStart.Progression(), Is.False, "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

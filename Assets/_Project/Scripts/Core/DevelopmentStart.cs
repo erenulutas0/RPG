@@ -178,6 +178,20 @@ namespace Cryptforge.Core
             return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
         }
 
+        // docs/67's progression and time pressure (the owner's phone session of 2026-12-06): any text in it but "off" has a
+        // foundry run play ProgressionLever.Proposed - the horde pays its experience past the floor's clock, the floor's danger
+        // climbs on a curve without a seam (FloorDanger: health, damage, the crowd, the champions) and holds as the gate
+        // opens, the HUD's clock says the danger's rank, a weapon or tome at its last level keeps levelling (the overlevel)
+        // and the floor's end sweeps the lever's share of the experience left lying. Only the Editor and a development build
+        // look; nothing without the file, so a release build, the default batch and the simulation play today's game.
+        public const string ProgressionFileName = "progression.txt";
+        public static string ProgressionPath => PathOf(ProgressionFileName);
+        public static bool Progression()
+        {
+            string line = ReadFirstLine(ProgressionFileName);
+            return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
+        }
+
         // Development builds and the Editor may play any hero, locked or not, so the owner can try one early.
         public static bool AllHeroesOpen() => IsDevelopmentBuild;
 

@@ -410,7 +410,8 @@ namespace Cryptforge.Combat
             enemy.Slot = spawn.Slot;
             enemy.Bell = true;
             enemy.Gold = 0;
-            enemy.Experience = _horde != null && !HordeClock.PaysExperience(_horde.Seconds)
+            // Nothing once the floor is overrun (HordeClock.PaysExperience) - always under docs/67's lever (HordePaysNow).
+            enemy.Experience = !HordePaysNow
                 ? 0
                 : IsInOpenMap
                     ? _openPhase.HordeExperienceNow(definition.ExperienceReward)

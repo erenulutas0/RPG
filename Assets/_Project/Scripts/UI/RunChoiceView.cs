@@ -74,6 +74,9 @@ namespace Cryptforge.UI
         private static readonly Color NewKindColour = new Color(1f, .86f, .45f, 1f);
         private static readonly Color LevelKindColour = new Color(.78f, .84f, .92f, 1f);
         private static readonly Color EvolutionKindColour = new Color(1f, .55f, .22f, 1f);
+        // docs/67's overlevel (development/progression.txt): a level past a weapon's or tome's last, in a cool violet so it
+        // reads as a second tier beside the steel of a level.
+        private static readonly Color OverlevelKindColour = new Color(.78f, .66f, 1f, 1f);
 
         // A prompt with more cards than the scene has buttons - a category offer draws three (docs/40 9.2), the scene
         // authors two - clones the last card, up to this many. The legacy hall's offers and the forge and checkpoint
@@ -577,6 +580,14 @@ namespace Cryptforge.UI
                     case OfferCategory.WeaponUpgrade:
                     case OfferCategory.TomeUpgrade:
                         int level = _setup.Upgrades.StacksOf(option);
+                        // docs/67: an overlevel card says so (UpgradeService.IsOverlevel; never without the lever).
+                        if (_setup.Upgrades.IsOverlevel(option))
+                        {
+                            kind = string.Format(Loc.Numbers, Loc.Text("progression.card_overlevel_format", "Overlevel {0} -> {1}"),
+                                level, level + 1);
+                            colour = OverlevelKindColour;
+                            break;
+                        }
                         kind = string.Format(Loc.Numbers, _text.CardLevelUpFormat, level, level + 1);
                         break;
                 }
