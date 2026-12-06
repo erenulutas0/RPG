@@ -155,6 +155,10 @@ namespace Cryptforge.Tests
             }
             Assert.That(setup.Weapon.Mark, Is.EqualTo(heroId == BeaconkeeperRule.HeroId ? (IStrikeMark)setup.Kit : null),
                 "the flare's mark on the Beaconkeeper's weapons alone");
+            // Skill 1's press raises AbilityController.Used, and the drawing plays the hero's own Cast clip (docs/68: the
+            // Bastion's Groundbreak slam, Tess's Overclock pose, Sable's raised bow).
+            Assert.That(ability.TryUse(1), Is.True, "skill 1 ready at the run's start");
+            Assert.That(drawn.Motion, Is.EqualTo(RenderedMotion.Cast), "its own cast at the press");
             LogAssert.NoUnexpectedReceived();
         }
 
