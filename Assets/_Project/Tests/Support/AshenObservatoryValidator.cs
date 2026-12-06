@@ -23,6 +23,10 @@ namespace Cryptforge.Tests
         // at the band's sweep top.
         public float SiteClearance;
         public float SiteClearanceAtSweepTop;
+        // The entry's ring north of a tide's line (its first hall out of every tide but the last minute's), and the room
+        // chest's ring's pickup reach north of the farthest reach.
+        public float EntryClearance;
+        public float ChestRingClearance;
         // The escape: from the worst covered walker node, the walk to dry ground (units), at the slowed pace (seconds) and
         // the drain it costs (a share of the hero's maximum), for a tide's reach and the last minute's; the walks drawn.
         public float NormalEscape;
@@ -67,16 +71,19 @@ namespace Cryptforge.Tests
     // reads the map as the game walks it: the walkers' margin of 0.6 (HeroMotion.EdgeMargin), the lattice's fields
     // (OpenMapNav), no jump. The tide's coverage is the rule's own body (AshTide.InAsh) at a tide's hold.
     //
-    //   C   the counts: the entry, the gate, the Forge, four halls, two altars, four mouths; six stairways; no lip, no pad.
+    //   C   the counts (docs/66 M0's markers): E, G, F, D1-D4, Y1-Y2, four mouths; six stairways; no lip, no pad.
     //   G1  no cell enclosed: every walkable cell on foot from the entry, by linked neighbours and by walker node.
     //   G2  the Forge, the halls, the gate (the altars, the mouths) and every stairway's foot and top on foot from the entry.
     //   G3  the ground: no east-west ledge, every raised terrace has a stairway, nothing hidden behind a ledge (docs/65 2.2's
     //       height rule), nothing walkable too narrow to stand on; the retaining walls' north-south ledges counted.
     //   G4  no dress blocks a stairway: no solid cell in the 3 units before its foot or past its top, across its width and
     //       a unit each side.
+    //   G5  the gate's apron (docs/66 M0): floor for the escort beside G and south of it.
     //   T1  no hall, Forge or gate under the ash: each one's stand and its ring (FoundryMap.RoomSiteRadius) north of the
     //       farthest reach, at the defaults and at the band's sweep top; the mouths too (the horde never walks in from under
-    //       the ash). The altars reported.
+    //       the ash); the entry's ring out of a tide's reach, so its first hall is never fought under the ash. The altars
+    //       reported.
+    //   K   the room chest's ring (docs/66 M0: ChestRule.SpotFor round the map's middle row) on the floor and out of the ash.
     //   T2  the escape is short: from every walker node a tide covers, the walk to dry ground at the slowed pace costs at
     //       most half the hero's health (MaxEscapeDrain) - for a tide's reach and the last minute's.
     //   T3  no dead end in a tide's area: no escape walk goes more than DeadEndSlack farther by line from the dry ground it
@@ -91,8 +98,12 @@ namespace Cryptforge.Tests
         public const float DeadEndSlack = .5f;
         // G4: the apron before a stairway's foot and past its top.
         public const int StairApron = 3;
-        // T1: the band's sweep top (AshTideRule.BandDepth's 3-6).
+        // T1: the band's sweep top (AshTideRule.BandDepth's 3-6) and the reach's (TideReach's 6-11).
         public const float BandDepthSweepTop = 6f;
+        public const float TideReachSweepTop = 11f;
+        // G5: docs/66 M0's escort (OpenMapSites.EscortSpacing, the court's FoundryMap.GateBossSpacing) and its first spots.
+        public const float GateEscortSpacing = FoundryMap.GateBossSpacing;
+        public const int GateEscortSpots = 4;
         // B: docs/65 V4's numbers - the Bow's reach, the detour and the patch.
         public const float BalconyReach = 5f;
         public const float BalconyDetour = 14f;
@@ -121,7 +132,9 @@ namespace Cryptforge.Tests
             G2(v, fromEntry, entry, gate);
             G3(v);
             G4(v);
+            G5(v);
             T1(v, levers);
+            K(v, levers);
             T2T3(v);
             Balcony(v, fromEntry);
             V11(v, layout, entry, gate);
@@ -375,7 +388,7 @@ namespace Cryptforge.Tests
                 (blocked.Count > 0 ? " - " + string.Join(", ", blocked) : ""));
         }
 
-        // ---- T1: no hall, Forge or gate under the ash ---------------------------------------------------------------------
+        // ---- T1: no hall, Forge or gate under the ash; the first hall out of every tide ----------------------------------
 
         private static void T1(ObservatoryValidation v, AshTideLevers levers)
         {
@@ -406,8 +419,73 @@ namespace Cryptforge.Tests
             }
             v.SiteClearance = least;
             v.SiteClearanceAtSweepTop = leastTop;
-            Add(v, "T1", "no hall, Forge or gate under the ash, the last minute's band included; the mouths dry", passed,
-                $"the farthest reach y {F(v.Tide.FarthestY)} ({F(topTide.FarthestY)} at the band's sweep top {F(top.BandDepth)}); the least clearance of a hall's, the Forge's or the gate's {F(FoundryMap.RoomSiteRadius)} ring {F(least)} ({F(leastTop)} at the sweep top); each site's (its ring's south edge to the reach; the altars' {F(AltarRule.Radius)}, the mouths' stands): {string.Join(", ", lines)}");
+            // The entry, where the first hall is fought from the floor's start: its ring out of a tide's reach, so no tide
+            // reaches the fight however long it runs (the last minute's band reaches it; the hero has long climbed by then).
+            OpenMapSite entry = map.Sites[AshenObservatoryLayout.Entry(map)];
+            AshTideLevers deep = levers.Copy();
+            deep.TideReach = TideReachSweepTop;
+            var deepTide = new AshTide(deep, AshenObservatoryLayout.BasinSouthY, AshenObservatoryLayout.FirstBreakY);
+            v.EntryClearance = entry.Y - FoundryMap.RoomSiteRadius - v.Tide.NormalStopY;
+            float entryDeep = entry.Y - FoundryMap.RoomSiteRadius - deepTide.NormalStopY;
+            passed &= v.EntryClearance >= 0f;
+            Add(v, "T1", "no hall, Forge or gate under the ash, the last minute's band included; the mouths dry; the entry's first hall out of every tide", passed,
+                $"the farthest reach y {F(v.Tide.FarthestY)} ({F(topTide.FarthestY)} at the band's sweep top {F(top.BandDepth)}); the least clearance of a hall's, the Forge's or the gate's {F(FoundryMap.RoomSiteRadius)} ring {F(least)} ({F(leastTop)} at the sweep top); each site's (its ring's south edge to the reach; the altars' {F(AltarRule.Radius)}, the mouths' stands): {string.Join(", ", lines)}; the entry's ring {F(v.EntryClearance)} north of a tide's line y {F(v.Tide.NormalStopY)} ({F(entryDeep)} at the reach's sweep top {F(TideReachSweepTop)}, a tide over the whole basin: reported)");
+        }
+
+        // ---- G5: the gate's apron --------------------------------------------------------------------------------------
+
+        // docs/66 M0's escort (OpenMapSites.GateSpot): the boss at G, its escort alternately west and east along the floor's
+        // x, GateEscortSpacing further out each pair. Read here as the first four spots (two each side), each standing with
+        // a spawn's margin in a straight walk from G.
+        private static void G5(ObservatoryValidation v)
+        {
+            OpenMap map = v.Map;
+            OpenMapSite gate = map.Sites[AshenObservatoryLayout.Gate(map)];
+            int stands = 0;
+            var missed = new List<string>();
+            for (int k = 1; k <= GateEscortSpots; k++)
+            {
+                float x = gate.X + ((k + 1) / 2) * (k % 2 == 1 ? -GateEscortSpacing : GateEscortSpacing), y = gate.Y;
+                if (map.Contains(x, y, OpenMap.SpawnMargin) && map.Segment(gate.X, gate.Y, x, y, HeroMotion.EdgeMargin))
+                    stands++;
+                else
+                    missed.Add("(" + F(x) + ", " + F(y) + ")");
+            }
+            bool south = map.Contains(gate.X, gate.Y - GateEscortSpacing, OpenMap.SpawnMargin) &&
+                         map.Segment(gate.X, gate.Y, gate.X, gate.Y - GateEscortSpacing, HeroMotion.EdgeMargin);
+            Add(v, "G5", "the gate's apron: floor beside G and south of it for the escort", missed.Count == 0 && south,
+                $"G stands at ({F(gate.X)}, {F(gate.Y)}); {stands} of {GateEscortSpots} escort spots {F(GateEscortSpacing)} and {F(2f * GateEscortSpacing)} either side along x, and the spot {F(GateEscortSpacing)} south {(south ? "stands" : "does not stand")}" +
+                (missed.Count > 0 ? "; missed " + string.Join(", ", missed) : ""));
+        }
+
+        // ---- K: the room chest's ring ------------------------------------------------------------------------------------
+
+        // A room's chest stands where ChestRule.SpotFor puts it on the floor's framing (rows from the origin, half the
+        // columns either side, as OpenMapSites.Geometry frames an open map): 1.8 east, north, west or south of (0, the map's
+        // middle row). Each spot stands with a spawn's margin and its pickup reach lies out of the farthest reach, at the
+        // defaults and at the band's sweep top.
+        private static void K(ObservatoryValidation v, AshTideLevers levers)
+        {
+            OpenMap map = v.Map;
+            var framing = new ArenaGeometry(map.OriginY, map.OriginY + map.Rows, map.Columns / 2f);
+            AshTideLevers top = levers.Copy();
+            top.BandDepth = Math.Max(levers.BandDepth, BandDepthSweepTop);
+            float topReach = new AshTide(top, AshenObservatoryLayout.BasinSouthY, AshenObservatoryLayout.FirstBreakY).FarthestY;
+            bool passed = true;
+            float least = float.PositiveInfinity;
+            var spots = new List<string>();
+            for (int room = 0; room < 4; room++)
+            {
+                ChestRule.SpotFor(room, framing, out float x, out float y);
+                bool stands = map.Contains(x, y, OpenMap.SpawnMargin);
+                float clearance = y - ChestRule.PickupRadius - v.Tide.FarthestY;
+                least = Math.Min(least, clearance);
+                passed &= stands && y - ChestRule.PickupRadius >= topReach;
+                spots.Add("(" + F(x) + ", " + F(y) + ")" + (stands ? "" : " off the floor"));
+            }
+            v.ChestRingClearance = least;
+            Add(v, "K", "the room chest's ring (ChestRule.SpotFor round the map's middle) on the floor and out of the ash", passed,
+                $"the middle (0, {F(framing.Middle)}); the spots {string.Join(", ", spots)}; the south one's pickup reach {F(ChestRule.PickupRadius)} lies {F(least)} north of the farthest reach ({F(least - (topReach - v.Tide.FarthestY))} at the band's sweep top)");
         }
 
         // ---- T2 and T3: the escape, and no dead end ------------------------------------------------------------------------
