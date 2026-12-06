@@ -1,4 +1,5 @@
 using System;
+using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.UI;
 using UnityEngine;
@@ -52,9 +53,10 @@ namespace Cryptforge.Core
             if (_clock == null)
                 return;
             var encounter = _setup.Encounters;
-            // docs/65 B4a: the court's pit is the court's; it does not run while a run plays on the open map.
+            // docs/65 B4a: the court's pit is the court's; it does not run while a run plays on the open map. docs/66 M0: nor
+            // on a floor whose sites play another hazard or none (IFloorSites.Hazard; the court's is the pit's eruption).
             IsRunning = !_setup.Run.HasEnded && encounter.AllAliveCount > 0 && !encounter.IsInSwarmRoom &&
-                        (_arena == null || !_arena.IsOpenMapShown);
+                        (_arena == null || (!_arena.IsOpenMapShown && Erupts(_arena.Geometry)));
             if (!IsRunning)
             {
                 // The glow goes with the fight: a stop inside the warning starts the warning over when the fight comes back.
@@ -95,5 +97,9 @@ namespace Cryptforge.Core
             }
             Erupted?.Invoke();
         }
+
+        // Whether the floor in play erupts: its sites' hazard is the pit's (IFloorSites.Hazard).
+        public static bool Erupts(ArenaGeometry geometry) =>
+            geometry.Sites != null && geometry.Sites.Hazard == FloorHazard.PitEruption;
     }
 }

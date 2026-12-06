@@ -617,7 +617,8 @@ namespace Cryptforge.Core
             }
             if (hall)
             {
-                stop = FoundryMap.RoomSiteRadius * .5f;
+                // The marked room's own radius (docs/66 M0, IFloorSites.RoomSiteRadius: the court's 1.6).
+                stop = encounter.RoomSiteRadius * .5f;
                 return true;
             }
             return false;

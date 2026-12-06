@@ -108,7 +108,7 @@ namespace Cryptforge.UI
             if(_arena!=null&&_arena.IsFoundryRegion)position.y+=FoundrySurface.Lift(position,_arena.transform.position);
             _plate.transform.position=position;
             // The seal is drawn at the finale's radius; the opened gate's wider hold scales the whole plate.
-            float scale=(hall?FoundryMap.RoomSiteRadius:stair?(encounter.IsInOpenMap?OpenPhaseRule.StairRadius:OutworksRule.StairRadius):encounter.ExitRadius)/ExitRule.Radius;_plate.transform.localScale=new Vector3(scale,scale,1);
+            float scale=(hall?encounter.RoomSiteRadius:stair?(encounter.IsInOpenMap?OpenPhaseRule.StairRadius:OutworksRule.StairRadius):encounter.ExitRadius)/ExitRule.Radius;_plate.transform.localScale=new Vector3(scale,scale,1);
             _progress.enabled=ShownProgress>0;
             // Laid out again only when the progress it shows changes: 130 sines and cosines and a new line every frame the
             // seal stood on show, held or not.

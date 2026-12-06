@@ -48,12 +48,13 @@ namespace Cryptforge.UI
         internal Vector3 LabelPosition(int index) => _labels[index].transform.position;
 
         // The rhombus the open map's ArenaGeometry carries: its framing only (ContactShadowArt.Fit reads it, never a rule),
-        // round the whole map with room to spare, so nothing on the map is ever near its rim.
-        public static ArenaGeometry Framing(OpenMap map)
+        // round the whole map with room to spare, so nothing on the map is ever near its rim; and the floor's sites on it
+        // (docs/66 M0, IFloorSites), carried with the map.
+        public static ArenaGeometry Framing(OpenMap map, IFloorSites sites = null)
         {
             float middle = map.OriginY + map.Rows * .5f;
             float halfDepth = map.Rows * 1.5f;
-            return new ArenaGeometry(middle - halfDepth, middle + halfDepth, map.Columns * 2.5f, map);
+            return new ArenaGeometry(middle - halfDepth, middle + halfDepth, map.Columns * 2.5f, map, sites);
         }
 
         internal void Build(OpenMap map, Material sprites)
