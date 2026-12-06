@@ -44,7 +44,10 @@ namespace Cryptforge.UI
                     ShownLoadout = _loadouts[i].View;
             }
 
-            if (ShownLoadout == null)
+            // A rendered hero draws its weapon in its own frames (RenderedCharacterAnimator turns every loadout's renderer
+            // off), so a signature with no placeholder loadout - the Cinder Saw, the Magma Mortar, the Forge Bow on docs/69's
+            // heroes - is not a fault there; only a hero drawn from the placeholder parts needs one.
+            if (ShownLoadout == null && (_setup.Hero == null || _setup.Hero.RenderedArt == null))
                 Debug.LogError($"HeroWeaponView has no loadout for {_setup.HeroWeapon.DisplayName}.", this);
         }
     }
