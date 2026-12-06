@@ -16,6 +16,10 @@ and the drawing outlines every cell that differs from it.
 
 Everything drawn comes from the dump - that is, from the C# map the game and the simulation will read - never from the
 design doc's ASCII, so a difference from the owner's plan is a difference of the import.
+
+docs/66 C1 (2026-12-06): any other dump in <dumps> that names its picture (a `target` line) is drawn too, with the overlays
+it may carry: `heading`, `tint` and `outline` cells, `circle`s and `label`s in floor units, its own `legend` and `note`s -
+the Choir of Gears' (Tools/CombatChecks' ChoirOfGearsDrawing).
 """
 import os
 import sys
@@ -55,7 +59,8 @@ def font(size, bold=False):
 
 
 def load(path):
-    dump = {"cells": [], "heights": [], "sites": [], "paths": {}, "measures": {}, "rules": [], "pads": []}
+    dump = {"cells": [], "heights": [], "sites": [], "paths": {}, "measures": {}, "rules": [], "pads": [], "tints": [],
+            "outlines": [], "circles": [], "labels": [], "legend": [], "notes": []}
     with open(path, encoding="utf-8") as lines:
         for line in lines:
             parts = line.rstrip("\n").split(" ")
@@ -86,6 +91,23 @@ def load(path):
                 dump["measures"][parts[1]] = (float(parts[2]), float(parts[4]))
             elif tag == "rule":
                 dump["rules"].append((parts[1], parts[2]))
+            elif tag in ("target", "heading"):
+                dump[tag] = " ".join(parts[1:])
+            elif tag == "tint":
+                # tint r g b alpha column row column row ...: cells by the map's (column, row), row 0 south.
+                values = [int(p) for p in parts[1:]]
+                dump["tints"].append((tuple(values[0:4]), list(zip(values[4::2], values[5::2]))))
+            elif tag == "outline":
+                values = [int(p) for p in parts[1:]]
+                dump["outlines"].append((tuple(values[0:3]), values[3], list(zip(values[4::2], values[5::2]))))
+            elif tag == "circle":
+                dump["circles"].append((tuple(int(p) for p in parts[1:4]), float(parts[4]), float(parts[5]), float(parts[6])))
+            elif tag == "label":
+                dump["labels"].append((float(parts[1]), float(parts[2]), " ".join(parts[3:])))
+            elif tag == "legend":
+                dump["legend"].append((parts[1], tuple(int(p) for p in parts[2:5]), " ".join(parts[5:])))
+            elif tag == "note":
+                dump["notes"].append(" ".join(parts[1:]))
     return dump
 
 
@@ -138,6 +160,24 @@ def draw(dump, out_path, owner=None):
                     x0, y0 = LEFT + column * SCALE, TOP + top * SCALE
                     pen.rectangle([x0, y0, x0 + SCALE - 1, y0 + SCALE - 1], outline=(255, 70, 200), width=2)
 
+    # A dump's overlays: tinted cells (blended), outlined cells, circles.
+    if dump["tints"]:
+        layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        ink = ImageDraw.Draw(layer)
+        for colour, cells in dump["tints"]:
+            for column, row in cells:
+                x0, y0 = LEFT + column * SCALE, TOP + (rows - 1 - row) * SCALE
+                ink.rectangle([x0, y0, x0 + SCALE - 1, y0 + SCALE - 1], fill=colour)
+        image = Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB")
+        pen = ImageDraw.Draw(image)
+    for colour, width, cells in dump["outlines"]:
+        for column, row in cells:
+            x0, y0 = LEFT + column * SCALE, TOP + (rows - 1 - row) * SCALE
+            pen.rectangle([x0, y0, x0 + SCALE - 1, y0 + SCALE - 1], outline=colour, width=width)
+    for colour, x, y, radius in dump["circles"]:
+        cx, cy = pixel(x, y)
+        pen.ellipse([cx - radius * SCALE, cy - radius * SCALE, cx + radius * SCALE, cy + radius * SCALE], outline=colour, width=2)
+
     # The owner's axes: x 1..36 west to east, y 1..84 north to south.
     for x in [1] + list(range(6, columns + 1, 6)):
         pen.text((LEFT + (x - 0.5) * SCALE, TOP - 14), str(x), fill=MUTED, font=small, anchor="mm")
@@ -186,8 +226,12 @@ def draw(dump, out_path, owner=None):
         pen.rounded_rectangle([cx - w / 2, cy - 8, cx + w / 2, cy + 8], radius=4, fill=SITE_COLOURS[kind], outline=(230, 230, 230))
         pen.text((cx, cy), text, fill=(250, 250, 250), font=label, anchor="mm")
 
+    for x, y, words in dump["labels"]:
+        cx, cy = pixel(x, y)
+        pen.text((cx, cy), words, fill=(250, 250, 250), font=label, anchor="mm", stroke_width=2, stroke_fill=(20, 20, 20))
+
     # The title and the panel.
-    pen.text((LEFT, 18), "OPEN MAP - THE PURE MAP (docs/65 B2)", fill=MUTED, font=heading)
+    pen.text((LEFT, 18), dump.get("heading", "OPEN MAP - THE PURE MAP (docs/65 B2)"), fill=MUTED, font=heading)
     pen.text((LEFT, 40), dump["key"] + "  " + dump["name"], fill=TEXT, font=title)
     if owner is not None:
         changed = sum(1 for top, row in enumerate(dump["cells"]) for column, cell in enumerate(row)
@@ -205,16 +249,27 @@ def draw(dump, out_path, owner=None):
         pen.text((px + 28, py + 7), words, fill=TEXT, font=small, anchor="lm")
         py += 22
     py += 6
-    lines = [((120, 230, 235), "E to S, walked at the 0.6 margin"), ((240, 170, 80), "Followers: ledge top to the pocket"),
-             ((200, 120, 220), "The Keeper's loop"), ((130, 240, 90), "Shortest jump off the lip"),
-             ((120, 220, 230), "The pad's carry"), ((240, 205, 90), "Anvil ring, r = 2.2")]
-    for colour, words in lines:
-        pen.line([px, py + 7, px + 18, py + 7], fill=colour, width=3)
+    lines = [("line", (120, 230, 235), "E to S, walked at the 0.6 margin"), ("line", (240, 170, 80), "Followers: ledge top to the pocket"),
+             ("line", (200, 120, 220), "The Keeper's loop"), ("line", (130, 240, 90), "Shortest jump off the lip"),
+             ("line", (120, 220, 230), "The pad's carry"), ("line", (240, 205, 90), "Anvil ring, r = 2.2")]
+    for kind, colour, words in dump["legend"] or lines:
+        if kind == "box":
+            pen.rectangle([px, py, px + 18, py + 14], fill=colour)
+        elif kind == "edge":
+            pen.rectangle([px, py, px + 18, py + 14], outline=colour, width=2)
+        else:
+            pen.line([px, py + 7, px + 18, py + 7], fill=colour, width=3)
         pen.text((px + 28, py + 7), words, fill=TEXT, font=small, anchor="lm")
         py += 22
     py += 14
-    pen.text((px, py), "Walks (game 0.6 / owner 0.25)", fill=TEXT, font=heading)
-    py += 24
+    for note in dump["notes"]:
+        pen.text((px, py), note, fill=TEXT, font=small)
+        py += 17
+    if dump["notes"]:
+        py += 14
+    if dump["measures"]:
+        pen.text((px, py), "Walks (game 0.6 / owner 0.25)", fill=TEXT, font=heading)
+        py += 24
     names = {"entry-stair": "E to S", "chest-walk": "Chest walk", "keeper-loop": "Keeper loop"}
     for name, words in names.items():
         if name in dump["measures"]:
@@ -222,7 +277,7 @@ def draw(dump, out_path, owner=None):
             pen.text((px, py), f"{words}: {game:.2f} / {owner:.2f}", fill=TEXT, font=small)
             py += 18
     py += 14
-    pen.text((px, py), "Validator (docs/65 4.3, adapted)", fill=TEXT, font=heading)
+    pen.text((px, py), "Validator" if "target" in dump else "Validator (docs/65 4.3, adapted)", fill=TEXT, font=heading)
     py += 24
     for rule, result in dump["rules"]:
         colour = (130, 220, 130) if result == "pass" else (240, 110, 90)
@@ -247,6 +302,15 @@ def main():
         owner = load(original) if os.path.exists(original) else None
         draw(load(path), target, owner)
         print(target)
+    # Any other dump that names its picture (docs/66 C1's Choir of Gears).
+    for name in sorted(os.listdir(source)):
+        if not name.endswith(".txt") or name[:-4] in ("A", "B", "C") or name.endswith("-original.txt"):
+            continue
+        dump = load(os.path.join(source, name))
+        if "target" in dump:
+            target = os.path.join(out, dump["target"])
+            draw(dump, target)
+            print(target)
 
 
 if __name__ == "__main__":
