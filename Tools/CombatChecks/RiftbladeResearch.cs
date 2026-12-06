@@ -10,13 +10,14 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/46's Riftblade (Nix Vane) measured in the foundry simulation before anything is built (research 2026-11-11). The
-    // proposal - 85 health, the Daggers, Quicksilver Stride on them, Phase Dash - and its variants as the simulation's
-    // levers on the hero (DescentSimulation.RiftbladeKit): the passive on every weapon, Sever in the dash's place, 90
-    // health, no active at all (R_skill's denominator), each played by every cohort, frame-perfect and with a human's hands,
-    // down both floors, beside the Vanguard and Ilya on the same seeds - each of them also in the careful hands less the
-    // ability, its own R_skill's denominator. Nothing here is the game's: no hero asset, no roster entry, no scene code.
-    // Explicit, so a plain `dotnet test` skips it:
+    // docs/46's Riftblade (Nix Vane) in the foundry simulation: measured before anything was built (research 2026-11-11),
+    // and since the scene build behind development/nix.txt (2026-12-06) on the scene's own bodies (BleedRule, MomentumState
+    // on the Daggers' WeaponRuntime, HeroDash with Phase Dash's guard, HealthState's guard). The hero as built - 85 health,
+    // the Daggers, Quicksilver Stride on them, Phase Dash - and its variants as the simulation's levers on the hero
+    // (DescentSimulation.RiftbladeKit): the passive on every weapon, Sever in the dash's place, 90 health, no active at all
+    // (R_skill's denominator), each played by every cohort, frame-perfect and with a human's hands, down both floors, beside
+    // the Vanguard and Ilya on the same seeds - each of them also in the careful hands less the ability, its own R_skill's
+    // denominator. Research: no batch, gate or cohort report plays the Riftblade. Explicit, so a plain `dotnet test` skips it:
     //
     //   dotnet test Tools/CombatChecks -c Release --filter "FullyQualifiedName~RiftbladeResearch"
     //
@@ -193,11 +194,19 @@ namespace Cryptforge.Tests
                             names.Add("stride on every weapon");
                             break;
                         case "sever":
-                            sets.Add(h => h.Rift.Active = DescentSimulation.RiftActive.Sever);
+                            sets.Add(h =>
+                            {
+                                h.Rift.Active = DescentSimulation.RiftActive.Sever;
+                                h.Ability = null;
+                            });
                             names.Add("Sever");
                             break;
                         case "none":
-                            sets.Add(h => h.Rift.Active = DescentSimulation.RiftActive.None);
+                            sets.Add(h =>
+                            {
+                                h.Rift.Active = DescentSimulation.RiftActive.None;
+                                h.Ability = null;
+                            });
                             names.Add("no active");
                             break;
                         case "escape":
@@ -225,7 +234,7 @@ namespace Cryptforge.Tests
                         case "dash":
                         {
                             float cooldown = Float(w[++i]);
-                            sets.Add(h => h.Rift.DashCooldown = cooldown);
+                            sets.Add(h => h.Ability.Cooldown = cooldown);
                             names.Add("dash " + N(cooldown, "0.#") + " s");
                             break;
                         }

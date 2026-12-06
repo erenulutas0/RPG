@@ -140,6 +140,19 @@ namespace Cryptforge.Combat
         public AttackPattern Pattern { get; }
         // Successful attacks so far; the critical rhythm counts them.
         public int AttacksMade { get; private set; }
+
+        // docs/46's Quicksilver Stride (the Riftblade's passive, built 2026-12-06): the stride this weapon carries - the
+        // hero's walk and clock toward its next primed crit - or null, as on every weapon of every other hero and every
+        // enemy's. While it is primed the next strike that its rhythm does not crit takes the primed crit and spends it
+        // (TryAttack: rhythm, primed, rolled). The composition root hands it to the Riftblade's Daggers (CombatSetup), the
+        // simulation to the same weapon (DescentSimulation's StridesWith).
+        public MomentumState Momentum { get; set; }
+        // The last strike's facts, for what a crit opens (docs/46's Bleed, on StruckWith): whether it was critical (the
+        // rhythm's, a rolled one or the primed one), whether it was the primed one, and its landing on its own target as
+        // this weapon dealt it - the amount after the gate boss's and the elites' shares, before the body's own guard.
+        public bool LastStrikeCritical { get; private set; }
+        public bool LastStrikePrimed { get; private set; }
+        public float LastLanding { get; private set; }
         public bool IsReady => _cooldown <= 0f;
         // Read-only presentation timing; observing it cannot advance cadence or apply damage.
         public float CooldownRemaining => _cooldown;
@@ -193,6 +206,10 @@ namespace Cryptforge.Combat
             KillBurstsFired = 0;
             AttacksMade = 0;
             Seed = 0;
+            Momentum = null;
+            LastStrikeCritical = false;
+            LastStrikePrimed = false;
+            LastLanding = 0f;
             StatsChanged = null;
             Pulsed = null;
         }
@@ -284,16 +301,23 @@ namespace Cryptforge.Combat
             // Consume cadence before callbacks so an on-hit callback cannot attack recursively.
             _cooldown = Interval;
             AttacksMade++;
-            // The fixed rhythm first, then the rolled chance: a rhythm crit never spends a draw, and a rolled one is a
-            // function of the seed and the attack's number, so the scene and the simulation crit on the same swings.
+            // The fixed rhythm first, then Quicksilver Stride's primed crit, then the rolled chance: a rhythm crit never
+            // spends the primed one or a draw, a primed one draws nothing, and a rolled one is a function of the seed and the
+            // attack's number, so the scene and the simulation crit on the same swings. Without a stride (Momentum null) the
+            // primed one never comes and this is the strike it always was.
             bool rhythm = Pattern.IsCritical(AttacksMade);
-            bool rolled = !rhythm && RollsCritical();
-            bool critical = rhythm || rolled;
-            float multiplier = rhythm ? Pattern.CritMultiplier : RolledCritMultiplier;
+            bool primed = !rhythm && Momentum != null && Momentum.Spend();
+            bool rolled = !rhythm && !primed && RollsCritical();
+            bool critical = rhythm || primed || rolled;
+            float multiplier = rhythm ? Pattern.CritMultiplier : primed ? MomentumRule.MultiplierOf(Pattern) : RolledCritMultiplier;
             float damage = critical ? Damage * multiplier : Damage;
+            LastStrikeCritical = critical;
+            LastStrikePrimed = primed;
             // Read once, so a share granted from a death callback mid-strike waits for the next strike.
             float burstShare = KillBurst;
-            Land(target, damage, source, critical, gateBoss, elites);
+            float landing = LandingOn(target, damage, gateBoss, elites);
+            LastLanding = landing;
+            target.ApplyDamage(new DamageContext(landing, source, critical));
             NoteIfFelled(target, burstShare);
             if (Pattern.Behavior != WeaponBehavior.DirectHit && nearby != null)
             {
@@ -414,10 +438,13 @@ namespace Cryptforge.Combat
         // the struck enemy up among the elites: the product would be the amount.
         private void Land(IDamageable struck, float amount, IDamageable source, bool critical, IDamageable gateBoss,
             IReadOnlyList<IDamageable> elites) =>
-            struck.ApplyDamage(new DamageContext(
-                EliteRule.DamageOn(
-                    WardenRule.DamageOn(amount, _gateBossShare, gateBoss != null && ReferenceEquals(struck, gateBoss)),
-                    _eliteShare, _eliteShare != 1f && EliteRule.IsAmong(struck, elites)), source, critical));
+            struck.ApplyDamage(new DamageContext(LandingOn(struck, amount, gateBoss, elites), source, critical));
+
+        // What a landing of amount deals struck, its shares taken: Land's amount, and the strike's own target's (LastLanding).
+        private float LandingOn(IDamageable struck, float amount, IDamageable gateBoss, IReadOnlyList<IDamageable> elites) =>
+            EliteRule.DamageOn(
+                WardenRule.DamageOn(amount, _gateBossShare, gateBoss != null && ReferenceEquals(struck, gateBoss)),
+                _eliteShare, _eliteShare != 1f && EliteRule.IsAmong(struck, elites));
 
         private static void RequirePositiveFinite(float value, string name)
         {

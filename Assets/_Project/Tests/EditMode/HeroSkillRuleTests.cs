@@ -144,26 +144,30 @@ namespace Cryptforge.Tests
         }
 
         // Myrr's roots refuse the Shield Rush alone (SkillRule.RefusedWhilePlanted): its dash is a step a planted hero cannot
-        // take. The guard, the glyph and the ward - and skill 1 - stand where the hero stands.
+        // take. The guard, the glyph and the ward - and the shipped skill 1s - stand where the hero stands. docs/46's Phase
+        // Dash (the Riftblade's skill 1, behind development/nix.txt) is a dash, refused alike.
         [Test]
         public void ThePlantRefusesTheRushAlone()
         {
             foreach (AbilityKind kind in Enum.GetValues(typeof(AbilityKind)))
             {
                 Assert.That(SkillRule.RefusedWhilePlanted(kind, false), Is.False, kind + ", unplanted");
-                Assert.That(SkillRule.RefusedWhilePlanted(kind, true), Is.EqualTo(kind == AbilityKind.Rush), kind + ", planted");
+                Assert.That(SkillRule.RefusedWhilePlanted(kind, true), Is.EqualTo(kind == AbilityKind.Rush || kind == AbilityKind.Dash),
+                    kind + ", planted");
             }
         }
 
         // docs/62 section 13's jump refuses the Shield Rush alone (SkillRule.RefusedWhileAirborne): a second movement cannot
-        // start mid-air. The guard, the glyph and the ward - and skill 1 - fire as ever.
+        // start mid-air. The guard, the glyph and the ward - and the shipped skill 1s - fire as ever; Phase Dash, a dash, is
+        // refused alike.
         [Test]
         public void TheJumpRefusesTheRushAloneInTheAir()
         {
             foreach (AbilityKind kind in Enum.GetValues(typeof(AbilityKind)))
             {
                 Assert.That(SkillRule.RefusedWhileAirborne(kind, false), Is.False, kind + ", on the ground");
-                Assert.That(SkillRule.RefusedWhileAirborne(kind, true), Is.EqualTo(kind == AbilityKind.Rush), kind + ", in the air");
+                Assert.That(SkillRule.RefusedWhileAirborne(kind, true), Is.EqualTo(kind == AbilityKind.Rush || kind == AbilityKind.Dash),
+                    kind + ", in the air");
             }
         }
 

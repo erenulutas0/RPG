@@ -11,8 +11,10 @@ namespace Cryptforge.Combat
     // armour for Duration seconds; Rush its Shield Rush, Amount floor units in Duration seconds along a heading (HeroDash),
     // Damage to every enemy within Radius of the path and a daze; Sigil Ilya's Flame Sigil, a glyph of Radius at its feet
     // for Duration seconds slowing the walk inside by the share Amount (SigilZone, SlowState); Ward its Cinder Ward, a pool
-    // of Amount of the hero's own maximum health for Duration seconds (HealthState.RaiseWard). Append, never renumber: the
-    // assets store the number.
+    // of Amount of the hero's own maximum health for Duration seconds (HealthState.RaiseWard). Dash is docs/46's Phase Dash,
+    // the Riftblade's skill 1 (built 2026-12-06): Amount floor units in Duration seconds along the stick's heading (HeroDash,
+    // the Rush's one body) with PhaseDashRule's guard, no damage, Radius the dash's length for the ring. Append, never
+    // renumber: the assets store the number.
     public enum AbilityKind
     {
         Burst = 0,
@@ -20,7 +22,8 @@ namespace Cryptforge.Combat
         Guard = 2,
         Rush = 3,
         Sigil = 4,
-        Ward = 5
+        Ward = 5,
+        Dash = 6
     }
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
@@ -65,16 +68,17 @@ namespace Cryptforge.Combat
             Kind = kind;
         }
 
-        // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), each with what its kind needs: a Rush deals damage,
-        // the others none; radius is the reach the skill reads (the guard's and the ward's crowd, the Rush's path either
-        // side, the glyph's); duration and amount as Duration and Amount say. The Burst and the Vent keep the constructor
-        // above.
+        // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), or docs/46's Phase Dash (Dash, the Riftblade's skill
+        // 1), each with what its kind needs: a Rush deals damage, the others none; radius is the reach the skill reads (the
+        // guard's and the ward's crowd, the Rush's path either side, the glyph's, the dash's length); duration and amount as
+        // Duration and Amount say. The Burst and the Vent keep the constructor above.
         public static AbilityRuntime Skill(AbilityKind kind, float damage, float radius, float cooldown, float duration,
             float amount) => new AbilityRuntime(kind, damage, radius, cooldown, duration, amount);
 
         private AbilityRuntime(AbilityKind kind, float damage, float radius, float cooldown, float duration, float amount)
         {
-            if (kind != AbilityKind.Guard && kind != AbilityKind.Rush && kind != AbilityKind.Sigil && kind != AbilityKind.Ward)
+            if (kind != AbilityKind.Guard && kind != AbilityKind.Rush && kind != AbilityKind.Sigil && kind != AbilityKind.Ward &&
+                kind != AbilityKind.Dash)
                 throw new ArgumentOutOfRangeException(nameof(kind));
             if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f || (kind == AbilityKind.Rush && !(damage > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(damage));
@@ -85,7 +89,7 @@ namespace Cryptforge.Combat
             if (!(duration > 0f) || float.IsInfinity(duration))
                 throw new ArgumentOutOfRangeException(nameof(duration));
             // The glyph's slow is a share of the walk, under 1 (a glyph never roots); a ward's a share of the maximum health
-            // up to all of it; armour and floor units any positive amount.
+            // up to all of it; armour and floor units (the Rush's, the dash's) any positive amount.
             bool share = kind == AbilityKind.Sigil ? amount >= 0f && amount < 1f
                 : kind == AbilityKind.Ward ? amount > 0f && amount <= 1f
                 : amount > 0f && !float.IsInfinity(amount);

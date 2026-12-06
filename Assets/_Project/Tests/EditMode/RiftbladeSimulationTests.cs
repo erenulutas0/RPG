@@ -8,143 +8,14 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/46's Riftblade measured in the foundry simulation before anything is built (research 2026-11-11): its rules
-    // (RiftbladeRules.cs) each do what docs/46 section 2 names, and the simulation's Riftblade plays them - the primed crit,
-    // the wounds, the dash and its guard, Sever - while the heroes the game has never reach any of it. Nothing in the game
-    // reads these rules: they are written to move into Scripts as they stand once the owner says go.
+    // docs/46's Riftblade in the foundry simulation: measured before anything was built (research 2026-11-11) and played
+    // since the scene build behind development/nix.txt (2026-12-06) through the scene's own bodies - the primed crit in
+    // WeaponRuntime (MomentumState), the wounds (BleedState), Phase Dash (HeroDash with its guard, HealthState's guard) -
+    // and Sever, the research's variant (RiftbladeRules.cs), while the Vanguard and Ilya never reach any of it. The pure
+    // rules' own tests are BleedRuleTests, MomentumRuleTests and PhaseDashTests.
     public sealed class RiftbladeSimulationTests
     {
         private const float Frame = 1f / 60f;
-
-        [Test]
-        public void APoolPaysEveryWoundInFullOverItsTicks()
-        {
-            Assert.That(BleedRule.TicksPerWound * BleedRule.TickSeconds, Is.EqualTo(BleedRule.DurationSeconds));
-            Assert.That(BleedRule.WoundOf(20f, BleedRule.WoundShare), Is.EqualTo(12f).Within(1e-5f), "60 % of the crit as it landed");
-            var bleed = new BleedState();
-            Assert.That(bleed.Tick(1f), Is.Zero, "nothing bleeds without a wound");
-            bleed.Wound(12f);
-            float paid = 0f;
-            int frames = 0, ticks = 0;
-            while (bleed.IsBleeding && frames < 1000)
-            {
-                float tick = bleed.Tick(Frame);
-                if (tick > 0f)
-                {
-                    ticks++;
-                    Assert.That(tick, Is.EqualTo(2f).Within(1e-4f), "the pool spread over the ticks left");
-                }
-                paid += tick;
-                frames++;
-            }
-            Assert.That(paid, Is.EqualTo(12f).Within(1e-4f), "the wound paid in full");
-            Assert.That(ticks, Is.EqualTo(BleedRule.TicksPerWound));
-            Assert.That(frames, Is.EqualTo(180).Within(1), "out after its 3 s");
-            Assert.That((bleed.Pool, bleed.TicksLeft), Is.EqualTo((0f, 0)));
-        }
-
-        [Test]
-        public void ARefreshStretchesThePoolAndLosesNothing()
-        {
-            var bleed = new BleedState();
-            bleed.Wound(12f);
-            float paid = 0f;
-            for (int i = 0; i < 72; i++)
-                paid += bleed.Tick(Frame);
-            Assert.That(paid, Is.EqualTo(4f).Within(1e-4f), "two ticks in 1.2 s");
-            Assert.That(bleed.TicksLeft, Is.EqualTo(4));
-            bleed.Wound(6f);
-            Assert.That(bleed.TicksLeft, Is.EqualTo(BleedRule.TicksPerWound), "the bleed's 3 s back to full");
-            Assert.That(bleed.Pool, Is.EqualTo(14f).Within(1e-4f), "the wound joins what is left");
-            Assert.That(bleed.Wounds, Is.EqualTo(2));
-            int frames = 0;
-            while (bleed.IsBleeding && frames < 1000)
-            {
-                paid += bleed.Tick(Frame);
-                frames++;
-            }
-            Assert.That(paid, Is.EqualTo(18f).Within(1e-3f), "every wound paid in full");
-            Assert.That(frames * Frame, Is.InRange(2.5f, BleedRule.DurationSeconds + 1e-3f), "six ticks on the bleed's own clock");
-        }
-
-        [Test]
-        public void FramesThatSumToATickStillPayIt()
-        {
-            var bleed = new BleedState();
-            bleed.Wound(6f);
-            float paid = 0f;
-            for (int i = 0; i < 29; i++)
-                paid += bleed.Tick(Frame);
-            Assert.That(paid, Is.Zero, "no tick before half a second");
-            paid += bleed.Tick(Frame);
-            Assert.That(paid, Is.EqualTo(1f).Within(1e-5f), "thirty frames of 1/60 s are a tick");
-            Assert.That(bleed.Tick(2f), Is.EqualTo(4f).Within(1e-4f), "a long frame pays the ticks it holds");
-            Assert.That(bleed.Tick(.5f), Is.EqualTo(1f).Within(1e-4f), "the last tick pays what is left");
-            Assert.That(bleed.IsBleeding, Is.False);
-            Assert.That(() => bleed.Wound(-1f), Throws.InstanceOf<ArgumentOutOfRangeException>());
-            Assert.That(() => bleed.Tick(-1f), Throws.InstanceOf<ArgumentOutOfRangeException>());
-        }
-
-        [Test]
-        public void TheStridePrimesACritAfterItsWalkAndItsClock()
-        {
-            Assert.That(MomentumRule.Stride(1f, 2f, 4f, 6f), Is.EqualTo(5f), "the floor's metric");
-            var stride = new MomentumState();
-            Assert.That(stride.IsPrimed, Is.False, "nothing walked");
-            stride.Walk(2.4f);
-            Assert.That(stride.IsPrimed, Is.False);
-            stride.Walk(.1f);
-            Assert.That(stride.IsPrimed, Is.True, "2.5 units walked, and the hero starts with the clock run out");
-            Assert.That(stride.Spend(), Is.True);
-            Assert.That(stride.IsPrimed, Is.False, "spending starts the walk and the clock again");
-            stride.Walk(10f);
-            Assert.That(stride.Walked, Is.EqualTo(MomentumRule.StrideUnits), "nothing banked");
-            for (int i = 0; i < 71; i++)
-                stride.Tick(Frame);
-            Assert.That(stride.IsPrimed, Is.False, "1.2 s not passed yet: the clock binds");
-            stride.Tick(Frame);
-            Assert.That(stride.IsPrimed, Is.True, "seventy-two frames are 1.2 s");
-            Assert.That(stride.Spent, Is.EqualTo(1));
-            Assert.That(new MomentumState().Spend(), Is.False, "nothing primed, nothing spent");
-            Assert.That(() => stride.Walk(-1f), Throws.InstanceOf<ArgumentOutOfRangeException>());
-            Assert.That(MomentumRule.MultiplierOf(DescentSimulation.Daggers().Pattern), Is.EqualTo(2f), "the Daggers' own x2");
-            Assert.That(MomentumRule.MultiplierOf(DescentSimulation.Sword().Pattern), Is.EqualTo(MomentumRule.CritMultiplier),
-                "a rolled crit's x2 on a weapon that authors none");
-        }
-
-        [Test]
-        public void TheDashTravelsItsLengthInItsTimeAndGuardsFromItsFirstStep()
-        {
-            var dash = new PhaseDashState();
-            Assert.That(dash.Step(Frame), Is.Zero);
-            Assert.That(dash.Guarded, Is.False, "no dash, no guard");
-            dash.Begin(3f, 4f);
-            Assert.That(dash.HeadingX, Is.EqualTo(.6f).Within(1e-6f));
-            Assert.That(dash.HeadingY, Is.EqualTo(.8f).Within(1e-6f));
-            float travelled = 0f;
-            int moving = 0, guarded = 0;
-            for (int i = 0; i < 60; i++)
-            {
-                float units = dash.Step(Frame);
-                if (units > 0f)
-                    moving++;
-                if (dash.Guarded)
-                    guarded++;
-                travelled += units;
-            }
-            Assert.That(travelled, Is.EqualTo(PhaseDashRule.Length).Within(1e-4f), "3 floor units");
-            Assert.That(moving, Is.EqualTo(12), "in 0.2 s");
-            Assert.That(guarded, Is.EqualTo(18), "guarded 0.3 s from its first step");
-            Assert.That(dash.Dashes, Is.EqualTo(1));
-            dash.Begin(0f, 0f);
-            Assert.That((dash.HeadingX, dash.HeadingY), Is.EqualTo((0f, -1f)), "no heading at all: down the floor");
-
-            var clock = new ActiveClock(PhaseDashRule.CooldownSeconds);
-            Assert.That(clock.TrySpend(), Is.True);
-            Assert.That(clock.TrySpend(), Is.False, "cooling down");
-            clock.Tick(PhaseDashRule.CooldownSeconds);
-            Assert.That((clock.IsReady, clock.Uses), Is.EqualTo((true, 1)));
-        }
 
         [Test]
         public void SeverMarksAndExecutesUnderItsThreshold()
@@ -154,32 +25,22 @@ namespace Cryptforge.Tests
             Assert.That(SeverRule.DamageOn(10f, 29f, 100f), Is.EqualTo(26f).Within(1e-5f), "below it, the execute's x2 on top");
         }
 
-        // The autopilot's dash (docs/46 section 3 step 6): pressed as the Warden's blow comes due within the guard, a frame
-        // before it for the walk step that takes the press; out of a surround of four within their reach under half health.
-        [Test]
-        public void ThePilotsDashComesAsTheBlowIsDueAndOutOfASurround()
-        {
-            float due = 1f - (PhaseDashRule.GuardSeconds - Frame) / WardenRule.Telegraph;
-            Assert.That(DashFootwork.BlowDueWithinGuard(0f, Frame), Is.False, "the mark's first frame is too early");
-            Assert.That(DashFootwork.BlowDueWithinGuard(due - .01f, Frame), Is.False);
-            Assert.That(DashFootwork.BlowDueWithinGuard(due + .01f, Frame), Is.True);
-            Assert.That(DashFootwork.Surrounded(4, 40f, 85f), Is.True);
-            Assert.That(DashFootwork.Surrounded(3, 40f, 85f), Is.False, "three is no surround");
-            Assert.That(DashFootwork.Surrounded(6, 43f, 85f), Is.False, "at half health or more it kites");
-        }
-
         [Test]
         public void TheRiftbladeIsTheProposalAndNoOtherHeroCarriesItsKit()
         {
             DescentSimulation.FoundryHero nix = DescentSimulation.Riftblade();
             Assert.That((nix.Id, nix.MaximumHealth, nix.Weapon.Id), Is.EqualTo(("hero_riftblade", 85f, DescentSimulation.DaggersId)));
-            Assert.That(nix.Ability, Is.Null, "Phase Dash stands in the ability's place");
+            Assert.That(nix.Ability, Is.Not.Null, "Phase Dash in skill 1's slot");
+            Assert.That((nix.Ability.Kind, nix.Ability.Damage, nix.Ability.Cooldown, nix.Ability.Duration, nix.Ability.Amount),
+                Is.EqualTo((AbilityKind.Dash, 0f, PhaseDashRule.CooldownSeconds, PhaseDashRule.TravelSeconds, PhaseDashRule.Length)));
+            AbilityRuntime dash = nix.Ability.CreateRuntime();
+            Assert.That((dash.Kind, dash.Radius), Is.EqualTo((AbilityKind.Dash, PhaseDashRule.Length)), "its ring the dash's length");
             Assert.That(nix.EmberMemory, Is.False);
             Assert.That(nix.Rift, Is.Not.Null);
             Assert.That((nix.Rift.StrideOnEveryWeapon, nix.Rift.HoldsForTheDash, nix.Rift.HoldsWhileReady), Is.EqualTo((false, true, false)),
                 "the passive on the Daggers alone; the hold through the telegraph alone");
             Assert.That(nix.Rift.Active, Is.EqualTo(DescentSimulation.RiftActive.PhaseDash));
-            Assert.That((nix.Rift.WoundShare, nix.Rift.DashCooldown), Is.EqualTo((BleedRule.WoundShare, PhaseDashRule.CooldownSeconds)));
+            Assert.That(nix.Rift.WoundShare, Is.EqualTo(BleedRule.WoundShare));
             Assert.That(DescentSimulation.Vanguard().Rift, Is.Null);
             Assert.That(DescentSimulation.CinderArcanist().Rift, Is.Null);
         }
@@ -254,6 +115,7 @@ namespace Cryptforge.Tests
 
                 DescentSimulation.FoundryHero none = DescentSimulation.Riftblade();
                 none.Rift.Active = DescentSimulation.RiftActive.None;
+                none.Ability = null;
                 DescentSimulation.FoundryResult bare = DescentSimulation.RunFoundry(none, seed);
                 Assert.That((bare.Dashes, bare.AbilityUses, bare.DashTurned, bare.DashHoldSeconds), Is.EqualTo((0, 0, 0, 0f)), where + ": no active");
 
@@ -309,6 +171,7 @@ namespace Cryptforge.Tests
         {
             DescentSimulation.FoundryHero nix = DescentSimulation.Riftblade();
             nix.Rift.Active = DescentSimulation.RiftActive.Sever;
+            nix.Ability = null;
             DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(nix, 11);
             Assert.That(run.Severs, Is.GreaterThan(0));
             Assert.That(run.AbilityUses, Is.EqualTo(run.Severs));

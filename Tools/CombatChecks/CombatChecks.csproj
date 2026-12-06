@@ -65,6 +65,11 @@
     <!-- docs/57's skills 2 and 3 (phase 1, 2026-11-18): their shared arithmetic, the dash, the slow and the glyph. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/SkillRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/HeroDash.cs" />
+    <!-- docs/46's Riftblade, built in the scene behind development/nix.txt (2026-12-06): its Bleed, Quicksilver Stride's
+         stride and Phase Dash's numbers and guard - the scene's and the simulation's one body each. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BleedRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/MomentumRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/PhaseDashRule.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks phase's pure rules - anvils, the Keeper, the Bell, the stair, the pads. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/OutworksRule.cs" />
     <!-- docs/62 section 13's double-tap jump probe (2026-12-05): its numbers, the double tap's recogniser and the jump's arc,
@@ -153,6 +158,10 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/MyrrRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/FoundryMyrrTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BurnRuleTests.cs" />
+    <!-- docs/46's Riftblade's pure rules (2026-12-06): the bleed, the stride and the primed crit, Phase Dash and its guard. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/BleedRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/MomentumRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/PhaseDashTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/UpgradeSittingTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/GroundDropsTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/EncounterTests.cs" />
@@ -199,7 +208,7 @@
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryRealism.cs" />
     <!-- docs/54 phase 5's geared cohorts (section 13): an autopilot cohort wearing one of section 7.2's sets, research only. -->
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryGear.cs" />
-    <!-- docs/46's Riftblade measured before it is built (research 2026-11-11): its bleed, stride, dash and Sever rules. -->
+    <!-- docs/46's Riftblade's research left in the simulation (2026-11-11; the rest moved into Scripts 2026-12-06): Sever. -->
     <Compile Include="../../Assets/_Project/Tests/Support/RiftbladeRules.cs" />
     <!-- docs/41 step 5's V0.1 gate, the batch report's first section, and its test on a small batch. -->
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryGate.cs" />
