@@ -29,7 +29,11 @@ cohort eases by 1.80 points; scaled by the share ratio alone (C5a, x7 / 11) the 
 docs/56's bar. No block is spent; 18.4 gives the confirmation on 22401-25600 for the lead's pick. **Sections 18.6-18.8
 (2026-12-05): C5a passed its confirmation on 25601-28800, and C4 and C5a now ship with the held roster** - the floor assets
 carry them, the simulation's default and the research's `shipped` follow (`roster-pre-c4` is the roster before them), and
-the V0.1 gate's fight row is met (met 7 of 9; the roles and synergy rows are read as the roster's shape).
+the V0.1 gate's fight row is met (met 7 of 9; the roles and synergy rows are read as the roster's shape). **Section 19
+(2026-12-06): the owner said yes, and the roster with C4 and C5a is the shipped default on today's main** - `roster-ready`
+merged onto main with the fairness bundle, the shelved open map and the Riftblade; with `development/nix.txt` the
+Riftblade is a roster hero and its Daggers leave the shared pool, without it they stay there; the merged default re-read
+on the exploration seeds against `roster-ready` and against main without the roster; no block spent.
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as
@@ -141,6 +145,12 @@ the Vanguard's and Ilya's catalogues; nothing in `WeaponRoster` changes. The sim
 Daggers' id on the same day (a scene-value test holds it to the scene's heroes). Then the shared pool is the Mortar and the
 Bow alone - two weapons for two slots, no choice left - so **a third shared weapon must ship with the Riftblade** (Cinder
 Saw is the cheapest: section 3.2).
+
+**As built (2026-12-06, section 19.3):** the Riftblade joins the scene's roster behind `development/nix.txt`
+(`CombatSetup.Heroes`), and the simulation's behind `FoundryLevers.RiftbladeOnRoster`, both off; one body,
+`WeaponRoster.Signatures`, reads the roster heroes' starting weapons in both. With it the Daggers are a signature and the
+Vanguard's and Ilya's cards draw from the Mortar, the Bow and the Saw (three shared weapons for two slots: the Saw shipped
+with the roster); without it the Daggers stay shared. The Riftblade's own runs start with its Daggers either way.
 
 ### 3.4 What a larger roster asks for
 
@@ -2301,3 +2311,231 @@ gates they were measured with (18.7).
 
 The data (outside the repository, this session's scratch folder; rerun with 18.5's and 18.7's commands): the default
 batch before and after at both floor counts, the reproduction's CSVs.
+
+## 19. Shipped (2026-12-06)
+
+### 19.1 The owner's yes
+
+On 2026-12-06 the owner said yes to the weapon roster as this document designs it - each hero its own signature weapon,
+a shared pool, three fixed slots - with the two gate-fight companions confirmed for it: C4 (section 17.8, 19201-22400,
+the Forge Warden at share 10 with its slam and hammer x 8.5 / 10) and C5a (section 18.6, 25601-28800, the Glass Regent at
+share 11 with its lane and rod x 7 / 11). `roster-ready` (tip 1f358af0), held since 2026-12-05, is merged onto main
+e2a884a6 (with lead-integrate-38's docs commit a7c64c26), so the roster is the shipped default:
+
+- **The scene.** Every foundry run plays the roster and its crowd-weapon guarantee - a release build always (it reads no
+  development file), the Editor and a development build unless `development/weapon-roster.txt`'s first line is `off`
+  (section 15.1; `DevelopmentSwitchTests` holds a release build to `WeaponRoster()` true). Ilya unlocks on any clear of
+  The Foundry and her card says "Clear The Foundry" / "Dökümhane katını temizle". `Floor_EmberHalls`:
+  `_foundryGateHealthShare` 10, `_foundryGateBlowScale` and `_foundryGateWeaponScale` 0.85; `Floor_QuicksilverVaults`:
+  11, 0.6363636 and 0.6363636 (`8.5f / 10f` and `7f / 11f` bit for bit, section 18.7). Myrr's floor and the finale as
+  they were.
+- **The simulation.** `FoundryLevers.WeaponRoster` and `CrowdWeaponGuarantee` true, the Warden's share and scales floor
+  1's, `FoundryFloorTwo` floor 2's: the default batch, every cohort's levers and every research's `shipped` play the
+  roster with C4 and C5a. `LegacyLevers` (the research's `legacy`) is the open catalogue with the gates before C4 - today's
+  main without the roster, run for run (19.4).
+
+### 19.2 What the merge resolved
+
+main had moved 78 commits past `roster-ready`'s last merge of it (583bb5a9): the fairness bundle (docs/56 block
+28801-32000), the relic words and the development hero label, the double-tap jump probe (docs/62 section 13), the open
+map B0-B6b (docs/65, shelved behind `development/open-map.txt` and `FoundryLevers.OpenFloor`, both off) and the
+Riftblade, Nix Vane (docs/46 "Built in the scene", behind `development/nix.txt`). Git merged every file but eight; each of
+the eight keeps both sides (merge commit 857c0b73):
+
+| File | main | `roster-ready` | Resolved |
+|---|---|---|---|
+| `Resources/Localisation/Strings.txt` | the Riftblade's rows and `hero.unlock_vaults_clear` ("the hint under the weapon roster's lever") | `hero.unlock_foundry_clear`'s note: the roster is every foundry run | both; `hero.unlock_vaults_clear`'s note says the roster is every foundry run too. No English or Turkish text changed |
+| `Scripts/Content/HeroDefinition.cs` | `_unlockFloor` (the Riftblade's Quicksilver Vaults) in the unlock comment | the comment on the roster as the default | one comment with both |
+| `Scripts/Content/HeroText.cs` | `UnlockHint`'s comment names the Riftblade's Vaults hint | the comment on the roster as the default | one comment with both; the code was main's (it merged) |
+| `Scripts/Core/DevelopmentStart.cs` | the jump button's and the open map's switches above the roster's | the roster's comment: on unless "off" | main's two switches, then `roster-ready`'s comment and code |
+| `Scripts/Core/WardenSlamService.cs` | `IsLandingBlow` and Phase Dash's `SlamTurned` on every boss's blow | the floor's blow scale (`WardenRule.BlowShare`) on every boss's blow | both: main's flag and event round the blow, the blow at the floor's scale (the simulation's slam merged the same two without a conflict) |
+| `Tests/EditMode/DevelopmentSwitchTests.cs` | a release build reads no jump button, no open map, no Riftblade | a release build plays the roster (1f358af0) | both: `(false, true, false, false)` and main's three lines |
+| `Tools/CombatChecks/WeaponRosterResearch.cs` | the fairness bundle's run columns (`reveal_s1_s`, `forge_strikes`, `forge_taken`) and `fair-before` | the gate fights' columns (sections 16-17) and the new names (18.7) | both; the CSV takes the gate columns, then the fairness bundle's (`paired_bootstrap.py` reads by name) |
+| `docs/21` | the two entries of 2026-12-05 | the roster made ready (2026-12-05) | both, main's first |
+
+After the merge one CombatChecks test failed, of 1,427: `OpenMapSimulationTests.TheOpenFloorsForgeHealsItsLeversShare`
+(the shelved open floor, its lever on in the test). Its precondition - a Vanguard the open phase leaves under 0.85 of its
+health on seed 11 - no longer holds under the roster (the phase leaves it at 0.91), so no Mend reaches the Warden and
+the test reads nothing. It reads seed 9 now (0.71 of its health; the Warden met at 159 / 134 with
+the 0.4 and the 0.1 Mend), the same claim (e814883b). The open map stays off and shelved; no other of its CombatChecks
+tests moved (its PlayMode flows play it with its own switch, 19.6).
+
+What survives, checked: the fairness bundle's files (`AbilityController`, `AbilityRuntime`, `HordeDirector`, the
+simulation's skills) are main's byte for byte, and `fair-before`, `skill1-before` and `forge-before` still play (seeds
+1-2, beside `shipped` and `aa-f1`); the
+merged `legacy` plays today's main run for run (19.4); the Riftblade's bodies and switch are main's, and a release build
+still reads no `nix.txt`.
+
+### 19.3 The Riftblade on the roster (as built)
+
+Section 3.3's rule, made exact for both sides (8b6c1418):
+
+- **The scene.** `CombatSetup.Heroes` appends `Hero_Riftblade` behind `development/nix.txt` (docs/46), and
+  `CombatSetup.RosterSignatures` now reads the heroes' starting weapons through `WeaponRoster.Signatures` - each once, in
+  the roster's order. With `nix.txt` the signatures are the Sword, the Staff and the Daggers: the Vanguard's cards are its
+  Sword, the Magma Mortar, the Forge Bow and the Cinder Saw, Ilya's her Staff and the same three; without it the Daggers are
+  shared, as before. A release build never reads `nix.txt`, so players meet the two heroes and the Daggers in the pool.
+- **The simulation.** `FoundryLevers.RiftbladeOnRoster` (off, as `nix.txt` is) puts the Riftblade on the simulation's
+  roster (`DescentSimulation.RosterHeroes`), and `RosterSignaturesFor(levers)` reads its heroes' starting weapons through
+  the same `WeaponRoster.Signatures`; `CatalogueFor` takes it. Off, the signatures are `RosterSignatures` (the Sword and
+  the Staff), the very array as before: the default batch reads nothing new.
+- **Nix's own runs** start with its Daggers in slot 0 and draw the Daggers, the Mortar, the Bow and the Saw (another
+  hero's own never), whether or not the lever is on: the Daggers are its own weapon, which `WeaponRoster.Offers` always
+  keeps. So the lever reads in the Vanguard's and Ilya's runs alone. Three shared weapons stay for two slots, the choice
+  section 3.3 asked for (the Saw shipped with the roster).
+- **The unlock.** Under the roster with `nix.txt` no card can hand the Vanguard or Ilya the Daggers, so a clear of the
+  Quicksilver Vaults alone unlocks Nix (`HeroUnlock.UnlocksOnFoundryClear`, main's code) and its card says "Clear the
+  Quicksilver Vaults" (`hero.unlock_vaults_clear`). A development build opens every hero, so this shows only in the hint.
+- **The research.** `RiftbladeResearch` plays the game `nix.txt` puts on the phone (`RIFT_ON_ROSTER`, 1 by default: the
+  Vanguard's and Ilya's rows without the Daggers; 0, as a release build plays them), and its weapon table lists the
+  roster's weapons. docs/46's tables were read with the open catalogue, before this.
+- **Tests.** `WeaponRosterTests.WithTheRiftbladeOnTheRosterTheDaggersAreItsOwnAndLeaveTheOthersCards` (the signatures'
+  body, the lever, every hero's catalogue with and without it, `legacy` and the research's own signatures) and
+  `TheRiftbladesRunsStartWithItsDaggersAndOnTheRosterNoOtherHeroMeetsThem` (seeds 1-3: Nix's runs alike with and without
+  the lever, the Daggers in slot 0 from the first frame; seeds 1-4: no Daggers offered to or held by the Vanguard and
+  Ilya with it); PlayMode `WeaponRosterFlowTests.WithTheRiftbladeOnTheRosterTheDaggersAreItsOwn` (`nix.txt` in the
+  foundry: the scene's three heroes and signatures, the Vanguard's and Nix's catalogues against the simulation's with the
+  lever, the guarantee on).
+
+### 19.4 The re-read (exploration seeds; no block spent)
+
+The merged default read three ways, each side built of its own sources in its own folder (`E:/roster-ship-a6c30`):
+**merged** (this branch's code, 8b6c1418), **`roster-ready`** (1f358af0, the roster with C4 and C5a as held - the numbers
+18.7 recorded) and **main** (a7c64c26's code, e2a884a6's: the open catalogue, no roster).
+
+**The default batch** (docs/62 12.6's command: `FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=12`, `FOUNDRY_FLOORS=2` and `4`, `FOUNDRY_EDITOR` an empty folder, filter
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`). `roster-ready`'s batch is 18.7's "after" number
+for number. Cleared, of 200 a hero (Vanguard + Ilya):
+
+| Cohort | Floor 1: `roster-ready` / merged / main | Floors 1-2 | The whole climb, the finale walked out of |
+|---|---|---|---|
+| careful | 391 / 388 / 393 | 383 / 385 / 387 | 382 / **383** / 385 (merged 184 + 199) |
+| standing | 379 / 381 / 369 | 365 / 367 / 337 | 361 / **365** / 318 (174 + 191) |
+| first-card | 377 / 377 / 380 | 353 / 354 / 371 | 348 / **348** / 358 (155 + 193) |
+| clumsy | 263 / 262 / 212 | 213 / 215 / 170 | 208 / **209** / 162 (75 + 134) |
+| auto-farmer | 42 / 42 / 39 | 32 / 32 / 19 | 21 / **21** / 10 (5 + 16) |
+
+Merged against `roster-ready`: no cohort moves more than 4 of 400 over the climb (seeds 1-200 move a cohort about 2.5
+points, 10 runs, either way; 13.3). The fights, P50 of the felled ones, Vanguard / Ilya, typical hands, careful: the Forge
+Warden 44 / 44 s on both (main 51 / 46), the Glass Regent 47 / 49 on both (main 49 / 46), Myrr 46 / 48 on both (main
+62 / 60); the careful Descent 14.1 / 14.2 minutes on both (main 14.5 / 14.3), every cohort inside 13-16.
+
+**The V0.1 gate** (`foundry-gate.md`, the Vanguard's floor 1, the careful pilot's frame-perfect batch):
+
+| Row | `roster-ready` (18.7) | Merged | main (no roster) | Status, merged |
+|---|---|---|---|---|
+| Floor time (the autopilot) | 262 / 272 / 291 s; Ilya 260 / 271 / 287 | 262 / 271 / 290; Ilya the same | met | **met** |
+| Combat uptime, engaged uptime, first combat | met | met (engaged 0.93 / 0.93 P50 for 0.92 / 0.93) | met | **met** |
+| Three weapons with distinct roles | not met: Sword 11 / 6 / 26 a second, Staff 25 / 12 / 24, Daggers 4 / 35 / 0 | not met: Sword 11 / 6 / 26, Staff 24 / 12 / 24, Daggers 4 / 35 / 0 | met | not met, read as the roster's shape (15.7, 16.6) |
+| One synergy | not met: 45.5 % / 49.5 % of clears evolve | not met: 45.5 % / 49.5 % | met (84.0 % / 83.5 %) | not met, read as the roster's shape (16.4) |
+| Warden fight | met: Vanguard 37 / **47** / 64 s, Ilya 35 / 45 / 59 | Vanguard 37 / **46** / 64 s, Ilya 35 / 45 / 59 | met: 45 / 55 / 69, 41 / 49 / 60 | **met** |
+| Warden felled within 5 s | 0 of 200 | 0 of 200 | 0 | **met** |
+| Extract available | met | met | met | **met** |
+| Clock at clear (reported) | P50 255 / 252 s, one Vanguard clear past 300 s | P50 254 / 252 s, none past 300 s | - | reported |
+
+**Met 7, not met 2 - the same rows as `roster-ready`'s**, against main's met 9: every row the roster met still holds, and
+the two it does not are the roster's shape the lead decided on (18.7). The Vanguard's Warden P50 moves 47 -> 46 s, still in
+45-65 s; Ilya's stays at 45 (44.95 in 18.7, noted there as under the band's edge and read on the Vanguard).
+
+**The exploration read, seeds 1-2000** (`WeaponRosterResearch`, four cohorts, both heroes, typical hands, the whole
+climb; 16,000 runs an option; `pair.py` pairs two builds' CSVs run for run with `paired_bootstrap.py`'s bootstrap, both
+heroes of a seed together, 10,000 resamples). Completion, then the paired change in points (90 % CI):
+
+| Cohort | `roster-ready` | Merged | main (= merged `legacy`) | Merged vs `roster-ready` | Merged vs main | `roster-ready` vs main | Recorded (18.3: C5a on 1-2000, before the floor fixes) |
+|---|---|---|---|---|---|---|---|
+| clumsy | 51.38 % | 51.35 % | 38.10 % | **-0.03** (-0.40 to +0.35) | +13.25 (+11.22 to +15.20) | +13.28 (+11.28 to +15.20) | 51.55 % |
+| careful | 96.10 % | 96.25 % | 96.17 % | **+0.15** (-0.07 to +0.38) | +0.07 (-0.65 to +0.80) | -0.07 (-0.82 to +0.65) | 96.03 % |
+| first-card | 84.85 % | 84.85 % | 83.08 % | **+0.00** (-0.28 to +0.28) | +1.77 (+0.57 to +2.98) | +1.77 (+0.60 to +2.98) | 85.02 % |
+| standing (reported) | 90.22 % | 90.53 % | 81.25 % | **+0.30** (+0.00 to +0.60) | +9.28 (+8.05 to +10.53) | +8.97 (+7.75 to +10.22) | 90.04 % |
+
+- **Main survived the merge, run for run.** The merged `legacy` - the open catalogue with the gates before C4 - and main's
+  `shipped`, each from its own build, are the same game: 16,000 of 16,000 runs alike in every one of the 46 columns the two
+  CSVs share (each floor's outcome, the climb's seconds, the weapons, each weapon's offers, damage and kills, the fairness
+  bundle's reveal seconds and forge strikes). So the fairness bundle, the open map's seam and the Riftblade's bodies play
+  in the merged build exactly as on main, and what the merge adds is the roster with its companions.
+- **Against `roster-ready`, nothing moves beyond the noise.** The paired change is narrow (SD per 400 seeds 2.4-4.0
+  completions, against the whole-Descent A/A's 5.6-13.9, 18.3), and every gated cohort's CI holds zero: clumsy -0.03,
+  careful +0.15, first-card +0.00. 77-83 % of a cohort's runs are alike in every shared column; the rest part where main's
+  changes since 583bb5a9 reach them. The standing cohort's +0.30 (CI from +0.00) is the Vanguard's (+0.65; Ilya -0.05):
+  the fairness bundle holds the Forge Burst's cooldown through the boss's reveal, and under the roster the Vanguard meets
+  more of its reveals with skill 1 cooling (2.2 s a run for the careful pilot, 1.5 s under `legacy`; Ilya 0.1-0.2 s). The
+  bundle's own exploration read under the open catalogue was careful +0.23, first-card +0.20, clumsy -0.07, standing +0.05
+  (docs/56 section 10). The frozen horde struck no one at a forge in any run, as the bundle wants.
+- **Against today's main without the roster**, the merged default reads what `roster-ready` read against the open
+  catalogue: clumsy +13.25, standing +9.28, first-card +1.77 (CIs above zero: easings), careful +0.07. The chain of sections
+  16.3, 17.8 and 18.3 on the older code sums to clumsy +13.07, standing +8.77, first-card +2.17, careful +0.00. By hero
+  (merged against `legacy`): the Vanguard careful -2.85, first-card -3.85, standing +4.70, clumsy +10.35; Ilya +3.00,
+  +7.40, +13.85, +16.15 - the roster's shape of section 15.5.
+- **The recorded column** is 18.3's C5a (`c4` and its change) on the code before the floor fixes of 2026-12-04, which
+  `roster-ready` carries; the two differ by those fixes (their own 1-2000 read: clumsy -0.30, careful -0.07, first-card
+  +0.03, standing -0.07, docs/56 section 10).
+- **Ilya's guard holds**: her Staff 40.9 % / the Mortar 39.8 % of her weapon damage where both are held, the Staff ahead
+  in 69.6 % of her runs (`roster-ready` 40.9 / 39.8, 69.7 %; 18.6's block 41.2 / 39.6).
+- **The fights** (careful, typical hands, P50 s, Vanguard / Ilya): the Forge Warden 44.1 / 44.1 (`roster-ready` the
+  same; main 51.1 / 45.9), the Glass Regent 47.3 / 49.4 (47.2 / 49.4; main 49.4 / 46.1), Rootmother Myrr 46.7 / 47.6
+  (46.9 / 47.5; main 62.6 / 59.3).
+
+So **every V0.1 gate row the roster met still holds** (met 7: the floor time, the uptimes, the first combat, the Warden
+fight, no Warden within 5 s, the extract), and **no cohort moved beyond the noise** against `roster-ready`: the clumsy,
+careful and first-card changes sit well inside docs/56's bar (each point above -1.0, each lower bound above -1.5) and
+their CIs hold zero; standing +0.30 is reported.
+
+### 19.5 The ledger, and whether a confirmation is due
+
+No block was read: every number above is on the exploration seeds 1-2000 (docs/56 rule 1), and the next fresh block is
+still **32001**. docs/56 section 10 gets no row.
+
+Each part of today's default was confirmed once on a fresh block against `shipped` on the code of its day: the roster
+(`p3-saw8`, 14801-18000, against the open catalogue), C4 (19201-22400, against the roster), C5a (25601-28800, against C4),
+the floor fixes (22401-25600) and the fairness bundle (28801-32000), the last two against the open catalogue. docs/56
+asks a change to be confirmed once, paired against `shipped` on the same code; it has no rule that changes confirmed
+apart be read again together, and none of these is changed by the merge (19.2, 19.4). So by docs/56's letter no fresh
+confirmation is due. The one thing no block has read is the combination itself - the fairness bundle under the roster,
+the roster on today's floors - and the exploration read finds nothing there: against `roster-ready` no gated cohort
+moves beyond its noise, and the rest of today's main plays run for run (19.4). If the lead wants it read on a fresh
+block (3,200 seeds: the roster is on from floor 1, docs/56 section 10), one read covers both - the roster with C4 and C5a
+against `legacy`, and the fairness bundle under the roster against `fair-before`, beside the A/A; `fair-before` is the
+read's one candidate, which the research's guard asks for:
+
+```text
+ROSTER_CONFIRM=32001-35200 FOUNDRY_FIRST_SEED=32001 FOUNDRY_SEEDS=3200 ROSTER_OPTIONS=legacy,shipped,aa-f1,fair-before \
+  ROSTER_COHORTS=careful,standing,first-card,clumsy FOUNDRY_REALISM=typical FOUNDRY_OUT=<folder> \
+  dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~WeaponRosterResearch"
+python Tools/BalanceRule/paired_bootstrap.py <folder> 32001 35200
+```
+
+Its rows: "docs/63 15: the roster as shipped vs the open catalogue before the switch (`legacy`)" (shipped minus legacy),
+"2026-12-05: skill 1 held through the reveal and the forge's frozen horde held vs before (`fair-before`)" and the A/A
+`aa-f1`; docs/56 section 10 would then record 32001-35200 and the next fresh block 35201.
+
+### 19.6 Tests, checks, and what Unity must run
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **Başarılı (1429)**, none failed: the merge's 1,427
+  (1,426 green straight after it, 19.2's open-floor test the one) and the two tests 19.3 adds.
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- No asset or `.meta` added: 2,416 metas, no GUID duplicated. The two floor assets are `roster-ready`'s.
+- Parity: no shared arithmetic added. The signatures are one body (`WeaponRoster.Signatures`) for the scene and the
+  simulation; no float is rounded to an integer anywhere this change touches.
+
+**What Unity must run** (not run here: no Unity in a worktree). Section 18.8's lists - the roster's and its gates' - with
+the Riftblade's (docs/46), the switches', the open map's changed test and its flows:
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "WeaponRosterTests;DevelopmentSwitchTests;FoundrySimulationSceneValueTests;FoundrySimulationTests;FoundryCohortTests;ClimbFloorContentTests;WardenRuleTests;RegentRuleTests;MyrrRuleTests;FoundryGateTests;FoundryGateCallTests;FoundryMyrrTests;FoundryFloorThreeTests;FoundryFinaleTests;FoundrySkillsTests;FloorTests;EncounterTests;MapStartFloorTests;FloorThemeTests;WeaponContentTests;WeaponForgeTests;FullSlotRuleTests;OfferCategoryTests;OfferEngineTests;CategoryBookTests;WeaponLoadoutTests;WeaponBehaviorTests;WeaponEvolutionTests;UpgradeIconSetTests;EffectArtTests;PaintedCinderSawTests;GameFeelTests;LocalisationTableTests;LocalisationAssetTests;LocalisationTests;ProfileStoreTests;HeroSkillUnlockTests;ArenaBuildTests;RiftbladeSimulationTests;BleedRuleTests;MomentumRuleTests;PhaseDashTests;HeroSkillRuleTests;RunTelemetryTests;CombatStateTests;DescentSeedTests;AutopilotCohortTests;DifficultyTierTests;OpenMapSimulationTests;OpenMapRunTests;OutworksSimulationTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AbilityFlowTests;WeaponRosterFlowTests;RiftbladeFlowTests;HeroAndMapChoiceFlowTests;MapChoiceFlowTests;MapChoiceArenaEntryTests;TierChoiceFlowTests;TurkishTierScreensTests;TurkishScreensTests;CinderArcanistTests;CinderArcanistAnimationTests;RelicForgeFlowTests;PaintedScreensFlowTests;SkillForgeFlowTests;AnvilFlowTests;ArenaScreenTests;RunResultTests;WeaponLoadoutFlowTests;LoadoutHudFlowTests;UpgradeIconFlowTests;UpgradeFlowTests;ChoiceCardsFlowTests;PaintedChoiceCardFlowTests;ChoicePanelAllocationTests;RunFeedbackFlowTests;HeroFeelTests;EnemyFeelTests;SlotCueTests;FoundryActorDepthTests;FoundryElevationTests;DepthProofArrangementTests;FoundryRegionTests;GearRunStartTests;HordeFlowTests;HordeBodyPoolTests;StaffSplashTests;HeroSkillsFlowTests;WardenFlowTests;GlassRegentFlowTests;MyrrFlowTests;GateBossFlowTests;GateHoldFlowTests;GateArrivalTests;BossFeelTests;BossBarkFlowTests;FloorFlowTests;FoundryDescentFlowTests;FoundryRunEndFlowTests;DescentFlowTests;IceFloorStartTests;PitEruptionFlowTests;DensityProofParityTests;SimulationParityTests;TelemetryFlowTests;CombatSceneTests;OutworksFlowTests;OutworksJumpFlowTests;OpenMapFlowTests;OpenMapObjectivesFlowTests"
+```
+
+The whole PlayMode suite is the safer gate, as 15.6 and 18.8 said: every foundry scene test now plays the roster and its
+gates, and main's tests written since 583bb5a9 (the fairness bundle's, the Riftblade's, the open map's) were last run
+under the open catalogue - a flow that takes new weapons from the offers or pins a gate fight's length may read the roster
+for the first time. `HordeBodyPoolTests` hangs when run alone (docs/21, 2026-12-05); here it runs behind fixtures that load
+Gameplay. What only Unity shows: the roster's cards and the Saw on a player's run, Ilya's "Clear The Foundry", the longer
+Warden and Regent fights, and with `nix.txt` the Vanguard's cards without the Daggers. `HordePacingMeasurement` should be
+run again (18.7). The APK is docs/23's, the lead's.
+
+**The data** (outside the repository, `E:/roster-ship-a6c30`): the three source trees as built (`src-merged` at 8b6c1418's
+code, `src-rr` at 1f358af0, `src-main` at a7c64c26), the default batches (`out/batch-<side>-f2`, `-f4`), the reads
+(`out/read-merged`, `out/read-rr`, `out/read-main`), and `pair.py`, which pairs two reads' CSVs run for run as
+`paired_bootstrap.py` pairs options within one.
