@@ -1,5 +1,12 @@
 # 46. Riftblade (Nix Vane) - the third character, proposed
 
+**Status 2026-12-06: built in the scene behind a development switch** (section "Built in the scene (2026-12-06)", at the
+end). `development/nix.txt` puts Nix on the roster of a development build or the Editor; without the file, and in every
+release build, the hero choice shows the two heroes as shipped. The lead took section 7's questions 1-5 (the owner
+delegated the gameplay calls); questions 6-9 and the art route stay the owner's. Nix wears a placeholder look (Ilya's
+rendered set tinted silver) until its own art exists. The rest of this paragraph and sections 1-7 are the proposal of
+2026-11-11.
+
 Proposed 2026-11-11 for the owner. Nothing here is built: no code, no asset. It is docs/40 section 4.1's Riftblade,
 "Edge Dancer", and the narrative bible's Nix Vane (docs/44 section 2.3), on the character pipeline docs/45 set for
 Ilya. It is the Daggers' character: docs/41's status of 2026-11-10 night left the Daggers' job "for their character",
@@ -803,3 +810,297 @@ What moved:
 
 The variants were not run again on cebf8775: the forge-walk fix moves every hero alike, and the proposal and its
 denominator moved within noise.
+
+## Built in the scene (2026-12-06)
+
+The third hero is playable in a development build behind one file. The lead took section 7's questions 1-5 (the owner
+delegated the gameplay calls; the owner reviews on the phone): **1** the go, behind a development switch only - nothing
+changes for a player without it, and a release build ignores it; **2** Phase Dash as the one active (skill 1), along the
+stick's heading, no Sever; **3** Quicksilver Stride on Nix's Daggers alone; **4** the gate's Warden band binds (45-65 s)
+and R_skill is read as measured (about 1.1x); **5** the unlock as proposed (the Quicksilver Vaults' clear carrying the
+Daggers), the switch making Nix choosable regardless. Questions 6-9 stay the owner's (below).
+
+**In short.**
+- `development/nix.txt` puts Nix third on the roster: the forge's hero chooser, the map choice's hero cards, `hero.txt`.
+  Without it the roster is the two heroes as shipped; a release build never reads it.
+- The rules are section 3's steps 1-4 and 7, in `Scripts` as pure bodies the CombatChecks compile, and the simulation
+  now plays the same bodies (one never-inlined body each); the default batch is byte-identical on 2 and 4 floors.
+- Re-read on today's code, seeds 1-200, both hands, every cohort: the careful Warden fight 53 / 50 s on floor 1 and 51 /
+  50 s on floor 2 (frame-perfect / human hands), the careful clears 200 / 197 of 200 (the Vanguard's 200 / 195), and the
+  weaker cohorts below the Vanguard's - what 2026-11-11 reported, within noise.
+- Nix carries skill 1 alone; skills 2 and 3 are a measured proposal (Quicksilver Flurry, Mirror Riposte), not built.
+- Its look is a placeholder: Ilya's rendered set and portrait tinted silver, the Shield Rush's icon and wake for the
+  dash, a code-drawn crimson rift over a bleeding enemy. The final art follows section 5's route.
+
+### Turning Nix on on the phone
+
+A development APK (docs/23's runbook), then, from a folder holding the file:
+
+    echo on> nix.txt
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb push nix.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+Any text but `off` turns it on; an empty file or `off` leaves the roster as shipped. The file is read as the scene loads
+(each run's start), so restart the app or start a run after pushing it. Nix is then the third hero of the map choice's
+hero row and of the forge's chooser (a tap cycles three); `echo hero_riftblade> hero.txt`, pushed the same way, starts
+every run with Nix whatever the profile chose. A development build opens every hero, so Nix needs no unlock there. To
+take it away: `adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/nix.txt` (and `hero.txt` if
+pushed). A release build ignores both (`DevelopmentSwitchTests`). With `autopilot.txt` the development autopilot plays
+Nix's dash as the simulation's pilot does.
+
+### What is built
+
+| Piece | As built | Where |
+|---|---|---|
+| The switch | `development/nix.txt`, read through `DevelopmentStart`'s one gate (the Editor and a development build only). On, `CombatSetup.Heroes` appends `Hero_Riftblade` loaded from `Resources/DevelopmentHeroes` - the only time it is loaded - so the roster, `ChooseHero`, the unlocks, the weapon roster's signatures and every view read three heroes. Off, the roster is the scene's `_heroes` as shipped and a choice of `hero_riftblade` (hero.txt, the profile) falls back to the default. No scene or prefab was edited | `DevelopmentStart.Riftblade`, `CombatSetup.Roster` |
+| The hero | `hero_riftblade`, Riftblade / Nix Vane, 85 health, the Daggers its own weapon (the forge sells none), `Ability_PhaseDash` in skill 1's slot, skills 2 and 3 empty (locked: the Forge's tab shows skill 1 alone), `HeroPassive.QuicksilverStride` (= 2, appended), the bible's three lines, unlocked by floor 2's clear carrying the Daggers (`HeroDefinition.UnlockFloor` 2, a new field, 1 by default so Ilya's reads as before) | `Resources/DevelopmentHeroes/Hero_Riftblade.asset`, `HeroDefinition`, `CombatSetup.UnlockHeroesForFloor` |
+| Bleed | `BleedRule` + `BleedState` (pure): a wound is 60 % of a crit as it landed on the strike's own target after its shares; wounds pool, each sets the pool back to six ticks of 0.5 s, each tick pays the pool over the ticks left, the last what is left; held through the boss's reveal. `BleedStatus` (scene, on `BurnStatus`'s pattern): added on the first wound, ticks on combat time as the hero's damage (a bleed kill drops and pays), stops with the enemy, the hero, and the run (`StanchAll` on `Run.Ended`); the horde's body pool sheds it as it sheds a burn. Events `Wounded`, `Bled`, `BleedKill` | `Scripts/Combat/BleedRule.cs`, `BleedStatus.cs`, `EncounterController.RemoveBody` |
+| Quicksilver Stride | `MomentumRule` + `MomentumState` (pure): 2.5 floor units walked and 1.2 s since the last; `Stride` the square root of `ArenaFloor.FloorDistanceSquared`, one never-inlined body. `WeaponRuntime.Momentum`: the weapon that carries the stride crits primed unless its rhythm does - `TryAttack`'s order is rhythm, primed, rolled, at the pattern's multiplier (the Daggers' 2) - and records `LastStrikeCritical`, `LastStrikePrimed` and `LastLanding` (the target's landing after the gate boss's and the elites' shares). The Daggers carry it from the run's start (or from the card that hands a pair over); `HeroMovementInput` feeds the walk from `HeroMotion`'s position before and after its step (the dash's travel included) and ticks the clock on the fight's time. Every crit of the Daggers opens a wound on `StruckWith` (`CombatSetup.OpenWound`). A runtime with no stride - every enemy's, the Vanguard's, Ilya's - strikes as it always did | `Scripts/Combat/MomentumRule.cs`, `WeaponRuntime`, `HeroMovementInput`, `CombatSetup.StartQuicksilverStride` |
+| Phase Dash | `AbilityKind.Dash` (= 6, appended) on `AbilityRuntime.Skill`: no damage, its radius the dash's length (the ring), 9 s on skill 1's clock (held through the reveal, shortened by the gear's line). `AbilityController` builds the Shield Rush's `HeroDash` body for it with a guard (`PhaseDashRule.GuardSeconds` 0.3); a press begins it along the stick's steer, the autopilot's heading, or the last steer with no finger down. `HeroMovementInput` steps the guard at every walk step (`HeroDash.StepGuard`) into `HealthState.SetGuarded` and moves the dash through `HeroDash.Move`. `HealthState` turns every hit away while guarded - before armour, the ward and every observer - and raises `Turned`; `WardenSlamService` raises `SlamTurned` for a blow that catches a guarded hero. Refused while Myrr's roots plant the hero or a jump has it in the air, as the Rush (`SkillRule.IsDash`) | `Scripts/Combat/PhaseDashRule.cs`, `HeroDash`, `HealthState`, `AbilityController`, `WardenSlamService`, `Data/Abilities/Ability_PhaseDash.asset` |
+| The autopilot's dash | The simulation's pilot in `DevelopmentAutopilot`: with the dash ready it holds at the Daggers' reach of the gate boss through the telegraph (`FootworkRule.StepIn`, the mark left to the dash) and dashes out along the mark's escape as the blow comes due within the guard (`SkillFootwork.BlowDueWithin` with the boss's own telegraph); out of a surround (`PhaseDashRule.Surrounded`: four within their own reach, under half health) along the kite's heading. The auto-farmer never dashes | `DevelopmentAutopilot.TryDash`, `DashHold` |
+| Telemetry | `run_end` ends - last, and only for the passive's hero - with `momentum_crits`, `bleeds_opened`, `bleed_kills`, `dash_turned`, `dash_slams_turned` and `dash_hold_sec` (seconds of the boss's telegraph spent inside its mark at the Daggers' reach with the dash ready, `PhaseDashRule.HoldsAtTheFeet`). Every other run_end keeps its keys. `run_start`'s `hero_id` and `ability_id` and `skill_1_uses` were there already | `RunTelemetry`, `RunTelemetryBridge.WatchRiftblade` |
+| Words | docs/60's rows, English and Turkish: `hero_riftblade.name` / `.subtitle` / `.role` / `.unlock_hint`, `ability_phase_dash.name` / `.description`, `hero.unlock_vaults_clear` (the hint under the weapon roster's lever). Turkish working names: Faz Atılımı (Phase Dash), "kanatır" for the bleed; the owner reviews the tr column | `Resources/Localisation/Strings.txt` |
+
+**Every number.** Health 85; the Daggers on the category base (7 every 0.3 s at 1.8, every third strike x2, x2 on the
+elites); `MomentumRule.StrideUnits` 2.5, `CooldownSeconds` 1.2, `CritMultiplier` 2 (where a pattern authors none);
+`BleedRule.WoundShare` 0.6, `DurationSeconds` 3, `TickSeconds` 0.5, `TicksPerWound` 6; Phase Dash (`Ability_PhaseDash`)
+`_amount` 3 floor units, `_duration` 0.2 s, `_cooldown` 9 s, `_radius` 3, `_damage` 0, `_kind` 6;
+`PhaseDashRule.GuardSeconds` 0.3, `SurroundCount` 4, `SurroundHealth` 0.5, `MarkReach` 2.8 (the Warden's 2.2 and the
+escape's 0.6); `HeroDefinition.UnlockFloor` 2; the placeholder tint #A9B0CE (section 5's coat colour);
+`BleedMarksView.Capacity` 12 marks, a size up from three ticks left.
+
+**The placeholder look** (named so in code and assets, not final art): `HeroDefinition.PlaceholderTint` lays #A9B0CE
+over a borrowed rendered set and portrait - Nix wears Ilya's set (`CinderArcanistArtSet`) and Ilya's portrait, so its
+ash-white robe reads as Nix's silver-grey coat and the hero reads as a third one on the phone; the staff in its hands is
+Ilya's, not the Daggers. `RenderedCharacterAnimator` tints the drawing (its hit flash stays the shader's), the map
+choice's hero card and the forge's chooser tint the portrait. The ability button wears the Shield Rush's icon until P4's
+is painted, and the dash draws the Shield Rush's wake (no shield impact at its end) where section 3 step 8's silver
+streak will go. A bleeding enemy carries a small code-drawn crimson (#CF4D64) rift with a silver edge over its body
+(`BleedMarksView`), a stand-in for P5's mark; no tick spark yet. Each hero's own art replaces it with no code change: a
+rendered set and a portrait on the asset, the tint back to white.
+
+### The parity: one body each
+
+The simulation's Riftblade research (2026-11-11) moved into `Scripts/Combat` as it stood, and the simulation plays the
+scene's bodies now: `BleedRule`/`BleedState`, `MomentumRule`/`MomentumState` (through `WeaponRuntime.Momentum`, the same
+property the scene sets), `HeroDash` with Phase Dash's guard, `HealthState.SetGuarded`/`Turned`, `AbilityRuntime` for
+the dash's cooldown (`DescentSimulation.PhaseDash()` restates `Ability_PhaseDash`, held to the asset by
+`FoundrySimulationSceneValueTests.TheRiftbladeIsItsAssets`), `PhaseDashRule.Surrounded` and
+`SkillFootwork.BlowDueWithin`. The float math the two share sits in never-inlined bodies (`BleedRule.WoundOf` and
+`TickOf`, `MomentumRule.Stride`, `HeroDash.StepOf` and `Move`, `EliteRule.DamageOn` and `WardenRule.DamageOn` inside
+`WeaponRuntime.LandingOn`); nothing here rounds a float product to an integer, draws, or raises to a power. Sever stays
+research (`RiftbladeRules.cs`).
+
+What changed against the 2026-11-11 stand-ins, each now the scene's reading:
+- the primed crit is `TryAttack`'s own: a primed strike draws no rolled chance, and its Rift Echo splinter comes from
+  the strike, before its pulse (the simulation threw it after);
+- a wound is 60 % of `LastLanding` - the weapon's landing after its shares, before the body's own guard (the Mirror
+  Sentry's) - opened once the strike has landed (it was opened inside the landing, after the sentry's guard);
+- the stride's clock, the bleed's ticks and the dash's cooldown hold through the boss's reveal, as every other clock of
+  the fight; the dash is refused during it;
+- the late escape times its press by the boss's own telegraph (the Regent's on floor 2), not the Warden's 1.1 s.
+
+Within a frame the scene and the simulation run in the same order: the stride's clock and the walk (and the dash's
+guard) at the walk step (`HeroMovementInput`, order -60; the simulation's `RiftWalk`), the gate boss's blow after it
+(-40), the weapons and their wounds after that, the bleeds with the burns.
+
+### The gate: the default batch byte-identical
+
+docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`,
+`FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, from a binary built at
+`lead-integrate-37` (`9f0454ea`) and one built at this build's code, each from its own `Tools/CombatChecks/bin/<side>`
+with a `FOUNDRY_OUT` of its own (docs/65 section 2.5's way):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv` (134,499), `foundry-cohorts-floor2.csv` (501,613), `foundry-cohorts.md` (8,349), `foundry-gate.md` (12,004) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 19,264 bytes there), `foundry-cohorts-floor3.csv` (466,968), `foundry-finale.csv` (325,894), `foundry-finale.md` (8,026) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+Run twice, each against the `lead-integrate-37` binary: on the code that moved the bodies (`f3692937`) and on the
+branch's last simulation code (`986586c9`: the skills proposal's research levers, off, and the dash stopped where the
+scene stops it). Both: the 13 reports above byte-identical, `foundry-batch.md` differing in time only. The scene's code
+(the switch, the views, the assets) is not compiled into the simulation.
+
+### Re-read on today's code (seeds 1-200, both hands, every cohort)
+
+`RiftbladeResearch.TheRiftbladeOverASeedBatch`, `RIFT_HEROES="vanguard +bare;ilya +bare;nix;nix none"`, two floors,
+seeds 1-200, frame-perfect and with `typical` hands, once from the `lead-integrate-37` binary (the 2026-11-11 stand-ins
+on today's main) and once on this build (the scene's bodies; the same to the digit from the binaries of `f3692937` and
+`986586c9`). The Vanguard's and Ilya's rows are the same in both, to the digit. Cells: frame-perfect ; human hands
+unless a table says otherwise.
+
+Clears of 200, floor 1 ; both floors:
+
+| Hero | careful | standing | first-card | clumsy | auto-farmer |
+|---|---|---|---|---|---|
+| Vanguard, fp | 200 ; 198 | 190 ; 178 | 196 ; 196 | 108 ; 95 | 9 ; 5 |
+| Vanguard, hh | 195 ; 193 | 187 ; 170 | 182 ; 179 | 78 ; 63 | 10 ; 6 |
+| Ilya, fp | 200 ; 200 | 193 ; 178 | 200 ; 200 | 187 ; 165 | 37 ; 20 |
+| Ilya, hh | 198 ; 194 | 182 ; 167 | 198 ; 192 | 134 ; 107 | 29 ; 13 |
+| **Nix as built, fp** | 200 ; 199 | 191 ; 181 | 192 ; 191 | 82 ; 69 | 11 ; 5 |
+| **Nix as built, hh** | 197 ; 194 | 180 ; 170 | 155 ; 153 | 41 ; 28 | 13 ; 10 |
+| Nix on the stand-ins (today's main), fp ; hh | 200 ; 200 , 197 ; 195 | 191 ; 184 , 180 ; 169 | 192 ; 192 , 155 ; 152 | 82 ; 67 , 42 ; 29 | 11 ; 5 , 13 ; 11 |
+| Nix with no active, fp ; hh | 200 ; 200 , 194 ; 190 | 188 ; 174 , 170 ; 156 | 193 ; 193 , 148 ; 140 | 78 ; 68 , 38 ; 29 | 11 ; 5 , 13 ; 10 |
+
+The Warden, the careful cohort's felled fights, P50 (P90) floor 1 ; floor 2, the shortest, and the deaths at the Warden
+(floor 1 ; floor 2, of the runs that reached it):
+
+| Hero | Frame-perfect | Shortest | Died | Human hands | Shortest | Died |
+|---|---|---|---|---|---|---|
+| Vanguard | 55 (69) ; 49 (62) | 37 ; 29 | 0 ; 2 | 51 (62) ; 49 (61) | 35 ; 30 | 4 ; 1 |
+| Ilya | 49 (60) ; 46 (57) | 35 ; 28 | 0 ; 0 | 46 (56) ; 46 (57) | 33 ; 28 | 2 ; 2 |
+| **Nix as built** | 53 (65) ; 51 (64) | 36 ; 31 | 0 ; 1 | 50 (60) ; 50 (62) | 31 ; 31 | 2 ; 3 |
+| Nix on the stand-ins | 53 (65) ; 51 (64) | 36 ; 31 | 0 ; 0 | 50 (60) ; 51 (64) | 31 ; 32 | 2 ; 2 |
+| Nix with no active | 58 (71) ; 48 (62) | 39 ; 32 | 0 ; 0 | 51 (62) ; 49 (60) | 35 ; 29 | 5 ; 3 |
+
+The rest, careful unless named, Nix as built:
+
+| Reading | Frame-perfect | Human hands | 2026-11-11 (fp / hh) |
+|---|---|---|---|
+| R_skill on the Warden, floor 1 (own damage a second with / without the dash) | 56.8 / 52.0 = 1.09x | 60.5 / 57.0 = 1.06x | 1.09x / 1.03x |
+| R_skill, floor 2 | 0.89x | 0.92x | 1.02x / 0.96x |
+| A Captain, walking in to falling P50 / P90; under fire P50 | 1.4 / 2.4 s; 1.1 s | 1.8 / 2.5 s; 1.4 s | 1.4 / 1.7 s; 1.12 / 1.37 s |
+| Captains felled within a frame of their first damage, every cohort | 0 | 0 | 0 |
+| Primed crits a minute; wounds a minute | 7.4; 6.1 | 8.1; 7.8 | 7.1 / 8.2; 7.0 / 9.4 |
+| Dashes a floor; hits the guard turned a floor | 4; 1.5 | 3; 2.3 | 4 / 3; 1.1 / 2.8 |
+| The Warden's slams that came down on the hero, turned | 93, all | 724, 75 % | 11, all / 1041, 79 % |
+| The bleed's share of the hero's damage; its kills a floor | 0.5 %; 1.3 | 0.9 %; 1.4 | 0.8 / 1.4 % |
+| Floor time P50, floor 1 ; 2 | 278 ; 275 s | 274 ; 273 s | 278 / 274 s (floor 1, cebf8775) |
+| The auto-farmer at floor 1's Warden: died there of those that reached it (the Vanguard's) | 73 of 84, 87 % (92 %) | 72 of 85, 85 % (91 %) | 89 / 85 % (92 / 91 %) |
+
+What holds, as 2026-11-11 reported it:
+- the Warden in the gate's band, 53 / 50 s on floor 1 and 51 / 50 s on floor 2, none under 31 s;
+- the careful clears at the Vanguard's (200 ; 199 and 197 ; 194 against 200 ; 198 and 195 ; 193);
+- skill 4's order in weaker hands: the clumsy cohort clears floor 1 82 / 41 times against the Vanguard's 108 / 78, the
+  first-card cohort with human hands 155 against 182, and their runs die in the halls (130 of the clumsy's 159 floor-1
+  deaths with human hands) - fragile under the horde, as docs/40 makes it;
+- the dash's worth as defence with human hands: the standing and first-card cohorts clear both floors 170 and 153 times
+  with it, 156 and 140 without;
+- the elites: a careful Captain falls 1.4 / 1.8 s from walking in, and none within a frame.
+
+What moved: floor 2's R_skill reads 0.89x / 0.92x (1.02x / 0.96x on 2026-11-11). The late escape now presses by the
+Regent's own telegraph on floor 2 and leaves the lane later, so more of its blows come down on a guarded hero (93
+against 11 frame-perfect, all turned) and fewer seconds are spent at its feet; the stand-ins on today's main read 0.91x
+/ 0.90x, so most of the move is today's floor 2, not the bodies. The auto-farmer still dies at the Warden a few runs
+less often than the Vanguard's (87 / 85 % against 92 / 91 %): docs/40's "boss'ta zorlanmalı" row stays short by a few
+runs, as it was.
+
+### Skills 2 and 3 for Nix: a proposal (design only, measured in the simulation)
+
+Nothing here is built in the scene: Nix carries skill 1 alone, its slots 2 and 3 stay empty (locked) on the hero asset,
+and `DescentSimulation.SkillsOf` gives it none. In docs/57's pattern (section 3.0's rules: one tap, no aim, skill 2
+deepens the hero's identity, skill 3 covers its weakness, skill 2 opens at floor 2's first clear and skill 3 at floor
+3's, the Forge forging each for 300 and 500 gold):
+
+**Skill 2 - Quicksilver Flurry** (opens at floor 2's first clear)
+- **Role and fantasy:** the courier's hands blur - for a moment every cut is the one the mirror saw coming. It deepens
+  the loop Nix is built on (move - crit - bleed) on the target the Daggers are for: the elites and the gate boss.
+- **Numbers (proposal):** for **3 s every strike of the Daggers takes the primed crit (x2) and so opens a wound, every
+  20 s**. No damage of its own: it scales with the build through the Daggers (docs/57 3.0), and the bleed with it.
+  Built, it is a timed hold on `MomentumState` (primed for the window) - no new damage path, the one-shot guard intact.
+- **On the phone:** the mirror pendant flares, the blades leave short silver after-images for the 3 s; the primed glint
+  stays lit at the blade hand.
+- **The autopilot:** timing cohorts with an elite or the gate boss at the Daggers' reach; the clumsy on cooldown with
+  any enemy in reach; the auto-farmer never.
+- **Considered:** Sever (docs/46's "later" active, the variant measured on 2026-11-11) adds damage of the dash's size
+  and saves no one, and needs a target a thumb cannot point at; a bleed cash-out (the Vent's way) pays little, since the
+  bleed is 0.5-2 % of Nix's damage.
+
+**Skill 3 - Mirror Riposte** (opens at floor 3's first clear)
+- **Role and fantasy:** Nix steps into its own reflection: blows pass through the mirror and come back as cuts. The
+  bible's mirror pendant, and the fragile hero's guard (85 health; its weaker cohorts die in the halls and its standing
+  one at the Warden - the tables above).
+- **Numbers (proposal):** for **1.2 s every hit on Nix is turned away (Phase Dash's guard, standing) and its striker
+  takes a wound of 60 % of the blow, every 18 s**. A timed window - four times the dash's guard, shorter than Ilya's 2 s
+  ward - because Nix is the skill-4 hero (docs/40 4.1): the boss's telegraph is the cue. Built, it is
+  `HealthState.SetGuarded` from a skill clock beside the dash's, and `Turned` opening a `BleedStatus` wound.
+- **On the phone:** a pane of silver glass flashes round Nix for the window, each turned blow cracks it with a crimson
+  line toward the striker.
+- **The autopilot:** timing cohorts as the gate boss's blow comes due on the hero within the window, or after a blow
+  that left Nix under 70 % (docs/57's ward rule); the clumsy on cooldown with an enemy within 2; the auto-farmer never.
+
+**Measured** (`RiftbladeResearch`, `RIFT_HEROES="nix;nix flurry 3 20;nix flurry 4 16;nix riposte 1.2 18;nix riposte 2
+18;nix flurry 3 20 riposte 1.2 18"`, seeds 1-200 - docs/56's exploration seeds, no confirmation block - two floors,
+every cohort, both hands; `RiftbladeKit`'s research levers, the skills given from the run's start as if forged, as
+docs/57's phase 2 read its six). Clears of 200, floor 1 ; both floors, careful / standing / first-card / clumsy (the
+auto-farmer presses nothing and is unchanged, 11 ; 5 and 13 ; 10):
+
+| Nix | Frame-perfect | Human hands | Careful Warden P50, floor 1 ; 2, fp , hh |
+|---|---|---|---|
+| as built (skill 1) | 200 ; 199 / 191 ; 181 / 192 ; 191 / 82 ; 69 | 197 ; 194 / 180 ; 170 / 155 ; 153 / 41 ; 28 | 53 ; 51 , 50 ; 50 |
+| Flurry 3 s / 20 s | 200 ; 200 / 192 ; 185 / 193 ; 193 / 80 ; 72 | 195 ; 192 / 180 ; 172 / 153 ; 150 / 46 ; 39 | 52 ; 52 , 50 ; 51 |
+| Flurry 4 s / 16 s | 200 ; 200 / 192 ; 185 / 193 ; 193 / 91 ; 75 | 195 ; 193 / 183 ; 180 / 153 ; 148 / 49 ; 40 | 52 ; 51 , 50 ; 51 |
+| Riposte 1.2 s / 18 s | 200 ; 199 / 190 ; 181 / 194 ; 193 / 92 ; 78 | 200 ; 198 / 185 ; 174 / 164 ; 163 / 51 ; 36 | 53 ; 51 , 50 ; 50 |
+| Riposte 2 s / 18 s | 200 ; 199 / 191 ; 184 / 196 ; 195 / 97 ; 86 | 199 ; 198 / 185 ; 175 / 166 ; 164 / 57 ; 44 | 53 ; 51 , 50 ; 50 |
+| Flurry 3 / 20 and Riposte 1.2 / 18 | 200 ; 200 / 191 ; 185 / 195 ; 195 / 94 ; 86 | 197 ; 196 / 184 ; 170 / 162 ; 159 / 62 ; 54 | 51 ; 52 , 50 ; 51 |
+
+- **Flurry** is pressed 2.7 times a floor by the careful pilot and gives it about 7 primed crits a floor (16-22 for the
+  clumsy one); a careful Captain falls 1.6 s from walking in with human hands against 1.8. The Warden's fight does not
+  move, and no Captain of any cell falls within a frame of its first damage (the primed x2 on the elite share's x2 and
+  its wound one-shot nothing). Its clears move within noise but for the clumsy cohort (-2 to +9 floor-1 clears
+  frame-perfect, +5 to +8 with human hands; +3 to +12 over both floors). Like docs/57's damage skills it is identity
+  more than power - the crit-bleed loop on the elites, for a player who reads it.
+- **Riposte** carries the run value, as docs/57's guards did: with human hands the careful clears reach 200 ; 198, the
+  first-card cohort +9 ; +10, the standing +5 ; +4, the clumsy +10 ; +8 (2 s: +16 ; +16). It turns 1.3 hits a floor for
+  the careful pilot (1.8 at 2 s) and 6.4 for the clumsy one (10.2). The Warden's band holds (50 s with either hands).
+- **Both together** take the clumsy cohort to 62 ; 54 with human hands, still under the Vanguard's skill-1 run (78 ;
+  63): skill 4 keeps its place in weaker hands.
+- **Proposed:** Quicksilver Flurry 3 s every 20 s and Mirror Riposte 1.2 s every 18 s, 2 s the lever if the device finds
+  1.2 s too tight for a thumb. Before either ships: the scene build (two `AbilityKind`s appended, two assets, two icons,
+  the autopilot's rules in `SkillFootwork`), docs/57's live re-read with the unlock as built, and docs/56's confirmation
+  block - the read above is two floors, floor 3 and the finale unplayed, and the unlock's timing (after the first
+  clears) not modelled.
+
+### Tests
+
+- CombatChecks (`dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`): **1,418 passed**, none failed (1,404
+  at the start: +18 new, the 6 pure-rule cases that moved out of `RiftbladeSimulationTests` -6, +2 telemetry). New:
+  `BleedRuleTests` (6: the numbers, a pool paid in full, a refresh that loses nothing, frames that sum to a tick, the
+  reveal's hold, nothing after the bleed is stanched), `MomentumRuleTests` (5: the stride's walk and clock, the
+  foundry's pace, rhythm-primed-rolled in `TryAttack`, a runtime never primed striking to the bit as one without,
+  `LastLanding` after the shares), `PhaseDashTests` (7: the numbers and kind 6, 3 units in 12 frames and 18 guarded, the
+  rim stops it and the guard runs its clock, every kind of hit turned before armour and the ward, skill 1's cooldown
+  held through the reveal and shortened by gear, the dash priming the crit, the autopilot's two rules and the hold),
+  `RunTelemetryTests` (+2: the Riftblade's run_end keys last, none on any other run), and `RiftbladeSimulationTests` (7)
+  and `HeroSkillRuleTests` on the moved bodies. `UnityCompileCheck`: 0 errors, 0 warnings.
+- EditMode only: `DevelopmentSwitchTests` (nix.txt read in the Editor and a development build, ignored by a release
+  build; any text but "off"), `FoundrySimulationSceneValueTests.TheRiftbladeIsItsAssets`, `LocalisationAssetTests` (the
+  development heroes' folder read beside Data).
+- PlayMode, `RiftbladeFlowTests` (6): the switch starts a run with 85 health, the Daggers, Phase Dash, the stride and
+  the tinted set; without it (no file, or "off") the roster and the run are as shipped even with hero.txt and the
+  profile naming Nix; the map choice shows Nix third with its tinted portrait; the dash moves 3 units in 0.2 s and fills
+  the stride, and its guard turns the Warden's slam (no health lost, `SlamTurned`); a primed Daggers crit opens a bleed
+  of 60 % of its landing that pays in full, and a bleed that kills; a frame's own work with Nix allocates nothing.
+
+**Unity's suites are the lead's** (no Unity in the worktree). EditMode, the classes changed and those over what they
+share:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.BleedRuleTests;Cryptforge.Tests.MomentumRuleTests;Cryptforge.Tests.PhaseDashTests;Cryptforge.Tests.RiftbladeSimulationTests;Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.DevelopmentSwitchTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.RunTelemetryTests;Cryptforge.Tests.WeaponBehaviorTests;Cryptforge.Tests.CombatStateTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundrySkillsTests;Cryptforge.Tests.WeaponRosterTests"
+
+PlayMode, the new flows and those through the changed scene paths (the roster and both choosers, the ability
+controller and the dash body, the walk step, the slam service, the horde's body pool, telemetry, the rendered hero):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "RiftbladeFlowTests;CinderArcanistTests;CinderArcanistAnimationTests;HeroAndMapChoiceFlowTests;MapChoiceFlowTests;PaintedScreensFlowTests;WeaponRosterFlowTests;AbilityFlowTests;HeroSkillsFlowTests;GateBossFlowTests;WardenFlowTests;MyrrFlowTests;OutworksFlowTests;HordeBodyPoolTests;TelemetryFlowTests;CombatSceneTests"
+
+### Left for the owner, and next
+
+For the owner (section 7, on the phone with `nix.txt`):
+- **6. The name** - Nix Vane (in code and docs as the bible has it), or Wren Strand, or Sable Quill. The id
+  `hero_riftblade` does not change with it; the name is two rows of the string table and the asset's fields.
+- **7. The bleed's look** - a crimson rift rather than blood (proposed; the placeholder rift shows where it sits).
+- **8. The palette** - silver-led (proposed; the placeholder tint is its coat colour) or the bible's purple-black.
+- **9. The art route** - send section 5's **P1** (the design sheet) to ChatGPT first; the chosen image fixes the look.
+  Then the one-model route Ilya and the Warden proved: `BuildBlenderRiftblade.py` in Blender 4.5 (not on this machine),
+  eight facings from one model - idle, walk, walking strike, strike, the dash as the Cast clip, hit, death - and P4 (the
+  dash's icon) and P5 (the bleed mark). Swapping the placeholder is an asset change: the set, the portrait, the icon,
+  the tint back to white.
+- Whether to ship Nix past the switch: the S23's device row (section 4) and a session by hand - the autopilot's press is
+  timed from the telegraph's progress, a thumb's is not (`dash_turned`, `dash_slams_turned` and `dash_hold_sec` on
+  run_end read a thumb's hold and press against the tables above).
+
+For the lead: the Unity suites above; the Editor's parity read (`HordePacingMeasurement` with
+`TestResults/horde-hero.txt` holding `hero_riftblade`, seeds 11-66) is not run, and needs `nix.txt` in its profile's
+development folder too, since the roster holds Nix only with it; the APK for the owner's phone is docs/23's. Memory: Nix
+borrows Ilya's atlases, so no new texture loads; its own art would add about Ilya's 4.20 MB (section 6's risk), loaded
+only with the switch since the hero lives in Resources.

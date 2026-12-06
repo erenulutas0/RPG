@@ -29,6 +29,10 @@ add +12.5 points to the clumsy cohort, +0.9 to careful, +2.1 to first-card, +3.8
 pooled number hides a hero gap: the clumsy Ilya completes 75.1 %, the clumsy Vanguard 38.6 %. The ward's size does not
 move the clumsy Ilya; its window does (section 15.2).
 
+**Status 2026-12-06: the third hero.** docs/46's Riftblade (Nix Vane), built behind `development/nix.txt`, carries
+skill 1 alone (Phase Dash, `AbilityKind.Dash`); its skills 2 and 3 are a measured proposal in this document's pattern -
+Quicksilver Flurry and Mirror Riposte, docs/46 "Built in the scene (2026-12-06)", "Skills 2 and 3 for Nix" - not built.
+
 Nothing in the game is built: no code under `Assets/`, no asset, scene, setting or package changed. One research file
 is added and the duel core grows: `Tools/CombatChecks/HeroSkillsResearch.cs` (the six skills as numbers, a cheap pinned
 test in every plain `dotnet test`, and two reports run by name) and six skill kinds, Ember Memory's burn, a bold policy
