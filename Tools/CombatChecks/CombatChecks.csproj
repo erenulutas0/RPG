@@ -335,6 +335,12 @@
     <Compile Include="../../Assets/_Project/Tests/Support/OpenMapValidator.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapLayoutTests.cs" />
     <Compile Include="OpenMapDrawing.cs" />
+    <!-- docs/66's O1 (2026-12-06): the Ashen Observatory as a pure map (AshenObservatoryLayout, Scripts/Art, above), its
+         ash tide's rule, its validator, and on demand its drawing for Tools/OpenMap/draw_open_map.py. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/AshenObservatoryValidator.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/AshenObservatoryTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/AshTideRuleTests.cs" />
+    <Compile Include="AshenObservatoryDrawing.cs" />
     <!-- docs/65's P0b, step B3 (2026-12-05): the open phase's rules on the owner's three layouts. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenPhaseTests.cs" />
     <!-- docs/65's P0b, step B4a (2026-12-05): the open map's greybox as planned (OpenMapGreybox, Scripts/Art, above), the
