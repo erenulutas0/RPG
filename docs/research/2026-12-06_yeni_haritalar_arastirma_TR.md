@@ -757,6 +757,27 @@ letters, no numbers.
 
 ---
 
+## 7. Sahibin düzeltmesi (2026-12-06): genişlik ve oynanış avlu gibi
+
+Sahip: "oynanış ve genişlik bağlamında bizim map'e benzesin." Uzun nef ve dar kule bu isteğe uymuyor. İki harita
+avlunun ölçüsünde (yaklaşık 44 x 36 birim) ve avlunun oynanışıyla yeniden kuruluyor: geniş, açık bir zemin; ortadaki
+bir yapının çevresinde dolaşıp sürüyü sürüklemek; kenarlarda salon bölgeleri; girişte Forge, kuzeyde kapı. Fark, şekil
+ve kata özel tek kuraldan geliyor.
+
+| | Avlu (bugün) | Çarklar Korosu (yeni) | Kül Gözlemevi (yeni) |
+|---|---|---|---|
+| Şekil | Elmas platform, ortada lav çukuru, adalar | Sekizgen salon, ortada çan çukuru, çevresinde 8 sütun | Tam genişlikte üç teras, güneyden kuzeye yükselen |
+| Ortadaki yapı | Lav çukuru (7 sn'de bir patlar) | Çan (12 sn'de bir çalar, dalga merkezden duvarlara yayılır) | Gözlemevi kubbesi kuzeyde (boss odası) |
+| Kural | Çukurdan uzak dur | Dalga gelince bir sütunun arkasına (gölge şeridine) geç | Kül belli aralıklarla alt terası basar, sonra çekilir; kesik çizgi bir sonraki seviyeyi gösterir |
+| Salon bölgeleri | 4 bölge | 4 şapel (batı, doğu, kuzeybatı, kuzeydoğu) | Her terasta yan bölgeler |
+
+İlk sayılar (simülasyon ölçecek): çan dalgası 12 sn'de bir, 1,5 sn uyarı, saniyede 12 birim yayılır, kahramana %10,
+düşmana %40. Kül alt terası yaklaşık 40 sn'de bir, 15 sn basar; katın son dakikasında orta terasın kenarına da çıkar.
+
+Atmosfer görselleri malzeme ve ışık için geçerli. Yerleşim yeni üstten planlardan kurulacak
+(2026-12-06_chatgpt_gorsel_sirasi_TR.md, adım 2 ve 3). Avlu ölçüsünde oldukları için ortak temel adımı daha da
+ucuzlar: salonlar, Forge ve kapı avludaki gibi kenarlarda duruyor.
+
 ## Kaynaklar
 
 Dış kaynaklar 2026-12-06'da okundu. Çoğu açılıp okundu; [K3] ayrıca ikinci kez açılıp doğrulandı. [K7], [K15], [K18],

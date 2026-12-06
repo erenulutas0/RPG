@@ -8,6 +8,7 @@ Referans görseller: `ArtDirection/2026-12-06/chatgpt-referanslar/` (sana ayrıc
 | R2 | Onaylanan Çarklar Korosu görseli (kamera ve çizim tarzı) |
 | R3 | Onaylanan Nix Vane tasarım kâğıdı |
 | R4, R5 | Bugünkü iki beceri ikonu (piksel sanat) |
+| R6 | Avlunun genel görünümü (genişlik ve açıklık) |
 
 **Her istemde:** referansları ekle, istemi yapıştır. Birden çok sonuç gelirse en iyisini seç. "Aynısı ama şunu
 değiştir" diye düzelttirebilirsin.
@@ -31,37 +32,21 @@ left. Walkways stay dark and clear so characters read at phone size; no orange i
 IMPORTANT CHANGES: the camera looks straight north up the screen - every terrace edge runs perfectly horizontal from the left side of the frame to the right, stacked bottom to top; no diagonal, no isometric rotation. Match the camera and the rendering style of the attached cathedral image. The ash is pale bone-white and light grey (#C9C4BC) with cold silver sparks, clearly much lighter than the dark floors, so the danger reads at a glance; keep the floors dark blue-black.
 ```
 
-## 2. Çarklar Korosu, üstten plan - ekle: R2
+## 2. Çarklar Korosu, üstten plan (YENİ: avlu genişliğinde) - ekle: R6, R2
+
+Sahibin düzeltmesi: yeni haritalar oynanış ve genişlik olarak avluya benzesin. Uzun nef yerine avlu kadar geniş,
+sekizgen bir salon. Ortada çukur yerine çan; çevresinde sekiz sütun.
 
 ```
-A top-down layout plan of one game level, for a designer to draw notes on. Seen straight from above like an
-architect's floor plan, soft flat shading, clean simple shapes, in a tall portrait frame (2:3): the level is a vertical
-strip about 2.5 times taller than wide, centred, with dark empty margins. From bottom to top: a small entrance porch
-(the start) with two small altars; a long nave with two columns of eight square pillars, leaving three aisles, the
-middle one wider; directly below each pillar a short dark-indigo shadow band; three small square side chapels, each
-with one wide doorway into the nave - lower left, middle right, upper left; on the upper right a raised balcony reached
-by a straight stepped ramp, with an anvil on it; on the top left a small bell-tower room; just below the top, a giant
-bell set into the nave's end wall; at the very top, behind two doorways, a semicircular apse holding a huge organ-like
-machine. Dark gaps in the outer walls where enemies enter. Flat colours: floor mid grey, walls near-black, pillars
-light ivory, ramps with step lines, the bell bronze. Painted low-poly look, light from the upper left. No text, no
-numbers, no labels, no arrows; leave the floor clear for notes.
+A top-down layout plan of one game level, for a designer to draw notes on. Seen straight from above like an architect's floor plan, soft flat shading, clean simple shapes, in a square frame. The level has the SAME SIZE AND OPENNESS as the attached floating stone court: one wide open floor for fighting crowds, about as wide as it is deep, floating in a dark void. Its shape: an octagonal cathedral hall. In the centre a round sunken pit about a quarter of the hall's width, with a giant bronze bell hanging over it (seen from above as a bronze circle). Around the pit a ring of eight thick square pillars, evenly spaced, halfway between the pit and the outer walls; behind each pillar, on the side away from the bell, a short dark-indigo shadow band (a safe spot). Along the outer walls four small open chapels (alcoves) - west, east, north-west, north-east - each with a wide opening into the hall. At the south edge a narrow entrance bridge coming in from the void; just inside it a small forge corner with an anvil. At the north edge a big gate in the wall on a short raised landing. Dark gaps in the outer walls where enemies enter. Keep the stone, brass and bronze materials of the attached cathedral image, but NOT its long narrow nave: this hall is wide and open like the court. Flat colours: floor mid grey, walls near-black, pillars light ivory, the pit black, the bell bronze, the shadow bands dark indigo. Light from the upper left. No text, no numbers, no labels, no arrows; leave the floor clear for notes.
 ```
 
-## 3. Kül Gözlemevi, üstten plan - ekle: 1. adımda seçtiğin Gözlemevi görseli
+## 3. Kül Gözlemevi, üstten plan (YENİ: avlu genişliğinde) - ekle: R6, Gözlemevi'nin yeni görseli
+
+Dar kule yerine avlu kadar geniş bir platform. Tüm genişliği kaplayan üç geniş teras; kül en alttakini basıyor.
 
 ```
-A top-down layout plan of one game level, for a designer to draw notes on. Seen straight from above like an
-architect's floor plan, soft flat shading, clean simple shapes, in a tall portrait frame (2:3): the level is a narrow
-vertical strip about four times taller than wide, centred, with dark empty margins. From bottom to top: a band of
-pale bone-white ash along the bottom edge; then six stacked terraces of equal height, each a wide rectangle, each one step
-higher than the one below, every step drawn as a dark line with a short lighter face; between every two terraces two
-stepped ramps, one near the left wall and one near the right wall, offset from the ramps of the next step so the
-route zig-zags; on the second, third and fourth terraces from the bottom a round marked fighting area; on the fifth an
-anvil between two small altars; on the sixth a raised gallery; two small side pockets with a chest close to the ash;
-dark gaps in the side walls where enemies enter; at the very top a round dome with a large lens in its centre,
-reached by a short wide stair. Flat colours: terraces in grey shades getting lighter as they rise, ramps with step
-lines, the ash pale bone-white. Light from the upper left. No text, no numbers, no labels, no arrows; leave the floor clear
-for notes.
+A top-down layout plan of one game level, for a designer to draw notes on. Seen straight from above like an architect's floor plan, soft flat shading, clean simple shapes, in a square frame. The level has the SAME SIZE AND OPENNESS as the attached floating stone court: one wide open platform for fighting crowds, about as wide as it is deep, floating in a dark night sky. It is split into THREE BROAD TERRACES stacked from south (bottom of the frame) to north (top), each running the full width of the platform and each one step higher than the one below: the lowest, southern terrace is a shallow basin half-filled with pale bone-white ash; the middle terrace is the largest open area; the northern terrace holds a round domed observatory with a great lens at its centre and a big door in its south wall. Between every two terraces, three wide stone stairways spread across the width (left, centre, right). A few large brass telescopes and armillary spheres stand on the terraces as obstacles to walk around, never blocking a stairway. A dashed pale line on the middle terrace near its south edge marks where the ash will rise to next. At the south edge a narrow entrance bridge; just inside it a small forge corner with an anvil. Dark gaps in the side walls where enemies enter. Keep the materials and the night mood of the attached observatory image, but NOT its narrow stacked strips: these terraces are wide and deep like the court. Flat colours: floors dark blue-grey getting lighter as they rise, stair steps as lines, the ash pale bone-white, brass pieces copper. Light from the upper left. No text, no numbers, no labels, no arrows; leave the floor clear for notes.
 ```
 
 ## 4. Nix, Phase Dash ikonu - ekle: R4, R5
