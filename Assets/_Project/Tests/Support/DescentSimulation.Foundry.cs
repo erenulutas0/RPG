@@ -1599,6 +1599,8 @@ namespace Cryptforge.Tests
             // floor is the run's first floor as its asset authors it; levers shape it (Shape) and set the run.
             public FoundryRun(FoundryHero hero, FoundryFloor floor, FoundryLevers levers, int seed, Action<string> trace)
             {
+                // docs/66 M2: floor 1 on a new floor's map where the levers name one (the same floor without the lever).
+                floor = NewFloorOf(floor, levers);
                 _trace = trace;
                 _heroDefinition = hero;
                 _authored = floor;
@@ -1689,6 +1691,8 @@ namespace Cryptforge.Tests
 
                 EnterFloor();
                 NoteFloorStart();
+                // docs/66 M2: the new floor's rule and pilot habits (DescentSimulation.NewFloors.cs); nothing without the lever.
+                BeginNewFloor();
             }
 
             // What one floor did, sized to the floor as the levers shape it.
@@ -1846,8 +1850,9 @@ namespace Cryptforge.Tests
                     else if (_rift == null)
                     {
                         // docs/57's Shield Rush, travelling, has the walk step (RushWalk); never at the default levers.
+                        // docs/66 M2: slowed in the Observatory's ash (NewFloorPace; the step itself without the lever).
                         if (_rush == null || !RushWalk())
-                            _heroMotion.Move(_steerX, _steerY, Step * _stamina.SpeedFactor, Map);
+                            _heroMotion.Move(_steerX, _steerY, NewFloorPace(Step * _stamina.SpeedFactor), Map);
                     }
                     else
                         RiftWalk();
@@ -1910,6 +1915,9 @@ namespace Cryptforge.Tests
                     TickWounds();
                 StepAltars();
                 StepPit();
+                // docs/66 M2: the new floor's rule where the pit's runs - the Choir's bell, the Observatory's ash (nothing
+                // without the lever).
+                StepNewFloor();
                 StepChest();
                 Pilot();
                 AnswerChoices();
@@ -1962,7 +1970,7 @@ namespace Cryptforge.Tests
                     _heroHealth.SetGuarded(_riposteLeft > 0f);
                 if (_dash != null && _dash.IsDashing)
                     _dash.Move(_heroMotion, Map, Step);
-                else if (_heroMotion.Move(_steerX, _steerY, Step * _stamina.SpeedFactor, Map))
+                else if (_heroMotion.Move(_steerX, _steerY, NewFloorPace(Step * _stamina.SpeedFactor), Map))
                 {
                     _lastHeadingX = _steerX;
                     _lastHeadingY = _steerY;
@@ -2908,8 +2916,10 @@ namespace Cryptforge.Tests
 
                 _hordeMotion.Held = _pitHeld;
                 _hordeMotion.Step(Step, PackGoalX, PackGoalY);
-                // docs/65 B5's leash on the open map (never without the open floor).
+                // docs/65 B5's leash on the open map (never without the open floor), and on docs/66 M2's new floors (never
+                // without the lever).
                 StepOpenLeash();
+                StepFloorLeash();
                 // docs/62 P0a's Outworks and docs/65's open phase: the state by the phase's clock (never without either).
                 if (!OpenHordeState(out HordeState state) && !OutworksHordeState(out state))
                 {
@@ -3015,6 +3025,9 @@ namespace Cryptforge.Tests
                 for (int attempt = 0; attempt < attempts; attempt++)
                 {
                     if (!map.HordeSpot(ordinal, attempt, HeroX, HeroY, out x, out y))
+                        continue;
+                    // docs/66 M2: never a spot in the Observatory's ash (nothing without the lever).
+                    if (NewFloorRefusesSpot(x, y))
                         continue;
                     bool clear = true;
                     for (int i = 0; clear && i < _hordeFoes.Count; i++)
@@ -4433,6 +4446,18 @@ namespace Cryptforge.Tests
                     stop = 0f;
                     _bandGuard = false;
                     _result.EscapeSeconds += Step;
+                    _doing = PilotDoing.Walk;
+                    return true;
+                }
+                // docs/66 M2: the new floor's shelter - from the Choir's bell, out of the Observatory's ash - where the court's
+                // pilot shelters from the pit (nothing without the lever).
+                if (NewFloorShelterGoal(cohort, x, y, out float nx, out float ny, out float nstop))
+                {
+                    gx = nx;
+                    gy = ny;
+                    stop = nstop;
+                    _bandGuard = false;
+                    _result.ShelterSeconds += Step;
                     _doing = PilotDoing.Walk;
                     return true;
                 }

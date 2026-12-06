@@ -199,6 +199,11 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.FloorSites.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FloorSitesTestLayout.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/FloorSitesTests.cs" />
+    <!-- docs/66's M2 (2026-12-06): floor 1 on the Choir of Gears or the Ashen Observatory with its rule (the bell, the ash
+         tide) and the pilots' habits on it, FoundryLevers.NewFloor, off by default; its tests and its probe (explicit). -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloors.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsSimulationTests.cs" />
+    <Compile Include="NewFloorsResearch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.WeaponRoster.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />
