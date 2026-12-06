@@ -76,7 +76,7 @@ namespace Cryptforge.UI
             }
             Build();
             GroundedSorting.Attach(transform, _body.sortingLayerID, 1);
-            ContactShadowView.Attach(transform, _body, .78f, GetComponent<Health>());
+            _shadow = ContactShadowView.Attach(transform, _body, .78f, GetComponent<Health>());
         }
 
         // docs/45: a hero with its own pre-rendered art - Ilya, and the Vanguard since 2026-11-22 - is drawn by
@@ -88,7 +88,10 @@ namespace Cryptforge.UI
         private void Start()
         {
             if (!OlderLookRequested() && RenderedCharacterAnimator.TakeOver(this, _body, _weapons, _attack) != null)
+            {
+                FitFootprint();
                 return;
+            }
             if (_puppetRequested)
             {
                 enabled = false;
@@ -97,6 +100,18 @@ namespace Cryptforge.UI
             }
             if (_painted == null)
                 BuildPainted();
+        }
+
+        // The contact shadow under the hero (Awake), and its width fitted to the run's hero: docs/69's Bastion stands its bell
+        // twice the Vanguard's width (HeroDefinition.Footprint, docs/68 "Bastion"); every other hero keeps the family's.
+        private ContactShadowView _shadow;
+
+        private void FitFootprint()
+        {
+            CombatSetup setup = FindFirstObjectByType<CombatSetup>();
+            float footprint = setup != null && setup.Hero != null ? setup.Hero.Footprint : 0f;
+            if (_shadow != null && footprint > 0f)
+                _shadow.Width = footprint;
         }
 
         // The id of the hero whose older looks these are; a development file asking for them leaves any other hero alone.

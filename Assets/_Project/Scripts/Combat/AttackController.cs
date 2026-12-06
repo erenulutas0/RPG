@@ -56,6 +56,16 @@ namespace Cryptforge.Combat
         // docs/57's daze on this attacker (SlowStatus.On sets it on the enemy's first touch): while dazed its weapon's clock
         // runs and it swings at nothing, as the simulation's EnemyAttack holds it. Null on every body no skill has touched.
         internal SlowStatus Slow { get; set; }
+        // docs/69's new heroes' kits (built 2026-12-07 behind their development switches; HeroKits): the step every weapon's
+        // cooldown takes (Overclock), the Bow's target (the Beacon's aim) and the passive after each strike (the retort's
+        // flare, the arcs, the kindling). Set on the hero's attacker by CombatSetup for such a hero alone; null on every
+        // enemy's and every other hero's, whose strikes are as they always were.
+        public IHeroKit Kit { get; set; }
+        // How many of the enemies the last strike reached - its target and its circle (the splash round it, an aura's round
+        // the attacker) - its own landings felled; counted only where CountsFelled is set (the hero's attacker, for docs/69's
+        // Voltwright unlock: HeroUnlock.IsThreeKillStrike), 0 on every other.
+        public bool CountsFelled { get; set; }
+        public int LastStrikeFelled { get; private set; }
         public event Action Attacked;
         // The target of each successful attack, right after Attacked, so views can place a strike effect at it.
         public event Action<Health> Struck;
@@ -92,6 +102,9 @@ namespace Cryptforge.Combat
             FightHold = null;
             GateBoss = null;
             Elites = null;
+            Kit = null;
+            CountsFelled = false;
+            LastStrikeFelled = 0;
             Attacked = null;
             Struck = null;
             StruckWith = null;
@@ -129,6 +142,7 @@ namespace Cryptforge.Combat
                 return;
 
             float deltaTime = Time.deltaTime;
+            Kit?.Frame(deltaTime);
             Fire(_weapon, deltaTime, true);
             if (_moreWeapons == null)
                 return;
@@ -138,14 +152,16 @@ namespace Cryptforge.Combat
 
         private void Fire(WeaponRuntime weapon, float deltaTime, bool first)
         {
-            weapon.Tick(deltaTime);
+            IHeroKit kit = Kit;
+            weapon.Tick(kit != null ? kit.WeaponStep(deltaTime) : deltaTime);
             if (!weapon.IsReady)
                 return;
             if (Slow != null && Slow.IsDazed)
                 return;
 
-            // Its Range, or an aura's own circle (WeaponRuntime.TargetReach).
-            Health target = _targeting.Acquire(weapon.TargetReach);
+            // Its Range, or an aura's own circle (WeaponRuntime.TargetReach) - or the kit's own aim for it (docs/69's Beacon).
+            Health target = kit != null ? kit.Aim(weapon, weapon.TargetReach) ?? _targeting.Acquire(weapon.TargetReach)
+                : _targeting.Acquire(weapon.TargetReach);
             if (target == null)
                 return;
 
@@ -164,9 +180,22 @@ namespace Cryptforge.Combat
             _inCritSplashRadius.Clear();
             if (weapon.CritSplash > 0f)
                 _targeting.CollectNear(target, weapon.CritSplashRadius, _inCritSplashRadius);
+            // docs/69's Voltwright's arcs leave from where the shell's target stood as it was struck.
+            float targetX = 0f, targetY = 0f;
+            if (kit != null)
+            {
+                Vector3 at = target.transform.position;
+                targetX = at.x;
+                targetY = ArenaFloor.FloorY(at.y);
+            }
             if (!weapon.TryAttack(target, _owner, _nearby, _inPulseRadius, _inCritSplashRadius,
                     weapon.KillBurst > 0f ? this : null, GateBoss, Elites))
                 return;
+            if (CountsFelled)
+                LastStrikeFelled = Felled(target);
+            // docs/69's passive after a strike of the weapon it rides on, before anything hears of the strike (the
+            // simulation's KitStruck comes before the Riftblade's wound and Ember Memory's burn).
+            kit?.Struck(weapon, target, targetX, targetY, _nearby);
 
             if (first)
             {
@@ -175,6 +204,20 @@ namespace Cryptforge.Combat
                 Struck?.Invoke(target);
             }
             StruckWith?.Invoke(target, weapon);
+        }
+
+        // The strike's own landings that felled what they struck: its target, and every other enemy of its circle (living
+        // as it was gathered).
+        private int Felled(Health target)
+        {
+            int felled = target.IsAlive ? 0 : 1;
+            for (int i = 0; i < _nearby.Count; i++)
+            {
+                IDamageable other = _nearby[i];
+                if (other != null && !ReferenceEquals(other, target) && !other.IsAlive)
+                    felled++;
+            }
+            return felled;
         }
 
         // For presentation that anticipates a blow (an enemy's strike windup, EnemyLookView): the target the first weapon

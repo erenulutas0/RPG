@@ -29,6 +29,11 @@ namespace Cryptforge.Combat
     // cooldowns, their effects' seconds, the glyph and the slows and dazes they laid - and stops a dash in flight, as Myrr's
     // roots do (HeroPlanted), which refuse the Rush too (SkillRule.RefusedWhilePlanted). The glyph goes out as the run
     // leaves its floor (LeaveFloor).
+    //   docs/69's new heroes' skill 1 (built 2026-12-07 behind their development switches): the Bastion's Molten Guard is a
+    // Guard in slot 1 (its armour on at the press, off as its seconds end, as skills 2 and 3's); the Voltwright's Overclock
+    // (AbilityKind.Overclock) strikes nothing - its seconds are IsActive, which its kit reads for every weapon's step
+    // (VoltwrightKit); the Beaconkeeper's Signal Flare (AbilityKind.Flare) strikes the heaviest enemy within its reach and the
+    // enemies round it and lays its mark on it (Mark).
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -111,6 +116,11 @@ namespace Cryptforge.Combat
         public Func<Health, bool> IsGateBoss { get; set; }
         // The stick's steer in floor units (HeroMovementInput.Steer): the Rush's heading while a finger is down.
         public Func<Vector2> Heading { get; set; }
+        // docs/69's Signal Flare: lays its mark on the enemy it struck for the flare's seconds (BeaconkeeperKit.Mark), handed
+        // over by CombatSetup; null where nothing plays it.
+        public Action<Health, float> Mark { get; set; }
+        // docs/69's Signal Flare as it struck: the enemy it marked (the view's flare); raised after Used.
+        public event Action<Health> Flared;
         // The Rush's dash (HeroMovementInput reads it) and the glyph; null for a hero without them.
         public HeroDash Dash { get; private set; }
         public SigilZone Sigil { get; private set; }
@@ -219,6 +229,12 @@ namespace Cryptforge.Combat
                 Used?.Invoke();
             else
                 SkillUsed?.Invoke(slot, ability);
+            if (_flaredAt != null)
+            {
+                Health flared = _flaredAt;
+                _flaredAt = null;
+                Flared?.Invoke(flared);
+            }
             if (reached == 0)
                 Wasted?.Invoke(slot, ability);
             return true;
@@ -295,9 +311,52 @@ namespace Cryptforge.Combat
                 case AbilityKind.Dash:
                     PhaseDash();
                     break;
+                case AbilityKind.Flare:
+                    return Flare(skill);
             }
             return -1;
         }
+
+        // docs/69's Signal Flare (the Beaconkeeper's skill 1): the heaviest enemy within its reach (Targeting.Heaviest: the
+        // most maximum health, the nearest on a tie) takes its damage and every other enemy within BeaconkeeperRule.FlareSplash
+        // of it the splash's, both scaled by the first weapon's build (SkillRule.Scaled; the splash through its one body,
+        // BeaconkeeperRule.Splash), all the ability's work; then it is marked for the flare's seconds (Mark). Returns how many
+        // it struck: none, and the flare is wasted, with no enemy in reach.
+        private int Flare(AbilityRuntime skill)
+        {
+            Health target = _targeting.Heaviest(skill.Radius);
+            if (target == null)
+                return 0;
+            WeaponRuntime first = FirstWeapon?.Invoke();
+            float scale = first != null ? SkillRule.Scaled(1f, first.Damage, first.BaseDamage) : 1f;
+            float damage = first != null ? SkillRule.Scaled(skill.Damage, first.Damage, first.BaseDamage) : skill.Damage;
+            _targeting.CollectNear(target, BeaconkeeperRule.FlareSplash, _splash);
+            int struck = 1;
+            float before = target.Current;
+            target.ApplyDamage(new DamageContext(damage, _owner));
+            FlareDealt += before - target.Current;
+            float splash = BeaconkeeperRule.Splash(BeaconkeeperRule.FlareSplashDamage, scale);
+            for (int i = 0; i < _splash.Count; i++)
+            {
+                if (!(_splash[i] is Health near) || !near.IsAlive)
+                    continue;
+                struck++;
+                float was = near.Current;
+                near.ApplyDamage(new DamageContext(splash, _owner));
+                FlareDealt += was - near.Current;
+            }
+            _splash.Clear();
+            if (target.IsAlive)
+                Mark?.Invoke(target, skill.Duration);
+            _flaredAt = target;
+            return struck;
+        }
+
+        // The flare's target of this press, for Flared after Used.
+        private Health _flaredAt;
+
+        // What Signal Flare's strikes took off over the run (telemetry's flare_dealt): its target's and its splash's.
+        public float FlareDealt { get; private set; }
 
         // docs/46's Phase Dash: along the stick's heading (or the autopilot's, TryUse(slot, heading)), or with no finger down
         // the way the hero last steered; the dash itself and its guard begin at the next walk step (HeroMovementInput). It
@@ -486,7 +545,12 @@ namespace Cryptforge.Combat
             // than wait to lunge on along its old heading once it walks again (HeroDash.Stop; the simulation stops its own
             // at its walk step).
             bool held = IsHeld;
+            // Slot 1's effect ends as its seconds run out, as skills 2 and 3's below: docs/69's Molten Guard (a Guard in slot
+            // 1) takes its armour off; nothing for the Burst and the Vent, which hold no seconds, the dash or Overclock.
+            bool wasActive = Ability.IsActive;
             Ability.Tick(deltaTime, held);
+            if (wasActive && !Ability.IsActive)
+                End(Ability);
             if (Heading != null)
             {
                 Vector2 steer = Heading();

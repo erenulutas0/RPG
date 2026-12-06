@@ -577,6 +577,21 @@ namespace Cryptforge.Combat
         public bool IsGateBossOfWave(IDamageable enemy) => _gateBossWave && _wave.Count > 0 && enemy != null && ReferenceEquals(_wave[0].Health, enemy);
         public bool IsEliteLeaderOfWave(IDamageable enemy) => _eliteWave && _wave.Count > 0 && enemy != null && ReferenceEquals(_wave[0].Health, enemy);
 
+        // docs/69's Beacon (the Beaconkeeper's Bow, behind development/beaconkeeper.txt): whether this enemy is one its aim
+        // prefers - the gate boss standing, or any enemy of an elite room's wave (the simulation's Foe.Elite: the Captain and
+        // its escort alike); never the horde, the halls' waves or the gate's escort. The wave is a handful: no allocation.
+        public bool IsHeavy(IDamageable enemy)
+        {
+            if (enemy == null || _wave.Count == 0 || (!_eliteWave && !_gateBossWave))
+                return false;
+            if (_gateBossWave)
+                return !_wave[0].Defeated && ReferenceEquals(_wave[0].Health, enemy);
+            for (int i = 0; i < _wave.Count; i++)
+                if (ReferenceEquals(_wave[i].Health, enemy))
+                    return true;
+            return false;
+        }
+
         // Null for an enemy that is not part of the current wave, for example the hero or a test's own damage.
         public EnemyDefinition DefinitionOf(IDamageable enemy) => Find(enemy)?.Definition;
 

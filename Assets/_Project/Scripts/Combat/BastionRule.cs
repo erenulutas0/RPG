@@ -4,9 +4,10 @@ using System.Runtime.CompilerServices;
 namespace Cryptforge.Combat
 {
     // The Bastion, Orr Bramm (docs/69; docs/44 section 2.4): the tank who stands in the crowd and grinds it with its halo,
-    // the Cinder Saw. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 2 and 5); nothing in
-    // the scene plays it yet. Every number the scene build will read lives here, each beside the sweep docs/69 measured it
-    // in, so the scene's CombatSetup and AbilityController and the simulation's FoundryRun call the same bodies.
+    // the Cinder Saw. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 2 and 5), built in the
+    // scene on 2026-12-07 behind development/bastion.txt (docs/69 "Built in the scene": Hero_Bastion, BastionKit). Every
+    // number lives here, each beside the sweep docs/69 measured it in, so the scene's CombatSetup, Health and BastionKit and
+    // the simulation's FoundryRun call the same bodies.
     //
     // - The body: MaximumHealth, the slowest walk (WalkFactor of the foundry's 3.5 units a second, Walk) and a plate of
     //   PlateArmor on HeroStats' armour pool (reduction = armour / (armour + 100)), under the cards' and the gear's.

@@ -32,6 +32,22 @@ namespace Cryptforge.UI
             }
         }
 
+        // The patch's own width, world units, as Attach set it: docs/69's Bastion widens its hero's under the bell
+        // (HeroDefinition.Footprint, HeroLookView) once the run's hero is known.
+        internal float Width
+        {
+            get => _width;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                    throw new System.ArgumentOutOfRangeException(nameof(value));
+                if (_width == value)
+                    return;
+                _width = value;
+                Refresh();
+            }
+        }
+
         internal static ContactShadowView Attach(Transform actor, SpriteRenderer body, float width, Health health)
         {
             // A live actor clone already contains the generated child, but not its non-serialized view state.

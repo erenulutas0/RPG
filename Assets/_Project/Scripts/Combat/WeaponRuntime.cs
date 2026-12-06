@@ -5,6 +5,16 @@ using Cryptforge.Progression;
 
 namespace Cryptforge.Combat
 {
+    // docs/69's Signal Flare (the Beaconkeeper's skill 1, built in the scene 2026-12-07 behind development/beaconkeeper.txt):
+    // a mark read on every landing of the weapon that carries it (WeaponRuntime.Mark) - the strike's, its splash's, its
+    // burst's, its splinter's and its pulse's - after the gate boss's and the elites' shares (LastLanding is read before it):
+    // the landing as it lands on struck. The scene's BeaconkeeperKit is the one implementation; the simulation reads the same
+    // pure bodies in its own damage path (DescentSimulation.NewHeroes.cs, BeaconMarked).
+    public interface IStrikeMark
+    {
+        float On(IDamageable struck, float landing, bool gateBoss);
+    }
+
     // A per-attacker snapshot. Definitions are never mutated by combat; upgrades modify these runtime stats.
     public sealed class WeaponRuntime
     {
@@ -147,6 +157,9 @@ namespace Cryptforge.Combat
         // (TryAttack: rhythm, primed, rolled). The composition root hands it to the Riftblade's Daggers (CombatSetup), the
         // simulation to the same weapon (DescentSimulation's StridesWith).
         public MomentumState Momentum { get; set; }
+        // docs/69's Signal Flare's mark (IStrikeMark), on every weapon of the Beaconkeeper (CombatSetup); null on every other
+        // weapon - every enemy's, every other hero's and the simulation's, whose landings are as they always were.
+        public IStrikeMark Mark { get; set; }
         // The last strike's facts, for what a crit opens (docs/46's Bleed, on StruckWith): whether it was critical (the
         // rhythm's, a rolled one or the primed one), whether it was the primed one, and its landing on its own target as
         // this weapon dealt it - the amount after the gate boss's and the elites' shares, before the body's own guard.
@@ -207,6 +220,7 @@ namespace Cryptforge.Combat
             AttacksMade = 0;
             Seed = 0;
             Momentum = null;
+            Mark = null;
             LastStrikeCritical = false;
             LastStrikePrimed = false;
             LastLanding = 0f;
@@ -317,7 +331,7 @@ namespace Cryptforge.Combat
             float burstShare = KillBurst;
             float landing = LandingOn(target, damage, gateBoss, elites);
             LastLanding = landing;
-            target.ApplyDamage(new DamageContext(landing, source, critical));
+            target.ApplyDamage(new DamageContext(Marked(target, landing, gateBoss), source, critical));
             NoteIfFelled(target, burstShare);
             if (Pattern.Behavior != WeaponBehavior.DirectHit && nearby != null)
             {
@@ -438,7 +452,12 @@ namespace Cryptforge.Combat
         // the struck enemy up among the elites: the product would be the amount.
         private void Land(IDamageable struck, float amount, IDamageable source, bool critical, IDamageable gateBoss,
             IReadOnlyList<IDamageable> elites) =>
-            struck.ApplyDamage(new DamageContext(LandingOn(struck, amount, gateBoss, elites), source, critical));
+            struck.ApplyDamage(new DamageContext(Marked(struck, LandingOn(struck, amount, gateBoss, elites), gateBoss), source,
+                critical));
+
+        // A landing through the weapon's mark (docs/69's Signal Flare), the landing itself on a weapon without one.
+        private float Marked(IDamageable struck, float landing, IDamageable gateBoss) =>
+            Mark != null ? Mark.On(struck, landing, gateBoss != null && ReferenceEquals(struck, gateBoss)) : landing;
 
         // What a landing of amount deals struck, its shares taken: Land's amount, and the strike's own target's (LastLanding).
         private float LandingOn(IDamageable struck, float amount, IDamageable gateBoss, IReadOnlyList<IDamageable> elites) =>
