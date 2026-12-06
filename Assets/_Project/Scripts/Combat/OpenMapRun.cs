@@ -182,6 +182,12 @@ namespace Cryptforge.Combat
         // ring offered when nothing nearer stood off the screen (OpenSpawns.Fill's last tier) - its seconds start again;
         // otherwise they run on. True once they reach OpenMapNav.LeashSeconds: the enemy leaves the floor unpaid and the
         // director fills its place. nearest starts at Unreached for a new body.
+        // docs/66 M1: where the leash runs - on every floor played on an open map, by that map's own walk (its OpenMapNav):
+        // docs/65's open phase on the owner's layouts, and a floor on a map's own sites (the Choir of Gears, the Ashen
+        // Observatory, development/new-floor.txt) through all its rooms; never on the court (FoundryMap: IFloorMap.Leashed
+        // is false there) nor on a hall's rhombus (no map). The nav to leash by, or null where no leash runs.
+        public static OpenMapNav LeashNav(IFloorMap map) => map is OpenMap open ? open.Nav : null;
+
         public static bool StepLeash(int walk, ref int nearest, ref float seconds, float deltaTime)
         {
             if (float.IsNaN(deltaTime) || deltaTime < 0f)

@@ -331,5 +331,7 @@ namespace Cryptforge.Art
         void IFloorSites.GateExitSpot(out float x,out float y)=>GateExitSpot(out x,out y);
         void IFloorSites.PlaceAtGate(int count,EntryPlacement[] output)=>PlaceAtGate(count,output);
         FloorHazard IFloorSites.Hazard=>FloorHazard.PitEruption;
+        // docs/66 M1: the court's chest stands on ChestRule's own ring, as it always has.
+        bool IFloorSites.ChestSpot(int roomIndex,out float x,out float y){x=y=0f;return false;}
     }
 }

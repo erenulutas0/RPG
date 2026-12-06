@@ -185,6 +185,11 @@ namespace Cryptforge.Art
         public static readonly Rgba PadColour = new Rgba(232, 236, 226);
         public static readonly Rgba MouthColour = new Rgba(186, 122, 226);
         public static readonly Rgba MouthDark = new Rgba(24, 16, 34);
+        // docs/66 M1's floor sites (OpenMapSites): a hall's district, the Forge, the gate, an altar.
+        public static readonly Rgba DistrictColour = new Rgba(232, 128, 96);
+        public static readonly Rgba ForgeColour = new Rgba(255, 140, 48);
+        public static readonly Rgba GateColour = new Rgba(204, 214, 236);
+        public static readonly Rgba AltarColour = new Rgba(196, 140, 255);
 
         private readonly OpenMap _map;
         private readonly int[] _rampGroup;
@@ -722,6 +727,9 @@ namespace Cryptforge.Art
         // E the double lane of the entry, S a stepped plate in a ring with a beacon over it, an anvil's capture ring, a
         // chest, a crate, the hall wave's seal, the secret, the pad's ring and chevron with its carry dashed to its landing,
         // an edge mouth's dark opening and chevron in. The Keeper's stops are B4b's; the landmarks are named, not drawn.
+        // docs/66 M1's floor sites: a hall's district (D) its reach's ring (FoundryMap.RoomSiteRadius) round a smaller one,
+        // the Forge (F) an anvil in that ring, the gate (G) a portcullis in its hold ring (ExitRule.GateRadius), an altar (Y)
+        // its ring (AltarRule.Radius) round a diamond.
         private void PlanMarkers()
         {
             for (int s = 0; s < _map.Sites.Count; s++)
@@ -786,6 +794,27 @@ namespace Cryptforge.Art
                     case OpenMapSiteKind.Landmark:
                         labelLift = 0f;
                         break;
+                    case OpenMapSiteKind.HallDistrict:
+                        Ring(mesh, x, y, h, HallWaveRadius, .1f, DistrictColour);
+                        Ring(mesh, x, y, h, HallWaveRadius * .45f, .07f, DistrictColour);
+                        break;
+                    case OpenMapSiteKind.Forge:
+                        Ring(mesh, x, y, h, HallWaveRadius, .1f, ForgeColour);
+                        FloorRect(mesh, x - .38f, y - .14f, x + .38f, y + .14f, h, AnvilIron);
+                        FloorRect(mesh, x - .44f, y + .14f, x + .44f, y + .26f, h, ForgeColour);
+                        labelLift = .75f;
+                        break;
+                    case OpenMapSiteKind.Gate:
+                        Ring(mesh, x, y, h, ExitRuleGateRadius, .1f, GateColour);
+                        for (int bar = -2; bar <= 2; bar++)
+                            FloorRect(mesh, x + bar * .22f - .04f, y - .5f, x + bar * .22f + .04f, y + .5f, h, GateColour);
+                        FloorRect(mesh, x - .55f, y + .44f, x + .55f, y + .56f, h, GateColour);
+                        labelLift = .85f;
+                        break;
+                    case OpenMapSiteKind.Altar:
+                        Ring(mesh, x, y, h, AltarRadius, .08f, AltarColour);
+                        FloorDiamond(mesh, x, y, .28f, h, AltarColour);
+                        break;
                 }
                 _labels.Add(new OpenMapGreyboxLabel(LabelOf(site), s, site.Kind, x, DrawnY(y, h) + labelLift));
             }
@@ -796,6 +825,8 @@ namespace Cryptforge.Art
         private const float ExitRuleGateRadius = 1.3f;
         private const float AnvilRadius = 2.2f;
         private const float HallWaveRadius = 1.6f;
+        // docs/66 M1: an altar's ring (AltarRule.Radius).
+        private const float AltarRadius = 1.2f;
 
         public static string LabelOf(OpenMapSite site)
         {
@@ -813,7 +844,7 @@ namespace Cryptforge.Art
                 case OpenMapSiteKind.Mouth: return "H" + site.Ordinal;
                 case OpenMapSiteKind.KeeperStop: return "K" + site.Ordinal;
                 case OpenMapSiteKind.Landmark: return site.Ordinal >= 1 && site.Ordinal <= 3 ? "TVB".Substring(site.Ordinal - 1, 1) : "#";
-                // docs/66 M0's floor sites (OpenMapSites): labelled only; M1 draws their marks.
+                // docs/66 M0's floor sites (OpenMapSites), drawn since M1 (PlanMarkers).
                 case OpenMapSiteKind.HallDistrict: return "D" + site.Ordinal;
                 case OpenMapSiteKind.Forge: return "F";
                 case OpenMapSiteKind.Gate: return "G";
