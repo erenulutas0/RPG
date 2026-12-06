@@ -192,6 +192,11 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Outworks.cs" />
     <!-- docs/65's P0b, step B5 (2026-12-05): floor 1 on the open map, then the Forge and the Warden, FoundryLevers.OpenFloor, off by default. -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.OpenMap.cs" />
+    <!-- docs/66's M0 (2026-12-06): a floor's sites on any map - a floor naming an open map's layout plays its rooms at the
+         layout's sites (FoundryFloor.Layout, off for the three floors), the test floor's layout, and their tests. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.FloorSites.cs" />
+    <Compile Include="../../Assets/_Project/Tests/Support/FloorSitesTestLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/FloorSitesTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.WeaponRoster.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />

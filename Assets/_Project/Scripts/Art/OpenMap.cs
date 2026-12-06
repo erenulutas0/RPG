@@ -35,7 +35,14 @@ namespace Cryptforge.Art
         Mouth,
         KeeperStop,
         // Solid dress the owner placed by name (the foundry tower's base, the crane's base, the bellows): drawn, not walked.
-        Landmark
+        Landmark,
+        // A floor's rooms on its own map (docs/66 M0, OpenMapSites): a hall's district (D1... in the round's order), the
+        // Forge (F), the gate (G: the boss's spot and the landing left from) and an altar (Y1...). The open phase reads
+        // none of them.
+        HallDistrict,
+        Forge,
+        Gate,
+        Altar
     }
 
     // One placed objective or mark: its cell, the ground's level under it as the layout's tables give it (an object hides

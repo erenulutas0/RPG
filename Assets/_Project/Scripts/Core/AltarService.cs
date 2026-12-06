@@ -30,10 +30,14 @@ namespace Cryptforge.Core
             var arena = _arena = FindFirstObjectByType<ArenaView>();
             if (arena == null || !arena.IsFoundryRegion)
                 return;
-            var x = new float[FoundryMap.AltarCount];
-            var y = new float[FoundryMap.AltarCount];
+            // The floor's altars on its sites (docs/66 M0, IFloorSites: the court's FoundryMap.AltarSite), as the arena
+            // carries them when the run begins. A floor on another map's sites builds its own (M1: the field and AltarView's
+            // sigils are built once a run today).
+            IFloorSites sites = arena.Geometry.Sites;
+            var x = new float[sites.AltarCount];
+            var y = new float[sites.AltarCount];
             for (int i = 0; i < x.Length; i++)
-                FoundryMap.AltarSite(i, out x[i], out y[i]);
+                sites.AltarSite(i, out x[i], out y[i]);
             _field = new AltarField(x, y);
             _floor = setup.Encounters.FloorNumber;
         }

@@ -4,11 +4,12 @@ using Cryptforge.Combat;
 namespace Cryptforge.Art
 {
     // One immutable layout shared by rendering, movement, spawn placement and pursuit.
-    public sealed class FoundryMap : IFloorMap
+    public sealed class FoundryMap : IFloorMap, IFloorSites
     {
-        // The court as a floor's map (IFloorMap, docs/65 section 3.7): one instance whose every answer is a static's
-        // below. It keeps no state, so the scene and every simulated run share it; the court's own features (the halls'
-        // sites, the gate, the altars, the pit) stay statics, read by the court's own rules.
+        // The court as a floor's map (IFloorMap, docs/65 section 3.7) and as a floor's sites (IFloorSites, docs/66 M0): one
+        // instance whose every answer is a static's below. It keeps no state, so the scene and every simulated run share
+        // it. The court's features (the halls' districts, the gate, the altars, the pit) stay statics; the rules that place
+        // a room or a fixture ask them through IFloorSites, so a floor on another map plays the same rooms at its own.
         public static readonly FoundryMap Court = new FoundryMap();
         private FoundryMap() { }
         public const float Axis = .70710678f;
@@ -316,5 +317,19 @@ namespace Cryptforge.Art
             HordeSpot(ordinal,attempt,heroX,heroY,out x,out y);
         void IFloorMap.PlacePack(int ordinal,int count,float heroX,float heroY,float separation,EntryPlacement[] output)
             =>PlacePack(ordinal,count,heroX,heroY,separation,output);
+        // IFloorSites (docs/66 M0): the statics above to the bit - a run starts at the court's origin; the four districts'
+        // round (RoomSite); no place of the Forge's (it opens where the hero stands); the two altars; the gate's landing and
+        // its walk-out (GateExitSpot, PlaceAtGate); the pit's eruption at the centre (PitEruptionRule's band).
+        public const float EntryX=0f,EntryY=0f;
+        void IFloorSites.Entry(out float x,out float y){x=EntryX;y=EntryY;}
+        int IFloorSites.RoomSiteCount=>RoomSiteCount;
+        float IFloorSites.RoomSiteRadius=>RoomSiteRadius;
+        void IFloorSites.RoomSite(int hallsBefore,int ordinal,out float x,out float y)=>RoomSite(hallsBefore,ordinal,out x,out y);
+        bool IFloorSites.ForgeSite(out float x,out float y){x=y=0f;return false;}
+        int IFloorSites.AltarCount=>AltarCount;
+        void IFloorSites.AltarSite(int altar,out float x,out float y)=>AltarSite(altar,out x,out y);
+        void IFloorSites.GateExitSpot(out float x,out float y)=>GateExitSpot(out x,out y);
+        void IFloorSites.PlaceAtGate(int count,EntryPlacement[] output)=>PlaceAtGate(count,output);
+        FloorHazard IFloorSites.Hazard=>FloorHazard.PitEruption;
     }
 }

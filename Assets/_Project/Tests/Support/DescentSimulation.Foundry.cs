@@ -1369,7 +1369,8 @@ namespace Cryptforge.Tests
             private readonly HeroMotion _heroMotion;
             private readonly HeroStamina _stamina;
             private readonly AbilityRuntime _ability;
-            private readonly AltarField _altars;
+            // The floor's altars (AltarService's field): built on the floor's sites, again when a descent changes them.
+            private AltarField _altars;
             private readonly PitEruptionClock _pit = new PitEruptionClock();
             private bool _pitRunning;
             private readonly WardenSlamClock _slam = new WardenSlamClock();
@@ -1613,7 +1614,11 @@ namespace Cryptforge.Tests
                 _hero = new FoundryHeroBody { State = _heroHealth, Run = this };
                 _stamina = HeroStamina.ForCurrentRules();
                 _heroMotion = new HeroMotion(HeroSpeed * FoundryPace);
-                _heroMotion.Place(0f, 0f, Map);
+                // docs/66 M0: the floor's map and sites (FoundryFloor.Layout; the court's without one), and the hero at their
+                // entry - the court's origin on the court.
+                EnterFloorMap(floor);
+                Sites.Entry(out float entryX, out float entryY);
+                _heroMotion.Place(entryX, entryY, Map);
                 _heroStats = new HeroStats(hero.MaximumHealth, _heroMotion.Speed, _stamina.Bar);
                 _heroStats.Changed += () => HeroStatsBinding.Apply(_heroStats, _heroHealth, _heroMotion, _stamina);
                 HeroStatsBinding.Apply(_heroStats, _heroHealth, _heroMotion, _stamina);
@@ -1668,11 +1673,8 @@ namespace Cryptforge.Tests
                     if (_dash == null && _rift.RiposteSeconds > 0f)
                         _heroHealth.Turned += HeroTurned;
                 }
-                var altarX = new float[FoundryMap.AltarCount];
-                var altarY = new float[FoundryMap.AltarCount];
-                for (int i = 0; i < altarX.Length; i++)
-                    FoundryMap.AltarSite(i, out altarX[i], out altarY[i]);
-                _altars = new AltarField(altarX, altarY);
+                // AltarService.Initialize: the floor's altars on its sites (docs/66 M0; the court's FoundryMap.AltarSite).
+                _altars = AltarsOn(Sites);
                 // PitEruptionService.Initialize: the rim's slag holds the packs while the pit warns, from the state its
                 // Update left last frame, since EncounterController steps the packs before the pit's Update runs.
                 _pitHeld = (x, y) => _pitRunning && _pit.IsWarning && PitEruptionRule.InBand(x, y);
@@ -1686,6 +1688,7 @@ namespace Cryptforge.Tests
                 }
 
                 EnterFloor();
+                NoteFloorStart();
             }
 
             // What one floor did, sized to the floor as the levers shape it.
@@ -1696,6 +1699,8 @@ namespace Cryptforge.Tests
                     Seed = seed, Hero = _heroDefinition.Id, Levers = _levers.Name, Floor = _floor.FloorNumber,
                     Kinds = _floor.Kinds, RoomSeconds = Filled(_floor.Kinds.Length, -1f),
                     WalkSeconds = Filled(_floor.Kinds.Length, -1f), WaveSeconds = Filled(_floor.Kinds.Length, -1f),
+                    SiteX = Filled(_floor.Kinds.Length, float.NaN), SiteY = Filled(_floor.Kinds.Length, float.NaN),
+                    ReachedX = Filled(_floor.Kinds.Length, float.NaN), ReachedY = Filled(_floor.Kinds.Length, float.NaN),
                     TakenBy = _levers.CountsHarmByPlace ? new Dictionary<string, float>() : null,
                     PickLog = _levers.LogsPicks ? new List<FoundryPick>() : null,
                     Engagement = _levers.CountsEngagement ? new FoundryEngagement() : null
@@ -1741,7 +1746,16 @@ namespace Cryptforge.Tests
                 EnterFloor();
                 _descending = true;
                 _transitionWait = 0f;
-                _altars.Reset();
+                // docs/66 M0: a floor on another map than the one above it starts at its entry, its altars its own; on the
+                // same map the hero stands where it held the gate and the altars answer again.
+                if (EnterFloorMap(_authored))
+                {
+                    Sites.Entry(out float entryX, out float entryY);
+                    _heroMotion.Place(entryX, entryY, Map);
+                    _altars = AltarsOn(Sites);
+                }
+                else
+                    _altars.Reset();
                 // The checkpoint was a choice: the autopilot let go of the stick while it stood open.
                 _steerX = 0f;
                 _steerY = 0f;
@@ -1765,6 +1779,7 @@ namespace Cryptforge.Tests
                 _hordeTargetSum = 0;
                 _hordeFrames = 0;
                 _result = NewResult(_run.Seed);
+                NoteFloorStart();
                 if (_trace != null)
                     Emit($"floor_descend floor={_floor.FloorNumber} level={_run.Level} hp={N(_heroHealth.Current)}");
             }
@@ -2315,13 +2330,18 @@ namespace Cryptforge.Tests
                 {
                     _siteWait += Step;
                     if (!_choices.IsOpen &&
-                        ExitRule.IsWithinReach(HeroX, HeroY, _siteX, _siteY, FoundryMap.RoomSiteRadius))
+                        ExitRule.IsWithinReach(HeroX, HeroY, _siteX, _siteY, _siteRadius))
                     {
                         _roomSiteOpen = false;
                         _result.WalkSeconds[_siteStep.RoomIndex] = _siteWait;
+                        NoteSiteReached(_siteStep.RoomIndex);
                         if (_trace != null)
                             Emit($"hall_reached walk={N(_siteWait)} level={_run.Level} hp={N(_heroHealth.Current)}");
-                        StartWave(_siteStep.RoomIndex, _siteStep.WaveIndex);
+                        // docs/66 M0: a marked Forge (IFloorSites.ForgeSite) opens as the hero reaches it.
+                        if (_siteStep.Kind == FloorStepKind.NonCombatRoom)
+                            EnterForge();
+                        else
+                            StartWave(_siteStep.RoomIndex, _siteStep.WaveIndex);
                     }
                     return;
                 }
@@ -2513,14 +2533,7 @@ namespace Cryptforge.Tests
                         if (BeginsSwarm(step))
                             break;
                         if (step.WaveIndex == 0 && TryRoomSite(step.RoomIndex, out _siteX, out _siteY))
-                        {
-                            ReleaseWave();
-                            // EncounterController: a forge before it is behind the hero, and the walk is the horde's.
-                            _nonCombat = false;
-                            _siteStep = step;
-                            _roomSiteOpen = true;
-                            _siteWait = 0f;
-                        }
+                            MarkRoomSite(step);
                         else
                         {
                             StartWave(step.RoomIndex, step.WaveIndex);
@@ -2528,7 +2541,12 @@ namespace Cryptforge.Tests
                         break;
                     case FloorStepKind.NonCombatRoom:
                         BeginRoom(step.RoomIndex);
-                        EnterForge();
+                        // docs/66 M0: on a map whose sites place the Forge (EncounterController.TryForgeSite), the forge
+                        // room waits there as a hall does.
+                        if (TryForgeSite())
+                            MarkRoomSite(step);
+                        else
+                            EnterForge();
                         break;
                     default:
                         _nonCombat = false;
@@ -2596,9 +2614,12 @@ namespace Cryptforge.Tests
                 for (int i = 0; i < roomIndex; i++)
                     if (IsHallKind(_floor.Kinds[i]))
                         ordinal++;
-                if (ordinal == 0)
+                // docs/66 M0: on the floor's sites (IFloorSites.RoomSite: the court's FoundryMap.RoomSite); sites without a
+                // district open every hall round the hero.
+                if (ordinal == 0 || Sites.RoomSiteCount == 0)
                     return false;
-                FoundryMap.RoomSite(_hallsOnEarlierFloors, ordinal, out x, out y);
+                Sites.RoomSite(_hallsOnEarlierFloors, ordinal, out x, out y);
+                _siteRadius = Sites.RoomSiteRadius;
                 return true;
             }
 
@@ -2654,8 +2675,13 @@ namespace Cryptforge.Tests
                 EntrySides.Place(_waveOrdinal, count, heroX, heroY, Map, EntryDepth, FormationSpacing, BodySpacing,
                     _placements);
                 _gateBossWave = atGate;
+                // The boss walks out of the floor's gate (docs/66 M0, IFloorSites.PlaceAtGate: the court's
+                // FoundryMap.PlaceAtGate).
                 if (atGate)
-                    FoundryMap.PlaceAtGate(count, _placements);
+                {
+                    Sites.PlaceAtGate(count, _placements);
+                    NoteGateBoss(_placements[0]);
+                }
                 else if (_ambushNext)
                     Ambush(count, heroX, heroY);
                 for (int i = 0; i < count; i++)
@@ -2825,7 +2851,8 @@ namespace Cryptforge.Tests
             {
                 ReleaseHorde();
                 _gateExitOpen = true;
-                FoundryMap.GateExitSpot(out _exitX, out _exitY);
+                // The gate's landing on the floor's sites (docs/66 M0, IFloorSites.GateExitSpot).
+                Sites.GateExitSpot(out _exitX, out _exitY);
                 _exitDwell = new ExitDwell();
                 _lastHeroX = HeroX;
                 _lastHeroY = HeroY;
@@ -3919,8 +3946,10 @@ namespace Cryptforge.Tests
             private void StepPit()
             {
                 bool wasRunning = _pitRunning;
-                // docs/65 B5: nor is the court's pit while the open phase runs (never without the open floor).
-                _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null && !InOpenPhase;
+                // docs/65 B5: nor is the court's pit while the open phase runs (never without the open floor); docs/66 M0: nor
+                // on a floor whose sites play another hazard or none (IFloorSites.Hazard; the court's is the pit's).
+                _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null && !InOpenPhase &&
+                              Sites.Hazard == FloorHazard.PitEruption;
                 if (!_pitRunning)
                 {
                     if (wasRunning && _trace != null)
@@ -4541,7 +4570,8 @@ namespace Cryptforge.Tests
                 }
                 if (hall)
                 {
-                    stop = FoundryMap.RoomSiteRadius * .5f;
+                    // The marked room's own radius (docs/66 M0, IFloorSites.RoomSiteRadius: the court's 1.6).
+                    stop = _siteRadius * .5f;
                     _doing = PilotDoing.Walk;
                     return true;
                 }

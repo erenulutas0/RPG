@@ -120,19 +120,27 @@ namespace Cryptforge.Combat
         // halls the run's earlier floors opened: 0 on floor 1) - floor 1's Captain's post at its shipped district, the third
         // after the first hall's (FoundryMap.RoomSite). False for any other room, which opens where the hero stands. index is
         // the room's place on today's floor (RoomsAfterSwap).
-        public static bool SiteAfterSwap(IReadOnlyList<RoomKind> kinds, int index, int hallsBefore, out float x, out float y)
+        public static bool SiteAfterSwap(IReadOnlyList<RoomKind> kinds, int index, int hallsBefore, out float x, out float y) =>
+            SiteAfterSwap(kinds, index, hallsBefore, FoundryMap.Court, out x, out y);
+
+        // The same on the floor's sites (docs/66 M0, IFloorSites.RoomSite): the scene and the simulation pass the sites of
+        // the floor in play after the swap, the court's. False too on sites without a district.
+        public static bool SiteAfterSwap(IReadOnlyList<RoomKind> kinds, int index, int hallsBefore, IFloorSites sites,
+            out float x, out float y)
         {
             x = y = 0f;
             if (kinds == null)
                 throw new ArgumentNullException(nameof(kinds));
+            if (sites == null)
+                throw new ArgumentNullException(nameof(sites));
             if (index < 0 || index >= kinds.Count)
                 throw new ArgumentOutOfRangeException(nameof(index));
             if (!IsHall(kinds[index]))
                 return false;
             int ordinal = HallsBefore(kinds, index);
-            if (ordinal == 0)
+            if (ordinal == 0 || sites.RoomSiteCount == 0)
                 return false;
-            FoundryMap.RoomSite(hallsBefore, ordinal, out x, out y);
+            sites.RoomSite(hallsBefore, ordinal, out x, out y);
             return true;
         }
 

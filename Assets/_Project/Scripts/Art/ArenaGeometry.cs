@@ -9,7 +9,9 @@ namespace Cryptforge.Art
     // like a tall diamond on a portrait screen.
     //
     // A floor with a map of its own (IFloorMap, docs/65 section 3.7: the foundry court, the open map to come) carries
-    // it: standing, walking, pursuit and arrivals on it are the map's, and the rhombus is only its framing extent.
+    // it: standing, walking, pursuit and arrivals on it are the map's, and the rhombus is only its framing extent. It
+    // carries the floor's sites beside it (IFloorSites, docs/66 M0): where the floor's rooms and fixtures stand - the
+    // court's on the court, an open map's layout's on a floor played there - so the map in play names both.
     public readonly struct ArenaGeometry
     {
         public readonly float NearCorner;
@@ -17,9 +19,11 @@ namespace Cryptforge.Art
         public readonly float HalfWidth;
         // The floor's map; null on a hall's plain rhombus, which the corners alone describe.
         public readonly IFloorMap Map;
-        public static ArenaGeometry Foundry => new ArenaGeometry(-38,40,38,FoundryMap.Court);
+        // The floor's sites; null on a hall's plain rhombus, whose rooms open round the hero.
+        public readonly IFloorSites Sites;
+        public static ArenaGeometry Foundry => new ArenaGeometry(-38,40,38,FoundryMap.Court,FoundryMap.Court);
 
-        public ArenaGeometry(float nearCorner, float farCorner, float halfWidth, IFloorMap map = null)
+        public ArenaGeometry(float nearCorner, float farCorner, float halfWidth, IFloorMap map = null, IFloorSites sites = null)
         {
             if (!(farCorner > nearCorner) || float.IsInfinity(farCorner) || float.IsInfinity(nearCorner))
                 throw new ArgumentOutOfRangeException(nameof(farCorner), "The far corner must lie beyond the near corner.");
@@ -30,6 +34,7 @@ namespace Cryptforge.Art
             FarCorner = farCorner;
             HalfWidth = halfWidth;
             Map = map;
+            Sites = sites;
         }
 
         // Whether the floor's map is the foundry court (what the court's backdrop reads); the rules ask Map itself.

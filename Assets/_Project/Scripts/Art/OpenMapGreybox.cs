@@ -813,6 +813,11 @@ namespace Cryptforge.Art
                 case OpenMapSiteKind.Mouth: return "H" + site.Ordinal;
                 case OpenMapSiteKind.KeeperStop: return "K" + site.Ordinal;
                 case OpenMapSiteKind.Landmark: return site.Ordinal >= 1 && site.Ordinal <= 3 ? "TVB".Substring(site.Ordinal - 1, 1) : "#";
+                // docs/66 M0's floor sites (OpenMapSites): labelled only; M1 draws their marks.
+                case OpenMapSiteKind.HallDistrict: return "D" + site.Ordinal;
+                case OpenMapSiteKind.Forge: return "F";
+                case OpenMapSiteKind.Gate: return "G";
+                case OpenMapSiteKind.Altar: return "Y" + site.Ordinal;
                 default: return "?";
             }
         }

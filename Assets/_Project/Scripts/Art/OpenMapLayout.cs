@@ -127,7 +127,9 @@ namespace Cryptforge.Art
     //
     // The grid's legend (docs/research/2026-12-05_dokumhane_dis_avlulari_gri_kutu_TR.md): . 1 2 walkable levels 0, 1, 2;
     // R a ramp; v a lip, a one-way drop south; L lava; # a wall or solid dress; E the entry, S the stair, A an anvil, C a
-    // chest, X a crate, W the hall wave's seal, ? the secret, P a pad, H an edge spawn mouth, K a Keeper stop. An object
+    // chest, X a crate, W the hall wave's seal, ? the secret, P a pad, H an edge spawn mouth, K a Keeper stop. A floor's
+    // rooms on its own map (docs/66 M0, read by OpenMapSites): D a hall's district (D1, D2... the round's order), F the
+    // Forge, G the gate (the boss's spot and the landing the hero leaves from), Y an altar (Y1, Y2...). An object
     // hides the ground under it and takes its level from the tables; a ramp takes its levels from its table row and a lip
     // from its own. Build checks the grid against every table and throws where they disagree, so an import that builds is
     // the owner's design as written.
@@ -176,6 +178,10 @@ namespace Cryptforge.Art
                 case 'P': return OpenMapSiteKind.Pad;
                 case 'H': return OpenMapSiteKind.Mouth;
                 case 'K': return OpenMapSiteKind.KeeperStop;
+                case 'D': return OpenMapSiteKind.HallDistrict;
+                case 'F': return OpenMapSiteKind.Forge;
+                case 'G': return OpenMapSiteKind.Gate;
+                case 'Y': return OpenMapSiteKind.Altar;
                 case 'T':
                 case 'V':
                 case 'B': return OpenMapSiteKind.Landmark;

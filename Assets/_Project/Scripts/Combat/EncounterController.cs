@@ -241,11 +241,18 @@ namespace Cryptforge.Combat
         public float ExitFloorY => _exitY;
         public float ExitHeldSeconds => _exitDwell != null ? _exitDwell.Held : 0f;
         public float ExitRadius => _gateExitOpen ? ExitRule.GateRadius : ExitRule.Radius;
-        // On the foundry a floor's later combat rooms open at their own districts (FoundryMap.RoomSite): the room waits,
-        // marked, until the hero walks onto it, and its pack then forms up round the hero there.
+        // On the foundry a floor's later combat rooms open at their own districts (IFloorSites.RoomSite: the court's
+        // FoundryMap.RoomSite), and on a map whose sites give the Forge a place (IFloorSites.ForgeSite, docs/66 M0) its forge
+        // room too: the room waits, marked, until the hero walks within RoomSiteRadius of it, and its pack then forms up
+        // round the hero there, or its forge opens.
         public bool IsRoomSiteOpen => _roomSiteOpen;
         public float RoomSiteFloorX => _roomSiteX;
         public float RoomSiteFloorY => _roomSiteY;
+        public float RoomSiteRadius => _roomSiteRadius;
+        private float _roomSiteRadius = FoundryMap.RoomSiteRadius;
+        // The floor's sites (docs/66 M0, IFloorSites): the arena's, carried with the map in play (ArenaView.Geometry) - the
+        // court's on the court. Read on the foundry only, where they are never null.
+        private IFloorSites Sites => _arena.Geometry.Sites;
         // A marked hall has been walked onto; how long it stood marked first.
         public event Action<float> HallReached;
         private float _roomSiteWait;
@@ -832,16 +839,20 @@ namespace Cryptforge.Combat
                 return;
             }
 
-            // A marked room waits for the hero to walk onto its district; an open choice keeps it waiting.
+            // A marked room waits for the hero to walk onto its district (or the Forge's place); an open choice keeps it
+            // waiting.
             if (_roomSiteOpen)
             {
                 _roomSiteWait += Time.deltaTime;
-                if (!_choices.IsOpen && ExitRule.IsWithinReach(HeroFloorX, HeroFloorY, _roomSiteX, _roomSiteY, FoundryMap.RoomSiteRadius))
+                if (!_choices.IsOpen && ExitRule.IsWithinReach(HeroFloorX, HeroFloorY, _roomSiteX, _roomSiteY, _roomSiteRadius))
                 {
                     _roomSiteOpen = false;
                     HallReached?.Invoke(_roomSiteWait);
-                    StartWave(WaveEnemies(_roomSiteStep.RoomIndex, _roomSiteStep.WaveIndex), false,
-                        _rooms[_roomSiteStep.RoomIndex].Kind == RoomKind.Boss, EliteRoom(_rooms[_roomSiteStep.RoomIndex]));
+                    if (_roomSiteStep.Kind == FloorStepKind.NonCombatRoom)
+                        EnterForge(_rooms[_roomSiteStep.RoomIndex]);
+                    else
+                        StartWave(WaveEnemies(_roomSiteStep.RoomIndex, _roomSiteStep.WaveIndex), false,
+                            _rooms[_roomSiteStep.RoomIndex].Kind == RoomKind.Boss, EliteRoom(_rooms[_roomSiteStep.RoomIndex]));
                 }
                 return;
             }
@@ -1355,24 +1366,18 @@ namespace Cryptforge.Combat
                     if (room.Kind == RoomKind.Swarm)
                         BeginSwarm(room);
                     else if (step.WaveIndex == 0 && TryRoomSite(step.RoomIndex))
-                    {
-                        ReleaseWave(true);
-                        // A forge before it is behind the hero: the walk to the hall is not the forge's, so the horde and
-                        // the floor's clock run on it (TickHorde). Only a spawn cleared the flag, and a marked hall spawns
-                        // nothing until it is reached (the run flow's review, 2026-11-11).
-                        IsInNonCombatRoom = false;
-                        _roomSiteStep = step;
-                        _roomSiteOpen = true;
-                        _roomSiteWait = 0f;
-                        ProgressChanged?.Invoke();
-                    }
+                        MarkRoomSite(step);
                     else
                         StartWave(WaveEnemies(step.RoomIndex, step.WaveIndex), GateRoom(room), room.Kind == RoomKind.Boss,
                             EliteRoom(room));
                     break;
                 }
                 case FloorStepKind.NonCombatRoom:
-                    EnterForge(_rooms[step.RoomIndex]);
+                    // docs/66 M0: on a map whose sites place the Forge, the forge room waits there as a hall does.
+                    if (TryForgeSite())
+                        MarkRoomSite(step);
+                    else
+                        EnterForge(_rooms[step.RoomIndex]);
                     break;
                 default:
                     IsInNonCombatRoom = false;
@@ -1428,22 +1433,61 @@ namespace Cryptforge.Combat
                 return false;
             // docs/65 7.6: a room after the open map's stair opens where today's floor 1 opens it (the Captain's post at its
             // district), by its place on that floor - the simulation's body (OpenMapRun.SiteAfterSwap).
+            IFloorSites sites = Sites;
             float x, y;
             if (PlaysOpenMapRooms
-                    ? !OpenMapRun.SiteAfterSwap(_openMapShippedKinds, ShippedRoomIndex(roomIndex), _hallsOnEarlierFloors, out x, out y)
-                    : !TryRoomSite(_rooms, roomIndex, _hallsOnEarlierFloors, out x, out y))
+                    ? !OpenMapRun.SiteAfterSwap(_openMapShippedKinds, ShippedRoomIndex(roomIndex), _hallsOnEarlierFloors, sites,
+                        out x, out y)
+                    : !TryRoomSite(_rooms, roomIndex, _hallsOnEarlierFloors, sites, out x, out y))
                 return false;
             _roomSiteX = x;
             _roomSiteY = y;
+            _roomSiteRadius = sites.RoomSiteRadius;
             return true;
         }
 
+        // docs/66 M0: the floor's forge room waits at the Forge's place where the floor's sites give it one
+        // (IFloorSites.ForgeSite; never on the court, whose forge opens where the hero stands).
+        private bool TryForgeSite()
+        {
+            if (_arena == null || !_arena.IsFoundryRegion)
+                return false;
+            IFloorSites sites = Sites;
+            if (!sites.ForgeSite(out float x, out float y))
+                return false;
+            _roomSiteX = x;
+            _roomSiteY = y;
+            _roomSiteRadius = sites.RoomSiteRadius;
+            return true;
+        }
+
+        // A room marked at its site (TryRoomSite, TryForgeSite) waits for the hero to walk onto it (Update).
+        private void MarkRoomSite(FloorStep step)
+        {
+            ReleaseWave(true);
+            // A forge before it is behind the hero: the walk to the hall is not the forge's, so the horde and the floor's
+            // clock run on it (TickHorde). Only a spawn cleared the flag, and a marked hall spawns nothing until it is
+            // reached (the run flow's review, 2026-11-11). The walk to a marked Forge is the horde's too.
+            IsInNonCombatRoom = false;
+            _roomSiteStep = step;
+            _roomSiteOpen = true;
+            _roomSiteWait = 0f;
+            ProgressChanged?.Invoke();
+        }
+
+        // Where a floor's room opens on the foundry court: TryRoomSite on the court's sites (FoundryMap.Court).
+        public static bool TryRoomSite(IReadOnlyList<RoomDefinition> rooms, int roomIndex, int hallsBefore, out float x,
+            out float y) => TryRoomSite(rooms, roomIndex, hallsBefore, FoundryMap.Court, out x, out y);
+
         // Where a floor's room opens on the foundry: a combat or elite room after the floor's first, rooms as the foundry
         // plays them (FoundryRooms), at the district of its order among them after hallsBefore, the halls the run's
-        // earlier floors added to the round (LaterHalls). False for anything else.
-        public static bool TryRoomSite(IReadOnlyList<RoomDefinition> rooms, int roomIndex, int hallsBefore, out float x,
-            out float y)
+        // earlier floors added to the round (LaterHalls), on the floor's sites (IFloorSites.RoomSite). False for anything
+        // else, and on sites without a district.
+        public static bool TryRoomSite(IReadOnlyList<RoomDefinition> rooms, int roomIndex, int hallsBefore, IFloorSites sites,
+            out float x, out float y)
         {
+            if (sites == null)
+                throw new ArgumentNullException(nameof(sites));
             x = y = 0f;
             if (!IsHallKind(rooms[roomIndex].Kind))
                 return false;
@@ -1453,9 +1497,9 @@ namespace Cryptforge.Combat
                 if (IsHallKind(rooms[i].Kind))
                     ordinal++;
             }
-            if (ordinal == 0)
+            if (ordinal == 0 || sites.RoomSiteCount == 0)
                 return false;
-            FoundryMap.RoomSite(hallsBefore, ordinal, out x, out y);
+            sites.RoomSite(hallsBefore, ordinal, out x, out y);
             return true;
         }
 
@@ -1482,7 +1526,8 @@ namespace Cryptforge.Combat
             // The boss has fallen: the floor's fight is over, and its horde goes with it.
             ReleaseHorde(true);
             _gateExitOpen = true;
-            FoundryMap.GateExitSpot(out _exitX, out _exitY);
+            // The gate's landing on the floor's sites (IFloorSites.GateExitSpot: the court's FoundryMap.GateExitSpot).
+            Sites.GateExitSpot(out _exitX, out _exitY);
             _exitDwell = new ExitDwell();
             _swarmHeroX = HeroFloorX;
             _swarmHeroY = HeroFloorY;
@@ -1538,8 +1583,9 @@ namespace Cryptforge.Combat
                 _placements);
             _gateBossWave = atGate;
             _eliteWave = elite;
+            // The boss walks out of the floor's gate (IFloorSites.PlaceAtGate: the court's FoundryMap.PlaceAtGate).
             if (atGate)
-                FoundryMap.PlaceAtGate(count, _placements);
+                Sites.PlaceAtGate(count, _placements);
             for (int i = 0; i < count; i++)
             {
                 EnemyDefinition definition = waveDefinition[i];
