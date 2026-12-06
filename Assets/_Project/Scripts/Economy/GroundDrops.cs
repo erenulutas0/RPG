@@ -25,6 +25,16 @@ namespace Cryptforge.Economy
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static bool IsWithinReach(float heroX, float heroY, float dropX, float dropY, float radius) =>
             ArenaFloor.FloorDistanceSquared(heroX, heroY, dropX, dropY) <= radius * radius;
+
+        // docs/67's sweep share (GroundDrops.CollectAll with a share): the experience swept, rounded once to the nearest.
+        // One body, never inlined; the product cast to float before it becomes an integer (the Editor's Mono reckons wider).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static int SweptExperience(int experience, float share)
+        {
+            if (experience < 0)
+                throw new ArgumentOutOfRangeException(nameof(experience));
+            return (int)((float)(experience * share) + .5f);
+        }
     }
 
     // The drops lying on a floor, in the order they fell. Collecting pays the run exactly what the kill would have paid;
@@ -132,6 +142,32 @@ namespace Cryptforge.Economy
             _drops.Clear();
             foreach (Drop drop in sweep)
                 Pay(drop);
+            Changed?.Invoke();
+            return collected;
+        }
+
+        // docs/67 (ProgressionLever.SweepExperienceShare): the floor's end as CollectAll, every drop's gold whole but only this
+        // share of the experience still lying - summed, then rounded once (DropRule.SweptExperience) - so a hero who left its
+        // drops on the floor does not have the whole of them handed over at the gate. A share of 1 is CollectAll itself.
+        public int CollectAll(float experienceShare)
+        {
+            if (float.IsNaN(experienceShare) || experienceShare < 0f || experienceShare > 1f)
+                throw new ArgumentOutOfRangeException(nameof(experienceShare));
+            if (experienceShare == 1f)
+                return CollectAll();
+            if (_run.HasEnded || _drops.Count == 0)
+                return 0;
+
+            int collected = _drops.Count;
+            var sweep = new List<Drop>(_drops);
+            _drops.Clear();
+            int experience = 0;
+            foreach (Drop drop in sweep)
+            {
+                experience += drop.Experience;
+                Pay(new Drop(drop.X, drop.Y, 0, drop.Gold));
+            }
+            _run.AddExperience(DropRule.SweptExperience(experience, experienceShare));
             Changed?.Invoke();
             return collected;
         }

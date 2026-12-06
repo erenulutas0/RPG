@@ -2,7 +2,8 @@
 
 usage: python Tools/BalanceRule/paired_bootstrap.py <folder> [first-seed last-seed]
 <folder> holds GloamEnemiesResearch, HeroSkillsDescentResearch, DifficultyTiersResearch, WeaponRosterResearch,
-MyrrRoundResearch or SkillsCampaignResearch outputs (gloam-enemies.csv, hero-skills-rule.csv for docs/57's skills,
+MyrrRoundResearch, ProgressionResearch (progression.csv, docs/67's lever against today's game) or SkillsCampaignResearch
+outputs (gloam-enemies.csv, hero-skills-rule.csv for docs/57's skills,
 difficulty-tiers.csv, weapon-roster.csv for docs/63's weapon roster (and the floor fixes of 2026-12-04 and the fairness
 bundle of 2026-12-05, each read against the game before it), myrr-round.csv for docs/64's Rootmother Myrr,
 skills-campaign.csv for docs/57 section 15's campaigns, each run read against its shadow), one run each in a subfolder
@@ -35,7 +36,12 @@ myrr_options = set()
 # docs/63 phase 2 (2026-11-23): every option weapon-roster.csv holds gets its row, the candidates' explored numbers
 # ("p2-c2~saw=5/0.2/2.5") included.
 roster_options = set()
-for name in ('gloam-enemies.csv', 'hero-skills-rule.csv', 'difficulty-tiers.csv', 'weapon-roster.csv', 'myrr-round.csv'):
+# docs/67 (2026-12-06, ProgressionResearch): every option progression.csv holds but `shipped` - `lever` and its variants
+# ("lever~hstep=1.06") - gets its row against `shipped`; its new pilots (farmer, no-pickup, slow) sit in the cohort column
+# and are read by no row (COHORTS).
+progression_options = set()
+for name in ('gloam-enemies.csv', 'hero-skills-rule.csv', 'difficulty-tiers.csv', 'weapon-roster.csv', 'myrr-round.csv',
+             'progression.csv'):
     for path in glob.glob(os.path.join(root, '*', name)):
         with open(path, newline='') as f:
             for r in csv.DictReader(f):
@@ -48,6 +54,8 @@ for name in ('gloam-enemies.csv', 'hero-skills-rule.csv', 'difficulty-tiers.csv'
                     myrr_options.add(r['option'])
                 if name == 'weapon-roster.csv' and r['option'] not in ('shipped', 'legacy', 'aa-f1-pre-c4'):
                     roster_options.add(r['option'])
+                if name == 'progression.csv' and r['option'] != 'shipped':
+                    progression_options.add(r['option'])
 # docs/57 section 15 (SkillsCampaignResearch): each campaign run as the option, and beside it its shadow - the same seed,
 # gear and tier with skill 1 alone (a run that carries skill 1 alone is its own) - as `<option>-shadow`.
 for path in glob.glob(os.path.join(root, '*', 'skills-campaign.csv')):
@@ -165,6 +173,10 @@ COMPARISONS += [
     ('A/A: one unread draw from floor 1 on the roster before C4 and C5a (aa-f1-pre-c4)', 'aa-f1-pre-c4', False,
      'roster-pre-c4'),
 ]
+# docs/67: the progression lever and its variants against today's game (`shipped`), appended last so every row before it
+# reads as it did.
+COMPARISONS += [(f'docs/67: `{o}` vs `shipped` (the overrun as shipped)', o, False)
+                for o in sorted(progression_options) if o not in {c[1] for c in COMPARISONS}]
 # first-card is read from now on (docs/56, the lead's decisions of 2026-11-17, point 2).
 COHORTS = ['clumsy', 'careful', 'first-card', 'standing']
 HEROES = ['Vanguard', 'Ilya']
