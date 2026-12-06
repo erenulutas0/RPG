@@ -33,7 +33,10 @@ the V0.1 gate's fight row is met (met 7 of 9; the roles and synergy rows are rea
 (2026-12-06): the owner said yes, and the roster with C4 and C5a is the shipped default on today's main** - `roster-ready`
 merged onto main with the fairness bundle, the shelved open map and the Riftblade; with `development/nix.txt` the
 Riftblade is a roster hero and its Daggers leave the shared pool, without it they stay there; the merged default re-read
-on the exploration seeds against `roster-ready` and against main without the roster; no block spent.
+on the exploration seeds against `roster-ready` and against main without the roster; no block spent. **docs/70 (2026-12-07)
+refills the pool docs/69's six heroes empty** with three new shared weapons - the Gravity Anvil (section 3.4's, a crowd
+weapon that pins), Ember Mines (section 3.4's, area denial) and the Searing Lance (single-target, x1.5 on elites) - as pure
+rules, assets and the simulation behind `FoundryLevers.SharedWeapons`, measured with all six heroes on the roster.
 
 **The owner's request (2026-11-22, translated from Turkish):** "Like Megabonk: weapons distributed to characters, each
 character with its own weapon; characters pick 3 weapons as they level up, and once they have 3, only those 3 appear as

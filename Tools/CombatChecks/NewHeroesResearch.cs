@@ -71,13 +71,33 @@ namespace Cryptforge.Tests
             AutopilotCohort[] cohorts = AutopilotCohort.Cohorts.Where(c => cohortNames.Contains(c.Name)).ToArray();
             HeroSpec[] heroes = List("HEROES_LIST", Heroes, ';').Select(HeroSpec.Parse).ToArray();
             string roster = Environment.GetEnvironmentVariable("HEROES_ROSTER") ?? "today";
-            if (roster != "today" && roster != "six")
-                throw new ArgumentException("HEROES_ROSTER is today or six: " + roster);
+            if (roster != "today" && roster != "six" && roster != "shipped")
+                throw new ArgumentException("HEROES_ROSTER is today, six or shipped: " + roster);
+            // docs/70's new shared weapons in the pool (HEROES_POOL): "default" (FoundryLevers.SharedWeapons' own - in with all
+            // three new heroes on the roster), "new" (in on any roster) or "none" (out: docs/69's empty six-hero pool, run for
+            // run); POOL_TUNE retunes them (PoolTune).
+            string pool = Environment.GetEnvironmentVariable("HEROES_POOL") ?? "default";
+            DescentSimulation.SharedPool shared = pool == "new" ? DescentSimulation.SharedPool.Always
+                : pool == "none" ? DescentSimulation.SharedPool.Never
+                : pool == "default" ? DescentSimulation.SharedPool.WithTheNewHeroes
+                : throw new ArgumentException("HEROES_POOL is default, new or none: " + pool);
+            PoolTune tune = PoolTune.Parse(Environment.GetEnvironmentVariable("POOL_TUNE"));
+            // HEROES_EVO=1: the shared weapons' research evolutions (FoundryLevers.RosterEvolutions: docs/63 section 16's for
+            // the Mortar, the Bow and the Saw, docs/70 section 2's for the new three).
+            bool evolutions = Environment.GetEnvironmentVariable("HEROES_EVO") == "1";
+            // GATE_SHARES (docs/70 section 7's proposal): the gate bosses' shares, docs/63 section 17's cost-neutral way -
+            // "f1=S[:blow][:weapon];f2=...;f3=..." as WeaponRosterResearch reads them (the blow and the boss's own weapon scaled by
+            // the measured share over the new one); the runs then climb through GloamChain, which reads them.
+            string gates = Environment.GetEnvironmentVariable("GATE_SHARES") ?? string.Empty;
+            Action<DescentSimulation.FoundryLevers> gateShares = GateShares(gates);
 
             var cells = new List<Cell>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             string head = $"Seeds {seeds[0]}-{seeds[seeds.Length - 1]} a hero, {floors} floor(s), pilots {string.Join(", ", pilots)}, " +
-                          $"cohorts {string.Join(", ", cohorts.Select(c => c.Name))}, roster `{roster}`";
+                          $"cohorts {string.Join(", ", cohorts.Select(c => c.Name))}, roster `{roster}`, pool `{pool}`" +
+                          (tune.Words.Length > 0 ? $", tuned `{tune.Words}`" : string.Empty) +
+                          (evolutions ? ", the shared weapons' research evolutions" : string.Empty) +
+                          (gates.Length > 0 ? $", gate shares `{gates}`" : string.Empty);
             foreach (string pilot in pilots)
             {
                 PilotRealism realism = pilot == "frame-perfect" ? null : PilotRealism.Named(pilot);
@@ -86,11 +106,25 @@ namespace Cryptforge.Tests
                     {
                         DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("newheroes: " + spec.Name);
                         OnRoster(levers, roster, spec.HeroId);
+                        levers.SharedWeapons = shared;
+                        tune.Apply(levers);
+                        levers.RosterEvolutions = evolutions;
                         levers.Cohort = cohort;
                         levers.Realism = realism;
                         levers.Floors = floors;
-                        FoundryBatch.Batch batch = FoundryBatch.Run(spec.Build(), levers, seeds, parallel);
-                        cells.Add(new Cell { Pilot = pilot, Spec = spec, Cohort = cohort, Runs = batch.Runs });
+                        DescentSimulation.FoundryResult[] runs;
+                        if (gateShares == null)
+                            runs = FoundryBatch.Run(spec.Build(), levers, seeds, parallel).Runs;
+                        else
+                        {
+                            gateShares(levers);
+                            DescentSimulation.FoundryHero hero = spec.Build();
+                            runs = new DescentSimulation.FoundryResult[seeds.Length];
+                            System.Threading.Tasks.Parallel.For(0, seeds.Length,
+                                new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallel) },
+                                i => runs[i] = DescentSimulation.RunFoundry(hero, seeds[i], levers, DescentSimulation.GloamChain(levers)));
+                        }
+                        cells.Add(new Cell { Pilot = pilot, Spec = spec, Cohort = cohort, Runs = runs });
                     }
                 TestContext.Progress.WriteLine($"{pilot}: {heroes.Length} heroes in {watch.Elapsed.TotalMinutes:0.0} min");
                 Write(output, tag, head, watch, pilots, cohorts, heroes, cells, floors);
@@ -99,10 +133,11 @@ namespace Cryptforge.Tests
             Assert.That(cells.All(c => c.Runs.Length == seeds.Length), "every seed ran");
         }
 
-        // The roster a run plays (HEROES_ROSTER): today's with the Riftblade and a new hero joining it alone, or all six.
+        // The roster a run plays (HEROES_ROSTER): today's with the Riftblade and a new hero joining it alone, all six, or the one
+        // a release build plays (the Vanguard and Ilya, the Daggers shared; docs/70 section 6) with a new hero joining it alone.
         internal static void OnRoster(DescentSimulation.FoundryLevers levers, string roster, string heroId)
         {
-            levers.RiftbladeOnRoster = true;
+            levers.RiftbladeOnRoster = roster != "shipped";
             if (roster == "six")
                 levers.NewHeroesOnRoster = NewHeroIds;
             else if (NewHeroIds.Contains(heroId))
@@ -134,6 +169,8 @@ namespace Cryptforge.Tests
                 md.Append(Jobs(mine, heroes));
                 md.Append(Kits(mine, heroes, cohorts));
                 md.Append(Loadouts(mine, heroes));
+                md.Append(Held(mine, heroes, cohorts));
+                md.Append(SharedAtWork(mine, heroes, cohorts));
                 md.Append(Times(mine, heroes, cohorts));
             }
             File.WriteAllText(Path.Combine(output, tag + "newheroes.md"), md.ToString());
@@ -640,7 +677,7 @@ namespace Cryptforge.Tests
                           "by what took it (mean share over the felled fights, floors 1-3). A passive's extra landings are its weapon's work.").AppendLine();
             md.AppendLine("| Hero | Weapon (floors held) | Horde | Elite leaders | Gate boss |");
             md.AppendLine("|---|---|---|---|---|");
-            string[] ids = DescentSimulation.RosterWeapons().Select(w => w.Id).ToArray();
+            string[] ids = DescentSimulation.AllHeroWeapons().Select(w => w.Id).ToArray();
             foreach (HeroSpec spec in heroes)
             {
                 Cell c = Find(cells, spec, AutopilotCohort.Careful);
@@ -680,7 +717,218 @@ namespace Cryptforge.Tests
         }
 
         private static string Name(string id) =>
-            DescentSimulation.RosterWeapons().FirstOrDefault(w => w.Id == id)?.DisplayName ?? id;
+            DescentSimulation.AllHeroWeapons().FirstOrDefault(w => w.Id == id)?.DisplayName ?? id;
+
+        // Whether a weapon holds a crowd (AttackPattern.HoldsACrowd: an Area, an Aura or docs/70's Mines), by its id.
+        private static bool HoldsACrowd(string id) =>
+            DescentSimulation.AllHeroWeapons().FirstOrDefault(w => w.Id == id)?.CreateRuntime().Pattern.HoldsACrowd ?? false;
+
+        // docs/70: each weapon's pick rate - the runs that held it on any floor - and the runs that held a crowd weapon (an
+        // Area, an Aura or the Mines) other than the hero's own on floor 1 and by the run's last floor, each cohort; then, for
+        // the heroes whose own weapon holds no crowd, the climb of the runs with and without one by floor 1's end.
+        private static string Held(List<Cell> cells, HeroSpec[] heroes, AutopilotCohort[] cohorts)
+        {
+            var md = new StringBuilder();
+            md.AppendLine("### Weapons picked, and the crowd answer").AppendLine();
+            md.AppendLine("The share of runs that held each weapon on any floor (the hero's own always); a crowd answer is any crowd weapon held (an " +
+                          "Area, an Aura or the Mines, the hero's own included): held on floor 1 / by the run's last floor; and the climb's " +
+                          "completion of the runs that held one on floor 1 against those that did not.").AppendLine();
+            string[] ids = DescentSimulation.AllHeroWeapons().Select(w => w.Id).ToArray();
+            md.AppendLine("| Hero | Cohort | " + string.Join(" | ", ids.Select(Name)) + " | Crowd answer, floor 1 / last | Climb with / without |");
+            md.AppendLine("|---|---|" + string.Concat(ids.Select(_ => "---|")) + "---|---|");
+            foreach (HeroSpec spec in heroes)
+                foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
+                {
+                    Cell c = Find(cells, spec, cohort);
+                    if (c == null || c.Runs.Length == 0)
+                        continue;
+                    var row = new List<string>();
+                    foreach (string id in ids)
+                        row.Add(Pct(c.Runs.Count(r => Chain(r).Any(f => f.WeaponWork.Any(w => w.Id == id))), c.Runs.Length));
+                    bool[] first = c.Runs.Select(r => r.WeaponWork.Any(w => HoldsACrowd(w.Id))).ToArray();
+                    int last = c.Runs.Count(r => Chain(r).Last().WeaponWork.Any(w => HoldsACrowd(w.Id)));
+                    bool[] climbed = c.Runs.Select(r => Chain(r).Count() >= 4 && Chain(r).Last().Cleared).ToArray();
+                    int with = first.Count(f => f), without = first.Length - with;
+                    string climbWith = Pct(Enumerable.Range(0, first.Length).Count(i => first[i] && climbed[i]), with);
+                    string climbWithout = Pct(Enumerable.Range(0, first.Length).Count(i => !first[i] && climbed[i]), without);
+                    md.AppendLine($"| {spec.Name} | {cohort.Name} | {string.Join(" | ", row)} | {Pct(with, first.Length)} / " +
+                                  $"{Pct(last, c.Runs.Length)} | {climbWith} ({with}) / {climbWithout} ({without}) |");
+                }
+            md.AppendLine();
+            return md.ToString();
+        }
+
+        // docs/70's new weapons at work, every floor played: the Anvil's pins a minute and their seconds; the mines laid, burst
+        // (and the share of the laid that burst), the enemies a burst reached; the Lance's line past its target a minute.
+        private static string SharedAtWork(List<Cell> cells, HeroSpec[] heroes, AutopilotCohort[] cohorts)
+        {
+            var md = new StringBuilder();
+            md.AppendLine("### The new weapons at work").AppendLine();
+            md.AppendLine("Every floor played, the floors that held the weapon: Anvil pins a minute (seconds pinned a minute); mines laid / burst a " +
+                          "minute, the share of the laid that burst, enemies a burst reached; the Lance's extra enemies on its line a minute.").AppendLine();
+            md.AppendLine("| Hero | Cohort | Anvil | Mines | Lance |");
+            md.AppendLine("|---|---|---|---|---|");
+            foreach (HeroSpec spec in heroes)
+                foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
+                {
+                    Cell c = Find(cells, spec, cohort);
+                    if (c == null)
+                        continue;
+                    DescentSimulation.FoundryResult[] floors = c.Floors.Where(r => r.FloorSeconds > 0f).ToArray();
+                    DescentSimulation.FoundryResult[] anvil = floors.Where(r => r.WeaponWork.Any(w => w.Id == GravityAnvilRule.WeaponId)).ToArray();
+                    DescentSimulation.FoundryResult[] mines = floors.Where(r => r.WeaponWork.Any(w => w.Id == EmberMineRule.WeaponId)).ToArray();
+                    DescentSimulation.FoundryResult[] lance = floors.Where(r => r.WeaponWork.Any(w => w.Id == SearingLanceRule.WeaponId)).ToArray();
+                    double Minutes(DescentSimulation.FoundryResult[] f) => f.Sum(r => (double)r.FloorSeconds) / 60.0;
+                    string Rate(DescentSimulation.FoundryResult[] f, Func<DescentSimulation.FoundryResult, double> read) =>
+                        Minutes(f) > 0 ? N(f.Sum(read) / Minutes(f), "0.0") : "-";
+                    double laid = mines.Sum(r => (double)r.MinesLaid), burst = mines.Sum(r => (double)r.MinesBurst);
+                    string mineCell = mines.Length == 0
+                        ? "-"
+                        : $"{Rate(mines, r => r.MinesLaid)} / {Rate(mines, r => r.MinesBurst)}, {(laid > 0 ? N(100 * burst / laid, "0") + " %" : "-")}, " +
+                          $"{(burst > 0 ? N(mines.Sum(r => (double)r.MineCaught) / burst, "0.0") : "-")}";
+                    md.AppendLine($"| {spec.Name} | {cohort.Name} | " +
+                                  $"{(anvil.Length == 0 ? "-" : $"{Rate(anvil, r => r.AnvilDazed)} ({Rate(anvil, r => r.AnvilDazeSeconds)})")} | " +
+                                  $"{mineCell} | {(lance.Length == 0 ? "-" : Rate(lance, r => r.LancePierced))} |");
+                }
+            md.AppendLine();
+            return md.ToString();
+        }
+
+        // GATE_SHARES: "f1=S[:blow[=B]][:weapon[=W]]", "f2=..." and "f3=..." separated by semicolons - a gate boss's health
+        // share, and with ":blow" and ":weapon" its blow and its own weapon scaled by the share the open catalogue measured over
+        // the new one (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeGateShare 4.7), as WeaponRosterResearch's
+        // options read them (docs/63 section 17's cost-neutral fight), or by a scale named. Null for none: the runs climb the
+        // default chain.
+        private static Action<DescentSimulation.FoundryLevers> GateShares(string words)
+        {
+            if (string.IsNullOrWhiteSpace(words))
+                return null;
+            Action<DescentSimulation.FoundryLevers> all = null;
+            foreach (string part in words.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0))
+            {
+                string[] segments = part.Split(':');
+                string[] head = segments[0].Split('=');
+                if (head.Length != 2 || (head[0] != "f1" && head[0] != "f2" && head[0] != "f3"))
+                    throw new ArgumentException("GATE_SHARES' parts are f1=S, f2=S or f3=S with :blow and :weapon: " + part);
+                string floor = head[0];
+                float share = Float(head[1]);
+                float measured = floor == "f1" ? WardenRule.GateHealthShare
+                    : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
+                    : DescentSimulation.FloorThreeGateShare;
+                // ":blow" and ":weapon" scale by the measured share over the new one; ":blow=<scale>" and ":weapon=<scale>"
+                // name a scale (docs/63 section 18's C5c: the boss's harm held over the whole fight).
+                float ratio = measured / share, blowScale = 0f, weaponScale = 0f;
+                foreach (string segment in segments.Skip(1))
+                {
+                    string[] pair = segment.Split('=');
+                    float scale = pair.Length == 2 ? Float(pair[1]) : ratio;
+                    if (pair[0] == "blow")
+                        blowScale = scale;
+                    else if (pair[0] == "weapon")
+                        weaponScale = scale;
+                    else
+                        throw new ArgumentException("GATE_SHARES' scales are :blow[=S] and :weapon[=S]: " + part);
+                }
+                bool blow = blowScale > 0f, weapon = weaponScale > 0f;
+                all += l =>
+                {
+                    if (floor == "f1")
+                    {
+                        l.WardenHealthShare = share;
+                        l.WardenBlowScale = blow ? blowScale : 1f;
+                        l.WardenWeaponScale = weapon ? weaponScale : 1f;
+                    }
+                    else if (floor == "f2")
+                    {
+                        l.RegentHealthShare = share;
+                        l.RegentBlowScale = blow ? blowScale : 1f;
+                        l.RegentWeaponScale = weapon ? weaponScale : 1f;
+                    }
+                    else
+                    {
+                        l.MyrrHealthShare = share;
+                        if (blow)
+                            l.MyrrBlowScale = blowScale;
+                        if (weapon)
+                            l.MyrrWeaponScale = weaponScale;
+                    }
+                };
+            }
+            return all;
+        }
+
+        // POOL_TUNE (docs/70 section 5's sweeps): semicolon-separated groups, each a weapon's word and its numbers -
+        // "anvil DAMAGE INTERVAL REACH RADIUS DAZE", "mines DAMAGE INTERVAL REACH BLAST TRIGGER ARM LIFE CAP RING",
+        // "lance DAMAGE INTERVAL REACH HALFWIDTH FRACTION" - each in place of its rule's. Applied only where the new weapons
+        // are in the run's pool, as a research pool (FoundryLevers.RosterPool) with the shipped six before them.
+        private sealed class PoolTune
+        {
+            public string Words = string.Empty;
+            private DescentSimulation.HeroWeapon _anvil;
+            private DescentSimulation.HeroWeapon _mines;
+            private DescentSimulation.HeroWeapon _lance;
+            private float _daze = float.NaN;
+            private DescentSimulation.MineSpec _field;
+
+            public static PoolTune Parse(string words)
+            {
+                var tune = new PoolTune();
+                if (string.IsNullOrWhiteSpace(words))
+                    return tune;
+                tune.Words = words.Trim();
+                foreach (string group in words.Split(';').Select(g => g.Trim()).Where(g => g.Length > 0))
+                {
+                    string[] w = group.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    float At(int i) => Float(w[i]);
+                    switch (w[0])
+                    {
+                        case "anvil":
+                            tune._anvil = DescentSimulation.GravityAnvil();
+                            tune._anvil.Damage = At(1);
+                            tune._anvil.Interval = At(2);
+                            tune._anvil.Range = At(3);
+                            tune._anvil.Pattern = new AttackPattern(WeaponBehavior.Area, At(4), GravityAnvilRule.Fraction);
+                            tune._daze = At(5);
+                            break;
+                        case "mines":
+                            tune._mines = DescentSimulation.EmberMines();
+                            tune._mines.Damage = At(1);
+                            tune._mines.Interval = At(2);
+                            tune._mines.Range = At(3);
+                            tune._mines.Pattern = new AttackPattern(WeaponBehavior.Mines, At(4), EmberMineRule.Fraction);
+                            tune._field = new DescentSimulation.MineSpec
+                            {
+                                TriggerRadius = At(5), ArmSeconds = At(6), LifeSeconds = At(7), Cap = (int)At(8), RingRadius = At(9)
+                            };
+                            break;
+                        case "lance":
+                            tune._lance = DescentSimulation.SearingLance();
+                            tune._lance.Damage = At(1);
+                            tune._lance.Interval = At(2);
+                            tune._lance.Range = At(3);
+                            tune._lance.Pattern = new AttackPattern(WeaponBehavior.Pierce, At(4), At(5));
+                            break;
+                        default:
+                            throw new ArgumentException("POOL_TUNE's groups are anvil, mines or lance: " + group);
+                    }
+                }
+                return tune;
+            }
+
+            public void Apply(DescentSimulation.FoundryLevers levers)
+            {
+                if (Words.Length == 0 || !DescentSimulation.SharedWeaponsIn(levers))
+                    return;
+                var pool = new List<DescentSimulation.HeroWeapon>(DescentSimulation.RosterWeapons())
+                {
+                    _anvil ?? DescentSimulation.GravityAnvil(), _mines ?? DescentSimulation.EmberMines(),
+                    _lance ?? DescentSimulation.SearingLance()
+                };
+                levers.RosterPool = pool.ToArray();
+                levers.AnvilDazeSeconds = _daze;
+                levers.Mines = _field?.Copy();
+            }
+        }
 
         // The kits' own readings, every floor played: what armour kept off a minute (and Molten Guard's part), the retort's
         // flares a minute and its share of the hero's damage; the arcs a minute and their share; the kindled shots' share of the

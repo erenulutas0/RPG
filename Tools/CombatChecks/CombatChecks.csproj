@@ -78,6 +78,11 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/BastionRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/VoltwrightRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/BeaconkeeperRule.cs" />
+    <!-- docs/70's three new shared weapons (2026-12-07): the Gravity Anvil's pin, Ember Mines' field and the Searing Lance's
+         line - pure, one body each for the scene and the simulation. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/GravityAnvilRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/EmberMineRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/SearingLanceRule.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks phase's pure rules - anvils, the Keeper, the Bell, the stair, the pads. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/OutworksRule.cs" />
     <!-- docs/62 section 13's double-tap jump probe (2026-12-05): its numbers, the double tap's recogniser and the jump's arc,
@@ -225,6 +230,10 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
     <Compile Include="NewHeroesResearch.cs" />
+    <!-- docs/70's three new shared weapons in the foundry simulation (2026-12-07): FoundryLevers.SharedWeapons, in the pool
+         by default only with all three of docs/69's new heroes on the roster; their tests (NewHeroesResearch reads them). -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.SharedWeapons.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/SharedWeaponsTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.FloorTwo.cs" />

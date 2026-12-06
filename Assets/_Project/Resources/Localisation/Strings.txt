@@ -346,7 +346,31 @@ line_cinder_saw_area.description	+{0:0.#}% area	+%{0:0.#} alan
 line_cinder_saw_attack_speed.name	Cinder Saw	Kor Testeresi	Weapon line card.
 line_cinder_saw_attack_speed.description	+{0:0.#}% attack speed	+%{0:0.#} saldırı hızı	
 line_cinder_saw_damage.name	Cinder Saw	Kor Testeresi	Weapon line card.
-line_cinder_saw_damage.description	+{0:0.##} damage	+{0:0.##} hasar	
+line_cinder_saw_damage.description	+{0:0.##} damage	+{0:0.##} hasar
+weapon_gravity_anvil.name	Gravity Anvil	Çekim Örsü	docs/70's shared weapon, research only (in the pool with all six heroes on the roster); badge "Anv". A working name.
+weapon_gravity_anvil.description	{0:0} damage every {1:0.0#}s dropped on the nearest enemy. Crushes every enemy near it for {2:0}% and pins them	Her {1:0.0#} sn'de en yakın düşmana düşen {0:0} hasar. Yanındaki her düşmanı %{2:0} ezer ve yerine çiviler	{2} crush percent (100). "Pins": a short daze.
+weapon_ember_mines.name	Ember Mines	Kor Mayınları	docs/70's shared weapon, research only (in the pool with all six heroes on the roster); badge "Min". A working name.
+weapon_ember_mines.description	Lays a mine round the hero every {1:0.0#}s. An enemy that steps on one sets it off: {0:0} damage to every enemy near it	Her {1:0.0#} sn'de kahramanın çevresine bir mayın döşer. Üstüne basan düşman onu patlatır: yakınındaki her düşmana {0:0} hasar	{0} damage a burst, {1} seconds a mine.
+weapon_searing_lance.name	Searing Lance	Kızgın Mızrak	docs/70's shared weapon, research only (in the pool with all six heroes on the roster); badge "Lan". A working name.
+weapon_searing_lance.description	{0:0} damage every {1:0.0#}s to the nearest enemy, and {2:0}% to every enemy on the line behind it. +50% damage to elites	Her {1:0.0#} sn'de en yakın düşmana {0:0} hasar, arkasındaki hattaki her düşmana %{2:0}. Elitlere +%50 hasar	{2} pierce percent; the +50% is SearingLanceRule.EliteShare.
+line_gravity_anvil_area.name	Gravity Anvil	Çekim Örsü	Weapon line card.
+line_gravity_anvil_area.description	+{0:0.#}% area	+%{0:0.#} alan
+line_gravity_anvil_attack_speed.name	Gravity Anvil	Çekim Örsü	Weapon line card.
+line_gravity_anvil_attack_speed.description	+{0:0.#}% attack speed	+%{0:0.#} saldırı hızı
+line_gravity_anvil_damage.name	Gravity Anvil	Çekim Örsü	Weapon line card.
+line_gravity_anvil_damage.description	+{0:0.##} damage	+{0:0.##} hasar
+line_ember_mines_area.name	Ember Mines	Kor Mayınları	Weapon line card.
+line_ember_mines_area.description	+{0:0.#}% area	+%{0:0.#} alan
+line_ember_mines_attack_speed.name	Ember Mines	Kor Mayınları	Weapon line card.
+line_ember_mines_attack_speed.description	+{0:0.#}% attack speed	+%{0:0.#} saldırı hızı
+line_ember_mines_damage.name	Ember Mines	Kor Mayınları	Weapon line card.
+line_ember_mines_damage.description	+{0:0.##} damage	+{0:0.##} hasar
+line_searing_lance_attack_speed.name	Searing Lance	Kızgın Mızrak	Weapon line card.
+line_searing_lance_attack_speed.description	+{0:0.#}% attack speed	+%{0:0.#} saldırı hızı
+line_searing_lance_damage.name	Searing Lance	Kızgın Mızrak	Weapon line card.
+line_searing_lance_damage.description	+{0:0.##} damage	+{0:0.##} hasar
+line_searing_lance_range.name	Searing Lance	Kızgın Mızrak	Weapon line card.
+line_searing_lance_range.description	+{0:0.0#} reach	+{0:0.0#} menzil
 
 # ---- Level-up cards, evolutions and tomes
 upgrade_armor.name	Iron Skin	Demir Deri	Card.

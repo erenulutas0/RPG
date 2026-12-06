@@ -12,9 +12,12 @@ namespace Cryptforge.Tests
     public sealed class WeaponContentTests
     {
         private static readonly string[] HeroWeapons = { "Sword", "Staff", "Daggers" };
-        // docs/63's shared weapons (the roster's, every foundry run's since section 15): lines and bases, no evolution yet.
-        private static readonly string[] RosterWeapons = { "MagmaMortar", "ForgeBow", "CinderSaw" };
-        private static readonly string[] AllHeroWeapons = { "Sword", "Staff", "Daggers", "MagmaMortar", "ForgeBow", "CinderSaw" };
+        // docs/63's shared weapons (the roster's, every foundry run's since section 15), and docs/70's three (research: in the
+        // simulation's pool with all six heroes on the roster, in no scene catalogue yet): lines and bases, no evolution yet.
+        private static readonly string[] RosterWeapons =
+            { "MagmaMortar", "ForgeBow", "CinderSaw", "GravityAnvil", "EmberMines", "SearingLance" };
+        private static readonly string[] AllHeroWeapons =
+            { "Sword", "Staff", "Daggers", "MagmaMortar", "ForgeBow", "CinderSaw", "GravityAnvil", "EmberMines", "SearingLance" };
         private static readonly string[] TomeAssets = { "Tome_Force", "Tome_Tempo", "Tome_Reach", "Tome_Precision", "Tome_Vitality" };
 
         private static WeaponDefinition Weapon(string name)
@@ -31,6 +34,9 @@ namespace Cryptforge.Tests
             "MagmaMortar" => DescentSimulation.MagmaMortar(),
             "ForgeBow" => DescentSimulation.ForgeBow(),
             "CinderSaw" => DescentSimulation.CinderSaw(),
+            "GravityAnvil" => DescentSimulation.GravityAnvil(),
+            "EmberMines" => DescentSimulation.EmberMines(),
+            "SearingLance" => DescentSimulation.SearingLance(),
             _ => DescentSimulation.Daggers()
         };
 
@@ -92,16 +98,18 @@ namespace Cryptforge.Tests
         }
 
         // The Daggers are the elites' weapon (docs/41, status 2026-11-11): EliteRule's id is Weapon_Daggers.asset's, only it
-        // takes a share on the elites, and its card says so where a player reads the weapon - the forge's rack and the
-        // run's offer of it - which no other weapon's does.
+        // takes a share on the elites - beside docs/70's Searing Lance, whose +50 % its own card names - and its card says so
+        // where a player reads the weapon - the forge's rack and the run's offer of it - which no other weapon's does.
         [Test]
         public void TheElitesWeaponIsTheDaggersAsset()
         {
             Assert.That(Weapon("Daggers").Id, Is.EqualTo(Cryptforge.Combat.EliteRule.DaggersId));
+            Assert.That(Weapon("SearingLance").Id, Is.EqualTo(Cryptforge.Combat.SearingLanceRule.WeaponId));
             foreach (string name in AllHeroWeapons)
             {
                 Assert.That(Cryptforge.Combat.EliteRule.EliteShareOf(Weapon(name).Id),
-                    Is.EqualTo(name == "Daggers" ? Cryptforge.Combat.EliteRule.DaggersShare : 1f), name);
+                    Is.EqualTo(name == "Daggers" ? Cryptforge.Combat.EliteRule.DaggersShare
+                        : name == "SearingLance" ? Cryptforge.Combat.SearingLanceRule.EliteShare : 1f), name);
                 string forge = Weapon(name).CreateForgeOption().Description;
                 string offer = Weapon(name).CreateCard().Acquire.DescriptionFormat;
                 if (name == "Daggers")
@@ -109,6 +117,12 @@ namespace Cryptforge.Tests
                     Assert.That(Cryptforge.Combat.EliteRule.DaggersShare, Is.EqualTo(2f), "the card says double");
                     Assert.That(forge, Does.EndWith("Double damage to elites"), "the forge's rack");
                     Assert.That(offer, Does.EndWith("Double damage to elites"), "the run's offer of the weapon");
+                }
+                else if (name == "SearingLance")
+                {
+                    Assert.That(Cryptforge.Combat.SearingLanceRule.EliteShare, Is.EqualTo(1.5f), "the card says +50%");
+                    Assert.That(forge, Does.EndWith("+50% damage to elites"), "the forge's words");
+                    Assert.That(offer, Does.EndWith("+50% damage to elites"), "the run's offer of the weapon");
                 }
                 else
                 {
@@ -219,8 +233,9 @@ namespace Cryptforge.Tests
                     lines++;
                 }
             }
-            Assert.That(lines, Is.EqualTo(18),
-                "Three lines on each of the Sword, the Staff, the Daggers, the Magma Mortar, the Forge Bow and the Cinder Saw.");
+            Assert.That(lines, Is.EqualTo(27),
+                "Three lines on each of the Sword, the Staff, the Daggers, the Magma Mortar, the Forge Bow, the Cinder Saw and " +
+                "docs/70's Gravity Anvil, Ember Mines and Searing Lance.");
         }
 
         // docs/63's shared weapons as the simulation plays them (DescentSimulation.MagmaMortar, ForgeBow, CinderSaw): the same
@@ -251,6 +266,9 @@ namespace Cryptforge.Tests
             Assert.That(Weapon("MagmaMortar").Id, Is.EqualTo(WeaponRoster.MagmaMortarId));
             Assert.That(Weapon("ForgeBow").Id, Is.EqualTo(WeaponRoster.ForgeBowId));
             Assert.That(Weapon("CinderSaw").Id, Is.EqualTo(WeaponRoster.CinderSawId));
+            Assert.That(Weapon("GravityAnvil").Id, Is.EqualTo(Cryptforge.Combat.GravityAnvilRule.WeaponId));
+            Assert.That(Weapon("EmberMines").Id, Is.EqualTo(Cryptforge.Combat.EmberMineRule.WeaponId));
+            Assert.That(Weapon("SearingLance").Id, Is.EqualTo(Cryptforge.Combat.SearingLanceRule.WeaponId));
         }
     }
 }

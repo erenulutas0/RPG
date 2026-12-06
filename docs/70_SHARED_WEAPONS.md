@@ -1,0 +1,634 @@
+# 70 - Three new shared weapons: the Gravity Anvil, Ember Mines and the Searing Lance (2026-12-07)
+
+With docs/69's three new heroes on the roster beside the Vanguard, Ilya and Nix, every weapon the game has is a signature
+- the Sword, the Staff, the Daggers, the Cinder Saw, the Magma Mortar, the Forge Bow - and docs/63's shared pool is empty:
+each hero carries its own weapon alone the whole run, and the Vanguard, Nix and the Beaconkeeper clear floor 1 in 0 of 200
+runs in every cohort (docs/69 section 6). This document designs three new shared weapons that refill the pool, builds them
+as pure rules, assets and simulation paths, and measures all six heroes with them.
+
+**Status: pure rules, assets and the simulation, behind a research lever.** `FoundryLevers.SharedWeapons` puts the three in
+the roster's pool exactly when all three new heroes stand on the roster (`NewHeroesOnRoster`), which nothing the game ships
+or the default batch plays sets. No scene catalogue holds them (`CombatSetup._rosterWeapons` is unchanged); the assets,
+their lines and their strings exist so the scene step can wire them (section 8). The default batch is byte-identical
+(section 10). Every number is on docs/56's exploration seeds; no confirmation block was read.
+
+## 0. The short version
+
+| | Gravity Anvil | Ember Mines | Searing Lance |
+|---|---|---|---|
+| Role | the pool's crowd weapon: the Staff's and the Mortar's place | area denial round the hero: the Cinder Saw's place as the close-in crowd answer | the single-target and elite weapon for the crowd heroes |
+| Behaviour | `Area` (existing): an anvil falls on the nearest enemy within 3.5, the full blow to every enemy within 2.75 of it, each pinned (dazed) 0.8 s - an elite 0.4 s, a gate boss never | `Mines` (appended, 5): while an enemy is within 5, a mine every 1.0 s flung to a ring 1.6 round the hero; it arms in 0.3 s, lies 8 s, bursts when an enemy steps within 0.8 - the full burst on every enemy within 2.2; at most 8 lie at once | `Pierce` (appended, 4): a thrust at the nearest enemy within 4, and half of it to every enemy within 0.6 of the line behind it out to its reach; x1.5 on elites |
+| Base | 48 every 1.8 s | 34 a burst | 40 every 1.6 s |
+| Lines (green; x1.25 / 1.5 / 2) | +7 damage, +12 % area, +8 % attack speed | +5 damage, +15 % area, +8 % attack speed | +6 damage, +8 % attack speed, +0.4 reach |
+| Holds a crowd (the guarantee hands it) | yes | yes | no |
+| Evolution proposal (docs/63 16's pattern) | **Collapse** with Tempo: its kills burst (KillBurst) | **Chain Mines** with Reach: a burst's kills burst (KillBurst) | **Brand** with Precision: its crits splinter (CritSplash) |
+
+- **All six on the roster, seeds 1-200, human hands** (section 5), the whole climb of 200:
+
+  | | Vanguard | Ilya | Nix | Bastion | Voltwright | Beaconkeeper |
+  |---|---|---|---|---|---|---|
+  | careful (frame-perfect) | **198** (200) | **200** (200) | **168** (200) | **200** (200) | **199** (200) | **189** (198) |
+  | standing | 182 | 189 | 144 | 200 | 192 | 121 |
+  | first-card | 167 | 198 | 91 | 200 | 195 | 96 |
+  | clumsy | 70 | 125 | 26 | 190 | 126 | 40 |
+  | auto-farmer | 2 | 13 | 1 | 63 | 2 | 2 |
+  | docs/69's empty pool, careful ; clumsy | 0 ; 0 | 182 ; 75 | 0 ; 0 | 196 ; 176 | 155 ; 52 | 0 ; 0 |
+  | careful gate fights P50, s (Warden ; Regent ; Myrr) | 44 ; 47 ; 44 | 41 ; 46 ; 44 | 51 ; 58 ; 51 | 37 ; 41 ; 37 | 38 ; 43 ; 38 | 37 ; 41 ; 36 |
+
+- **Met:** no hero at 0 (the three single-target heroes 0 -> 198, 168, 189 careful); five of six careful at today's
+  Vanguard's 190 (the Beaconkeeper 189); every new weapon picked by every hero in some runs and by none in all (the Anvil
+  and the Mines 68-80 %, the Lance 46-63 %), a crowd answer always held by the single-target heroes once they take a weapon;
+  the clumsy order docs/69's (the Bastion 190, the Voltwright 126, Ilya 125, the Vanguard 70, the Beaconkeeper 40, Nix 26);
+  every loadout of two carrying the Vanguard 98-100 %; the default batch byte-identical (section 10).
+- **Not met: Nix's careful climb**, 168 - 22 under 190 but 12 over its 156 on today's roster: its careful runs die at the
+  gate bosses, whose fights it draws out to 51-58 s with Daggers that deal 7-10 a second on a boss. The pool cannot lift it
+  further without making the other five trivial (section 4's probes). Below today's roster too: Nix's first-card and
+  clumsy and the Beaconkeeper's first-card (the Cinder Saw that circled them is the Bastion's now), and Ilya's clumsy.
+- **Today's roster with the three added** (section 6, reported, not proposed): little changes - for a release build's two
+  heroes the Vanguard's first-card climb +16 of 200 and the rest within the noise; on docs/69's today roster the clumsy
+  cohort eases 4.2 points (CI +1.3 to +7.0).
+- **The gate bosses** (section 7): the careful fights run 36-58 s, the Bastion, the Voltwright and the Beaconkeeper under the
+  band on every boss; and Nix's fight is 1.42 times the Beaconkeeper's on each, the band's whole width. **Proposed, not
+  applied: the Warden at 15, the Regent at 13.5 and Myrr at 7.2** (from 10, 11 and 4.7), each boss's blow and own weapon
+  scaled down to hold the fight's harm (x0.40, x0.36, x0.46: docs/63 18's C5c way) - every careful fight with human hands in
+  45-65 s for all six (Nix's at the top edge, the Beaconkeeper's at the bottom); careful +0.17 and first-card +0.75 points,
+  the clumsy cohort -1.00 (CI to -2.17, on docs/56's bar), standing +4.00. With the blow and weapon scaled by the share
+  ratio alone (docs/63 17's way) the clumsy cohort pays 3.00. A probe on 200 seeds, not ready for a block (section 7).
+
+## 1. The problem
+
+docs/63 learned it on the Vanguard and docs/69 section 6 measured it on all six: **on the horde floor a hero must hold a
+crowd weapon, and three of the six signatures hold none** - the Sword cleaves one neighbour, the Daggers and the Forge Bow
+strike one target. Today the shared pool hands them one (the Magma Mortar or the Cinder Saw, by docs/63's crowd-weapon
+guarantee); with all six on the roster those two are the Voltwright's and the Bastion's own, the guarantee has nothing to
+give, and the three clear nothing. The crowd heroes - Ilya's Staff, the Voltwright's Mortar, the Bastion's Saw - clear,
+but alone with one weapon their gate fights run 51-91 s, past docs/41's 45-65 s band.
+
+So the new pool needs, in docs/63's and docs/69's words: **crowd weapons within reach of the single-target heroes' first
+cards** (the guarantee does the reaching once the pool holds them), **a single-target weapon for the crowd heroes**, and
+enough of a choice that no one weapon is a must-pick. Three weapons for two free slots, as the pool had before.
+
+The empty pool (docs/69's read, seeds 1-200, human hands, the whole climb of 200): careful - the Vanguard 0, Ilya 182, Nix
+0, the Bastion 196, the Voltwright 155, the Beaconkeeper 0.
+
+## 2. The three weapons
+
+Each is a pure rule in `Scripts/Combat` with every number a named constant beside the probe that set it, a
+`WeaponDefinition` in `Data/Weapons` with its three lines in `Data/Upgrades/WeaponLines`, its rows in `Strings.txt`
+(English and Turkish working names), and a `HeroWeapon` in the simulation built from the rule's constants
+(`DescentSimulation.SharedWeapons.cs`; `WeaponContentTests` holds the assets to it, Unity only). The simulation plays each
+through the existing weapon machinery (section 2.4).
+
+### 2.1 The Gravity Anvil (`weapon_gravity_anvil`, "Gravity Anvil" / "Çekim Örsü")
+
+- **The fantasy:** a forge anvil dropped out of the dark onto the nearest enemy; everything round it is crushed and pinned
+  to the floor for a moment.
+- **The rule (`GravityAnvilRule`):** `WeaponBehavior.Area`, fraction 1 - the Staff's and the Mortar's path, so the scene's
+  `AttackController` and the simulation already strike it. After a strike, every enemy it struck (its target and its ring)
+  is **dazed** `DazeSeconds` (`SlowState.Daze`: no walk, no swing, the weapon's clock running on - docs/57's Shield Rush
+  daze), an elite `EliteDazeShare` of that, a gate boss never (`DazeOn`, one non-inlined body). By id, as the Sword's gate
+  share is (`DazeOf`). docs/40's "knockback" is the daze: no weapon and no skill moves an enemy (docs/57 section 3.2,
+  `PackMotion`'s invariant).
+- **Why these numbers:** docs/40 5.2's 42 every 2.0 s within reach 3 and a 2.5 ring left the single-target heroes short -
+  their careful climbs 54 / 29 / 36 of 60 (the Vanguard, Nix, the Beaconkeeper) - because the pool's one ranged crowd weapon
+  now stands where the Staff and the Mortar stood for them. 48 every 1.8 s in a 2.75 ring lifted them (section 4), and a
+  reach of 3.5 kept the clumsy Vanguard and Beaconkeeper alive longer (23 -> 30 and 12 -> 20 climbs of 100). The pin barely
+  moves a clear (0.8 and 1.2 s read alike): it is the weapon's identity and its feel, cheap to keep.
+- **Lines:** `line_gravity_anvil_damage` +7 flat (docs/40's common), `_area` +12 % (docs/40's "+12 % size": the ring it
+  crushes and pins), `_attack_speed` +8 % (docs/40's "+10 % knockback" has no stat).
+- **Evolution proposal - Collapse (with Tempo):** the Anvil at level 5 with Tempo at level 2 makes its kills burst
+  (`KillBurst`, Cinder Nova's 0.4 / 0.6 / 1.0 / 1.33): what it crushes caves into the ring round it. Tempo, so a
+  single-target hero's likely three - its own, the Anvil and the Mines - evolve with three tomes, not two: the Sword's Force,
+  the Daggers' or the Bow's Precision, the Mines' Reach (docs/63 16.4's reason for the Mortar's Reach). Built in the
+  simulation behind `FoundryLevers.RosterEvolutions` (`GravityAnvilEvolution`, `SharedEvolutionTomes`), not read here.
+
+### 2.2 Ember Mines (`weapon_ember_mines`, "Ember Mines" / "Kor Mayınları")
+
+- **The fantasy:** the hero scatters glowing slag mines round its feet; whatever closes in steps on one.
+- **The rule (`EmberMineRule`, `EmberMineField`):** a new behaviour, `WeaponBehavior.Mines` (appended, 5). While an enemy
+  stands within `LayReach` (the weapon's Range) a ready weapon lays a mine (`WeaponRuntime.TryLay`: the cadence and the
+  attack count, nothing struck) at a spot on a ring of `RingRadius` round the hero (`Spot`: the eight compass points taken
+  135 degrees apart in turn, no dice, so four mines in a row stand on four sides; a spot off the floor falls at the hero's
+  feet). A mine arms after `ArmSeconds`, lies `LifeSeconds`, and bursts when an enemy steps within `TriggerRadius`
+  (`Triggers`): every enemy within the weapon's `SplashRadius` (`BlastRadius` x Area, `InBlast`) takes its damage
+  (`WeaponRuntime.Blast`, through the gate boss's and the elites' shares like every landing; never critical). At most `Cap`
+  lie at once; a mine laid past the cap takes the oldest one's place. The field ages on combat time and holds with the
+  boss's reveal; a floor's end clears it.
+- **It holds a crowd:** a burst strikes every enemy in a circle, so `AttackPattern.HoldsACrowd` counts the Mines (appended
+  after the Area and the Aura: every older weapon reads as it did), and the crowd-weapon guarantee hands a single-target hero
+  the Anvil or the Mines, whichever its first new-weapon card shows.
+- **Why these numbers:** docs/40's 28 every 1.5 s, a 2.0 burst and a slow, sparse field (6 mines, armed in 0.5 s, triggered
+  within 0.7, on a ring of 1.8) left the runs that held the Mines and the Lance without the Anvil at 10 / 6 / 8 of 13-14
+  careful climbs (section 4): the Mines stand in for the Cinder Saw, which strikes 40 a second round the hero, as the close-in
+  answer for a hero who lets the crowd come. 34 every 1.0 s, a 2.2 burst, 8 mines armed in 0.3 s and triggered within 0.8 on
+  a ring of 1.6 - just outside the 1.5-1.7 an enemy strikes the hero from, so an enemy closing on a hero that stands steps on
+  the ring - brought those runs level with the others. Half to three fifths of the mines laid burst (50-61 % careful); a
+  burst reaches 2.0-2.3 enemies (section 5.6).
+- **Lines:** `line_ember_mines_damage` +5 flat (docs/40's common), `_area` +15 % (the burst), `_attack_speed` +8 % (a mine
+  laid sooner; docs/40's "+12 % duration" has no stat).
+- **Evolution proposal - Chain Mines (with Reach):** a burst's kills burst in turn (`KillBurst`, the same tiers), widening
+  with the field's own tome; `WeaponRuntime.Blast` already notes a burst's kills for it. Built behind `RosterEvolutions`, not
+  read.
+- **docs/42's "no projectile objects in V0.1":** written as a mobile-performance guard for V0.1's three instant-hit weapons,
+  and docs/63 section 7.3 asked that the first weapon with objects come with its exception argued. **It does not bind the
+  Mines as a projectile rule - nothing flies - but its intent is kept:** a mine is a point on the floor in a fixed pool of 8
+  a hero, with no collider, no physics and no update of its own, stepped by the hero's attacker (8 squared-distance checks
+  against the living enemies a frame, at most 8 x 40); the simulation follows it because its damage lands later than the lay.
+  The exception is the lead's to grant (section 12, question 3).
+
+### 2.3 The Searing Lance (`weapon_searing_lance`, "Searing Lance" / "Kızgın Mızrak")
+
+- **The fantasy:** a white-hot forged lance thrust through the nearest enemy and on through the line behind it; it brands
+  the Captain through its pack.
+- **The rule (`SearingLanceRule`):** a new behaviour, `WeaponBehavior.Pierce` (appended, 4): the strike lands as an area
+  strike does (`WeaponRuntime.TryAttack`'s splash path, unchanged), but the splash the caller gathers is a line - every enemy
+  within `LineHalfWidth` of the segment from the hero through its target out to the lance's reach (`LineEnd`, one
+  non-inlined body with its square root; `OnLine`, `SkillRule.OnPath`'s capsule) - for `PierceFraction`. On an elite it lands
+  `EliteShare` (`EliteRule.EliteShareOf`, beside the Daggers' x2; its card says "+50% damage to elites"). It holds no crowd,
+  so the guarantee never hands it to a hero that has none.
+- **Why these numbers:** a heavy single blow, the Forge Bow's 25 every 1.2 s made slower and harder (40 every 1.6 s, 25 a
+  second) at the Mortar's reach of 4. A harder thrust (48) moved no single-target hero's climb (section 4): its job is the
+  crowd heroes' elites and bosses, where it deals 32-41 a second on the elite leaders and 36-45 on the gate bosses for Ilya,
+  the Voltwright and the Bastion (section 5.5).
+- **Lines:** `line_searing_lance_damage` +6 flat, `_attack_speed` +8 %, `_range` +0.4 (the line's length with it).
+- **Evolution proposal - Brand (with Precision):** its crits splinter onto the pack its target stands in (`CritSplash`, Rift
+  Echo's tiers); the Lance has no crit rhythm of its own, so Precision's chance is all of it - the Daggers' and the Bow's
+  pairing, for a third weapon that strikes one target hard. Built behind `RosterEvolutions`, not read.
+
+### 2.4 What changed in the code, and the one-body rule
+
+- `WeaponBehavior.Pierce` (4) and `Mines` (5), appended; `AttackPattern` accepts both (a radius and a fraction as an Area),
+  adds `StrikesAlongLine` and `LaysMines`, and `HoldsACrowd` reads the Mines too.
+- `WeaponRuntime.TryLay()` and `Blast(caught, ...)` (the mines' lay and burst; counters `MinesLaid`, `MinesBurst`, reset by
+  `Restore`). `TryAttack` is unchanged.
+- `EliteRule.EliteShareOf` names the Lance. `WardenRule.GateBossShareOf` is unchanged: no new weapon has a gate share.
+- `GravityAnvilRule`, `EmberMineRule` with `EmberMineField`, `SearingLanceRule`: every float the scene and the simulation must
+  take alike is one never-inlined body (`DazeOn`, `Spot`, `Triggers`, `InBlast`, `LineEnd`; a radius squared into a float
+  as the targeting squares it). No float product is rounded to an integer anywhere.
+- **The simulation** (`DescentSimulation.SharedWeapons.cs`, hooks in `DescentSimulation.Foundry.cs`): in `HeroAttacks`, a
+  weapon that lays mines has its slot stepped by `MinesSlot` (the field ages, every armed mine an enemy stands on bursts as the
+  weapon's strike and work, then a ready weapon lays); a Pierce weapon gathers its line (`CollectAlongLine`) where an area
+  weapon gathers its circle; after a crowd weapon's strike `PinStruck` dazes what the Anvil struck. The pinned enemies' clocks
+  step at the ability's place in the frame where no skill steps them (`TickWeaponTouches`, `TickSkills`' loop), and the
+  descent clears the mines (`SharedWeaponsLeaveFloor`). Every hook reads a weapon the default batch never holds.
+
+## 3. The pool and the lever
+
+- **`FoundryLevers.SharedWeapons`** (`SharedPool`): `WithTheNewHeroes` (the default) puts the three after the shipped six in
+  the roster's pool exactly when all three of docs/69's new heroes stand on the roster; `Never` keeps docs/69's empty pool;
+  `Always` puts them in any roster's pool (section 6). `CatalogueFor` hands `RosterCatalogue` nothing new otherwise
+  (`SharedPoolFor` is null), so the shipped path is the very call it was.
+- **The rule is docs/63's:** a weapon is shared exactly when no roster hero starts with it (`WeaponRoster`), so with all six
+  on the roster each hero's cards are its own weapon, then the Anvil, the Mines and the Lance; the guarantee hands the
+  Vanguard, Nix and the Beaconkeeper the Anvil or the Mines first.
+- **`RosterEvolutions`** gives the three their proposed evolutions too (`WithRosterEvolutions`); off, as shipped.
+- **The research** (`NewHeroesResearch`, explicit): `HEROES_POOL` (`default`, `new`, `none`), `POOL_TUNE` (each weapon's
+  numbers in place of its rule's, for the probes: "anvil D I REACH RADIUS DAZE; mines D I REACH BURST TRIGGER ARM LIFE CAP
+  RING; lance D I REACH HALFWIDTH FRACTION"), `GATE_SHARES` (the gate bosses' shares, "f1=S:blow:weapon" scaled by the
+  measured share over the new one or "f1=S:blow=B:weapon=W" by a scale named, the runs then climbing `GloamChain`; section 7),
+  `HEROES_EVO=1` (the research evolutions), `HEROES_ROSTER=shipped` (the Vanguard and Ilya with the Daggers shared); two new
+  tables - each weapon's pick rate with the crowd answer held, and the new weapons at work.
+- **How to rerun** (exploration seeds only; about 13 minutes a six-hero read with every cohort on 12 threads):
+
+  ```text
+  FOUNDRY_SEEDS=200 FOUNDRY_FLOORS=4 HEROES_ROSTER=six HEROES_REALISM=typical HEROES_LIST="vanguard;ilya;nix;bastion;tess;sable" \
+    FOUNDRY_OUT=<out> HEROES_TAG=six- dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewHeroesResearch"
+  # section 6: HEROES_ROSTER=today (or shipped) HEROES_POOL=new, and HEROES_POOL=default for the base
+  # section 7: GATE_SHARES="f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46"
+  ```
+
+  The data of this document are in `E:/sharedweapons-70/` (outside the repository): `reads/` (the probes p1-p4a, `six`,
+  `six-fp`, `today`, `todayb`, `ship`, `shipb`, `g1`-`g3`, `g3all`, `g3fp`, `g3h`), the gate's `out-*` folders, and the
+  scripts that read them (`clears.py`, `bosses.py`, `loadouts.py`, `pairs.py`).
+
+## 4. How the numbers were found (probes, human hands)
+
+Each probe: all six heroes on the roster, the careful and clumsy cohorts, the whole climb (`E:/sharedweapons-70/reads`,
+outside the repository). Climbs of the seeds:
+
+| Probe | Seeds | Anvil | Mines | Lance | careful: Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper | clumsy |
+|---|---|---|---|---|---|---|
+| p1 (docs/40's numbers) | 1-60 | 42 / 2.0 s, reach 3, ring 2.5, pin 0.6 | 28 / 1.5 s, burst 2.0, trigger 0.7, arm 0.5, cap 6, ring 1.8 | 40 / 1.6 s | 54 / 60 / 29 / 60 / 59 / 36 | 5 / 24 / 1 / 54 / 27 / 1 |
+| p2a | 1-60 | 48 / 1.8 s, ring 2.75, pin 0.8 | p1's | p1's | 55 / 60 / 39 / 60 / 60 / 49 | 7 / 24 / 2 / 54 / 29 / 3 |
+| p2b | 1-60 | p1's | 34 / 1.0 s, burst 2.2, trigger 0.8, arm 0.3, cap 8, ring 1.6 | p1's | 60 / 60 / 44 / 60 / 60 / 51 | 8 / 32 / 3 / 56 / 32 / 3 |
+| p2c | 1-60 | p2a's | p2b's | p1's | 60 / 60 / 51 / 60 / 60 / 58 | 10 / 32 / 4 / 56 / 34 / 5 |
+| docs/69's today (for scale) | 1-60 | - | - | - | 59 / 60 / 48 / 60 / 60 / 57 | 20 / 40 / 12 / 56 / 39 / 10 |
+
+On seeds 1-100, the single-target heroes (careful / clumsy, the Vanguard, Nix, the Beaconkeeper):
+
+| Probe | From p2c | careful | clumsy |
+|---|---|---|---|
+| p3base | - | 100 / 85 / 96 | 23 / 12 / 12 |
+| p3ring | the Mines on a ring of 1.4, triggered within 1.0 | 100 / 88 / 93 | 28 / 13 / 13 |
+| p3reach | the Anvil's reach 3.5 | 100 / 89 / 97 | 30 / 12 / 20 |
+| p3daze | the pin 1.2 s | 99 / 84 / 97 | 23 / 13 / 15 |
+| p3lance | the Lance 48 | 100 / 81 / 97 | 23 / 12 / 12 |
+| docs/69's today (1-100) | - | 97 / 77 / 95 | 34 / 20 / 20 |
+
+p3reach is the design (section 2). On seeds 1-100 with the four docs/56 cohorts (p4a) it read careful 100 / 100 / 89 / 100
+/ 100 / 97, standing 91 / 95 / 71 / 100 / 96 / 59, first-card 83 / 98 / 45 / 100 / 96 / 47 and clumsy 30 / 62 / 12 / 94 /
+58 / 20, against today's roster on the same seeds 97 / 100 / 77 / 100 / 100 / 95, 91 / 98 / 70 / 100 / 100 / 62, 80 / 100 /
+53 / 100 / 100 / 55 and 34 / 67 / 20 / 95 / 64 / 20.
+
+## 5. Measured: all six on the roster with the new pool (seeds 1-200)
+
+`NewHeroesResearch.TheNewHeroesOverASeedBatch`, `HEROES_ROSTER=six` (the pool by the lever's default: the three), seeds
+1-200 a hero, four floors, every cohort with human hands (`typical`) and the careful pilot frame-perfect, the read binary
+built from this branch's code (`E:/sharedweapons-70/reads/six-*`, `six-fp-*`; `FOUNDRY_PARALLEL=12`). Read differences
+under about 10 of 200 as noise (docs/41).
+
+### 5.1 The clears
+
+Of 200, the whole climb (the finale walked out of); floor 1 in brackets; human hands unless named.
+
+| Hero | careful | careful, frame-perfect | standing | first-card | clumsy | auto-farmer | docs/69's empty pool: careful ; clumsy | docs/69's today (one new hero joining): careful ; clumsy |
+|---|---|---|---|---|---|---|---|---|
+| Vanguard | **198** (199) | 200 | 182 (193) | 167 (185) | 70 (87) | 2 (6) | 0 ; 0 | 190 ; 63 |
+| Ilya | **200** (200) | 200 | 189 (197) | 198 (200) | 125 (156) | 13 (20) | 182 ; 75 | 200 ; 139 |
+| Nix | **168** (182) | 200 | 144 (160) | 91 (115) | 26 (35) | 1 (3) | 0 ; 0 | 156 ; 40 |
+| Bastion | **200** (200) | 200 | 200 (200) | 200 (200) | 190 (192) | 63 (106) | 196 ; 176 | 200 ; 189 |
+| Voltwright | **199** (200) | 200 | 192 (197) | 195 (196) | 126 (142) | 2 (6) | 155 ; 52 | 200 ; 135 |
+| Beaconkeeper | **189** (192) | 198 | 121 (128) | 96 (107) | 40 (50) | 2 (3) | 0 ; 0 | 189 ; 37 |
+
+- **No hero is at 0**: the three single-target heroes go from 0 to 198, 168 and 189 careful climbs.
+- **The careful climb is at today's Vanguard's (190) for five of six** - 198, 200, 200, 199 and the Beaconkeeper's 189 -
+  and Nix's 168 is 22 short of it, 12 above
+  Nix's own 156 on today's roster: Nix is the hardest hero to carry (docs/69, its skill dependence 4), and its careful runs
+  die at the gate bosses (section 5.3). Frame-perfect, all six clear 198-200.
+- **The clumsy order is docs/69's**: the Bastion 190, the Voltwright 126 and Ilya 125, the Vanguard 70, the Beaconkeeper
+  40, Nix 26 - the tank kindest, the duellist and the hunter hardest (today 189; 135, 139; 63; 37; 40).
+- **Against today's roster** (docs/69's, where each hero draws from the Mortar, the Bow and the Saw but its own), most cells
+  sit within the noise; the Vanguard's clumsy climb is 7 above it and Nix's careful 12. Four are clearly below: Nix's
+  first-card (91 against 119) and clumsy (26 against 40), the Beaconkeeper's first-card (96 against 118) and Ilya's clumsy
+  (125 against 139). Nix and the Beaconkeeper lived on the Cinder Saw circling them, now the Bastion's own; Ilya's clumsy
+  runs lose the Saw's and the Bow's damage at the Forge Warden (5.3).
+
+### 5.2 The gate bosses
+
+The careful cohort's felled fights, P50 (P90) s, the boss's own; the gate's band is 45-65 s.
+
+| Hero | the Forge Warden | the Glass Regent | Rootmother Myrr | Frame-perfect P50: Warden ; Regent ; Myrr | Died at the boss, floors 1 ; 2 ; 3 |
+|---|---|---|---|---|---|
+| Vanguard | 44 (52) | 47 (58) | 44 (55) | 44 ; 46 ; 45 | 1 ; 1 ; 0 |
+| Ilya | 41 (52) | 46 (59) | 44 (55) | 42 ; 47 ; 45 | 0 ; 0 ; 0 |
+| Nix | 51 (62) | 58 (72) | 51 (63) | 54 ; 58 ; 52 | 13 ; 8 ; 2 |
+| Bastion | 37 (46) | 41 (51) | 37 (47) | 39 ; 40 ; 39 | 0 ; 0 ; 0 |
+| Voltwright | 38 (48) | 43 (52) | 38 (51) | 39 ; 43 ; 40 | 0 ; 1 ; 0 |
+| Beaconkeeper | 37 (45) | 41 (50) | 36 (46) | 36 ; 40 ; 35 | 5 ; 0 ; 0 |
+
+The three crowd heroes' fights went from 51-91 s alone with their weapon (docs/69's empty pool) to 37-46 s; the three
+single-target heroes' are new. **Only the Vanguard, Ilya and Nix stand in the band, on some bosses**;
+the Bastion, the Voltwright and the Beaconkeeper fight every boss in 36-43 s, as docs/69 section 5.2 found them on today's
+roster (35-41 s). Their boss damage is their signatures' - the Saw, the Mortar, the Bow deal 37-54 a second on a boss
+(section 5.5) - and the loadout of two strong shared weapons beside them. Section 7 proposes the shares.
+
+### 5.3 Deaths, and where
+
+Of 200, floor 1: halls / elite room / the gate's wait / the boss, human hands; floors 2 and 3 their sums.
+
+| Hero | careful | standing | first-card | clumsy |
+|---|---|---|---|---|
+| Vanguard | 0 / 0 / 0 / 1 (1, 0) | 0 / 0 / 0 / 7 (11, 0) | 9 / 0 / 0 / 6 (15, 3) | 39 / 0 / 13 / 61 (15, 2) |
+| Ilya | 0 / 0 / 0 / 0 (0, 0) | 0 / 0 / 0 / 3 (8, 0) | 0 / 0 / 0 / 0 (1, 1) | 6 / 0 / 2 / 36 (24, 7) |
+| Nix | 4 / 0 / 1 / 13 (11, 3) | 10 / 0 / 2 / 28 (13, 3) | 41 / 0 / 7 / 37 (21, 3) | 124 / 0 / 8 / 33 (7, 2) |
+| Bastion | 0 / 0 / 0 / 0 (0, 0) | 0 / 0 / 0 / 0 (0, 0) | 0 / 0 / 0 / 0 (0, 0) | 0 / 0 / 0 / 8 (2, 0) |
+| Voltwright | 0 / 0 / 0 / 0 (1, 0) | 0 / 0 / 0 / 3 (5, 0) | 1 / 0 / 1 / 2 (1, 0) | 14 / 0 / 2 / 42 (15, 1) |
+| Beaconkeeper | 3 / 0 / 0 / 5 (2, 1) | 64 / 0 / 0 / 8 (6, 1) | 73 / 0 / 2 / 18 (9, 2) | 129 / 0 / 4 / 17 (9, 1) |
+
+Each weakness shows where docs/69 put it: the Beaconkeeper's weaker cohorts die in floor 1's halls, the crowd (64-129 of
+200), often before a second weapon - 11-23 % of her standing, first-card and clumsy runs never take one (5.4); Nix's die in the
+halls in clumsy hands and at the bosses in careful ones (its long fights, 51-58 s); the Voltwright's and Ilya's clumsy runs
+at the Forge Warden (36-42). The finale took no run.
+
+### 5.4 Weapons picked, and the crowd answer
+
+The share of runs that held each new weapon on any floor (careful; clumsy in brackets), the runs holding a crowd weapon on
+floor 1, and the commonest loadouts at the run's end (careful):
+
+| Hero | Gravity Anvil | Ember Mines | Searing Lance | A crowd answer on floor 1 | Careful loadouts at the run's end: Anvil + Mines / Anvil + Lance / Mines + Lance, the climb of each |
+|---|---|---|---|---|---|
+| Vanguard | 79 % (54 %) | 75 % (62 %) | 47 % (20 %) | 100 % (100 %) | 107 / 50 / 43: 100 / 98 / 98 % |
+| Ilya | 69 % (48 %) | 69 % (60 %) | 63 % (56 %) | her Staff | 75 / 63 / 62: 100 % each |
+| Nix | 79 % (54 %) | 75 % (54 %) | 46 % (6 %) | 100 % (100 %) | 107 / 50 / 42: 88 / 88 / 71 % |
+| Bastion | 69 % (64 %) | 68 % (68 %) | 63 % (63 %) | its Saw | 74 / 64 / 62: 100 % each |
+| Voltwright | 70 % (48 %) | 68 % (61 %) | 63 % (55 %) | her Mortar | 75 / 64 / 61: 100 / 100 / 98 % |
+| Beaconkeeper | 80 % (49 %) | 72 % (50 %) | 48 % (11 %) | 100 % (89 %) | 103 / 56 / 40: 98 / 93 / 90 % |
+
+- **No must-pick, and each weapon is picked by every hero in some runs and by none in all**: the careful pilot takes the
+  first new weapon an offer shows (`AutopilotCohort.Pick`), so its pick rates are the offers' order - the Anvil and the Mines
+  at 68-80 % for every hero, the Lance at 46-48 % for the single-target heroes (the guarantee hands them a crowd weapon
+  first, so the Lance can only be their second) and 63 % for the crowd heroes, whose three picks are even.
+- **A crowd answer is always held** by the single-target heroes once they take a weapon: 100 % of the Vanguard's and Nix's
+  careful and clumsy runs on floor 1; the Beaconkeeper's 11 % without one in clumsy hands are runs that died before any new
+  weapon (0 of them climb).
+- **Every loadout carries**: the Vanguard's careful runs climb 98-100 % with any two of the three, the crowd heroes' 98-100 %.
+  The one weak pair is Nix's Mines and Lance (71 %, 30 of 42): the duellist without the Anvil's reach dies at the bosses.
+
+### 5.5 Damage by job and by weapon (careful, every floor)
+
+Each weapon's own damage a second, P50 of the floors that held it: the horde / the elite leaders / the gate boss; and the
+gate bosses' health by what took it.
+
+| Hero | Signature | Gravity Anvil | Ember Mines | Searing Lance | The bosses' health |
+|---|---|---|---|---|---|
+| Vanguard | Sword 11.3 / 12.3 / 32.9 | 29.4 / 28.3 / 41.4 | 31.1 / 15.3 / 31.8 | 15.9 / 30.0 / 31.1 | Sword 26 %, Anvil 25, Mines 19, Lance 11, pit 18 |
+| Ilya | Staff 22.6 / 14.4 / 25.9 | 24.3 / 28.1 / 41.8 | 24.6 / 13.3 / 27.8 | 14.3 / 32.0 / 36.8 | Staff 20 %, Anvil 22, Mines 15, Lance 17, burn 7, pit 18 |
+| Nix | Daggers 7.3 / 51.6 / 9.6 | 31.4 / 30.4 / 41.2 | 32.5 / 14.6 / 31.8 | 15.7 / 33.5 / 29.9 | Daggers 7 %, Anvil 31, Mines 23, Lance 13, bleed 3, pit 23 |
+| Bastion | Saw 13.9 / 26.9 / 50.8 | 25.5 / 25.0 / 39.7 | 28.1 / 17.7 / 29.4 | 14.7 / 34.0 / 36.2 | Saw 36 %, Anvil 20, Mines 15, Lance 16, pit 14 |
+| Voltwright | Mortar 27.5 / 23.6 / 37.1 | 16.4 / 30.7 / 48.4 | 22.8 / 13.2 / 29.8 | 13.0 / 41.4 / 44.5 | Mortar 26 %, Anvil 24, Mines 15, Lance 19, pit 16 |
+| Beaconkeeper | Bow 14.8 / 37.9 / 53.5 | 23.1 / 24.6 / 36.1 | 24.2 / 12.1 / 28.9 | 13.9 / 20.2 / 23.5 | Bow 37 %, Anvil 19, Mines 15, Lance 8, ability 6, pit 15 |
+
+- **The jobs split as designed**: the Anvil and the Mines take the horde (16-33 a second, the Mines the most for the heroes
+  that kite into their trail), the Lance the elite leaders (30-41 a second for every hero but the Beaconkeeper, whose Bow
+  already aims at them) and a fair share of the bosses for the crowd heroes (16-19 % of their health); no new weapon
+  out-deals a hero's signature where the signature leads (the Saw's 51 and the Bow's 54 a second on a boss; Nix's Daggers
+  on the elite leaders, 52).
+- **The signatures keep their place**: the Staff and the Mortar 20 and 26 % of the bosses' health, the Saw and the Bow 36-37 %
+  - beside two shared weapons that out-deal each other by little. The Vanguard's Sword keeps a quarter of the bosses (26 %),
+  as it did beside the Mortar and the Saw (docs/69 5.6: 26 %).
+- The elite leaders all fall within docs/40 13.1's 30 s (P50 1.7-10.1 s); 8 Grunt Captains of about 1,190 careful ones fell
+  within a frame of their first damage (two weapons' landings on one frame) - docs/69's read had none; the Mirror Sentries and
+  the Cinder Blooms none.
+
+### 5.6 The new weapons at work
+
+Every floor played, the floors that held the weapon, careful (clumsy): the Anvil pins 2.7-4.7 enemies a minute (4.1-7.4) -
+most of what it crushes dies under it, so the pin falls on the survivors, the Tanks, the elites and the later floors' Grunts;
+the Mines are laid 56-67 times a minute and burst 31-41 (50-61 % of the laid; 52-67 % clumsy), each burst reaching 2.0-2.3
+enemies; the Lance reaches 2.6-6.4 enemies a minute past its target. The whole climb's P50 stays inside docs/40's 13-16
+minutes: 13.7-14.5 careful (today's roster 13.7-14.3).
+
+## 6. Today's roster with the three added (reported, not proposed)
+
+The same harness with `HEROES_POOL=new` (`SharedPool.Always`): docs/69's "today" roster - the Vanguard, Ilya and Nix on it,
+each new hero joining alone - with the three after the shared pool, so a Vanguard's cards draw from the Mortar, the Bow, the
+Saw, the Anvil, the Mines and the Lance (six shared weapons for two slots); and the roster a release build plays
+(`HEROES_ROSTER=shipped`: the Vanguard and Ilya, the Daggers shared, seven shared weapons). Against the same rosters without
+them (`todayb`, `shipb`), each read on this binary; `todayb` is docs/69's main read run for run (6,000 of 6,000 runs). Seeds
+1-200, human hands, the whole climb of 200.
+
+| Roster, hero | careful | standing | first-card | clumsy | auto-farmer |
+|---|---|---|---|---|---|
+| today: Vanguard | 190 -> 193 | 179 -> 177 | 169 -> 176 | 63 -> **77** | 6 -> 5 |
+| today: Ilya | 200 -> 199 | 196 -> 190 | 200 -> 197 | 139 -> 147 | 24 -> 12 |
+| today: Nix | 156 -> **166** | 145 -> **157** | 119 -> 119 | 40 -> 46 | 6 -> 8 |
+| today: Bastion | 200 -> 200 | 200 -> 199 | 200 -> 199 | 189 -> 190 | 71 -> 70 |
+| today: Voltwright | 200 -> 198 | 197 -> 193 | 199 -> 197 | 135 -> 141 | 9 -> 3 |
+| today: Beaconkeeper | 189 -> 189 | 128 -> 122 | 118 -> 115 | 37 -> **52** | 7 -> 3 |
+| shipped: Vanguard | 184 -> 187 | 174 -> 180 | 155 -> **171** | 75 -> 75 | 5 -> 7 |
+| shipped: Ilya | 199 -> 198 | 191 -> 188 | 193 -> 195 | 134 -> 135 | 16 -> 15 |
+
+- **For today's players (the shipped roster) the three change little**: the Vanguard's first-card climb +16, the rest within
+  the 10-of-200 noise. With seven shared weapons for two slots each is held in 12-43 % of runs (the Vanguard careful: the
+  Anvil 43 %, the Mines 35 %, the Lance 12 %, beside the Daggers 14 %, the Mortar 36 %, the Bow 19 %, the Saw 43 %).
+- **On docs/69's today roster** the clumsy Vanguard and Beaconkeeper gain 14 and 15 climbs and Nix's careful and standing
+  10 and 12 - more crowd weapons in the pool for the guarantee to hand them - while Ilya's and the Voltwright's
+  auto-farmers lose 12 and 6 (more choice dilutes their best picks, docs/63 9.3's lesson).
+- So the three are not needed today and would not unbalance it; **this read does not propose shipping them before the six
+  heroes** (section 12, question 2).
+
+## 7. The gate bosses with the full pool, and the proposed shares (not applied)
+
+**The fights** (section 5.2): with all six on the roster and the new pool the careful fights (human hands, P50) run 37-51 s
+on the Forge Warden, 41-58 s on the Glass Regent and 36-51 s on Rootmother Myrr - the Vanguard, Ilya and Nix in the band on
+some bosses, the Bastion, the Voltwright and the Beaconkeeper under it on all three. The spread between the heroes is the
+whole band: on every boss Nix's fight is about 1.42 times the Beaconkeeper's (51 / 36.5 s on the Warden, 57.8 / 40.7 on the
+Regent, 50.8 / 36.3 on Myrr), and the band's 65 / 45 is 1.44. **So one share a boss can put all six inside only with no room
+at either edge.**
+
+**The method** is docs/63 section 17's cost-neutral fight: each boss's health share up, its blow and its own weapon scaled
+by the measured share over the new one (`:blow:weapon`, the floor knobs `_foundryGateHealthShare`,
+`_foundryGateBlowScale`, `_foundryGateWeaponScale` that C4 and C5a ship through), read with `NewHeroesResearch`'s
+`GATE_SHARES` (section 3), seeds 1-200, the careful cohort with human hands (`E:/sharedweapons-70/reads/g1-*` to `g3-*`).
+Today's floors ship the Warden at 10 (x0.85), the Regent at 11 (x7 / 11) and Myrr at 4.7.
+
+| Shares: Warden / Regent / Myrr (each with its blow and weapon x measured / new) | Careful P50 s, Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper: the Warden ; the Regent ; Myrr | Careful climbs vs section 5 (points, 90 % CI) |
+|---|---|---|
+| today's 10 / 11 / 4.7 (section 5) | 44 / 41 / 51 / 37 / 38 / 37 ; 47 / 46 / 58 / 41 / 43 / 41 ; 44 / 44 / 51 / 38 / 38 / 36 | - |
+| g1: 13 / 12.5 / 6.4 | 51 / 48 / 59 / 44 / 45 / 42 ; 51 / 51 / 63 / 44 / 46 / 44 ; 53 / 52 / 60 / 44 / 46 / 43 | -0.08 (-0.92 to +0.67) |
+| g2: 14 / 13 / 6.8 | 53 / 51 / 62 / 46 / 48 / 44 ; 52 / 51 / 65 / 45 / 47 / 44 ; 54 / 55 / 62 / 46 / 48 / 45 | -0.17 (-0.92 to +0.58) |
+| **g3: 15 / 13.5 / 7.2** | **55 / 52 / 65.0 / 48 / 50 / 46 ; 53 / 53 / 64.5 / 46 / 47 / 45.3 ; 57 / 55 / 64.7 / 48 / 49 / 46** | -0.42 (-1.17 to +0.33) |
+
+**g3 puts every careful fight with human hands inside 45-65 s** - Nix's three at the band's top (65.0, 64.5, 64.7 s) and the
+Beaconkeeper's at its bottom (45.3-46.1 s). The share needed is 1.5 times today's on the Warden (15 for 10), 1.23 on the
+Regent (13.5 for 11) and 1.53 on Myrr (7.2 for 4.7); the fights grow by 1.1-1.3 for it, as docs/63 16.3 found them grow
+slower than the health.
+
+**Read with every cohort** (g3, `g3all-*`; and the careful pilot frame-perfect, `g3fp-*`), the change against section 5 on
+the same seeds, points of the six heroes' climbs together (90 % CI, 10,000 resamples of seeds, the heroes of a seed
+together), and each hero's climbs:
+
+| Cohort | Change | Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper |
+|---|---|---|
+| careful | -0.42 (-1.17 to +0.33) | 198 -> 198, 200 -> 200, 168 -> 164, 200 -> 200, 199 -> 199, 189 -> 188 |
+| standing | +0.75 (-0.50 to +1.92) | 182 -> 183, 189 -> 190, 144 -> 148, 200 -> 200, 192 -> 195, 121 -> 121 |
+| first-card | -0.17 (-1.08 to +0.75) | 167 -> 168, 198 -> 198, 91 -> 84, 200 -> 200, 195 -> 196, 96 -> 99 |
+| clumsy | **-3.00 (-4.33 to -1.75)** | 70 -> 65, 125 -> 113, 26 -> 22, 190 -> 187, 126 -> 113, 40 -> 41 |
+| careful, frame-perfect | -0.08 (-0.25 to +0.00) | 200 -> 200, 200 -> 199, 200 -> 200, 200 -> 200, 200 -> 200, 198 -> 198 |
+
+- **The careful, first-card and standing cohorts hold** (each inside docs/56's bar: the point above -1.0, the bound above
+  -1.5). **The clumsy cohort pays 3 points** (its bound -4.33): the longer fights' horde and pit, which docs/63 sections 17-18
+  found the boss's own scaling cannot buy back (Ilya's and the Voltwright's clumsy runs die at the Forge Warden, section 5.3).
+- **The frame-perfect careful pilot's fights sit wider**: Nix 70.7 / 65.6 / 67.5 s, over the band; the Beaconkeeper's Regent
+  43.0 s, under it. The V0.1 gate's own row reads the frame-perfect Vanguard (57.9 s on the Warden): met.
+
+**g3h: the same shares with the bosses' harm held over the whole fight** (docs/63 section 18's C5c way, its reason
+docs/63 17's: what the longer fight adds is the floor's horde and pit, which the boss can only pay back out of its own
+blow and weapon): each boss's blow and own weapon at about 0.7 of the share ratio - the Warden x0.40 (ratio 0.567), the
+Regent x0.36 (0.519), Myrr x0.46 (0.653); `GATE_SHARES="f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46"`,
+the four docs/56 cohorts (`g3h-*`). The fights are g3's to a tenth of a second (the scales do not move a fight's length):
+
+| Cohort | Change against section 5 | Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper |
+|---|---|---|
+| careful | +0.17 (-0.67 to +0.92) | 198 -> 199, 200 -> 200, 168 -> 168, 200 -> 200, 199 -> 199, 189 -> 190 |
+| standing | **+4.00 (+2.83 to +5.25)**: an easing | 182 -> 195, 189 -> 197, 144 -> 158, 200 -> 200, 192 -> 199, 121 -> 127 |
+| first-card | +0.75 (-0.17 to +1.67) | 167 -> 171, 198 -> 199, 91 -> 88, 200 -> 200, 195 -> 196, 96 -> 102 |
+| clumsy | **-1.00 (-2.17 to +0.25)** | 70 -> 66, 125 -> 122, 26 -> 22, 190 -> 187, 126 -> 125, 40 -> 43 |
+
+**The proposal: g3h's shares and scales** - the Forge Warden at share 15 with its slam and hammer x0.40, the Glass Regent at
+13.5 with its lane and rod x0.36, Rootmother Myrr at 7.2 with her roots and hook x0.46 (`Floor_EmberHalls`,
+`Floor_QuicksilverVaults` and `Floor_GloamGardens`' three knobs each; no code changes, the knobs ship C4 and C5a today). It
+puts every careful fight with human hands in the band for all six heroes (Nix's at its top, the Beaconkeeper's at its
+bottom) and holds careful and first-card; the clumsy cohort's point sits on docs/56's bar (-1.00) with its bound under it
+(-2.17), and the standing hero - struck at the bosses' feet - eases by 4 points, more than C5c's 1.80 that docs/63 18.4
+flagged. **It is not ready for a confirmation block as read**: 200 seeds are a probe (docs/56 asks a whole-Descent change to
+stand a little inside the bar on the exploration seeds 1-2000), and the shares are the six heroes' - they should be read
+again once the six-hero roster's own balance is settled (the new heroes' kits, docs/69's questions) and before the six ship
+together. The frame-perfect careful Nix still fights 65-71 s; no single share a boss holds both Nix's fight and the
+Beaconkeeper's inside with room, since the heroes' spread is the band's width - narrowing it is a matter for Nix's boss
+damage or the Beaconkeeper's Beacon on the bosses (docs/69 section 5.7's levers), not the shares.
+
+What a player would meet (g3h): every gate boss stands about 10 s longer (the careful pilot's 45-65 s), its marks read
+the same and land at 0.36-0.46 of their weight, its own weapon strikes softer; the fights cost a careful hero what they cost
+now, a clumsy one a little more, a hero who stands in the boss's reach less.
+
+## 8. What the scene build will need (nothing of it built)
+
+The assets, their lines and their strings exist; no scene catalogue holds them, and the scene's code does not play two of
+the three behaviours yet. In the order the scene step would take them:
+
+- **The pool.** `CombatSetup.AllWeapons` (the shared pool, `_rosterWeapons` today) gains the three after the shipped six
+  when all three new heroes stand on the scene's roster - the simulation's `SharedPoolFor` - by a serialized array or by
+  `Resources` behind the new heroes' development files, as the Riftblade's hero is loaded. The other agent's hero wiring
+  (`development/bastion.txt`, `tess.txt`, `sable.txt`) is what turns it on; a `FoundrySimulationSceneValueTests` line holds
+  the scene's pool to `SharedPoolFor` with all six on.
+- **The Gravity Anvil** plays today through `AttackController`'s Area path; the pin is `StruckWith` for the Anvil's slot:
+  `SlowStatus.On(enemy, FightHold).State.Daze(GravityAnvilRule.DazeOn(GravityAnvilRule.DazeOf(id), gateBoss, elite))` on the
+  target and the gathered ring (`AttackController.Slow` already holds a dazed enemy's swing; `PackMotion.SetSlow` its walk).
+- **The Searing Lance** needs the line gathered in `AttackController.Fire` where an Area gathers its circle: a
+  `Targeting.CollectAlong(from, end, halfWidth)` over `SearingLanceRule.LineEnd` and `OnLine`, the simulation's
+  `CollectAlongLine` in Targeting's order. Until then a Pierce weapon in the scene would splash a small circle round its target.
+- **Ember Mines** need `AttackController.Fire` to branch on `Pattern.LaysMines` - `TryLay`, `EmberMineRule.Spot` through the
+  floor's map, an `EmberMineField` owned by the attacker, stepped every frame with the fight's hold, each armed mine checked
+  against the targeting's candidates (`Triggers`), a burst gathered by `InBlast` and landed by `WeaponRuntime.Blast` - and the
+  field cleared on the descent (`CombatSetup.OnCheckpointChosen`). **Until it exists the Mines must stay out of any scene
+  catalogue:** without the branch a Mines weapon would strike its target as an area weapon.
+- **The look** (`CombatEffectsView`, `EffectArt.StrikeFor(id, behaviour)`, the strike pool's 24 slots): the Anvil - a dark
+  iron anvil sprite dropping onto the target over 0.15 s and a pale steel-blue ring at its 2.75 (the Staff's ring sprite
+  tinted; the pinned enemies a small dust puff); the Mines - a pooled sprite per live mine (8 a hero), dim until armed, a
+  straw-amber glow when armed, and the Saw's ring sprite at the burst's radius on a burst; the Lance - the Bow's tracer
+  (`EffectArt.TracerFrames`) stretched to the line's end, white-hot to straw, the crit star on a crit. Keep every new colour
+  out of the telegraphs' red-orange (#FF5A3C, docs/52 2.1 rule 3: what hurts the hero on a timer).
+- **Icons:** the card icon and the socket icon of each weapon and of its three lines (`build_upgrade_icons.py`, appended so
+  every existing sprite keeps its id), from section 9's prompts; `UpgradeIconSetTests`' counts follow the scene's pool.
+- **Telemetry:** `run_end`'s weapon lists carry the ids already; the Mines' laid and burst counts and the Anvil's pins are
+  the research's (`FoundryResult`), worth a key each if the owner wants the weapons' feel read on the phone.
+- **Words:** done (docs/60): `weapon_<id>.name` and `.description` and each line's, English and Turkish working names
+  (Çekim Örsü, Kor Mayınları, Kızgın Mızrak) for the owner's review.
+
+## 9. Icons: prompts for ChatGPT
+
+The game's weapon and line icons are pixel-art glyphs on a 96-cell grid, one bold object lit from the upper left on a flat
+dark navy field (#0C1123) with a soft glow of what the object emits, shown at 144 pixels on the cards and cropped to 56 in
+the loadout's sockets (`build_upgrade_icons.py`). Send each prompt alone; the build script places the chosen image on the
+grid and makes the three line icons from it (the weapon small with the stat's mark), as it did for the Cinder Saw. Every
+prompt keeps the telegraphs' red-orange and Nix's crimson out.
+
+**W1 - Gravity Anvil**
+
+```
+Pixel-art weapon icon for a dark fantasy mobile roguelite, a 96x96 pixel grid, crisp square pixels, no anti-aliasing inside
+the sprite, on a flat dark navy background (#0C1123) with a soft glow round the object, matching a set where every weapon
+is one bold object lit from the upper left. The object: a heavy black-iron blacksmith's anvil falling point-down, seen from
+slightly above, with two short motion streaks above it; under it a flat ring of pale steel-blue pressure (#7FA7D9 to
+#CFE0F5) pressing three small stone shards flat to the ground. The iron in dark steel greys (#2B2F3A to #8A93A6) with a thin
+warm brass edge highlight on the anvil's face; the only glow is the steel-blue ring. Bold silhouette readable at 56 pixels.
+No text, no frame, no border, no red.
+```
+
+**W2 - Ember Mines**
+
+```
+Pixel-art weapon icon for a dark fantasy mobile roguelite, a 96x96 pixel grid, crisp square pixels, no anti-aliasing inside
+the sprite, on a flat dark navy background (#0C1123) with a soft glow round the objects, matching a set where every weapon
+is a bold object lit from the upper left. The objects: one squat round mine of riveted dark iron (#3B404C) in front, three
+short stubby spikes on its rim and a glowing slag vent on top in straw-amber heat (#FFB347 to #FFE9A8, never red); a second,
+smaller mine behind it to its upper right, its vent dimmer; a few amber embers on the floor between them. Bold silhouette
+readable at 56 pixels. No text, no frame, no border, no red or crimson.
+```
+
+**W3 - Searing Lance**
+
+```
+Pixel-art weapon icon for a dark fantasy mobile roguelite, a 96x96 pixel grid, crisp square pixels, no anti-aliasing inside
+the sprite, on a flat dark navy background (#0C1123) with a soft glow round the object, matching a set where every weapon is
+one bold object lit from the upper left. The object: a long forged lance pointing diagonally up and to the right across the
+whole icon, a dark iron shaft (#2B2F3A to #6E7686) with two brass bands near the grip, its long narrow blade white-hot at the
+tip fading to straw (#FFFBEC to #FFD95A) towards the socket, a thin heat shimmer trailing behind the point, and a small
+cracked stone fragment pierced on the blade. Bold silhouette readable at 56 pixels. No text, no frame, no border, no red.
+```
+
+If the evolutions are taken up (section 12, question 4), the same prompt with the evolved look: **Collapse** - the anvil
+cracked open with a dark gravity well beneath it and stone shards pulled inward; **Chain Mines** - three mines linked by
+thin amber fuse lines, the middle one bursting; **Brand** - the lance's tip branding a glowing rune into the stone, sparks
+splintering outward.
+
+## 10. The gate: the default batch byte-identical
+
+Every path this step adds reads a weapon no default run holds (the Mines' slot, the Lance's line, the Anvil's pin) or a
+lever the default leaves at `WithTheNewHeroes` with no new hero on the roster; `CatalogueFor` hands `RosterCatalogue` the
+very `null` it did. Checked as docs/65 section 2.5 and docs/69 section 7 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200
+FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` an empty folder) on 2
+floors and on 4, and P0a's Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical
+FOUNDRY_FLOORS=4`, `OutworksResearch.TheOutworksProbe`), from a binary built at `lead-integrate-40`'s tip (a613a9a1) and one
+built from this branch's code (the read binary of sections 5-7: the code of ffc91d45), each in its own folder with a
+`FOUNDRY_OUT` of its own (`E:/sharedweapons-70/bin-before`, `bin-read`, `out-before-*`, `out-read-*`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two differing in time only. An earlier build of the same paths with the weapons'
+first numbers (section 4's p1) read the same 15 of 17. Section 7's g3h ran on a later build that adds only the research's
+named scales to `GATE_SHARES` (`bin-read2`); nothing a default run reads changed with it.
+
+Two more reads of the same kind: `NewHeroesResearch` with docs/69's today roster and the pool as the lever leaves it
+(`todayb`) reads docs/69's main read run for run (6,000 of 6,000 runs, human hands), and `GATE_SHARES` at the shipped values
+(`f1=10:blow:weapon;f2=11:blow:weapon`) plays the default chain run for run (seeds 1-20, four floors).
+
+## 11. Tests, checks, and what Unity must run
+
+- **New: `SharedWeaponsTests`** (11, in CombatChecks and Unity's EditMode): the three as the rules' numbers, their lines
+  (Damage Flat) and no evolution; `Pierce` and `Mines` appended (4, 5), `HoldsACrowd` for the Area, the Aura and the Mines and
+  not for the Pierce, `StrikesAlongLine`, `LaysMines`, their validation; the Anvil's pin by id and its shares (an elite half,
+  a gate boss none); the mines' ring (every spot on it, eight turns, four in a row on four sides), `Triggers` and `InBlast` at
+  the squared radius; the field (arming, ageing, held with the fight, the cap replacing the oldest, a burst keeping the
+  order, expiry, clearing); `TryLay` spending the cadence and `Blast` landing through the gate boss's share; the Lance's line
+  (`LineEnd`, `OnLine`) and its strike (the target the full thrust, the line the fraction, an elite x1.5), every other weapon's
+  elite share as it was; the pool (none of the three at the default levers or with one new hero; with all six each hero's
+  own then the three; `Never` docs/69's, `Always` the shipped six then the three); the game's runs reaching none of the new
+  paths; each new weapon played in the foundry as its weapon's work (the Anvil pins, the Mines lay, burst and reach enemies
+  with a burst the weapon's strike, the Lance's line reaches past its target); the guarantee handing the Vanguard, Nix and the
+  Beaconkeeper the Anvil or the Mines first.
+- **Changed:** `NewHeroesSimulationTests.WithAllSixOnTheRosterThePoolIsEmpty` reads docs/69's empty pool with
+  `SharedPool.Never` (by default the three refill it); `WeaponContentTests` (Unity only) holds the three assets to the
+  simulation - their lines, bases, patterns and ids, the Lance's elite share and its card's "+50% damage to elites", 27 weapon
+  lines.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,541 passed**, none failed (lead-integrate-40's 1,530
+  and the 11 new).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- New `.meta` files with fresh GUIDs: the three rules, the simulation's file, the test class, the three weapon assets and the
+  nine line assets (17); no GUID duplicated. No scene, prefab, setting or package changed.
+
+**What Unity must run** (not run here: no Unity in a worktree). EditMode - the classes added and those over what this step
+touched (the appended behaviours, `AttackPattern`, `WeaponRuntime`, `EliteRule`, the weapon assets and their strings, the
+simulation's roster):
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.SharedWeaponsTests;Cryptforge.Tests.WeaponContentTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.NewHeroRuleTests;Cryptforge.Tests.WeaponRosterTests;Cryptforge.Tests.WeaponBehaviorTests;Cryptforge.Tests.WeaponLoadoutTests;Cryptforge.Tests.WeaponEvolutionTests;Cryptforge.Tests.KillBurstTests;Cryptforge.Tests.EliteRuleTests;Cryptforge.Tests.PackTests;Cryptforge.Tests.OfferCategoryTests;Cryptforge.Tests.FullSlotRuleTests;Cryptforge.Tests.UpgradeIconSetTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.CombatStateTests"
+```
+
+No scene code changed (`AttackController`, `CombatSetup` and the views are untouched), so no PlayMode flow reads anything
+new; `SimulationParityTests` and `StaffSplashTests` are the ones to run if the lead wants `WeaponRuntime`'s strike path
+read in the scene after its two new methods.
+
+## 12. Questions for the owner
+
+1. **The names** - Gravity Anvil / Çekim Örsü, Ember Mines / Kor Mayınları, Searing Lance / Kızgın Mızrak (working names;
+   the ids do not change with them).
+2. **When the three ship.** As built they join the pool only with all six heroes on the roster - the state they were
+   designed and measured for. Section 6 shows today's roster would take them without harm (and little change: the
+   Vanguard's first-card climb +16 of 200, the rest within the noise). Ship them with the six heroes only, or into today's
+   pool earlier?
+3. **Ember Mines and docs/42's "no projectile objects".** The mines are the first damage that waits on the floor: a fixed
+   pool of at most 8 points a hero, no collider, no physics, stepped by the hero's attacker. Grant the exception docs/63
+   section 7.3 asked for, or keep docs/42's rule and drop the Mines for another crowd weapon (a chain arc round the hero)?
+4. **Evolutions** for the three (Collapse with Tempo, Chain Mines with Reach, Brand with Precision; built in the simulation
+   behind `RosterEvolutions`, not read): with docs/63 16.4's three for the Mortar, the Bow and the Saw in one design round,
+   or after the six-hero roster's balance is settled (docs/63 12.6's precedent)?
+5. **The gate band with six heroes** (section 7): the Warden at 15, the Regent at 13.5 and Myrr at 7.2 with their blows and
+   weapons lightened put every careful fight in 45-65 s with human hands, Nix's at the band's top edge, for a clumsy cost on
+   docs/56's bar and an easier standing hero. Read them on seeds 1-2000 and then a fresh block when the six ship, or read the
+   band as the roster's shape (docs/63 15.7) - with six heroes as different as these, one share a boss leaves no room?
+6. **Nix stays the hardest careful hero** - 168 of 200 careful climbs with the new pool, 156 today - and its careful runs die
+   at the bosses' long fights; the gap is its own kit (docs/69's skill dependence 4), not the pool. Accept, or look at Nix's
+   boss damage (its Daggers deal 7-10 a second on a gate boss)?
+7. **The clumsy duellist and hunter** are a little harder than on today's roster (Nix 26 against 40 climbs, the
+   Beaconkeeper's first-card 96 against 118): the Cinder Saw that circled them is the Bastion's own now. Keep, or make the
+   Mines protect a hero who stands still more (a wider trigger, a closer ring - section 4's p3ring read no clear gain)?
+8. **The looks and the icons** (sections 8-9): the Anvil's steel-blue pin, the Mines' straw-amber vents, the Lance's
+   white-hot blade - and section 9's three prompts for ChatGPT.

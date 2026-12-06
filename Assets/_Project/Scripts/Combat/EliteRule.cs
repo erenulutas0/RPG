@@ -19,9 +19,11 @@ namespace Cryptforge.Combat
         public const string DaggersId = "weapon_daggers";
         public const float DaggersShare = 2f;
 
-        // What a weapon's landings on an elite are multiplied by, by its id: DaggersShare for the Daggers, 1 for any other.
-        // WeaponLoadout hands it to each weapon it takes up (WeaponRuntime.EliteShare).
-        public static float EliteShareOf(string weaponId) => weaponId == DaggersId ? DaggersShare : 1f;
+        // What a weapon's landings on an elite are multiplied by, by its id: DaggersShare for the Daggers, docs/70's Searing
+        // Lance its SearingLanceRule.EliteShare, 1 for any other. WeaponLoadout hands it to each weapon it takes up
+        // (WeaponRuntime.EliteShare).
+        public static float EliteShareOf(string weaponId) =>
+            weaponId == DaggersId ? DaggersShare : weaponId == SearingLanceRule.WeaponId ? SearingLanceRule.EliteShare : 1f;
 
         // One landing of amount from a weapon whose elite share is share: on an elite times the share, on anything else the
         // amount. One body, never inlined, for WeaponRuntime.TryAttack, which the scene's AttackController and the foundry
