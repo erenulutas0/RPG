@@ -122,7 +122,7 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentException>(() => new OpenMap("bad", 3, 3, Cells(OpenMap.Pack(OpenMapCell.Ramp, 0))), "A ramp rises from the level below its own.");
             Assert.Throws<ArgumentException>(() => new OpenMap("bad", 3, 3, Cells((byte)(5 << OpenMap.KindShift))), "No sixth kind.");
             Assert.Throws<ArgumentException>(() => new OpenMap("bad", 3, 3, Cells((byte)(3 << OpenMap.KindShift | 6))), "No level 6.");
-            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenMap("big", 43, 84, new byte[43 * 84]), "42 x 96 at most.");
+            Assert.Throws<ArgumentOutOfRangeException>(() => new OpenMap("big", 65, 84, new byte[65 * 84]), "64 x 96 at most (docs/66 C1).");
         }
 
         [Test]

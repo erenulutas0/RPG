@@ -135,10 +135,11 @@ namespace Cryptforge.Art
         public const byte LipBit = 0x40;
         public const byte MouthBit = 0x80;
         public const int MaxLevel = 5;
-        // docs/65 2.2: 36 x 84 by default, 42 x 96 at most.
+        // docs/65 2.2: 36 x 84 by default, 42 x 96 at most. docs/66 C1: 64 columns at most - the new floors' halls are wider
+        // than deep (the Choir of Gears 61 x 56, its chapels either side of a 43-unit octagon) inside the same cell budget.
         public const int DefaultColumns = 36;
         public const int DefaultRows = 84;
-        public const int MaxColumns = 42;
+        public const int MaxColumns = 64;
         public const int MaxRows = 96;
         // A level's lift on screen, world units (docs/65 2.2: 0.8, the jump's visual peak 0.6-1.0).
         public const float LevelLift = .8f;

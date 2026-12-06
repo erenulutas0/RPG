@@ -349,6 +349,13 @@
     <!-- docs/65's P0b, step B5 (2026-12-05): the open floor in the simulation, its pilot, the jump on the open map and the
          simulation's numbers against the shared rules. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapSimulationTests.cs" />
+    <!-- docs/66 step C1 (2026-12-06): the Choir of Gears, pure - its map (ChoirOfGearsLayout, Scripts/Art, above), the bell
+         (BellRule), the Choir's validator, and on demand its drawing for Tools/OpenMap/draw_open_map.py. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BellRule.cs" />
+    <Compile Include="../../Assets/_Project/Tests/Support/ChoirOfGearsValidator.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ChoirOfGearsTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/BellRuleTests.cs" />
+    <Compile Include="ChoirOfGearsDrawing.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />
