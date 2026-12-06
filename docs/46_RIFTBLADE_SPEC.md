@@ -405,6 +405,11 @@ on the one-model route (or cuts and rigs P2), integrates it, and shows matched b
 8. **The palette.** Silver-led (proposed) rather than the bible's purple-black.
 9. **The art route after P1:** one Blender model (proposed), or the painted parts.
 
+**The owner's answers (2026-12-06):** 1-5 as the lead called them for the scene build ("Built in the scene" below); 6
+**Nix Vane**; 7 **a crimson rift**; 8 **silver-led**; 9 the owner makes P1 (then P4, P5) with ChatGPT and sends the
+chosen images, then the one-model Blender route (Blender 4.5 to be installed with the owner's yes). The prompts in
+Turkish order: docs/research/2026-12-06_nix_chatgpt_istemleri_TR.md.
+
 ## Measured 2026-11-11: the proposal in the simulation
 
 Research only. Nothing in the game changed: no HeroDefinition asset, no roster entry, no scene code, and no line of
