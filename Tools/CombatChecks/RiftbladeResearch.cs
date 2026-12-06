@@ -238,6 +238,32 @@ namespace Cryptforge.Tests
                             names.Add("dash " + N(cooldown, "0.#") + " s");
                             break;
                         }
+                        // docs/46's proposed skill 2 (2026-12-06): Quicksilver Flurry, seconds then cooldown.
+                        case "flurry":
+                        {
+                            float seconds = Float(w[++i]);
+                            float cooldown = Float(w[++i]);
+                            sets.Add(h =>
+                            {
+                                h.Rift.FlurrySeconds = seconds;
+                                h.Rift.FlurryCooldown = cooldown;
+                            });
+                            names.Add("Flurry " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
+                            break;
+                        }
+                        // docs/46's proposed skill 3 (2026-12-06): Mirror Riposte, seconds then cooldown.
+                        case "riposte":
+                        {
+                            float seconds = Float(w[++i]);
+                            float cooldown = Float(w[++i]);
+                            sets.Add(h =>
+                            {
+                                h.Rift.RiposteSeconds = seconds;
+                                h.Rift.RiposteCooldown = cooldown;
+                            });
+                            names.Add("Riposte " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
+                            break;
+                        }
                         default:
                             throw new ArgumentException($"No such word in a hero: {w[i]} ({words})");
                     }
@@ -643,6 +669,26 @@ namespace Cryptforge.Tests
                                   $"{Mean(floors.Select(r => (float)r.Kills.Count(k => k.By == DescentSimulation.FoundryKill.KilledByBleed)), "0.0")} |");
                 }
             md.AppendLine();
+            // docs/46's proposed skills 2 and 3 (2026-12-06), where a spec carries them.
+            if (cells.Any(c => c.Spec.Words.Contains("flurry") || c.Spec.Words.Contains("riposte")))
+            {
+                md.AppendLine("### The proposed skills 2 and 3").AppendLine();
+                md.AppendLine("Every floor played: presses a floor (mean), Flurry's primed crits a floor (mean), the hits Riposte turned a floor (mean).").AppendLine();
+                md.AppendLine("| Hero | Cohort | Flurry presses ; its crits | Riposte presses ; hits turned |");
+                md.AppendLine("|---|---|---|---|");
+                foreach (HeroSpec spec in heroes.Where(h => h.Riftblade && (h.Words.Contains("flurry") || h.Words.Contains("riposte"))))
+                    foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
+                    {
+                        Cell c = Find(cells, spec, cohort);
+                        if (c == null)
+                            continue;
+                        DescentSimulation.FoundryResult[] floors = c.Floors.Where(r => r.FloorSeconds > 0f).ToArray();
+                        md.AppendLine($"| {spec.Name} | {cohort.Name} | {Mean(floors.Select(r => (float)r.FlurryUses), "0.0")} ; " +
+                                      $"{Mean(floors.Select(r => (float)r.FlurryCrits), "0.0")} | {Mean(floors.Select(r => (float)r.RiposteUses), "0.0")} ; " +
+                                      $"{Mean(floors.Select(r => (float)r.RiposteTurned), "0.0")} |");
+                    }
+                md.AppendLine();
+            }
             return md.ToString();
         }
 
