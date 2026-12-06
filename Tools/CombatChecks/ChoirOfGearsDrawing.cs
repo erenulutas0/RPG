@@ -90,12 +90,8 @@ namespace Cryptforge.Tests
             foreach (OpenMapSite site in map.Sites)
                 text.Append("site ").Append(site.Kind).Append(' ').Append(site.Ordinal).Append(' ').Append(site.Column).Append(' ')
                     .Append(site.Row).Append(' ').Append(site.Level).Append(' ').Append(F(site.X)).Append(' ').Append(F(site.Y)).Append('\n');
-            // The altars' ring (the format's anvil ring): AltarRule's radius.
-            text.Append("ring ").Append(F(AltarRule.Radius)).Append('\n');
-
             // The strips: every walkable cell of the hall whose centre lies in a shadow.
             var strips = new List<int>();
-            var past = new HashSet<int>(v.PastWarning);
             var pastFront = new HashSet<int>(v.PastFront);
             for (int cell = 0; cell < v.ToShade.Length; cell++)
             {
@@ -121,8 +117,12 @@ namespace Cryptforge.Tests
             text.Append("label ").Append(F(cx)).Append(' ').Append(F(cy)).Append(" BELL\n");
             for (int k = 0; k < hall.PillarCount; k++)
                 text.Append("label ").Append(F(hall.PillarX(k))).Append(' ').Append(F(hall.PillarY(k))).Append(" P").Append(k + 1).Append('\n');
-            ChoirOfGearsLayout.ForgeStand(map, out float fx, out float fy);
-            text.Append("label ").Append(F(fx)).Append(' ').Append(F(fy)).Append(" Forge\n");
+            // The altars' rings (AltarRule's radius) and the room chest's ring (ChestRule.SpotFor, round the map's middle row),
+            // which the dais covers (docs/66 M0: M1 adds a chest spot).
+            foreach (OpenMapSite site in map.Sites)
+                if (site.Kind == OpenMapSiteKind.Altar)
+                    text.Append("circle 240 205 90 ").Append(F(site.X)).Append(' ').Append(F(site.Y)).Append(' ').Append(F(AltarRule.Radius)).Append('\n');
+            text.Append("circle 120 230 140 0 ").Append(F(map.OriginY + map.Rows / 2f)).Append(" 1.8\n");
 
             text.Append("legend box 70 80 200 Pillar's shadow (the strip): safe\n");
             text.Append("legend box 230 150 60 Past the warning's walk (").Append(F(v.WarningReach)).Append(")\n");
@@ -131,6 +131,7 @@ namespace Cryptforge.Tests
             text.Append("legend line 201 208 232 The pillars' ring, r = ").Append(F(hall.PillarRadius(0))).Append('\n');
             text.Append("legend line 200 160 70 The bell's dais, r = ").Append(F(ChoirOfGearsLayout.DaisRadius)).Append('\n');
             text.Append("legend line 240 205 90 Altar ring, r = ").Append(F(AltarRule.Radius)).Append('\n');
+            text.Append("legend line 120 230 140 The room chest's ring (on the dais), r = 1.8\n");
             BellLevers l = v.Levers;
             text.Append("note The bell: every ").Append(F(l.PeriodSeconds)).Append(" s, a ").Append(F(l.WarningSeconds))
                 .Append(" s warning, the front at ").Append(F(l.WaveSpeed)).Append(" u/s\n");
@@ -139,8 +140,10 @@ namespace Cryptforge.Tests
             text.Append("note Hall cells ").Append(v.HallCells).Append("; walk to the shade, worst ").Append(F(v.WorstToShade)).Append('\n');
             text.Append("note   past ").Append(F(v.WarningReach)).Append(": ").Append(v.PastWarning.Count).Append(" cells; past ")
                 .Append(F(v.FrontReach)).Append(": ").Append(v.PastFront.Count).Append('\n');
-            text.Append("note Markers: E entry, S gate, W1-W4 chapels,\n");
-            text.Append("note   A1-A2 altars, H1-H8 openings, T bell, B Forge\n");
+            text.Append("note Markers (docs/66 M0): E entry, G gate, F Forge,\n");
+            text.Append("note   D1-D4 chapels (the round), Y1-Y2 altars,\n");
+            text.Append("note   H1-H8 openings, T the dais, B the furnace\n");
+            text.Append("note Floor 1's route E-D1-D2-F-D3-D4-G: ").Append(F(v.Route)).Append('\n');
             foreach (OpenMapRuleResult rule in v.Rules)
                 text.Append("rule ").Append(rule.Id).Append(' ').Append(rule.Passed ? "pass" : "FAIL").Append('\n');
             return text.ToString();

@@ -127,22 +127,28 @@ namespace Cryptforge.Tests
         public void TheMarkersAreTheFloorsSites()
         {
             OpenMap map = ChoirOfGearsLayout.Build();
-            Assert.That(map.Sites.Count, Is.EqualTo(18));
+            // docs/66 M0's format: one E, one G, at most one F, D and Y numbered from 1; the openings and the landmarks.
+            Assert.That(map.Sites.Count, Is.EqualTo(19));
             Assert.That(map.SiteCount(OpenMapSiteKind.Entry), Is.EqualTo(1));
-            Assert.That(map.SiteCount(OpenMapSiteKind.Stair), Is.EqualTo(1));
-            Assert.That(map.SiteCount(OpenMapSiteKind.HallWave), Is.EqualTo(4));
-            Assert.That(map.SiteCount(OpenMapSiteKind.Anvil), Is.EqualTo(2));
+            Assert.That(map.SiteCount(OpenMapSiteKind.Gate), Is.EqualTo(1));
+            Assert.That(map.SiteCount(OpenMapSiteKind.Forge), Is.EqualTo(1));
+            Assert.That(map.SiteCount(OpenMapSiteKind.HallDistrict), Is.EqualTo(4));
+            Assert.That(map.SiteCount(OpenMapSiteKind.Altar), Is.EqualTo(2));
             Assert.That(map.SiteCount(OpenMapSiteKind.Mouth), Is.EqualTo(8));
             Assert.That(map.SiteCount(OpenMapSiteKind.Landmark), Is.EqualTo(2));
-            // Each marker where docs/66 C1 as built lists it, by its offset from the bell's cell.
-            Expect(map, OpenMapSiteKind.Entry, 1, 0, -28);
-            Expect(map, OpenMapSiteKind.Stair, 1, 0, 24);
-            Expect(map, OpenMapSiteKind.HallWave, 1, -26, 0);
-            Expect(map, OpenMapSiteKind.HallWave, 2, -19, 19);
-            Expect(map, OpenMapSiteKind.HallWave, 3, 19, 19);
-            Expect(map, OpenMapSiteKind.HallWave, 4, 26, 0);
-            Expect(map, OpenMapSiteKind.Anvil, 1, 11, -11);
-            Expect(map, OpenMapSiteKind.Anvil, 2, -11, 11);
+            Assert.That(map.SiteCount(OpenMapSiteKind.Stair) + map.SiteCount(OpenMapSiteKind.HallWave) + map.SiteCount(OpenMapSiteKind.Anvil),
+                Is.EqualTo(0), "No open-phase objective: the Choir plays rooms.");
+            // Each marker where docs/66 C1 as built lists it, by its offset from the bell's cell: the entry at the passage's
+            // mouth, the gate in its alcove, the chapels clockwise round the bell from the west, the Forge before its furnace.
+            Expect(map, OpenMapSiteKind.Entry, 1, 0, -22);
+            Expect(map, OpenMapSiteKind.Gate, 1, 0, 24);
+            Expect(map, OpenMapSiteKind.Forge, 1, -12, -12);
+            Expect(map, OpenMapSiteKind.HallDistrict, 1, -26, 0);
+            Expect(map, OpenMapSiteKind.HallDistrict, 2, -19, 19);
+            Expect(map, OpenMapSiteKind.HallDistrict, 3, 19, 19);
+            Expect(map, OpenMapSiteKind.HallDistrict, 4, 26, 0);
+            Expect(map, OpenMapSiteKind.Altar, 1, 11, -11);
+            Expect(map, OpenMapSiteKind.Altar, 2, -11, 11);
             for (int k = 0; k < Openings.GetLength(0); k++)
                 Expect(map, OpenMapSiteKind.Mouth, k + 1, Openings[k, 0], Openings[k, 1]);
             Expect(map, OpenMapSiteKind.Landmark, 1, 0, 0);
@@ -157,18 +163,28 @@ namespace Cryptforge.Tests
                 }
                 Assert.That(float.IsNaN(site.X), Is.False, site + " has a stand");
                 Assert.That(map.Contains(site.X, site.Y, OpenMap.SpawnMargin), Is.True, site.ToString());
-                // The chapels, the gate and the entry lie out of the bell's octagon; the altars in it, in no shadow.
-                bool inHall = site.Kind == OpenMapSiteKind.Anvil;
+                // The chapels, the gate and the entry lie out of the bell's octagon; the altars and the Forge in it, in no
+                // shadow.
+                bool inHall = site.Kind == OpenMapSiteKind.Altar || site.Kind == OpenMapSiteKind.Forge;
                 if (site.Kind != OpenMapSiteKind.Mouth)
                     Assert.That(hall.Contains(site.X, site.Y), Is.EqualTo(inHall), site.ToString());
                 if (inHall)
                     Assert.That(hall.Shadow(site.X, site.Y), Is.EqualTo(-1), site.ToString());
             }
-            // The Forge's stand: in front of its furnace, in the hall, out of every shadow.
-            ChoirOfGearsLayout.ForgeStand(map, out float fx, out float fy);
-            Assert.That(map.Contains(fx, fy, OpenMap.SpawnMargin), Is.True);
-            Assert.That(hall.Contains(fx, fy), Is.True);
-            Assert.That(hall.Shadow(fx, fy), Is.EqualTo(-1));
+            // Every stand at its cell's centre but the openings' and the gate's, pulled off the wall behind them.
+            foreach (OpenMapSite site in map.Sites)
+            {
+                bool shifted = site.Kind == OpenMapSiteKind.Mouth || site.Kind == OpenMapSiteKind.Gate;
+                if (site.Kind == OpenMapSiteKind.Landmark || shifted)
+                    continue;
+                Assert.That(site.X, Is.EqualTo(map.CentreX(site.Column)), site.ToString());
+                Assert.That(site.Y, Is.EqualTo(map.CentreY(site.Row)), site.ToString());
+            }
+            OpenMapSite g = map.Sites[map.SiteIndex(OpenMapSiteKind.Gate, 1)];
+            Assert.That(g.X, Is.EqualTo(0f));
+            Assert.That(g.Y, Is.EqualTo(54.3f).Within(1e-4f), "0.2 south of its cell's centre, off the gate's wall.");
+            // The room chest's ring (ChestRule.SpotFor, 1.8 round the map's middle row) lies on the dais: M1 adds a chest spot.
+            Assert.That(map.Contains(0f, map.OriginY + map.Rows / 2f, 0f), Is.False);
             // The furnace: the B landmark's block, solid in the hall's south-west corner.
             Assert.That(OpenMap.KindOf(map.Cell(ChoirOfGearsLayout.BellColumn - 14, ChoirOfGearsLayout.BellRow - 13)), Is.EqualTo(OpenMapCell.Solid));
         }
@@ -212,6 +228,10 @@ namespace Cryptforge.Tests
             Assert.That(v["R1"].Passed, Is.True, v["R1"].ToString());
             Assert.That(v["R2"].Passed, Is.True, v["R2"].ToString());
             Assert.That(v["R3"].Passed, Is.True, v["R3"].ToString());
+            // Floor 1's route, E - D1 - D2 - F - D3 - D4 - G, and the gate's wave of nine on its apron (docs/66 M0's
+            // OpenMapSites.GateSpot: five in the alcove, four at its mouth).
+            Assert.That(v.Route, Is.EqualTo(207.4f).Within(.05f));
+            Assert.That(v.GateSlots, Is.EqualTo(ChoirOfGearsValidator.MaxGateSlots));
             // R4 is reported, not gated (the lead decides): the cells past each budget, pinned.
             Assert.That(v.HallCells, Is.EqualTo(1358));
             Assert.That(v.StripEntry, Is.EqualTo(15.18f).Within(.01f), "The strips' nearest walker node, past the pillars' far faces.");

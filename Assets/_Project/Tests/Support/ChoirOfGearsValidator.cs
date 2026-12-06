@@ -42,6 +42,9 @@ namespace Cryptforge.Tests
         public readonly List<int> ShelterPastFront = new List<int>();
         public float WorstToShade;
         public float WorstToShelter;
+        // Floor 1's route from E through D1, D2, F, D3 and D4 to G (OpenMapNav's walk), and the gate wave's slots that fit.
+        public float Route;
+        public int GateSlots;
         public uint CellChecksum;
 
         public bool Passed => Rules.TrueForAll(r => r.Passed);
@@ -60,8 +63,8 @@ namespace Cryptforge.Tests
     }
 
     // docs/66 C1's validator for the Choir of Gears, beside OpenMapValidator (whose rules read the Outworks' objectives): the
-    // counts, every cell on foot from the entry (no cell enclosed), the chapels, the Forge, the gate and the entry reached,
-    // a safe strip behind every pillar, and each hall spot's walk to its nearest shadow against the bell's warning at the
+    // markers in docs/66 M0's format, every cell on foot from the entry (no cell enclosed), the chapels, the Forge, the
+    // gate and the entry reached and the gate's apron, a safe strip behind every pillar, and each hall spot's walk to its nearest shadow against the bell's warning at the
     // hero's pace. The walks are OpenMapNav's: its fields on the walkers' lattice (margin 0.6), 10 a straight step and 14 a
     // diagonal, so they are the octile walk the game's pursuit reads, a little longer than a straight line.
     public static class ChoirOfGearsValidator
@@ -113,19 +116,33 @@ namespace Cryptforge.Tests
         private static void Counts(ChoirValidation v)
         {
             OpenMap map = v.Map;
-            int entries = map.SiteCount(OpenMapSiteKind.Entry), gates = map.SiteCount(OpenMapSiteKind.Stair);
-            int halls = map.SiteCount(OpenMapSiteKind.HallWave), altars = map.SiteCount(OpenMapSiteKind.Anvil);
-            int mouths = map.SiteCount(OpenMapSiteKind.Mouth), landmarks = map.SiteCount(OpenMapSiteKind.Landmark);
-            bool numbered = true;
-            for (int k = 1; k <= 4; k++)
-                numbered &= map.SiteIndex(OpenMapSiteKind.HallWave, k) >= 0;
-            for (int k = 1; k <= 8; k++)
-                numbered &= map.SiteIndex(OpenMapSiteKind.Mouth, k) >= 0;
-            numbered &= map.SiteIndex(OpenMapSiteKind.Anvil, 1) >= 0 && map.SiteIndex(OpenMapSiteKind.Anvil, 2) >= 0;
-            bool passed = entries == 1 && gates == 1 && halls == 4 && altars == 2 && mouths == 8 && landmarks == 2 && numbered &&
-                          map.Sites.Count == 18 && v.Hall.PillarCount == 8;
-            Add(v, "C", "the markers", passed,
-                $"E {entries}, S (the gate) {gates}, W (the chapels) {halls}, A (the altars) {altars}, H (the openings) {mouths}, landmarks {landmarks} (T the bell's dais, B the Forge's furnace); pillars {v.Hall.PillarCount}");
+            int entries = map.SiteCount(OpenMapSiteKind.Entry), gates = map.SiteCount(OpenMapSiteKind.Gate);
+            int forges = map.SiteCount(OpenMapSiteKind.Forge), districts = map.SiteCount(OpenMapSiteKind.HallDistrict);
+            int altars = map.SiteCount(OpenMapSiteKind.Altar), mouths = map.SiteCount(OpenMapSiteKind.Mouth);
+            int landmarks = map.SiteCount(OpenMapSiteKind.Landmark);
+            bool numbered = Numbered(map, OpenMapSiteKind.HallDistrict, 4) && Numbered(map, OpenMapSiteKind.Altar, 2) &&
+                            Numbered(map, OpenMapSiteKind.Mouth, 8);
+            bool passed = entries == 1 && gates == 1 && forges == 1 && districts == 4 && altars == 2 && mouths == 8 &&
+                          landmarks == 2 && numbered && map.Sites.Count == 19 && v.Hall.PillarCount == 8;
+            Add(v, "C", "the markers (docs/66 M0's format)", passed,
+                $"E {entries}, G {gates}, F {forges}, D (the chapels) {districts}, Y (the altars) {altars}, H (the openings) {mouths}, landmarks {landmarks} (T the bell's dais, B the Forge's furnace); pillars {v.Hall.PillarCount}");
+        }
+
+        // A kind numbered 1..count, each once (OpenMapSites' rule).
+        private static bool Numbered(OpenMap map, OpenMapSiteKind kind, int count)
+        {
+            if (map.SiteCount(kind) != count)
+                return false;
+            for (int ordinal = 1; ordinal <= count; ordinal++)
+            {
+                int seen = 0;
+                foreach (OpenMapSite site in map.Sites)
+                    if (site.Kind == kind && site.Ordinal == ordinal)
+                        seen++;
+                if (seen != 1)
+                    return false;
+            }
+            return true;
         }
 
         // ---- R1: every walkable cell and every walker node on foot from E: no cell enclosed -----------------------
@@ -177,19 +194,64 @@ namespace Cryptforge.Tests
                 int cost = float.IsNaN(site.X) ? OpenMapField.Unreached : fromEntry[map.EntryNode(site.X, site.Y)];
                 if (cost == OpenMapField.Unreached)
                     missed.Add(Label(site));
-                else if (site.Kind == OpenMapSiteKind.HallWave || site.Kind == OpenMapSiteKind.Stair)
+                else if (site.Kind != OpenMapSiteKind.Mouth && site.Kind != OpenMapSiteKind.Entry)
                     walks.Add(Label(site) + " " + F(cost / (float)OpenMapField.Unit));
             }
-            ChoirOfGearsLayout.ForgeStand(map, out float fx, out float fy);
-            sites++;
-            int forge = map.Contains(fx, fy, OpenMap.SpawnMargin) ? fromEntry[map.EntryNode(fx, fy)] : OpenMapField.Unreached;
-            if (forge == OpenMapField.Unreached)
-                missed.Add("the Forge");
-            else
-                walks.Add("Forge " + F(forge / (float)OpenMapField.Unit));
-            Add(v, "R2", "the chapels, the Forge, the gate and the entry on foot from E", missed.Count == 0,
-                $"{sites - missed.Count} of {sites} sites (E, S, W1-W4, A1-A2, H1-H8, the Forge's stand); walks from E: {string.Join(", ", walks)}" +
+            // Floor 1's route as docs/66 M0's test floor plays it: E (the first hall), D1 and D2 (halls 2 and 3), the Forge,
+            // D3 (the Captain's post), D4 (its copy), G - each leg down its goal's static field.
+            var legs = new List<string>();
+            v.Route = 0f;
+            string[] route = { "E", "D1", "D2", "F", "D3", "D4", "G" };
+            for (int leg = 1; leg < route.Length; leg++)
+            {
+                int from = SiteOf(map, route[leg - 1]), to = SiteOf(map, route[leg]);
+                int cost = from < 0 || to < 0 ? OpenMapField.Unreached
+                    : map.Nav.SiteField(to)[map.EntryNode(map.Sites[from].X, map.Sites[from].Y)];
+                float units = cost == OpenMapField.Unreached ? float.PositiveInfinity : cost / (float)OpenMapField.Unit;
+                v.Route += units;
+                legs.Add(route[leg - 1] + "-" + route[leg] + " " + F(units));
+            }
+            // The gate's apron: the gate wave's slots as OpenMapSites.GateSpot places them (the boss at G, an escort
+            // alternately west and east 1.3 further out each pair, else 1.3 further south up to four rows), counted until
+            // the first slot with no floor.
+            int gate = SiteOf(map, "G");
+            v.GateSlots = 0;
+            if (gate >= 0)
+                while (v.GateSlots < MaxGateSlots && GateSpot(map, map.Sites[gate], v.GateSlots))
+                    v.GateSlots++;
+            Add(v, "R2", "the chapels, the Forge, the gate and the entry on foot from E; the gate's apron",
+                missed.Count == 0 && v.GateSlots >= MinGateSlots,
+                $"{sites - missed.Count} of {sites} sites (E, G, F, D1-D4, Y1-Y2, H1-H8); walks from E: {string.Join(", ", walks)}; floor 1's route {F(v.Route)} ({string.Join(", ", legs)}); the gate's wave fits {v.GateSlots} of {MaxGateSlots} slots (at least {MinGateSlots})" +
                 (missed.Count > 0 ? "; missed " + string.Join(", ", missed) : ""));
+        }
+
+        // The gate's wave: one to three bodies today (docs/66 M0: floor 1's Warden alone, floor 2's Regent with two Cinder
+        // Mites); M0's test hall fits nine.
+        public const int MinGateSlots = 3;
+        public const int MaxGateSlots = 9;
+
+        // OpenMapSites.GateSpot's arithmetic (docs/66 M0, worktree-agent-a98128728c97aa35a at 40a5d440), read here so the
+        // Choir's apron is checked before the branches meet.
+        private static bool GateSpot(OpenMap map, OpenMapSite gate, int slot)
+        {
+            if (slot == 0)
+                return !float.IsNaN(gate.X);
+            const float spacing = FoundryMap.GateBossSpacing;
+            float across = (float)(((slot + 1) / 2) * (slot % 2 == 1 ? -spacing : spacing));
+            for (int row = 0; row <= 4; row++)
+            {
+                float sx = gate.X + across, sy = gate.Y - (float)(row * spacing);
+                if (map.Contains(sx, sy, OpenMap.SpawnMargin) && map.Segment(gate.X, gate.Y, sx, sy, HeroMotion.EdgeMargin))
+                    return true;
+            }
+            return false;
+        }
+
+        // The site a marker's label names (E, G, F, D1..., Y1..., H1...), -1 for none.
+        public static int SiteOf(OpenMap map, string label)
+        {
+            int ordinal = label.Length > 1 ? int.Parse(label.Substring(1), CultureInfo.InvariantCulture) : 1;
+            return map.SiteIndex(OpenMapLayout.KindOf(label), ordinal);
         }
 
         private static string Label(OpenMapSite site)
@@ -197,9 +259,10 @@ namespace Cryptforge.Tests
             switch (site.Kind)
             {
                 case OpenMapSiteKind.Entry: return "E";
-                case OpenMapSiteKind.Stair: return "S";
-                case OpenMapSiteKind.HallWave: return "W" + site.Ordinal;
-                case OpenMapSiteKind.Anvil: return "A" + site.Ordinal;
+                case OpenMapSiteKind.Gate: return "G";
+                case OpenMapSiteKind.Forge: return "F";
+                case OpenMapSiteKind.HallDistrict: return "D" + site.Ordinal;
+                case OpenMapSiteKind.Altar: return "Y" + site.Ordinal;
                 case OpenMapSiteKind.Mouth: return "H" + site.Ordinal;
                 default: return site.ToString();
             }
