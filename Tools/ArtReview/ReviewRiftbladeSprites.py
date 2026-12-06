@@ -284,7 +284,8 @@ def design_vs_render():
         out.alpha_composite(c, (x, 0))
         x += c.width + 20
     caption(out, 'Design sheet (P1, front and rear) | the model: idle frame 0 south-west, south, north-east (raw 4x '
-                 'renders). Corrected toward docs/46: two daggers of different lengths', 22).convert('RGB').save(
+                 'renders). Corrected toward docs/46: two daggers of different lengths (right long, left short); the '
+                 'left boot to the knee in every view', 22).convert('RGB').save(
         OUT / 'design-vs-render.png')
 
 

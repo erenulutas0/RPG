@@ -1,7 +1,7 @@
 """Nix Vane, the Riftblade (docs/46): a reproducible stylised character, rig, animation and sprite render, on the
 one-model route Ilya (BuildBlenderArcanist.py) and the Vanguard (BuildBlenderVanguard.py) proved.
 
-Run with Blender 4.5 LTS, headless (about five minutes on the CPU):
+Run with Blender 4.5 LTS, headless (8 to 15 minutes on this machine's CPU, about 1.5-2.5 s a frame):
 
     blender --background --factory-startup --python Tools/ArtReview/BuildBlenderRiftblade.py -- [options]
 
