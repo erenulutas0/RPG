@@ -165,6 +165,8 @@ namespace Cryptforge.UI
             Sprite portrait = Current.Portrait;
             _portrait.sprite = portrait;
             _portrait.enabled = portrait != null;
+            // The placeholder look's tint (the Riftblade's, behind development/nix.txt); white for every other hero.
+            _portrait.color = Current.PlaceholderTint;
             // With a portrait the name moves right of it; without one it keeps the whole chooser.
             _labelRect.anchorMin = new Vector2(portrait != null ? PortraitShare : 0f, 0f);
         }

@@ -162,6 +162,12 @@ namespace Cryptforge.Core
             // Not while the boss's reveal holds the fight: TryUse would refuse it (AbilityController.FightHold).
             if (_ability == null || _ability.Ability == null || !_ability.Ability.IsReady || _ability.IsHeld || _targeting == null)
                 return;
+            // docs/46's Riftblade (development/nix.txt): Phase Dash has its own two moments, as the simulation's pilot.
+            if (_ability.Ability.Kind == AbilityKind.Dash)
+            {
+                TryDash();
+                return;
+            }
             _targeting.CollectNear(_heroHealth, _ability.Ability.Radius, _inReach);
             int count = 0;
             for (int i = 0; i < _inReach.Count; i++)
@@ -179,6 +185,83 @@ namespace Cryptforge.Core
             bool boss = _setup.Warden != null && _setup.Warden.Boss != null && _setup.Warden.Boss.IsAlive;
             if (count >= AbilityCrowd || (boss && count > 0))
                 _ability.TryUse();
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------
+        // docs/46's Phase Dash (the Riftblade's skill 1): the late escape and the way out of a surround, as the foundry
+        // simulation's pilot presses them (PilotDash), and the hold at the gate boss's feet that waits for it (Goal)
+        // ---------------------------------------------------------------------------------------------------------------
+
+        // The late escape: the gate boss's mark down round the hero (held at its feet, DashHold) and its blow due within the
+        // guard less a frame - out along the mark's escape. Out of a surround: PhaseDashRule.Surrounded's crowd within their
+        // own reach and the hero under half its health - out along the kite's heading. Nothing while a dash travels or
+        // while the roots or a jump refuse it.
+        private void TryDash()
+        {
+            if (_ability.Dash == null || _ability.Dash.IsDashing || _ability.IsBlockedByPlant(1) || _ability.IsBlockedInAir(1))
+                return;
+            float x = _hero.position.x, y = ArenaFloor.FloorY(_hero.position.y);
+            bool glowing = _setup.Pit != null && _setup.Pit.IsActive && _setup.Pit.IsRunning && _setup.Pit.Clock.IsWarning;
+            WardenSlamService warden = _setup.Warden;
+            if (_cohort.EscapesMarks && warden != null && warden.IsFighting && warden.Clock.IsMarked && !warden.MarksLanes &&
+                SkillFootwork.BlowDueWithin(warden.Clock.TelegraphProgress, warden.Clock.Telegraph, PhaseDashRule.GuardSeconds,
+                    Time.deltaTime))
+            {
+                float reach = warden.MarksSnare ? MyrrRule.EscapeReach(MyrrRule.SnareRadius) : PhaseDashRule.MarkReach;
+                float mx = x - warden.MarkX, my = y - warden.MarkY;
+                if (!_setup.Encounters.TryFloorPositionOf(warden.Boss, out float bossX, out float bossY))
+                {
+                    bossX = warden.MarkX; bossY = warden.MarkY;
+                }
+                if (mx * mx + my * my < reach * reach &&
+                    _cohort.EscapeMark(Ground, x, y, warden.MarkX, warden.MarkY, reach + .4f, bossX, bossY, glowing, out float ex, out float ey))
+                {
+                    _ability.TryUse(1, new Vector2(ex - x, ey - y));
+                    return;
+                }
+            }
+            if (!PhaseDashRule.Surrounded(WithinTheirReach(x, y), _heroHealth.Current, _heroHealth.Maximum) ||
+                !Threat(x, y, out float tx, out float ty))
+                return;
+            if (_cohort.Kite(Ground, x, y, tx, ty, KiteTurn, KiteStride, glowing, out float gx, out float gy))
+                _ability.TryUse(1, new Vector2(gx - x, gy - y));
+            else
+                _ability.TryUse(1, new Vector2(tx, ty));
+        }
+
+        // The living enemies that stand within their own weapon's reach of the hero.
+        private int WithinTheirReach(float x, float y)
+        {
+            EncounterController encounter = _setup.Encounters;
+            int within = 0;
+            for (int i = 0; i < encounter.EnemyCount; i++)
+            {
+                Health enemy = encounter.EnemyAt(i);
+                if (enemy == null || !enemy.IsAlive || !encounter.TryFloorPositionOf(enemy, out float px, out float py))
+                    continue;
+                EnemyDefinition definition = encounter.DefinitionOf(enemy);
+                if (definition == null || definition.Weapon == null)
+                    continue;
+                float range = definition.Weapon.Range;
+                if (ArenaFloor.FloorDistanceSquared(x, y, px, py) <= range * range)
+                    within++;
+            }
+            return within;
+        }
+
+        // The late escape's hold (the simulation's HoldsAtTheWarden): with Phase Dash ready, a cohort that uses its ability
+        // holds the hero at its Daggers' reach of the gate boss through the telegraph - FootworkRule.StepIn with the mark left
+        // to the dash, so only at half health or more and with the pit's band dark - rather than walking out early.
+        private bool DashHold(float x, float y, float bossX, float bossY, bool glowing, out float gx, out float gy)
+        {
+            gx = x; gy = y;
+            if (!_cohort.UsesTheAbility || _ability == null || _ability.Ability == null ||
+                _ability.Ability.Kind != AbilityKind.Dash || !_ability.Ability.IsReady || _ability.Dash == null ||
+                _ability.Dash.IsDashing || _ability.IsHeld)
+                return false;
+            float reach = _setup.DaggersReach();
+            return reach > 0f && FootworkRule.StepIn(Ground, x, y, bossX, bossY, reach, false, glowing, _heroHealth.Current,
+                _heroHealth.Maximum, out gx, out gy);
         }
 
         // ---------------------------------------------------------------------------------------------------------------
@@ -445,6 +528,13 @@ namespace Cryptforge.Core
                 if (!encounter.TryFloorPositionOf(warden.Boss, out float bossX, out float bossY))
                 {
                     bossX = warden.MarkX; bossY = warden.MarkY;
+                }
+                // docs/46's Riftblade: with Phase Dash ready it holds at the Daggers' reach of the boss through the telegraph,
+                // and the dash leaves as the blow comes due (TryDash).
+                if (mx * mx + my * my < reach * reach && DashHold(x, y, bossX, bossY, glowing, out gx, out gy))
+                {
+                    stop = FootworkRule.StepInStop;
+                    return true;
                 }
                 if (mx * mx + my * my < reach * reach &&
                     _cohort.EscapeMark(Ground, x, y, warden.MarkX, warden.MarkY, reach + .4f, bossX, bossY, glowing, out gx, out gy))

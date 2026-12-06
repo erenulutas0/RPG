@@ -696,6 +696,66 @@ namespace Cryptforge.Tests
                 "A burn after the run ended counts for nothing.");
         }
 
+        // docs/46's Riftblade (behind development/nix.txt): a run of a hero with Quicksilver Stride (MomentumCrits set, as
+        // CombatSetup sets it for that hero alone) ends with its primed crits, wounds, bleed kills, the hits its dash's guard
+        // turned (the gate boss's apart) and the seconds held at the boss's feet - last, after schema 2's skill uses; what
+        // comes after the run's end counts for nothing.
+        [Test]
+        public void ARiftbladeRunEndsWithItsStrideBleedAndDashCounts()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(null);
+            int crits = 0;
+            RunTelemetryContext context = scene.ContextFor(telemetry.Session);
+            context.HeroId = "hero_riftblade";
+            context.WeaponId = "weapon_daggers";
+            context.AbilityId = "ability_phase_dash";
+            context.MomentumCrits = () => crits;
+            var recorder = new RunTelemetry(context);
+            recorder.Begin();
+            recorder.ObserveProgress(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+            crits = 4;
+            recorder.RecordBleedOpened();
+            recorder.RecordBleedOpened();
+            recorder.RecordBleedOpened();
+            recorder.RecordBleedKill();
+            recorder.RecordDashTurned(false);
+            recorder.RecordDashTurned(true);
+            recorder.AddDashHold(.5);
+            recorder.AddDashHold(.25);
+            recorder.AddDashHold(-1);
+            scene.Die("enemy_grunt");
+            recorder.RecordBleedOpened();
+            recorder.RecordDashTurned(true);
+            recorder.AddDashHold(1);
+
+            Line end = Single(telemetry.Lines(), "run_end");
+            Assert.That(end.Keys, Is.EqualTo(With(RunEndKeys, SkillOneUses, "momentum_crits", "bleeds_opened", "bleed_kills",
+                "dash_turned", "dash_slams_turned", "dash_hold_sec")), "Last, after schema 2's skill uses.");
+            Assert.That((end.Integer("momentum_crits"), end.Integer("bleeds_opened"), end.Integer("bleed_kills"),
+                end.Integer("dash_turned"), end.Integer("dash_slams_turned"), end.Number("dash_hold_sec")),
+                Is.EqualTo((4L, 3L, 1L, 2L, 1L, .75)), "What came after the run's end counts for nothing.");
+            recorder.Dispose();
+        }
+
+        // Every other hero's run_end keeps its keys: without MomentumCrits no Riftblade key is written, whatever was recorded.
+        [Test]
+        public void NoOtherRunEndCarriesTheRiftbladesKeys()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            recorder.Begin();
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+            recorder.RecordBleedOpened();
+            recorder.RecordDashTurned(true);
+            recorder.AddDashHold(1);
+            scene.Die("enemy_grunt");
+            Assert.That(Single(telemetry.Lines(), "run_end").Keys, Is.EqualTo(With(RunEndKeys, SkillOneUses)));
+        }
+
         [Test]
         public void ActiveChoicePauseAndBackgroundTimeAreKeptApart()
         {

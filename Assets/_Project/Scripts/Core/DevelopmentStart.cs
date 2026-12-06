@@ -155,6 +155,21 @@ namespace Cryptforge.Core
         public static string HeroPath => PathOf(HeroFileName);
         public static string HeroId() => ReadFirstLine(HeroFileName);
 
+        // docs/46's third hero, the Riftblade (Nix Vane), built 2026-12-06 behind this switch alone: any text in it but "off"
+        // puts the Riftblade on the roster - the hero choice on the forge and the map choice's hero cards show it third, it
+        // may be played whether or not it is unlocked (a development build opens every hero), and hero.txt may name it
+        // (hero_riftblade). Its definition loads from Resources/RiftbladeResourcePath only then. Only the Editor and a
+        // development build look; nothing without the file, so a release build and the default batch play the two heroes
+        // as shipped, whatever the folder holds.
+        public const string RiftbladeFileName = "nix.txt";
+        public const string RiftbladeResourcePath = "DevelopmentHeroes/Hero_Riftblade";
+        public static string RiftbladePath => PathOf(RiftbladeFileName);
+        public static bool Riftblade()
+        {
+            string line = ReadFirstLine(RiftbladeFileName);
+            return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
+        }
+
         // Development builds and the Editor may play any hero, locked or not, so the owner can try one early.
         public static bool AllHeroesOpen() => IsDevelopmentBuild;
 

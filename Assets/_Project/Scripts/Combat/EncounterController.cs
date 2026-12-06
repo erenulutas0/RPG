@@ -1047,6 +1047,9 @@ namespace Cryptforge.Combat
             }
             if (enemy.TryGetComponent(out BurnStatus burn))
                 Destroy(burn);
+            // The Riftblade's bleed likewise (docs/46, behind development/nix.txt): no wound rides into the body's next life.
+            if (enemy.TryGetComponent(out BleedStatus bleed))
+                Destroy(bleed);
             _leavingBodies.Add(new LeavingBody { Body = enemy, Definition = pooledAs, Frame = Time.frameCount });
         }
 
@@ -1077,6 +1080,8 @@ namespace Cryptforge.Combat
                 // and anything left goes now, at once, before the body can stand up again in this very tick.
                 if (leaving.Body.TryGetComponent(out BurnStatus late))
                     DestroyImmediate(late);
+                if (leaving.Body.TryGetComponent(out BleedStatus lateBleed))
+                    DestroyImmediate(lateBleed);
                 pool.Free.Push(leaving.Body);
             }
             _leavingBodies.RemoveRange(waiting, _leavingBodies.Count - waiting);

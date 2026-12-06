@@ -175,6 +175,8 @@ namespace Cryptforge.UI
         // "Selected", "Tap to choose", or how a locked hero is unlocked.
         public string HeroStateAt(int slot) => _heroCards[slot].State.text;
         public Sprite HeroPortraitAt(int slot) => _heroCards[slot].Portrait.enabled ? _heroCards[slot].Portrait.sprite : null;
+        // The portrait's tint: white, or a hero's placeholder look (HeroDefinition.PlaceholderTint, the Riftblade's).
+        public Color HeroPortraitTintAt(int slot) => _heroCards[slot].Portrait.color;
         // The hero a map card starts the run with: the scene's own until a hero card is tapped.
         public HeroDefinition SelectedHero { get; private set; }
         public int CardCount => _cards.Count;
@@ -527,6 +529,9 @@ namespace Cryptforge.UI
             Place(portrait.rectTransform, 18f, 168f, 64f);
             portrait.sprite = hero.Portrait;
             portrait.enabled = hero.Portrait != null;
+            // A hero without art of its own wears a borrowed portrait tinted (HeroDefinition.PlaceholderTint, the Riftblade's
+            // placeholder look behind development/nix.txt); white for every other.
+            portrait.color = hero.PlaceholderTint;
 
             // The name, role, weapon and state are written by RefreshHeroCards, in the language the game speaks.
             Text name = Label(rect, "Hero Name", nameSource, fallback, 38, TextAnchor.MiddleCenter);

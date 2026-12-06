@@ -21,6 +21,9 @@ namespace Cryptforge.Tests
         public const string TablePath = "Assets/_Project/Resources/Localisation/Strings.txt";
         public const string ScriptsPath = "Assets/_Project/Scripts";
         public const string DataPath = "Assets/_Project/Data";
+        // docs/46's Riftblade, behind development/nix.txt: its hero loads from Resources (DevelopmentStart.RiftbladeResourcePath),
+        // and its words are a content asset's like every hero's.
+        public const string DevelopmentHeroesPath = "Assets/_Project/Resources/DevelopmentHeroes";
 
         // The fields a content asset's keys are made of (ContentText): "<id>.name", "<id>.description", the hero's own, and a
         // hero skill's tap hint (docs/57 5.2's toast).
@@ -134,12 +137,15 @@ namespace Cryptforge.Tests
             return keys;
         }
 
-        // The keys a content asset's text can be looked up by: "<id>.<field>" for every id in Data, and "room.<slug>.name"
-        // for every room a floor names.
+        // The keys a content asset's text can be looked up by: "<id>.<field>" for every id in Data (and the development
+        // heroes' folder), and "room.<slug>.name" for every room a floor names.
         public static HashSet<string> AssetKeys(string root)
         {
             var keys = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string file in Directory.GetFiles(Path.Combine(root, DataPath), "*.asset", SearchOption.AllDirectories))
+            string heroes = Path.Combine(root, DevelopmentHeroesPath);
+            IEnumerable<string> files = Directory.GetFiles(Path.Combine(root, DataPath), "*.asset", SearchOption.AllDirectories)
+                .Concat(Directory.Exists(heroes) ? Directory.GetFiles(heroes, "*.asset", SearchOption.AllDirectories) : new string[0]);
+            foreach (string file in files)
             {
                 string text = File.ReadAllText(file);
                 foreach (Match id in AssetId.Matches(text))

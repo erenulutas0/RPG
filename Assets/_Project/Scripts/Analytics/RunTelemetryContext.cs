@@ -58,5 +58,8 @@ namespace Cryptforge.Analytics
         // Pulses the hero's weapons have fired, for run_end: every slot's in category mode (RunTelemetry.PulsesFired).
         // Optional: a scene without a pulse reports none.
         public Func<int> Pulses;
+        // docs/46's Riftblade (behind development/nix.txt): Quicksilver Stride's primed crits spent so far (MomentumState.
+        // Spent), for run_end's momentum_crits; null for every hero without the passive, whose run_end keeps its keys.
+        public Func<int> MomentumCrits;
     }
 }

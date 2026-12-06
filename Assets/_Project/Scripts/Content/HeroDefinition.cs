@@ -4,11 +4,15 @@ using UnityEngine;
 namespace Cryptforge.Content
 {
     // What a hero carries that no card gives: Ember Memory is the Cinder Arcanist's (docs/45) - every hit the hero lands
-    // sets one Burn stack on the struck enemy (BurnRule), which a fall then passes to its neighbours.
+    // sets one Burn stack on the struck enemy (BurnRule), which a fall then passes to its neighbours. Quicksilver Stride is
+    // the Riftblade's (docs/46, built 2026-12-06): every 2.5 floor units walked, at most once in 1.2 s, its Daggers' next
+    // strike crits (MomentumRule), and every crit of its Daggers opens a Bleed on what it struck (BleedRule). Append, never
+    // renumber: the assets store the number.
     public enum HeroPassive
     {
         None = 0,
-        EmberMemory = 1
+        EmberMemory = 1,
+        QuicksilverStride = 2
     }
 
     [CreateAssetMenu(menuName = "Cryptforge/Hero Definition")]
@@ -33,9 +37,11 @@ namespace Cryptforge.Content
         [SerializeField] private AbilityDefinition _secondAbility;
         [SerializeField] private AbilityDefinition _thirdAbility;
         [SerializeField] private HeroPassive _passive = HeroPassive.None;
-        // Open from the first run (the Vanguard), or unlocked by clearing The Foundry carrying _unlockWeapon.
+        // Open from the first run (the Vanguard), or unlocked by clearing _unlockFloor carrying _unlockWeapon: The Foundry
+        // (floor 1) for Ilya and the Staff, the Quicksilver Vaults (floor 2) for the Riftblade and the Daggers (docs/46).
         [SerializeField] private bool _unlockedFromStart = true;
         [SerializeField] private WeaponDefinition _unlockWeapon;
+        [SerializeField, Min(1)] private int _unlockFloor = 1;
         // The select screen's line for a locked hero, and the hero's three lines (docs/44 section 2).
         [SerializeField] private string _unlockHint;
         [SerializeField] private string _selectLine;
@@ -47,6 +53,10 @@ namespace Cryptforge.Content
         // The hero as the forge's chooser pictures it (HeroChoiceView): one of its own standing frames. Empty, the
         // chooser shows the name alone.
         [SerializeField] private Sprite _portrait;
+        // PLACEHOLDER LOOK ONLY (docs/46 section "Built in the scene", 2026-12-06): a tint laid over a borrowed rendered set
+        // and portrait while a hero has no art of its own - the Riftblade wears Ilya's set tinted silver until its own P1 and
+        // Blender render exist. White, as every hero with its own art, draws the set as rendered.
+        [SerializeField] private Color _placeholderTint = Color.white;
 
         public string Id => _id;
         public string DisplayName => _displayName;
@@ -61,11 +71,15 @@ namespace Cryptforge.Content
         public HeroPassive Passive => _passive;
         public bool UnlockedFromStart => _unlockedFromStart;
         public WeaponDefinition UnlockWeapon => _unlockWeapon;
+        // The floor whose clear unlocks the hero, carrying UnlockWeapon: 1 (The Foundry) unless the asset says otherwise.
+        public int UnlockFloor => _unlockFloor < 1 ? 1 : _unlockFloor;
         public string UnlockHint => _unlockHint ?? string.Empty;
         public string SelectLine => _selectLine ?? string.Empty;
         public string DeathLine => _deathLine ?? string.Empty;
         public string VictoryLine => _victoryLine ?? string.Empty;
         public RenderedCharacterArtSet RenderedArt => _renderedArt;
         public Sprite Portrait => _portrait;
+        public Color PlaceholderTint => _placeholderTint;
+        public bool WearsPlaceholderLook => _placeholderTint != Color.white;
     }
 }

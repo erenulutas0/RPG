@@ -321,6 +321,50 @@ namespace Cryptforge.Analytics
             }
         }
 
+        // docs/46's Riftblade (behind development/nix.txt), on a run of a hero with Quicksilver Stride: each wound opened and
+        // each bleed kill (BleedStatus), each hit Phase Dash's guard turned away - the gate boss's blows told apart
+        // (WardenSlamService.IsLandingBlow) - and each frame held at the gate boss's feet with the dash ready through its
+        // telegraph (PhaseDashRule.HoldsAtTheFeet, at the Daggers' reach), for run_end's Riftblade keys.
+        public void WatchRiftblade(Cryptforge.Core.WardenSlamService warden, Health hero, Func<float> daggersReach)
+        {
+            if (warden == null || hero == null || hero.State == null || daggersReach == null || _riftWarden != null)
+                return;
+            _riftWarden = warden;
+            _riftHero = hero;
+            _daggersReach = daggersReach;
+            BleedStatus.Wounded += OnWounded;
+            BleedStatus.BleedKill += OnBleedKill;
+            hero.State.Turned += OnTurned;
+        }
+
+        private Cryptforge.Core.WardenSlamService _riftWarden;
+        private Health _riftHero;
+        private Func<float> _daggersReach;
+
+        private void OnWounded(Health enemy, float worth) => _telemetry?.RecordBleedOpened();
+
+        private void OnBleedKill(Health enemy) => _telemetry?.RecordBleedKill();
+
+        private void OnTurned(DamageContext hit) => _telemetry?.RecordDashTurned(_riftWarden != null && _riftWarden.IsLandingBlow);
+
+        // The frame's hold at the gate boss's feet: the dash ready, the boss's mark down round the hero (the Warden's circle's
+        // escape reach) and the boss within the Daggers' reach.
+        internal void ObserveDashHold(float deltaTime)
+        {
+            Cryptforge.Core.WardenSlamService warden = _riftWarden;
+            if (_telemetry == null || deltaTime <= 0f || warden == null || !warden.IsFighting || !warden.Clock.IsMarked ||
+                _ability == null || _ability.Ability == null || !_ability.Ability.IsReady || _riftHero == null ||
+                !_riftHero.IsAlive)
+                return;
+            Vector3 at = _riftHero.transform.position;
+            float x = at.x, y = ArenaFloor.FloorY(at.y);
+            if (!_encounters.TryFloorPositionOf(warden.Boss, out float bossX, out float bossY))
+                return;
+            if (PhaseDashRule.HoldsAtTheFeet(ArenaFloor.FloorDistanceSquared(x, y, warden.MarkX, warden.MarkY),
+                    ArenaFloor.FloorDistanceSquared(x, y, bossX, bossY), _daggersReach()))
+                _telemetry.AddDashHold(deltaTime);
+        }
+
         // docs/62 section 13's jump on a run that plays the Outworks: each jump (its way, its input, how it lands) and each
         // press it refused (why), on clock - the floor's (RunTelemetry.RecordJump, RecordJumpRefused) - so the device session
         // counts the jumps, the edge stops and the refused presses.
@@ -382,6 +426,8 @@ namespace Cryptforge.Analytics
             if (_encounters != null && _encounters.IsHordeActive)
                 _telemetry.ObserveHorde(_encounters.HordeStateNow, _encounters.HordeAliveCount, _encounters.HordeTarget,
                     _encounters.AliveEnemyCount, _encounters.FloorClockSeconds);
+            if (_riftWarden != null)
+                ObserveDashHold(Time.deltaTime);
         }
 
         private void OnApplicationPause(bool paused)
@@ -426,6 +472,14 @@ namespace Cryptforge.Analytics
                 _jump.Launched -= OnJumped;
                 _jump.Refused -= OnJumpRefused;
                 _jump = null;
+            }
+            if (_riftWarden != null)
+            {
+                BleedStatus.Wounded -= OnWounded;
+                BleedStatus.BleedKill -= OnBleedKill;
+                if (_riftHero != null && _riftHero.State != null)
+                    _riftHero.State.Turned -= OnTurned;
+                _riftWarden = null;
             }
 
             if (_telemetry != null)

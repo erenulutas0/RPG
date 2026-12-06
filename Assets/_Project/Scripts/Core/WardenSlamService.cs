@@ -85,6 +85,11 @@ namespace Cryptforge.Core
         public event Action Marked;
         // A blow has landed; whether it caught the hero.
         public event Action<bool> Slammed;
+        // docs/46's Phase Dash: a blow that caught the hero while the dash's guard held (HealthState.Guarded) - it was turned
+        // away, and raised before the blow's (turned) landing. IsLandingBlow reads true while the blow lands, so a listener
+        // to the hero's HealthState.Turned can tell the gate boss's blow from any other hit.
+        public event Action SlamTurned;
+        public bool IsLandingBlow { get; private set; }
         public bool LastSlamHit { get; private set; }
         // How far from the mark's centre the hero stood when the last blow landed, on the floor.
         public float LastSlamDistance { get; private set; }
@@ -186,6 +191,7 @@ namespace Cryptforge.Core
                     Marked?.Invoke();
                     break;
                 case WardenSlamClock.Step.Slammed:
+                    IsLandingBlow = true;
                     float heroX = _hero.transform.position.x, heroY = ArenaFloor.FloorY(_hero.transform.position.y);
                     float distanceSquared = ArenaFloor.FloorDistanceSquared(heroX, heroY, MarkX, MarkY);
                     LastSlamDistance = Mathf.Sqrt(distanceSquared);
@@ -193,6 +199,8 @@ namespace Cryptforge.Core
                     {
                         // The shards run down the lanes: a hero inside any takes one lane's share, however many.
                         LastSlamHit = _hero.IsAlive && _lanes.Holds(heroX, heroY, 0f);
+                        if (LastSlamHit && _hero.State.Guarded)
+                            SlamTurned?.Invoke();
                         if (LastSlamHit)
                             _hero.ApplyDamage(new DamageContext(_hero.Maximum * RegentRule.LaneShare, boss));
                         _lanes.Clear();
@@ -208,16 +216,21 @@ namespace Cryptforge.Core
                             _plantedUntil = MyrrRule.PlantedUntil(Time.time, MyrrRule.PlantSeconds);
                             Plantings++;
                             HookFree = true;
+                            if (_hero.State.Guarded)
+                                SlamTurned?.Invoke();
                             _hero.ApplyDamage(new DamageContext(MyrrRule.SnareDamage(_hero.Maximum, MyrrRule.SnareShare), boss));
                         }
                     }
                     else
                     {
                         LastSlamHit = _hero.IsAlive && distanceSquared <= WardenRule.SlamRadius * WardenRule.SlamRadius;
+                        if (LastSlamHit && _hero.State.Guarded)
+                            SlamTurned?.Invoke();
                         // The Warden is the source, so the result screen names it if the blow is the last.
                         if (LastSlamHit)
                             _hero.ApplyDamage(new DamageContext(_hero.Maximum * WardenRule.HeroShare, boss));
                     }
+                    IsLandingBlow = false;
                     Slammed?.Invoke(LastSlamHit);
                     break;
             }

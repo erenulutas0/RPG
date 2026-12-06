@@ -56,9 +56,14 @@ namespace Cryptforge.UI
         // Whether Rootmother Myrr's roots hold the hero where it stands (WardenSlamService.IsHeroPlanted): the stick steers
         // nothing until they let go.
         public bool IsPlanted => _setup != null && _setup.Warden != null && _setup.Warden.IsHeroPlanted;
-        // docs/57's Shield Rush (AbilityController.Dash, handed over by CombatSetup): while it travels it moves the hero in
-        // the stick's place. Null for a hero without the Rush.
+        // docs/57's Shield Rush, or docs/46's Phase Dash (AbilityController.Dash, handed over by CombatSetup): while it
+        // travels it moves the hero in the stick's place; a dash with a guard (Phase Dash's) is stepped at every walk step
+        // and its guard read into the hero's health (HealthState.SetGuarded). Null for a hero without either.
         public HeroDash Dash { get; set; }
+        // docs/46's Quicksilver Stride (CombatSetup, the Riftblade behind development/nix.txt): the walk step feeds it the
+        // hero's real displacement - the dash's travel included - and its clock runs on the walk step's time, as the
+        // simulation's RiftWalk does at the same point of its frame. Null for every other hero.
+        public MomentumState Momentum { get; set; }
         // docs/62 P0a's pads (EncounterController.Leap, handed over by CombatSetup on an Outworks run, and docs/65 B4b's layout
         // pad on an open-map run): standing still on a pad's centre launches the hero while the phase runs, and mid-arc the
         // leap has the walk step. Null without either.
@@ -190,6 +195,9 @@ namespace Cryptforge.UI
                 transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
             }
 
+            // Quicksilver Stride's clock runs on the fight's time (the Riftblade's alone; the stick is off through the boss's
+            // reveal, which holds it, as the simulation holds it).
+            Momentum?.Tick(Time.deltaTime);
             // Read the budget before walking and spend it after, on the displacement that really happened: a steer the
             // rim refuses costs nothing. The Descent simulation does the same in the same order.
             //
@@ -215,12 +223,23 @@ namespace Cryptforge.UI
                 IsMoving = JumpGround is IFloorMap ground
                     ? _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, ground)
                     : _jump.Move(_motion, _steer.x, _steer.y, Time.deltaTime, FoundryMap.OutworksChannelOpen);
-            // docs/57's Shield Rush, travelling, has the walk step (HeroDash.Move, the simulation's one body); the stick
-            // waits. Null for a hero without the Rush.
+            // docs/57's Shield Rush or docs/46's Phase Dash, travelling, has the walk step (HeroDash.Move, the simulation's one
+            // body); the stick waits. Phase Dash's guard is read for this frame first (HeroDash.StepGuard: from the dash's
+            // first step for PhaseDashRule.GuardSeconds), and the walk - the dash's travel too - feeds Quicksilver Stride.
+            // Null for a hero without either.
             else
+            {
+                float fromX = _motion.X, fromY = _motion.Y;
+                if (Dash != null && Dash.GuardSeconds > 0f)
+                {
+                    Dash.StepGuard(Time.deltaTime);
+                    _hero.State.SetGuarded(Dash.Guarded);
+                }
                 IsMoving = Dash != null && Dash.IsDashing
                     ? Dash.Move(_motion, _arena.Geometry, Time.deltaTime)
                     : _motion.Move(_steer.x, _steer.y, Time.deltaTime * Stamina.SpeedFactor, _arena.Geometry);
+                Momentum?.Walk(MomentumRule.Stride(fromX, fromY, _motion.X, _motion.Y));
+            }
             // ...and after the walk a pad launches the hero once it has stood still on the pad's centre for the pad's beat
             // (HeroLeap.TryLaunch, the simulation's one body), while the Outworks phase or docs/65's open phase runs - the
             // Bell's swarm too (IsPadFloor) - and the hero is not in a jump's air (a hop on a pad's centre stands still, but it
