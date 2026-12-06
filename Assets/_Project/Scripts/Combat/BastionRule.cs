@@ -28,9 +28,9 @@ namespace Cryptforge.Combat
         public const float WalkFactor = .85f;
         public const float PlateArmor = 25f;
 
-        // Retort (docs/69 2.1; swept threshold 3 / 12, share 2 / 8).
-        public const float RetortThreshold = 6f;
-        public const float RetortShare = 4f;
+        // Retort (docs/69 2.1; swept 6 x 4, 6 x 12, 3 x 8, 8 x 8).
+        public const float RetortThreshold = 4f;
+        public const float RetortShare = 8f;
 
         // Molten Guard, skill 1 (docs/69 2.1; swept armour 100 / 300, seconds 2 / 4, cooldown 9 / 16): its asset's numbers
         // as the simulation restates them. MoltenGuardReach is the crowd its pilot counts (SkillFootwork.CrowdReach).

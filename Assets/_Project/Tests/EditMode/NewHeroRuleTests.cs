@@ -13,7 +13,7 @@ namespace Cryptforge.Tests
         public void TheNumbersAreDocs69s()
         {
             Assert.That((BastionRule.MaximumHealth, BastionRule.WalkFactor, BastionRule.PlateArmor), Is.EqualTo((130f, .85f, 25f)));
-            Assert.That((BastionRule.RetortThreshold, BastionRule.RetortShare, BastionRule.HoldShare), Is.EqualTo((6f, 4f, .5f)));
+            Assert.That((BastionRule.RetortThreshold, BastionRule.RetortShare, BastionRule.HoldShare), Is.EqualTo((4f, 8f, .5f)));
             Assert.That((BastionRule.MoltenGuardArmor, BastionRule.MoltenGuardSeconds, BastionRule.MoltenGuardCooldown),
                 Is.EqualTo((200f, 3f, 12f)));
             Assert.That((VoltwrightRule.MaximumHealth, VoltwrightRule.ArcJumps, VoltwrightRule.ArcReach, VoltwrightRule.ArcShare),
@@ -56,7 +56,7 @@ namespace Cryptforge.Tests
             Assert.That(retort.IsReady, Is.True);
             float bank = retort.Release();
             Assert.That((bank, retort.Bank, retort.Flares, retort.Banked), Is.EqualTo((6.5f, 0f, 1, 6.5f)));
-            Assert.That(BastionRule.FlareDamage(bank, BastionRule.RetortShare), Is.EqualTo(26f).Within(1e-5f));
+            Assert.That(BastionRule.FlareDamage(bank, BastionRule.RetortShare), Is.EqualTo(52f).Within(1e-5f));
             retort.Add(2f);
             Assert.That((retort.Cash(), retort.Bank, retort.Flares), Is.EqualTo((2f, 0f, 1)), "cashed without a flare");
             Assert.Throws<ArgumentOutOfRangeException>(() => retort.Add(-1f));
