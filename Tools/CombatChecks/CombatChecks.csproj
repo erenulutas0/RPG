@@ -70,6 +70,12 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/BleedRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/MomentumRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/PhaseDashRule.cs" />
+    <!-- docs/69's three new heroes (2026-12-06), designed and measured in the simulation: the Bastion's Retort and Molten
+         Guard, the Voltwright's Conductive arcs and Overclock, the Beaconkeeper's Beacon and Signal Flare - pure, one body
+         each for the scene build to come and the simulation. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BastionRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/VoltwrightRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BeaconkeeperRule.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks phase's pure rules - anvils, the Keeper, the Bell, the stair, the pads. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/OutworksRule.cs" />
     <!-- docs/62 section 13's double-tap jump probe (2026-12-05): its numbers, the double tap's recogniser and the jump's arc,
@@ -205,6 +211,12 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsSimulationTests.cs" />
     <Compile Include="NewFloorsResearch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.WeaponRoster.cs" />
+    <!-- docs/69's three new heroes in the foundry simulation (2026-12-06): their kits on the frame's hooks, research only;
+         their tests, and the research on demand (explicit). -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewHeroes.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
+    <Compile Include="NewHeroesResearch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.FloorTwo.cs" />

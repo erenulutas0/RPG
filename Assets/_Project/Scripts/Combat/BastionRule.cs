@@ -1,0 +1,130 @@
+using System;
+using System.Runtime.CompilerServices;
+
+namespace Cryptforge.Combat
+{
+    // The Bastion, Orr Bramm (docs/69; docs/44 section 2.4): the tank who stands in the crowd and grinds it with its halo,
+    // the Cinder Saw. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 2 and 5); nothing in
+    // the scene plays it yet. Every number the scene build will read lives here, each beside the sweep docs/69 measured it
+    // in, so the scene's CombatSetup and AbilityController and the simulation's FoundryRun call the same bodies.
+    //
+    // - The body: MaximumHealth, the slowest walk (WalkFactor of the foundry's 3.5 units a second, Walk) and a plate of
+    //   PlateArmor on HeroStats' armour pool (reduction = armour / (armour + 100)), under the cards' and the gear's.
+    // - Retort, the passive, on the Cinder Saw alone (HeroPassive.Retort): whatever the hero's armour keeps off a hit -
+    //   the plate, the cards' and the gear's armour, Molten Guard's - is banked in the halo (RetortState.Bank, the
+    //   Prevented body); once RetortThreshold is banked the Saw's next strike flares, and every enemy inside its circle
+    //   takes the bank times RetortShare on top of the strike (FlareDamage), the bank emptied - a gate boss
+    //   RetortBossShare of it (OnGateBoss).
+    // - Molten Guard, skill 1 (AbilityKind.Guard, the Iron Resolve body: HeroStats.SetGuardArmor): MoltenGuardArmor more
+    //   armour for MoltenGuardSeconds, every MoltenGuardCooldown - and what it keeps off feeds the retort as the plate's does.
+    // - The pilot (HoldsGround): the Bastion stands in the crowd rather than kiting it while its health holds; the gate
+    //   boss it kites as every hero does.
+    public static class BastionRule
+    {
+        public const string HeroId = "hero_bastion";
+
+        // The body (docs/69 2.1; swept 120 / 140, 0.8 / 0.9 / 1.0, 0 / 15 / 40).
+        public const float MaximumHealth = 130f;
+        public const float WalkFactor = .85f;
+        public const float PlateArmor = 25f;
+
+        // Retort (docs/69 2.1; swept threshold 3 / 12, share 2 / 8).
+        public const float RetortThreshold = 6f;
+        public const float RetortShare = 4f;
+
+        // Molten Guard, skill 1 (docs/69 2.1; swept armour 100 / 300, seconds 2 / 4, cooldown 9 / 16): its asset's numbers
+        // as the simulation restates them. MoltenGuardReach is the crowd its pilot counts (SkillFootwork.CrowdReach).
+        public const float MoltenGuardArmor = 200f;
+        public const float MoltenGuardSeconds = 3f;
+        public const float MoltenGuardCooldown = 12f;
+        public const float MoltenGuardReach = 2f;
+        // The pilot presses it with this many enemies within MoltenGuardReach, or a blow taken under GuardHealth of the
+        // maximum, or the gate boss's blow due on the hero within the guard's seconds.
+        public const int GuardCrowd = 3;
+        public const float GuardHealth = .7f;
+
+        // A gate boss takes this share of a flare (docs/69 2.1, as docs/57's skills give a gate boss half their slow and heat:
+        // the boss's fight stays the gate's 45-65 s; swept 1 / 0).
+        public const float RetortBossShare = .5f;
+
+        // The pilot holds its ground in the crowd - no kite - while its health is at least this share of its maximum and no
+        // gate boss stands; under it, or against the gate boss, it kites as every hero does (docs/69 2.1; swept 0 = always
+        // holds, 1 = kites as every hero, 0.35 / 0.65, and holding at the gate boss too).
+        public const float HoldShare = .5f;
+
+        // The Bastion's walk: the foundry's pace times WalkFactor, one body never inlined for the scene's HeroMovementInput
+        // and the simulation (the stamina lesson, docs/21).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float Walk(float pace, float factor) => pace * factor;
+
+        // What a hit's armour keeps off it: the hit times the hero's damage reduction (HealthState.DamageReduction, read
+        // before the hit lands). One body for the scene's Health observer and the simulation's HeroDamaged.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float Prevented(float amount, float reduction) => reduction > 0f ? amount * reduction : 0f;
+
+        // A flare's damage on every enemy inside the halo's circle: the bank released, times the share.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float FlareDamage(float bank, float share) => bank * share;
+
+        // What a flare deals on what it lands on: all of it, or share of it on a gate boss. One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float OnGateBoss(float amount, bool gateBoss, float share) => gateBoss ? amount * share : amount;
+
+        // Whether the pilot holds its ground (no kite) at this health, with or without a gate boss standing.
+        public static bool HoldsGround(float health, float maximum, float share, bool gateBossStanding) =>
+            !gateBossStanding && health >= maximum * share;
+
+        // Whether the pilot presses Molten Guard: a crowd within its reach, or a blow just taken under GuardHealth of the
+        // maximum, or the gate boss's blow due on the hero within the guard (the caller reads the mark and the telegraph,
+        // SkillFootwork.BlowDueWithin).
+        public static bool GuardsNow(int crowdWithin, bool blowJustTaken, float health, float maximum, bool bossBlowDue) =>
+            bossBlowDue || crowdWithin >= GuardCrowd || (blowJustTaken && health < maximum * GuardHealth);
+    }
+
+    // The halo's bank: what the armour kept off, until RetortThreshold of it lets the Saw's next strike flare. One a run of
+    // the Bastion; the scene's halo view reads Bank for its glow.
+    public sealed class RetortState
+    {
+        public float Threshold { get; }
+        public float Bank { get; private set; }
+        // Over the run: everything banked, and the flares released.
+        public float Banked { get; private set; }
+        public int Flares { get; private set; }
+
+        public RetortState(float threshold = BastionRule.RetortThreshold)
+        {
+            if (!(threshold > 0f) || float.IsInfinity(threshold))
+                throw new ArgumentOutOfRangeException(nameof(threshold));
+            Threshold = threshold;
+        }
+
+        public bool IsReady => Bank >= Threshold;
+
+        public void Add(float prevented)
+        {
+            if (float.IsNaN(prevented) || float.IsInfinity(prevented) || prevented < 0f)
+                throw new ArgumentOutOfRangeException(nameof(prevented));
+            Bank += prevented;
+            Banked += prevented;
+        }
+
+        // The flare: the whole bank, emptied; 0 and nothing changed while it holds less than the threshold.
+        public float Release()
+        {
+            if (!IsReady)
+                return 0f;
+            float bank = Bank;
+            Bank = 0f;
+            Flares++;
+            return bank;
+        }
+
+        // The bank emptied without a flare (docs/69's Groundbreak research lever cashes it): what it held.
+        public float Cash()
+        {
+            float bank = Bank;
+            Bank = 0f;
+            return bank;
+        }
+    }
+}

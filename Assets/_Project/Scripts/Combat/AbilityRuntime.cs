@@ -13,8 +13,12 @@ namespace Cryptforge.Combat
     // for Duration seconds slowing the walk inside by the share Amount (SigilZone, SlowState); Ward its Cinder Ward, a pool
     // of Amount of the hero's own maximum health for Duration seconds (HealthState.RaiseWard). Dash is docs/46's Phase Dash,
     // the Riftblade's skill 1 (built 2026-12-06): Amount floor units in Duration seconds along the stick's heading (HeroDash,
-    // the Rush's one body) with PhaseDashRule's guard, no damage, Radius the dash's length for the ring. Append, never
-    // renumber: the assets store the number.
+    // the Rush's one body) with PhaseDashRule's guard, no damage, Radius the dash's length for the ring. Overclock and
+    // Flare are docs/69's new heroes' skill 1 (designed and measured in the simulation 2026-12-06; no asset carries them
+    // yet): Overclock the Voltwright's, every weapon readying Amount faster for Duration seconds (VoltwrightRule), Radius
+    // the reach its pilot reads; Flare the Beaconkeeper's, Damage on the heaviest enemy within Radius and a mark of Amount
+    // more from the hero's weapons for Duration seconds (BeaconkeeperRule). The Bastion's Molten Guard is a Guard. Append,
+    // never renumber: the assets store the number.
     public enum AbilityKind
     {
         Burst = 0,
@@ -23,7 +27,9 @@ namespace Cryptforge.Combat
         Rush = 3,
         Sigil = 4,
         Ward = 5,
-        Dash = 6
+        Dash = 6,
+        Overclock = 7,
+        Flare = 8
     }
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
@@ -78,9 +84,10 @@ namespace Cryptforge.Combat
         private AbilityRuntime(AbilityKind kind, float damage, float radius, float cooldown, float duration, float amount)
         {
             if (kind != AbilityKind.Guard && kind != AbilityKind.Rush && kind != AbilityKind.Sigil && kind != AbilityKind.Ward &&
-                kind != AbilityKind.Dash)
+                kind != AbilityKind.Dash && kind != AbilityKind.Overclock && kind != AbilityKind.Flare)
                 throw new ArgumentOutOfRangeException(nameof(kind));
-            if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f || (kind == AbilityKind.Rush && !(damage > 0f)))
+            if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f ||
+                ((kind == AbilityKind.Rush || kind == AbilityKind.Flare) && !(damage > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(damage));
             if (!(radius > 0f) || float.IsInfinity(radius))
                 throw new ArgumentOutOfRangeException(nameof(radius));
