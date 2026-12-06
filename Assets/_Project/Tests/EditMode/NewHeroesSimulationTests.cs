@@ -103,9 +103,10 @@ namespace Cryptforge.Tests
             }
         }
 
-        // The Bastion's pilot holds its ground in the crowd (BastionRule.HoldsGround) and kites the gate boss: it kites far
-        // less than the same Bastion kiting as every hero does, and still kites in the Warden's fight; held, it takes more
-        // hits and banks more for the halo.
+        // The Bastion's pilot holds its ground in the crowd (BastionRule.HoldsGround) and kites the gate boss: it kites less
+        // than the same Bastion kiting as every hero does, and still kites in the Warden's fight; held, it takes more hits
+        // and banks more for the halo. With the plate trimmed from docs/69's 25 to 11 (2026-12-07) its health dips under
+        // HoldShare more often, so on these seeds it kites about 70 % as long as the kiting Bastion (under half at 25).
         [Test]
         public void TheBastionHoldsTheCrowdAndKitesTheGateBoss()
         {
@@ -124,7 +125,7 @@ namespace Cryptforge.Tests
                 bankKited += b.RetortBanked;
                 Assert.That(a.WardenFought, Is.GreaterThan(0f), $"seed {seed}: the Warden fought");
             }
-            Assert.That(held, Is.LessThan(kited * .5f), "it holds the crowd");
+            Assert.That(held, Is.LessThan(kited * .8f), "it holds the crowd");
             Assert.That(held, Is.GreaterThan(0f), "and kites the gate boss");
             Assert.That(bankHeld, Is.GreaterThan(bankKited), "held, the plate keeps more off");
         }

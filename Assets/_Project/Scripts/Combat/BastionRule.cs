@@ -24,10 +24,12 @@ namespace Cryptforge.Combat
     {
         public const string HeroId = "hero_bastion";
 
-        // The body (docs/69 2.1; swept 120 / 140, 0.8 / 0.9 / 1.0, 0 / 15 / 40).
+        // The body (docs/69 2.1; swept 120 / 140, 0.8 / 0.9 / 1.0, 0 / 15 / 40). The plate was docs/69's 25 and is trimmed to
+        // 11 for the scene build (the lead's call of 2026-12-07: the clumsy cohort's climb near 170 of 200 with human hands;
+        // seeds 1-1000, the climb 850 of 1000 at 11 against 922 at 25, the careful 997; docs/69 "Built in the scene").
         public const float MaximumHealth = 130f;
         public const float WalkFactor = .85f;
-        public const float PlateArmor = 25f;
+        public const float PlateArmor = 11f;
 
         // Retort (docs/69 2.1; swept 6 x 4, 6 x 12, 3 x 8, 8 x 8).
         public const float RetortThreshold = 4f;

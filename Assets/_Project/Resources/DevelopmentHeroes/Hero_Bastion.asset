@@ -27,7 +27,7 @@ MonoBehaviour:
   _unlockFloor: 1
   _unlockFeat: 1
   _walkFactor: 0.85
-  _baseArmor: 25
+  _baseArmor: 11
   _footprint: 1.35
   _unlockHint: Clear The Foundry after a Warden slam lands on you
   _selectLine: I can still hold.
