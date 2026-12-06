@@ -103,6 +103,32 @@ namespace Cryptforge.Tests
             }
         }
 
+        // The Bastion's pilot holds its ground in the crowd (BastionRule.HoldsGround) and kites the gate boss: it kites far
+        // less than the same Bastion kiting as every hero does, and still kites in the Warden's fight; held, it takes more
+        // hits and banks more for the halo.
+        [Test]
+        public void TheBastionHoldsTheCrowdAndKitesTheGateBoss()
+        {
+            DescentSimulation.FoundryHero holds = DescentSimulation.Bastion();
+            DescentSimulation.FoundryHero kites = DescentSimulation.Bastion();
+            kites.Kit = kites.Kit.Copy();
+            kites.Kit.HoldsGround = false;
+            float held = 0f, kited = 0f, bankHeld = 0f, bankKited = 0f;
+            foreach (int seed in new[] { 11, 22 })
+            {
+                DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(holds, seed);
+                DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(kites, seed);
+                held += a.KiteSeconds;
+                kited += b.KiteSeconds;
+                bankHeld += a.RetortBanked;
+                bankKited += b.RetortBanked;
+                Assert.That(a.WardenFought, Is.GreaterThan(0f), $"seed {seed}: the Warden fought");
+            }
+            Assert.That(held, Is.LessThan(kited * .5f), "it holds the crowd");
+            Assert.That(held, Is.GreaterThan(0f), "and kites the gate boss");
+            Assert.That(bankHeld, Is.GreaterThan(bankKited), "held, the plate keeps more off");
+        }
+
         // The passives' extra landings are their weapon's work but no landing of its own: the halo's landings and strikes are
         // the same with and without the retort's share as long as the run plays alike; turned off, nothing of the kit lands.
         [Test]
