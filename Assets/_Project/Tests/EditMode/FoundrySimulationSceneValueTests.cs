@@ -780,6 +780,46 @@ namespace Cryptforge.Tests
             Assert.That(economy.ExperienceGrowth, Is.EqualTo(DescentSimulation.ExperienceGrowth));
         }
 
+        // docs/46's Riftblade (built 2026-12-06 behind development/nix.txt): the simulation's Riftblade() restates its two
+        // assets - the hero in Resources/DevelopmentHeroes, where the roster loads it from, and Ability_PhaseDash - and no
+        // skill 2 or 3 opens for it, in the scene or the simulation. Its look is a placeholder: Ilya's rendered set and
+        // portrait, tinted silver.
+        [Test]
+        public void TheRiftbladeIsItsAssets()
+        {
+            const string path = "Assets/_Project/Resources/DevelopmentHeroes/Hero_Riftblade.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<HeroDefinition>(path);
+            DescentSimulation.FoundryHero hero = DescentSimulation.Riftblade();
+            Assert.That(asset, Is.Not.Null, path);
+            Assert.That(UnityEngine.Resources.Load<HeroDefinition>(DevelopmentStart.RiftbladeResourcePath), Is.SameAs(asset));
+            Assert.That((asset.Id, asset.MaximumHealth, asset.StartingWeapon.Id), Is.EqualTo((hero.Id, hero.MaximumHealth, hero.Weapon.Id)));
+            Assert.That((asset.StartingWeapon.CategoryDamage, asset.StartingWeapon.CategoryInterval, asset.StartingWeapon.Range),
+                Is.EqualTo((hero.Weapon.CategoryDamage, hero.Weapon.CategoryInterval, hero.Weapon.Range)));
+            AbilityDefinition dash = asset.Ability;
+            Assert.That(AssetDatabase.GetAssetPath(dash), Is.EqualTo("Assets/_Project/Data/Abilities/Ability_PhaseDash.asset"));
+            Assert.That((dash.Kind, dash.Damage, dash.Radius, dash.Cooldown, dash.Duration, dash.Amount),
+                Is.EqualTo((hero.Ability.Kind, hero.Ability.Damage, hero.Ability.Radius, hero.Ability.Cooldown, hero.Ability.Duration,
+                    hero.Ability.Amount)));
+            Assert.That((dash.Amount, dash.Duration, dash.Cooldown), Is.EqualTo((PhaseDashRule.Length, PhaseDashRule.TravelSeconds,
+                PhaseDashRule.CooldownSeconds)), "PhaseDashRule's restated numbers are the asset's");
+            Assert.That(dash.CreateRuntime().Kind, Is.EqualTo(AbilityKind.Dash));
+            Assert.That(dash.Description, Does.Not.Contain("{"));
+            Assert.That(dash.Icon, Is.Not.Null, "a placeholder icon: the Shield Rush's");
+            Assert.That((asset.SkillAt(2), asset.SkillAt(3), DescentSimulation.SkillsOf(hero)),
+                Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null, (DescentSimulation.HeroAbility[])null)),
+                "skill 1 alone: skills 2 and 3 are a proposal (docs/46)");
+            Assert.That((asset.Passive, hero.EmberMemory, hero.Rift != null), Is.EqualTo((HeroPassive.QuicksilverStride, false, true)));
+            Assert.That((asset.UnlockedFromStart, asset.UnlockWeapon.Id, asset.UnlockFloor), Is.EqualTo((false, hero.Weapon.Id, 2)),
+                "the Quicksilver Vaults' clear carrying the Daggers");
+            var ilya = AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_CinderArcanist.asset");
+            Assert.That((asset.RenderedArt, asset.Portrait), Is.EqualTo((ilya.RenderedArt, ilya.Portrait)), "the placeholder look");
+            Assert.That(asset.WearsPlaceholderLook, Is.True);
+            Assert.That(ilya.WearsPlaceholderLook, Is.False);
+            Assert.That(AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_Vanguard.asset").UnlockFloor,
+                Is.EqualTo(1));
+            Assert.That(ilya.UnlockFloor, Is.EqualTo(1), "Ilya's unlock reads as it did");
+        }
+
         private static void AssertHero(string path, DescentSimulation.FoundryHero hero, HeroPassive passive)
         {
             var asset = AssetDatabase.LoadAssetAtPath<HeroDefinition>(path);

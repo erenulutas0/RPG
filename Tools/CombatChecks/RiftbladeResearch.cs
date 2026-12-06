@@ -10,13 +10,14 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/46's Riftblade (Nix Vane) measured in the foundry simulation before anything is built (research 2026-11-11). The
-    // proposal - 85 health, the Daggers, Quicksilver Stride on them, Phase Dash - and its variants as the simulation's
-    // levers on the hero (DescentSimulation.RiftbladeKit): the passive on every weapon, Sever in the dash's place, 90
-    // health, no active at all (R_skill's denominator), each played by every cohort, frame-perfect and with a human's hands,
-    // down both floors, beside the Vanguard and Ilya on the same seeds - each of them also in the careful hands less the
-    // ability, its own R_skill's denominator. Nothing here is the game's: no hero asset, no roster entry, no scene code.
-    // Explicit, so a plain `dotnet test` skips it:
+    // docs/46's Riftblade (Nix Vane) in the foundry simulation: measured before anything was built (research 2026-11-11),
+    // and since the scene build behind development/nix.txt (2026-12-06) on the scene's own bodies (BleedRule, MomentumState
+    // on the Daggers' WeaponRuntime, HeroDash with Phase Dash's guard, HealthState's guard). The hero as built - 85 health,
+    // the Daggers, Quicksilver Stride on them, Phase Dash - and its variants as the simulation's levers on the hero
+    // (DescentSimulation.RiftbladeKit): the passive on every weapon, Sever in the dash's place, 90 health, no active at all
+    // (R_skill's denominator), each played by every cohort, frame-perfect and with a human's hands, down both floors, beside
+    // the Vanguard and Ilya on the same seeds - each of them also in the careful hands less the ability, its own R_skill's
+    // denominator. Research: no batch, gate or cohort report plays the Riftblade. Explicit, so a plain `dotnet test` skips it:
     //
     //   dotnet test Tools/CombatChecks -c Release --filter "FullyQualifiedName~RiftbladeResearch"
     //
@@ -193,11 +194,19 @@ namespace Cryptforge.Tests
                             names.Add("stride on every weapon");
                             break;
                         case "sever":
-                            sets.Add(h => h.Rift.Active = DescentSimulation.RiftActive.Sever);
+                            sets.Add(h =>
+                            {
+                                h.Rift.Active = DescentSimulation.RiftActive.Sever;
+                                h.Ability = null;
+                            });
                             names.Add("Sever");
                             break;
                         case "none":
-                            sets.Add(h => h.Rift.Active = DescentSimulation.RiftActive.None);
+                            sets.Add(h =>
+                            {
+                                h.Rift.Active = DescentSimulation.RiftActive.None;
+                                h.Ability = null;
+                            });
                             names.Add("no active");
                             break;
                         case "escape":
@@ -225,8 +234,34 @@ namespace Cryptforge.Tests
                         case "dash":
                         {
                             float cooldown = Float(w[++i]);
-                            sets.Add(h => h.Rift.DashCooldown = cooldown);
+                            sets.Add(h => h.Ability.Cooldown = cooldown);
                             names.Add("dash " + N(cooldown, "0.#") + " s");
+                            break;
+                        }
+                        // docs/46's proposed skill 2 (2026-12-06): Quicksilver Flurry, seconds then cooldown.
+                        case "flurry":
+                        {
+                            float seconds = Float(w[++i]);
+                            float cooldown = Float(w[++i]);
+                            sets.Add(h =>
+                            {
+                                h.Rift.FlurrySeconds = seconds;
+                                h.Rift.FlurryCooldown = cooldown;
+                            });
+                            names.Add("Flurry " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
+                            break;
+                        }
+                        // docs/46's proposed skill 3 (2026-12-06): Mirror Riposte, seconds then cooldown.
+                        case "riposte":
+                        {
+                            float seconds = Float(w[++i]);
+                            float cooldown = Float(w[++i]);
+                            sets.Add(h =>
+                            {
+                                h.Rift.RiposteSeconds = seconds;
+                                h.Rift.RiposteCooldown = cooldown;
+                            });
+                            names.Add("Riposte " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
                             break;
                         }
                         default:
@@ -634,6 +669,26 @@ namespace Cryptforge.Tests
                                   $"{Mean(floors.Select(r => (float)r.Kills.Count(k => k.By == DescentSimulation.FoundryKill.KilledByBleed)), "0.0")} |");
                 }
             md.AppendLine();
+            // docs/46's proposed skills 2 and 3 (2026-12-06), where a spec carries them.
+            if (cells.Any(c => c.Spec.Words.Contains("flurry") || c.Spec.Words.Contains("riposte")))
+            {
+                md.AppendLine("### The proposed skills 2 and 3").AppendLine();
+                md.AppendLine("Every floor played: presses a floor (mean), Flurry's primed crits a floor (mean), the hits Riposte turned a floor (mean).").AppendLine();
+                md.AppendLine("| Hero | Cohort | Flurry presses ; its crits | Riposte presses ; hits turned |");
+                md.AppendLine("|---|---|---|---|");
+                foreach (HeroSpec spec in heroes.Where(h => h.Riftblade && (h.Words.Contains("flurry") || h.Words.Contains("riposte"))))
+                    foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
+                    {
+                        Cell c = Find(cells, spec, cohort);
+                        if (c == null)
+                            continue;
+                        DescentSimulation.FoundryResult[] floors = c.Floors.Where(r => r.FloorSeconds > 0f).ToArray();
+                        md.AppendLine($"| {spec.Name} | {cohort.Name} | {Mean(floors.Select(r => (float)r.FlurryUses), "0.0")} ; " +
+                                      $"{Mean(floors.Select(r => (float)r.FlurryCrits), "0.0")} | {Mean(floors.Select(r => (float)r.RiposteUses), "0.0")} ; " +
+                                      $"{Mean(floors.Select(r => (float)r.RiposteTurned), "0.0")} |");
+                    }
+                md.AppendLine();
+            }
             return md.ToString();
         }
 

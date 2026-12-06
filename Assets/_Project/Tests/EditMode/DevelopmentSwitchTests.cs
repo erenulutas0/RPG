@@ -58,6 +58,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.OpenMapPath, "B");
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
+                Write(DevelopmentStart.RiftbladePath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -77,6 +78,7 @@ namespace Cryptforge.Tests
                     DevelopmentStart.Puppet()), Is.EqualTo((true, true, true, true)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
+                Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade on the roster (docs/46).");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -96,6 +98,7 @@ namespace Cryptforge.Tests
                     DevelopmentStart.Puppet()), Is.EqualTo((false, false, false, false)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
+                Assert.That(DevelopmentStart.Riftblade(), Is.False, "No Riftblade in a release build: the two heroes as shipped.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -148,6 +151,28 @@ namespace Cryptforge.Tests
             Write(DevelopmentStart.OpenMapPath, text);
             Write(DevelopmentStart.RegionPreviewPath, "hall");
             Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "Only on the foundry.");
+        }
+
+        // docs/46's nix.txt: any text in it but "off" puts the Riftblade on the roster; no file, nothing in it or "off" leaves
+        // the two heroes as shipped. Its definition is where the roster loads it from, with its own numbers.
+        [TestCase("on", true)]
+        [TestCase("nix", true)]
+        [TestCase("  yes \n", true)]
+        [TestCase("off", false)]
+        [TestCase("   ", false)]
+        public void TheRiftbladesFilePutsItOnTheRoster(string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(DevelopmentStart.Riftblade(), Is.False, "No file, no Riftblade.");
+            Write(DevelopmentStart.RiftbladePath, text);
+            Assert.That(DevelopmentStart.Riftblade(), Is.EqualTo(on));
+            Assert.That(Path.GetFileName(DevelopmentStart.RiftbladePath), Is.EqualTo("nix.txt"));
+            var riftblade = Resources.Load<HeroDefinition>(DevelopmentStart.RiftbladeResourcePath);
+            Assert.That(riftblade, Is.Not.Null, "Resources/" + DevelopmentStart.RiftbladeResourcePath);
+            Assert.That((riftblade.Id, riftblade.MaximumHealth, riftblade.Passive), Is.EqualTo(("hero_riftblade", 85f,
+                HeroPassive.QuicksilverStride)));
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That(DevelopmentStart.Riftblade(), Is.False, "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

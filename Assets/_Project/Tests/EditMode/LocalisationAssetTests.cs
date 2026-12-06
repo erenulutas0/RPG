@@ -103,7 +103,8 @@ namespace Cryptforge.Tests
             LocTable table = RealTable();
             var problems = new List<string>();
             int checkedAssets = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { Data }))
+            // Data, and docs/46's Riftblade's hero in its Resources folder (behind development/nix.txt).
+            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { Data, LocalisationChecks.DevelopmentHeroesPath }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (path.StartsWith(Development, StringComparison.Ordinal))

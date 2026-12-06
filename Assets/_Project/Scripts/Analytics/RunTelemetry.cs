@@ -179,6 +179,15 @@ namespace Cryptforge.Analytics
         private int _burnKills;
         private int _burnSpreads;
         private bool _burnSeen;
+        // docs/46's Riftblade (Quicksilver Stride, Phase Dash): wounds opened, enemies a bleed tick felled, hits the dash's
+        // guard turned away (and of them the gate boss's blows), and the seconds held at the gate boss's feet with the dash
+        // ready through its telegraph - written last on run_end for a run whose hero has the passive (_momentumCrits set).
+        private readonly Func<int> _momentumCrits;
+        private int _bleedsOpened;
+        private int _bleedKills;
+        private int _dashTurned;
+        private int _dashSlamsTurned;
+        private double _dashHold;
 
         // Gold attribution. The scene reports a kill before the reward service pays it and a chest after it paid, both
         // within one call chain: gold that a reported kill announced is kill gold, the rest waits for the chest report.
@@ -221,6 +230,7 @@ namespace Cryptforge.Analytics
             _heroHealth = Require(context.HeroHealth, nameof(context.HeroHealth));
             _heroMaximumHealth = Require(context.HeroMaximumHealth, nameof(context.HeroMaximumHealth));
             _pulses = context.Pulses;
+            _momentumCrits = context.MomentumCrits;
             _relics = context.Relics;
             _loot = context.Loot;
             _anvil = context.Anvil;
@@ -566,6 +576,36 @@ namespace Cryptforge.Analytics
                 return;
             _burnSeen = true;
             _burnKills++;
+        }
+
+        // docs/46's Riftblade: a wound opened (BleedStatus.Wounded), an enemy a bleed tick felled, a hit the dash's guard
+        // turned away (slam: the gate boss's blow), and seconds held at the gate boss's feet with the dash ready. Counted only
+        // while recording; written on run_end only for the passive's hero.
+        public void RecordBleedOpened()
+        {
+            if (IsRecording)
+                _bleedsOpened++;
+        }
+
+        public void RecordBleedKill()
+        {
+            if (IsRecording)
+                _bleedKills++;
+        }
+
+        public void RecordDashTurned(bool slam)
+        {
+            if (!IsRecording)
+                return;
+            _dashTurned++;
+            if (slam)
+                _dashSlamsTurned++;
+        }
+
+        public void AddDashHold(double seconds)
+        {
+            if (IsRecording && seconds > 0d)
+                _dashHold += seconds;
         }
 
         public void RecordBurnSpread()
@@ -1109,6 +1149,17 @@ namespace Cryptforge.Analytics
                 if (_skillIds[slot - 1] != null)
                     end.Add(SkillUsesKey(slot), _skillUses[slot - 1]);
             }
+            // docs/46's Riftblade, last and only for a hero with Quicksilver Stride (behind development/nix.txt), so every
+            // other run_end keeps its keys: the signals docs/44's Riftblade achievements need and the device session reads
+            // against the simulation (DescentSimulation's MomentumCrits, WoundsOpened, DashTurned, DashSlamsTurned,
+            // DashHoldSeconds).
+            if (_momentumCrits != null)
+                end.Add("momentum_crits", _momentumCrits())
+                    .Add("bleeds_opened", _bleedsOpened)
+                    .Add("bleed_kills", _bleedKills)
+                    .Add("dash_turned", _dashTurned)
+                    .Add("dash_slams_turned", _dashSlamsTurned)
+                    .Add("dash_hold_sec", _dashHold);
             _session.Emit("run_end", end);
             EndSessionRun();
             if (outcome == RunOutcome.Defeat)

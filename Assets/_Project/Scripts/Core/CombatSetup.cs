@@ -76,9 +76,32 @@ namespace Cryptforge.Core
 
         // The hero this run plays: the profile's choice when it may be played, otherwise the default.
         public HeroDefinition Hero { get; private set; }
-        // Every playable hero, the default first, for the select screen.
-        public IReadOnlyList<HeroDefinition> Heroes => _heroes != null && _heroes.Length > 0
-            ? (IReadOnlyList<HeroDefinition>)_heroes : new[] { _heroDefinition };
+        // Every playable hero, the default first, for the select screen: the scene's own, and - behind development/nix.txt
+        // alone (DevelopmentStart.Riftblade, docs/46) - the Riftblade third, its definition loaded from Resources. Read once
+        // a scene load; without the switch the roster is the scene's two heroes as shipped.
+        public IReadOnlyList<HeroDefinition> Heroes => Roster();
+        private HeroDefinition[] _roster;
+
+        private HeroDefinition[] Roster()
+        {
+            if (_roster != null)
+                return _roster;
+            HeroDefinition[] shipped = _heroes != null && _heroes.Length > 0 ? _heroes : new[] { _heroDefinition };
+            HeroDefinition riftblade = DevelopmentStart.Riftblade()
+                ? Resources.Load<HeroDefinition>(DevelopmentStart.RiftbladeResourcePath)
+                : null;
+            if (riftblade == null || Array.IndexOf(shipped, riftblade) >= 0)
+                return _roster = shipped;
+            var roster = new HeroDefinition[shipped.Length + 1];
+            Array.Copy(shipped, roster, shipped.Length);
+            roster[shipped.Length] = riftblade;
+            return _roster = roster;
+        }
+
+        // docs/46's Quicksilver Stride, this run's stride toward the Daggers' next primed crit: a run of a hero with the
+        // passive (the Riftblade), null for every other; and the bleed's placeholder marks on such a run.
+        public MomentumState Momentum { get; private set; }
+        public BleedMarksView BleedMarks { get; private set; }
 
         // The wave the hero is fighting, for the few systems that follow the fight itself rather than the run.
         public EncounterController Encounters => _encounters;
@@ -293,6 +316,8 @@ namespace Cryptforge.Core
             GearStats.Apply(Gear, HeroStats, loadout, Weapon, _hero.State, Ability, Drops);
             _burnFactor = GearStats.BurnFactor(Gear);
             StartSkills(movement);
+            // docs/46's Riftblade (development/nix.txt): its stride, its Daggers' bleed and Phase Dash's walk and guard.
+            StartQuicksilverStride(movement);
             // docs/57 5.2: the first run that carries a newly forged skill names it and says when to tap it, once per skill
             // and profile. Presentation only; nothing at all for a run with no such skill.
             gameObject.AddComponent<SkillToastView>().Initialize(this, _ability);
@@ -392,6 +417,9 @@ namespace Cryptforge.Core
             gameObject.AddComponent<PitEruptionView>().Initialize(Pit);
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
+            // docs/46's Riftblade: its bleeds, the hits its dash turned and its hold at the gate boss's feet.
+            if (Momentum != null)
+                telemetry.WatchRiftblade(Warden, _hero, DaggersReach);
             Mirrors = gameObject.AddComponent<MirrorGuardService>();
             Mirrors.Initialize(this, _hero);
             Gloam = gameObject.AddComponent<GloamService>();
@@ -563,7 +591,9 @@ namespace Cryptforge.Core
                 KillerId = () => KillerTelemetryId,
                 HeroHealth = () => _hero.Current,
                 HeroMaximumHealth = () => _hero.Maximum,
-                Pulses = () => RunTelemetry.PulsesFired(Upgrades.Loadout, Weapon)
+                Pulses = () => RunTelemetry.PulsesFired(Upgrades.Loadout, Weapon),
+                // docs/46's Riftblade (development/nix.txt): run_end's Riftblade keys, for its passive's hero alone.
+                MomentumCrits = Momentum != null ? () => Momentum.Spent : (Func<int>)null
             };
             return RunTelemetryBridge.Attach(gameObject, context, _encounters, _ability);
         }
@@ -782,7 +812,7 @@ namespace Cryptforge.Core
 
         // The hero the run plays (docs/45): the one chosen on the map choice for this load, then development/hero.txt, then
         // the profile's choice, each only when it may be played; otherwise the default. A choice the roster no longer has
-        // falls back to the default.
+        // falls back to the default - the Riftblade's, without development/nix.txt.
         private HeroDefinition ChooseHero(string requested = null)
         {
             string wanted = requested;
@@ -790,11 +820,12 @@ namespace Cryptforge.Core
                 wanted = DevelopmentStart.HeroId();
             if (string.IsNullOrEmpty(wanted))
                 wanted = Profile.SelectedHeroId;
-            if (!string.IsNullOrEmpty(wanted) && _heroes != null)
+            HeroDefinition[] roster = Roster();
+            if (!string.IsNullOrEmpty(wanted))
             {
-                for (int i = 0; i < _heroes.Length; i++)
+                for (int i = 0; i < roster.Length; i++)
                 {
-                    HeroDefinition hero = _heroes[i];
+                    HeroDefinition hero = roster[i];
                     if (hero != null && hero.Id == wanted && IsHeroPlayable(hero) && hero.Ability != null &&
                         hero.StartingWeapon != null && Array.IndexOf(_weapons, hero.StartingWeapon) >= 0)
                         return hero;
@@ -951,14 +982,18 @@ namespace Cryptforge.Core
         // The Foundry cleared: every hero unlocked by carrying a weapon through it unlocks when this run carried it - or,
         // when this run's cards could never have handed it over (HeroUnlock.UnlocksOnFoundryClear: under the weapon roster
         // another hero's own weapon is never offered, docs/63), on the clear itself.
-        internal void UnlockHeroesForTheFoundry()
+        internal void UnlockHeroesForTheFoundry() => UnlockHeroesForFloor(1);
+
+        // A floor cleared: every hero of the roster unlocked by carrying a weapon through that floor (HeroDefinition.
+        // UnlockFloor: Ilya The Foundry's, the Riftblade the Quicksilver Vaults', docs/46) unlocks as above.
+        internal void UnlockHeroesForFloor(int floorNumber)
         {
-            if (_heroes == null)
-                return;
-            for (int i = 0; i < _heroes.Length; i++)
+            HeroDefinition[] roster = Roster();
+            for (int i = 0; i < roster.Length; i++)
             {
-                HeroDefinition hero = _heroes[i];
-                if (hero == null || hero.UnlockedFromStart || hero.UnlockWeapon == null || Profile.HasUnlockedHero(hero.Id))
+                HeroDefinition hero = roster[i];
+                if (hero == null || hero.UnlockedFromStart || hero.UnlockWeapon == null || hero.UnlockFloor != floorNumber ||
+                    Profile.HasUnlockedHero(hero.Id))
                     continue;
                 string weaponId = hero.UnlockWeapon.Id;
                 bool carried = HeroWeapon == hero.UnlockWeapon ||
@@ -985,6 +1020,59 @@ namespace Cryptforge.Core
         private void IgniteStruck(Health target, WeaponRuntime weapon) =>
             BurnStatus.On(target)?.Ignite(1, false, _hero, _burnNeighbourhood, _encounters.FightHold, _burnFactor);
 
+        // docs/46's Riftblade (behind development/nix.txt): Quicksilver Stride rides its Daggers - the starting weapon, slot
+        // 0, or a pair a card hands over - which take the primed crit in their strike (WeaponRuntime.Momentum); the walk
+        // feeds it at the walk step (HeroMovementInput.Momentum, the dash's travel included); every crit of the Daggers opens
+        // a wound on what it struck (OpenWound, on StruckWith); and Phase Dash's body walks the hero and guards its health
+        // (HeroMovementInput.Dash). Nothing at all for a hero without the passive, as Ember Memory is Ilya's alone.
+        private void StartQuicksilverStride(HeroMovementInput movement)
+        {
+            if (Hero.Passive != HeroPassive.QuicksilverStride)
+                return;
+            Momentum = new MomentumState();
+            if (HeroWeapon.Id == EliteRule.DaggersId)
+                Weapon.Momentum = Momentum;
+            Upgrades.WeaponAcquired += (card, runtime) =>
+            {
+                if (card.Id == EliteRule.DaggersId)
+                    runtime.Momentum = Momentum;
+            };
+            _attack.StruckWith += OpenWound;
+            Run.Ended += BleedStatus.StanchAll;
+            // The bleed's placeholder mark over each bleeding enemy (docs/46 question 7's look is the owner's).
+            BleedMarks = gameObject.AddComponent<BleedMarksView>();
+            BleedMarks.Initialize(SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()));
+            if (movement != null)
+            {
+                movement.Momentum = Momentum;
+                if (_ability.Dash != null)
+                {
+                    _ability.Heading = () => movement.Steer;
+                    movement.Dash = _ability.Dash;
+                }
+            }
+        }
+
+        // The reach of the Daggers the stride rides (the starting weapon, or a pair a card handed over); 0 without them.
+        internal float DaggersReach()
+        {
+            if (Weapon != null && Weapon.Momentum != null)
+                return Weapon.Range;
+            WeaponLoadout loadout = Upgrades != null ? Upgrades.Loadout : null;
+            int slot = loadout != null ? loadout.IndexOf(EliteRule.DaggersId) : -1;
+            return slot >= 0 ? loadout.At(slot).Runtime.Range : 0f;
+        }
+
+        // Quicksilver Stride's Bleed: a crit of the weapon that carries the stride - the rhythm's, a rolled one or the primed
+        // one - opens a wound of BleedRule.WoundShare of its landing on the strike's own target, after its shares
+        // (WeaponRuntime.LastLanding); the bleed's ticks are the hero's damage and hold with the fight.
+        private void OpenWound(Health target, WeaponRuntime weapon)
+        {
+            if (weapon.Momentum == null || !weapon.LastStrikeCritical)
+                return;
+            BleedStatus.On(target)?.Wound(BleedRule.WoundOf(weapon.LastLanding, BleedRule.WoundShare), _hero, _encounters.FightHold);
+        }
+
         // For tests: the neighbourhood a burn's fall asks.
         internal INeighbourhood BurnNeighbourhood => _burnNeighbourhood;
 
@@ -996,8 +1084,7 @@ namespace Cryptforge.Core
             Drops.CollectAll();
             Profile.RecordFloorCleared(_encounters.FloorNumber, Tier);
             Loot.FloorCleared(_encounters.FloorNumber);
-            if (_encounters.FloorNumber == 1)
-                UnlockHeroesForTheFoundry();
+            UnlockHeroesForFloor(_encounters.FloorNumber);
             if (!_encounters.HasNextFloor)
             {
                 Loot.WalkedOut(_encounters.FloorNumber);

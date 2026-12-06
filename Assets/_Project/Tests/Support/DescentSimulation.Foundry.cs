@@ -83,8 +83,9 @@ namespace Cryptforge.Tests
             public HeroWeapon Weapon;
             public HeroAbility Ability;
             public bool EmberMemory;
-            // The Riftblade's kit (docs/46, research 2026-11-11): Quicksilver Stride and its active, which stands in the
-            // ability's place (Ability null). Null for every hero the game has, whose runs it leaves as they were.
+            // The Riftblade's kit (docs/46; research 2026-11-11, built in the scene 2026-12-06): Quicksilver Stride on its
+            // Daggers and its research levers; its Phase Dash is its Ability (AbilityKind.Dash), or Sever's clock in the
+            // research's variant. Null for the Vanguard and Ilya, whose runs it leaves as they were.
             public RiftbladeKit Rift;
             // What the hero wears (docs/54 phase 5): the profile's gear as CombatSetup reads it, applied at the run's start
             // through the scene's own body (GearStats.Apply). None for every shipped test, the batch and the gate, whose
@@ -114,17 +115,27 @@ namespace Cryptforge.Tests
             EmberMemory = true
         };
 
-        // docs/46's third hero, the Riftblade (Nix Vane), measured in the simulation before anything is built (research
-        // 2026-11-11): no HeroDefinition asset, no roster entry, no scene code. 85 health, the Daggers at the start (its own
-        // weapon only at the forge, as Ilya's Staff), Phase Dash on the ability's button and Quicksilver Stride on the
-        // Daggers (RiftbladeKit; RiftbladeRules.cs holds the rules).
+        // docs/46's third hero, the Riftblade (Nix Vane): Resources/DevelopmentHeroes/Hero_Riftblade.asset, built in the
+        // scene behind development/nix.txt on 2026-12-06 (measured here first, 2026-11-11). 85 health, the Daggers at the
+        // start (its own weapon only, as Ilya's Staff), Phase Dash in skill 1's slot (PhaseDash, Ability_PhaseDash.asset) and
+        // Quicksilver Stride on the Daggers (RiftbladeKit), through the scene's own bodies: MomentumState on the Daggers'
+        // WeaponRuntime, BleedState, HeroDash with its guard and HealthState's guard. Its research stays research: no batch,
+        // gate or cohort report plays it unless asked by name (RiftbladeResearch).
         public static FoundryHero Riftblade() => new FoundryHero
         {
-            Id = "hero_riftblade", Name = "Nix", MaximumHealth = 85f, Weapon = Daggers(), Rift = new RiftbladeKit()
+            Id = "hero_riftblade", Name = "Nix", MaximumHealth = 85f, Weapon = Daggers(), Ability = PhaseDash(),
+            Rift = new RiftbladeKit()
         };
 
-        // The Riftblade's active (docs/46 question 2): Phase Dash as proposed, Sever (the variant), or none - the
-        // denominator of its R_skill.
+        // Data/Abilities/Ability_PhaseDash.asset: 3 floor units in 0.2 s, every 9 s, no damage, its ring the dash's length.
+        public static HeroAbility PhaseDash() => new HeroAbility
+        {
+            Damage = 0f, Radius = PhaseDashRule.Length, Cooldown = PhaseDashRule.CooldownSeconds, Kind = AbilityKind.Dash,
+            Duration = PhaseDashRule.TravelSeconds, Amount = PhaseDashRule.Length
+        };
+
+        // The Riftblade's active (docs/46 question 2): Phase Dash as built (its Ability), Sever (the variant: the Ability
+        // set aside), or none - the denominator of its R_skill.
         internal enum RiftActive
         {
             PhaseDash,
@@ -132,19 +143,29 @@ namespace Cryptforge.Tests
             None
         }
 
-        // The Riftblade's kit and its research levers, each default the proposal (docs/46 sections 2 and 4), read by the
+        // The Riftblade's kit and its research levers, each default the game's (docs/46 sections 2 and 4), read by the
         // simulation alone: Quicksilver Stride on the Daggers or on every weapon (question 3), the wound's share, the
-        // active and the dash's cooldown, and the late escape's hold at the Warden through its telegraph (off: the dash is
-        // an escape only). HoldsWhileReady, off as proposed, holds at the Warden's feet whenever the dash is ready rather
-        // than through the telegraph alone - docs/46 section 2's estimate's reading, a player closing in by hand.
+        // active, and the late escape's hold at the Warden through its telegraph (off: the dash is an escape only).
+        // HoldsWhileReady, off as built, holds at the Warden's feet whenever the dash is ready rather than through the
+        // telegraph alone - docs/46 section 2's estimate's reading, a player closing in by hand. The dash's cooldown is its
+        // Ability's (HeroAbility.Cooldown).
         internal sealed class RiftbladeKit
         {
             public bool StrideOnEveryWeapon;
             public float WoundShare = BleedRule.WoundShare;
             public RiftActive Active = RiftActive.PhaseDash;
-            public float DashCooldown = PhaseDashRule.CooldownSeconds;
             public bool HoldsForTheDash = true;
             public bool HoldsWhileReady;
+            // docs/46's skills 2 and 3, a design proposal (2026-12-06), research only and off (0) as built - the scene gives
+            // the Riftblade skill 1 alone. Played from the run's start as if forged, as docs/57's phase 2 read its six.
+            // Quicksilver Flurry (skill 2): for FlurrySeconds every strike of the stride's weapon takes the primed crit,
+            // every FlurryCooldown. Mirror Riposte (skill 3): for RiposteSeconds every hit is turned away as by the dash's
+            // guard and its striker takes a wound of RiposteWoundShare of the hit, every RiposteCooldown.
+            public float FlurrySeconds;
+            public float FlurryCooldown = 20f;
+            public float RiposteSeconds;
+            public float RiposteCooldown = 18f;
+            public float RiposteWoundShare = .6f;
 
             public RiftbladeKit Copy() => (RiftbladeKit)MemberwiseClone();
         }
@@ -819,10 +840,10 @@ namespace Cryptforge.Tests
             // The Daggers' design levers' throws and lunges (research 2026-11-11). Accounting only.
             public int DaggersThrows;
             public int DaggersLunges;
-            // The Riftblade (research 2026-11-11; 0 for every other hero): Quicksilver Stride's primed crits landed, the
-            // wounds opened, the splinters its primed crits threw, the dashes and the hits their guard turned away (the
-            // Warden's slams among them), the seconds the pilot held at the Warden's feet for a ready dash, and Sever's
-            // presses. Accounting only.
+            // The Riftblade (0 for every other hero): Quicksilver Stride's primed crits landed, the wounds opened, the primed
+            // crits whose strike splintered (Rift Echo), the dashes and the hits their guard turned away (the Warden's slams
+            // among them), the seconds the pilot held at the Warden's feet for a ready dash, and Sever's presses (research).
+            // Accounting only.
             public int MomentumCrits;
             public int WoundsOpened;
             public int PrimedSplinters;
@@ -831,6 +852,12 @@ namespace Cryptforge.Tests
             public int DashSlamsTurned;
             public float DashHoldSeconds;
             public int Severs;
+            // docs/46's skills 2 and 3, the research's proposal (0 as built): Quicksilver Flurry's presses and the primed
+            // crits its windows gave, Mirror Riposte's presses and the hits it turned away.
+            public int FlurryUses;
+            public int FlurryCrits;
+            public int RiposteUses;
+            public int RiposteTurned;
             public int AltarsTaken;
             public int ChestsOpened;
             public int DropsCollected;
@@ -1370,13 +1397,14 @@ namespace Cryptforge.Tests
             private float _thrownBlade;
             private readonly List<IDamageable> _fan = new List<IDamageable>();
 
-            // The Riftblade (docs/46, research 2026-11-11; all null, empty or off for every other hero). Its kit; the stride
-            // tracker of Quicksilver Stride; Phase Dash's clocks, the press the next walk step takes and the last heading
-            // walked; the active's cooldown (the dash's or Sever's; null with none); and every enemy with a bleed, in the
-            // order its first wound opened.
+            // The Riftblade (docs/46; all null, empty or off for every other hero). Its kit; the stride tracker of
+            // Quicksilver Stride (MomentumState, the scene's); Phase Dash's body (HeroDash with its guard, the scene's; its
+            // cooldown is _ability's, AbilityKind.Dash), the press the next walk step takes and the last heading walked;
+            // Sever's clock (the research's variant; null otherwise); and every enemy with a bleed, in the order its first
+            // wound opened.
             private readonly RiftbladeKit _rift;
             private readonly MomentumState _stride;
-            private readonly PhaseDashState _dash;
+            private readonly HeroDash _dash;
             private readonly ActiveClock _active;
             private bool _dashPressed;
             private float _dashHeadingX;
@@ -1384,20 +1412,21 @@ namespace Cryptforge.Tests
             private float _lastHeadingX;
             private float _lastHeadingY;
             private readonly List<Foe> _wounded = new List<Foe>();
-            // The strike being made: whether it is the primed one and its crit has landed, the target whose crit wounds and
-            // the slot whose bleed it opens; a splinter the simulation throws for a primed crit (a proc of the strike's); the
-            // slot a wound's tick is paid for.
-            private bool _primedStrike;
-            private bool _primedLanded;
-            private Foe _woundTarget;
-            private int _woundSlot = -1;
-            private bool _splinterEmulated;
+            // The slot a wound's tick is paid for.
             private int _bleedSlot = -1;
             // A realistic pilot's notice of the dash's and Sever's moments (PilotRealism): since when the late escape's blow
             // has been due, a surround has stood and a target worth Sever has stood in its reach; NaN while not.
             private float _lateSince = float.NaN;
             private float _surroundSince = float.NaN;
             private float _severSince = float.NaN;
+            // docs/46's skills 2 and 3 (research, off as built): each window's seconds left and its cooldown, and since when
+            // a realistic pilot has had its moment (NaN while not).
+            private float _flurryLeft;
+            private float _flurryCooling;
+            private float _riposteLeft;
+            private float _riposteCooling;
+            private float _flurrySince = float.NaN;
+            private float _riposteSince = float.NaN;
 
             // BossRevealView: the encounter holds, and the hero's movement waits, for this many more frames.
             private readonly int _revealFrames;
@@ -1554,8 +1583,8 @@ namespace Cryptforge.Tests
                 _forge = new ForgeService(_run, _heroHealth);
                 _choices = new RunChoices(_upgrades, _forge);
                 _drops = new GroundDrops(_run);
-                // The Riftblade's active stands in the ability's place: no AbilityRuntime, its own clock (research).
-                // CombatSetup makes its AbilityRuntime first of all; made here, before the gear, it is the same object.
+                // CombatSetup makes its AbilityRuntime first of all; made here, before the gear, it is the same object - the
+                // Riftblade's Phase Dash (AbilityKind.Dash) among them, whose cooldown the gear's line shortens as any skill 1's.
                 _ability = hero.Ability?.CreateRuntime();
                 // CombatSetup's gear, at the same moment - the drops made - and through the same body (docs/54 section
                 // 20): nothing for None. Its burn line is read where a burn is lit (Ignite).
@@ -1571,15 +1600,19 @@ namespace Cryptforge.Tests
                 if (_rift != null)
                 {
                     _stride = new MomentumState();
-                    if (_rift.Active == RiftActive.PhaseDash)
+                    // AbilityController.Initialize: Phase Dash's body with its guard, the hit it turns counted here
+                    // (HealthState.Turned, read in the one place every hit on the hero comes through).
+                    if (_ability != null && _ability.Kind == AbilityKind.Dash && _rift.Active == RiftActive.PhaseDash)
                     {
-                        _dash = new PhaseDashState();
-                        _active = new ActiveClock(_rift.DashCooldown);
+                        _dash = new HeroDash(_ability.Amount, _ability.Duration, PhaseDashRule.GuardSeconds);
+                        _heroHealth.Turned += HeroTurned;
                     }
                     else if (_rift.Active == RiftActive.Sever)
                     {
                         _active = new ActiveClock(SeverRule.CooldownSeconds);
                     }
+                    if (_dash == null && _rift.RiposteSeconds > 0f)
+                        _heroHealth.Turned += HeroTurned;
                 }
                 var altarX = new float[FoundryMap.AltarCount];
                 var altarY = new float[FoundryMap.AltarCount];
@@ -1721,8 +1754,9 @@ namespace Cryptforge.Tests
                 _seconds += Step;
                 _revealStarted = false;
 
-                // The Riftblade's stride clock runs on combat time (research 2026-11-11).
-                if (_stride != null && _heroHealth.IsAlive)
+                // The Riftblade's stride clock runs on combat time, held with the stick through the boss's reveal
+                // (HeroMovementInput's walk step, switched off then).
+                if (_stride != null && _heroHealth.IsAlive && !_revealHold)
                     _stride.Tick(Step);
                 // HeroMovementInput: the steer held from last frame, unless the boss's arrival has the stick - or, for the
                 // Riftblade, its dash's step, and the walk fed to its stride.
@@ -1754,9 +1788,15 @@ namespace Cryptforge.Tests
                     OpenWalkEnd();
                 }
                 // docs/57's Shield Rush where the hero cannot walk - the reveal holds the fight, or the roots plant it: the dash
-                // in flight stops (AbilityController stops the scene's); never at the default levers.
+                // in flight stops (AbilityController stops the scene's); never at the default levers. The Riftblade's Phase
+                // Dash alike (the same HeroDash.Stop; its guard keeps its own clock).
                 else if (_rush != null && (_revealHold || Planted))
                     StopRush();
+                else if (_dash != null && (_revealHold || Planted))
+                {
+                    _dashPressed = false;
+                    _dash.Stop();
+                }
 
                 if (!_revealHold && _heroHealth.IsAlive)
                     Encounter();
@@ -1773,8 +1813,8 @@ namespace Cryptforge.Tests
                 if (_heroHealth.IsAlive)
                 {
                     // AbilityController: skill 1's cooldown holds with the fight while the boss's reveal holds it, as skills
-                    // 2 and 3 do (2026-12-05; FoundryLevers.SkillOneThroughReveal, research only, lets it run as before). The
-                    // Riftblade's research active (no scene code) runs as docs/46 measured it.
+                    // 2 and 3 do (2026-12-05; FoundryLevers.SkillOneThroughReveal, research only, lets it run as before) -
+                    // the Riftblade's Phase Dash's too. Sever's research clock runs as docs/46 measured it.
                     if (_ability != null)
                     {
                         if (_revealHold && !_ability.IsReady)
@@ -1788,6 +1828,9 @@ namespace Cryptforge.Tests
                     // docs/57's skills 2 and 3 (null at the default levers).
                     if (_skills != null)
                         TickSkills();
+                    // docs/46's skills 2 and 3 for the Riftblade (research, off as built).
+                    if (_rift != null && (_rift.FlurrySeconds > 0f || _rift.RiposteSeconds > 0f) && !_revealHold)
+                        TickRiftSkills();
                 }
                 if (!_revealHold)
                     EnemyAttacks();
@@ -1824,14 +1867,14 @@ namespace Cryptforge.Tests
             // ---------------------------------------------------------------------------------------------------------
 
             // HeroMovementInput for the Riftblade: a pressed dash begins at this step along the steer the pilot holds, or
-            // the last heading walked with no finger down; while it travels it moves the hero its step through the floor's
-            // walls (FoundryMap.Move), the stick ignored, and its guard is read for the frame; otherwise the hero walks on
-            // the steer as any hero. The hero's real displacement feeds the stride, the dash's travel included.
+            // the last heading walked with no finger down; its guard is read for the frame (HeroDash.StepGuard into
+            // HealthState.SetGuarded) and while it travels it moves the hero its step through the floor's walls
+            // (HeroDash.Move, the scene's one body), the stick ignored; otherwise the hero walks on the steer as any hero.
+            // The hero's real displacement feeds the stride (MomentumRule.Stride), the dash's travel included.
             private void RiftWalk()
             {
                 float fromX = HeroX;
                 float fromY = HeroY;
-                float units = 0f;
                 if (_dash != null)
                 {
                     if (_dashPressed)
@@ -1843,16 +1886,37 @@ namespace Cryptforge.Tests
                         if (_trace != null)
                             Emit($"dash x={N(_dash.HeadingX)} y={N(_dash.HeadingY)} hp={N(_heroHealth.Current)}");
                     }
-                    units = _dash.Step(Step);
+                    _dash.StepGuard(Step);
+                    _heroHealth.SetGuarded(_dash.Guarded || _riposteLeft > 0f);
                 }
-                if (units > 0f)
-                    _heroMotion.Move(_dash.HeadingX, _dash.HeadingY, units / _heroMotion.Speed, Map);
+                else if (_rift.RiposteSeconds > 0f)
+                    _heroHealth.SetGuarded(_riposteLeft > 0f);
+                if (_dash != null && _dash.IsDashing)
+                    _dash.Move(_heroMotion, Map, Step);
                 else if (_heroMotion.Move(_steerX, _steerY, Step * _stamina.SpeedFactor, Map))
                 {
                     _lastHeadingX = _steerX;
                     _lastHeadingY = _steerY;
                 }
                 _stride.Walk(MomentumRule.Stride(fromX, fromY, HeroX, HeroY));
+            }
+
+            // Phase Dash's guard turned a hit away (HealthState.Turned): counted, the gate boss's blows apart. Outside the
+            // dash's guard it was Mirror Riposte's (research): its striker takes a wound of its share of the hit.
+            private void HeroTurned(DamageContext hit)
+            {
+                if (_riposteLeft > 0f && (_dash == null || !_dash.Guarded))
+                {
+                    _result.RiposteTurned++;
+                    if (hit.Source is Foe striker)
+                        OpenWound(striker, 0, BleedRule.WoundOf(hit.Amount, _rift.RiposteWoundShare));
+                    return;
+                }
+                _result.DashTurned++;
+                if (_harmIsSlam)
+                    _result.DashSlamsTurned++;
+                if (_trace != null)
+                    Emit($"dash_turned slam={_harmIsSlam} hp={N(_heroHealth.Current)}");
             }
 
             // Whether Quicksilver Stride rides on this weapon: the Daggers as proposed, every weapon with the lever.
@@ -1907,7 +1971,8 @@ namespace Cryptforge.Tests
                             bleed.Clear();
                             continue;
                         }
-                        float damage = bleed.Tick(Step);
+                        // BleedStatus: the reveal's hold (FightHold) holds the bleed, which keeps its pool and its ticks.
+                        float damage = bleed.Tick(Step, _revealHold);
                         if (damage <= 0f)
                             continue;
                         _source = DamageSource.Bleed;
@@ -1917,32 +1982,6 @@ namespace Cryptforge.Tests
                     }
                 }
                 _wounded.RemoveAll(foe => !Bleeding(foe));
-            }
-
-            // The splinter a primed crit throws (the Daggers' Rift Echo, a crit's like any other): what WeaponRuntime's
-            // Splinter would have dealt off the critical damage, onto the enemies round the target gathered for the strike,
-            // with each landing's shares, as a proc of the strike's. The weapon decides its crits itself, and a primed one is
-            // doubled where it lands (FoeDamaged), so its splinter is thrown here, after the strike's pulse.
-            private void PrimedSplinter(WeaponRuntime weapon, Foe target)
-            {
-                if (!CritSplashRule.Splinters(true, weapon.CritSplash))
-                    return;
-                float amount = CritSplashRule.DamageOf(weapon.Damage * MomentumRule.MultiplierOf(weapon.Pattern), weapon.CritSplash);
-                _result.PrimedSplinters++;
-                if (amount <= 0f)
-                    return;
-                _splinterEmulated = true;
-                for (int i = 0; i < _crit.Count; i++)
-                {
-                    IDamageable caught = _crit[i];
-                    if (caught == null || ReferenceEquals(caught, target) || !caught.IsAlive)
-                        continue;
-                    float landing = EliteRule.DamageOn(
-                        WardenRule.DamageOn(amount, weapon.GateBossShare, _slamBoss != null && ReferenceEquals(caught, _slamBoss)),
-                        weapon.EliteShare, weapon.EliteShare != 1f && EliteRule.IsAmong(caught, _elites));
-                    caught.ApplyDamage(new DamageContext(landing, _hero));
-                }
-                _splinterEmulated = false;
             }
 
             // The Daggers the hero holds, null before they joined the loadout.
@@ -1963,10 +2002,14 @@ namespace Cryptforge.Tests
             }
 
             // The Riftblade's active, for a cohort that uses the ability: Phase Dash's late escape and its way out of a
-            // surround, or Sever on the heaviest enemy within its reach; nothing with none.
+            // surround, or Sever on the heaviest enemy within its reach; nothing with none. Phase Dash is skill 1's
+            // AbilityRuntime, so no press while the boss's reveal holds the fight (AbilityController.FightHold).
             private void PilotRift()
             {
-                if (_active == null || !_heroHealth.IsAlive || !_active.IsReady)
+                // A dash is refused while the reveal holds the fight or Myrr's roots plant the hero (SkillRule.RefusedWhilePlanted).
+                bool ready = _dash != null ? DashReady && !_revealHold && !SkillRule.RefusedWhilePlanted(AbilityKind.Dash, Planted)
+                    : _active != null && _active.IsReady;
+                if (!ready || !_heroHealth.IsAlive)
                 {
                     _lateSince = _surroundSince = _severSince = float.NaN;
                     return;
@@ -1976,6 +2019,9 @@ namespace Cryptforge.Tests
                 else
                     PilotSever();
             }
+
+            // Phase Dash ready to press: its cooldown out (skill 1's AbilityRuntime).
+            private bool DashReady => _dash != null && _ability != null && _ability.IsReady;
 
             // The late escape: the Warden's mark down round the hero, the pilot holding at its feet (PilotGoal,
             // HoldsAtTheWarden), and the blow due within the guard - out along the escape's heading. Out of a surround: four
@@ -1992,7 +2038,7 @@ namespace Cryptforge.Tests
                 float hx = 0f, hy = 0f;
                 bool due = false;
                 if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked &&
-                    DashFootwork.BlowDueWithinGuard(_slam.TelegraphProgress, Step))
+                    SkillFootwork.BlowDueWithin(_slam.TelegraphProgress, _slam.Telegraph, PhaseDashRule.GuardSeconds, Step))
                 {
                     float mx = x - _markX;
                     float my = y - _markY;
@@ -2022,7 +2068,7 @@ namespace Cryptforge.Tests
                             ArenaFloor.FloorDistanceSquared(x, y, foe.X, foe.Y) <= foe.Weapon.Range * foe.Weapon.Range)
                             within++;
                     }
-                    bool surrounded = DashFootwork.Surrounded(within, _heroHealth.Current, _heroHealth.Maximum) &&
+                    bool surrounded = PhaseDashRule.Surrounded(within, _heroHealth.Current, _heroHealth.Maximum) &&
                                       Threat(cohort, x, y, out float tx, out float ty) &&
                                       KiteHeading(cohort, x, y, tx, ty, glowing, out hx, out hy);
                     if (!surrounded)
@@ -2031,7 +2077,7 @@ namespace Cryptforge.Tests
                         _surroundSince = _seconds;
                     press = surrounded && (_realism == null || Perceived(_surroundSince, _realism.FoeReaction));
                 }
-                if (!press || !_active.TrySpend())
+                if (!press || !_ability.TrySpend())
                     return;
                 _dashPressed = true;
                 _dashHeadingX = hx;
@@ -2041,6 +2087,97 @@ namespace Cryptforge.Tests
                 _result.AbilityUses++;
                 if (_trace != null)
                     Emit($"ability_used room={_roomIndex + 1} room_active={N(_seconds - _roomStartedAt)} dash late={due}");
+            }
+
+            // docs/46's skills 2 and 3 (research, off as built): their windows and cooldowns on combat time.
+            private void TickRiftSkills()
+            {
+                _flurryLeft = Math.Max(0f, _flurryLeft - Step);
+                _flurryCooling = Math.Max(0f, _flurryCooling - Step);
+                _riposteLeft = Math.Max(0f, _riposteLeft - Step);
+                _riposteCooling = Math.Max(0f, _riposteCooling - Step);
+            }
+
+            // When the pilot presses docs/46's proposed skills 2 and 3, in SkillFootwork's manner: a cohort that times the
+            // skills presses Quicksilver Flurry with an elite or the gate boss at the Daggers' reach, and Mirror Riposte as
+            // the gate boss's blow comes due on the hero within the riposte's window or a blow has left it under 70 %; the
+            // clumsy press each on cooldown with an enemy within its reach. A realistic pilot a reaction after the moment.
+            private void PilotRiftSkills()
+            {
+                if (!_heroHealth.IsAlive || _revealHold)
+                {
+                    _flurrySince = _riposteSince = float.NaN;
+                    return;
+                }
+                AutopilotCohort cohort = _levers.Cohort;
+                float x = HeroX, y = HeroY;
+                if (_rift.FlurrySeconds > 0f && _flurryCooling <= 0f && _flurryLeft <= 0f)
+                {
+                    WeaponRuntime daggers = DaggersRuntime();
+                    bool due = daggers != null && FoeWithin(x, y, daggers.Range, cohort.TimesTheSkills);
+                    if (!due)
+                        _flurrySince = float.NaN;
+                    else if (float.IsNaN(_flurrySince))
+                        _flurrySince = _seconds;
+                    if (due && (_realism == null || Perceived(_flurrySince, _realism.FoeReaction)))
+                    {
+                        _flurryLeft = _rift.FlurrySeconds;
+                        _flurryCooling = _rift.FlurryCooldown;
+                        _flurrySince = float.NaN;
+                        _result.FlurryUses++;
+                    }
+                }
+                if (_rift.RiposteSeconds > 0f && _riposteCooling <= 0f && _riposteLeft <= 0f)
+                {
+                    bool due;
+                    float reaction = _realism != null ? _realism.FoeReaction : 0f;
+                    if (cohort.TimesTheSkills)
+                    {
+                        bool blow = BlowOnTheHero(x, y, _rift.RiposteSeconds);
+                        due = blow || (_seconds - _lastHeroHit <= SkillFootwork.BlowMemory &&
+                                       SkillFootwork.WardsTheBlow(_heroHealth.Current, _heroHealth.Maximum));
+                        if (blow && _realism != null)
+                            reaction = _realism.MarkReaction;
+                    }
+                    else
+                        due = FoeWithin(x, y, SkillFootwork.CrowdReach, false);
+                    if (!due)
+                        _riposteSince = float.NaN;
+                    else if (float.IsNaN(_riposteSince))
+                        _riposteSince = _seconds;
+                    if (due && (_realism == null || Perceived(_riposteSince, reaction)))
+                    {
+                        _riposteLeft = _rift.RiposteSeconds;
+                        _riposteCooling = _rift.RiposteCooldown;
+                        _riposteSince = float.NaN;
+                        _result.RiposteUses++;
+                    }
+                }
+            }
+
+            // A living enemy within reach of (x, y): any, or with heavy an elite or the gate boss.
+            private bool FoeWithin(float x, float y, float reach, bool heavy)
+            {
+                for (int i = 0; i < TargetCount; i++)
+                {
+                    Foe foe = TargetAt(i);
+                    if (!IsValid(foe) || (heavy && !foe.Elite && !foe.GateBoss))
+                        continue;
+                    if (ArenaFloor.FloorDistanceSquared(x, y, foe.X, foe.Y) <= (float)(reach * reach))
+                        return true;
+                }
+                return false;
+            }
+
+            // The gate boss's mark down round the hero and its blow due within window.
+            private bool BlowOnTheHero(float x, float y, float window)
+            {
+                if (_slamBoss == null || !_slamBoss.IsAlive || !_slam.IsMarked ||
+                    !SkillFootwork.BlowDueWithin(_slam.TelegraphProgress, _slam.Telegraph, window, Step))
+                    return false;
+                float reach = IsMyrr(_slamBoss) ? MyrrRule.EscapeReach(_levers.MyrrSnareRadius) : WardenRule.SlamRadius + .6f;
+                float mx = x - _markX, my = y - _markY;
+                return mx * mx + my * my < reach * reach;
             }
 
             // The kite's heading from (x, y) against the push (tx, ty): the cohort's kite stride where it has room, else
@@ -2092,7 +2229,7 @@ namespace Cryptforge.Tests
             {
                 gx = x;
                 gy = y;
-                if (!cohort.UsesTheAbility || _active == null || !_active.IsReady || _dash.IsDashing || _dashPressed)
+                if (!cohort.UsesTheAbility || !DashReady || _dash.IsDashing || _dashPressed)
                     return false;
                 WeaponRuntime daggers = DaggersRuntime();
                 Foe boss = GateBoss;
@@ -2840,16 +2977,6 @@ namespace Cryptforge.Tests
                     context = new DamageContext(context.Amount * _levers.WardenGuardShare, context.Source, context.IsCritical);
                 DamageSource source = _source;
                 FoundryWeaponWork striking = source == DamageSource.Weapon ? _striking : null;
-                // The Riftblade's primed crit (research 2026-11-11): the strike's own landings - its target, and its splash or
-                // cleave on another weapon, never a proc's - that its weapon did not crit itself take the crit's multiplier,
-                // as WeaponRuntime would have dealt them critical: a factor of two is exact in floating point, before or
-                // after the shares. Off for every other hero.
-                if (_primedStrike && striking != null && !context.IsCritical && !StrikeHasProcced())
-                {
-                    context = new DamageContext(ScaleOf(context.Amount, MomentumRule.MultiplierOf(_strikingWeapon.Pattern)),
-                        context.Source, true);
-                    _primedLanded = true;
-                }
                 if (striking != null && striking.Id == DaggersId && foe.GateBoss && _levers.DaggersWardenDamage != 1f)
                     context = new DamageContext(ScaleOf(context.Amount, _levers.DaggersWardenDamage), context.Source, context.IsCritical);
                 if (striking != null && striking.Id == DaggersId && (_levers.DaggersEliteLeaderOnly ? foe.EliteLeader : foe.Elite))
@@ -2909,11 +3036,6 @@ namespace Cryptforge.Tests
                 }
                 if (striking != null && striking.Id == DaggersId && !_bleedTick && !proc)
                     DaggersLanded(foe, struck);
-                // Quicksilver Stride's wound (research 2026-11-11): a crit of the strike's own target - its rhythm's, a rolled
-                // one or the primed one - opens a wound of its share of the crit as it landed, after its shares; no splash,
-                // splinter, pulse or tick opens one.
-                if (_woundTarget != null && ReferenceEquals(foe, _woundTarget) && striking != null && !proc && context.IsCritical)
-                    OpenWound(foe, _woundSlot, BleedRule.WoundOf(struck, _rift.WoundShare));
                 switch (source)
                 {
                     case DamageSource.Weapon:
@@ -3158,9 +3280,8 @@ namespace Cryptforge.Tests
 
             // Whether the weapon striking now has fired a pulse, a splinter or a kill burst since the strike began: each
             // counter rises before its damage lands, and all three come after the strike's own landings (WeaponRuntime).
-            // The Riftblade's primed crit's splinter, which the simulation throws itself (PrimedSplinter), is a proc too.
             private bool StrikeHasProcced() =>
-                _splinterEmulated || (_strikingWeapon != null && ProcsFired(_strikingWeapon) > _procsBeforeStrike);
+                _strikingWeapon != null && ProcsFired(_strikingWeapon) > _procsBeforeStrike;
 
             private static int ProcsFired(WeaponRuntime weapon) =>
                 weapon.PulsesFired + weapon.SplintersFired + weapon.KillBurstsFired;
@@ -3310,18 +3431,9 @@ namespace Cryptforge.Tests
                     _result.HitsTurnedAirborne++;
                     return;
                 }
-                // Phase Dash's guard (the Riftblade, research 2026-11-11), read in this one place every hit on the hero comes
-                // through: within its GuardSeconds from the dash's first step the hit is turned away - an enemy's strike, the
-                // Warden's slam, the pit's spill.
-                if (_dash != null && _dash.Guarded)
-                {
-                    _result.DashTurned++;
-                    if (_harmIsSlam)
-                        _result.DashSlamsTurned++;
-                    if (_trace != null)
-                        Emit($"dash_turned slam={_harmIsSlam} hp={N(_heroHealth.Current)}");
-                    return;
-                }
+                // Phase Dash's guard (the Riftblade) is the hero's HealthState's own (HealthState.Guarded, set at the walk
+                // step): a hit within its GuardSeconds from the dash's first step is turned away there - an enemy's strike,
+                // the Warden's slam, the pit's spill - and counted (HeroTurned), so nothing lands below.
                 float before = _heroHealth.Current;
                 _heroHealth.ApplyDamage(context);
                 float taken = before - _heroHealth.Current;
@@ -3540,31 +3652,42 @@ namespace Cryptforge.Tests
                     _striking = WorkAt(slot);
                     _strikingWeapon = weapon;
                     _procsBeforeStrike = ProcsFired(weapon);
-                    // The Riftblade's Quicksilver Stride (research 2026-11-11), on the Daggers or every weapon: a primed
-                    // strike crits unless its rhythm does (the rhythm first, then the primed crit, then the roll), and the
-                    // crits of the strike's own target open its wounds (FoeDamaged). Off for every other hero.
+                    // The Riftblade's Quicksilver Stride, on the Daggers (or every weapon, the research's lever): the weapon
+                    // carries the stride (WeaponRuntime.Momentum, the scene's CombatSetup hands it the same) and its strike
+                    // crits primed unless its rhythm does - the rhythm, then the primed crit, then the roll. Off for every
+                    // other hero, whose weapons carry none.
                     bool strides = _stride != null && StridesWith(_striking.Id);
-                    _primedStrike = strides && !weapon.Pattern.IsCritical(weapon.AttacksMade + 1) && _stride.IsPrimed;
-                    _primedLanded = false;
-                    _woundTarget = strides ? target : null;
-                    _woundSlot = strides ? slot : -1;
+                    if (_stride != null)
+                        weapon.Momentum = strides ? _stride : null;
+                    // Quicksilver Flurry's window (research): the stride primed for every strike of its weapon.
+                    bool flurry = strides && _flurryLeft > 0f;
+                    if (flurry)
+                    {
+                        _stride.Walk(MomentumRule.StrideUnits);
+                        _stride.Tick(MomentumRule.CooldownSeconds);
+                    }
                     // AttackController.GateBoss: the gate boss WardenSlamService handed the hero's attacker at its step
                     // (StepWarden's _slamBoss), on which each weapon lands its share (WardenRule: the Sword's 1.5). And
                     // AttackController.Elites: the elite room's Captain while its wave stands (EncounterController.Elites),
                     // on which each weapon lands its share (EliteRule: the Daggers' 2).
                     bool struck = weapon.TryAttack(target, _hero, _nearby, _pulse, _crit, weapon.KillBurst > 0f ? this : null,
                         _slamBoss, _elites);
-                    if (_primedStrike && struck)
+                    // Quicksilver Stride's wound (CombatSetup.OpenWound, on StruckWith): a crit of the stride's weapon - its
+                    // rhythm's, a rolled one or the primed one - opens a wound of its share of the landing on the strike's own
+                    // target after its shares (WeaponRuntime.LastLanding); no splash, splinter, pulse or tick opens one.
+                    if (strides && struck)
                     {
-                        _stride.Spend();
-                        _result.MomentumCrits++;
-                        if (_primedLanded)
-                            PrimedSplinter(weapon, target);
+                        if (weapon.LastStrikePrimed)
+                        {
+                            if (flurry)
+                                _result.FlurryCrits++;
+                            _result.MomentumCrits++;
+                            if (CritSplashRule.Splinters(true, weapon.CritSplash))
+                                _result.PrimedSplinters++;
+                        }
+                        if (weapon.LastStrikeCritical)
+                            OpenWound(target, slot, BleedRule.WoundOf(weapon.LastLanding, _rift.WoundShare));
                     }
-                    _primedStrike = false;
-                    _primedLanded = false;
-                    _woundTarget = null;
-                    _woundSlot = -1;
                     if (struck)
                         _striking.Strikes++;
                     // The throw's fan (research 2026-11-11): its other blades, off at the shipped levers.
@@ -4044,11 +4167,13 @@ namespace Cryptforge.Tests
             }
 
             // TryAbility: three enemies in reach - burning ones for a Vent - or any one beside the gate boss. The Riftblade's
-            // active, which has no AbilityRuntime, has its own (PilotRift).
+            // active - Phase Dash, or Sever's research clock - has its own (PilotRift).
             private void PilotAbility()
             {
-                if (_ability == null)
+                if (_ability == null || _ability.Kind == AbilityKind.Dash)
                 {
+                    if (_rift != null && (_rift.FlurrySeconds > 0f || _rift.RiposteSeconds > 0f))
+                        PilotRiftSkills();
                     PilotRift();
                     return;
                 }

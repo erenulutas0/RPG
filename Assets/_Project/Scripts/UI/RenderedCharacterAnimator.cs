@@ -47,6 +47,11 @@ namespace Cryptforge.UI
         private Vector3 _previous;
         private bool _tinted;
         private bool _subscribed;
+        // The hero's placeholder look (HeroDefinition.PlaceholderTint: the Riftblade wears Ilya's set tinted silver until its
+        // own art exists, docs/46); white for every hero drawn as rendered.
+        private Color _tint = Color.white;
+
+        public Color Tint => _tint;
 
         public RenderedCharacterArtSet Art => _art;
         // The pure state the frame comes from, so a test can follow its rules.
@@ -97,11 +102,23 @@ namespace Cryptforge.UI
         internal static RenderedCharacterAnimator TakeOver(HeroLookView look, SpriteRenderer body, SpriteRenderer[] weapons,
             AttackController attack)
         {
-            RenderedCharacterArtSet art = ArtFor(FindFirstObjectByType<CombatSetup>());
+            CombatSetup setup = FindFirstObjectByType<CombatSetup>();
+            RenderedCharacterArtSet art = ArtFor(setup);
             if (art == null || body == null || attack == null)
                 return null;
             look.enabled = false;
-            return Attach(look.gameObject, body, weapons, attack, art);
+            RenderedCharacterAnimator drawn = Attach(look.gameObject, body, weapons, attack, art);
+            if (setup != null && setup.Hero != null && setup.Hero.WearsPlaceholderLook)
+                drawn.SetTint(setup.Hero.PlaceholderTint);
+            return drawn;
+        }
+
+        // The placeholder look's tint over the drawing (a borrowed set worn by a hero without art of its own).
+        internal void SetTint(Color tint)
+        {
+            _tint = tint;
+            if (_renderer != null && !_tinted)
+                _renderer.color = tint;
         }
 
         internal static RenderedCharacterAnimator Attach(GameObject hero, SpriteRenderer body, SpriteRenderer[] weapons,
@@ -251,7 +268,7 @@ namespace Cryptforge.UI
             if (on == _tinted)
                 return;
             _tinted = on;
-            _renderer.color = on ? FallbackTint : Color.white;
+            _renderer.color = on ? FallbackTint * _tint : _tint;
         }
 
         private void OnAttacked()

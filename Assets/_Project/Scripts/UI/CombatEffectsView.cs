@@ -382,6 +382,8 @@ namespace Cryptforge.UI
         private HealthState _wardHealth;
         private float _sigilTime;
         private bool _rushRiding;
+        // The wake rides a Phase Dash (the Riftblade's placeholder): no shield impact as it ends.
+        private bool _rushWithoutImpact;
         private float _rushAngle;
         // The frame times of the art in use, painted or pixel, and the shockwave sprite's world radius at scale 1.
         private float _ventColumnFrameDuration;
@@ -1402,6 +1404,18 @@ namespace Cryptforge.UI
             float radius = _heroAbility.Ability.Radius;
             Vector3 feet = _hero.transform.position;
             AbilityKind kind = _heroAbility.Ability.Kind;
+            // docs/46's Phase Dash (the Riftblade, behind development/nix.txt): no ring - it strikes nothing round the hero -
+            // but the Shield Rush's wake behind it while it travels, a PLACEHOLDER for the dash's own silver streak, without
+            // the Rush's impact at its end.
+            if (kind == AbilityKind.Dash)
+            {
+                if (_rushStreak != null)
+                {
+                    BeginRush();
+                    _rushWithoutImpact = true;
+                }
+                return;
+            }
             bool ember = kind == AbilityKind.Vent && _ventCast != null;
             Effect pulse = ember
                 ? ShowBurst(_ventCast, VentCastFrameDuration, .21f, feet, _groundOrder, Vector3.zero, 0f, radius * .6f, false)
@@ -1577,8 +1591,9 @@ namespace Cryptforge.UI
                 if (dash == null || !dash.IsDashing || !_hero.IsAlive)
                 {
                     _rushRiding = false;
-                    if (_hero.IsAlive)
+                    if (_hero.IsAlive && !_rushWithoutImpact)
                         ShowRushImpact();
+                    _rushWithoutImpact = false;
                 }
             }
         }
@@ -2026,6 +2041,7 @@ namespace Cryptforge.UI
             _guardStage = _wardStage = _sigilStage = SkillStage.Off;
             _guard = _ward = null;
             _rushRiding = false;
+            _rushWithoutImpact = false;
             for (int i = 0; _numbers != null && i < _numbers.Length; i++)
                 Hide(_numbers[i]);
         }

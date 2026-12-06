@@ -100,13 +100,16 @@ namespace Cryptforge.Combat
         // take: pressed then, it struck and spent its 12 s while its dash waited for the roots and lunged along the old
         // heading once they let go (the review of 2026-12-04). The guard, the glyph and the ward stand where the hero
         // stands, and fire as ever. The scene's AbilityController (TryUse, the button's IsUsable) and the simulation's pilot
-        // and UseSkill read this one rule.
-        public static bool RefusedWhilePlanted(AbilityKind kind, bool planted) => planted && kind == AbilityKind.Rush;
+        // and UseSkill read this one rule. docs/46's Phase Dash (the Riftblade's skill 1) is a dash too, refused alike.
+        public static bool RefusedWhilePlanted(AbilityKind kind, bool planted) => planted && IsDash(kind);
 
         // Whether a press of a skill of this kind is refused while the hero is in the air (docs/62 section 13's jump, the
         // Outworks phase's alone): the Shield Rush, a second movement, cannot start mid-air (the owner's direction, 2026-12-05);
         // the guard, the glyph and the ward fire as ever. The scene's AbilityController reads it (TryUse, the button's
-        // IsUsable); the simulation models no jump.
-        public static bool RefusedWhileAirborne(AbilityKind kind, bool airborne) => airborne && kind == AbilityKind.Rush;
+        // IsUsable); the simulation models no jump. Phase Dash alike.
+        public static bool RefusedWhileAirborne(AbilityKind kind, bool airborne) => airborne && IsDash(kind);
+
+        // The kinds that move the hero along a heading through HeroDash: the Shield Rush and Phase Dash.
+        public static bool IsDash(AbilityKind kind) => kind == AbilityKind.Rush || kind == AbilityKind.Dash;
     }
 }

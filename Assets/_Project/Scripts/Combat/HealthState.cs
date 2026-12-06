@@ -29,6 +29,14 @@ namespace Cryptforge.Combat
         {
             if (!IsAlive || context.Amount == 0f)
                 return;
+            // Phase Dash's guard (docs/46, the Riftblade): while it holds, every hit is turned away before armour, the ward or
+            // anything that observes a landing sees it - an enemy's strike, the gate boss's blow, the pit's spill - and is
+            // reported to Turned. Never guarded: every enemy, and every other hero.
+            if (Guarded)
+            {
+                Turned?.Invoke(context);
+                return;
+            }
 
             // Armor is taken off before anything observes the hit, so a view, a relic and the movement report all read
             // the damage that actually landed.
@@ -89,6 +97,16 @@ namespace Cryptforge.Combat
         }
 
         public void ClearWard() => Ward = 0f;
+
+        // docs/46's Phase Dash: whether every hit is turned away now. Set at each walk step from the dash's guard
+        // (HeroDash.Guarded: GuardSeconds from the dash's first step), by the scene's HeroMovementInput and the simulation's
+        // walk step alike; false on every body no dash guards.
+        public bool Guarded { get; private set; }
+
+        // A hit the guard turned away, as it came.
+        public event Action<DamageContext> Turned;
+
+        public void SetGuarded(bool guarded) => Guarded = guarded;
 
         // The share of every hit armor takes away, in [0, 1).
         public void SetDamageReduction(float reduction)

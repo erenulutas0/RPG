@@ -38,10 +38,13 @@ namespace Cryptforge.Content
         // The hint as the views show it (CombatSetup.UnlockHint): under the weapon roster (docs/63 section 6; roster is its
         // lever, development/weapon-roster.txt) a hero's own weapon is never another hero's card, so a hero unlocked by
         // carrying its own weapon through The Foundry - Ilya and her Staff - is unlocked by the clear alone
-        // (HeroUnlock.UnlocksOnFoundryClear), and the hint says only that. Without the lever, the hero's own hint as ever.
+        // (HeroUnlock.UnlocksOnFoundryClear), and the hint says only that - the Riftblade's Quicksilver Vaults' clear (docs/46,
+        // behind development/nix.txt) as Ilya's Foundry's. Without the lever, the hero's own hint as ever.
         public static string UnlockHint(HeroDefinition hero, bool roster) =>
             roster && hero != null && hero.UnlockWeapon != null && hero.UnlockWeapon == hero.StartingWeapon
-                ? Loc.Text("hero.unlock_foundry_clear", "Clear The Foundry")
+                ? hero.UnlockFloor >= 2
+                    ? Loc.Text("hero.unlock_vaults_clear", "Clear the Quicksilver Vaults")
+                    : Loc.Text("hero.unlock_foundry_clear", "Clear The Foundry")
                 : UnlockHint(hero);
     }
 }

@@ -18,7 +18,8 @@ namespace Cryptforge.Combat
     }
 
     // Fires the hero's abilities on request. Slot 1 is the hero's shipped ability: every living enemy within its radius of
-    // the hero on the floor takes its damage at once (a Burst), or every burning one erupts (a Vent). Slots 2 and 3 are
+    // the hero on the floor takes its damage at once (a Burst), or every burning one erupts (a Vent), or - the Riftblade's
+    // Phase Dash (docs/46, behind development/nix.txt) - the hero dashes along the stick under a guard (Dash). Slots 2 and 3 are
     // docs/57's skills (AbilityKind Guard, Rush, Sigil, Ward), empty until a run is handed them (InitializeSkills): the guard
     // lays armour on the hero's sheet for its seconds (GuardArmor), the ward a pool on its health (HealthState.RaiseWard),
     // the Rush strikes along its path and dashes the hero down it (Dash, read by HeroMovementInput), the glyph slows, heats
@@ -122,6 +123,10 @@ namespace Cryptforge.Combat
                 throw new InvalidOperationException("AbilityController has already been initialized.");
 
             _slots[0] = ability ?? throw new ArgumentNullException(nameof(ability));
+            // docs/46's Phase Dash (the Riftblade's skill 1): the Rush's dash body with the dash's guard (PhaseDashRule),
+            // which HeroMovementInput steps at the walk step and reads into the hero's health (HealthState.SetGuarded).
+            if (ability.Kind == AbilityKind.Dash)
+                Dash = new HeroDash(ability.Amount, ability.Duration, PhaseDashRule.GuardSeconds);
         }
 
         // docs/57's skills 2 and 3 for this run, after Initialize; either may be null for a slot the run leaves empty.
@@ -137,8 +142,13 @@ namespace Cryptforge.Combat
             {
                 if (_slots[i] == null)
                     continue;
+                // One dash a hero: a Rush beside a slot-1 Phase Dash would share the dash's body with another length.
                 if (_slots[i].Kind == AbilityKind.Rush)
+                {
+                    if (Dash != null)
+                        throw new InvalidOperationException("A hero carries one dash: the Shield Rush beside Phase Dash.");
                     Dash = new HeroDash(_slots[i].Amount, _slots[i].Duration);
+                }
                 if (_slots[i].Kind == AbilityKind.Sigil)
                 {
                     Sigil = new SigilZone();
@@ -282,9 +292,28 @@ namespace Cryptforge.Combat
                     break;
                 case AbilityKind.Rush:
                     return Rush(skill);
+                case AbilityKind.Dash:
+                    PhaseDash();
+                    break;
             }
             return -1;
         }
+
+        // docs/46's Phase Dash: along the stick's heading (or the autopilot's, TryUse(slot, heading)), or with no finger down
+        // the way the hero last steered; the dash itself and its guard begin at the next walk step (HeroMovementInput). It
+        // strikes nothing, so it is never wasted.
+        private void PhaseDash()
+        {
+            Vector2 heading = _pressHeading.sqrMagnitude >= .05f * .05f ? _pressHeading
+                : Heading != null ? Heading() : Vector2.zero;
+            if (heading.sqrMagnitude < .05f * .05f)
+                heading = _facing;
+            Dash.Begin(heading.x, heading.y);
+            DashesMade++;
+        }
+
+        // Phase Dashes pressed this run (telemetry's dashes; the Rush's are its uses).
+        public int DashesMade { get; private set; }
 
         // A skill's effect as it ends.
         private void End(AbilityRuntime skill)
