@@ -881,17 +881,20 @@ namespace Cryptforge.Core
             return catalogue;
         }
 
-        // The roster heroes' own weapons: the starting weapon of every hero the scene can play (Heroes), each once.
+        // The roster heroes' own weapons: the starting weapon of every hero the scene can play (Heroes), each once
+        // (WeaponRoster.Signatures, the simulation's body too). With development/nix.txt the Riftblade is the third hero, so
+        // its Daggers are a signature and leave the Vanguard's and Ilya's cards (docs/63 section 3.3); without it they are
+        // shared.
         internal string[] RosterSignatures()
         {
-            var ids = new List<string>(Heroes.Count);
-            for (int i = 0; i < Heroes.Count; i++)
+            IReadOnlyList<HeroDefinition> heroes = Heroes;
+            var starting = new string[heroes.Count];
+            for (int i = 0; i < starting.Length; i++)
             {
-                WeaponDefinition own = Heroes[i] != null ? Heroes[i].StartingWeapon : null;
-                if (own != null && !ids.Contains(own.Id))
-                    ids.Add(own.Id);
+                WeaponDefinition own = heroes[i] != null ? heroes[i].StartingWeapon : null;
+                starting[i] = own != null ? own.Id : null;
             }
-            return ids.ToArray();
+            return WeaponRoster.Signatures(starting);
         }
 
         // The weapon a hero would carry from this start (the map choice's hero cards, the forge's hero weapon, the Anvil's

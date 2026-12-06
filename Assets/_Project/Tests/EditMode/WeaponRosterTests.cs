@@ -66,6 +66,92 @@ namespace Cryptforge.Tests
             Assert.That(WeaponRoster.Offers(Daggers, WeaponRoster.MagmaMortarId, withRiftblade), Is.True);
         }
 
+        // docs/46's Riftblade joins the roster behind the scene's development/nix.txt (CombatSetup.Heroes) and the
+        // simulation's FoundryLevers.RiftbladeOnRoster, both off as shipped; one body reads the signatures in both
+        // (WeaponRoster.Signatures over the roster heroes' starting weapons). Without it: the Sword and the Staff, the Daggers
+        // shared. With it the Daggers too, so the Vanguard's and Ilya's cards draw from the Mortar, the Bow and the Saw alone,
+        // and the Riftblade's own catalogue - its Daggers, then the three - is the same either way. The open catalogue
+        // (legacy) reads no signature, and the research's own signatures stand where it names them.
+        [Test]
+        public void WithTheRiftbladeOnTheRosterTheDaggersAreItsOwnAndLeaveTheOthersCards()
+        {
+            Assert.That(WeaponRoster.Signatures(new[] { Sword, null, Staff, Sword, "", Daggers }), Is.EqualTo(new[] { Sword, Staff, Daggers }),
+                "Each hero's starting weapon once, in the roster's order; a hero without one adds none.");
+            Assert.Throws<ArgumentNullException>(() => WeaponRoster.Signatures(null));
+
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That(shipped.RiftbladeOnRoster, Is.False, "Off as shipped: a release build never reads nix.txt.");
+            Assert.That(DescentSimulation.RosterHeroes(false).Select(h => h.Weapon.Id), Is.EqualTo(DescentSimulation.RosterSignatures),
+                "The two heroes as shipped start with the signatures as shipped.");
+            Assert.That(DescentSimulation.RosterSignaturesFor(shipped), Is.EqualTo(new[] { Sword, Staff }));
+            DescentSimulation.FoundryLevers nix = shipped.Copy("nix.txt");
+            nix.RiftbladeOnRoster = true;
+            Assert.That(DescentSimulation.RosterHeroes(true).Select(h => h.Id),
+                Is.EqualTo(new[] { "hero_vanguard", "hero_cinder_arcanist", "hero_riftblade" }), "The scene's order: the Riftblade third.");
+            Assert.That(DescentSimulation.RosterSignaturesFor(nix), Is.EqualTo(new[] { Sword, Staff, Daggers }));
+            Assert.That(shipped.RiftbladeOnRoster, Is.False, "A copy, the shipped levers untouched.");
+
+            string[] shared = { WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId };
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Sword, nix)), Is.EqualTo(new[] { Sword }.Concat(shared)), "The Vanguard: no Daggers.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Staff, nix)), Is.EqualTo(new[] { Staff }.Concat(shared)), "Ilya: no Daggers.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Sword, shipped)), Is.EqualTo(new[] { Sword, Daggers }.Concat(shared)),
+                "Without it the Daggers stay shared.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Staff, shipped)), Is.EqualTo(new[] { Staff, Daggers }.Concat(shared)));
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Daggers, nix)), Is.EqualTo(new[] { Daggers }.Concat(shared)),
+                "The Riftblade: its own Daggers, then the three.");
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Daggers, shipped)), Is.EqualTo(Ids(DescentSimulation.CatalogueFor(Daggers, nix))),
+                "The Riftblade's catalogue does not read the lever.");
+
+            DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(nix);
+            Assert.That(legacy.RiftbladeOnRoster, Is.True);
+            Assert.That(Ids(DescentSimulation.CatalogueFor(Sword, legacy)), Is.EqualTo(new[] { Sword, Staff, Daggers }),
+                "The open catalogue reads no signature: every hero weapon for every hero.");
+            DescentSimulation.FoundryLevers research = nix.Copy("research");
+            research.RosterSignatureIds = new string[0];
+            Assert.That(DescentSimulation.RosterSignaturesFor(research), Is.Empty, "The research's own signatures where it names them.");
+        }
+
+        // The Riftblade's runs start with its Daggers and play the same climb with the lever or without it (its catalogue is
+        // the same); with the lever the Vanguard and Ilya are never offered the Daggers, and never hold them.
+        [Test]
+        public void TheRiftbladesRunsStartWithItsDaggersAndOnTheRosterNoOtherHeroMeetsThem()
+        {
+            DescentSimulation.FoundryLevers off = FoundryBatch.Shipped().Copy("shipped, logged");
+            off.LogsPicks = true;
+            DescentSimulation.FoundryLevers on = off.Copy("nix.txt, logged");
+            on.RiftbladeOnRoster = true;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), seed, off);
+                DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), seed, on);
+                string where = $"Nix seed {seed}";
+                Assert.That(b.WeaponWork[0].Id, Is.EqualTo(Daggers), where + ": slot 0, its own Daggers");
+                Assert.That(b.WeaponWork[0].HeldFrom, Is.LessThanOrEqualTo(1f / 60f), where + ": from the run's first frame");
+                Assert.That((b.Outcome, b.Cleared, b.FloorSeconds, b.HeroHealth, b.Kills.Count),
+                    Is.EqualTo((a.Outcome, a.Cleared, a.FloorSeconds, a.HeroHealth, a.Kills.Count)), where);
+                Assert.That(b.Picks, Is.EqualTo(a.Picks), where + ": every card taken");
+                Assert.That(b.WeaponWork.Select(w => (w.Id, w.Dealt)), Is.EqualTo(a.WeaponWork.Select(w => (w.Id, w.Dealt))), where);
+                Assert.That(b.WeaponWork.Any(w => w.Id == Sword || w.Id == Staff), Is.False, where + ": never another hero's own");
+            }
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
+            {
+                int offers = 0;
+                for (int seed = 1; seed <= 4; seed++)
+                {
+                    DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seed, on);
+                    string where = $"{hero.Name} seed {seed}";
+                    Assert.That(run.WeaponWork.Any(w => w.Id == Daggers), Is.False, where + ": holds the Riftblade's Daggers");
+                    foreach (DescentSimulation.FoundryPick pick in run.PickLog)
+                    {
+                        offers++;
+                        foreach (UpgradeOption card in pick.Offer.Choices)
+                            Assert.That(card.Id, Is.Not.EqualTo(Daggers), where + ": offered the Riftblade's Daggers");
+                    }
+                }
+                Assert.That(offers, Is.GreaterThan(0), hero.Name + ": offers were read");
+            }
+        }
+
         [Test]
         public void TheSimulationsRosterCatalogueIsTheRulesForEachHero()
         {

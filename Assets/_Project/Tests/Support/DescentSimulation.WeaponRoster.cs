@@ -5,19 +5,42 @@ using Cryptforge.Progression;
 namespace Cryptforge.Tests
 {
     // docs/63's weapon roster in the foundry simulation (2026-11-23): each hero's own weapon kept to that hero, and the
-    // shared pool - the Daggers until the Riftblade ships, the Magma Mortar, the Forge Bow and the Cinder Saw - for every
-    // hero, with the crowd-weapon guarantee, as the scene plays it (CombatSetup's roster catalogue). On by default since the
-    // switch (docs/63 section 15: FoundryLevers.WeaponRoster and CrowdWeaponGuarantee), exactly what the confirmation read
-    // as `p3-saw8` (section 14); both off is the open catalogue every hero drew from before - the scene's
-    // development/weapon-roster.txt "off", the research's `legacy` (LegacyLevers).
+    // shared pool - the Daggers while the Riftblade is off the roster, the Magma Mortar, the Forge Bow and the Cinder Saw -
+    // for every hero, with the crowd-weapon guarantee, as the scene plays it (CombatSetup's roster catalogue). On by default
+    // since the switch (docs/63 section 15: FoundryLevers.WeaponRoster and CrowdWeaponGuarantee), exactly what the
+    // confirmation read as `p3-saw8` (section 14), and shipped to players with the owner's yes on 2026-12-06; both off is
+    // the open catalogue every hero drew from before - the scene's development/weapon-roster.txt "off", the research's
+    // `legacy` (LegacyLevers). The Riftblade (docs/46) joins the roster behind the scene's development/nix.txt and the
+    // simulation's FoundryLevers.RiftbladeOnRoster, both off: then its Daggers are a signature (RosterSignaturesFor).
     internal static partial class DescentSimulation
     {
         public const string StaffId = "weapon_staff";
 
-        // The roster heroes' own weapons, as CombatSetup reads them from its heroes (Hero_Vanguard's Sword,
-        // Hero_CinderArcanist's Staff); FoundrySimulationSceneValueTests holds it to the scene. The Daggers join it the day
-        // the Riftblade joins the scene's heroes (docs/63 section 3.3).
+        // The roster heroes' own weapons as shipped, as CombatSetup reads them from its heroes without development/nix.txt
+        // (Hero_Vanguard's Sword, Hero_CinderArcanist's Staff); WeaponRosterFlowTests holds it to the scene.
         public static readonly string[] RosterSignatures = { SwordId, StaffId };
+
+        // The heroes on the roster: the two as shipped, then the Riftblade where it joins them (docs/46: the scene's
+        // development/nix.txt, CombatSetup.Heroes; the simulation's FoundryLevers.RiftbladeOnRoster), in the scene's order.
+        public static FoundryHero[] RosterHeroes(bool riftblade) =>
+            riftblade ? new[] { Vanguard(), CinderArcanist(), Riftblade() } : new[] { Vanguard(), CinderArcanist() };
+
+        // The roster's signatures a run plays with (docs/63 section 3.3): its heroes' starting weapons through
+        // WeaponRoster.Signatures, the scene's body - the Sword and the Staff, and the Daggers with the Riftblade on the
+        // roster, so they leave the Vanguard's and Ilya's cards there and stay the Riftblade's own. The research's
+        // RosterSignatureIds in their place where it names them.
+        public static string[] RosterSignaturesFor(FoundryLevers levers)
+        {
+            if (levers.RosterSignatureIds != null)
+                return levers.RosterSignatureIds;
+            if (!levers.RiftbladeOnRoster)
+                return RosterSignatures;
+            FoundryHero[] heroes = RosterHeroes(true);
+            var starting = new string[heroes.Length];
+            for (int i = 0; i < starting.Length; i++)
+                starting[i] = heroes[i].Weapon.Id;
+            return WeaponRoster.Signatures(starting);
+        }
 
         // Every hero weapon in the scene's order: CombatSetup._weapons (Sword, Staff, Daggers), then _rosterWeapons
         // (Magma Mortar, Forge Bow, and phase 2's Cinder Saw, docs/63 section 13).
@@ -50,6 +73,11 @@ namespace Cryptforge.Tests
             // of RosterSignatures (none: every weapon for every hero). Null, the roster's own.
             public HeroWeapon[] RosterPool;
             public string[] RosterSignatureIds;
+            // docs/46's Riftblade on the roster, as the scene's development/nix.txt puts it there (off, as every release
+            // build and the default batch play): its Daggers become a signature (RosterSignaturesFor), so the Vanguard's
+            // and Ilya's cards draw from the Mortar, the Bow and the Saw alone (docs/63 section 3.3). A Riftblade run's own
+            // catalogue is the same either way - the Daggers are its own weapon - so the lever reads in the others' runs.
+            public bool RiftbladeOnRoster;
             // docs/63 section 13's C1: UpgradeService's crowd-weapon guarantee - while the hero holds no crowd weapon (an
             // Area or an Aura) and a slot is free, every new-weapon card is a crowd weapon while the catalogue holds one.
             // On by default since docs/63 section 15, with the roster: the scene turns it on wherever the roster is on.
@@ -74,7 +102,7 @@ namespace Cryptforge.Tests
                     levers.RosterEvolutions
                         ? WithRosterEvolutions(levers.RosterPool ?? RosterWeapons(), levers.RosterEvolutionTomeIds, levers.RosterEvolutionMortarScale)
                         : levers.RosterPool,
-                    levers.RosterSignatureIds)
+                    RosterSignaturesFor(levers))
                 : WeaponCatalogue();
 
         // docs/63 section 16's evolutions for the shared weapons, in docs/42's pattern: what a weapon becomes at level 5 with

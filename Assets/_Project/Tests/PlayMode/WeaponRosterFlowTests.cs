@@ -164,6 +164,35 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/46's Riftblade on the roster (development/nix.txt; docs/63 section 3.3 and "Shipped (2026-12-06)"): the scene's
+        // third hero, so its Daggers are a signature - the simulation's signatures with FoundryLevers.RiftbladeOnRoster,
+        // through the same body (WeaponRoster.Signatures) - and the Vanguard's cards draw from the Mortar, the Bow and the Saw
+        // alone; Nix's own run starts with its Daggers, then the three shared weapons, another hero's own never. Each the
+        // simulation's catalogue for that weapon with the lever on, in its order, with the guarantee as shipped.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator WithTheRiftbladeOnTheRosterTheDaggersAreItsOwn([Values(false, true)] bool nixRun)
+        {
+            const string riftbladeId = "hero_riftblade";
+            File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
+            if (nixRun)
+                File.WriteAllText(DevelopmentStart.HeroPath, riftbladeId);
+            yield return Load();
+            var nix = new DescentSimulation.FoundryLevers { RiftbladeOnRoster = true };
+            Assert.That(_setup.Heroes.Select(h => h.Id).ToArray(), Is.EqualTo(new[] { "hero_vanguard", ArcanistId, riftbladeId }),
+                "The Riftblade third on the roster.");
+            Assert.That(_setup.RosterSignatures(), Is.EqualTo(new[] { "weapon_sword", "weapon_staff", "weapon_daggers" }));
+            Assert.That(_setup.RosterSignatures(), Is.EqualTo(DescentSimulation.RosterSignaturesFor(nix)), "The simulation's signatures.");
+            string own = nixRun ? "weapon_daggers" : "weapon_sword";
+            Assert.That((_setup.Hero.Id, _setup.HeroWeapon.Id), Is.EqualTo((nixRun ? riftbladeId : "hero_vanguard", own)),
+                nixRun ? "Nix starts with its own Daggers." : "The Vanguard with its Sword.");
+            Assert.That(Catalogue(), Is.EqualTo(new[] { own, WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId }),
+                "Its own weapon, then the three shared ones; no Daggers for the Vanguard.");
+            Assert.That(Catalogue(), Is.EqualTo(DescentSimulation.CatalogueFor(own, nix).Select(w => w.Id).ToArray()),
+                "The simulation's catalogue with the Riftblade on the roster, in its order.");
+            Assert.That(_setup.Upgrades.GuaranteesCrowdWeapon, Is.EqualTo(nix.CrowdWeaponGuarantee).And.True);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // Parity: the scene's first offer under the roster - a bonus level-up granted before anything else happens - is the
         // offer the simulation's roster run draws for the same seed: the same catalogue in the same order, the same pool,
         // the same tomes, the same streams.

@@ -5,12 +5,14 @@ namespace Cryptforge.Progression
 {
     // The weapon roster (docs/63): each hero's own weapon - its signature, the weapon it starts every run with - is its
     // alone, and every other hero weapon is a shared one any hero may be handed by a card. A weapon is a signature exactly
-    // when some hero of the roster starts with it, so the Daggers, whose hero (docs/46's Riftblade) is not on the roster
-    // yet, stay shared until it joins and then leave the others' catalogues by the same rule (docs/63 section 3.3).
+    // when some hero of the roster starts with it, so the Daggers, whose hero (docs/46's Riftblade) joins the roster only
+    // behind development/nix.txt, are shared without it and leave the others' catalogues by the same rule with it (docs/63
+    // section 3.3).
     //
-    // Pure and one body for the scene's CombatSetup (its heroes' starting weapons, behind development/weapon-roster.txt)
-    // and the simulation's FoundryRun (DescentSimulation.RosterSignatures, behind FoundryLevers.WeaponRoster), so a hero's
-    // catalogue is the same list, in the same order, in both. Off - the shipped game - neither calls it.
+    // Pure and one body for the scene's CombatSetup (its heroes' starting weapons) and the simulation's FoundryRun
+    // (DescentSimulation.RosterSignaturesFor), so a hero's catalogue is the same list, in the same order, in both. On for
+    // every foundry run since docs/63 section 15 (DevelopmentStart.WeaponRoster, FoundryLevers.WeaponRoster); where it is
+    // off (development/weapon-roster.txt "off", the research's `legacy`) neither calls it.
     public static class WeaponRoster
     {
         // The two shared weapons docs/63 section 7 built behind the lever (docs/40 section 5.2), and the third, phase 2's
@@ -35,6 +37,25 @@ namespace Cryptforge.Progression
                 if (signatureIds[i] == weaponId)
                     return false;
             return true;
+        }
+
+        // The roster's signatures: the starting weapon of every hero on the roster, each once, in the roster's order (a hero
+        // without one, a null or empty id, adds none). One body for the scene's CombatSetup over its heroes - the Riftblade
+        // third behind development/nix.txt (docs/46), so its Daggers become a signature and leave the Vanguard's and Ilya's
+        // cards (docs/63 section 3.3) - and the simulation's over its own (DescentSimulation.RosterSignaturesFor,
+        // FoundryLevers.RiftbladeOnRoster).
+        public static string[] Signatures(IReadOnlyList<string> startingWeaponIds)
+        {
+            if (startingWeaponIds == null)
+                throw new ArgumentNullException(nameof(startingWeaponIds));
+            var ids = new List<string>(startingWeaponIds.Count);
+            for (int i = 0; i < startingWeaponIds.Count; i++)
+            {
+                string id = startingWeaponIds[i];
+                if (!string.IsNullOrEmpty(id) && !ids.Contains(id))
+                    ids.Add(id);
+            }
+            return ids.ToArray();
         }
 
         // The indices of weaponIds a run that starts with ownWeaponId draws its weapon cards from, in the order given: what
