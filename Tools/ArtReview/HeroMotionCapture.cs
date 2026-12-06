@@ -1,8 +1,8 @@
 // Temporary graphics-enabled PlayMode fixture (Tools/ArtReview/Run-HeroMotionCapture.ps1 installs and removes it):
 // records the hero's actual runtime motion in the Foundry - stance, walks in four directions, attacks on the move and
 // the ability - as numbered frames for review GIFs, for each presentation the build offers: the painted frames
-// (development/painted-frames.txt), the cut-out puppet (the Vanguard's look) and the Cinder Arcanist
-// (development/hero.txt). Nothing here ships.
+// (development/painted-frames.txt), the cut-out puppet (the Vanguard's look), the Cinder Arcanist (development/hero.txt)
+// and the Riftblade (development/nix.txt with hero.txt; docs/46 "Nix's art"). Nothing here ships.
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -34,6 +34,8 @@ namespace Cryptforge.Tests
             public string HeroId;
             public bool Puppet;
             public string Weapon;
+            // A hero on the roster only behind its development switch (the Riftblade's nix.txt).
+            public bool Switch;
         }
 
         private static readonly Setup[] Setups =
@@ -41,6 +43,7 @@ namespace Cryptforge.Tests
             new Setup { Name = "vanguard-frames", Weapon = "weapon_sword" },
             new Setup { Name = "vanguard-puppet", Weapon = "weapon_sword", Puppet = true },
             new Setup { Name = "arcanist", HeroId = "hero_cinder_arcanist", Weapon = "weapon_staff" },
+            new Setup { Name = "riftblade", HeroId = "hero_riftblade", Weapon = "weapon_daggers", Switch = true },
         };
 
         [UnityTest, Timeout(1800000)]
@@ -57,6 +60,7 @@ namespace Cryptforge.Tests
                 File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
                 if (!setup.Puppet && setup.HeroId == null) File.WriteAllText(DevelopmentStart.PaintedFramesPath, "on");
                 if (setup.HeroId != null) File.WriteAllText(DevelopmentStart.HeroPath, setup.HeroId);
+                if (setup.Switch) File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
                 Time.timeScale = 1;
                 yield return SceneManager.LoadSceneAsync("Assets/_Project/Scenes/Gameplay/Gameplay.unity");
                 yield return null;

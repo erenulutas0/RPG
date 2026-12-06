@@ -782,8 +782,8 @@ namespace Cryptforge.Tests
 
         // docs/46's Riftblade (built 2026-12-06 behind development/nix.txt): the simulation's Riftblade() restates its two
         // assets - the hero in Resources/DevelopmentHeroes, where the roster loads it from, and Ability_PhaseDash - and no
-        // skill 2 or 3 opens for it, in the scene or the simulation. Its look is a placeholder: Ilya's rendered set and
-        // portrait, tinted silver.
+        // skill 2 or 3 opens for it, in the scene or the simulation. Its look is its own since 2026-12-06 (docs/46 "Nix's
+        // art"): the Riftblade's rendered set and its south idle as the portrait, nothing of Ilya's (RiftbladeArtSetTests).
         [Test]
         public void TheRiftbladeIsItsAssets()
         {
@@ -812,9 +812,10 @@ namespace Cryptforge.Tests
             Assert.That((asset.UnlockedFromStart, asset.UnlockWeapon.Id, asset.UnlockFloor), Is.EqualTo((false, hero.Weapon.Id, 2)),
                 "the Quicksilver Vaults' clear carrying the Daggers");
             var ilya = AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_CinderArcanist.asset");
-            Assert.That((asset.RenderedArt, asset.Portrait), Is.EqualTo((ilya.RenderedArt, ilya.Portrait)), "the placeholder look");
-            Assert.That(asset.WearsPlaceholderLook, Is.True);
-            Assert.That(ilya.WearsPlaceholderLook, Is.False);
+            Assert.That(AssetDatabase.GetAssetPath(asset.RenderedArt),
+                Is.EqualTo("Assets/_Project/Art/Characters/Riftblade/RiftbladeArtSet.asset"), "its own look");
+            Assert.That(asset.RenderedArt, Is.Not.SameAs(ilya.RenderedArt));
+            Assert.That(asset.Portrait, Is.Not.SameAs(ilya.Portrait));
             Assert.That(AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_Vanguard.asset").UnlockFloor,
                 Is.EqualTo(1));
             Assert.That(ilya.UnlockFloor, Is.EqualTo(1), "Ilya's unlock reads as it did");

@@ -3,9 +3,10 @@
 **Status 2026-12-06: built in the scene behind a development switch** (section "Built in the scene (2026-12-06)", at the
 end). `development/nix.txt` puts Nix on the roster of a development build or the Editor; without the file, and in every
 release build, the hero choice shows the two heroes as shipped. The lead took section 7's questions 1-5 (the owner
-delegated the gameplay calls); questions 6-9 and the art route stay the owner's. Nix wears a placeholder look (Ilya's
-rendered set tinted silver) until its own art exists. The rest of this paragraph and sections 1-7 are the proposal of
-2026-11-11.
+delegated the gameplay calls); questions 6-9 and the art route stay the owner's. Since the owner approved P1, Nix wears
+its own art, rendered from one Blender model in eight facings (section "Nix's art (2026-12-06)", at the very end); the
+placeholder look it wore before (Ilya's rendered set tinted silver) is gone. The rest of this paragraph and sections
+1-7 are the proposal of 2026-11-11.
 
 Proposed 2026-11-11 for the owner. Nothing here is built: no code, no asset. It is docs/40 section 4.1's Riftblade,
 "Edge Dancer", and the narrative bible's Nix Vane (docs/44 section 2.3), on the character pipeline docs/45 set for
@@ -834,8 +835,9 @@ Daggers), the switch making Nix choosable regardless. Questions 6-9 stay the own
   50 s on floor 2 (frame-perfect / human hands), the careful clears 200 / 197 of 200 (the Vanguard's 200 / 195), and the
   weaker cohorts below the Vanguard's - what 2026-11-11 reported, within noise.
 - Nix carries skill 1 alone; skills 2 and 3 are a measured proposal (Quicksilver Flurry, Mirror Riposte), not built.
-- Its look is a placeholder: Ilya's rendered set and portrait tinted silver, the Shield Rush's icon and wake for the
-  dash, a code-drawn crimson rift over a bleeding enemy. The final art follows section 5's route.
+- Its look was a placeholder: Ilya's rendered set and portrait tinted silver, the Shield Rush's icon and wake for the
+  dash, a code-drawn crimson rift over a bleeding enemy. Its own set and portrait replaced the borrowed ones the same
+  day (section "Nix's art (2026-12-06)"); the icon, the wake and the rift are still stand-ins.
 
 ### Turning Nix on on the phone
 
@@ -871,10 +873,13 @@ elites); `MomentumRule.StrideUnits` 2.5, `CooldownSeconds` 1.2, `CritMultiplier`
 `BleedRule.WoundShare` 0.6, `DurationSeconds` 3, `TickSeconds` 0.5, `TicksPerWound` 6; Phase Dash (`Ability_PhaseDash`)
 `_amount` 3 floor units, `_duration` 0.2 s, `_cooldown` 9 s, `_radius` 3, `_damage` 0, `_kind` 6;
 `PhaseDashRule.GuardSeconds` 0.3, `SurroundCount` 4, `SurroundHealth` 0.5, `MarkReach` 2.8 (the Warden's 2.2 and the
-escape's 0.6); `HeroDefinition.UnlockFloor` 2; the placeholder tint #A9B0CE (section 5's coat colour);
+escape's 0.6); `HeroDefinition.UnlockFloor` 2; the placeholder tint #A9B0CE (section 5's coat colour; removed with
+the placeholder, section "Nix's art");
 `BleedMarksView.Capacity` 12 marks, a size up from three ticks left.
 
-**The placeholder look** (named so in code and assets, not final art): `HeroDefinition.PlaceholderTint` lays #A9B0CE
+**The placeholder look** (superseded the same day: section "Nix's art (2026-12-06)" gives Nix its own set and portrait
+and removes `HeroDefinition.PlaceholderTint`; the icon, the wake and the bleed mark below stay stand-ins). As first
+built (named so in code and assets, not final art): `HeroDefinition.PlaceholderTint` lays #A9B0CE
 over a borrowed rendered set and portrait - Nix wears Ilya's set (`CinderArcanistArtSet`) and Ilya's portrait, so its
 ash-white robe reads as Nix's silver-grey coat and the hero reads as a third one on the phone; the staff in its hands is
 Ilya's, not the Daggers. `RenderedCharacterAnimator` tints the drawing (its hit flash stays the shader's), the map
@@ -1094,12 +1099,14 @@ For the owner (section 7, on the phone with `nix.txt`):
 - **6. The name** - Nix Vane (in code and docs as the bible has it), or Wren Strand, or Sable Quill. The id
   `hero_riftblade` does not change with it; the name is two rows of the string table and the asset's fields.
 - **7. The bleed's look** - a crimson rift rather than blood (proposed; the placeholder rift shows where it sits).
-- **8. The palette** - silver-led (proposed; the placeholder tint is its coat colour) or the bible's purple-black.
+- **8. The palette** - silver-led (proposed; the approved P1 and Nix's own art are silver-led) or the bible's
+  purple-black.
 - **9. The art route** - send section 5's **P1** (the design sheet) to ChatGPT first; the chosen image fixes the look.
   Then the one-model route Ilya and the Warden proved: `BuildBlenderRiftblade.py` in Blender 4.5 (not on this machine),
   eight facings from one model - idle, walk, walking strike, strike, the dash as the Cast clip, hit, death - and P4 (the
   dash's icon) and P5 (the bleed mark). Swapping the placeholder is an asset change: the set, the portrait, the icon,
-  the tint back to white.
+  the tint back to white. **Done for P1** (section "Nix's art (2026-12-06)": the set and the portrait are Nix's own,
+  rendered in Blender 4.5 on this machine); P4 and P5 remain.
 - Whether to ship Nix past the switch: the S23's device row (section 4) and a session by hand - the autopilot's press is
   timed from the telegraph's progress, a thumb's is not (`dash_turned`, `dash_slams_turned` and `dash_hold_sec` on
   run_end read a thumb's hold and press against the tables above).
@@ -1107,5 +1114,124 @@ For the owner (section 7, on the phone with `nix.txt`):
 For the lead: the Unity suites above; the Editor's parity read (`HordePacingMeasurement` with
 `TestResults/horde-hero.txt` holding `hero_riftblade`, seeds 11-66) is not run, and needs `nix.txt` in its profile's
 development folder too, since the roster holds Nix only with it; the APK for the owner's phone is docs/23's. Memory: Nix
-borrows Ilya's atlases, so no new texture loads; its own art would add about Ilya's 4.20 MB (section 6's risk), loaded
-only with the switch since the hero lives in Resources.
+borrowed Ilya's atlases, so no new texture loaded; its own art now adds its own atlases (section "Nix's art": the
+figure and the measure), loaded only with the switch since the hero lives in Resources.
+
+## Nix's art (2026-12-06)
+
+The owner approved section 5's P1 (`ArtDirection/2026-12-06/nix-and-new-floors-01/01-nix-vane.png`: front and rear
+three-quarter, side, the mirror pendant). Nix now wears its own art, built on the one-model route Ilya and the Vanguard
+use (docs/45 section 8): one procedural Blender model, rendered to sprites in eight facings, packed into atlases. The
+placeholder of "Built in the scene" (Ilya's set and portrait tinted silver) is gone, and with it
+`HeroDefinition.PlaceholderTint`: no other hero needed it.
+
+**The route.**
+- `Tools/ArtReview/BuildBlenderRiftblade.py` (Blender 4.5, headless, about ten minutes on this machine's CPU): lofted
+  and deformed geometry, weights computed from the geometry, Ilya's toon node group without the crucible's light
+  (painted value steps, a brush drift, baked contact occlusion, the cool rim and the foundry's warm rim and bounce), an
+  inverted-hull contour, a rig with two-bone IK on both arms and legs plus the coat's four panels, the cape, the
+  scarf's tail and the fringe, and every clip an action in the .blend. Camera, light, scale and pivot are Ilya's and
+  the Vanguard's, unchanged: orthographic, north and 30 degrees down, the key on the screen's upper left in every
+  facing, 100 texels a world unit, 2.2 x 2.5 units of canvas, the floor origin on texel (110, 45). The west three
+  facings are rendered, never mirrored, so the long dagger stays in the right hand and the cape on the left shoulder.
+- `Tools/ArtReview/PackRiftbladeSprites.py`: the Vanguard's packer (Ilya's without the crucible's halo): a 4x box
+  filter in linear light, a one-texel outline (#140F1E), each frame trimmed to its pixels, MaxRects over three page
+  shapes, the last page repacked small, pages cut to whole ASTC blocks. Writes `Assets/_Project/Art/Characters/
+  Riftblade/` (`CHR_Riftblade_<n>.png` - one page, `_0` - with its .meta: Ilya's importer settings - sprites,
+  bilinear, no mipmaps, not readable, ASTC 4x4 on Android - and `RiftbladeArtSet.asset`), new GUIDs, sprite names
+  `riftblade_<clip>_<facing>_<k>`.
+- `Tools/ArtReview/ReviewRiftbladeSprites.py`: the review images below, cut from the shipped atlases by their .meta.
+
+**The look** (the sheet's silhouette and palette): a lean courier leaning a little forward; a long fitted coat in
+silver-grey (#A9B0CE as its mid value), open at the front, its skirt cut into points - one at each front edge, one at
+each side, two at the back slit - with a purple lining; purple-black in the shirt, the trousers, the straps (a
+diagonal across the front, an X across the back), the belt, the bracers and the hair, messy and longer over the right
+eye; a short dark-violet cape on the left shoulder only, purple-lined, pinned by a silver brooch; one blood-red
+(#CF4D64) scarf round the throat, its tail blown out past the right shoulder - the only warm colour; a round mirror
+pendant on a chain (it catches the light once an idle loop); a pouch on the back of the belt; two daggers in reverse
+grip, the blades leaving the little-finger side of the fist.
+
+**Two corrections toward this document** (section 1's silhouette, the bible's), where the sheet missed them:
+- the daggers are of **different lengths**: the right hand's blade 0.27 units, the left's 0.165 (the sheet draws two
+  alike);
+- the **left boot reaches the knee**, the right is an ankle boot, in every facing: the sheet's front and rear views
+  have it so, but its side view (drawn mirrored: the cape on the near, right shoulder) puts the tall boot on the right.
+  Both boots are a step lighter and glossier than the trousers, with a pale cuff, so the one tall boot reads at the
+  phone's size.
+
+One change made in review: the head, face and hair grew 16 % about the neck (`HEAD_GROWTH`), because the line-up beside
+Ilya and the Vanguard showed Nix's head small against their "dark cute" heads; and the coat's lit step was pulled down
+toward silver, as at first it went nearly white beside Ilya's ash robe.
+
+**Clips** (docs/46 section 5's counts, `RenderedMotion` order, timings as Ilya's set but the cast):
+
+| Clip | Frames | Timing | What it shows |
+|---|---|---|---|
+| idle | 8 | 5 a second, loops | breath, a cocked head, the cape and the scarf's tail lifting in the updraft, the mirror's glint |
+| walk | 8 | by distance: 1.25 floor units a cycle of two steps | a light run leaning forward, each foot planted 40 % of the cycle at the floor's speed, the coat's front panels kicking, the back panels, cape and scarf trailing |
+| walk strike | 8 | by distance, while a strike lasts | the walk's legs under the strike's crossing arms, smears and all |
+| strike | 5 | 20 a second (0.195 s of the Daggers' 0.3 s) | both daggers crossing in a reverse-grip cut: the crossing (at the hit), the follow-through to the other hips, the overshoot, the recoil, the settle; two silver crescents on the first three frames |
+| dash (the Cast clip) | 5 | 20 a second: 0.25 s | Phase Dash's low lunge: the coil, the lunge with the back foot leaving the floor, the stretch, the brake, the recovery; the coat, the cape and the scarf streaming back. Skill 1 raises `AbilityController.Used`, which plays the Cast clip; its first four frames span the dash's 0.2 s of travel, and the travel turns the facing |
+| hit | 3 | 20 a second, standing idle only | the flinch, the cloth whipping a beat late |
+| death | 5 | 9 a second, holds the last frame | a stagger, then the knees go and Nix folds onto its hands, the daggers laid on the floor, the scarf falling |
+
+42 frames a facing, 336 in all, as Ilya's; the set draws no optional Dash motion (that is the Shield Rush's).
+
+**Atlases and memory.** `CHR_Riftblade_0.png`: one page, 1664 x 1764, 2,935,296 texels at 95 % fill. As ASTC 4x4
+(the Android override, size limit 2048): **2.80 MB** - Ilya's 336 frames take 4.20 MB (its staff, hood tip and the
+crucible's halo make its frames taller), the Vanguard's 368 take 5.75 MB. One texture loads with the set. Nix stands
+122 texels above its pivot (146 pixels on the S23, at 120 a unit), between the Vanguard's helm (125 with its crest) and
+Ilya (145 with its hood and staff). The hero lives in `Resources/DevelopmentHeroes`, so every build carries the page
+(about its compressed size in the APK); it loads only when `nix.txt` loads the hero. Before this the placeholder
+borrowed Ilya's atlases and added none.
+
+**Wired.** `Resources/DevelopmentHeroes/Hero_Riftblade.asset`: `_renderedArt` is `RiftbladeArtSet`, `_portrait` its
+`riftblade_idle_south_0` (the portrait was made as Ilya's and the Vanguard's are: the south idle frame itself), the
+tint line gone. `HeroDefinition.PlaceholderTint` and `WearsPlaceholderLook` are removed, and with them the tint in
+`RenderedCharacterAnimator` (its fallback flash is white again), `HeroChoiceView` and `MapChoiceView`
+(`HeroPortraitTintAt` too): those files read as before the placeholder. The daggers are in the render; the loadout's
+renderers stay dark as for every rendered hero, so no staff shows. Still placeholders (section "Built in the scene"):
+the Phase Dash icon and wake, and the bleed mark (P4 and P5).
+
+**Review images** (untracked, `ArtDirection/2026-12-06/nix-blender-01/`, with the .blend `nix-vane.blend`, frames.json
+and a README): `sheet-idle.png`, `sheet-walk.png`, `sheet-strike.png`, `sheet-dash.png` (and walk-strike, hit,
+death), every frame in all eight facings; `lineup.png`, the Vanguard, Ilya and Nix at one scale in five facings;
+`phone-stone.png` and `phone-lava.png`, the S23's scale and about 80 pixels tall, on the Foundry's stone and on molten
+orange; `gif-*.gif`, each clip front and front three-quarter on stone; `design-vs-render.png`, the sheet beside the
+model.
+
+**For the lead in Unity** (no Unity in the worktree):
+- EditMode: `RiftbladeArtSetTests` (new: the set complete in eight facings, 336 frames named by the packer, cut at 100
+  texels a unit with the feet on the pivot, the atlases' import settings and the budget, the portrait the south idle,
+  only the Riftblade wearing it, the Cast clip outlasting Phase Dash's travel), and the changed
+  `FoundrySimulationSceneValueTests` (`TheRiftbladeIsItsAssets`):
+
+      pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.RiftbladeArtSetTests;Cryptforge.Tests.CinderArcanistArtSetTests;Cryptforge.Tests.VanguardRenderedArtSetTests;Cryptforge.Tests.RenderedCharacterArtTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.DevelopmentSwitchTests"
+
+- PlayMode: `RiftbladeAnimationTests` (new: drawn from its own set untinted with no loadout drawn, eight facings
+  unmirrored through the stride, a standing strike at the hit, Phase Dash playing the lunge whole along its travel, the
+  hit and the death), the changed `RiftbladeFlowTests` (its own look, its own portrait on the map choice) and the views
+  the tint left:
+
+      pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "RiftbladeAnimationTests;RiftbladeFlowTests;CinderArcanistAnimationTests;VanguardRenderedAnimationTests;HeroAndMapChoiceFlowTests;MapChoiceFlowTests;PaintedScreensFlowTests;HeroFeelTests"
+
+- The first import: Unity imports one atlas, the set and the folder; nothing else re-imports. `git ls-files -z '*.meta' | xargs
+  -0 grep -h '^guid:' | sort | uniq -d` prints nothing.
+- Captures: `pwsh -File Tools/ArtReview/Run-HeroMotionCapture.ps1 -Only riftblade,arcanist` (its new `riftblade`
+  setup writes `nix.txt` and `hero.txt`): Nix's stance, walks, strikes on the move and Phase Dash in the Foundry, beside
+  Ilya's; and a still beside the Vanguard and Ilya in the court. Look for the hit flash over the new frames, the
+  drawing's sorting against the Foundry's props, and the dash's lunge against the Shield Rush's wake it still borrows.
+- The phone (docs/23's APK, `nix.txt`): the pale coat against the dark stone and the lava, the red scarf on the lava,
+  the long and the short dagger at 80 pixels, the dash's lunge in its 0.25 s, the strike's crescents at the Daggers'
+  0.3 s rhythm (busy or legible), and the ASTC banding in the coat's soft steps.
+
+**Open in the look** (the README lists each with the image that shows it): the strike's two crescents at the
+Daggers' 0.3 s rhythm may flicker, and from behind the crossing is hidden; Phase Dash facing south or north is
+foreshortened into a crouch; the scarf's tail, blown out as on the sheet, turns edge-on from the back three-quarter;
+crimson on lava is weak at 80 pixels; the cape is heavier from the north-west than on the sheet; the face is the
+family's toon face, so the eye's crack and the pendant's second face are not modelled; the silver coat still reads
+light beside Ilya's ash robe.
+
+**Checked here.** `UnityCompileCheck`: 0 errors, 0 warnings (a full rebuild). CombatChecks: 1,418 passed, none failed,
+as before (the art and the views are not compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h
+'^guid:' | sort | uniq -d` prints nothing.

@@ -17,9 +17,10 @@ using UnityEngine.UI;
 namespace Cryptforge.Tests
 {
     // docs/46's Riftblade, Nix Vane (built 2026-12-06 behind development/nix.txt): the switch puts it on the roster and a
-    // run starts with its 85 health, its Daggers, Phase Dash on the button and its placeholder look (Ilya's rendered set
-    // tinted silver); without the switch nothing changes; Phase Dash walks the hero 3 units in 0.2 s and its guard turns a
-    // Warden's slam away; its Daggers' crits open a bleed that ticks and kills; and a frame with Nix allocates nothing.
+    // run starts with its 85 health, its Daggers, Phase Dash on the button and its own rendered look (docs/46 "Nix's
+    // art", RiftbladeAnimationTests); without the switch nothing changes; Phase Dash walks the hero 3 units in 0.2 s and its
+    // guard turns a Warden's slam away; its Daggers' crits open a bleed that ticks and kills; and a frame with Nix
+    // allocates nothing.
     public sealed class RiftbladeFlowTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -97,7 +98,7 @@ namespace Cryptforge.Tests
         }
 
         [UnityTest, Timeout(90000)]
-        public IEnumerator TheSwitchStartsARunWithNixsHealthDaggersDashAndPlaceholderLook()
+        public IEnumerator TheSwitchStartsARunWithNixsHealthDaggersDashAndItsOwnLook()
         {
             yield return Load("on", RiftbladeId);
             CombatSetup setup = Setup;
@@ -124,9 +125,10 @@ namespace Cryptforge.Tests
             var drawn = hero.GetComponent<RenderedCharacterAnimator>();
             Assert.That(drawn, Is.Not.Null, "drawn from a rendered set");
             Content.HeroDefinition ilya = setup.Heroes[1];
-            Assert.That(drawn.Art, Is.SameAs(ilya.RenderedArt), "the placeholder: Ilya's set");
-            Assert.That(drawn.Tint, Is.EqualTo(setup.Hero.PlaceholderTint).And.Not.EqualTo(Color.white), "tinted silver");
-            Assert.That(drawn.Renderer.color, Is.EqualTo(setup.Hero.PlaceholderTint));
+            Assert.That(drawn.Art, Is.SameAs(setup.Hero.RenderedArt), "its own set");
+            Assert.That(drawn.Art.name, Is.EqualTo("RiftbladeArtSet"));
+            Assert.That(drawn.Art, Is.Not.SameAs(ilya.RenderedArt), "nothing of Ilya's");
+            Assert.That(drawn.Renderer.color, Is.EqualTo(Color.white), "drawn as rendered, untinted");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -153,9 +155,9 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // The map choice with the switch: a third hero card, the Riftblade's, its portrait the placeholder's tint.
+        // The map choice with the switch: a third hero card, the Riftblade's, with its own portrait (its south idle).
         [UnityTest, Timeout(90000)]
-        public IEnumerator TheMapChoiceShowsNixThirdWithItsPlaceholderPortrait()
+        public IEnumerator TheMapChoiceShowsNixThirdWithItsOwnPortrait()
         {
             TestProfile.Begin();
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
@@ -169,8 +171,9 @@ namespace Cryptforge.Tests
             Assert.That(view.HeroAt(2).Id, Is.EqualTo(RiftbladeId));
             Assert.That(view.HeroNameAt(2), Does.StartWith("Riftblade").And.Contain("Nix Vane"));
             Assert.That(view.HeroWeaponAt(2), Is.EqualTo("Weapon: Daggers"));
-            Assert.That(view.HeroPortraitTintAt(2), Is.EqualTo(view.HeroAt(2).PlaceholderTint));
-            Assert.That((view.HeroPortraitTintAt(0), view.HeroPortraitTintAt(1)), Is.EqualTo((Color.white, Color.white)));
+            Assert.That(view.HeroPortraitAt(2), Is.SameAs(view.HeroAt(2).Portrait).And.Not.Null);
+            Assert.That(view.HeroPortraitAt(2).name, Is.EqualTo("riftblade_idle_south_0"), "its own south idle");
+            Assert.That(view.HeroPortraitAt(2), Is.Not.SameAs(view.HeroPortraitAt(1)), "not Ilya's");
             Assert.That(view.HeroStateAt(2), Is.EqualTo(MapChoiceView.ChooseText), "a development build opens every hero");
             LogAssert.NoUnexpectedReceived();
         }

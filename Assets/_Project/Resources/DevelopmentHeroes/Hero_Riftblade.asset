@@ -29,6 +29,5 @@ MonoBehaviour:
   _selectLine: Can't erase what you can't catch.
   _deathLine: Tell the mirror I was faster.
   _victoryLine: One cut closer to the truth.
-  _renderedArt: {fileID: 11400000, guid: 4f0a324f67c44d32be3cb8d0d6e07e69, type: 2}
-  _portrait: {fileID: -162986488548649134, guid: 2b41752ea9164a3f9f1a64517c11a1df, type: 3}
-  _placeholderTint: {r: 0.6627451, g: 0.6901961, b: 0.80784315, a: 1}
+  _renderedArt: {fileID: 11400000, guid: 6e4f401e8e8c4868bd7e5421cb7092c3, type: 2}
+  _portrait: {fileID: -8230772683024903309, guid: 6a0aadce7aa24bad9f6574c4c92455b6, type: 3}
