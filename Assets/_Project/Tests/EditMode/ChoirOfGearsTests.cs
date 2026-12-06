@@ -235,14 +235,15 @@ namespace Cryptforge.Tests
             // R4 is reported, not gated (the lead decides): the cells past each budget, pinned.
             Assert.That(v.HallCells, Is.EqualTo(1358));
             Assert.That(v.StripEntry, Is.EqualTo(15.18f).Within(.01f), "The strips' nearest walker node, past the pillars' far faces.");
-            Assert.That(v.WarningReach, Is.EqualTo(5.25f).Within(1e-4f), "1.5 s at 3.5 units a second.");
-            Assert.That(v.FrontReach, Is.EqualTo(9.68f).Within(.01f), "(1.5 + 15.18 / 12) s at 3.5 units a second.");
+            // At M2's fitted 2.0 s swing (docs/66 section 8; C1's 1.5 s left 370 and 68).
+            Assert.That(v.WarningReach, Is.EqualTo(7f).Within(1e-4f), "2.0 s at 3.5 units a second.");
+            Assert.That(v.FrontReach, Is.EqualTo(11.43f).Within(.01f), "(2.0 + 15.18 / 12) s at 3.5 units a second.");
             Assert.That(v.WorstToShade, Is.EqualTo(11.51f).Within(.01f));
-            Assert.That(v.PastWarning.Count, Is.EqualTo(370));
-            Assert.That(v.PastFront.Count, Is.EqualTo(68));
-            Assert.That(v.ShelterPastWarning.Count, Is.EqualTo(336));
-            Assert.That(v.ShelterPastFront.Count, Is.EqualTo(68));
-            Assert.That(v["R4"].Passed, Is.False, "Reported: the lead's rule leaves 370 hall cells past the warning's walk.");
+            Assert.That(v.PastWarning.Count, Is.EqualTo(224));
+            Assert.That(v.PastFront.Count, Is.EqualTo(4));
+            Assert.That(v.ShelterPastWarning.Count, Is.EqualTo(224));
+            Assert.That(v.ShelterPastFront.Count, Is.EqualTo(4));
+            Assert.That(v["R4"].Passed, Is.False, "Reported: the lead's rule leaves 224 hall cells past the warning's walk.");
             // Every cell past the race with the front lies in the ring round the dais, inside the pillars'.
             foreach (int cell in v.PastFront)
             {
@@ -262,13 +263,13 @@ namespace Cryptforge.Tests
         public void TheShadesReachFollowsTheLevers()
         {
             ChoirValidation shipped = ChoirOfGearsValidator.Validate();
-            ChoirValidation longWarning = ChoirOfGearsValidator.Validate(new BellLevers { WarningSeconds = 2f });
-            Assert.That(longWarning.WarningReach, Is.EqualTo(7f));
-            Assert.That(longWarning.PastWarning.Count, Is.EqualTo(224));
-            Assert.That(longWarning.PastFront.Count, Is.EqualTo(4));
+            ChoirValidation shortWarning = ChoirOfGearsValidator.Validate(new BellLevers { WarningSeconds = 1.5f });
+            Assert.That(shortWarning.WarningReach, Is.EqualTo(5.25f).Within(1e-4f));
+            Assert.That(shortWarning.PastWarning.Count, Is.EqualTo(370), "C1's 1.5 s swing");
+            Assert.That(shortWarning.PastFront.Count, Is.EqualTo(68));
             ChoirValidation slowWave = ChoirOfGearsValidator.Validate(new BellLevers { WaveSpeed = 9f });
             Assert.That(slowWave.FrontReach, Is.GreaterThan(shipped.FrontReach));
-            Assert.That(slowWave.PastFront.Count, Is.EqualTo(4));
+            Assert.That(slowWave.PastFront.Count, Is.EqualTo(0));
             ChoirValidation wideShadow = ChoirOfGearsValidator.Validate(new BellLevers { ShadowHalfWidth = 2f });
             Assert.That(shipped.StripCells[0], Is.EqualTo(35));
             Assert.That(wideShadow.StripCells[0], Is.EqualTo(48));

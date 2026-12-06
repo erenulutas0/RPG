@@ -13,13 +13,18 @@ namespace Cryptforge.Tests
         private static BellHall EastPillar(float halfWidth = 1.5f) =>
             new BellHall(0f, 0f, 21.5f, new[] { 13f }, new[] { 0f }, halfWidth);
 
+        // C1's first numbers (docs/66 6.3), which the clock's arithmetic below is read at: a toll every 12 s after a 1.5 s
+        // swing, the front at 12 units a second. M2 fitted the defaults since (BellRule; docs/66 section 8).
+        private static BellLevers C1() => new BellLevers { PeriodSeconds = 12f, WarningSeconds = 1.5f, WaveSpeed = 12f };
+
         [Test]
         public void TheNumbersAreDocs66sWithTheirSweeps()
         {
-            Assert.That(BellRule.PeriodSeconds, Is.EqualTo(12f));
-            Assert.That(BellRule.WarningSeconds, Is.EqualTo(1.5f));
-            Assert.That(BellRule.WaveSpeed, Is.EqualTo(12f));
-            Assert.That(BellRule.HeroShare, Is.EqualTo(.1f));
+            // M2's fit (docs/66 section 8), each inside its sweep: the period, the warning and the hero's pay.
+            Assert.That(BellRule.PeriodSeconds, Is.EqualTo(16f).And.InRange(9f, 16f));
+            Assert.That(BellRule.WarningSeconds, Is.EqualTo(2f).And.InRange(1.2f, 2f));
+            Assert.That(BellRule.WaveSpeed, Is.EqualTo(12f).And.InRange(9f, 16f));
+            Assert.That(BellRule.HeroShare, Is.EqualTo(.07f).And.InRange(.06f, .14f));
             Assert.That(BellRule.EnemyShare, Is.EqualTo(.4f));
             Assert.That(BellRule.ShadowHalfWidth, Is.EqualTo(1.5f));
             Assert.That(BellRule.BossShare, Is.EqualTo(PitEruptionRule.BossShare));
@@ -39,7 +44,7 @@ namespace Cryptforge.Tests
             BellLevers copy = levers.Copy();
             copy.WaveSpeed = 9f;
             Assert.That(levers.WaveSpeed, Is.EqualTo(12f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new BellLevers { WarningSeconds = 12f }.Check());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BellLevers { WarningSeconds = BellRule.PeriodSeconds }.Check());
             Assert.Throws<ArgumentOutOfRangeException>(() => new BellLevers { WaveSpeed = 0f }.Check());
             Assert.Throws<ArgumentOutOfRangeException>(() => new BellLevers { EnemyShare = 1.5f }.Check());
         }
@@ -47,7 +52,7 @@ namespace Cryptforge.Tests
         [Test]
         public void TheBellWarnsThenTollsEveryPeriod()
         {
-            var clock = new BellClock(EastPillar());
+            var clock = new BellClock(EastPillar(), C1());
             int frames = 0, tolls = 0;
             float warnedFrom = -1f;
             const float dt = 1f / 64f;
@@ -69,7 +74,7 @@ namespace Cryptforge.Tests
             Assert.That(tolls, Is.EqualTo(2));
             Assert.That(warnedFrom, Is.EqualTo(10.5f).Within(1e-3f));
             // The warning's progress runs 0 to 1 across its 1.5 s.
-            var fresh = new BellClock(EastPillar());
+            var fresh = new BellClock(EastPillar(), C1());
             fresh.Step(10.5f);
             Assert.That(fresh.WarningProgress, Is.EqualTo(0f).Within(1e-5f));
             fresh.Step(.75f);
@@ -84,7 +89,7 @@ namespace Cryptforge.Tests
         {
             BellHall hall = EastPillar();
             Assert.That(hall.EndRadius, Is.EqualTo(21.5f / (float)Math.Cos(Math.PI / 8)).Within(1e-4f));
-            var clock = new BellClock(hall);
+            var clock = new BellClock(hall, C1());
             Assert.That(clock.Front, Is.EqualTo(-1f));
             clock.Step(11.9f);
             Assert.That(clock.Front, Is.EqualTo(-1f), "No wave before the first toll.");
@@ -99,7 +104,9 @@ namespace Cryptforge.Tests
             Assert.That(clock.Front, Is.EqualTo(-1f));
             Assert.That(clock.WaveRunning, Is.False);
             // A slower wave, as the levers sweep it.
-            var slow = new BellClock(hall, new BellLevers { WaveSpeed = 9f });
+            BellLevers slowLevers = C1();
+            slowLevers.WaveSpeed = 9f;
+            var slow = new BellClock(hall, slowLevers);
             slow.Step(12.5f);
             Assert.That(slow.Front, Is.EqualTo(.5f * 9f).Within(1e-4f));
         }
@@ -179,7 +186,7 @@ namespace Cryptforge.Tests
         public void EachWalkerIsReadOnceAToll()
         {
             BellHall hall = EastPillar();
-            var clock = new BellClock(hall);
+            var clock = new BellClock(hall, C1());
             int sheltered = 0, open = 0, late = 0;
             clock.Step(12.05f);
             Assert.That(clock.Tolls, Is.EqualTo(1));
@@ -198,13 +205,13 @@ namespace Cryptforge.Tests
             Assert.That(open, Is.EqualTo(1));
             Assert.That(struck, Is.EqualTo(1), "Struck once a toll, not once a frame.");
             // One that appears mid-wave behind the front starts with the toll's number: nothing strikes it.
-            var mid = new BellClock(hall);
+            var mid = new BellClock(hall, C1());
             mid.Step(12.5f);
             late = mid.Tolls;
             Assert.That(mid.Strikes(ref late, 0f, 2f), Is.False);
             // The next toll reads every walker again.
             int again = 1;
-            var next = new BellClock(hall);
+            var next = new BellClock(hall, C1());
             next.Step(12f);
             for (int frame = 0; frame < 64 * 13 && again < 2; frame++)
             {
@@ -218,8 +225,8 @@ namespace Cryptforge.Tests
         [Test]
         public void ThePayIsAShareOfTheMaximum()
         {
-            Assert.That(BellRule.Pay(85f, BellRule.HeroShare), Is.EqualTo(8.5f).Within(1e-5f), "Nix Vane's 85.");
-            Assert.That(BellRule.Pay(100f, BellRule.HeroShare), Is.EqualTo(10f).Within(1e-5f));
+            Assert.That(BellRule.Pay(85f, .1f), Is.EqualTo(8.5f).Within(1e-5f), "Nix Vane's 85 at C1's 10 %.");
+            Assert.That(BellRule.Pay(100f, .1f), Is.EqualTo(10f).Within(1e-5f));
             Assert.That(BellRule.Pay(30f, BellRule.EnemyShare), Is.EqualTo(12f).Within(1e-5f));
             Assert.That(BellRule.Pay(0f, BellRule.EnemyShare), Is.EqualTo(0f));
             // The levers' ends.
@@ -229,10 +236,10 @@ namespace Cryptforge.Tests
             Assert.That(BellRule.Pay(50f, .6f), Is.EqualTo(30f).Within(1e-5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => BellRule.Pay(-1f, .1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => BellRule.Pay(10f, 1.1f));
-            // Through the health state: the hero at full health keeps 90 %.
+            // Through the health state, at the fitted share: the hero at full health keeps the rest.
             var hero = new HealthState(85f);
             hero.ApplyDamage(new DamageContext(BellRule.Pay(hero.Maximum, BellRule.HeroShare)));
-            Assert.That(hero.Current, Is.EqualTo(76.5f).Within(1e-4f));
+            Assert.That(hero.Current, Is.EqualTo(85f - (float)(85f * BellRule.HeroShare)).Within(1e-4f));
         }
     }
 }

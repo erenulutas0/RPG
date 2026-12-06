@@ -435,7 +435,13 @@ namespace Cryptforge.Tests
             {
                 if (!InOpenPhase || _hordeMotion == null)
                     return;
-                OpenMapNav nav = _openMap.Nav;
+                LeashHorde(_openMap.Nav);
+            }
+
+            // One frame of the horde's leash on an open map (OpenMapNav.StepLeash): the open phase's, and docs/66 M2's new
+            // floors' (StepFloorLeash).
+            private void LeashHorde(OpenMapNav nav)
+            {
                 float heroX = HeroX, heroY = HeroY;
                 for (int i = 0; i < _hordeFoes.Count; i++)
                 {

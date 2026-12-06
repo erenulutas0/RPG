@@ -33,6 +33,12 @@ namespace Cryptforge.Combat
     // AshTide.FrontY); every float product is cast to float before it is used, as Unity's Mono reckons floats wider than
     // .NET and IL2CPP (docs/66 section 4). Pure: no UnityEngine; Tools/CombatChecks compiles it. Nothing in the game reads it
     // until docs/66 M1.
+    //
+    // docs/66 M2 swept the cycle, the drain, the slow and the band in the foundry simulation's floor 1 on the Observatory
+    // (seeds 1-200, against the shipped court; docs/66 section 8) and kept O1's numbers: the route climbs out of the basin
+    // before the first tide, so the ash meets the hero mostly under the last minute's band in the Warden's fight; no step of
+    // the sweeps inside the validator's T2 (the worst escape at most half the hero's health) moved the clumsy cohort's climb
+    // by more than its noise, and a shorter cycle cost the careful pilot more than the clumsy one.
     public static class AshTideRule
     {
         // ---- The cycle -------------------------------------------------------------------------------------------------
@@ -40,7 +46,8 @@ namespace Cryptforge.Combat
         // The first tide sets out this far into the floor: one cycle of dry floor, the first wave fought and the basin
         // left (not in docs/66).
         public const float FirstTideSeconds = 40f; // (20-60)
-        // From one tide's rise to the next's (docs/66: about 40).
+        // From one tide's rise to the next's (docs/66: about 40). M2: 30 and 35 left the careful pilot 10-16 points of
+        // floor 1's clears under the court's (40: 2-5); 55 eased the clumsy one by 8 more.
         public const float CycleSeconds = 40f; // (30-55)
         // From a tide's rise to its ebb: the rise and the hold (docs/66: 15).
         public const float FloodSeconds = 15f; // (10-20)
@@ -57,18 +64,21 @@ namespace Cryptforge.Combat
         // A tide's stop line, north of the basin's south wall: the drawing's dashed line, about two thirds up the basin's
         // 11 (not in docs/66; 11 floods the whole basin).
         public const float TideReach = 8f; // (6-11)
-        // The last minute's tides stop this far into the middle terrace (docs/66: the southern band, about 4).
+        // The last minute's tides stop this far into the middle terrace (docs/66: the southern band, about 4). M2: 6 moves
+        // nothing measurable and breaks T2 (the last minute's worst escape 50.3 % of the hero's health).
         public const float BandDepth = 4f; // (3-6)
         // How long the floor's last minute is (docs/66: a minute).
         public const float LastMinuteSeconds = 60f; // (45-90)
 
         // ---- The hero in the ash -----------------------------------------------------------------------------------------
 
-        // Of the hero's maximum health a second (docs/66: 6 %).
+        // Of the hero's maximum health a second (docs/66: 6 %). M2: T2 caps it at 0.067 at the 0.6 pace (the last minute's
+        // worst escape, 7.43 s); 0.075 and 0.09 would bring the clumsy cohort's climb 2 and 4 points nearer the court's.
         public const float DrainPerSecond = .06f; // (0.04-0.09)
         // The drain is paid in whole ticks of this much exposure, as a burn's (BurnRule.TickSeconds; not in docs/66).
         public const float DrainTickSeconds = BurnRule.TickSeconds; // 0.5 (0.25-1)
-        // The hero's walk in the ash, a share of its pace (docs/66: 60 %).
+        // The hero's walk in the ash, a share of its pace (docs/66: 60 %). M2: 0.5 breaks T2; 0.7-0.75 with the drain T2
+        // then allows (0.075-0.08) reads as 0.6 and 0.06.
         public const float HeroPaceShare = .6f; // (0.5-0.75)
 
         // ---- Enemies (the proposal above) --------------------------------------------------------------------------------

@@ -37,12 +37,13 @@ namespace Cryptforge.Tests
         }
 
         // R4 across the bell's sweeps (docs/66 C1 as built's lever table): the warning, the wave's speed and the shadow's
-        // half-width at each end and at the default; the pay and the period do not enter the walk.
+        // half-width at each end and at the default (the warning's middle C1's 1.5 s: M2's default is the sweep's top, 2.0);
+        // the pay and the period do not enter the walk.
         public static string Levers()
         {
             var text = new StringBuilder("| Warning s | Wave u/s | Shadow half-width | Strip cells / nodes | Worst walk | Past the warning's walk | Past the race with the front | Past either, any shelter |\n|---|---|---|---|---|---|---|---|\n");
             string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-            foreach (float warning in new[] { 1.2f, BellRule.WarningSeconds, 2f })
+            foreach (float warning in new[] { 1.2f, 1.5f, 2f })
                 foreach (float speed in new[] { 9f, BellRule.WaveSpeed, 16f })
                     foreach (float half in new[] { 1f, BellRule.ShadowHalfWidth, 2f })
                     {
