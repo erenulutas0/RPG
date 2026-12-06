@@ -4360,6 +4360,17 @@ namespace Cryptforge.Tests
                     NoticeFoes(cohort, x, y);
                 bool guarded = cohort.Guards(glowing);
                 _bandGuard = guarded;
+                // docs/66 M2: on the walk to the opened gate a new floor's rule still runs, and the pilot shelters from it
+                // first (nothing without the lever; on the court nothing stands to make the pit run then).
+                if (_gateExitOpen && NewFloorShelterGoal(cohort, x, y, out float ex, out float ey, out float estop))
+                {
+                    gx = ex;
+                    gy = ey;
+                    stop = estop;
+                    _result.ShelterSeconds += Step;
+                    _doing = PilotDoing.Walk;
+                    return true;
+                }
                 if (_gateExitOpen || LeavesSwarm)
                 {
                     gx = _exitX;
