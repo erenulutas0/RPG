@@ -369,6 +369,10 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/ChoirOfGearsTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BellRuleTests.cs" />
     <Compile Include="ChoirOfGearsDrawing.cs" />
+    <!-- docs/66 step M1 (2026-12-06): the new floors' switch and maps (NewFloorStart, Scripts/Art, above), the room chest's
+         spot through the floor's sites and the horde's leash on every open map. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/NewFloorSpots.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorTests.cs" />
     <!-- docs/62's P0a (2026-11-22): the Outworks probe's pure rules and its simulation. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OutworksSimulationTests.cs" />

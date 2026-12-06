@@ -3,12 +3,16 @@ using Cryptforge.Combat;
 namespace Cryptforge.Art
 {
     // The hazard a floor plays at its centre, beside its rooms. The court's is its furnace pit's eruption
-    // (PitEruptionRule: the band round the court's pit, so only the court plays it); a floor on another map plays none
-    // until its own rule is wired (docs/66: the Choir's bell, the Observatory's ash tide - M1 adds their kinds here).
+    // (PitEruptionRule: the band round the court's pit, so only the court plays it); a floor on another map plays its own
+    // rule's or none (docs/66 M1: the Choir of Gears' bell, BellRule; the Ashen Observatory's ash tide, AshTideRule). Each
+    // hazard's service runs only while the floor in play's sites name its kind (PitEruptionService, BellService,
+    // AshTideService).
     public enum FloorHazard : byte
     {
         None = 0,
-        PitEruption = 1
+        PitEruption = 1,
+        Bell = 2,
+        AshTide = 3
     }
 
     // Where a floor's rooms and fixtures stand on its map (docs/66 step M0): the entry, the halls' districts, the Forge,
@@ -53,7 +57,13 @@ namespace Cryptforge.Art
         void GateExitSpot(out float x, out float y);
         void PlaceAtGate(int count, EntryPlacement[] output);
 
-        // The hazard the floor plays at its centre (FloorHazard): the court's pit eruption, or none.
+        // The hazard the floor plays at its centre (FloorHazard): the court's pit eruption, an open map's own rule, or none.
         FloorHazard Hazard { get; }
+
+        // Where a room's chest stands on this map (docs/66 M1; ChestRule.SpotFor asks first, for the scene's ChestSpawner and
+        // the simulation alike): false where ChestRule's own ring round the framing's middle row is the map's - the court's,
+        // to the bit - and true with the spot of the room's index (its ring's turn, roomIndex mod 4) where the sites stand it
+        // themselves (OpenMapSites: the ring kept off a solid centre such as the Choir's bell dais).
+        bool ChestSpot(int roomIndex, out float x, out float y);
     }
 }

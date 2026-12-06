@@ -48,10 +48,15 @@ namespace Cryptforge.Combat
         // brings this number down with it (docs/28, and S6 in docs/27).
         public const int BookPercent = 25;
 
+        // docs/66 M1: the floor's sites stand the chest themselves where they do (IFloorSites.ChestSpot: an open map's ring,
+        // kept off a solid centre - OpenMapSites.ChestRing); the court's do not, and a hall's rhombus has none, so their
+        // chests stand on the ring below exactly as before. The scene's ChestSpawner and the simulation both ask here.
         public static void SpotFor(int roomIndex, ArenaGeometry geometry, out float floorX, out float floorY)
         {
             if (roomIndex < 0)
                 throw new ArgumentOutOfRangeException(nameof(roomIndex));
+            if (geometry.Sites != null && geometry.Sites.ChestSpot(roomIndex, out floorX, out floorY))
+                return;
 
             float distance = Math.Min(PreferredDistance, Math.Min(geometry.HalfWidth, geometry.HalfDepth) * 0.45f);
             switch (roomIndex % 4)

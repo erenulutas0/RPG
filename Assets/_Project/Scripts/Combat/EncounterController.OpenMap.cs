@@ -103,6 +103,9 @@ namespace Cryptforge.Combat
             if (_arena == null || !_arena.IsFoundryRegion || _floor == null || startFloor > 1 ||
                 !ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor))
                 return null;
+            // docs/66 M1: a new floor takes precedence over the open map.
+            if (NewFloorKeyFor(startFloor) != null)
+                return null;
             return OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch());
         }
 
@@ -111,7 +114,9 @@ namespace Cryptforge.Combat
         // hidden, the floor in play the map's), the run's jump and the layout's pad made, and the hero stood at its entry.
         private void DecideOpenMap(FloorDefinition first, int firstNumber)
         {
-            _openMapKey = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor)
+            // docs/66 M1: a run on a new floor plays no open map (new-floor.txt takes precedence over open-map.txt).
+            _openMapKey = !PlaysNewFloor && _arena != null && _arena.IsFoundryRegion && firstNumber == 1 &&
+                          ReferenceEquals(first, _floor)
                 ? OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch())
                 : null;
             if (_openMapKey == null)
@@ -212,10 +217,13 @@ namespace Cryptforge.Combat
                 AnswerOpenPhase(events);
         }
 
-        // The leash on every standing horde enemy (OpenMapRun.StepLeash), by its walk to the hero on the hero's field.
+        // The leash on every standing horde enemy (OpenMapRun.StepLeash), by its walk to the hero on the hero's field of the
+        // floor in play's open map (OpenMapRun.LeashNav: the open phase's map, or docs/66 M1's new floor's); nothing off one.
         private void StepLeashes(float deltaTime)
         {
-            OpenMapNav nav = _openPhase.Map.Nav;
+            OpenMapNav nav = OpenMapRun.LeashNav(_arena.Geometry.Map);
+            if (nav == null)
+                return;
             float heroX = HeroFloorX, heroY = HeroFloorY;
             bool leashed = false;
             for (int i = 0; i < _hordeEnemies.Count; i++)

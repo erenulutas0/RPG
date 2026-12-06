@@ -111,6 +111,8 @@ namespace Cryptforge.Analytics
         private readonly int _startFloor;
         // docs/65 B4a's open map, its layout key; null on the court, whose run_start keeps its keys exactly.
         private readonly string _openMap;
+        // docs/66 M1's new floor, its key; null on the court, whose run_start keeps its keys exactly.
+        private readonly string _newFloor;
         // What the run wears (docs/54 section 12): the power index and the four levels, or -1 / null for an ungeared run,
         // whose run_start keeps its keys exactly.
         private readonly int _gearPower = -1;
@@ -258,6 +260,9 @@ namespace Cryptforge.Analytics
             if (context.OpenMap != null && context.OpenMap.Length == 0)
                 throw new ArgumentException("RunTelemetryContext.OpenMap is either null or not empty.", nameof(context));
             _openMap = context.OpenMap;
+            if (context.NewFloor != null && context.NewFloor.Length == 0)
+                throw new ArgumentException("RunTelemetryContext.NewFloor is either null or not empty.", nameof(context));
+            _newFloor = context.NewFloor;
             if (context.Gear != null && !context.Gear.IsEmpty)
             {
                 _gearPower = context.Gear.Power;
@@ -315,6 +320,9 @@ namespace Cryptforge.Analytics
             // the court's runs; a run on the court keeps its line as it was.
             if (_openMap != null)
                 start.Add("open_map", _openMap);
+            // A run whose floor 1 plays docs/66's new floor (development/new-floor.txt) names it the same way.
+            if (_newFloor != null)
+                start.Add("new_floor", _newFloor);
             // A run that wears gear says so (docs/54 section 12), so a reader of the floors (DevicePull, the gate's device
             // rows) can set it apart from the ungeared runs the simulation measures; an ungeared run's line stays as it was.
             // gear_power is the index in hundredths of a percent (4190 is +41.9 %); gear_levels the weapon's, the armour's,
@@ -518,6 +526,54 @@ namespace Cryptforge.Analytics
                 .Add("hero_burnt", heroBurnt)
                 .Add("enemies_burnt", enemiesBurnt)
                 .Add("enemies_killed", enemiesKilled)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
+        // docs/66 M1's floor rules (development/new-floor.txt), one line each as the rule's moment ends, so the owner's phone
+        // runs can be laid beside the simulation's (M2).
+        // bell_toll, the Choir of Gears' bell (BellService): a toll's wave has run to the walls - its number (1 the floor's
+        // first), the floor's clock as it tolled, what its front did to the hero (BellHeroStruck, BellHeroSheltered,
+        // BellHeroOutside - a chapel, the gate's alcove, the entry passage - or BellHeroUnread when it never reached the
+        // hero), and the enemies it struck and felled.
+        public const string BellHeroStruck = "struck";
+        public const string BellHeroSheltered = "sheltered";
+        public const string BellHeroOutside = "outside";
+        public const string BellHeroUnread = "none";
+
+        public void RecordBellToll(int toll, float floorClock, string hero, int enemiesStruck, int enemiesKilled)
+        {
+            if (!IsRecording || string.IsNullOrEmpty(hero))
+                return;
+
+            _session.Emit("bell_toll", new TelemetryFields()
+                .Add("toll", toll)
+                .Add("floor_clock", (double)floorClock)
+                .Add("hero", hero)
+                .Add("enemies_struck", enemiesStruck)
+                .Add("enemies_killed", enemiesKilled)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
+        // ash_tide, the Ashen Observatory's ash tide (AshTideService): a tide has ebbed off the floor (or the floor's rule
+        // stopped under it) - its number (0 the floor's first), the floor's clock it set out at, whether it was one of the
+        // last minute's (the band), the seconds the hero stood in its ash, the health its drain took, and the floor's clock
+        // now.
+        public void RecordAshTide(int tide, float start, bool band, float heroSeconds, float damage, float floorClock)
+        {
+            if (!IsRecording)
+                return;
+
+            _session.Emit("ash_tide", new TelemetryFields()
+                .Add("tide", tide)
+                .Add("start", (double)start)
+                .Add("band", band)
+                .Add("hero_seconds", (double)heroSeconds)
+                .Add("damage", (double)damage)
+                .Add("floor_clock", (double)floorClock)
                 .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
                 .Add("floor_index", _roomFloor)
                 .Add("room_index", _roomIndex));

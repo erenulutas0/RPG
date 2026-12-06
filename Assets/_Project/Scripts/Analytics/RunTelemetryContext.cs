@@ -43,6 +43,9 @@ namespace Cryptforge.Analytics
         // docs/65 B4a: the open map's layout key ("A", "B", "C") a run plays on (development/open-map.txt), or null on the
         // court; run_start writes it as open_map only when there is one.
         public string OpenMap;
+        // docs/66 M1: the new floor a run plays floor 1 on ("choir", "observatory"; development/new-floor.txt), or null;
+        // run_start writes it as new_floor only when there is one.
+        public string NewFloor;
         // What the run wears (docs/54 phase 5): run_start writes gear_power and gear_levels when it wears anything that
         // changes the run (GearLoadout.IsEmpty false); null or empty for an ungeared run, whose run_start keeps its keys.
         public GearLoadout Gear;

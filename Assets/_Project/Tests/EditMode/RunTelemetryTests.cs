@@ -1507,6 +1507,79 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.OpenMap = string.Empty)));
         }
 
+        // docs/66 M1: a run whose floor 1 plays a new floor (development/new-floor.txt) names it on run_start as new_floor,
+        // after the keys every run writes; a court run's line stays exactly as it was. An empty key is refused.
+        [Test]
+        public void ARunOnANewFloorNamesIt()
+        {
+            string[] runStartKeys =
+            {
+                "v", "seq", "t", "st", "session", "run", "event",
+                "run_ordinal", "hero_id", "weapon_id", "relic_id", "ability_id", "forge_gold", "deepest_floor", "seed"
+            };
+            var court = new Telemetry();
+            var courtRecorder = new RunTelemetry(Mutated(new Scene(null), court, c => c.NewFloor = null));
+            courtRecorder.Begin();
+            Assert.That(Single(court.Lines(), "run_start").Keys, Is.EqualTo(runStartKeys), "The court's line as it was.");
+            courtRecorder.Dispose();
+
+            var telemetry = new Telemetry();
+            var recorder = new RunTelemetry(Mutated(new Scene(null), telemetry, c => c.NewFloor = "observatory"));
+            recorder.Begin();
+            Line start = Single(telemetry.Lines(), "run_start");
+            Assert.That(start.Keys, Is.EqualTo(With(runStartKeys, "new_floor")));
+            Assert.That(start.Text("new_floor"), Is.EqualTo("observatory"));
+            recorder.Dispose();
+            Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.NewFloor = string.Empty)));
+        }
+
+        // docs/66 M1's floor rules: each toll of the Choir's bell as bell_toll (its number, the floor's clock as it rang, the
+        // hero struck, sheltered, outside or never reached, the enemies struck and felled) and each of the Observatory's ash
+        // tides as ash_tide (its number, its start, the band, the hero's seconds in it, the drain's damage, the floor's clock
+        // now), with the hero's health. Nothing before Begin; a toll without a word for the hero writes nothing.
+        [Test]
+        public void TheBellsTollsAndTheAshTidesAreLogged()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            recorder.RecordBellToll(1, 12f, RunTelemetry.BellHeroStruck, 3, 1);
+            recorder.RecordAshTide(0, 40f, false, 1.5f, 9f, 56f);
+            recorder.Begin();
+            recorder.Tick(2f, 2f);
+            scene.Hero.Current = 80f;
+            recorder.RecordBellToll(1, 12.25f, RunTelemetry.BellHeroStruck, 4, 2);
+            recorder.RecordBellToll(2, 24.5f, RunTelemetry.BellHeroSheltered, 6, 0);
+            recorder.RecordBellToll(3, 36f, RunTelemetry.BellHeroOutside, 0, 0);
+            recorder.RecordBellToll(4, 48f, RunTelemetry.BellHeroUnread, 1, 1);
+            recorder.RecordBellToll(5, 60f, null, 1, 1);
+            recorder.RecordAshTide(0, 40f, false, 1.5f, 9f, 57.25f);
+            recorder.RecordAshTide(3, 160f, true, 4.5f, 27f, 177f);
+
+            List<Line> lines = telemetry.Lines();
+            List<Line> tolls = All(lines, "bell_toll");
+            Assert.That(tolls.Count, Is.EqualTo(4), "Nothing before Begin, nothing without a word for the hero.");
+            Assert.That(tolls[0].Keys, Is.EqualTo(With(Envelope,
+                "toll", "floor_clock", "hero", "enemies_struck", "enemies_killed", "hero_hp", "hero_max_hp", "floor_index",
+                "room_index")));
+            Assert.That((tolls[0].Integer("toll"), tolls[0].Number("floor_clock"), tolls[0].Text("hero"),
+                    tolls[0].Integer("enemies_struck"), tolls[0].Integer("enemies_killed")),
+                Is.EqualTo((1L, 12.25, "struck", 4L, 2L)));
+            Assert.That(new[] { tolls[1].Text("hero"), tolls[2].Text("hero"), tolls[3].Text("hero") },
+                Is.EqualTo(new[] { "sheltered", "outside", "none" }));
+            Assert.That(tolls[0].Number("hero_hp"), Is.EqualTo(80.0));
+
+            List<Line> tides = All(lines, "ash_tide");
+            Assert.That(tides.Count, Is.EqualTo(2), "Nothing before Begin.");
+            Assert.That(tides[0].Keys, Is.EqualTo(With(Envelope,
+                "tide", "start", "band", "hero_seconds", "damage", "floor_clock", "hero_hp", "hero_max_hp", "floor_index",
+                "room_index")));
+            Assert.That((tides[0].Integer("tide"), tides[0].Number("start"), tides[0].Bool("band"), tides[0].Number("hero_seconds"),
+                    tides[0].Number("damage"), tides[0].Number("floor_clock")),
+                Is.EqualTo((0L, 40.0, false, 1.5, 9.0, 57.25)));
+            Assert.That((tides[1].Integer("tide"), tides[1].Bool("band"), tides[1].Number("damage")), Is.EqualTo((3L, true, 27.0)));
+        }
+
         // A run that wears gear says so on run_start (docs/54 section 12): its power index in hundredths of a percent and the
         // weapon's, armour's, amulet's and ring's levels, after the keys every run writes, so a device pull can set geared
         // runs apart from the ungeared runs the simulation measures; an ungeared run's line keeps its keys exactly.

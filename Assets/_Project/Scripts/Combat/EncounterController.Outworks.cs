@@ -109,9 +109,10 @@ namespace Cryptforge.Combat
                 _channelOpenedBy = null;
                 FoundryMap.OutworksChannelOpen = false;
             }
-            // docs/65 B4a: a run on the open map plays no Outworks (open-map.txt takes precedence over outworks.txt).
+            // docs/65 B4a: a run on the open map plays no Outworks (open-map.txt takes precedence over outworks.txt); docs/66
+            // M1: nor does a run on a new floor (new-floor.txt takes precedence over both).
             _outworksRun = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor) &&
-                           !PlaysOpenMap && DevelopmentStart.Outworks();
+                           !PlaysOpenMap && !PlaysNewFloor && DevelopmentStart.Outworks();
             if (_outworksRun)
             {
                 Leap = new HeroLeap();

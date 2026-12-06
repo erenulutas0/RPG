@@ -68,6 +68,10 @@ namespace Cryptforge.UI
         // pad on an open-map run): standing still on a pad's centre launches the hero while the phase runs, and mid-arc the
         // leap has the walk step. Null without either.
         public HeroLeap Leap { get; set; }
+        // docs/66 M1's ash tide (AshTideService, on the Ashen Observatory behind development/new-floor.txt): the walk's step -
+        // its seconds times the stamina's factor, as the stamina's slow reaches the walk - handed through the floor's pace
+        // (AshTide.HeroPace, the slow's one body) before the hero walks it. Null on every other floor: the walk as shipped.
+        internal Func<float, float> FloorPace { get; set; }
 
         // docs/62 section 13's double-tap jump (EncounterController.Jump, handed over by CombatSetup on an Outworks run or a run
         // on docs/65's open map): read off the stick's own touches while the run lasts, launched only while the phase runs.
@@ -235,9 +239,16 @@ namespace Cryptforge.UI
                     Dash.StepGuard(Time.deltaTime);
                     _hero.State.SetGuarded(Dash.Guarded);
                 }
-                IsMoving = Dash != null && Dash.IsDashing
-                    ? Dash.Move(_motion, _arena.Geometry, Time.deltaTime)
-                    : _motion.Move(_steer.x, _steer.y, Time.deltaTime * Stamina.SpeedFactor, _arena.Geometry);
+                if (Dash != null && Dash.IsDashing)
+                    IsMoving = Dash.Move(_motion, _arena.Geometry, Time.deltaTime);
+                else
+                {
+                    float step = Time.deltaTime * Stamina.SpeedFactor;
+                    // docs/66 M1: the ash tide slows the walk in its ash (null everywhere else).
+                    if (FloorPace != null)
+                        step = FloorPace(step);
+                    IsMoving = _motion.Move(_steer.x, _steer.y, step, _arena.Geometry);
+                }
                 Momentum?.Walk(MomentumRule.Stride(fromX, fromY, _motion.X, _motion.Y));
             }
             // ...and after the walk a pad launches the hero once it has stood still on the pad's centre for the pad's beat

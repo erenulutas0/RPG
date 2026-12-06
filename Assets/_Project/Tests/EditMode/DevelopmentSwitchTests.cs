@@ -56,6 +56,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.OutworksPath, "on");
                 Write(DevelopmentStart.JumpButtonPath, "on");
                 Write(DevelopmentStart.OpenMapPath, "B");
+                Write(DevelopmentStart.NewFloorPath, "observatory");
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
                 Write(DevelopmentStart.RiftbladePath, "on");
@@ -78,6 +79,7 @@ namespace Cryptforge.Tests
                     DevelopmentStart.Puppet()), Is.EqualTo((true, true, true, true)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
+                Assert.That(DevelopmentStart.NewFloorSwitch(), Is.EqualTo("observatory"), "The new floor (docs/66 M1).");
                 Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade on the roster (docs/46).");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
@@ -100,6 +102,7 @@ namespace Cryptforge.Tests
                     DevelopmentStart.Puppet()), Is.EqualTo((false, true, false, false)));
                 Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
+                Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "No new floor in a release build.");
                 Assert.That(DevelopmentStart.Riftblade(), Is.False, "No Riftblade in a release build: the two heroes as shipped.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
@@ -153,6 +156,29 @@ namespace Cryptforge.Tests
             Write(DevelopmentStart.OpenMapPath, text);
             Write(DevelopmentStart.RegionPreviewPath, "hall");
             Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "Only on the foundry.");
+        }
+
+        // docs/66 M1's new-floor.txt: its first line names the floor ("choir" or "observatory", either case; any other text
+        // the Choir, NewFloorStart), read only on the foundry; no file, or nothing in it, is no new floor.
+        [TestCase("choir", "choir")]
+        [TestCase("Observatory", "observatory")]
+        [TestCase("on", "choir")]
+        [TestCase("  OBSERVATORY  \n", "observatory")]
+        public void TheNewFloorsFileNamesTheFloor(string text, string key)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(NewFloorStart.KeyFromSwitch(DevelopmentStart.NewFloorSwitch()), Is.Null, "No file, no new floor.");
+            Assert.That(Path.GetFileName(DevelopmentStart.NewFloorPath), Is.EqualTo("new-floor.txt"));
+            Write(DevelopmentStart.NewFloorPath, text);
+            Assert.That(NewFloorStart.KeyFromSwitch(DevelopmentStart.NewFloorSwitch()), Is.EqualTo(key));
+            Write(DevelopmentStart.NewFloorPath, "   ");
+            Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "Nothing in it, no new floor.");
+            Write(DevelopmentStart.NewFloorPath, text);
+            Write(DevelopmentStart.RegionPreviewPath, "hall");
+            Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "Only on the foundry.");
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Write(DevelopmentStart.RegionPreviewPath, "foundry");
+            Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "A release build ignores it.");
         }
 
         // docs/46's nix.txt: any text in it but "off" puts the Riftblade on the roster; no file, nothing in it or "off" leaves

@@ -197,6 +197,64 @@ namespace Cryptforge.Tests
             Assert.That(labels.Count, Is.EqualTo(map.Sites.Count - map.SiteCount(OpenMapSiteKind.KeeperStop)));
         }
 
+        // docs/66 M1: the new floors' greyboxes (NewFloorStart's maps) as the scene builds them - a few thousand vertices; every
+        // walkable cell's centre drawn last by its own floor or ramp (the Choir's one level, the Observatory's three terraces
+        // and six stairways), so the painter's order hides no ground; blocks hiding less than a walker's margin; and a mark
+        // and a label for every site - the entry, the halls' districts, the Forge, the gate, the altars, the openings.
+        private static IEnumerable<string> NewFloors() => new[] { NewFloorStart.Choir, NewFloorStart.Observatory };
+
+        [TestCaseSource(nameof(NewFloors))]
+        public void TheNewFloorsGreyboxesDrawEveryCellAndMarkEverySite(string key)
+        {
+            OpenMap map = NewFloorStart.Build(key);
+            OpenMapGreybox box = OpenMapGreybox.Build(map);
+            TestContext.Out.WriteLine($"{key}: {box.VertexCount} vertices in {box.Chunks.Count} chunks");
+            Assert.That(box.VertexCount, Is.InRange(1000, 20000), "A greybox of a few thousand vertices.");
+            int cells = 0, ramps = 0;
+            for (int row = 0; row < map.Rows; row++)
+                for (int column = 0; column < map.Columns; column++)
+                {
+                    byte cell = map.Cell(column, row);
+                    if (OpenMap.KindOf(cell) == OpenMapCell.Solid)
+                    {
+                        float top = box.BlockTop(column, row);
+                        for (int k = 1; row + k < map.Rows; k++)
+                        {
+                            if (!OpenMap.IsWalkable(map.Cell(column, row + k)))
+                                continue;
+                            float hidden = 2f * (top - box.SurfaceAt(column, row + k, row + k)) - (k - 1);
+                            Assert.That(hidden, Is.LessThan(HeroMargin), $"The block at ({column}, {row}).");
+                        }
+                        continue;
+                    }
+                    if (!OpenMap.IsWalkable(cell))
+                        continue;
+                    float x = map.CentreX(column), y = map.CentreY(row);
+                    float drawnY = OpenMapGreybox.DrawnY(y, map.Height(x, y));
+                    Assert.That(Topmost(box, column, x, drawnY, out Rgba colour), Is.True, $"({column}, {row}) is drawn.");
+                    int level = OpenMap.LevelOf(cell);
+                    if (OpenMap.KindOf(cell) == OpenMapCell.Floor)
+                        Assert.That(colour, Is.EqualTo(OpenMapGreybox.FloorColours[level]), $"({column}, {row}): its floor is on top.");
+                    else
+                        ramps++;
+                    cells++;
+                }
+            Assert.That(cells, Is.GreaterThan(1500));
+            Assert.That(ramps, Is.EqualTo(key == NewFloorStart.Observatory ? 6 * 6 * 3 : 0), "Six stairways of 6 x 3 on the Observatory.");
+
+            var labels = new HashSet<string>();
+            foreach (OpenMapGreyboxLabel label in box.Labels)
+            {
+                Assert.That(labels.Add(label.Text), Is.True, label.Text + " once.");
+                OpenMapSite site = map.Sites[label.Site];
+                if (site.Kind != OpenMapSiteKind.Landmark)
+                    Assert.That(box.ChunkOf(site.Column, site.Row).Markers.IsEmpty, Is.False, label.Text + "'s chunk draws a mark.");
+            }
+            foreach (string name in new[] { "E", "G", "F", "D1", "D2", "D3", "D4", "Y1", "Y2", "H1", "H4" })
+                Assert.That(labels.Contains(name), Is.True, name);
+            Assert.That(labels.Count, Is.EqualTo(map.Sites.Count));
+        }
+
         // The plan is the map's alone: built twice, the same vertices in the same order.
         [Test]
         public void ThePlanIsAFunctionOfTheMap()

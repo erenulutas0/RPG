@@ -118,6 +118,10 @@ namespace Cryptforge.Core
         public AltarService Altars { get; private set; }
         // The foundry pit's eruptions (inactive elsewhere).
         public PitEruptionService Pit { get; private set; }
+        // docs/66 M1's floor rules on a new floor (development/new-floor.txt): the Choir of Gears' bell and the Ashen
+        // Observatory's ash tide, each active only on its floor; null on every other run.
+        public BellService Bell { get; private set; }
+        public AshTideService AshTide { get; private set; }
         // The foundry gate boss's slams (WardenRule).
         public WardenSlamService Warden { get; private set; }
         // The Mirror Sentries' guards (MirrorGuardRule): their turn, their budget and the reflection they pay the hero.
@@ -153,8 +157,14 @@ namespace Cryptforge.Core
         // the pit is the cause, not the enemy whose hit landed before it - its blow has no attacker, and LastAttacker
         // named that enemy (the run flow's review, 2026-11-11). An enemy's next hit clears it.
         public bool LastHurtByPit { get; private set; }
-        // The killer telemetry writes into run_end's cause (killed_by:<id>): the pit's id, the last attacker's, or none.
-        public string KillerTelemetryId => LastHurtByPit ? PitEruptionService.KillerId : LastAttacker != null ? LastAttacker.Id : null;
+        // docs/66 M1: a new floor's rule hurt the hero after any enemy's hit - the bell's toll or the ash's drain, whose blows
+        // have no attacker either - its killer id (BellService.KillerId, AshTideService.KillerId); null otherwise, and always
+        // on every other run. An enemy's next hit clears it.
+        public string LastHurtByHazard { get; private set; }
+        // The killer telemetry writes into run_end's cause (killed_by:<id>): the pit's id, a floor rule's, the last
+        // attacker's, or none.
+        public string KillerTelemetryId => LastHurtByPit ? PitEruptionService.KillerId
+            : LastHurtByHazard != null ? LastHurtByHazard : LastAttacker != null ? LastAttacker.Id : null;
         // The run's result is on disk (docs/58 3.1, save before any video): the profile was written once more as the run
         // ended, after the bank's deposit, and that write returned without an exception. False until then, false when it
         // failed (the result screen then offers no video), and false again from RestartRun. Neither the bank's own save,
@@ -353,7 +363,8 @@ namespace Cryptforge.Core
                 BeginRun();
             bool catchUp = StartFloor > 1;
             // The gate's arrival is the court's: a run on the open map (docs/65 B4a) begins at its entry.
-            bool arrival = !catchUp && DevelopmentStart.GateArrival() && _encounters.OpenMapKeyFor(StartFloor) == null;
+            bool arrival = !catchUp && DevelopmentStart.GateArrival() && _encounters.OpenMapKeyFor(StartFloor) == null &&
+                           _encounters.NewFloorKeyFor(StartFloor) == null;
             _encounters.Initialize(Choices, Forge, () => HeroStats.Difficulty, Upgrades, Drops, arrival || IsChoosingMap || catchUp,
                 Run.Seed, StartFloor, Tier);
             if (arrival) gameObject.AddComponent<GateArrivalView>().Initialize(this, movement);
@@ -407,6 +418,16 @@ namespace Cryptforge.Core
                 if (movement != null && DevelopmentStart.JumpButton())
                     JumpButtonView.Create(this, movement);
             }
+            // docs/66 M1 (development/new-floor.txt): a run whose floor 1 plays a new floor's map - the encounter has shown it
+            // and stood the hero at its entry, so the walk and the camera are put there too, and again at the court's entry when
+            // the floor is left. No jump: the new floors play none.
+            if (_encounters.PlaysNewFloor)
+            {
+                if (movement != null)
+                    movement.PlaceAt(_encounters.HeroFloorX, _encounters.HeroFloorY);
+                SnapCamera();
+                _encounters.NewFloorLeft += OnNewFloorLeft;
+            }
             // docs/65 B4a: the jump's ready cue under the hero's feet, wherever the run jumps (the probe's court, the open map).
             if (_encounters.Jump != null && movement != null)
                 gameObject.AddComponent<JumpReadyView>().Initialize(this, movement);
@@ -416,6 +437,19 @@ namespace Cryptforge.Core
             Pit = gameObject.AddComponent<PitEruptionService>();
             Pit.Initialize(this, _hero);
             gameObject.AddComponent<PitEruptionView>().Initialize(Pit);
+            // docs/66 M1: a new floor's rule - the bell on the Choir, the ash tide on the Observatory - each running only while
+            // the floor in play's sites name it (as the pit's does on the court's), drawn, and logged as each toll and tide
+            // ends. Nothing on any other run.
+            if (_encounters.PlaysNewFloor)
+            {
+                Bell = gameObject.AddComponent<BellService>();
+                Bell.Initialize(this, _hero);
+                gameObject.AddComponent<BellView>().Initialize(Bell, _hero.transform);
+                AshTide = gameObject.AddComponent<AshTideService>();
+                AshTide.Initialize(this, _hero);
+                gameObject.AddComponent<AshTideView>().Initialize(AshTide);
+                telemetry.WatchFloorRules(Bell, AshTide);
+            }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
             // docs/46's Riftblade: its bleeds, the hits its dash turned and its hold at the gate boss's feet.
@@ -587,6 +621,8 @@ namespace Cryptforge.Core
                 StartFloor = StartFloor,
                 // docs/65 B4a: the open map's layout a run plays (development/open-map.txt), null on the court.
                 OpenMap = _encounters.OpenMapKeyFor(StartFloor),
+                // docs/66 M1: the new floor a run's floor 1 plays (development/new-floor.txt), null otherwise.
+                NewFloor = _encounters.NewFloorKeyFor(StartFloor),
                 Gear = Gear,
                 Tier = Tier,
                 KillerId = () => KillerTelemetryId,
@@ -785,6 +821,21 @@ namespace Cryptforge.Core
             HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
             if (movement != null)
                 movement.PlaceAt(swap.ArriveX, swap.ArriveY);
+            SnapCamera();
+        }
+
+        // docs/66 M1: the new floor's map was left for the court (the descent from its floor 1), the hero at the court's
+        // entry: the walk is put there on the court's ground and the camera on the hero at once.
+        private void OnNewFloorLeft(float x, float y)
+        {
+            HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
+            if (movement != null)
+                movement.PlaceAt(x, y);
+            SnapCamera();
+        }
+
+        private static void SnapCamera()
+        {
             Camera camera = Camera.main;
             ArenaCameraFollow follow = camera != null ? camera.GetComponent<ArenaCameraFollow>() : null;
             if (follow != null)
@@ -802,11 +853,21 @@ namespace Cryptforge.Core
                 LastHurtByPit = true;
                 return;
             }
+            // docs/66 M1: the bell's toll or the ash's drain (never on any other run).
+            string hazard = Bell != null && Bell.IsTollingHero ? BellService.KillerId
+                : AshTide != null && AshTide.IsDrainingHero ? AshTideService.KillerId : null;
+            if (hazard != null)
+            {
+                LastHurtByHazard = hazard;
+                LastHurtByPit = false;
+                return;
+            }
             EnemyDefinition attacker = _encounters.DefinitionOf(context.Source);
             if (attacker != null)
             {
                 LastAttacker = attacker;
                 LastHurtByPit = false;
+                LastHurtByHazard = null;
             }
         }
 

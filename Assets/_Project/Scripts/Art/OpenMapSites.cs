@@ -26,7 +26,9 @@ namespace Cryptforge.Art
     //     that spot lacks a spawn's margin of floor or a straight walk from the boss, the same spot EscortSpacing further
     //     south, up to EscortRows rows; none, and PlaceAtGate throws (the layout's apron is too small);
     //   - the centre's hazard: none, or the floor's own rule's kind given here (never the court's pit, whose band is the
-    //     court's own).
+    //     court's own);
+    //   - a room's chest (docs/66 M1, ChestSpot): ChestRule's ring round the map's middle where it stands on floor, each of
+    //     its four turns carried outward along its own direction off solid ground (the Choir's bell dais) - ChestRing.
     // Pure, immutable once built; it reads its map's ground (Contains, Segment) and never its navigation, so one sites
     // object may serve the map it was built on for one run.
     public sealed class OpenMapSites : IFloorSites
@@ -36,6 +38,10 @@ namespace Cryptforge.Art
         // The gate's escort, along the floor's x then south: the court's spacing (FoundryMap.GateBossSpacing).
         public const float EscortSpacing = FoundryMap.GateBossSpacing;
         public const int EscortRows = 4;
+        // The room chest's ring (ChestRing): ChestRule.PreferredDistance in tenths of a unit, and how many tenths a turn may
+        // be carried outward (20 units: past any solid centre a layout may hold).
+        public const int ChestTenths = 18;
+        public const int ChestStepLimit = 200;
 
         private readonly OpenMap _map;
         private readonly float _entryX;
@@ -49,6 +55,8 @@ namespace Cryptforge.Art
         private readonly float[] _altarY;
         private readonly float _gateX;
         private readonly float _gateY;
+        private readonly float[] _chestX = new float[4];
+        private readonly float[] _chestY = new float[4];
 
         public OpenMapSites(OpenMap map, FloorHazard hazard = FloorHazard.None)
         {
@@ -70,6 +78,7 @@ namespace Cryptforge.Art
                 StandOf(OpenMapSiteKind.Forge, 1, out _forgeX, out _forgeY);
             Numbered(OpenMapSiteKind.HallDistrict, out _roomX, out _roomY);
             Numbered(OpenMapSiteKind.Altar, out _altarX, out _altarY);
+            ChestRing(map, _chestX, _chestY);
         }
 
         // The map the sites stand on.
@@ -142,6 +151,58 @@ namespace Cryptforge.Art
         }
 
         public FloorHazard Hazard { get; }
+
+        // ChestRing's spot for the room's turn (roomIndex mod 4, ChestRule.SpotFor's order: east, north, west, south); false
+        // for a turn ChestRing found no floor for (a corridor of a test's layout), whose chest stands on ChestRule's own ring.
+        public bool ChestSpot(int roomIndex, out float x, out float y)
+        {
+            if (roomIndex < 0)
+                throw new ArgumentOutOfRangeException(nameof(roomIndex));
+            int turn = roomIndex % 4;
+            x = _chestX[turn];
+            y = _chestY[turn];
+            if (!float.IsNaN(x))
+                return true;
+            x = y = 0f;
+            return false;
+        }
+
+        // docs/66 M1, the room chest's ring on an open map: ChestRule's - ChestRule.PreferredDistance east, north, west and
+        // south of the map's middle, floor (0, OriginY + Rows / 2), the framing's middle row in the scene
+        // (OpenMapView.Framing) and the simulation (Geometry) alike, both wide enough that ChestRule never shortens the ring -
+        // each turn where a spawn's margin of floor stands (OpenMap.SpawnMargin, as a site's stand), else carried outward
+        // along its own direction a tenth of a unit at a time to the first point that has it. So a ring on floor stands where
+        // ChestRule always stood it, to the bit (the Observatory's, M0's test hall's), and one over solid ground - the Choir's
+        // bell dais - stands just off its rim, between the dais and the pillars. A turn with no floor within ChestStepLimit
+        // tenths is NaN: ChestSpot leaves it to ChestRule's own ring. One body for the scene and the simulation, never
+        // inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void ChestRing(OpenMap map, float[] x, float[] y)
+        {
+            if (map == null)
+                throw new ArgumentNullException(nameof(map));
+            if (x == null || y == null || x.Length < 4 || y.Length < 4)
+                throw new ArgumentException("The ring has four turns.");
+            float middle = (float)(map.OriginY + (float)(map.Rows * .5f));
+            for (int turn = 0; turn < 4; turn++)
+            {
+                bool found = false;
+                for (int step = 0; step <= ChestStepLimit; step++)
+                {
+                    float distance = step == 0 ? ChestRule.PreferredDistance : (ChestTenths + step) / 10f;
+                    float sx = turn == 0 ? distance : turn == 2 ? -distance : 0f;
+                    float sy = turn == 1 ? (float)(middle + distance) : turn == 3 ? (float)(middle - distance) : middle;
+                    if (!map.Contains(sx, sy, OpenMap.SpawnMargin))
+                        continue;
+                    x[turn] = sx;
+                    y[turn] = sy;
+                    found = true;
+                    break;
+                }
+                if (!found)
+                    x[turn] = y[turn] = float.NaN;
+            }
+        }
 
         // The gate wave's slot's spot (above): the boss at the gate's stand, an escort beside it, south where it must be.
         // One body, never inlined, for the scene and the simulation (docs/66 section 4).
