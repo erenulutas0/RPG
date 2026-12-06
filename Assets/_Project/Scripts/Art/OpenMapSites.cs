@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Cryptforge.Combat;
 
 namespace Cryptforge.Art
@@ -143,6 +144,8 @@ namespace Cryptforge.Art
         public FloorHazard Hazard { get; }
 
         // The gate wave's slot's spot (above): the boss at the gate's stand, an escort beside it, south where it must be.
+        // One body, never inlined, for the scene and the simulation (docs/66 section 4).
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public bool GateSpot(int slot, out float x, out float y)
         {
             if (slot < 0)
