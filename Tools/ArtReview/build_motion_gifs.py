@@ -2,8 +2,8 @@
 
     python Tools/ArtReview/build_motion_gifs.py <capture_root> [out_dir]
 
-capture_root holds one folder per presentation (vanguard-frames, vanguard-puppet, arcanist), each with numbered
-BMP or PNG frames captured at 30 frames a second and marks.txt naming where each segment starts. For every presentation it
+capture_root holds one folder per presentation (vanguard-frames, vanguard-puppet, arcanist, riftblade), each with
+numbered BMP or PNG frames captured at 30 frames a second and marks.txt naming where each segment starts. For every presentation it
 writes <name>-all.gif and one GIF per segment; for every segment more than one presentation recorded, a side-by-side
 compare-<segment>.gif with a caption under each column. out_dir defaults to capture_root/gifs.
 """

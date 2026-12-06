@@ -1,7 +1,7 @@
 #requires -Version 7
 # Records the hero's runtime motion for review (HeroMotionCapture.cs): installs the fixture into the PlayMode tests for
 # one graphics-enabled Unity run, removes it again, then builds the review GIFs (build_motion_gifs.py).
-#   pwsh -File Tools/ArtReview/Run-HeroMotionCapture.ps1 [-Only vanguard-puppet,arcanist] [-Out <folder>]
+#   pwsh -File Tools/ArtReview/Run-HeroMotionCapture.ps1 [-Only vanguard-puppet,arcanist,riftblade] [-Out <folder>]
 param([string]$Only = '', [string]$Out = '', [string]$UnityEditor = 'E:/Unity/Editors/6000.0.65f1/Editor/Unity.exe')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path.Replace('\','/')
