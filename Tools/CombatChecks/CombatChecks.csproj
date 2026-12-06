@@ -85,6 +85,8 @@
     <!-- docs/65 B4b (2026-12-05): the scene's pure readings of the open phase - the rooms after the stair, the challenge's
          hall, the horde's leash with B4a's guard, the three edge marks, and the moments its telemetry logs. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/OpenMapRun.cs" />
+    <!-- docs/66's O1 (2026-12-06): the Ashen Observatory's floor rule, the ash tide - pure; no scene reads it yet. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/AshTideRule.cs" />
     <!-- docs/65 B4a (2026-12-05): the jump's ready cue under the hero's feet, pure, for the scene's JumpReadyView. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/JumpReadyCue.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SlowState.cs" />
@@ -338,6 +340,12 @@
     <Compile Include="../../Assets/_Project/Tests/Support/OpenMapValidator.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenMapLayoutTests.cs" />
     <Compile Include="OpenMapDrawing.cs" />
+    <!-- docs/66's O1 (2026-12-06): the Ashen Observatory as a pure map (AshenObservatoryLayout, Scripts/Art, above), its
+         ash tide's rule, its validator, and on demand its drawing for Tools/OpenMap/draw_open_map.py. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/AshenObservatoryValidator.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/AshenObservatoryTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/AshTideRuleTests.cs" />
+    <Compile Include="AshenObservatoryDrawing.cs" />
     <!-- docs/65's P0b, step B3 (2026-12-05): the open phase's rules on the owner's three layouts. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/OpenPhaseTests.cs" />
     <!-- docs/65's P0b, step B4a (2026-12-05): the open map's greybox as planned (OpenMapGreybox, Scripts/Art, above), the
