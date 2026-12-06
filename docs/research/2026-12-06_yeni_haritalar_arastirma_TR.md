@@ -778,6 +778,20 @@ Atmosfer görselleri malzeme ve ışık için geçerli. Yerleşim yeni üstten p
 (2026-12-06_chatgpt_gorsel_sirasi_TR.md, adım 2 ve 3). Avlu ölçüsünde oldukları için ortak temel adımı daha da
 ucuzlar: salonlar, Forge ve kapı avludaki gibi kenarlarda duruyor.
 
+## 8. Çizimler (2026-12-06): yerleşim onaylı
+
+Şablon (`images/2026-12-06_yeni_haritalar_sablon.png`) üzerinden çizilen iki plan, oyun içi görünümüyle birlikte:
+`images/2026-12-06_carklar_korosu_plan.webp` ve `images/2026-12-06_kul_gozlemevi_plan.webp`. İkisi de şablona uyuyor
+ve oyunun bugünkü kamerası, kahramanı ve düşmanlarıyla çizilmiş.
+
+- **Kapalı salonlar.** İki harita da duvarlarla çevrili iç mekân. Avlu ise açık, havada duran bir platform. Bu kontrast
+  korunacak: farkı artırıyor. Güney (kameraya bakan) duvarlar alçak; oyuncuyu saklamamalı.
+- **Çarklar Korosu.** Sütun gölgeleri sütundan duvara kadar uzanan dar ışınlar. Ses gölgesi olarak mantıklı; güvenli
+  alanın uzunluğu ve dalganın hasarı simülasyonda ayarlanacak. Düşman girişleri: duvarlardaki parmaklıklı açıklıklar.
+- **Kül Gözlemevi.** Üç tam genişlikte teras, aralarında üçer merdiven, kuzeyde kapalı kubbe (boss odası), orta
+  terasın batısında Forge. Kesik çizgi en alt terasta: külün ilk sınırı.
+- **Eksik:** sunaklar (avluda iki tane var); yerleri gri kutuda belirlenecek.
+
 ## Kaynaklar
 
 Dış kaynaklar 2026-12-06'da okundu. Çoğu açılıp okundu; [K3] ayrıca ikinci kez açılıp doğrulandı. [K7], [K15], [K18],
