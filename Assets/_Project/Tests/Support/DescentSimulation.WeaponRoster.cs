@@ -96,13 +96,15 @@ namespace Cryptforge.Tests
         }
 
         // The weapons a run's cards draw from: the roster's when the lever is on (as shipped), the open catalogue otherwise;
-        // with RosterEvolutions the roster's pool carries the shared weapons' evolutions.
+        // with RosterEvolutions the roster's pool carries the shared weapons' evolutions; with docs/70's new shared weapons in
+        // (FoundryLevers.SharedWeapons: by default when all three of docs/69's new heroes stand on the roster) the pool holds
+        // them after the shipped six (SharedPoolFor, null otherwise: the shipped path unchanged).
         internal static HeroWeapon[] CatalogueFor(string ownWeaponId, FoundryLevers levers) =>
             levers.WeaponRoster
                 ? RosterCatalogue(ownWeaponId,
                     levers.RosterEvolutions
-                        ? WithRosterEvolutions(levers.RosterPool ?? RosterWeapons(), levers.RosterEvolutionTomeIds, levers.RosterEvolutionMortarScale)
-                        : levers.RosterPool,
+                        ? WithRosterEvolutions(levers.RosterPool ?? SharedPoolFor(levers) ?? RosterWeapons(), levers.RosterEvolutionTomeIds, levers.RosterEvolutionMortarScale)
+                        : levers.RosterPool ?? SharedPoolFor(levers),
                     RosterSignaturesFor(levers))
                 : WeaponCatalogue();
 
@@ -166,6 +168,22 @@ namespace Cryptforge.Tests
                 {
                     evolution = CinderSawEvolution();
                     tome = tomes[2];
+                }
+                // docs/70's three new shared weapons, with their proposals' tomes (SharedEvolutionTomes).
+                else if (pool[i].Id == GravityAnvilRule.WeaponId)
+                {
+                    evolution = GravityAnvilEvolution();
+                    tome = SharedEvolutionTomes[0];
+                }
+                else if (pool[i].Id == EmberMineRule.WeaponId)
+                {
+                    evolution = EmberMinesEvolution();
+                    tome = SharedEvolutionTomes[1];
+                }
+                else if (pool[i].Id == SearingLanceRule.WeaponId)
+                {
+                    evolution = SearingLanceEvolution();
+                    tome = SharedEvolutionTomes[2];
                 }
                 else
                 {

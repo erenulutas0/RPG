@@ -1757,6 +1757,8 @@ namespace Cryptforge.Tests
                 SkillsLeaveFloor();
                 // docs/69's research Coil Anchor goes out with its floor too (nothing for any other hero).
                 KitLeavesFloor();
+                // docs/70's Ember Mines go out with their floor (nothing without them).
+                SharedWeaponsLeaveFloor();
                 _hallsOnEarlierFloors += LaterHalls(_authored);
                 _authored = _authored.Next;
                 _levers = LaterFloorLevers(_runLevers, _authored);
@@ -1925,6 +1927,8 @@ namespace Cryptforge.Tests
                     // docs/69's new heroes: skill 1's effect, the research skills' clocks (nothing for any other hero).
                     if (_kit != null)
                         TickKit();
+                    // docs/70's Gravity Anvil: the pinned enemies' clocks where no skill steps them (nothing before a pin).
+                    TickWeaponTouches();
                 }
                 if (!_revealHold)
                     EnemyAttacks();
@@ -3769,6 +3773,13 @@ namespace Cryptforge.Tests
                     WeaponRuntime weapon = _loadout.At(slot).Runtime;
                     // docs/69's Overclock readies a new hero's weapons faster while it holds (KitWeaponStep).
                     weapon.Tick(_kit != null ? KitWeaponStep() : Step);
+                    // docs/70's Ember Mines lay rather than strike: their slot steps its field, bursts what was stepped on
+                    // and lays a mine when ready (MinesSlot; no other weapon lays mines).
+                    if (weapon.Pattern.LaysMines)
+                    {
+                        MinesSlot(slot, weapon);
+                        continue;
+                    }
                     if (!weapon.IsReady)
                         continue;
                     // Its Range, or an aura's own circle (WeaponRuntime.TargetReach), as AttackController acquires - or, for
@@ -3786,6 +3797,9 @@ namespace Cryptforge.Tests
                     else if (splashRadius > 0f && weapon.Pattern.StrikesRoundWielder)
                         // docs/63's Cinder Saw: an aura's circle round the hero, as AttackController gathers it.
                         CollectNear(null, HeroX, HeroY, splashRadius, _nearby);
+                    else if (splashRadius > 0f && weapon.Pattern.StrikesAlongLine)
+                        // docs/70's Searing Lance: the line from the hero through the target to its reach.
+                        CollectAlongLine(target, weapon.TargetReach, splashRadius, _nearby);
                     else if (splashRadius > 0f)
                         CollectNear(target, splashRadius, _nearby);
                     _pulse.Clear();
@@ -3825,6 +3839,9 @@ namespace Cryptforge.Tests
                     // Mortar's arcs, the Bow's kindling (nothing for any other hero).
                     if (_kit != null && struck)
                         KitStruck(slot, weapon, target, targetX, targetY);
+                    // docs/70's Gravity Anvil pins what it struck (PinStruck; nothing for any other weapon).
+                    if (struck && weapon.Pattern.HoldsACrowd)
+                        PinStruck(slot, target);
                     // Quicksilver Stride's wound (CombatSetup.OpenWound, on StruckWith): a crit of the stride's weapon - its
                     // rhythm's, a rolled one or the primed one - opens a wound of its share of the landing on the strike's own
                     // target after its shares (WeaponRuntime.LastLanding); no splash, splinter, pulse or tick opens one.

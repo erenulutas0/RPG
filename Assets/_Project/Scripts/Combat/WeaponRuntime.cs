@@ -64,6 +64,10 @@ namespace Cryptforge.Combat
         public float KillBurst => _killBurst.Value;
         // How many of this weapon's kills have burst: one for each enemy a strike felled while it carried a share.
         public int KillBurstsFired { get; private set; }
+        // docs/70's Ember Mines: the mines this weapon has laid (TryLay) and the bursts it has landed (Blast); 0 on every
+        // weapon that lays none.
+        public int MinesLaid { get; private set; }
+        public int MinesBurst { get; private set; }
         // The factor on every radius below, 1 for a weapon nothing has widened.
         public float Area => _area.Value;
 
@@ -204,6 +208,8 @@ namespace Cryptforge.Combat
             PulsesFired = 0;
             SplintersFired = 0;
             KillBurstsFired = 0;
+            MinesLaid = 0;
+            MinesBurst = 0;
             AttacksMade = 0;
             Seed = 0;
             Momentum = null;
@@ -346,6 +352,47 @@ namespace Cryptforge.Combat
             // near what the attacker hit.
             Pulse(source, inPulseRadius, gateBoss, elites);
             return true;
+        }
+
+        // docs/70's Ember Mines: a ready mine weapon's attack, which lays a mine rather than striking (AttackPattern.LaysMines;
+        // the caller puts the mine down where EmberMineRule.Spot says). It consumes the cadence and counts the attack as
+        // TryAttack does, so the Tempo tome and the weapon's own lines lay mines faster exactly as they swing a sword faster;
+        // nothing is struck, nothing crits, and the burst is Blast's. False while the cadence runs.
+        public bool TryLay()
+        {
+            if (_cooldown > 0f)
+                return false;
+            _cooldown = Interval;
+            AttacksMade++;
+            MinesLaid++;
+            return true;
+        }
+
+        // docs/70's Ember Mines: one mine's burst - this weapon's Damage times the pattern's fraction on every living enemy
+        // caught (the caller gathers them round the mine at SplashRadius, EmberMineRule.InBlast), each landing through the gate
+        // boss's and the elites' shares as every landing of the weapon is (LandingOn); never critical. The burst is the
+        // weapon's strike for its evolution's sake: what it fells bursts where it fell (KillBurst, aroundTheFallen), as a
+        // strike's splash does. Returns how many enemies it reached.
+        public int Blast(IReadOnlyList<IDamageable> caught, IDamageable source = null, INeighbourhood aroundTheFallen = null,
+            IDamageable gateBoss = null, IReadOnlyList<IDamageable> elites = null)
+        {
+            MinesBurst++;
+            if (caught == null)
+                return 0;
+            float damage = Damage * Pattern.SplashFraction;
+            float burstShare = KillBurst;
+            int reached = 0;
+            for (int i = 0; i < caught.Count; i++)
+            {
+                IDamageable struck = caught[i];
+                if (struck == null || !struck.IsAlive)
+                    continue;
+                Land(struck, damage, source, false, gateBoss, elites);
+                NoteIfFelled(struck, burstShare);
+                reached++;
+            }
+            Burst(burstShare, source, aroundTheFallen, gateBoss, elites);
+            return reached;
         }
 
         // Only the strike's own landings call this - its target, its splash, its cleave - so a burst's kills, a
