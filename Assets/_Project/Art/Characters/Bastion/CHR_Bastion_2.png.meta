@@ -1,0 +1,364 @@
+fileFormatVersion: 2
+guid: 0611feff02124d43b4fad412ab37c289
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8829360765953815973
+    second: bastion_hit_north_0
+  - first:
+      213: 5019500322178016051
+    second: bastion_death_north-east_4
+  - first:
+      213: -5972505641943026984
+    second: bastion_death_north_0
+  - first:
+      213: 7704792067053993600
+    second: bastion_death_north_1
+  - first:
+      213: 3674930373261490884
+    second: bastion_death_north_2
+  - first:
+      213: -6930410696051591660
+    second: bastion_death_north_3
+  - first:
+      213: -4636860618762723236
+    second: bastion_death_north_4
+  - first:
+      213: -6206280052065239333
+    second: bastion_death_north-west_3
+  - first:
+      213: 6136492965319057260
+    second: bastion_death_north-west_4
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: bastion_hit_north_0
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 4
+        width: 104
+        height: 116
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06034483}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 667154472416b8c356b2123740b26ab1
+      internalID: 8829360765953815973
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2
+        width: 89
+        height: 118
+      alignment: 9
+      pivot: {x: 0.49438202, y: 0.16101695}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 464ed66850ffce02b795aafaeb399203
+      internalID: 5019500322178016051
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north_0
+      rect:
+        serializedVersion: 2
+        x: 266
+        y: 3
+        width: 104
+        height: 117
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05982906}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87d828dd7ff11b30b10683c13911538d
+      internalID: -5972505641943026984
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north_1
+      rect:
+        serializedVersion: 2
+        x: 765
+        y: 7
+        width: 100
+        height: 113
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05309735}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dc27b2503d36c8bc38bb9a5f940aa22
+      internalID: 7704792067053993600
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north_2
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 6
+        width: 97
+        height: 114
+      alignment: 9
+      pivot: {x: 0.49484536, y: 0.10526316}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 239ab96cc5fe6da33df25dd34bdef281
+      internalID: 3674930373261490884
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north_3
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 7
+        width: 97
+        height: 113
+      alignment: 9
+      pivot: {x: 0.49484536, y: 0.14159292}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c373a078f78b48fcbc8fa717891bf53
+      internalID: -6930410696051591660
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north_4
+      rect:
+        serializedVersion: 2
+        x: 668
+        y: 7
+        width: 97
+        height: 113
+      alignment: 9
+      pivot: {x: 0.49484536, y: 0.15044248}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c84d4123ed3f2af00981a083e19da586
+      internalID: -4636860618762723236
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 89
+        y: 3
+        width: 88
+        height: 117
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.14529915}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65ebf632ba56f4b917c5120cc62b22af
+      internalID: -6206280052065239333
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_death_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 3
+        width: 89
+        height: 117
+      alignment: 9
+      pivot: {x: 0.50561798, y: 0.15384615}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51313b7898aaec5a7fca8a92e738384a
+      internalID: 6136492965319057260
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      bastion_hit_north_0: 8829360765953815973
+      bastion_death_north-east_4: 5019500322178016051
+      bastion_death_north_0: -5972505641943026984
+      bastion_death_north_1: 7704792067053993600
+      bastion_death_north_2: 3674930373261490884
+      bastion_death_north_3: -6930410696051591660
+      bastion_death_north_4: -4636860618762723236
+      bastion_death_north-west_3: -6206280052065239333
+      bastion_death_north-west_4: 6136492965319057260
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:
