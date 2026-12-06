@@ -14,23 +14,28 @@ namespace Cryptforge.Combat
     // the open, then step behind a pillar - the bell is the hero's scythe.
     //
     // Every number is a named constant with its sweep beside it in parentheses; BellLevers carries each one, so the simulation
-    // (docs/66 M2) sweeps them without touching the rule, and the scene (M1) plays the defaults. Nothing in the game reads any
-    // of it yet. Pure: no UnityEngine; Tools/CombatChecks compiles it. The hit test is one body never inlined (Reach), in
+    // (docs/66 M2) sweeps them without touching the rule, and the scene (M1) plays the defaults. The period, the warning and
+    // the hero's pay are M2's fit (docs/66 section 8: the foundry simulation's floor 1 on the Choir, seeds 1-200, against the
+    // shipped court), C1's first numbers beside them. Nothing in the game reads any of it yet. Pure: no UnityEngine; Tools/CombatChecks compiles it. The hit test is one body never inlined (Reach), in
     // doubles, so the scene and the simulation cannot part on a point at a shadow's edge (docs/21's lesson; Unity's Mono
     // reckons float products wider than .NET, docs/66 section 4).
     public static class BellRule
     {
         // ---- The clock ----------------------------------------------------------------------------------------------
 
-        // The bell tolls this often: the toll is the wave's start.
-        public const float PeriodSeconds = 12f; // (9-16)
-        // The bell swings this long before each toll: the warning, the shadows lit (the research: no words on screen).
-        public const float WarningSeconds = 1.5f; // (1.2-2.0)
+        // The bell tolls this often: the toll is the wave's start. M2: the sweep's top - 12 s tolled the pilots that dodge
+        // into a standstill 21 times a floor and cost the standing pilot four picks; 16 tolls 16 times (C1: 12).
+        public const float PeriodSeconds = 16f; // (9-16)
+        // The bell swings this long before each toll: the warning, the shadows lit (the research: no words on screen). The
+        // lead's call on C1's R4 (the dais's rim out of reach at 1.5 s), M2's start, and the sweep's best: at 1.8 s or 1.5 s
+        // more of every cohort is struck (C1: 1.5).
+        public const float WarningSeconds = 2f; // (1.2-2.0)
 
         // ---- The wave -----------------------------------------------------------------------------------------------
 
         // The front's speed, floor units a second, from the bell's centre to the walls (on the Choir's 43-unit octagon it
-        // reaches the farthest corner, 23.3 units out, 1.94 s after the toll).
+        // reaches the farthest corner, 23.3 units out, 1.94 s after the toll). M2 kept it: 9 holds the sheltered pilots
+        // longer (a pick fewer), 16 strikes more of every cohort.
         public const float WaveSpeed = 12f; // units a second (9-16)
         // A pillar's shadow is as wide, seen from the bell, as a pillar this many units either side of its axis: the angle
         // atan(ShadowHalfWidth / ring radius) either side of the pillar's bearing. docs/66 gives no number: this is the Choir's
@@ -40,8 +45,10 @@ namespace Cryptforge.Combat
 
         // ---- The pay ------------------------------------------------------------------------------------------------
 
-        // The struck hero's loss, a share of its maximum health: the pit's (PitEruptionRule.HeroShare).
-        public const float HeroShare = .1f; // (0.06-0.14)
+        // The struck hero's loss, a share of its maximum health. M2: at 16 s the clumsy cohort's climb within its noise of
+        // the shipped court's (0.06 eases it 3 points more, 0.08 hardens it 4.5); the careful pilot is struck about once in
+        // three floors, the clumsy one about five times a floor (C1: the pit's 0.1, PitEruptionRule.HeroShare).
+        public const float HeroShare = .07f; // (0.06-0.14)
         // A struck enemy's loss, a share of its own maximum: the pit's (PitEruptionRule.EnemyShare).
         public const float EnemyShare = .4f; // (0.25-0.6)
         // The floor's boss, should it fight in the hall: the pit's chip (PitEruptionRule.BossShare), not EnemyShare, which
