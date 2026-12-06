@@ -52,6 +52,9 @@ namespace Cryptforge.UI
         public OpenMap OpenMap { get; private set; }
         public OpenMapView OpenMapView { get; private set; }
         public bool IsOpenMapShown => OpenMap != null;
+        // Whether the open map in play carries the court's sites - docs/65's open phase, a phase on the court's floor 1 whose
+        // altars and pit hold until its stair - rather than its own (docs/66 M1's new floor, whose altars stand on the map).
+        public bool HoldsCourtSites => OpenMap != null && ReferenceEquals(_openGeometry.Sites, FoundryMap.Court);
         private ArenaGeometry _openGeometry;
 
         // Shows a run's open map, once a scene: before this view's Awake too (CombatSetup.Awake may initialise the encounter

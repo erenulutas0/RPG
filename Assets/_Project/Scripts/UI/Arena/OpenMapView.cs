@@ -144,7 +144,10 @@ namespace Cryptforge.UI
             text.fontSize = 48;
             text.fontStyle = FontStyle.Bold;
             bool stair = label.Kind == OpenMapSiteKind.Stair;
-            text.characterSize = stair ? .16f : label.Kind == OpenMapSiteKind.Crate ? .06f : .08f;
+            // docs/66 M1: a floor's sites (the halls' districts, the Forge, the gate) read across the phone's screen.
+            bool site = label.Kind == OpenMapSiteKind.HallDistrict || label.Kind == OpenMapSiteKind.Forge ||
+                        label.Kind == OpenMapSiteKind.Gate;
+            text.characterSize = stair ? .16f : site ? .12f : label.Kind == OpenMapSiteKind.Crate ? .06f : .08f;
             text.color = LabelColour(label.Kind);
             MeshRenderer renderer = holder.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = font.material;
@@ -163,6 +166,10 @@ namespace Cryptforge.UI
                 case OpenMapSiteKind.Anvil: return new Color(1f, .78f, .45f, 1f);
                 case OpenMapSiteKind.Mouth: return new Color(.85f, .7f, 1f, 1f);
                 case OpenMapSiteKind.Landmark: return new Color(.75f, .75f, .8f, .8f);
+                case OpenMapSiteKind.HallDistrict: return new Color(1f, .72f, .6f, 1f);
+                case OpenMapSiteKind.Forge: return new Color(1f, .72f, .4f, 1f);
+                case OpenMapSiteKind.Gate: return new Color(.86f, .9f, 1f, 1f);
+                case OpenMapSiteKind.Altar: return new Color(.84f, .7f, 1f, 1f);
                 default: return new Color(.95f, .93f, .88f, 1f);
             }
         }

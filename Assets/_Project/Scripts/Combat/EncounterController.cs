@@ -364,8 +364,10 @@ namespace Cryptforge.Combat
             FloorNumber = firstNumber;
             StartFloorNumber = firstNumber;
             _hallsOnEarlierFloors = hallsBefore;
-            // docs/65 B4a: whether this run plays on the open map (which takes precedence over the Outworks), then docs/62
-            // P0a: whether it plays the Outworks before floor 1's halls - both decided before the floor's rooms are.
+            // docs/66 M1: whether this run's floor 1 plays a new floor's map (which takes precedence over both below); docs/65
+            // B4a: whether it plays on the open map (which takes precedence over the Outworks), then docs/62 P0a: whether it
+            // plays the Outworks before floor 1's halls - all decided before the floor's rooms are.
+            DecideNewFloor(first, firstNumber);
             DecideOpenMap(first, firstNumber);
             DecideOutworks(first, firstNumber);
             // The floor a run starts on plays no arrival: the frost and the melt belong to the descent onto it.
@@ -489,6 +491,8 @@ namespace Cryptforge.Combat
                 throw new InvalidOperationException("Descending requires a cleared floor with a next floor.");
 
             ReleaseHorde(true);
+            // docs/66 M1: a new floor's map hands the floor to the court, the hero at the court's entry.
+            LeaveNewFloor();
             _roomsClearedOnEarlierFloors += _floorProgress.RoomsCleared;
             _hallsOnEarlierFloors += LaterHalls(_currentFloor);
             FloorNumber++;
@@ -518,6 +522,9 @@ namespace Cryptforge.Combat
         private bool _holdingForGate;
         public float GateOpensIn => IsHoldingForGate && _currentFloor != null
             ? Mathf.Max(0f, GateNotBeforeOn(_currentFloor) - FloorClockSeconds) : 0f;
+        // The floor clock's reading the current floor's gate holds for (0: it holds for none) - docs/66 M1's floor length
+        // (NewFloorStart.FloorLength) for a rule that reads a last minute.
+        public float GateNotBeforeSeconds => _currentFloor != null ? GateNotBeforeOn(_currentFloor) : 0f;
         // Seconds before the floor is overrun, and whether it already is.
         public float FloorClockRemaining => HordeClock.Remaining(FloorClockSeconds);
         public bool IsFloorOvertime => _horde != null && _horde.IsOvertime;
@@ -823,6 +830,10 @@ namespace Cryptforge.Combat
             // player walks to fetch them. A frozen frame is no frame, as the simulation has none while a choice is open.
             if (_drops != null && Time.deltaTime > 0f)
                 _drops.CollectNear(HeroFloorX, HeroFloorY);
+
+            // docs/66 M1's new floor (EncounterController.NewFloor.cs): the horde's leash on the floor's map; its rooms play on.
+            if (IsOnNewFloor)
+                TickNewFloor(Time.deltaTime);
 
             // docs/65's open phase (EncounterController.OpenMap.cs): while it runs the floor's rooms wait; its stair, held,
             // swaps the open map for the court and plays the floor's forge, its first elite room and its boss.

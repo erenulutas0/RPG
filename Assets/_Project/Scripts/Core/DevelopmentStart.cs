@@ -139,6 +139,17 @@ namespace Cryptforge.Core
         // The file's first line, for OpenMapStart.KeyFromSwitch; null without the file, off the foundry, or in a release build.
         public static string OpenMapSwitch() => FoundryRegion() ? ReadFirstLine(OpenMapFileName) : null;
 
+        // docs/66 step M1, the two new floors in greybox: a line in it has a run that begins on floor 1 of the foundry play
+        // that floor on a new map - "choir" the Choir of Gears and its bell, "observatory" the Ashen Observatory and its ash
+        // tide, either case, any other text the Choir (NewFloorStart.KeyFromSwitch) - its rooms at the map's sites, the
+        // Warden out of its gate; floor 2 on as shipped. It takes precedence over open-map.txt and outworks.txt. Only the
+        // Editor and a development build look; nothing without the file (nor with an empty one), so a release build, the
+        // default batch and the simulation play the shipped floor.
+        public const string NewFloorFileName = "new-floor.txt";
+        public static string NewFloorPath => PathOf(NewFloorFileName);
+        // The file's first line, for NewFloorStart.KeyFromSwitch; null without the file, off the foundry, or in a release build.
+        public static string NewFloorSwitch() => FoundryRegion() ? ReadFirstLine(NewFloorFileName) : null;
+
         // docs/63's weapon roster, on for every foundry run since the switch (docs/63 section 15): a run's cards draw from the
         // roster - the hero's own weapon, then the shared weapons (the Daggers, the Magma Mortar, the Forge Bow, the Cinder
         // Saw), every other hero's own weapon never (CombatSetup, WeaponRoster) - with the crowd-weapon guarantee, and Ilya

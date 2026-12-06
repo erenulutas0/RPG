@@ -124,6 +124,31 @@ namespace Cryptforge.Analytics
                 pit.Erupted += () => _telemetry.RecordPitEruption(pit.LastHeroBurnt, pit.LastEnemiesBurnt, pit.LastEnemiesKilled);
         }
 
+        // docs/66 M1's floor rules, on a run whose floor 1 plays a new floor: each toll of the Choir's bell as its wave ends
+        // (bell_toll: the hero struck, sheltered or outside, the enemies struck and felled) and each of the Observatory's ash
+        // tides as it leaves the floor (ash_tide: its start, the band, the hero's seconds in it and the drain's damage). An
+        // inactive rule writes nothing; a court run's lines are untouched.
+        public void WatchFloorRules(Cryptforge.Core.BellService bell, Cryptforge.Core.AshTideService ash)
+        {
+            if (bell != null && bell.IsActive)
+                bell.Tolled += () => _telemetry.RecordBellToll(bell.Toll, bell.TolledAt, BellHeroName(bell.HeroReach),
+                    bell.EnemiesStruck, bell.EnemiesKilled);
+            if (ash != null && ash.IsActive)
+                ash.TideEnded += () => _telemetry.RecordAshTide(ash.TideIndex, ash.TideStart, ash.TideBand, ash.TideHeroSeconds,
+                    ash.TideDamage, ash.FloorSeconds);
+        }
+
+        private static string BellHeroName(BellReach reach)
+        {
+            switch (reach)
+            {
+                case BellReach.Struck: return RunTelemetry.BellHeroStruck;
+                case BellReach.Sheltered: return RunTelemetry.BellHeroSheltered;
+                case BellReach.Outside: return RunTelemetry.BellHeroOutside;
+                default: return RunTelemetry.BellHeroUnread;
+            }
+        }
+
         // docs/62 P0a's Outworks phase, on a run that plays it: each anvil captured, the Keeper's fall, the Bell and the stair
         // held, with the phase's clock (RunTelemetry.RecordOutworks).
         public void WatchOutworks(EncounterController encounters)
