@@ -499,15 +499,18 @@ namespace Cryptforge.Tests
         }
 
         // Call (a): the open floor's Forge heals the lever's share, so a hero hurt in the phase walks into the Captain's post
-        // (docs/65 7.6) and meets the Warden lower. (No top-up here: its level-ups' cards may heal too.)
+        // (docs/65 7.6) and meets the Warden lower. (No top-up here: its level-ups' cards may heal too.) Seed 9, a Vanguard
+        // the phase leaves at 0.71 of its health under the weapon roster; seed 11, read before the roster shipped (docs/63
+        // "Shipped (2026-12-06)"), leaves the phase at 0.91 under it and no Mend reaches the Warden.
         [Test]
         public void TheOpenFloorsForgeHealsItsLeversShare()
         {
+            const int seed = 9;
             var fullLines = new List<string>();
             var lightLines = new List<string>();
-            DescentSimulation.FoundryResult full = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+            DescentSimulation.FoundryResult full = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed,
                 With(Open("A"), p => { p.ForgeMendFraction = .4f; p.StairTopUpPerSecond = 0f; }), trace: fullLines.Add);
-            DescentSimulation.FoundryResult light = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), 11,
+            DescentSimulation.FoundryResult light = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed,
                 With(Open("A"), p => { p.ForgeMendFraction = .1f; p.StairTopUpPerSecond = 0f; }), trace: lightLines.Add);
             Assert.That(light.HealthAtStair, Is.EqualTo(full.HealthAtStair), "the same phase");
             Assert.That(full.HealthAtStair, Is.LessThan(.85f), "a hero the phase hurt");
