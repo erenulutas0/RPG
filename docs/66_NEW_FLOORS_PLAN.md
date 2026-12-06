@@ -45,3 +45,158 @@ The owner asked for two more maps that feel truly different from the three floor
 - Scene/simulation parity through one non-inlined body for every rule. A float product rounded to int is written
   `(int)((float)(a * b) + .5f)` (Unity's Mono reckons floats wider than .NET).
 - Code, docs and commits in English; the owner's reports in Turkish.
+
+## 5. M0 as built (2026-12-06)
+
+Step M0 on `lead-integrate-38` (`3c882991`). A floor's sites - its rooms and fixtures - are a seam beside the walk's
+(`IFloorMap`, docs/65 3.7): the court implements it from `FoundryMap`'s statics to the bit, an `OpenMap` layout authors
+it with four new markers, and the scene and the simulation place every room and fixture through it. No scene, prefab,
+asset or setting changed, and no switch or lever is needed: the three floors name no map and play the court's sites,
+which are the same static bodies on the same arguments (the gate in 5.6).
+
+### 5.1 The seam: `IFloorSites`
+
+`Scripts/Art/IFloorSites.cs` (pure, in CombatChecks through the `Scripts/Art/*.cs` glob). Floor units, the floor's
+origin where a run starts, as `IFloorMap`'s; deterministic, each answer from the sites' own body, nothing allocated once
+built. `ArenaGeometry` carries a floor's sites beside its map (`ArenaGeometry.Sites`; `ArenaGeometry.Foundry` the court's
+both; a hall's rhombus null), so the map in play names both: the scene's `ArenaView.Geometry`, the simulation's
+`FoundryRun` map.
+
+| Member | Contract | The court (`FoundryMap.Court`) | An open map (`OpenMapSites`) |
+|---|---|---|---|
+| `Entry(out x, out y)` | Where a floor on this map starts | `FoundryMap.EntryX, EntryY`: (0, 0), the origin | E's stand |
+| `RoomSiteCount`, `RoomSiteRadius` | The halls' districts and the radius a hero walks into to begin a marked room (`ExitRule.IsWithinReach`). With 0 districts every hall opens where the hero stands | 4; 1.6 (`FoundryMap.RoomSiteRadius`) | The D markers' count; 1.6 (`OpenMapSites.RoomRadius`) |
+| `RoomSite(hallsBefore, ordinal, out x, out y)` | The district of a floor's combat or elite room by its order among the floor's halls (1 the second hall; the first is fought where the floor begins), after the halls the run's earlier floors added (`EncounterController.LaterHalls`) | `FoundryMap.RoomSite`: the round across the climb | D((ordinal - 1) mod n + 1): the round from D1, `hallsBefore` checked but not read |
+| `ForgeSite(out x, out y)` | True with the point the forge room waits at, marked as a hall is, until the hero walks into `RoomSiteRadius` of it; false: the forge opens where the hero stands | false | F's stand, or false without F |
+| `AltarCount`, `AltarSite(i, out x, out y)` | The floor's altars (`AltarRule`, `AltarField`) | 2, `FoundryMap.AltarSite` | The Y markers, Y1 first |
+| `GateExitSpot(out x, out y)` | The opened gate's landing the hero holds still on to leave (`ExitRule.GateRadius`, 1.3) | `FoundryMap.GateExitSpot` | G's stand |
+| `PlaceAtGate(count, output)` | The gate boss's wave walking out: the boss first, any escort beside it; each `EntrySide.Far`, lateral 0; then it marches on the hero (`GateMarchFactor`) | `FoundryMap.PlaceAtGate` | The boss at G's stand; slot k alternately west and east along the floor's x, 1.3 further out each pair (`EscortSpacing`); a spot without a spawn's margin (0.62) of floor or a straight walk from the boss steps 1.3 south, up to 4 rows (`EscortRows`); none, and it throws |
+| `Hazard` | The centre's hazard (`FloorHazard`): `None` or `PitEruption` (M1 adds the bell's and the ash tide's kinds) | `PitEruption` (`PitEruptionRule`'s band round the court's pit) | `None`, or the kind given to its constructor; never the pit (it throws) |
+
+The horde's ring stays the map's (`IFloorMap.HordeSpot`): on an open map B1's ring by walk - the H mouths off the screen
+first, then plain floor off the screen's sides (`OpenMapNav.SpawnOnFloor`, on).
+
+### 5.2 Authoring a floor's sites on an `OpenMap` layout (C1, O1, M1)
+
+A layout is docs/65 4.1's `OpenMapLayout` (`Scripts/Art/OpenMapLayout.cs`): rows of glyphs, row 1 the north, and a table
+row (`OpenMapLayoutObject(label, x, y, level)`, owner coordinates: x 1..columns west to east, y 1..rows north to south)
+for every object glyph, at the glyph's cell, with the level of the floor it hides. M0 adds four object glyphs to the
+legend (`OpenMapLayout.KindOf`, `OpenMapSiteKind`'s four new kinds, appended):
+
+| Glyph | Label in the table | Kind | Rule |
+|---|---|---|---|
+| `E` | `E` | `Entry` (existing) | Exactly one: where the floor starts and its first hall is fought |
+| `D` | `D1`, `D2` ... | `HallDistrict` | None, or numbered 1..n once each with no gap; the order is the halls' route (floor 1 as the foundry plays it: halls 2 and 3 at D1 and D2, the Captain's post at D3, its copy at D4, then round again) |
+| `F` | `F` | `Forge` | At most one; without it the forge opens where the hero stands |
+| `G` | `G` | `Gate` | Exactly one: the boss's spot (it walks out from here) and the landing the hero holds still on after its fall |
+| `Y` | `Y1`, `Y2` ... | `Altar` | None, or numbered 1..n once each with no gap |
+
+Each site stands at its stand (`OpenMapSite.X, Y`): its cell's centre where a spawn's margin (0.62) of floor fits on its
+level, else the nearest point within a unit on a tenth-unit grid; a marker with no stand throws. So keep every marker
+at least one cell from a wall on its sides, or accept the shift: the test hall's G sits in a two-row recess of the north
+wall and stands 0.2 south of its cell's centre. The build and the sites throw where a table and the grid disagree or a
+rule above breaks, so a layout whose sites build plays every room.
+
+Two more rules C1 and O1 should keep in their maps, which the sites do not check:
+- **The chest's ring.** A room's chest stands where `ChestRule.SpotFor` puts it - not a site: 1.8 units east, north,
+  west or south of (0, the framing's middle row), the middle row `OriginY + Rows / 2` (the floor's centre column x 0) in
+  both the scene's `OpenMapView.Framing` and the simulation's `OpenMapSites.Geometry`. Keep that ring walkable, or M1
+  adds a chest spot to the sites: the Choir's bell dais as drawn (radius about 5.5 at the centre) would cover it.
+- **The gate's apron.** Leave floor for the escort beside G or south of it (`PlaceAtGate` throws rather than place a body
+  in a wall); the test hall fits nine spots out of its recess. A gate's wave is one to three bodies today: floor 1's
+  Warden walks out alone, floor 2's Regent with two Cinder Mites.
+
+Wiring a floor to its sites: `OpenMap map = layout.Build(); var sites = new OpenMapSites(map, hazard);`. The scene: M1
+calls `ArenaView.ShowOpenMap(map, sites)` (the sites ride `ArenaView.Geometry`; without them the open map keeps the court's,
+docs/65's open phase) and stands the hero at `sites.Entry`. The simulation: `FoundryFloor.Layout = layout` (the run builds
+its map and sites as the floor begins or is descended to, `OpenMapSites.Geometry()`). The example is
+`Tests/Support/FloorSitesTestLayout.Hall`: a 40 x 40 walled hall, four 3 x 3 pillars, two edge mouths, E (20; 37), D1
+(4; 20) west, D2 (7; 6) north-west, D3 (34; 6) north-east, D4 (37; 20) east, F (6; 34) south-west, G (20; 2) in the north
+wall's recess, Y1 (34; 34), Y2 (20; 14); their stands in that order (-0.5, 3.5), (-16.5, 20.5), (-13.5, 34.5), (13.5,
+34.5), (16.5, 20.5), (-14.5, 6.5), (-0.5, 38.3), (13.5, 6.5), (-0.5, 26.5).
+
+### 5.3 Where the sites are read
+
+| Reading | The scene | The simulation |
+|---|---|---|
+| The sites in play | `EncounterController.Sites` = `ArenaView.Geometry.Sites` | `FoundryRun.Sites` = its map's (`ArenaGeometry.Sites`) |
+| The floor's start | M1 (the hero at `Entry`) | The constructor and a descent onto another map: the hero placed at `Entry`; a court floor after a court floor stands where it held the gate, as before |
+| A later hall's district | `TryRoomSite` (the static overload takes the sites; the court's keeps its signature), `OpenMapRun.SiteAfterSwap` (overload with the sites) | `TryRoomSite`, `OpenRoomSite` |
+| The marked room's radius | `EncounterController.RoomSiteRadius` (the reach, `ExitSealView`'s seal, `DevelopmentAutopilot`'s stop) | `_siteRadius` (the reach, the pilot's stop) |
+| The Forge's walk | `TryForgeSite`, `MarkRoomSite`; reached: `EnterForge` | The same, `FloorStepKind.NonCombatRoom` marked |
+| The gate | `OpenGateExit` (`GateExitSpot`), `SpawnWave` (`PlaceAtGate`) | `OpenGateExit`, `SpawnWave` |
+| The altars | `AltarService.Initialize` | `AltarsOn(Sites)`, again on a descent onto another map |
+| The pit | `PitEruptionService.IsRunning` and `Erupts(geometry)` | `StepPit`'s `_pitRunning` |
+
+What stays the court's own: the pit's band and the autopilot's lure and shelter round it (`PitEruptionRule`,
+`FootworkRule.RimSpot`, `Shelter`, `StepsIntoBand` - run only while the court's pit runs), its view
+(`PitEruptionView`), P0a's Outworks sites, the court's pursuit graph, `OpenPhaseRule.ChallengeRadius` (the open phase's
+ring) and the region's art.
+
+### 5.4 Choices where the plan left room (each the lead's to overturn)
+
+- *The arena names a floor's map and sites in the scene* (`ArenaGeometry.Sites`), the floor's definition in the
+  simulation (`FoundryFloor.Layout`); no `FloorDefinition` field yet - M1's switch decides which floor shows which map
+  and hands its sites to `ShowOpenMap`, and M3 can add the asset's field when the floors are placed.
+- *The round on a new map starts at D1 on every floor* rather than going on from the halls the floors above opened (the
+  court's round across the climb): a map's route is its author's.
+- *The Forge walks like a hall*: marked, the horde and the floor's clock running on the walk, `HallReached` (and the
+  telemetry's `hall_reached`, the simulation's `WalkSeconds`) raised as it is reached, the forge opening then.
+- *One marker for the gate*: the boss's spot and the exit landing are G's stand (the court's are 0.5 apart on its
+  landing); the escort steps across a north gate's axis, then south.
+- *The shelved open phase keeps the court's sites* (it is a phase on the court's floor 1; its map carries the court's
+  sites in both the scene and the simulation), so B4b and B6 read as before.
+- *The scene's altars are built once a run* from the arena's sites at the start (`AltarService`, `AltarView`); the
+  simulation rebuilds them on a descent onto another map. M1 must rebuild both when a floor's map changes.
+
+### 5.5 What M1 needs from here
+
+`ArenaView.ShowOpenMap(map, new OpenMapSites(map, hazard))` and the hero at `sites.Entry` for the floor that plays the
+map, `HideOpenMap` and the court's sites (and the hero at the court's entry or the gate) on the way back; `AltarService`
+and `AltarView` rebuilt on the new sites; the hazard's service (the bell, the ash tide) gated by `IFloorSites.Hazard` as
+the pit's is; the greybox's marks for D, F, G and Y (labelled already: `OpenMapGreybox.LabelOf`); the chest's ring (5.2);
+and the horde's leash on an open map, which only B4's open phase runs today (`EncounterController.StepLeashes`).
+
+### 5.6 The gate: nothing changes without a map
+
+Checked as docs/65 2.5 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, and P0a's
+Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at
+`lead-integrate-38` (`3c882991`) and one built at this step's code (`91c08d22`), each run from its own bin folder with a
+`FOUNDRY_OUT` of its own a job (the worktree's ignored `Temp/m0`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,076,287 bytes), `foundry-batch-floor2.csv` (134,499), `foundry-cohorts-floor2.csv` (501,613), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (466,968), `foundry-finale.csv` (325,894), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as docs/65 2.5 found |
+| `outworks-p0a.csv` (111,919 bytes) and `outworks-p0a.md` | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time.
+
+### 5.7 Tests and checks
+
+CombatChecks and EditMode: `FloorSitesTests` (11): the court's sites `FoundryMap`'s statics to the bit (the districts
+for 0-12 halls before and ordinals 1-12, the altars, the gate's landing, its wave for 1-6, the entry, no Forge, the pit);
+`ArenaGeometry` carrying them; the rooms after the open map's stair on the court's sites; the layout's four markers, their
+stands and the round from D1; the gate's wave of nine on the floor out of the recess, and a cramped gate refusing an
+escort; the sites' checks (one E, one G, at most one F, D and Y numbered, never the pit); the three floors on the court's
+sites; the test floor from E through the halls at D1 and D2, the Forge at F, the Captain's post and its copy at D3 and
+D4, to the Warden out of G, its fall and the gate held (seed 3: 278 s, level 30, the Warden down in 55 s, no eruption);
+the same way every time; and a floor below the court descended onto the test hall, starting at its E. EditMode only:
+`FloorSitesSceneTests` (3): the climb's halls through `EncounterController.TryRoomSite` on the court's sites as before
+and on a map's own, and the pit erupting only on the court's sites.
+
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,429 passed, none failed (1,418 at
+`3c882991`; 11 new, `FloorSitesTests`). No GUID duplicated (six new `.meta` files, fresh random GUIDs).
+
+Unity's gates for the lead (no Unity in the worktree), the new classes and those over what changed beside them - the
+court's rooms, gate, altars and pit - then the suites as usual:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "FloorSitesTests;FloorSitesSceneTests;ClimbFloorContentTests;FoundryMapTests;FloorMapSeamTests;ArenaGeometryTests;OpenMapRunTests;OpenMapLayoutTests;OpenMapGreyboxTests;OpenMapTests;OpenPhaseTests;AltarFieldTests;PitEruptionRuleTests;FootworkRuleTests;AutopilotCohortTests;FoundrySimulationTests;FoundrySimulationSceneValueTests;OpenMapSimulationTests;OutworksSimulationTests;FoundryFloorThreeTests;FoundryFinaleTests;DevelopmentSwitchTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "FoundryRoomsFlowTests;RoomSiteFlowTests;GateBossFlowTests;GateHoldFlowTests;FoundryGateDoorTests;PitEruptionFlowTests;AltarFlowTests;FoundryDescentFlowTests;ExitSealPresentationTests;RunHudProgressTests;EliteStepInFlowTests;OpenMapObjectivesFlowTests;OpenMapFlowTests;OutworksFlowTests;ArenaViewTests;ArenaWalkTests;MapChoiceFlowTests;HordeFlowTests;TelemetryFlowTests;CombatSceneTests"
+
+**Risks.** *Not run here*: every Unity test above (no Unity in the worktree). No scene test plays a floor on another map
+(the scene reads the sites through the seam, but only M1 shows one, 5.5); the PlayMode flows prove the court reads as
+before. The test floor is a test, not a design: no number of it (its 278 s, its picks) is a target.
