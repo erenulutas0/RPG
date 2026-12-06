@@ -168,13 +168,19 @@ namespace Cryptforge.Tests
                 var encounters = setup.Encounters;
                 // The floor's own foundry levers, once, before the columns: the batch report holds them beside the
                 // simulation's (FoundryBatchReport's parity), so a file measured on another floor is not read as this one.
+                // "roster" is docs/63's weapon roster as this run played it (on since section 15; a file without it was
+                // measured with the open catalogue); "gate_share", "gate_blow" and "gate_weapon" its gate boss's share and
+                // scales as the floor gives them (C4's 10, 0.85 and 0.85 on floor 1 since section 18.6; a file without them
+                // was measured with WardenRule.GateHealthShare, unscaled).
                 if (!headed)
                 {
                     headed = true;
                     FloorDefinition floor = encounters.Floor;
                     report.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                        "levers floor {0} hall_surges {1} extra_elites {2} gate_s {3:0.###}", floor.Id, floor.FoundryHallSurges,
-                        floor.FoundryExtraElites, floor.FoundryGateNotBeforeSeconds));
+                        "levers floor {0} hall_surges {1} extra_elites {2} gate_s {3:0.###} roster {4} gate_share {5:0.###} gate_blow {6:0.###} gate_weapon {7:0.###}",
+                        floor.Id, floor.FoundryHallSurges, floor.FoundryExtraElites, floor.FoundryGateNotBeforeSeconds,
+                        DevelopmentStart.WeaponRoster() ? "on" : "off", WardenRule.GateHealthShareOn(floor.FoundryGateHealthShare),
+                        WardenRule.GateBlowScaleOn(floor.FoundryGateBlowScale), WardenRule.GateWeaponScaleOn(floor.FoundryGateWeaponScale)));
                     report.AppendLine("seed\tresult\tfloor_s\tuptime\tengaged_strike\twave_kills\thorde_kills\tlevel\thp\tmax_hp\thorde_avg\thorde_max\tslams\tslam_hits\tboss_s\tboss_left\tclock\trooms");
                 }
                 var hero = Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();

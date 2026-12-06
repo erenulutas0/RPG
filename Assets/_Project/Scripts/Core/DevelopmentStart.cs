@@ -139,16 +139,24 @@ namespace Cryptforge.Core
         // The file's first line, for OpenMapStart.KeyFromSwitch; null without the file, off the foundry, or in a release build.
         public static string OpenMapSwitch() => FoundryRegion() ? ReadFirstLine(OpenMapFileName) : null;
 
-        // docs/63's weapon roster, a research lever: any text in it but "off" has a foundry run's cards draw from the roster -
-        // the hero's own weapon, then the shared weapons (the Daggers, the Magma Mortar, the Forge Bow, the Cinder Saw), every other hero's
-        // own weapon never (CombatSetup, WeaponRoster). Only the Editor and a development build look; nothing without the
-        // file, so a release build and the default batch play today's catalogue.
+        // docs/63's weapon roster, on for every foundry run since the switch (docs/63 section 15): a run's cards draw from the
+        // roster - the hero's own weapon, then the shared weapons (the Daggers, the Magma Mortar, the Forge Bow, the Cinder
+        // Saw), every other hero's own weapon never (CombatSetup, WeaponRoster) - with the crowd-weapon guarantee, and Ilya
+        // unlocks on any clear of The Foundry. "off" as the file's first line turns it off, for comparisons with the open
+        // catalogue every hero drew from before (the Sword, the Staff and the Daggers for both heroes, no guarantee, Ilya's
+        // unlock the Staff carried): the simulation's FoundryLevers.WeaponRoster and CrowdWeaponGuarantee off, the research's
+        // `legacy`. Any other text, an empty or a missing file leaves it on. Only the Editor and a development build look, so
+        // a release build always plays the roster. The legacy hall (region-preview.txt "hall") and the wide preview hand out
+        // no weapon card and keep the old unlock, as they always did.
         public const string WeaponRosterFileName = "weapon-roster.txt";
+        public const string WeaponRosterOff = "off";
         public static string WeaponRosterPath => PathOf(WeaponRosterFileName);
         public static bool WeaponRoster()
         {
-            string line = ReadFirstLine(WeaponRosterFileName);
-            return FoundryRegion() && !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
+            if (!FoundryRegion())
+                return false;
+            // A release build reads no development file (ReadFirstLine gives null there), so it always plays the roster.
+            return !string.Equals(ReadFirstLine(WeaponRosterFileName), WeaponRosterOff, StringComparison.Ordinal);
         }
 
         // A hero id in it plays that hero whatever the profile chose (docs/45). Nothing without the file.

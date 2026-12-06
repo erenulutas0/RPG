@@ -228,12 +228,12 @@ hero_cinder_arcanist.name	Cinder Arcanist	Cinder Arcanist	Proper name like Vangu
 hero_cinder_arcanist.subtitle	Ilya Kest	Ilya Kest	Proper name.
 hero_cinder_arcanist.role	Every hit sets a foe alight. Crucible Vent erupts the burning.	Her vuruş bir düşmanı tutuşturur. Pota Ağzı yananları patlatır.	Map choice hero card.
 hero_cinder_arcanist.unlock_hint	Clear The Foundry with the Staff	Dökümhane katını Asa ile temizle	Locked hero.
-hero.unlock_foundry_clear	Clear The Foundry	Dökümhane katını temizle	Ilya's locked hint under the weapon roster's lever (docs/63 section 6: the clear alone unlocks her there); without the lever her own hint above. "Dökümhane katını": the suffix on the fixed word "kat", as "{1} katını temizledi".
+hero.unlock_foundry_clear	Clear The Foundry	Dökümhane katını temizle	Ilya's locked hint under the weapon roster, every foundry run since docs/63 section 15 (section 6: the clear alone unlocks her there); her own hint above where the roster is off (development/weapon-roster.txt "off", the legacy hall). "Dökümhane katını": the suffix on the fixed word "kat", as "{1} katını temizledi".
 hero_riftblade.name	Riftblade	Riftblade	docs/46's third hero, behind development/nix.txt only (2026-12-06). Proper name like Vanguard; the name is the owner's to settle (docs/46 question 6).
 hero_riftblade.subtitle	Nix Vane	Nix Vane	Proper name (docs/44's bible).
 hero_riftblade.role	Walking primes a Daggers crit, and every crit bleeds. Phase Dash turns blows away.	Yürümek Hançerlere bir kritik hazırlar, her kritik kanatır. Faz Atılımı darbeleri savuşturur.	Map choice hero card. "Kanatır": makes bleed (the Bleed status, docs/46).
 hero_riftblade.unlock_hint	Clear the Quicksilver Vaults with the Daggers	Cıva Mahzenleri katını Hançerler ile temizle	Locked hero (docs/46: floor 2's clear carrying the Daggers).
-hero.unlock_vaults_clear	Clear the Quicksilver Vaults	Cıva Mahzenleri katını temizle	The Riftblade's locked hint under the weapon roster's lever (the Daggers are its own there, so the clear alone unlocks it), as hero.unlock_foundry_clear is Ilya's.
+hero.unlock_vaults_clear	Clear the Quicksilver Vaults	Cıva Mahzenleri katını temizle	The Riftblade's locked hint under the weapon roster, every foundry run since docs/63 section 15 (the Daggers are its own there, so the clear alone unlocks it), as hero.unlock_foundry_clear is Ilya's; its own hint above where the roster is off.
 
 # ---- Floors, rooms (room.<english slug>.name) and floor rules
 floor_ember_halls.name	The Foundry	Dökümhane	Floor 1.
@@ -311,9 +311,9 @@ line_daggers_crit.name	Daggers	Hançerler	Weapon line card.
 line_daggers_crit.description	+{0:0.#%} crit chance	+{0:%0.#} kritik şansı	"%0.#" puts the sign first: +%2,5.
 line_daggers_damage.name	Daggers	Hançerler	Weapon line card.
 line_daggers_damage.description	+{0:0.##} damage	+{0:0.##} hasar	
-weapon_magma_mortar.name	Magma Mortar	Magma Havanı	Shared weapon behind the weapon roster's lever (docs/63); badge "Mag". The owner may prefer another name.
+weapon_magma_mortar.name	Magma Mortar	Magma Havanı	Shared weapon of the weapon roster (docs/63; every foundry run since section 15); badge "Mag". The owner may prefer another name.
 weapon_magma_mortar.description	{0:0} damage every {1:0.0#}s from afar. Its blast hits every enemy near the target for {2:0}%	Her {1:0.0#} sn'de uzaktan {0:0} hasar. Patlaması hedefin yakınındaki her düşmana %{2:0} vurur	{2} blast percent (100).
-weapon_forge_bow.name	Forge Bow	Ocak Yayı	Shared weapon behind the weapon roster's lever (docs/63); badge "For".
+weapon_forge_bow.name	Forge Bow	Ocak Yayı	Shared weapon of the weapon roster (docs/63; every foundry run since section 15); badge "For".
 weapon_forge_bow.description	{0:0} damage every {1:0.0#}s at the longest reach. Crits for {3:0}% once every {4} shots	Her {1:0.0#} sn'de en uzak menzilden {0:0} hasar. Her {4} atışta bir %{3:0} kritik	{3} crit percent, {4} shots.
 line_magma_mortar_area.name	Magma Mortar	Magma Havanı	Weapon line card.
 line_magma_mortar_area.description	+{0:0.#}% area	+%{0:0.#} alan	
@@ -327,7 +327,7 @@ line_forge_bow_damage.name	Forge Bow	Ocak Yayı	Weapon line card.
 line_forge_bow_damage.description	+{0:0.##} damage	+{0:0.##} hasar	
 line_forge_bow_range.name	Forge Bow	Ocak Yayı	Weapon line card.
 line_forge_bow_range.description	+{0:0.0#} reach	+{0:0.0#} menzil	
-weapon_cinder_saw.name	Cinder Saw	Kor Testeresi	Shared weapon behind the weapon roster's lever (docs/63 section 13); badge "Cin". A working name.
+weapon_cinder_saw.name	Cinder Saw	Kor Testeresi	Shared weapon of the weapon roster (docs/63 section 13; every foundry run since section 15); badge "Cin". A working name.
 weapon_cinder_saw.description	{0:0} damage every {1:0.0#}s to every enemy close around the hero	Her {1:0.0#} sn'de kahramanın yakın çevresindeki her düşmana {0:0} hasar	An aura round the hero: {0} damage, {1} seconds.
 line_cinder_saw_area.name	Cinder Saw	Kor Testeresi	Weapon line card.
 line_cinder_saw_area.description	+{0:0.#}% area	+%{0:0.#} alan	

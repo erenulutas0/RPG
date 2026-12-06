@@ -29,10 +29,10 @@ namespace Cryptforge.Core
         // The hero weapons a run's cards can hand over, in card order; every hero's starting weapon must be one of them.
         // Since 2026-11-23 the Relic Forge sells none: every hero starts with its own weapon (docs/63).
         [SerializeField] private WeaponDefinition[] _weapons;
-        // docs/63's shared weapons built behind the weapon roster's lever (the Magma Mortar, the Forge Bow, and phase 2's
-        // Cinder Saw, section 13): offered only
-        // when development/weapon-roster.txt turns the roster on, after _weapons, every hero's own weapon then kept to that
-        // hero (WeaponRoster). Off - every release build and the default batch - a run's cards are _weapons' alone.
+        // docs/63's shared weapons (the Magma Mortar, the Forge Bow, and phase 2's Cinder Saw, section 13): every foundry
+        // run's cards draw from the roster since the switch (docs/63 section 15) - _weapons then these, every hero's own
+        // weapon kept to that hero (WeaponRoster). development/weapon-roster.txt "off" (the Editor and a development build
+        // only) gives a run today's open catalogue again, _weapons' alone, for comparisons.
         [SerializeField] private WeaponDefinition[] _rosterWeapons;
         [SerializeField] private PrototypeTextDefinition _text;
         [SerializeField] private Health _hero;
@@ -279,7 +279,7 @@ namespace Cryptforge.Core
             {
                 loadout = new WeaponLoadout(Run.Seed);
                 loadout.TryAdd(HeroWeapon.Id, Weapon);
-                // Today's catalogue, or docs/63's roster behind its development file (RunCatalogue).
+                // docs/63's roster, or the open catalogue behind development/weapon-roster.txt "off" (RunCatalogue).
                 WeaponDefinition[] catalogue = RunCatalogue();
                 weaponCards = new WeaponCard[catalogue.Length];
                 for (int i = 0; i < catalogue.Length; i++)
@@ -288,8 +288,9 @@ namespace Cryptforge.Core
                 for (int i = 0; i < tomes.Length; i++)
                     tomes[i] = _economy.TomeAt(i).CreateOption();
             }
-            // docs/63 section 13's crowd-weapon guarantee goes with the roster's development file: while the hero holds no
-            // crowd weapon and a slot is free, its new-weapon cards are crowd weapons (UpgradeService, the simulation's body).
+            // docs/63 section 13's crowd-weapon guarantee goes with the roster (on by default, as the simulation's
+            // FoundryLevers.CrowdWeaponGuarantee): while the hero holds no crowd weapon and a slot is free, its new-weapon cards
+            // are crowd weapons (UpgradeService, the simulation's body).
             Upgrades = new UpgradeService(Run, Weapon, options,
                 categories ? _economy.CategoryChoiceCount : _economy.UpgradeChoiceCount, HeroStats,
                 movement != null ? movement.Stamina.Enabled : HeroStamina.CurrentRulesEnabled, loadout, weaponCards, tomes,
@@ -663,8 +664,9 @@ namespace Cryptforge.Core
         public HeroDefinition NextRunHero => ChooseHero();
 
         // A locked hero's unlock hint as the forge's chooser, the map choice and the arena show it: "Clear The Foundry" for
-        // Ilya under the weapon roster's lever (docs/63 section 6: the clear alone unlocks her there, UnlockHeroesForTheFoundry),
-        // the hero's own hint without it.
+        // Ilya under the weapon roster, every foundry run since the switch (docs/63 sections 6 and 15: the clear alone unlocks
+        // her there, UnlockHeroesForTheFoundry); the hero's own hint, "Clear The Foundry with the Staff", where the roster is
+        // off (development/weapon-roster.txt "off", the legacy hall).
         public string UnlockHint(HeroDefinition hero) => HeroText.UnlockHint(hero, DevelopmentStart.WeaponRoster());
 
         // docs/57's skills 2 and 3, where the run carries them (CarriesSkill: forged at the Forge, or a development file).
@@ -861,9 +863,9 @@ namespace Cryptforge.Core
             return all.ToArray();
         }
 
-        // The weapons this run's cards draw from (docs/63): _weapons as shipped; with development/weapon-roster.txt, every
-        // hero weapon (AllWeapons) filtered by WeaponRoster - this run's own weapon, then every weapon no hero of the roster
-        // starts with - the body the simulation's RosterCatalogue calls, over the same order.
+        // The weapons this run's cards draw from (docs/63): every hero weapon (AllWeapons) filtered by WeaponRoster - this
+        // run's own weapon, then every weapon no hero of the roster starts with - the body the simulation's RosterCatalogue
+        // calls, over the same order; _weapons, the open catalogue, where development/weapon-roster.txt says "off".
         internal WeaponDefinition[] RunCatalogue()
         {
             if (!DevelopmentStart.WeaponRoster())
@@ -879,17 +881,20 @@ namespace Cryptforge.Core
             return catalogue;
         }
 
-        // The roster heroes' own weapons: the starting weapon of every hero the scene can play (Heroes), each once.
+        // The roster heroes' own weapons: the starting weapon of every hero the scene can play (Heroes), each once
+        // (WeaponRoster.Signatures, the simulation's body too). With development/nix.txt the Riftblade is the third hero, so
+        // its Daggers are a signature and leave the Vanguard's and Ilya's cards (docs/63 section 3.3); without it they are
+        // shared.
         internal string[] RosterSignatures()
         {
-            var ids = new List<string>(Heroes.Count);
-            for (int i = 0; i < Heroes.Count; i++)
+            IReadOnlyList<HeroDefinition> heroes = Heroes;
+            var starting = new string[heroes.Count];
+            for (int i = 0; i < starting.Length; i++)
             {
-                WeaponDefinition own = Heroes[i] != null ? Heroes[i].StartingWeapon : null;
-                if (own != null && !ids.Contains(own.Id))
-                    ids.Add(own.Id);
+                WeaponDefinition own = heroes[i] != null ? heroes[i].StartingWeapon : null;
+                starting[i] = own != null ? own.Id : null;
             }
-            return ids.ToArray();
+            return WeaponRoster.Signatures(starting);
         }
 
         // The weapon a hero would carry from this start (the map choice's hero cards, the forge's hero weapon, the Anvil's

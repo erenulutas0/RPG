@@ -24,8 +24,11 @@ namespace Cryptforge.Tests
     // Environment, all optional: FOUNDRY_SEEDS (200), FOUNDRY_FIRST_SEED (1), FOUNDRY_PARALLEL (the processors), FOUNDRY_OUT
     // (the repository's TestResults), FOUNDRY_FLOORS (2), RIFT_REALISM (comma separated: frame-perfect, typical, slow; the
     // first two by default), RIFT_COHORTS (comma separated cohort names; every cohort by default), RIFT_HEROES (semicolon
-    // separated heroes in the words below; Heroes by default). Writes riftblade.md, a row a cell in riftblade.csv and a row
-    // a run in riftblade-runs.csv.
+    // separated heroes in the words below; Heroes by default), RIFT_ON_ROSTER (1: every hero plays the game nix.txt puts on
+    // the phone - the Riftblade on the roster, so under the weapon roster its Daggers are its own and the Vanguard's and
+    // Ilya's cards draw from the Mortar, the Bow and the Saw alone, docs/63 section 3.3; 0: the Vanguard and Ilya as a
+    // release build plays them, the Daggers shared; a Riftblade run is the same either way). Writes riftblade.md, a row a
+    // cell in riftblade.csv and a row a run in riftblade-runs.csv.
     //
     // A hero's words: "vanguard", "ilya" or "nix" (the Riftblade as proposed), then for nix "every" (Quicksilver Stride on
     // every weapon), "sever" (Sever in the dash's place), "none" (no active), "health N", "wound X" (the wound's share),
@@ -65,11 +68,12 @@ namespace Cryptforge.Tests
             string[] cohortNames = List("RIFT_COHORTS", string.Join(",", AutopilotCohort.Cohorts.Select(c => c.Name)), ',');
             AutopilotCohort[] cohorts = AutopilotCohort.Cohorts.Where(c => cohortNames.Contains(c.Name)).ToArray();
             HeroSpec[] heroes = List("RIFT_HEROES", Heroes, ';').Select(HeroSpec.Parse).ToArray();
+            bool onRoster = Setting("RIFT_ON_ROSTER", 1) != 0;
 
             var cells = new List<Cell>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             string head = $"Seeds {seeds[0]}-{seeds[seeds.Length - 1]} a hero, {floors} floor(s), pilots {string.Join(", ", pilots)}, " +
-                          $"cohorts {string.Join(", ", cohorts.Select(c => c.Name))}";
+                          $"cohorts {string.Join(", ", cohorts.Select(c => c.Name))}, the Riftblade {(onRoster ? "on" : "off")} the roster";
             foreach (string pilot in pilots)
             {
                 PilotRealism realism = pilot == "frame-perfect" ? null : PilotRealism.Named(pilot);
@@ -77,6 +81,7 @@ namespace Cryptforge.Tests
                     foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
                     {
                         DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("riftblade: " + spec.Name);
+                        levers.RiftbladeOnRoster = onRoster;
                         levers.Cohort = cohort;
                         levers.Realism = realism;
                         levers.Floors = floors;
@@ -103,6 +108,7 @@ namespace Cryptforge.Tests
             HeroSpec spec = HeroSpec.Parse(List("RIFT_HEROES", "nix", ';')[0]);
             string pilot = List("RIFT_REALISM", "frame-perfect", ',')[0];
             DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("riftblade trace: " + spec.Name);
+            levers.RiftbladeOnRoster = Setting("RIFT_ON_ROSTER", 1) != 0;
             levers.Floors = Setting("FOUNDRY_FLOORS", 2);
             levers.Realism = pilot == "frame-perfect" ? null : PilotRealism.Named(pilot);
             var lines = new List<string>();
@@ -513,7 +519,9 @@ namespace Cryptforge.Tests
                           "fights by what took it.").AppendLine();
             md.AppendLine("| Hero | Weapon (runs) | Horde | Captains | Warden |");
             md.AppendLine("|---|---|---|---|---|");
-            string[] ids = DescentSimulation.WeaponCatalogue().Select(w => w.Id).ToArray();
+            // Every hero weapon, the roster's shared ones among them (DescentSimulation.RosterWeapons): a weapon no run held
+            // has no row.
+            string[] ids = DescentSimulation.RosterWeapons().Select(w => w.Id).ToArray();
             foreach (HeroSpec spec in heroes)
             {
                 Cell c = Find(cells, spec, AutopilotCohort.Careful);
@@ -556,7 +564,7 @@ namespace Cryptforge.Tests
         }
 
         private static string Name(string id) =>
-            DescentSimulation.WeaponCatalogue().FirstOrDefault(w => w.Id == id)?.DisplayName ?? id;
+            DescentSimulation.RosterWeapons().FirstOrDefault(w => w.Id == id)?.DisplayName ?? id;
 
         // Where the runs died: floor 1's halls (their walks included), its elite rooms, the gate's wait, its Warden and
         // anything else (the forge, the exit); floor 2's the same, its gate never holding.

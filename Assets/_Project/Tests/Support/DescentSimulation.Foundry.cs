@@ -194,6 +194,14 @@ namespace Cryptforge.Tests
             public int ExtraElites;
             public float GateNotBeforeSeconds;
             public float GateHealthShare;
+            // Its gate boss's blow against its rule's (FloorDefinition.FoundryGateBlowScale - 0 for the rule's own blow,
+            // WardenRule.GateBlowScaleOn; docs/63 section 17). A floor after the first plays it; the first plays the run's
+            // WardenBlowScale, whose default is its own.
+            public float GateBlowScale;
+            // Its gate boss's own weapon against its authored damage before the floor's hardening
+            // (FloorDefinition.FoundryGateWeaponScale - 0 for the authored, WardenRule.GateWeaponScaleOn; docs/63 section
+            // 17.3). A floor after the first plays it; the first plays the run's WardenWeaponScale.
+            public float GateWeaponScale;
             // The floor its checkpoint descends to (FloorDefinition.NextFloor): floor 2's is floor 3 (FoundryFloorThree),
             // floor 3's the finale's swarm room (FoundryFinale), whose own is null - the climb ends there.
             public FoundryFloor Next;
@@ -209,8 +217,9 @@ namespace Cryptforge.Tests
         }
 
         // Data/Floors/Floor_EmberHalls.asset as the foundry plays it: the Descent's six rooms (EmberHalls, which the floor
-        // tests already hold to the asset), climb-scaled from floor 1, its horde's three roles, its V0.1 knobs (as the
-        // shipped levers' defaults too) and floor 2 below it.
+        // tests already hold to the asset), climb-scaled from floor 1, its horde's three roles, its V0.1 knobs and its gate
+        // boss's share and scales (as the shipped levers' defaults too: the first floor plays the run's levers) and floor 2
+        // below it.
         public static FoundryFloor FoundryFloorOne() => new FoundryFloor
         {
             Id = "floor_ember_halls",
@@ -220,16 +229,30 @@ namespace Cryptforge.Tests
             HallSurges = 2,
             ExtraElites = 1,
             GateNotBeforeSeconds = 210f,
+            GateHealthShare = FloorOneGateShare,
+            GateBlowScale = FloorOneGateBlowScale,
+            GateWeaponScale = FloorOneGateWeaponScale,
             Next = FoundryFloorTwo()
         };
+
+        // Floor_EmberHalls' _foundryGateHealthShare, _foundryGateBlowScale and _foundryGateWeaponScale since the weapon
+        // roster shipped with its companions (docs/63 section 18.6): the Forge Warden at share 10, its slam and its hammer
+        // by the share the open catalogue measured over this one, 8.5 / 10 (0.85 as a float, WeaponRosterResearch's own) -
+        // docs/63 section 17.8's C4, the cost-neutral gate fight (the fight longer, its harm the same), confirmed on
+        // 19201-22400. WardenRule.GateHealthShare keeps the measured 8.5: the rule's share where a floor sets none, the
+        // research's `legacy` and `roster-pre-c4` (GatesBeforeC4), and the numerator of its scales.
+        public const float FloorOneGateShare = 10f;
+        public const float FloorOneGateBlowScale = WardenRule.GateHealthShare / FloorOneGateShare;
+        public const float FloorOneGateWeaponScale = WardenRule.GateHealthShare / FloorOneGateShare;
 
         // Data/Floors/Floor_QuicksilverVaults.asset, the climb's floor 2, as the foundry plays it: the Descent's floor 2
         // (QuicksilverVaults) - three halls, the Deep Forge, the Sentry Hall and the Warden's Vault, whose Glass Regent walks
         // out of the gate with two Cinder Mites - climb-scaled at floor 2, floor 1's three horde roles, Cursed Gold (+20%
         // enemy damage, +50% gold), none of V0.1's surges or extra elite, and floor 1's gate time: the gate holds for the
         // floor's clock to read 210 s (docs/47, built 2026-11-11; before it the gate opened as its room cleared).
-        // Its gate boss's share is its own (FloorTwoGateShare, the asset's): the Regent's 7.0 since 2026-11-12, the Forge
-        // Warden's 8.5 / 1.4 (FloorTwoWardenShare) before.
+        // Its gate boss's share and scales are its own (FloorTwoGateShare, FloorTwoGateBlowScale and FloorTwoGateWeaponScale,
+        // the asset's): the Regent at 11 with its lane and its rod x 7 / 11 since docs/63 section 18.6, at 7.0
+        // (FloorTwoRegentShare) unscaled from 2026-11-12, the Forge Warden's 8.5 / 1.4 (FloorTwoWardenShare) before.
         public static FoundryFloor FoundryFloorTwo() => new FoundryFloor
         {
             Id = "floor_quicksilver_vaults",
@@ -239,6 +262,8 @@ namespace Cryptforge.Tests
             FloorNumber = 2,
             GateNotBeforeSeconds = 210f,
             GateHealthShare = FloorTwoGateShare,
+            GateBlowScale = FloorTwoGateBlowScale,
+            GateWeaponScale = FloorTwoGateWeaponScale,
             ModifierHealthPercent = 0f,
             ModifierDamagePercent = QuicksilverVaults.ModifierDamagePercent,
             ModifierGoldPercent = QuicksilverVaults.ModifierGoldPercent,
@@ -265,10 +290,21 @@ namespace Cryptforge.Tests
         };
 
         // Floor_QuicksilverVaults' _foundryGateHealthShare: the Glass Regent walks out with this share of its authored 300
-        // (times the climb's x1.4 and the run's difficulty), WardenRule.GateHealthShareOn. docs/50 round 2 on the holdout
-        // seeds 201-400 (VaultsEnemiesResearch, typical hands): careful P50 49 / 46 s, 69 % / 60 % of the fights in 45-65 s,
-        // against the Forge Warden's 50 / 46 at its 8.5 / 1.4 (FloorTwoWardenShare): the lead's decision 2026-11-12.
-        public const float FloorTwoGateShare = 7f;
+        // (times the climb's x1.4 and the run's difficulty), WardenRule.GateHealthShareOn - 11 since the weapon roster
+        // shipped with its companions (docs/63 section 18.6), with its _foundryGateBlowScale and _foundryGateWeaponScale at
+        // the share the open catalogue measured over this one, 7 / 11 (0.6363636 as a float, WeaponRosterResearch's own):
+        // docs/63 section 18's C5a on top of C4, the careful Regent fight back in docs/41's 45-65 s at the same harm,
+        // confirmed on 25601-28800.
+        public const float FloorTwoGateShare = 11f;
+        public const float FloorTwoGateBlowScale = FloorTwoRegentShare / FloorTwoGateShare;
+        public const float FloorTwoGateWeaponScale = FloorTwoRegentShare / FloorTwoGateShare;
+
+        // The Glass Regent's share as docs/50 round 2 measured it on the open catalogue, unscaled - the floor's own from
+        // 2026-11-12 until docs/63 section 18.6. Seeds 201-400 (VaultsEnemiesResearch, typical hands): careful P50 49 / 46 s,
+        // 69 % / 60 % of the fights in 45-65 s, against the Forge Warden's 50 / 46 at its 8.5 / 1.4 (FloorTwoWardenShare):
+        // the lead's decision 2026-11-12. The research's `legacy` and `roster-pre-c4` play it (GatesBeforeC4), and floor 2's
+        // scales are taken against it, as floor 1's against WardenRule.GateHealthShare.
+        public const float FloorTwoRegentShare = 7f;
 
         // The Forge Warden's share on floor 2 before the Regent (docs/41, status 2026-11-10 later): 8.5 / 1.4, the climb's
         // x1.4 cancelled on its gate boss. FoundryLevers.VaultsWarden puts it back for a comparison on the same seeds.
@@ -305,10 +341,23 @@ namespace Cryptforge.Tests
             public int ExtraElites = 1;
             // More combat halls after the floor's last, copies of its second and third halls in turn.
             public int ExtraHalls;
-            // The gate boss's health against its authored on floor 1 (WardenRule.GateHealthShare, Floor_EmberHalls setting
-            // none of its own). A floor after the first plays its own (FoundryFloor.GateHealthShare), or
-            // LaterWardenHealthShare below.
-            public float WardenHealthShare = WardenRule.GateHealthShare;
+            // The gate boss's health against its authored on floor 1 (WardenRule.GateHealthShareOn of Floor_EmberHalls' own,
+            // FloorOneGateShare: 10 since docs/63 section 18.6, WardenRule.GateHealthShare's 8.5 before). A floor after the
+            // first plays its own (FoundryFloor.GateHealthShare), or LaterWardenHealthShare below.
+            public float WardenHealthShare = FloorOneGateShare;
+            // The gate boss's blow against its rule's on floor 1 (WardenRule.GateBlowScaleOn of Floor_EmberHalls' own,
+            // FloorOneGateBlowScale: the slam at 0.85 of WardenRule.HeroShare since docs/63 section 18.6, 1 before);
+            // WardenSlamService and the slam below take the blow through WardenRule.BlowShare. A floor after the first plays
+            // its own (FoundryFloor.GateBlowScale, LaterFloorLevers). docs/63 section 17's cost-neutral fight: the share up,
+            // the blow down by the old share over the new.
+            public float WardenBlowScale = FloorOneGateBlowScale;
+            // The gate boss's own weapon on floor 1 - the Warden's hammer - against its authored damage, hardened by the floor
+            // and the run as every enemy's (WardenRule.GateWeaponMultiplier, as EncounterController.SpawnWave hardens it;
+            // Floor_EmberHalls' own, FloorOneGateWeaponScale: 0.85 since docs/63 section 18.6, 1 before). docs/63 section
+            // 17.3: with the blow, the boss's harm a second scaled as a whole. A floor after the first plays its own
+            // (FoundryFloor.GateWeaponScale, LaterFloorLevers; the research's RegentWeaponScale and MyrrWeaponScale set
+            // floors 2 and 3).
+            public float WardenWeaponScale = FloorOneGateWeaponScale;
             // How long after a blow the Warden still holds its weapon (WardenRule.RecoverySeconds; it always holds it
             // through the telegraph); below zero it never holds it, as the floor was before 2026-11-03.
             public float WardenRecoverySeconds = WardenRule.RecoverySeconds;
@@ -1074,6 +1123,9 @@ namespace Cryptforge.Tests
                 : WardenRule.GateHealthShareOn(floor.GateHealthShare);
             if (!float.IsNaN(run.LaterWardenRecoverySeconds))
                 levers.WardenRecoverySeconds = run.LaterWardenRecoverySeconds;
+            // The floor's own blow scale, as WardenSlamService reads it (WardenRule.GateBlowScaleOn).
+            levers.WardenBlowScale = WardenRule.GateBlowScaleOn(floor.GateBlowScale);
+            levers.WardenWeaponScale = WardenRule.GateWeaponScaleOn(floor.GateWeaponScale);
             return levers;
         }
 
@@ -1571,12 +1623,14 @@ namespace Cryptforge.Tests
                 weapon.Seed = seed;
                 _loadout = new WeaponLoadout(seed);
                 _loadout.TryAdd(first.Id, weapon);
-                // The shipped catalogue, or docs/63's roster (FoundryLevers.WeaponRoster, off by default).
+                // docs/63's roster as shipped (FoundryLevers.WeaponRoster, on by default since docs/63 section 15), or the
+                // open catalogue every hero drew from before (off: the research's `legacy`).
                 HeroWeapon[] catalogue = CatalogueFor(first.Id, levers);
                 var cards = new WeaponCard[catalogue.Length];
                 for (int i = 0; i < cards.Length; i++)
                     cards[i] = FoundrySword(catalogue[i], levers).CreateCard();
-                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, off by default), the scene's same body.
+                // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, on by default with the roster), the
+                // scene's same body.
                 _upgrades = new UpgradeService(_run, weapon, Pool(), FoundryChoiceCount, _heroStats, _stamina.Enabled,
                     _loadout, cards, Tomes(), levers.CrowdWeaponGuarantee);
                 _upgrades.OfferChanged += OnOfferChanged;
@@ -2610,8 +2664,14 @@ namespace Cryptforge.Tests
                     float healthScale = floorHealth * scale * (atGate && i == 0 ? WardenHealthShare() : 1f);
                     if (!boss)
                         healthScale *= _levers.NodeHealthScale;
+                    // The gate boss's own weapon at the floor's scale, hardened as the rest (WardenRule.GateWeaponMultiplier, as
+                    // EncounterController.SpawnWave; docs/63 section 17.3).
+                    float bonus = atGate && i == 0
+                        ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(
+                            FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale, _levers.WardenWeaponScale), _floor.ModifierDamagePercent)
+                        : damageBonus;
                     Foe foe = CreateFoe(definition,
-                        FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), damageBonus, false);
+                        FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), bonus, false);
                     foe.Gold = FloorScaling.Gold(definition.Gold, _floor.ModifierGoldPercent, _tier);
                     foe.Experience = definition.Experience;
                     foe.Motion = _waveMotion;
@@ -2638,7 +2698,7 @@ namespace Cryptforge.Tests
                     GateBossArrived();
             }
 
-            // The floor's gate share (WardenRule.GateHealthShare on floor 1, a later floor's own through
+            // The floor's gate share (FloorOneGateShare on floor 1, a later floor's own through
             // WardenRule.GateHealthShareOn, LaterFloorLevers), or a lever's share, grown with the floor's clock where
             // FoundryLevers.WardenClockFrom asks for it.
             private float WardenHealthShare()
@@ -3798,7 +3858,7 @@ namespace Cryptforge.Tests
                 _harmIsSlam = false;
                 bool struck = foe.Weapon.TryAttack(_hero, foe);
                 if (struck && _trace != null && ReferenceEquals(foe, _slamBoss))
-                    Emit($"warden_strike hp={N(_heroHealth.Current)}");
+                    Emit($"warden_strike hp={N(_heroHealth.Current)} damage={N(foe.Weapon.Damage)}");
                 if (struck && ReferenceEquals(foe, _slamBoss) && _levers.RegentRodStreakShare > 0f && IsRegent(foe))
                     RegentRodStruck(foe);
             }
@@ -3961,20 +4021,21 @@ namespace Cryptforge.Tests
                             : myrr
                                 ? MyrrSnareHit()
                                 : _heroHealth.IsAlive && distanceSquared <= WardenRule.SlamRadius * WardenRule.SlamRadius;
+                        // The blow: the boss's rule's share at the floor's scale (WardenRule.BlowShare, as WardenSlamService
+                        // takes it; docs/63 section 17), of the hero's maximum.
+                        float blowShare = WardenRule.BlowShare(
+                            regent ? RegentBlowShare() : myrr ? _levers.MyrrSnareShare : WardenRule.HeroShare, _levers.WardenBlowScale);
+                        float blow = myrr ? MyrrRule.SnareDamage(_heroHealth.Maximum, blowShare) : _heroHealth.Maximum * blowShare;
                         if (hit)
                         {
                             _result.SlamHits++;
                             _harmIsSlam = true;
-                            if (regent)
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * RegentBlowShare(), boss));
-                            else if (myrr)
-                                _hero.ApplyDamage(new DamageContext(MyrrRule.SnareDamage(_heroHealth.Maximum, _levers.MyrrSnareShare), boss));
-                            else
-                                _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * WardenRule.HeroShare, boss));
+                            _hero.ApplyDamage(new DamageContext(blow, boss));
                             _harmIsSlam = false;
                         }
                         if (_trace != null)
-                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)}");
+                            Emit($"slam_blow hit={hit} enraged={_slamEnraged} hp={N(_heroHealth.Current)} share={N(blowShare)} " +
+                                 $"blow={N(blow)} max={N(_heroHealth.Maximum)}");
                         if (_levers.WardenEchoTelegraph > 0f && _heroHealth.IsAlive &&
                             (_slamEnraged || !_levers.WardenEchoEnragedOnly))
                             Mark(HeroX, HeroY, WardenRule.SlamRadius, _levers.WardenEchoTelegraph, _levers.WardenEchoShare,

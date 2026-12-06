@@ -82,7 +82,9 @@ MonoBehaviour:
   _climbScaled: 1
   _foundryHallSurges: 0
   _foundryGateNotBeforeSeconds: 210
-  _foundryGateHealthShare: 7
+  _foundryGateHealthShare: 11
+  _foundryGateBlowScale: 0.6363636
+  _foundryGateWeaponScale: 0.6363636
   _foundryHorde:
   - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}

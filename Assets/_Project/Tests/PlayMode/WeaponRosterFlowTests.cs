@@ -19,11 +19,14 @@ using Object = UnityEngine.Object;
 
 namespace Cryptforge.Tests
 {
-    // docs/63's weapon roster in the Gameplay scene, behind development/weapon-roster.txt: each hero's catalogue is its own
-    // weapon and the shared ones (the Daggers, the Magma Mortar, the Forge Bow), another hero's own never; the first offer
-    // is the one the simulation's roster draws for the same seed; with three weapons held the offers show no fourth; the
-    // Mortar and the Bow, picked up from the offers, fire; and Ilya unlocks on the Vanguard's clear of The Foundry, since no
-    // card could hand it the Staff. Without the file the catalogue is today's.
+    // docs/63's weapon roster in the Gameplay scene, every foundry run's since the switch (docs/63 section 15) with no
+    // development file: each hero's catalogue is its own weapon and the shared ones (the Daggers, the Magma Mortar, the
+    // Forge Bow, the Cinder Saw), another hero's own never, with the crowd-weapon guarantee - the simulation's shipped
+    // levers (FoundryLevers.WeaponRoster and CrowdWeaponGuarantee); the first offer is the one the simulation draws for
+    // the same seed; with three weapons held the offers show no fourth; the Mortar, the Bow and the Saw, picked up from the
+    // offers, fire; and Ilya unlocks on the Vanguard's clear of The Foundry, since no card could hand it the Staff, her hint
+    // saying so. development/weapon-roster.txt "off" gives back the open catalogue of before (the simulation's
+    // LegacyLevers): every hero weapon for every hero, no guarantee, Ilya's own hint and unlock.
     public sealed class WeaponRosterFlowTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -51,12 +54,13 @@ namespace Cryptforge.Tests
             TestProfile.End();
         }
 
-        // The foundry, with the roster's file or without, the Vanguard or Ilya, and a run seed when one is named.
-        private IEnumerator Load(bool roster, bool arcanist = false, int seed = 0)
+        // The foundry as players play it - the roster, no development file - or with development/weapon-roster.txt holding
+        // rosterFile ("off" turns the roster off), the Vanguard or Ilya, and a run seed when one is named.
+        private IEnumerator Load(string rosterFile = null, bool arcanist = false, int seed = 0)
         {
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
-            if (roster)
-                File.WriteAllText(DevelopmentStart.WeaponRosterPath, "on");
+            if (rosterFile != null)
+                File.WriteAllText(DevelopmentStart.WeaponRosterPath, rosterFile);
             if (arcanist)
                 File.WriteAllText(DevelopmentStart.HeroPath, ArcanistId);
             if (seed != 0)
@@ -85,20 +89,57 @@ namespace Cryptforge.Tests
             return -1;
         }
 
+        // The switch (docs/63 section 15): with no development file the scene plays the roster and its guarantee - the
+        // simulation's shipped levers, catalogue for catalogue - as a release build always does.
         [UnityTest, Timeout(90000)]
-        public IEnumerator WithoutTheFileEveryHeroDrawsFromTodaysCatalogue()
+        public IEnumerator WithoutTheFileEveryHeroDrawsFromTheRosterAsTheSimulationsShippedLevers()
         {
-            yield return Load(false);
+            yield return Load();
+            Assert.That(File.Exists(DevelopmentStart.WeaponRosterPath), Is.False);
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.True);
+            Assert.That(_setup.Upgrades.IsCategoryMode, Is.True);
+            Assert.That(Catalogue(), Is.EqualTo(new[]
+            {
+                "weapon_sword", "weapon_daggers", WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId
+            }));
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That((shipped.WeaponRoster, shipped.CrowdWeaponGuarantee), Is.EqualTo((true, true)), "The simulation ships it too.");
+            Assert.That(Catalogue(), Is.EqualTo(DescentSimulation.CatalogueFor("weapon_sword", shipped).Select(w => w.Id).ToArray()),
+                "The simulation's shipped catalogue, in its order.");
+            Assert.That(_setup.Upgrades.GuaranteesCrowdWeapon, Is.EqualTo(shipped.CrowdWeaponGuarantee), "The guarantee, as shipped.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // "off" in the file restores the open catalogue every hero drew from before the switch - the Sword, the Staff and the
+        // Daggers, no guarantee - the simulation's legacy levers; any other text leaves the roster on, as a development
+        // profile that still holds the "on" the lever once needed; the legacy hall never plays it.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator TheOffFileRestoresTodaysCatalogue()
+        {
+            yield return Load(DevelopmentStart.WeaponRosterOff);
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.False);
             Assert.That(_setup.Upgrades.IsCategoryMode, Is.True);
             Assert.That(Catalogue(), Is.EqualTo(new[] { "weapon_sword", "weapon_staff", "weapon_daggers" }));
-            Assert.That(DevelopmentStart.WeaponRoster(), Is.False);
+            DescentSimulation.FoundryLevers legacy = DescentSimulation.LegacyLevers(new DescentSimulation.FoundryLevers());
+            Assert.That(Catalogue(), Is.EqualTo(DescentSimulation.CatalogueFor("weapon_sword", legacy).Select(w => w.Id).ToArray()));
+            Assert.That(_setup.Upgrades.GuaranteesCrowdWeapon, Is.False);
+            Assert.That(legacy.CrowdWeaponGuarantee, Is.False);
+
+            File.WriteAllText(DevelopmentStart.WeaponRosterPath, "on");
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.True, "Any text but \"off\" leaves the roster on.");
+            File.WriteAllText(DevelopmentStart.WeaponRosterPath, "  off  ");
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.False, "Its first line, trimmed.");
+            File.Delete(DevelopmentStart.WeaponRosterPath);
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.True);
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "hall");
+            Assert.That(DevelopmentStart.WeaponRoster(), Is.False, "The legacy hall hands out no weapon card: never the roster.");
             LogAssert.NoUnexpectedReceived();
         }
 
         [UnityTest, Timeout(90000)]
         public IEnumerator TheRosterKeepsTheVanguardsSwordToItAndIlyasStaffAway()
         {
-            yield return Load(true);
+            yield return Load();
             Assert.That(_setup.HeroWeapon.Id, Is.EqualTo("weapon_sword"));
             Assert.That(Catalogue(), Is.EqualTo(new[]
                 {
@@ -113,13 +154,42 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(90000)]
         public IEnumerator TheRosterKeepsIlyasStaffToItAndTheVanguardsSwordAway()
         {
-            yield return Load(true, arcanist: true);
+            yield return Load(arcanist: true);
             Assert.That(_setup.HeroWeapon.Id, Is.EqualTo("weapon_staff"));
             Assert.That(Catalogue(), Is.EqualTo(new[]
             {
                 "weapon_staff", "weapon_daggers", WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId
             }));
             Assert.That(Catalogue(), Is.EqualTo(DescentSimulation.RosterCatalogue("weapon_staff").Select(w => w.Id).ToArray()));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/46's Riftblade on the roster (development/nix.txt; docs/63 section 3.3 and "Shipped (2026-12-06)"): the scene's
+        // third hero, so its Daggers are a signature - the simulation's signatures with FoundryLevers.RiftbladeOnRoster,
+        // through the same body (WeaponRoster.Signatures) - and the Vanguard's cards draw from the Mortar, the Bow and the Saw
+        // alone; Nix's own run starts with its Daggers, then the three shared weapons, another hero's own never. Each the
+        // simulation's catalogue for that weapon with the lever on, in its order, with the guarantee as shipped.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator WithTheRiftbladeOnTheRosterTheDaggersAreItsOwn([Values(false, true)] bool nixRun)
+        {
+            const string riftbladeId = "hero_riftblade";
+            File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
+            if (nixRun)
+                File.WriteAllText(DevelopmentStart.HeroPath, riftbladeId);
+            yield return Load();
+            var nix = new DescentSimulation.FoundryLevers { RiftbladeOnRoster = true };
+            Assert.That(_setup.Heroes.Select(h => h.Id).ToArray(), Is.EqualTo(new[] { "hero_vanguard", ArcanistId, riftbladeId }),
+                "The Riftblade third on the roster.");
+            Assert.That(_setup.RosterSignatures(), Is.EqualTo(new[] { "weapon_sword", "weapon_staff", "weapon_daggers" }));
+            Assert.That(_setup.RosterSignatures(), Is.EqualTo(DescentSimulation.RosterSignaturesFor(nix)), "The simulation's signatures.");
+            string own = nixRun ? "weapon_daggers" : "weapon_sword";
+            Assert.That((_setup.Hero.Id, _setup.HeroWeapon.Id), Is.EqualTo((nixRun ? riftbladeId : "hero_vanguard", own)),
+                nixRun ? "Nix starts with its own Daggers." : "The Vanguard with its Sword.");
+            Assert.That(Catalogue(), Is.EqualTo(new[] { own, WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId, WeaponRoster.CinderSawId }),
+                "Its own weapon, then the three shared ones; no Daggers for the Vanguard.");
+            Assert.That(Catalogue(), Is.EqualTo(DescentSimulation.CatalogueFor(own, nix).Select(w => w.Id).ToArray()),
+                "The simulation's catalogue with the Riftblade on the roster, in its order.");
+            Assert.That(_setup.Upgrades.GuaranteesCrowdWeapon, Is.EqualTo(nix.CrowdWeaponGuarantee).And.True);
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -130,7 +200,7 @@ namespace Cryptforge.Tests
         public IEnumerator TheRostersFirstOfferIsTheSimulations()
         {
             const int seed = 6311;
-            yield return Load(true, seed: seed);
+            yield return Load(seed: seed);
             Assert.That(_setup.Run.Seed, Is.EqualTo(seed));
             Assert.That(_setup.Upgrades.CurrentOffer, Is.Null, "Nothing is offered before a level.");
             _setup.Run.GrantBonusUpgrade();
@@ -142,11 +212,14 @@ namespace Cryptforge.Tests
             WeaponRuntime primary = sword.CreateCategoryRuntime();
             var loadout = new WeaponLoadout(seed);
             loadout.TryAdd(sword.Id, primary);
-            WeaponCard[] cards = DescentSimulation.RosterCatalogue(sword.Id).Select(w => w.CreateCard()).ToArray();
-            // The crowd-weapon guarantee as the scene's roster sets it (docs/63 section 13).
+            // The simulation's shipped levers: the roster's catalogue and the crowd-weapon guarantee (docs/63 sections 13
+            // and 15), which the scene plays with no file.
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That(_setup.Upgrades.GuaranteesCrowdWeapon, Is.EqualTo(shipped.CrowdWeaponGuarantee).And.True);
+            WeaponCard[] cards = DescentSimulation.CatalogueFor(sword.Id, shipped).Select(w => w.CreateCard()).ToArray();
             var simulated = new UpgradeService(run, primary, DescentSimulation.Pool(), DescentSimulation.FoundryChoiceCount,
                 new HeroStats(100f, 2.5f, HeroStamina.DefaultBar), HeroStamina.CurrentRulesEnabled, loadout, cards,
-                DescentSimulation.Tomes(), _setup.Upgrades.GuaranteesCrowdWeapon);
+                DescentSimulation.Tomes(), shipped.CrowdWeaponGuarantee);
             run.GrantBonusUpgrade();
             UpgradeOffer expected = simulated.CurrentOffer;
             Assert.That(scene.Choices.Select(c => c.Id).ToArray(), Is.EqualTo(expected.Choices.Select(c => c.Id).ToArray()));
@@ -160,7 +233,7 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator OnceThreeWeaponsAreHeldTheScenesOffersShowNoFourth()
         {
-            yield return Load(true, seed: 2311);
+            yield return Load(seed: 2311);
             _attack.enabled = false;
             Object.FindFirstObjectByType<EncounterController>().enabled = false;
             UpgradeService upgrades = _setup.Upgrades;
@@ -196,7 +269,7 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator ThePickedUpMortarAndBowStrikeInTheScene()
         {
-            yield return Load(true, seed: 4242);
+            yield return Load(seed: 4242);
             // The hero cannot fall while it waits for both to strike.
             _setup.HeroStats.AddModifier(UpgradeStat.MaxHealth, new StatModifier(ModifierOperation.Flat, 1000000f));
             _attack.GetComponent<Health>().Heal(1000000f);
@@ -262,7 +335,7 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator ThePickedUpSawStrikesRoundTheHeroAndItsBladeCircles()
         {
-            yield return Load(true, seed: 5150);
+            yield return Load(seed: 5150);
             _setup.HeroStats.AddModifier(UpgradeStat.MaxHealth, new StatModifier(ModifierOperation.Flat, 1000000f));
             _attack.GetComponent<Health>().Heal(1000000f);
             UpgradeService upgrades = _setup.Upgrades;
@@ -347,7 +420,7 @@ namespace Cryptforge.Tests
         public IEnumerator AStrikeSetWithoutTheSawsStripsDrawsThePixelBladeAndTheProceduralRing()
         {
             const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-            yield return Load(true);
+            yield return Load();
             var effects = Object.FindFirstObjectByType<CombatEffectsView>();
             FieldInfo blade = typeof(CombatEffectsView).GetField("_saw", Private);
             FieldInfo ring = typeof(CombatEffectsView).GetField("_sawRing", Private);
@@ -399,16 +472,16 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // docs/63 section 13's C1 in the scene, behind the roster's file: while the Vanguard holds no crowd weapon, every
+        // docs/63 section 13's C1 in the scene, with the roster as shipped: while the Vanguard holds no crowd weapon, every
         // new-weapon card it is shown is the Mortar or the Saw; Ilya, whose Staff holds a crowd, is shown every shared weapon.
         [UnityTest, Timeout(120000)]
         public IEnumerator TheRostersGuaranteeShowsTheVanguardOnlyCrowdWeaponsFirst()
         {
-            yield return Load(true, seed: 7311);
+            yield return Load(seed: 7311);
             _attack.enabled = false;
             Object.FindFirstObjectByType<EncounterController>().enabled = false;
             UpgradeService upgrades = _setup.Upgrades;
-            Assert.That(upgrades.GuaranteesCrowdWeapon, Is.True, "The roster's file turns the guarantee on.");
+            Assert.That(upgrades.GuaranteesCrowdWeapon, Is.True, "The roster ships with the guarantee.");
             int shown = 0;
             for (int i = 0; i < 40 && upgrades.Loadout.Count == 1; i++)
             {
@@ -429,26 +502,45 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Ilya's unlock (docs/63 section 6): on the foundry under the roster the Vanguard's cards can never hand it the
-        // Staff, so its clear of The Foundry alone unlocks Ilya; with today's catalogue the Staff could come, and the Sword
-        // alone unlocks nothing.
+        // Ilya's unlock (docs/63 sections 6 and 15): on the foundry under the roster - every player's run since the switch -
+        // the Vanguard's cards can never hand it the Staff, so any clear of The Foundry unlocks Ilya; under the off file the
+        // Staff could come, and the Sword alone unlocks nothing.
         [UnityTest, Timeout(90000)]
         public IEnumerator UnderTheRosterTheVanguardsClearOfTheFoundryUnlocksIlya()
         {
-            yield return Load(true);
+            yield return Load();
             Assert.That(_setup.Profile.HasUnlockedHero(ArcanistId), Is.False);
+            Assert.That(Catalogue(), Does.Not.Contain("weapon_staff"), "No card holds the Staff.");
             _setup.UnlockHeroesForTheFoundry();
             Assert.That(_setup.Profile.HasUnlockedHero(ArcanistId), Is.True, "No card could hand over the Staff.");
             Assert.That(TestProfile.ReadSaved().HasUnlockedHero(ArcanistId), Is.True);
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Her locked hint follows (docs/63 section 6): "Clear The Foundry" under the roster, in English and Turkish, where the
-        // chooser, the map choice and the arena read it (CombatSetup.UnlockHint); the Vanguard has none to change.
+        // A profile that unlocked Ilya before the switch - the Staff carried through The Foundry - keeps her, and the
+        // retired rack's record with her: the switch reads and writes nothing new in the save, and a clear under the roster
+        // changes nothing of it.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AProfileThatUnlockedIlyaBeforeTheSwitchKeepsHer()
+        {
+            var before = new PlayerProfile(120, null, null, 1, new[] { "weapon_staff" }, "weapon_staff", new[] { ArcanistId });
+            TestProfile.Begin(before);
+            yield return Load();
+            Assert.That(_setup.Profile.HasUnlockedHero(ArcanistId), Is.True, "Unlocked before the switch, unlocked after.");
+            _setup.UnlockHeroesForTheFoundry();
+            PlayerProfile saved = TestProfile.ReadSaved();
+            Assert.That(saved.HasUnlockedHero(ArcanistId), Is.True);
+            Assert.That(saved.OwnedWeaponIds, Is.EqualTo(new[] { "weapon_staff" }), "The retired rack's record kept (docs/63 section 5).");
+            Assert.That(saved.EquippedWeaponId, Is.EqualTo("weapon_staff"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Her locked hint follows (docs/63 sections 6 and 15): "Clear The Foundry" under the roster, in English and Turkish,
+        // where the chooser, the map choice and the arena read it (CombatSetup.UnlockHint); the Vanguard has none to change.
         [UnityTest, Timeout(90000)]
         public IEnumerator UnderTheRosterIlyasHintIsTheClearAlone()
         {
-            yield return Load(true);
+            yield return Load();
             HeroDefinition ilya = _setup.Heroes.First(h => h != null && h.Id == ArcanistId);
             Language? before = Loc.Override;
             try
@@ -466,11 +558,11 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Without the roster's file the hint stays exactly as it was: the Staff carried through The Foundry.
+        // Under the off file the hint is exactly what it was before the switch: the Staff carried through The Foundry.
         [UnityTest, Timeout(90000)]
-        public IEnumerator WithTodaysCatalogueIlyasHintIsUnchanged()
+        public IEnumerator UnderTheOffFileIlyasHintIsHerOwn()
         {
-            yield return Load(false);
+            yield return Load(DevelopmentStart.WeaponRosterOff);
             HeroDefinition ilya = _setup.Heroes.First(h => h != null && h.Id == ArcanistId);
             Assert.That(_setup.UnlockHint(ilya), Is.EqualTo(HeroText.UnlockHint(ilya)));
             Assert.That(_setup.UnlockHint(ilya), Is.EqualTo("Clear The Foundry with the Staff"));
@@ -478,9 +570,9 @@ namespace Cryptforge.Tests
         }
 
         [UnityTest, Timeout(90000)]
-        public IEnumerator WithTodaysCatalogueTheVanguardsSwordAloneUnlocksNothing()
+        public IEnumerator UnderTheOffFileTheVanguardsSwordAloneUnlocksNothing()
         {
-            yield return Load(false);
+            yield return Load(DevelopmentStart.WeaponRosterOff);
             _setup.UnlockHeroesForTheFoundry();
             Assert.That(_setup.Profile.HasUnlockedHero(ArcanistId), Is.False, "The Staff could have come as a card, and did not.");
             LogAssert.NoUnexpectedReceived();

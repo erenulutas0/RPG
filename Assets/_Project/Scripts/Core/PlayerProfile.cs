@@ -12,9 +12,10 @@ namespace Cryptforge.Core
 
         // Whether clearing The Foundry unlocks a hero whose unlock names a weapon carried through it (Ilya: "Clear The
         // Foundry with the Staff", docs/45): the run carried that weapon - or the run's cards could never have handed it
-        // over, and then the clear alone unlocks (docs/63 section 6). Under the weapon roster a hero's own weapon is never
-        // offered to another hero, so the Vanguard can never carry Ilya's Staff; the closest fair rule is the clear itself.
-        // With today's catalogue the Staff is a card the Vanguard can take, and the rule is the one it always was.
+        // over, and then the clear alone unlocks (docs/63 section 6). Under the weapon roster - every foundry run since
+        // docs/63 section 15 - a hero's own weapon is never offered to another hero, so the Vanguard can never carry Ilya's
+        // Staff and any clear of The Foundry unlocks her. With the open catalogue (development/weapon-roster.txt "off") the
+        // Staff is a card the Vanguard can take, and the rule is the one it always was.
         public static bool UnlocksOnFoundryClear(bool carriedTheWeapon, bool cardsCouldOfferIt) =>
             carriedTheWeapon || !cardsCouldOfferIt;
     }

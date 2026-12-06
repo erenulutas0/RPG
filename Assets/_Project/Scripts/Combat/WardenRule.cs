@@ -26,11 +26,13 @@ namespace Cryptforge.Combat
         public const float GateHealthShare = 8.5f;
 
         // The gate boss's share on a floor whose own (FloorDefinition.FoundryGateHealthShare) is floorShare: that share
-        // where the floor sets one, GateHealthShare where it is 0. Floor 2 sets 8.5 / 1.4 (Floor_QuicksilverVaults.asset):
+        // where the floor sets one, GateHealthShare where it is 0. Floor 2 first set 8.5 / 1.4 (Floor_QuicksilverVaults.asset):
         // the climb's x1.4 (ClimbScaling.Health(2)) cancelled on its Warden, which with GateHealthShare was 300 x 8.5 x 1.4
         // and lasted a P50 of 70 s (Vanguard) and 64 s (Ilya); 8.5 / 1.4 gives 58 and 51 s, 56 and 50 s with a human's
-        // hands, inside docs/41 step 4's 45-65 s (docs/41, status 2026-11-10 later). Floor 1 keeps GateHealthShare. One
-        // body, never inlined, for EncounterController.SpawnWave and the foundry simulation's floors after the first.
+        // hands, inside docs/41 step 4's 45-65 s (docs/41, status 2026-11-10 later); its Glass Regent 7 from 2026-11-12.
+        // Since the weapon roster shipped with its companions (docs/63 section 18.6) floor 1 sets 10 and floor 2 11, each
+        // with its blow and its weapon scaled down in proportion. One body, never inlined, for EncounterController.SpawnWave
+        // and the foundry simulation's floors after the first.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float GateHealthShareOn(float floorShare)
         {
@@ -42,6 +44,53 @@ namespace Cryptforge.Combat
         // Whether a floor's own share is one GateHealthShareOn takes: 0, or a finite share above 0 - never NaN or negative.
         public static bool IsFloorGateHealthShare(float floorShare) =>
             floorShare == 0f || (floorShare > 0f && !float.IsInfinity(floorShare));
+
+        // The gate boss's blow against its rule's on a floor whose own (FloorDefinition.FoundryGateBlowScale) is floorScale:
+        // that scale where the floor sets one, 1 - the rule's own blow (HeroShare, RegentRule.LaneShare,
+        // MyrrRule.SnareShare) - where it is 0, as floor 3 ships. docs/63 section 17's cost-neutral fight: a gate boss
+        // whose share goes up takes its blow down by the old share over the new, so its fight is longer and costs what it
+        // cost. One body, never inlined, for WardenSlamService and the foundry simulation's floors after the first.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateBlowScaleOn(float floorScale)
+        {
+            if (!IsFloorGateBlowScale(floorScale))
+                throw new ArgumentOutOfRangeException(nameof(floorScale));
+            return floorScale > 0f ? floorScale : 1f;
+        }
+
+        // Whether a floor's own blow scale is one GateBlowScaleOn takes: 0, or a finite scale above 0.
+        public static bool IsFloorGateBlowScale(float floorScale) =>
+            floorScale == 0f || (floorScale > 0f && !float.IsInfinity(floorScale));
+
+        // The share of the hero's maximum health a gate boss's blow takes: its rule's share times the floor's scale
+        // (GateBlowScaleOn), rounded to a float. At a scale of 1 it is the share itself, bit for bit. One body, never
+        // inlined, for WardenSlamService and the foundry simulation (the Warden's slam, the Regent's lane, Myrr's roots), so
+        // the scene and the simulation round the product alike (the stamina divergence's lesson, docs/21).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float BlowShare(float share, float scale) => (float)(share * scale);
+
+        // The gate boss's own weapon - the Warden's hammer, the Regent's rod, Myrr's hook - against its authored damage on a
+        // floor whose own (FloorDefinition.FoundryGateWeaponScale) is floorScale: that scale where the floor sets one, 1
+        // where it is 0, as floor 3 ships. docs/63 section 17.3: with the blow, the boss's harm a second scaled as a
+        // whole. One body, never inlined, for EncounterController.SpawnWave and the foundry simulation's floors.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateWeaponScaleOn(float floorScale)
+        {
+            if (!IsFloorGateWeaponScale(floorScale))
+                throw new ArgumentOutOfRangeException(nameof(floorScale));
+            return floorScale > 0f ? floorScale : 1f;
+        }
+
+        // Whether a floor's own weapon scale is one GateWeaponScaleOn takes: 0, or a finite scale above 0.
+        public static bool IsFloorGateWeaponScale(float floorScale) =>
+            floorScale == 0f || (floorScale > 0f && !float.IsInfinity(floorScale));
+
+        // The damage multiplier the gate boss's own weapon is hardened by (FloorScaling.DamageBonus): the floor's - its tier
+        // times the run's difficulty, floorMultiplier - times the floor's weapon scale (GateWeaponScaleOn), rounded to a
+        // float. At a scale of 1 it is the floor's own, bit for bit. One body, never inlined, for EncounterController.SpawnWave
+        // and the simulation's SpawnWave.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GateWeaponMultiplier(float floorMultiplier, float scale) => (float)(floorMultiplier * scale);
 
         public const float SlamEvery = 6f;
         public const float SlamEveryEnraged = 4f;
