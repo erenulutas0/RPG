@@ -2405,6 +2405,9 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main a1937597 with the third hero, the Riftblade Nix Vane, behind development/nix.txt (docs/46
+   'Built in the scene': 85 health, the Daggers, Bleed, Quicksilver Stride, Phase Dash in skill 1; a placeholder look)
+   and the open map shelved by the owner (docs/65, still behind development/open-map.txt) on top of
    main a495871b with the owner's five answers on the open floor (docs/65 7.6: after the stair the
    court plays the Forge, the Captain's post at its district, then the Warden; the refit - the horde's share 0.2, the
    stair's top-up 8 a second, the Mend 15 %, a crate's gold 3; development/open-map.txt only) on top of
@@ -2510,8 +2513,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 8E676FB0F7C159CB... on 2026-12-06 01:00
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67864431
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 02BA82A141B83E1B... on 2026-12-06 05:02
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 67882767
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
