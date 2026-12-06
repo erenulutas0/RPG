@@ -168,6 +168,15 @@ namespace Cryptforge.Core
                 TryDash();
                 return;
             }
+            // docs/69's new heroes (behind their development switches): skill 1 by its hero's own rule, as the simulation's
+            // pilot presses it (PilotKit) - Molten Guard, Overclock, Signal Flare.
+            if (_ability.Ability.Kind == AbilityKind.Guard || _ability.Ability.Kind == AbilityKind.Overclock ||
+                _ability.Ability.Kind == AbilityKind.Flare)
+            {
+                if (KitMoment(_ability.Ability))
+                    _ability.TryUse();
+                return;
+            }
             _targeting.CollectNear(_heroHealth, _ability.Ability.Radius, _inReach);
             int count = 0;
             for (int i = 0; i < _inReach.Count; i++)
@@ -227,6 +236,62 @@ namespace Cryptforge.Core
                 _ability.TryUse(1, new Vector2(gx - x, gy - y));
             else
                 _ability.TryUse(1, new Vector2(tx, ty));
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------
+        // docs/69's new heroes: skill 1's moment by its hero's rule (BastionRule.GuardsNow, VoltwrightRule.OverclocksNow,
+        // BeaconkeeperRule.FlaresNow), read as the simulation's pilot reads it (DescentSimulation.NewHeroes.cs, PilotKit),
+        // and the Bastion's hold in the crowd (BastionRule.HoldsGround)
+        // ---------------------------------------------------------------------------------------------------------------
+
+        private bool KitMoment(AbilityRuntime skill)
+        {
+            float x = _hero.position.x, y = ArenaFloor.FloorY(_hero.position.y);
+            EncounterController encounter = _setup.Encounters;
+            switch (skill.Kind)
+            {
+                case AbilityKind.Guard:
+                    return BastionRule.GuardsNow(CountWithin(x, y, skill.Radius), _clock - _lastBlowAt <= SkillFootwork.BlowMemory,
+                        _heroHealth.Current, _heroHealth.Maximum, BlowComing(x, y, skill.Duration));
+                case AbilityKind.Overclock:
+                {
+                    WeaponRuntime first = _setup.Weapon;
+                    float reach = first != null ? first.TargetReach : skill.Radius;
+                    Health gate = encounter.GateBoss;
+                    bool beside = gate != null && encounter.TryFloorPositionOf(gate, out float gx, out float gy) &&
+                                  SkillRule.Within(gx, gy, x, y, reach);
+                    return VoltwrightRule.OverclocksNow(CountWithin(x, y, reach), beside);
+                }
+                case AbilityKind.Flare:
+                    return BeaconkeeperRule.FlaresNow(HeavyWithin(x, y, skill.Radius), CountWithin(x, y, skill.Radius));
+                default:
+                    return false;
+            }
+        }
+
+        // An elite (an elite room's wave) or the gate boss standing within reach of the hero (EncounterController.IsHeavy).
+        private bool HeavyWithin(float x, float y, float reach)
+        {
+            EncounterController encounter = _setup.Encounters;
+            for (int i = 0; i < encounter.EnemyCount; i++)
+            {
+                Health enemy = encounter.EnemyAt(i);
+                if (enemy == null || !enemy.IsAlive || !encounter.IsHeavy(enemy) ||
+                    !encounter.TryFloorPositionOf(enemy, out float px, out float py))
+                    continue;
+                if (SkillRule.Within(px, py, x, y, reach))
+                    return true;
+            }
+            return false;
+        }
+
+        // docs/69's Bastion holds its ground in the crowd - no kite - while its health holds and no gate boss stands
+        // (BastionRule.HoldsGround, the simulation's KitHoldsGround); every other hero kites as its cohort does.
+        private bool HoldsGround()
+        {
+            if (_setup.Hero == null || _setup.Hero.Passive != Cryptforge.Content.HeroPassive.Retort || _heroHealth == null)
+                return false;
+            return BastionRule.HoldsGround(_heroHealth.Current, _heroHealth.Maximum, BastionRule.HoldShare, _setup.Encounters.GateBoss != null);
         }
 
         // The living enemies that stand within their own weapon's reach of the hero.
@@ -561,7 +626,7 @@ namespace Cryptforge.Core
             }
             // Kiting with room (FootworkRule.Kite): along a wall or turned away from it, never into it, nor into the band
             // while it glows; straight on for the clumsy cohorts, and not at all for the standing ones.
-            if (_cohort.Kites && Threat(x, y, out float tx, out float ty) &&
+            if (_cohort.Kites && !HoldsGround() && Threat(x, y, out float tx, out float ty) &&
                 _cohort.Kite(Ground, x, y, tx, ty, KiteTurn, KiteStride, glowing, out gx, out gy))
             {
                 stop = 0f;

@@ -3,9 +3,9 @@ using System.Runtime.CompilerServices;
 namespace Cryptforge.Combat
 {
     // The Voltwright, Tess Coil (docs/69; docs/44 section 2.5): the artillerist who breaks crowds from range with the Magma
-    // Mortar, fragile up close. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 3 and 5);
-    // nothing in the scene plays it yet. Every number the scene build will read lives here, each beside the sweep docs/69
-    // measured it in.
+    // Mortar, fragile up close. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 3 and 5),
+    // built in the scene on 2026-12-07 behind development/voltwright.txt (docs/69 "Built in the scene": Hero_Voltwright,
+    // VoltwrightKit). Every number lives here, each beside the sweep docs/69 measured it in.
     //
     // - The body: MaximumHealth, the lightest of the six; the foundry's walk.
     // - Conductive, the passive, on the Magma Mortar alone (HeroPassive.Conductive): every shell that lands arcs out of its

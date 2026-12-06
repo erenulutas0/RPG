@@ -682,7 +682,7 @@ namespace Cryptforge.Tests
                         continue;
                     float was = foe.Health.Current;
                     _source = DamageSource.Ability;
-                    foe.ApplyDamage(new DamageContext(_kit.FlareSplashDamage * scale, _hero));
+                    foe.ApplyDamage(new DamageContext(BeaconkeeperRule.Splash(_kit.FlareSplashDamage, scale), _hero));
                     _result.FlareDealt += was - foe.Health.Current;
                 }
                 _kitTargets.Clear();

@@ -90,6 +90,42 @@ namespace Cryptforge.Combat
             }
         }
 
+        // The heaviest living candidate within range of this one - the most maximum health, the nearest on a tie (the earlier
+        // on a tie of both) - or null: docs/69's Signal Flare's target, the simulation's AcquireHeaviest.
+        public Health Heaviest(float range)
+        {
+            if (_candidates == null)
+                return null;
+            Health heaviest = null;
+            float rangeSquared = range * range, heaviestDistance = 0f;
+            for (int i = 0; i < _candidates.Length; i++)
+            {
+                Health candidate = _candidates[i];
+                if (!IsValid(candidate))
+                    continue;
+                float distanceSquared = FloorDistanceSquared(candidate.transform.position, transform.position);
+                if (distanceSquared > rangeSquared)
+                    continue;
+                if (heaviest == null || candidate.Maximum > heaviest.Maximum ||
+                    (candidate.Maximum == heaviest.Maximum && distanceSquared < heaviestDistance))
+                {
+                    heaviest = candidate;
+                    heaviestDistance = distanceSquared;
+                }
+            }
+            return heaviest;
+        }
+
+        // The candidates by index, the fallen and the hidden as null: docs/69's kits walk them (the Voltwright's arcs, the
+        // Beacon's aim) without a list of their own.
+        public int CandidateCount => _candidates != null ? _candidates.Length : 0;
+
+        public Health LivingCandidateAt(int index)
+        {
+            Health candidate = _candidates != null && index >= 0 && index < _candidates.Length ? _candidates[index] : null;
+            return IsValid(candidate) ? candidate : null;
+        }
+
         private bool IsValid(Health candidate) =>
             candidate != null && candidate.transform != transform && candidate.isActiveAndEnabled && candidate.IsAlive;
 

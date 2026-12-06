@@ -1,5 +1,6 @@
 using System;
 using Cryptforge.Combat;
+using Cryptforge.Core;
 using NUnit.Framework;
 
 namespace Cryptforge.Tests
@@ -12,7 +13,8 @@ namespace Cryptforge.Tests
         [Test]
         public void TheNumbersAreDocs69s()
         {
-            Assert.That((BastionRule.MaximumHealth, BastionRule.WalkFactor, BastionRule.PlateArmor), Is.EqualTo((130f, .85f, 25f)));
+            Assert.That((BastionRule.MaximumHealth, BastionRule.WalkFactor, BastionRule.PlateArmor), Is.EqualTo((130f, .85f, 11f)),
+                "the plate trimmed from docs/69's 25 to 11 for the scene build (2026-12-07)");
             Assert.That((BastionRule.RetortThreshold, BastionRule.RetortShare, BastionRule.HoldShare), Is.EqualTo((4f, 8f, .5f)));
             Assert.That((BastionRule.MoltenGuardArmor, BastionRule.MoltenGuardSeconds, BastionRule.MoltenGuardCooldown),
                 Is.EqualTo((200f, 3f, 12f)));
@@ -41,7 +43,7 @@ namespace Cryptforge.Tests
             Assert.That(BastionRule.Prevented(10f, .2f), Is.EqualTo(2f).Within(1e-6f));
             Assert.That(BastionRule.Prevented(10f, 0f), Is.EqualTo(0f));
             float reduction = BastionRule.PlateArmor / (BastionRule.PlateArmor + 100f);
-            Assert.That(reduction, Is.EqualTo(.2f).Within(1e-6f), "the plate takes a fifth off a bare Bastion");
+            Assert.That(reduction, Is.EqualTo(11f / 111f).Within(1e-6f), "the plate takes about a tenth off a bare Bastion");
         }
 
         // The halo banks until its threshold, then the next strike's flare releases the whole bank and empties it.
@@ -141,6 +143,38 @@ namespace Cryptforge.Tests
             }
             Assert.Throws<ArgumentOutOfRangeException>(() => AbilityRuntime.Skill(AbilityKind.Flare, 0f, 7f, 12f, 5f, .3f),
                 "a flare deals damage");
+        }
+
+        // Signal Flare's splash through its one body (the scene's AbilityController and the simulation's Flare): the splash's
+        // damage times the first weapon's build scale.
+        [Test]
+        public void TheFlaresSplashIsItsBody()
+        {
+            Assert.That(BeaconkeeperRule.Splash(BeaconkeeperRule.FlareSplashDamage, 1f), Is.EqualTo(10f));
+            float scale = SkillRule.Scaled(1f, 30f, 25f);
+            Assert.That(BeaconkeeperRule.Splash(10f, scale), Is.EqualTo(10f * scale));
+            Assert.That(BeaconkeeperRule.FlareSplash, Is.EqualTo(2f));
+        }
+
+        // docs/69's unlocks as built in the scene (2026-12-07): a feat in the run that clears the hero's floor, no weapon - a
+        // Warden slam taken (The Foundry), five strikes that each felled three (the Vaults), three elite leaders felled within
+        // 10 s of walking in (the Gardens); None, every hero before them, asks nothing more. Appended, never renumbered.
+        [Test]
+        public void TheNewHeroesUnlockByTheirFeats()
+        {
+            Assert.That(((int)HeroUnlockFeat.None, (int)HeroUnlockFeat.WardenSlamTaken, (int)HeroUnlockFeat.ThreeKillStrikes,
+                (int)HeroUnlockFeat.SwiftElites), Is.EqualTo((0, 1, 2, 3)));
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.None, 0, 0, 0), Is.True);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.WardenSlamTaken, 0, 9, 9), Is.False, "no slam landed");
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.WardenSlamTaken, 1, 0, 0), Is.True);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.ThreeKillStrikes, 9, 4, 9), Is.False, "four strikes are not five");
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.ThreeKillStrikes, 0, 5, 0), Is.True);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 9, 9, 2), Is.False);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 0, 0, 3), Is.True);
+            Assert.That((HeroUnlock.IsThreeKillStrike(2), HeroUnlock.IsThreeKillStrike(3), HeroUnlock.IsThreeKillStrike(7)),
+                Is.EqualTo((false, true, true)));
+            Assert.That((HeroUnlock.IsSwiftElite(0f), HeroUnlock.IsSwiftElite(10f), HeroUnlock.IsSwiftElite(10.01f),
+                HeroUnlock.IsSwiftElite(-1f)), Is.EqualTo((true, true, false, false)));
         }
     }
 }

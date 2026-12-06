@@ -4,9 +4,10 @@ using System.Runtime.CompilerServices;
 namespace Cryptforge.Combat
 {
     // The Bastion, Orr Bramm (docs/69; docs/44 section 2.4): the tank who stands in the crowd and grinds it with its halo,
-    // the Cinder Saw. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 2 and 5); nothing in
-    // the scene plays it yet. Every number the scene build will read lives here, each beside the sweep docs/69 measured it
-    // in, so the scene's CombatSetup and AbilityController and the simulation's FoundryRun call the same bodies.
+    // the Cinder Saw. Designed and measured in the foundry simulation on 2026-12-06 (docs/69 sections 2 and 5), built in the
+    // scene on 2026-12-07 behind development/bastion.txt (docs/69 "Built in the scene": Hero_Bastion, BastionKit). Every
+    // number lives here, each beside the sweep docs/69 measured it in, so the scene's CombatSetup, Health and BastionKit and
+    // the simulation's FoundryRun call the same bodies.
     //
     // - The body: MaximumHealth, the slowest walk (WalkFactor of the foundry's 3.5 units a second, Walk) and a plate of
     //   PlateArmor on HeroStats' armour pool (reduction = armour / (armour + 100)), under the cards' and the gear's.
@@ -23,10 +24,12 @@ namespace Cryptforge.Combat
     {
         public const string HeroId = "hero_bastion";
 
-        // The body (docs/69 2.1; swept 120 / 140, 0.8 / 0.9 / 1.0, 0 / 15 / 40).
+        // The body (docs/69 2.1; swept 120 / 140, 0.8 / 0.9 / 1.0, 0 / 15 / 40). The plate was docs/69's 25 and is trimmed to
+        // 11 for the scene build (the lead's call of 2026-12-07: the clumsy cohort's climb near 170 of 200 with human hands;
+        // seeds 1-1000, the climb 850 of 1000 at 11 against 922 at 25, the careful 997; docs/69 "Built in the scene").
         public const float MaximumHealth = 130f;
         public const float WalkFactor = .85f;
-        public const float PlateArmor = 25f;
+        public const float PlateArmor = 11f;
 
         // Retort (docs/69 2.1; swept 6 x 4, 6 x 12, 3 x 8, 8 x 8).
         public const float RetortThreshold = 4f;

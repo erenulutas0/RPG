@@ -1,4 +1,5 @@
 using Cryptforge.Art;
+using Cryptforge.Core;
 using UnityEngine;
 
 namespace Cryptforge.Content
@@ -7,11 +8,13 @@ namespace Cryptforge.Content
     // sets one Burn stack on the struck enemy (BurnRule), which a fall then passes to its neighbours. Quicksilver Stride is
     // the Riftblade's (docs/46, built 2026-12-06): every 2.5 floor units walked, at most once in 1.2 s, its Daggers' next
     // strike crits (MomentumRule), and every crit of its Daggers opens a Bleed on what it struck (BleedRule). The three
-    // after it are docs/69's new heroes' (designed and measured in the simulation 2026-12-06; no asset carries them yet):
-    // Retort the Bastion's (what its armour keeps off is banked in the Cinder Saw's halo, which flares at a threshold,
-    // BastionRule), Conductive the Voltwright's (every Magma Mortar shell arcs to the nearest enemies outside its blast,
-    // VoltwrightRule), Beacon the Beaconkeeper's (the Forge Bow aims at the heaviest enemy in reach and kindles a target it
-    // keeps shooting, BeaconkeeperRule). Append, never renumber: the assets store the number.
+    // after it are docs/69's new heroes' (designed and measured in the simulation 2026-12-06; built in the scene 2026-12-07
+    // behind development/bastion.txt, voltwright.txt and beaconkeeper.txt, Resources/DevelopmentHeroes): Retort the
+    // Bastion's (what its armour keeps off is banked in the Cinder Saw's halo, which flares at a threshold, BastionRule),
+    // Conductive the Voltwright's (every Magma Mortar shell arcs to the nearest enemies outside its blast, VoltwrightRule),
+    // Beacon the Beaconkeeper's (the Forge Bow aims at the heaviest elite or gate boss in reach and kindles a target it keeps
+    // shooting, BeaconkeeperRule). The scene plays each through its kit (HeroKits). Append, never renumber: the assets store
+    // the number.
     public enum HeroPassive
     {
         None = 0,
@@ -53,6 +56,17 @@ namespace Cryptforge.Content
         [SerializeField] private bool _unlockedFromStart = true;
         [SerializeField] private WeaponDefinition _unlockWeapon;
         [SerializeField, Min(1)] private int _unlockFloor = 1;
+        // docs/69's new heroes: the feat a run must do beside clearing _unlockFloor (HeroUnlock.FeatDone; no weapon asked) -
+        // the Bastion a Warden slam taken on The Foundry's clear, the Voltwright five strikes that each fell three on the
+        // Vaults', the Beaconkeeper three elites felled within 10 s each on the Gardens'. None for every other hero.
+        [SerializeField] private HeroUnlockFeat _unlockFeat = HeroUnlockFeat.None;
+        // docs/69's new heroes' bodies (built 2026-12-07): the walk against every hero's (1; the Bastion's 0.85 through
+        // BastionRule.Walk, CombatSetup), a plate of armour on HeroStats' pool from the run's start (0; the Bastion's), and
+        // the contact shadow's width under the hero in world units (0: the family's, HeroLookView; the Bastion's bell is
+        // twice the Vanguard's width, docs/68).
+        [SerializeField, Min(0.1f)] private float _walkFactor = 1f;
+        [SerializeField, Min(0f)] private float _baseArmor;
+        [SerializeField, Min(0f)] private float _footprint;
         // The select screen's line for a locked hero, and the hero's three lines (docs/44 section 2).
         [SerializeField] private string _unlockHint;
         [SerializeField] private string _selectLine;
@@ -81,6 +95,10 @@ namespace Cryptforge.Content
         public WeaponDefinition UnlockWeapon => _unlockWeapon;
         // The floor whose clear unlocks the hero, carrying UnlockWeapon: 1 (The Foundry) unless the asset says otherwise.
         public int UnlockFloor => _unlockFloor < 1 ? 1 : _unlockFloor;
+        public HeroUnlockFeat UnlockFeat => _unlockFeat;
+        public float WalkFactor => _walkFactor > 0f ? _walkFactor : 1f;
+        public float BaseArmor => _baseArmor > 0f ? _baseArmor : 0f;
+        public float Footprint => _footprint > 0f ? _footprint : 0f;
         public string UnlockHint => _unlockHint ?? string.Empty;
         public string SelectLine => _selectLine ?? string.Empty;
         public string DeathLine => _deathLine ?? string.Empty;

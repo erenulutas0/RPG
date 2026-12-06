@@ -14,8 +14,8 @@ namespace Cryptforge.Combat
     // of Amount of the hero's own maximum health for Duration seconds (HealthState.RaiseWard). Dash is docs/46's Phase Dash,
     // the Riftblade's skill 1 (built 2026-12-06): Amount floor units in Duration seconds along the stick's heading (HeroDash,
     // the Rush's one body) with PhaseDashRule's guard, no damage, Radius the dash's length for the ring. Overclock and
-    // Flare are docs/69's new heroes' skill 1 (designed and measured in the simulation 2026-12-06; no asset carries them
-    // yet): Overclock the Voltwright's, every weapon readying Amount faster for Duration seconds (VoltwrightRule), Radius
+    // Flare are docs/69's new heroes' skill 1 (designed and measured in the simulation 2026-12-06; Ability_Overclock and
+    // Ability_SignalFlare since 2026-12-07, behind their heroes' development switches): Overclock the Voltwright's, every weapon readying Amount faster for Duration seconds (VoltwrightRule), Radius
     // the reach its pilot reads; Flare the Beaconkeeper's, Damage on the heaviest enemy within Radius and a mark of Amount
     // more from the hero's weapons for Duration seconds (BeaconkeeperRule). The Bastion's Molten Guard is a Guard. Append,
     // never renumber: the assets store the number.

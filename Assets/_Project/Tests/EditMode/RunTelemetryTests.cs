@@ -739,6 +739,34 @@ namespace Cryptforge.Tests
             recorder.Dispose();
         }
 
+        // docs/69's new heroes (behind their development switches): a run of a kit's hero ends with the kit's keys, written by
+        // the context's HeroKitKeys last of all, after the Riftblade's place; a run without it keeps its keys.
+        [Test]
+        public void ANewHerosRunEndsWithItsKitsKeysLast()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(null);
+            RunTelemetryContext context = scene.ContextFor(telemetry.Session);
+            context.HeroId = "hero_bastion";
+            context.WeaponId = "weapon_cinder_saw";
+            context.AbilityId = "ability_molten_guard";
+            int flares = 0;
+            context.HeroKitKeys = end => end.Add("armor_prevented", 41.5).Add("retort_flares", flares).Add("retort_dealt", 332.0);
+            var recorder = new RunTelemetry(context);
+            recorder.Begin();
+            recorder.ObserveProgress(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+            flares = 2;
+            scene.Die("enemy_grunt");
+
+            Line end = Single(telemetry.Lines(), "run_end");
+            Assert.That(end.Keys, Is.EqualTo(With(RunEndKeys, SkillOneUses, "armor_prevented", "retort_flares", "retort_dealt")),
+                "Last, after schema 2's skill uses.");
+            Assert.That((end.Number("armor_prevented"), end.Integer("retort_flares"), end.Number("retort_dealt")),
+                Is.EqualTo((41.5, 2L, 332.0)), "read as the run ends");
+            recorder.Dispose();
+        }
+
         // Every other hero's run_end keeps its keys: without MomentumCrits no Riftblade key is written, whatever was recorded.
         [Test]
         public void NoOtherRunEndCarriesTheRiftbladesKeys()

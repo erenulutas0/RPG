@@ -60,6 +60,9 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
                 Write(DevelopmentStart.RiftbladePath, "on");
+                Write(DevelopmentStart.BastionPath, "on");
+                Write(DevelopmentStart.VoltwrightPath, "on");
+                Write(DevelopmentStart.BeaconkeeperPath, "on");
                 Write(DevelopmentStart.ProgressionPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
@@ -82,6 +85,8 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
                 Assert.That(DevelopmentStart.NewFloorSwitch(), Is.EqualTo("observatory"), "The new floor (docs/66 M1).");
                 Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade on the roster (docs/46).");
+                Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
+                    Is.EqualTo((true, true, true)), "docs/69's three on the roster.");
                 Assert.That(DevelopmentStart.Progression(), Is.True, "docs/67's progression lever.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
@@ -106,6 +111,10 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
                 Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "No new floor in a release build.");
                 Assert.That(DevelopmentStart.Riftblade(), Is.False, "No Riftblade in a release build: the two heroes as shipped.");
+                Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
+                    Is.EqualTo((false, false, false)), "None of docs/69's three in a release build.");
+                for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
+                    Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.False, DevelopmentStart.DevelopmentHeroResourcePaths[i]);
                 Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
@@ -221,6 +230,41 @@ namespace Cryptforge.Tests
             Assert.That(Path.GetFileName(DevelopmentStart.ProgressionPath), Is.EqualTo("progression.txt"));
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That(DevelopmentStart.Progression(), Is.False, "A release build ignores it.");
+        }
+
+        // docs/69's three new heroes, a file each (2026-12-07): any text in it but "off" puts that hero on the roster - and that
+        // hero alone; no file, nothing in it or "off" leaves the roster as shipped. Its definition is where the roster loads it
+        // from (Resources/DevelopmentHeroes), with docs/69's numbers; a release build ignores the file.
+        [TestCase("bastion.txt", "on", true)]
+        [TestCase("bastion.txt", "orr", true)]
+        [TestCase("bastion.txt", "off", false)]
+        [TestCase("voltwright.txt", "  yes \n", true)]
+        [TestCase("voltwright.txt", "   ", false)]
+        [TestCase("beaconkeeper.txt", "on", true)]
+        [TestCase("beaconkeeper.txt", "off", false)]
+        public void EachNewHerosFilePutsItOnTheRoster(string file, string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            int index = file == DevelopmentStart.BastionFileName ? 1 : file == DevelopmentStart.VoltwrightFileName ? 2 : 3;
+            for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
+                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.False, "No file, no hero: " + i);
+            string path = index == 1 ? DevelopmentStart.BastionPath
+                : index == 2 ? DevelopmentStart.VoltwrightPath : DevelopmentStart.BeaconkeeperPath;
+            Assert.That(Path.GetFileName(path), Is.EqualTo(file));
+            Write(path, text);
+            for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
+                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.EqualTo(on && i == index), "this hero's file, this hero alone: " + i);
+            Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
+                Is.EqualTo((on && index == 1, on && index == 2, on && index == 3)));
+            string resource = DevelopmentStart.DevelopmentHeroResourcePaths[index];
+            var hero = Resources.Load<HeroDefinition>(resource);
+            Assert.That(hero, Is.Not.Null, "Resources/" + resource);
+            (string, float, HeroPassive) expected = index == 1
+                ? ("hero_bastion", 130f, HeroPassive.Retort)
+                : index == 2 ? ("hero_voltwright", 80f, HeroPassive.Conductive) : ("hero_beaconkeeper", 90f, HeroPassive.Beacon);
+            Assert.That((hero.Id, hero.MaximumHealth, hero.Passive), Is.EqualTo(expected));
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That(DevelopmentStart.DevelopmentHeroOn(index), Is.False, "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

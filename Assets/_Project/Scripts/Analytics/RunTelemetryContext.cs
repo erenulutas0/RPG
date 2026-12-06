@@ -64,5 +64,9 @@ namespace Cryptforge.Analytics
         // docs/46's Riftblade (behind development/nix.txt): Quicksilver Stride's primed crits spent so far (MomentumState.
         // Spent), for run_end's momentum_crits; null for every hero without the passive, whose run_end keeps its keys.
         public Func<int> MomentumCrits;
+        // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt): writes run_end's keys
+        // for the kit's hero - the retort's, the arcs' or the beacon's - last; null for every other hero, whose run_end keeps
+        // its keys.
+        public Action<TelemetryFields> HeroKitKeys;
     }
 }

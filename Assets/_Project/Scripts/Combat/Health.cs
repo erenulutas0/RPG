@@ -65,12 +65,30 @@ namespace Cryptforge.Combat
         // every landing before the state takes it; none on every other body.
         internal IDamageGuard Guard { get; set; }
 
+        // docs/69's Bastion (built 2026-12-07 behind development/bastion.txt): what the body's armour keeps off each hit that
+        // reaches its health (BastionRule.Prevented, read before the hit lands, as the simulation's HeroDamaged reads it) -
+        // none while Phase Dash's guard turns the hit away or once the body has fallen - handed to its halo's bank
+        // (BastionKit.Kept). Set by CombatSetup on the Bastion's Health alone; null on every other body.
+        internal Action<float> ArmourKept { get; set; }
+
         public void ApplyDamage(DamageContext context)
         {
             if (!isActiveAndEnabled || _state == null)
                 return;
             IDamageGuard guard = Guard;
-            _state.ApplyDamage(guard != null ? guard.Guard(context) : context);
+            DamageContext landing = guard != null ? guard.Guard(context) : context;
+            Action<float> kept = ArmourKept;
+            if (kept == null)
+            {
+                _state.ApplyDamage(landing);
+                return;
+            }
+            float prevented = _state.IsAlive && !_state.Guarded && landing.Amount > 0f
+                ? BastionRule.Prevented(landing.Amount, _state.DamageReduction)
+                : 0f;
+            _state.ApplyDamage(landing);
+            if (prevented > 0f)
+                kept(prevented);
         }
 
         public void Heal(float amount)

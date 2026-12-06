@@ -890,6 +890,71 @@ namespace Cryptforge.Tests
             Assert.That(ilya.UnlockFloor, Is.EqualTo(1), "Ilya's unlock reads as it did");
         }
 
+        // docs/69's three new heroes as the scene loads them (Resources/DevelopmentHeroes, behind development/bastion.txt,
+        // voltwright.txt and beaconkeeper.txt; built 2026-12-07): each asset is the simulation's hero - its health, its
+        // signature weapon, its skill 1 at the kit's numbers (DescentSimulation.MoltenGuard, Overclock, SignalFlare restate
+        // them), its passive, the Bastion's walk and plate - with skill 1 alone, its unlock's floor and feat (no weapon), and
+        // its own rendered set and portrait (docs/68), worn by it alone.
+        [Test]
+        public void TheNewHeroesAreTheirAssets()
+        {
+            var cases = new (string Path, string Resource, DescentSimulation.FoundryHero Hero, HeroPassive Passive, string Ability, int Floor,
+                Cryptforge.Core.HeroUnlockFeat Feat, string Art, string Portrait)[]
+            {
+                ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Bastion.asset", DevelopmentStart.BastionResourcePath,
+                    DescentSimulation.Bastion(), HeroPassive.Retort, "Ability_MoltenGuard", 1, Cryptforge.Core.HeroUnlockFeat.WardenSlamTaken,
+                    "Assets/_Project/Art/Characters/Bastion/BastionArtSet.asset", "bastion_idle_south_0"),
+                ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Voltwright.asset", DevelopmentStart.VoltwrightResourcePath,
+                    DescentSimulation.Voltwright(), HeroPassive.Conductive, "Ability_Overclock", 2, Cryptforge.Core.HeroUnlockFeat.ThreeKillStrikes,
+                    "Assets/_Project/Art/Characters/Voltwright/VoltwrightArtSet.asset", "voltwright_idle_south_0"),
+                ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Beaconkeeper.asset", DevelopmentStart.BeaconkeeperResourcePath,
+                    DescentSimulation.Beaconkeeper(), HeroPassive.Beacon, "Ability_SignalFlare", 3, Cryptforge.Core.HeroUnlockFeat.SwiftElites,
+                    "Assets/_Project/Art/Characters/Beaconkeeper/BeaconkeeperArtSet.asset", "beaconkeeper_idle_south_0"),
+            };
+            var others = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_Vanguard.asset"),
+                AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Data/Heroes/Hero_CinderArcanist.asset"),
+                AssetDatabase.LoadAssetAtPath<HeroDefinition>("Assets/_Project/Resources/DevelopmentHeroes/Hero_Riftblade.asset"),
+            };
+            foreach (var c in cases)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<HeroDefinition>(c.Path);
+                DescentSimulation.FoundryHero hero = c.Hero;
+                Assert.That(asset, Is.Not.Null, c.Path);
+                Assert.That(UnityEngine.Resources.Load<HeroDefinition>(c.Resource), Is.SameAs(asset), c.Resource);
+                Assert.That((asset.Id, asset.MaximumHealth, asset.StartingWeapon.Id), Is.EqualTo((hero.Id, hero.MaximumHealth, hero.Weapon.Id)), c.Path);
+                Assert.That((asset.StartingWeapon.CategoryDamage, asset.StartingWeapon.CategoryInterval, asset.StartingWeapon.Range),
+                    Is.EqualTo((hero.Weapon.CategoryDamage, hero.Weapon.CategoryInterval, hero.Weapon.Range)), c.Path);
+                AbilityDefinition skill = asset.Ability;
+                Assert.That(AssetDatabase.GetAssetPath(skill), Is.EqualTo("Assets/_Project/Data/Abilities/" + c.Ability + ".asset"));
+                Assert.That((skill.Kind, skill.Damage, skill.Radius, skill.Cooldown, skill.Duration, skill.Amount),
+                    Is.EqualTo((hero.Ability.Kind, hero.Ability.Damage, hero.Ability.Radius, hero.Ability.Cooldown, hero.Ability.Duration,
+                        hero.Ability.Amount)), c.Ability);
+                Assert.That(skill.CreateRuntime().Kind, Is.EqualTo(hero.Ability.Kind));
+                Assert.That(skill.Description, Does.Not.Contain("{"), c.Ability);
+                Assert.That(skill.Icon, Is.Not.Null, "a stand-in icon");
+                Assert.That((asset.SkillAt(2), asset.SkillAt(3)), Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null)),
+                    "skill 1 alone: skills 2 and 3 are docs/69's proposals");
+                Assert.That(asset.Passive, Is.EqualTo(c.Passive));
+                Assert.That((asset.WalkFactor, asset.BaseArmor), Is.EqualTo((hero.Kit.WalkFactor, hero.Kit.Armor)), "the body: walk and plate");
+                Assert.That((asset.UnlockedFromStart, asset.UnlockWeapon, asset.UnlockFloor, asset.UnlockFeat),
+                    Is.EqualTo((false, (WeaponDefinition)null, c.Floor, c.Feat)), "docs/69's unlock: the floor's clear and a feat");
+                Assert.That(AssetDatabase.GetAssetPath(asset.RenderedArt), Is.EqualTo(c.Art), "its own look (docs/68)");
+                Assert.That(asset.Portrait, Is.Not.Null);
+                Assert.That(asset.Portrait.name, Is.EqualTo(c.Portrait), "its own south idle");
+                foreach (HeroDefinition other in others)
+                {
+                    Assert.That(other.RenderedArt, Is.Not.SameAs(asset.RenderedArt), other.Id);
+                    Assert.That((other.WalkFactor, other.BaseArmor, other.Footprint, other.UnlockFeat),
+                        Is.EqualTo((1f, 0f, 0f, Cryptforge.Core.HeroUnlockFeat.None)), other.Id + " reads as it did");
+                }
+            }
+            Assert.That(DescentSimulation.MoltenGuard().Amount, Is.EqualTo(BastionRule.MoltenGuardArmor));
+            Assert.That(AssetDatabase.LoadAssetAtPath<HeroDefinition>(cases[0].Path).Footprint, Is.GreaterThan(1f),
+                "the Bastion's bell needs a wider contact shadow than the family's 0.78");
+        }
+
         private static void AssertHero(string path, DescentSimulation.FoundryHero hero, HeroPassive passive)
         {
             var asset = AssetDatabase.LoadAssetAtPath<HeroDefinition>(path);

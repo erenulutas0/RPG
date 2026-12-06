@@ -1416,6 +1416,11 @@ namespace Cryptforge.UI
                 }
                 return;
             }
+            // docs/69's new heroes' skill 1 (behind their development switches): Molten Guard, Overclock and Signal Flare strike
+            // nothing round the hero, so no ring here - their greybox looks are HeroKitView's (the shield, the coil's flare, the
+            // flare's burst and mark).
+            if (kind == AbilityKind.Guard || kind == AbilityKind.Overclock || kind == AbilityKind.Flare)
+                return;
             bool ember = kind == AbilityKind.Vent && _ventCast != null;
             Effect pulse = ember
                 ? ShowBurst(_ventCast, VentCastFrameDuration, .21f, feet, _groundOrder, Vector3.zero, 0f, radius * .6f, false)
@@ -1837,7 +1842,10 @@ namespace Cryptforge.UI
         {
             Effect saw = _effects[SawSlot];
             WeaponRuntime held = HeldSaw();
-            if (held == null || !_hero.IsAlive)
+            // docs/69's Bastion (behind development/bastion.txt) wears the Cinder Saw as the halo its rendered set draws turning
+            // round its head (docs/68 "Bastion"), so the circling blade is hidden beside it; the aura's edge ring still shows
+            // its reach (DrawStrike's SawBite).
+            if (held == null || !_hero.IsAlive || WearsTheSaw)
             {
                 if (saw.Active)
                     Hide(saw);
@@ -1857,6 +1865,9 @@ namespace Cryptforge.UI
             saw.Origin = at + Vector3.up * SawLift;
             saw.Transform.position = saw.Origin;
         }
+
+        // Whether the run's hero draws the Cinder Saw itself: docs/69's Bastion, whose halo is its Saw (its kit, BastionKit).
+        internal bool WearsTheSaw => _setup != null && _setup.Kit is BastionKit;
 
         // The Cinder Saw's runtime in the hero's loadout, or null: at most three slots to look at, no allocation.
         private WeaponRuntime HeldSaw()

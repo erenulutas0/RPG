@@ -183,9 +183,56 @@ namespace Cryptforge.Core
         public const string RiftbladeFileName = "nix.txt";
         public const string RiftbladeResourcePath = "DevelopmentHeroes/Hero_Riftblade";
         public static string RiftbladePath => PathOf(RiftbladeFileName);
-        public static bool Riftblade()
+        public static bool Riftblade() => SwitchOn(RiftbladeFileName);
+
+        // docs/69's three new heroes, built in the scene 2026-12-07 behind a switch each, as the Riftblade (the lead's call:
+        // the owner tries one at a time until the new shared weapons exist): any text in the file but "off" puts the hero on
+        // the roster after the Riftblade's place - the Bastion Orr Bramm (bastion.txt), the Voltwright Tess Coil
+        // (voltwright.txt), the Beaconkeeper Sable Quill (beaconkeeper.txt) - so the forge's chooser and the map choice show
+        // it, hero.txt may name it (hero_bastion, hero_voltwright, hero_beaconkeeper), it may be played locked or not, and its
+        // signature weapon becomes a signature (WeaponRoster.Signatures: it leaves every other hero's cards). Its definition
+        // loads from Resources/<its resource path> only then. Only the Editor and a development build look; nothing without
+        // the files, so a release build and the default batch play the heroes as shipped, whatever the folder holds.
+        public const string BastionFileName = "bastion.txt";
+        public const string VoltwrightFileName = "voltwright.txt";
+        public const string BeaconkeeperFileName = "beaconkeeper.txt";
+        public const string BastionResourcePath = "DevelopmentHeroes/Hero_Bastion";
+        public const string VoltwrightResourcePath = "DevelopmentHeroes/Hero_Voltwright";
+        public const string BeaconkeeperResourcePath = "DevelopmentHeroes/Hero_Beaconkeeper";
+        public static string BastionPath => PathOf(BastionFileName);
+        public static string VoltwrightPath => PathOf(VoltwrightFileName);
+        public static string BeaconkeeperPath => PathOf(BeaconkeeperFileName);
+        public static bool Bastion() => SwitchOn(BastionFileName);
+        public static bool Voltwright() => SwitchOn(VoltwrightFileName);
+        public static bool Beaconkeeper() => SwitchOn(BeaconkeeperFileName);
+
+        // The development heroes in the roster's order after the scene's own (CombatSetup.Roster): the Riftblade, then
+        // docs/69's three; each with its switch and its definition's place in Resources.
+        public static readonly string[] DevelopmentHeroResourcePaths =
+            { RiftbladeResourcePath, BastionResourcePath, VoltwrightResourcePath, BeaconkeeperResourcePath };
+
+        // Whether the development hero at index (DevelopmentHeroResourcePaths' order) is switched on.
+        public static bool DevelopmentHeroOn(int index)
         {
-            string line = ReadFirstLine(RiftbladeFileName);
+            switch (index)
+            {
+                case 0:
+                    return Riftblade();
+                case 1:
+                    return Bastion();
+                case 2:
+                    return Voltwright();
+                case 3:
+                    return Beaconkeeper();
+                default:
+                    return false;
+            }
+        }
+
+        // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
+        private static bool SwitchOn(string fileName)
+        {
+            string line = ReadFirstLine(fileName);
             return !string.IsNullOrEmpty(line) && !string.Equals(line, "off", StringComparison.Ordinal);
         }
 

@@ -5,8 +5,9 @@ namespace Cryptforge.Combat
 {
     // The Beaconkeeper, Sable Quill (docs/69; new, the owner's brief of 2026-12-06): the hunter who picks off elites and
     // bosses from range with the Forge Bow, weak in the crowd. Designed and measured in the foundry simulation on
-    // 2026-12-06 (docs/69 sections 4 and 5); nothing in the scene plays it yet. Every number the scene build will read lives
-    // here, each beside the sweep docs/69 measured it in.
+    // 2026-12-06 (docs/69 sections 4 and 5), built in the scene on 2026-12-07 behind development/beaconkeeper.txt (docs/69
+    // "Built in the scene": Hero_Beaconkeeper, BeaconkeeperKit, AbilityController's Flare). Every number lives here, each
+    // beside the sweep docs/69 measured it in.
     //
     // - The body: MaximumHealth; the foundry's walk.
     // - Beacon, the passive, on the Forge Bow alone (HeroPassive.Beacon): while an elite or the gate boss stands within the
@@ -49,6 +50,12 @@ namespace Cryptforge.Combat
         // after the strike (the Bow's work, no landing of its own). One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float KindleExtra(float landing, int stacks, float share) => landing * (stacks * share);
+
+        // Signal Flare's splash on each enemy round its target: the splash's damage times the first weapon's build scale
+        // (SkillRule.Scaled(1, its damage, its base)). One body, never inlined, for the scene's AbilityController and the
+        // simulation's Flare.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float Splash(float damage, float scale) => damage * scale;
 
         // A landing on a flare-marked enemy: times 1 + share. One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]

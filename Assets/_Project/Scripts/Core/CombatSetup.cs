@@ -76,9 +76,11 @@ namespace Cryptforge.Core
 
         // The hero this run plays: the profile's choice when it may be played, otherwise the default.
         public HeroDefinition Hero { get; private set; }
-        // Every playable hero, the default first, for the select screen: the scene's own, and - behind development/nix.txt
-        // alone (DevelopmentStart.Riftblade, docs/46) - the Riftblade third, its definition loaded from Resources. Read once
-        // a scene load; without the switch the roster is the scene's two heroes as shipped.
+        // Every playable hero, the default first, for the select screen: the scene's own, then each development hero whose
+        // switch is on, in DevelopmentStart.DevelopmentHeroResourcePaths' order - the Riftblade behind development/nix.txt
+        // (docs/46), then docs/69's Bastion, Voltwright and Beaconkeeper behind bastion.txt, voltwright.txt and
+        // beaconkeeper.txt - each definition loaded from Resources only then. Read once a scene load; without the switches the
+        // roster is the scene's two heroes as shipped.
         public IReadOnlyList<HeroDefinition> Heroes => Roster();
         private HeroDefinition[] _roster;
 
@@ -87,21 +89,30 @@ namespace Cryptforge.Core
             if (_roster != null)
                 return _roster;
             HeroDefinition[] shipped = _heroes != null && _heroes.Length > 0 ? _heroes : new[] { _heroDefinition };
-            HeroDefinition riftblade = DevelopmentStart.Riftblade()
-                ? Resources.Load<HeroDefinition>(DevelopmentStart.RiftbladeResourcePath)
-                : null;
-            if (riftblade == null || Array.IndexOf(shipped, riftblade) >= 0)
-                return _roster = shipped;
-            var roster = new HeroDefinition[shipped.Length + 1];
-            Array.Copy(shipped, roster, shipped.Length);
-            roster[shipped.Length] = riftblade;
-            return _roster = roster;
+            List<HeroDefinition> roster = null;
+            string[] paths = DevelopmentStart.DevelopmentHeroResourcePaths;
+            for (int i = 0; i < paths.Length; i++)
+            {
+                if (!DevelopmentStart.DevelopmentHeroOn(i))
+                    continue;
+                HeroDefinition hero = Resources.Load<HeroDefinition>(paths[i]);
+                if (hero == null || Array.IndexOf(shipped, hero) >= 0 || (roster != null && roster.Contains(hero)))
+                    continue;
+                roster ??= new List<HeroDefinition>(shipped);
+                roster.Add(hero);
+            }
+            return _roster = roster != null ? roster.ToArray() : shipped;
         }
 
         // docs/46's Quicksilver Stride, this run's stride toward the Daggers' next primed crit: a run of a hero with the
         // passive (the Riftblade), null for every other; and the bleed's placeholder marks on such a run.
         public MomentumState Momentum { get; private set; }
         public BleedMarksView BleedMarks { get; private set; }
+        // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt): this run's kit - the
+        // Bastion's Retort, the Voltwright's Conductive and Overclock, the Beaconkeeper's Beacon and Signal Flare's mark
+        // (HeroKits) - and its greybox look (HeroKitView); null on every other run.
+        public HeroKit Kit { get; private set; }
+        public HeroKitView KitView { get; private set; }
 
         // The wave the hero is fighting, for the few systems that follow the fight itself rather than the run.
         public EncounterController Encounters => _encounters;
@@ -274,9 +285,13 @@ namespace Cryptforge.Core
             // The run's stat sheet, bound to the three things that read it. HeroMovementInput builds the walk and the
             // bar in its own Awake, which runs before this one, so both exist to bind now.
             var movement = _hero.GetComponent<HeroMovementInput>();
+            // docs/69's Bastion walks at its share of every hero's pace (HeroDefinition.WalkFactor through BastionRule.Walk,
+            // the simulation's one body) and wears its plate on the armour pool from the start (BaseArmor); every other hero
+            // walks the pace and starts bare.
+            float pace = movement != null ? movement.Motion.Speed : 2.5f;
             HeroStats = new HeroStats(Hero.MaximumHealth,
-                movement != null ? movement.Motion.Speed : 2.5f,
-                movement != null ? movement.Stamina.Bar : HeroStamina.DefaultBar);
+                Hero.WalkFactor != 1f ? BastionRule.Walk(pace, Hero.WalkFactor) : pace,
+                movement != null ? movement.Stamina.Bar : HeroStamina.DefaultBar, Hero.BaseArmor);
             HeroStats.Changed += ApplyHeroStats;
             // The density probe measures the phone with N enemies standing (development/horde-probe.txt); a hero that
             // falls in the first seconds would leave it measuring the result screen, so the probe's hero cannot fall.
@@ -335,6 +350,9 @@ namespace Cryptforge.Core
             StartSkills(movement);
             // docs/46's Riftblade (development/nix.txt): its stride, its Daggers' bleed and Phase Dash's walk and guard.
             StartQuicksilverStride(movement);
+            // docs/69's new heroes (development/bastion.txt, voltwright.txt, beaconkeeper.txt): the kit on the hero's attacker,
+            // its health and its weapons, and skill 1's reach.
+            StartHeroKit();
             // docs/57 5.2: the first run that carries a newly forged skill names it and says when to tap it, once per skill
             // and profile. Presentation only; nothing at all for a run with no such skill.
             gameObject.AddComponent<SkillToastView>().Initialize(this, _ability);
@@ -460,6 +478,8 @@ namespace Cryptforge.Core
             }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
+            // docs/69's unlock feats, counted only while a hero on the roster asks one (HeroUnlockFeat).
+            WatchUnlockFeats();
             // docs/46's Riftblade: its bleeds, the hits its dash turned and its hold at the gate boss's feet.
             if (Momentum != null)
                 telemetry.WatchRiftblade(Warden, _hero, DaggersReach);
@@ -638,7 +658,9 @@ namespace Cryptforge.Core
                 HeroMaximumHealth = () => _hero.Maximum,
                 Pulses = () => RunTelemetry.PulsesFired(Upgrades.Loadout, Weapon),
                 // docs/46's Riftblade (development/nix.txt): run_end's Riftblade keys, for its passive's hero alone.
-                MomentumCrits = Momentum != null ? () => Momentum.Spent : (Func<int>)null
+                MomentumCrits = Momentum != null ? () => Momentum.Spent : (Func<int>)null,
+                // docs/69's new heroes: run_end's keys for the kit's hero alone (HeroKitKeys), null on every other run.
+                HeroKitKeys = Kit != null ? HeroKitKeys : (Action<TelemetryFields>)null
             };
             return RunTelemetryBridge.Attach(gameObject, context, _encounters, _ability);
         }
@@ -894,11 +916,14 @@ namespace Cryptforge.Core
             HeroDefinition[] roster = Roster();
             if (!string.IsNullOrEmpty(wanted))
             {
+                // A hero's own weapon is one the scene holds: _weapons' (the Sword, the Staff, the Daggers) or, for docs/69's
+                // new heroes, the roster's shared weapons they own (the Cinder Saw, the Magma Mortar, the Forge Bow).
+                WeaponDefinition[] weapons = AllWeapons();
                 for (int i = 0; i < roster.Length; i++)
                 {
                     HeroDefinition hero = roster[i];
                     if (hero != null && hero.Id == wanted && IsHeroPlayable(hero) && hero.Ability != null &&
-                        hero.StartingWeapon != null && Array.IndexOf(_weapons, hero.StartingWeapon) >= 0)
+                        hero.StartingWeapon != null && Array.IndexOf(weapons, hero.StartingWeapon) >= 0)
                         return hero;
                 }
             }
@@ -1066,8 +1091,16 @@ namespace Cryptforge.Core
             for (int i = 0; i < roster.Length; i++)
             {
                 HeroDefinition hero = roster[i];
-                if (hero == null || hero.UnlockedFromStart || hero.UnlockWeapon == null || hero.UnlockFloor != floorNumber ||
-                    Profile.HasUnlockedHero(hero.Id))
+                if (hero == null || hero.UnlockedFromStart || hero.UnlockFloor != floorNumber || Profile.HasUnlockedHero(hero.Id))
+                    continue;
+                // docs/69's new heroes: the floor's clear with the run's feat done, no weapon asked (HeroUnlock.FeatDone).
+                if (hero.UnlockFeat != HeroUnlockFeat.None)
+                {
+                    if (HeroUnlock.FeatDone(hero.UnlockFeat, SlamsTaken, ThreeKillStrikes, SwiftElites))
+                        Profile.UnlockHero(hero.Id);
+                    continue;
+                }
+                if (hero.UnlockWeapon == null)
                     continue;
                 string weaponId = hero.UnlockWeapon.Id;
                 bool carried = HeroWeapon == hero.UnlockWeapon ||
@@ -1124,6 +1157,148 @@ namespace Cryptforge.Core
                     _ability.Heading = () => movement.Steer;
                     movement.Dash = _ability.Dash;
                 }
+            }
+        }
+
+        // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt; docs/69 "Built in the
+        // scene"): the kit of the hero's passive on the hero's attacker (AttackController.Kit) - the passive rides on the
+        // hero's own weapon, the starting one or a runtime of it a card hands over (HeroKit.Signature) - and what each kit
+        // reaches: the Bastion's armour kept off (Health.ArmourKept) and Molten Guard's armour on the sheet (a Guard in skill
+        // 1's slot); the Voltwright's Overclock (skill 1's runtime); the Beaconkeeper's aim at the elites and the gate boss
+        // (EncounterController.IsHeavy), its mark on every weapon it carries (WeaponRuntime.Mark) and Signal Flare's (skill
+        // 1's reach and mark). Its greybox look is HeroKitView. Nothing at all for a hero without one of the three passives,
+        // as Quicksilver Stride is the Riftblade's alone.
+        private void StartHeroKit()
+        {
+            var targeting = _hero.GetComponent<Targeting>();
+            switch (Hero.Passive)
+            {
+                case HeroPassive.Retort:
+                {
+                    var bastion = new BastionKit(_hero, targeting);
+                    _hero.ArmourKept = bastion.Kept;
+                    Kit = bastion;
+                    break;
+                }
+                case HeroPassive.Conductive:
+                    Kit = new VoltwrightKit(_hero, targeting) { Overclock = Ability.Kind == AbilityKind.Overclock ? Ability : null };
+                    break;
+                case HeroPassive.Beacon:
+                {
+                    var beacon = new BeaconkeeperKit(_hero, targeting) { IsHeavy = enemy => _encounters.IsHeavy(enemy) };
+                    _ability.Mark = beacon.Mark;
+                    Weapon.Mark = beacon;
+                    Upgrades.WeaponAcquired += (card, runtime) => runtime.Mark = beacon;
+                    Kit = beacon;
+                    break;
+                }
+                default:
+                    return;
+            }
+            HeroKit kit = Kit;
+            kit.IsGateBoss = enemy => enemy != null && ReferenceEquals(_encounters.GateBoss, enemy);
+            string own = Hero.StartingWeapon.Id;
+            if (HeroWeapon.Id == own)
+                kit.Signature = Weapon;
+            Upgrades.WeaponAcquired += (card, runtime) =>
+            {
+                if (card.Id == own && kit.Signature == null)
+                    kit.Signature = runtime;
+            };
+            _attack.Kit = kit;
+            // Skill 1's reach: Molten Guard's armour onto the sheet, Signal Flare's damage scaled by the first weapon - as
+            // StartSkills hands skills 2 and 3 theirs.
+            if (Ability.Kind == AbilityKind.Guard)
+                _ability.GuardArmor = armour => HeroStats.SetGuardArmor(armour);
+            if (_ability.FirstWeapon == null)
+                _ability.FirstWeapon = () => Weapon;
+            KitView = gameObject.AddComponent<HeroKitView>();
+            KitView.Initialize(this, _hero, _ability, SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()));
+        }
+
+        // run_end's keys for docs/69's kit's hero (written last, as the Riftblade's): what each kit did over the run - the
+        // signals docs/44's achievements and the unlocks need, read on the phone against the simulation's FoundryResult.
+        private void HeroKitKeys(TelemetryFields end)
+        {
+            switch (Kit)
+            {
+                case BastionKit bastion:
+                    end.Add("armor_prevented", (double)bastion.ArmourPrevented)
+                        .Add("retort_flares", bastion.Flares)
+                        .Add("retort_dealt", (double)bastion.RetortDealt);
+                    break;
+                case VoltwrightKit voltwright:
+                    end.Add("arc_jumps", voltwright.ArcJumps)
+                        .Add("arc_dealt", (double)voltwright.ArcDealt)
+                        .Add("overclock_sec", (double)voltwright.OverclockSeconds);
+                    break;
+                case BeaconkeeperKit beacon:
+                    end.Add("kindled_shots", beacon.KindledShots)
+                        .Add("kindle_dealt", (double)beacon.KindleDealt)
+                        .Add("flare_marks", beacon.Marks)
+                        .Add("flare_dealt", (double)_ability.FlareDealt)
+                        .Add("mark_dealt", (double)beacon.MarkDealt)
+                        .Add("marked_kills", beacon.MarkedKills);
+                    break;
+            }
+            if (Kit != null)
+                end.Add("passive_kills", Kit.PassiveKills);
+        }
+
+        // docs/69's unlock feats over this run (HeroUnlock.FeatDone, read as a floor is cleared): the Warden's slams that came
+        // down on the hero on The Foundry, the strikes whose own landings felled three or more (AttackController.
+        // LastStrikeFelled), and the elite leaders felled within HeroUnlock.SwiftEliteSeconds of their wave walking in. Each
+        // is counted only while a hero on the roster asks for it and is still locked - behind its development switch - so
+        // every other run listens to nothing new.
+        internal int SlamsTaken { get; private set; }
+        internal int ThreeKillStrikes { get; private set; }
+        internal int SwiftElites { get; private set; }
+        private Health _eliteWatched;
+        private float _eliteSince;
+
+        private void WatchUnlockFeats()
+        {
+            HeroDefinition[] roster = Roster();
+            bool slams = false, strikes = false, elites = false;
+            for (int i = 0; i < roster.Length; i++)
+            {
+                HeroDefinition hero = roster[i];
+                if (hero == null || hero.UnlockedFromStart || Profile.HasUnlockedHero(hero.Id))
+                    continue;
+                slams |= hero.UnlockFeat == HeroUnlockFeat.WardenSlamTaken;
+                strikes |= hero.UnlockFeat == HeroUnlockFeat.ThreeKillStrikes;
+                elites |= hero.UnlockFeat == HeroUnlockFeat.SwiftElites;
+            }
+            if (slams && Warden != null)
+                Warden.Slammed += hit =>
+                {
+                    if (hit && _encounters.FloorNumber == 1)
+                        SlamsTaken++;
+                };
+            if (strikes)
+            {
+                _attack.CountsFelled = true;
+                _attack.StruckWith += (target, weapon) =>
+                {
+                    if (HeroUnlock.IsThreeKillStrike(_attack.LastStrikeFelled))
+                        ThreeKillStrikes++;
+                };
+            }
+            if (elites)
+            {
+                _encounters.EncounterStarted += () =>
+                {
+                    _eliteWatched = _encounters.EliteLeader;
+                    _eliteSince = Time.time;
+                };
+                _encounters.EnemyDefeated += enemy =>
+                {
+                    if (_eliteWatched == null || !ReferenceEquals(enemy, _eliteWatched))
+                        return;
+                    if (HeroUnlock.IsSwiftElite(Time.time - _eliteSince))
+                        SwiftElites++;
+                    _eliteWatched = null;
+                };
             }
         }
 

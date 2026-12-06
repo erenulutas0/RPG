@@ -185,6 +185,9 @@ namespace Cryptforge.Analytics
         // guard turned away (and of them the gate boss's blows), and the seconds held at the gate boss's feet with the dash
         // ready through its telegraph - written last on run_end for a run whose hero has the passive (_momentumCrits set).
         private readonly Func<int> _momentumCrits;
+        // docs/69's new heroes: run_end's keys for the kit's hero, written last (RunTelemetryContext.HeroKitKeys); null for
+        // every other hero.
+        private readonly Action<TelemetryFields> _heroKitKeys;
         private int _bleedsOpened;
         private int _bleedKills;
         private int _dashTurned;
@@ -233,6 +236,7 @@ namespace Cryptforge.Analytics
             _heroMaximumHealth = Require(context.HeroMaximumHealth, nameof(context.HeroMaximumHealth));
             _pulses = context.Pulses;
             _momentumCrits = context.MomentumCrits;
+            _heroKitKeys = context.HeroKitKeys;
             _relics = context.Relics;
             _loot = context.Loot;
             _anvil = context.Anvil;
@@ -1216,6 +1220,9 @@ namespace Cryptforge.Analytics
                     .Add("dash_turned", _dashTurned)
                     .Add("dash_slams_turned", _dashSlamsTurned)
                     .Add("dash_hold_sec", _dashHold);
+            // docs/69's new heroes, last and only for the kit's hero (behind its development switch): the retort's, the arcs'
+            // or the beacon's keys (CombatSetup.HeroKitKeys), read on the phone against the simulation's FoundryResult.
+            _heroKitKeys?.Invoke(end);
             _session.Emit("run_end", end);
             EndSessionRun();
             if (outcome == RunOutcome.Defeat)

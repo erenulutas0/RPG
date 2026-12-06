@@ -16,12 +16,17 @@ scene code. Their rules are pure bodies in `Scripts/Combat` (`BastionRule` and `
 default batch is byte-identical (section 7). Every number is on docs/56's exploration seeds; no confirmation block was
 read.
 
+**Status 2026-12-07: built in the scene behind a development switch each** (section 11, "Built in the scene"):
+`development/bastion.txt`, `voltwright.txt` and `beaconkeeper.txt` put Orr Bramm, Tess Coil and Sable Quill on the phone's
+roster with skill 1 and the passive, their own art (docs/68) and a greybox look for the kits. The Bastion's plate is 11
+armour there (25 above; the lead's call, section 11.4). Without the files every run is as shipped.
+
 ## 0. The short version
 
 | | The Bastion, Orr Bramm | The Voltwright, Tess Coil | The Beaconkeeper, Sable Quill |
 |---|---|---|---|
 | Signature | Cinder Saw (aura, 8 every 0.2 s within 2) | Magma Mortar (34 every 1.8 s at 4, blast 2.5) | Forge Bow (25 every 1.2 s at 5, every 4th x2) |
-| Body | **130** health, walk **0.85**, plate **25** armour | **80** health | **90** health |
+| Body | **130** health, walk **0.85**, plate **25** armour (**11** in the scene build, section 11.4) | **80** health | **90** health |
 | Passive (on the signature alone) | **Retort**: what armour keeps off is banked; at **4** the Saw's next strike flares the bank **x8** onto every enemy in its circle | **Conductive**: every shell arcs to **2** more enemies within **3** of the blast's struck, **50 %** each | **Beacon**: the Bow aims at an elite or the boss in reach first; each shot on the same target **+15 %**, up to **4** stacks |
 | Skill 1 | **Molten Guard**: +200 armour 3 s / 12 s (`Guard`) | **Overclock**: every weapon 60 % faster and +2 arcs, 4 s / 16 s (kind 7) | **Signal Flare**: 25 on the heaviest within 7, 10 round it, marked +30 % from her weapons 5 s / 12 s (kind 8) |
 | A gate boss | takes half the flare; the pilot kites it | takes half an arc | takes half the kindling and the mark |
@@ -543,7 +548,8 @@ branch's simulation (`995143bf`; the later commits change tests and docs only), 
 ## 8. What the scene build will need
 
 The rules are in `Scripts/Combat` as pure bodies, compiled by the CombatChecks and by Unity, and the simulation plays them;
-nothing below is built in the scene. docs/46's "Built in the scene" is the pattern for each step.
+nothing below is built in the scene. docs/46's "Built in the scene" is the pattern for each step. (Built on
+2026-12-07: section 11, with the files named bastion.txt, voltwright.txt and beaconkeeper.txt.)
 
 **For all three.**
 - **Switches and roster.** A development file each (`development/bastion.txt`, `tess.txt`, `sable.txt`, as `nix.txt`) read
@@ -665,3 +671,193 @@ the ability path read in the scene.
    three elites felled within 10 s on a Gardens clear.
 8. **The looks of the kits**: the halo's flare (ember), the arcs (cyan, Pip's), the kindled string and the beacon's mark
    (ochre) - each from the approved P1's palette.
+
+## 11. Built in the scene (2026-12-07)
+
+The three heroes are playable in a development build, each behind a file of its own, as docs/46's Nix was ("Built in the
+scene"). The lead took section 10's questions 1, 2, 6, 7 and 8 and the scene build's own calls (the owner reviews on the
+phone):
+
+- **The names** (question 1): Orr Bramm the Bastion, Tess Coil the Voltwright, Sable Quill the Beaconkeeper - Turkish class
+  name **Fener Bekçisi** for the Beaconkeeper (the Bastion and the Voltwright stay proper names, as the Vanguard); English
+  and Turkish rows per docs/60.
+- **One switch per hero** (question 2): `development/bastion.txt`, `voltwright.txt`, `beaconkeeper.txt`, with nix.txt's rules
+  - any text but `off` turns it on, a release build ignores it. A switched-on hero joins the roster, so its signature
+  leaves the shared pool (`WeaponRoster.Signatures`): the owner tries one at a time until the new shared weapons exist
+  (another agent designs them now). Without the files the game is as shipped.
+- **Skill 1 alone** (Molten Guard, Overclock, Signal Flare) and the passive (Retort, Conductive, Beacon); skills 2 and 3
+  stay research (section 5.8, question 6 open), as Nix's did.
+- **The Bastion's plate trimmed** so the clumsy cohort's climb lands near 170 of 200 (question 4's lever): **11 armour**,
+  health 130 (11.4).
+- **The unlocks as proposed** (question 7; sections 2.4, 3.4, 4.4); a development build opens every hero anyway.
+- **The looks at greybox level** (question 8), readable on the phone, on the existing effect patterns (no new art pipeline).
+- **Telemetry** per hero on `run_end`, for that hero alone, as Nix's keys.
+
+### 11.1 Turning a hero on on the phone
+
+A development APK (docs/23's runbook), then, from a folder holding the file - the Bastion:
+
+    echo on> bastion.txt
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb push bastion.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+The Voltwright and the Beaconkeeper the same way with their own file:
+
+    echo on> voltwright.txt
+    adb push voltwright.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+    echo on> beaconkeeper.txt
+    adb push beaconkeeper.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+Any text but `off` turns a hero on; an empty file or `off` leaves the roster as shipped. The files are read as the scene
+loads (each run's start), so restart the app or start a run after pushing. The hero is then the next card of the map choice's
+hero row and of the forge's chooser, after the Vanguard, Ilya and (with `nix.txt`) Nix. To start every run with it whatever
+the profile chose, push a `hero.txt` naming it the same way (`echo hero_bastion> hero.txt`, `hero_voltwright`,
+`hero_beaconkeeper`). To take one away:
+
+    adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/bastion.txt
+
+(and `hero.txt` if pushed). **One at a time**: each file takes its hero's weapon out of every other hero's cards - with
+`nix.txt` and one new hero, the Vanguard and Ilya draw from the other two new weapons alone; with all three the shared pool
+is empty (section 6). With `autopilot.txt` the development autopilot presses each skill 1 by its hero's rule and the Bastion
+holds its ground, as the simulation's pilot does.
+
+### 11.2 What is built
+
+| Piece | As built | Where |
+|---|---|---|
+| The switches and the roster | `DevelopmentStart.Bastion`, `Voltwright`, `Beaconkeeper` (the one gate; `DevelopmentHeroResourcePaths` names the four development heroes in the roster's order: the Riftblade, the Bastion, the Voltwright, the Beaconkeeper). `CombatSetup.Roster` appends each switched-on hero, loaded from `Resources/DevelopmentHeroes` only then, so the map choice, the forge's chooser, `hero.txt`, the unlocks and `RosterSignatures` read it. A hero's own weapon may be a roster weapon now (`ChooseHero` reads `AllWeapons`). No scene or prefab edited | `DevelopmentStart`, `CombatSetup.Roster`, `ChooseHero` |
+| The heroes | `Hero_Bastion` (`hero_bastion`, Bastion / Orr Bramm, 130, the Cinder Saw, `Ability_MoltenGuard`, Retort, walk 0.85, plate 11, footprint 1.35), `Hero_Voltwright` (`hero_voltwright`, Voltwright / Tess Coil, 80, the Magma Mortar, `Ability_Overclock`, Conductive), `Hero_Beaconkeeper` (`hero_beaconkeeper`, Beaconkeeper / Sable Quill, 90, the Forge Bow, `Ability_SignalFlare`, Beacon); docs/68's sets and their south-idle portraits; skills 2 and 3 empty (locked); the bible's lines (Sable's death and victory lines are working lines, the owner's to settle). `HeroDefinition` gains `WalkFactor` (1), `BaseArmor` (0), `Footprint` (0) and `UnlockFeat` (None): every earlier hero reads as before | `Resources/DevelopmentHeroes`, `Data/Abilities`, `HeroDefinition` |
+| The kits | `HeroKits.cs` (scene): `IHeroKit` on `AttackController.Kit`, null on every enemy's and every other hero's attacker - each weapon's step (`WeaponStep`), the Bow's target (`Aim`), and after each strike of the signature the passive (`Struck`), landed as that weapon's work with the hero as source, before anything hears of the strike (the simulation's `KitStruck` order); once a frame `Frame`. `BastionKit`, `VoltwrightKit`, `BeaconkeeperKit` call `BastionRule`/`RetortState`, `VoltwrightRule`, `BeaconkeeperRule`/`KindleState` - the simulation's bodies | `Scripts/Combat/HeroKits.cs`, `AttackController` |
+| Retort | The Bastion's `Health.ArmourKept`: before a hit lands, `BastionRule.Prevented(amount, DamageReduction)` (none while Phase Dash guards, once fallen, or for a hit the jump's guard zeroed) is banked after it (`BastionKit.Kept`); on the Saw's next strike with the bank at 4 the flare is `FlareDamage(bank, 8)` on the target and every enemy of the aura's circle (the strike's own list), a gate boss half | `Health`, `BastionKit` |
+| Molten Guard | `Ability_MoltenGuard`: kind Guard, `_amount` 200, `_duration` 3, `_cooldown` 12, `_radius` 2. `AbilityController` now ends slot 1's effect as its seconds run out (as skills 2 and 3's): the armour on the sheet (`HeroStats.SetGuardArmor`) at the press, off after 3 s; what it keeps off feeds the bank | `AbilityController`, `CombatSetup.StartHeroKit` |
+| Conductive | After each Mortar shell: the conductors are the shell's target where it stood and every enemy its blast struck; each of `ArcJumps` (2) jumps takes the living candidate nearest any conductor within `ArcReach` (`WithinArc`), never one struck, for `ArcDamage(LastLanding, 0.5)`, a gate boss half | `VoltwrightKit` |
+| Overclock | `Ability_Overclock`: kind 7, `_amount` 0.6, `_duration` 4, `_cooldown` 16, `_radius` 4. It strikes nothing; while it holds every weapon ticks `OverclockStep(deltaTime, 0.6)` and each shell arcs 2 more; its seconds count while the attacker fires | `VoltwrightKit`, `AttackController` |
+| Beacon | The Bow's aim: the heaviest (`Heavier`) of the living candidates that are an elite room's enemy or the gate boss standing (`EncounterController.IsHeavy`, the simulation's `Foe.Elite`/`GateBoss`) within its reach, else the nearest as every weapon. `KindleState` on its shots: a stack a shot on the same target up to 4, `KindleExtra(LastLanding, stacks, 0.15)` landed after the shot (a gate boss half), and a mark on the target takes its share of it too, as the simulation's | `BeaconkeeperKit`, `AttackController` |
+| Signal Flare | `Ability_SignalFlare`: kind 8, `_damage` 25, `_radius` 7, `_duration` 5, `_amount` 0.3, `_cooldown` 12. `AbilityController`: the heaviest within 7 (`Targeting.Heaviest`) takes 25 scaled by the first weapon (`SkillRule.Scaled`), every enemy within 2 of it 10 scaled (`BeaconkeeperRule.Splash`, a new never-inlined body the simulation's `Flare` now calls too), then the mark for 5 s (`AbilityController.Mark` to `BeaconkeeperKit.Mark`; one at a time, on the run's clock). Every weapon of the Beaconkeeper carries the kit as `WeaponRuntime.Mark` (`IStrikeMark`): every landing on the marked - strike, splash, burst, splinter, pulse - deals `MarkedDamage(landing, 0.3)` (a gate boss half), after `LastLanding` is read; null on every other weapon, the simulation's included | `AbilityController`, `WeaponRuntime`, `BeaconkeeperKit` |
+| The body | The Bastion's walk `BastionRule.Walk(pace, 0.85)` and plate (11) on `HeroStats` from the run's start; its contact shadow widened to 1.35 units (the family's 0.78; `ContactShadowView.Width`, `HeroLookView`) | `CombatSetup`, `HeroLookView`, `ContactShadowView` |
+| The autopilot | `DevelopmentAutopilot` presses skill 1 by `BastionRule.GuardsNow` (3 within 2, a blow under 70 %, the boss's blow due within 3 s), `VoltwrightRule.OverclocksNow` (3 within the Mortar's reach, or the gate boss) and `BeaconkeeperRule.FlaresNow` (an elite or the gate boss within 7, or 3 enemies), and the Bastion holds its ground while `HoldsGround` (no kite at half health or more without a gate boss) | `DevelopmentAutopilot` |
+| The unlocks | `HeroUnlockFeat` (None, WardenSlamTaken, ThreeKillStrikes, SwiftElites) and `HeroUnlock.FeatDone`; `CombatSetup.UnlockHeroesForFloor` unlocks a feat hero on its floor's clear with its feat done in the run (no weapon asked): the Bastion on The Foundry after a Warden slam landed on it there, the Voltwright on the Vaults with five strikes whose own landings each felled three (`AttackController.LastStrikeFelled`, counted only with `CountsFelled`), the Beaconkeeper on the Gardens with three elite leaders each felled within 10 s of their wave walking in. Counted only while a locked hero on the roster asks the feat | `PlayerProfile.cs` (`HeroUnlock`), `CombatSetup.WatchUnlockFeats` |
+| Telemetry | `run_end` ends, last and only for the kit's hero: the Bastion's `armor_prevented`, `retort_flares`, `retort_dealt`; the Voltwright's `arc_jumps`, `arc_dealt`, `overclock_sec`; the Beaconkeeper's `kindled_shots`, `kindle_dealt`, `flare_marks`, `flare_dealt`, `mark_dealt`, `marked_kills`; and `passive_kills` (enemies the passive's extra landings felled). `run_start`'s `hero_id`, `ability_id` and `skill_1_uses` were there already | `RunTelemetryContext.HeroKitKeys`, `CombatSetup.HeroKitKeys` |
+| Words | docs/60's rows, English and Turkish: each hero's name, subtitle, role and unlock hint; Molten Guard (Erimiş Kalkan), Overclock (Hız Aşımı), Signal Flare (İşaret Fişeği), each name and description (working Turkish names; the owner reviews the tr column) | `Resources/Localisation/Strings.txt` |
+
+### 11.3 The looks (greybox) and docs/68's checks
+
+`HeroKitView` (added by `CombatSetup` for a kit's hero alone; code-drawn sprites - a floor ring, a jagged line, a pip -
+tinted from the approved P1 palettes; pooled, placed after every Update, nothing allocated a frame):
+
+- **The Bastion**: an ember ring on the floor round it, brighter as the halo's bank fills toward its flare; the flare an
+  ember ring bursting out to the Saw's circle (0.3 s); Molten Guard a wider white-hot molten ring for its 3 s.
+- **The Voltwright**: each arc a cyan jagged line from the conductor it left to the enemy it struck (0.15 s); Overclock a
+  cyan ring pulsing round it while it holds.
+- **The Beaconkeeper**: the kindled target's stacks as ochre pips over its body; the flare an ochre burst over its target;
+  the mark an ochre beacon ring under the marked enemy for its 5 s.
+- Skill 1 draws no Forge Burst ring for these kinds (`CombatEffectsView.OnAbilityUsed`); the button's icons are stand-ins
+  (Molten Guard wears Iron Resolve's, Overclock the Forge Burst's, Signal Flare the Flame Sigil's). Each press plays the
+  hero's rendered Cast clip (`AbilityController.Used`) - for the Bastion that is docs/68's Groundbreak slam, so Molten Guard
+  shows the bell slammed down (a mismatch to see on the phone; the clip belongs to skill 2).
+
+docs/68's checks, as decided here and what is left for the phone:
+- **The Bastion's halo against the Cinder Saw's circling blade**: the blade is hidden for the Bastion (`CombatEffectsView.
+  WearsTheSaw`) - its rendered halo is the saw; the aura's faint edge ring every fifth strike stays, to show the reach.
+- **Its contact shadow and ring**: the shadow 1.35 units (the bell's hem is 1.18 across, the fists 1.44); the ability's ring
+  is Molten Guard's 2-unit reach. Left for the phone: the 64-texel sprites beside the 100-texel family, the giant's top
+  against the HUD, the sorting against the Foundry's props.
+- **Tess's halos against the Mortar's effects** and **Sable's strike flash against the Bow's tracer**: not changed here (the
+  Mortar's shell and blast and the Bow's tracer are `CombatEffectsView`'s, drawn from the hero's body height); whether they
+  read as one shot is the phone's check.
+
+### 11.4 The Bastion's plate, re-read
+
+`NewHeroesResearch` on today's roster (Nix on it, the Bastion joining alone), `typical` hands, the whole climb, the
+binary of `lead-integrate-40`'s tip with the research's `armor A` word (`E:/heroscene-a4bf/reads/sweep-armor*`). Clears of
+the climb, the clumsy cohort:
+
+| Plate | 0 | 3 | 5 | 6 | 7 | 8 | 10 | 11 | 12 | 15 | 18 | 25 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Seeds 1-200 | 151 | 163 | 170 | 169 | 175 | 173 | 175 | - | 178 | 183 | 177 | 189 |
+| Seeds 1-1000 (a 200) | - | - | 813 (163) | 814 (163) | - | 838 (168) | 841 (168) | **850 (170.0)** | 863 (173) | 881 (176) | - | 922 (184) |
+
+The 200-seed reads move about 8 either way (docs/41), so the plate was set on 1000 seeds: **11 armour** lands the clumsy
+climb on 170.0 a 200 (the 25 of section 2.1 on 184.4 there; seeds 1-200 alone read 189); the careful cohort clears the climb
+997 of 1000. The plate takes 11/111, about a tenth, off a bare hit. Health stays 130. With the thinner plate the held
+Bastion's health dips under the hold's half more often, so it kites more than at 25 (`NewHeroesSimulationTests` reads about
+70 % of the kiting Bastion's seconds on two seeds, under half at 25). No other number moved; `BastionRule.PlateArmor`,
+`Hero_Bastion`'s base armour and the simulation's `NewHeroKit.ForBastion` read the one constant.
+
+### 11.5 The gate: the default batch byte-identical
+
+Every scene path the kits add reads a kit, a switch or a hook that is null without them (`AttackController.Kit`,
+`Health.ArmourKept`, `WeaponRuntime.Mark`, `RunTelemetryContext.HeroKitKeys`, `CombatSetup.Kit`); the code the simulation
+compiles changed in four places - `WeaponRuntime`'s landings read `Mark` (null there), `BeaconkeeperRule.Splash` (the new
+body the research's `Flare` calls), `HeroUnlock`'s feats and `RunTelemetry`'s last keys - and the Bastion's plate, which only
+the research plays. Checked as section 7 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, and P0a's Outworks
+probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`,
+`OutworksResearch.TheOutworksProbe`), from a binary built at `lead-integrate-40`'s tip (`a613a9a1`) and one built at this
+build's last simulation code (`9092eb09`, the plate's trim; the later commits change tests and docs only), each in its own
+folder with a `FOUNDRY_OUT` of its own (`E:/heroscene-a4bf/bin-before`, `bin-after`, `gate/out-before-*`,
+`gate/out-after-*`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two differing in time only - the same files and sizes as section 7's.
+
+### 11.6 Tests and checks
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,533 passed**, none failed (lead-integrate-40's
+  1,530 and 3 new: `NewHeroRuleTests.TheNewHeroesUnlockByTheirFeats` and `TheFlaresSplashIsItsBody`,
+  `RunTelemetryTests.ANewHerosRunEndsWithItsKitsKeysLast`); `NewHeroRuleTests.TheNumbersAreDocs69s` and
+  `PreventedIsTheHitTimesTheReduction` read the plate's 11,
+  `NewHeroesSimulationTests.TheBastionHoldsTheCrowdAndKitesTheGateBoss` its new hold (11.4).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings (and with `Tools/ArtReview/HeroMotionCapture.cs` copied into the PlayMode tests for the check, then
+  removed).
+- New `.meta` files with fresh GUIDs: the two scene scripts (`HeroKits.cs`, `HeroKitView.cs`), the three abilities, the three
+  heroes, the two test classes; `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing. No
+  scene, prefab, setting or package changed; the art sets of docs/68 are referenced, not changed.
+- EditMode (Unity's): `DevelopmentSwitchTests` (`EachNewHerosFilePutsItOnTheRoster`: each file, any text but `off`, that hero
+  alone, its definition in Resources; the release-build test with the three files ignored),
+  `FoundrySimulationSceneValueTests.TheNewHeroesAreTheirAssets` (each asset the simulation's hero and docs/68's look; every
+  earlier hero's new fields at their defaults), `NewHeroKitTests` (5: the halo's bank and flare on the Saw alone and a gate
+  boss's half; Overclock's step and seconds; the Bow's kindling, its cap, a new target, the Saw kindling nothing; Signal
+  Flare's mark on the marked alone, one at a time, a gate boss's half; the aim with nothing heavy).
+- PlayMode, `NewHeroesFlowTests` (10 cases in 8 tests): each switch starts a run with its health, signature, rendered set,
+  portrait and kit, and skill 1 plays its own Cast clip; the Bastion walks at 0.85 of the Vanguard; without the files (or
+  `off`) the hero choice is unchanged; the map choice shows all six with their portraits and every weapon a signature; Molten
+  Guard blocks and feeds the halo, then comes off; the retort flares after banked blows, once; Overclock readies the Mortar
+  60 % faster and arcs four, two without it; Signal Flare strikes the heaviest, splashes and marks, the Bow aims at the elite
+  and kindles a stack a shot; five strikes that each fell three unlock the Voltwright on the Vaults' clear and not The
+  Foundry's; a frame of each kit and its view allocates nothing.
+
+**Unity's suites are the lead's** (no Unity in the worktree). EditMode - the new classes and those over what this step
+touched (the switches, the assets, the localisation, the telemetry, the abilities, the weapons' landing path, the art sets
+now worn):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewHeroKitTests;Cryptforge.Tests.NewHeroRuleTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.DevelopmentSwitchTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.RunTelemetryTests;Cryptforge.Tests.AbilityTests;Cryptforge.Tests.WeaponBehaviorTests;Cryptforge.Tests.CombatStateTests;Cryptforge.Tests.WeaponRosterTests;Cryptforge.Tests.WeaponForgeTests;Cryptforge.Tests.HeroStatsTests;Cryptforge.Tests.BastionArtSetTests;Cryptforge.Tests.VoltwrightArtSetTests;Cryptforge.Tests.BeaconkeeperArtSetTests;Cryptforge.Tests.RenderedCharacterArtTests"
+
+PlayMode - the new flows and those through the changed scene paths (the roster and both choosers, the attacker's and the
+ability controller's frames, the hero's health, the effects and the contact shadow, telemetry, the parity runs):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewHeroesFlowTests;RiftbladeFlowTests;RiftbladeAnimationTests;CinderArcanistTests;HeroAndMapChoiceFlowTests;MapChoiceFlowTests;PaintedScreensFlowTests;WeaponRosterFlowTests;WeaponLoadoutFlowTests;AbilityFlowTests;HeroSkillsFlowTests;SkillButtonsFlowTests;PaintedHeroSkillEffectFlowTests;GateBossFlowTests;WardenFlowTests;MirrorSentryFlowTests;EliteStepInFlowTests;TelemetryFlowTests;SkillTelemetryFlowTests;CombatSceneTests;SimulationParityTests;HeroFeelTests;FoundryActorDepthTests;HordeBodyPoolTests;BurnEffectsTests;StaffSplashTests"
+
+Captures: `pwsh -File Tools/ArtReview/Run-HeroMotionCapture.ps1 -Only bastion,voltwright,beaconkeeper` (the new setups write
+the hero's switch and `hero.txt`; the Bastion framed 1.6 high round 0.9 over its feet, the Beaconkeeper 1.45 round 0.7):
+each hero's stance, walks, strikes on the move and skill 1 in the Foundry.
+
+### 11.7 What is left
+
+- **Skills 2 and 3** (sections 2.2-2.3, 3.2-3.3, 4.2-4.3, 5.8; question 6): research only. Tess's skill 2 still to design
+  (Ground Out failed).
+- **The shared pool** (section 6): each new hero takes its weapon out of the pool; all three together empty it. The new
+  shared weapons (another agent's step) must refill it before the six ship together; then the gate bosses' shares want a
+  re-read (question 3).
+- **The art the kits still borrow**: the three icons, the greybox rings, lines and pips, and Molten Guard playing the
+  Bastion's Groundbreak cast. docs/68's phone checks (11.3).
+- **For the owner**: questions 3 (the gate band), 4 (now answered by the plate's trim, for the owner to feel), 5 (Sable's
+  hardness) and 6 (skills 2 and 3); the Turkish working names; Sable's death and victory lines.
+- **For the lead**: the Unity suites above, the captures, and docs/23's APK for the phone.
