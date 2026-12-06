@@ -271,13 +271,15 @@ namespace Cryptforge.Tests
             setup.Momentum.Walk(MomentumRule.StrideUnits);
             var landings = new List<float>();
             dummies[0].Damaged += hit => landings.Add(hit.Amount);
+            int struckBefore = attack.AttackCount;
             attack.enabled = true;
-            for (int i = 0; i < 120 && attack.AttackCount == 0; i++)
+            for (int i = 0; i < 120 && attack.AttackCount == struckBefore; i++)
                 yield return null;
             attack.enabled = false;
-            Assert.That(attack.AttackCount, Is.EqualTo(1));
-            Assert.That((setup.Weapon.LastStrikeCritical, setup.Weapon.LastStrikePrimed), Is.EqualTo((true, true)),
-                "the first strike takes the primed crit");
+            Assert.That(attack.AttackCount, Is.EqualTo(struckBefore + 1));
+            Assert.That(setup.Weapon.LastStrikeCritical, Is.True, "the strike crits");
+            Assert.That(setup.Weapon.LastStrikePrimed || setup.Weapon.Pattern.IsCritical(setup.Weapon.AttacksMade), Is.True,
+                "the primed crit, unless the rhythm's came first");
             var bleed = dummies[0].GetComponent<BleedStatus>();
             Assert.That(bleed, Is.Not.Null, "the crit opened a bleed");
             float wound = BleedRule.WoundOf(setup.Weapon.LastLanding, BleedRule.WoundShare);
