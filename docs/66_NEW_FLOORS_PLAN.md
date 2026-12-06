@@ -620,3 +620,383 @@ into the band and the entry moved into the basin's middle (and a tide over the w
 advance, a point in the ash, `InAsh` against the front on every clock, the drain and the slow, the levers refused.
 CombatChecks runs both in every plain run. Unity's EditMode:
 `pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -Filter "Cryptforge.Tests.AshenObservatoryTests;Cryptforge.Tests.AshTideRuleTests" -SkipApk`.
+
+## 8. M2 as built (2026-12-06)
+
+Step M2 on `lead-integrate-39` (`22165312`: M0, C1 and O1 merged): both new floors in the foundry simulation behind a
+research lever, the pilots' habits on them, a probe, and the rules' numbers fitted on the exploration seeds 1-200
+(docs/56 rule 1: no block spent; the next fresh block, 32001, is not this step's). No scene, prefab, asset or setting
+changed; the default batch is byte-identical (8.8).
+
+### 8.1 The simulation
+
+**Files.** `Tests/Support/DescentSimulation.NewFloors.cs` (new: the lever, the floor, the rule in the frame, the habits,
+the readings), hooks in `DescentSimulation.Foundry.cs` (each a no-op without the lever, listed below), the open phase's
+leash loop moved into one body in `DescentSimulation.OpenMap.cs` (`LeashHorde`, the same loop), the probe
+`Tools/CombatChecks/NewFloorsResearch.cs` (explicit) and the tests `Tests/EditMode/NewFloorsSimulationTests.cs`.
+
+**The lever.** `FoundryLevers.NewFloor` (`None`, `Choir`, `Observatory`; `None` by default) and
+`DescentSimulation.NewFloorLevers(shipped, floor, name, bell, ash)`: floor 1 plays the named layout
+(`NewFloorOf`: a copy of floor 1 with `FoundryFloor.Layout` set - its rooms, horde, gate hold and Warden floor 1's, its
+next floor the shipped floor 2), so M0's seam does the rest: the hero starts at E, the halls go round D1-D4, the Forge
+waits at F, the Warden walks out of G and the gate is left from G's landing (section 5). Without the lever `NewFloorOf`
+returns the shipped floor object itself. Floors 2 and below are the shipped court's: the descent stands the hero at the
+court's origin (M0's `EnterFloorMap`), the rule ends with floor 1. Beside it, research only: `NewFloorBell`
+(`BellLevers`) and `NewFloorAsh` (`AshTideLevers`), the rules' numbers (null: the rules' defaults); `NewFloorLeash`
+(on); `NewFloorRule` (on; off plays the map and its sites alone - the reading of what the map does apart from its rule,
+8.4).
+
+**The floor's clock.** The floor's active seconds with nothing held: it stops while a choice is open and while the
+boss's reveal holds the fight (the pit's own pauses), from the floor's first frame - the lead's call for the bell ("the
+clock from the floor's start"), and the ash's. The floor's length the ash's last minute counts back from is the gate's
+opening, `FoundryLevers.GateNotBeforeSeconds` (floor 1's 3:30): the last minute is the gate's last minute.
+
+**The rule in the frame**, where the court's pit runs (after the altars, before the chest and the pilot), through the
+rules' one non-inlined bodies:
+
+| Rule | Each frame (the clock running) | The body |
+|---|---|---|
+| The bell (Choir) | `BellClock.Step`; an enemy the bell has not seen starts with the toll on the floor (`BellToll = Tolls`, C1's rule for a walker that appears mid-wave); while the wave runs the hero, then every enemy, reads the front once a toll (`BellClock.Strikes`); struck, the hero pays `BellRule.Pay(maximum, HeroShare)` (the harm "bell", counted apart), an enemy `EnemyShare`, the gate boss `BossShare` (as the pit's spill hits) | `BellRule.Reach`, `BellRule.Pay` |
+| The ash (Observatory) | `AshExposure.Step(InAsh(clock, length, hero))` and `AshTide.HeroTickDamage` a tick (the harm "ash") | `AshTide.InAsh`, `AshTideRule.TickDamage` |
+| The ash's slow | the hero's walk step is `AshTide.HeroPace(step, InAsh)` (the Riftblade's walk too; its dash is not slowed) | `AshTideRule.Pace` |
+| The ash's spawns | the horde's ring skips a spot in the ash (`TryHordeSpot`; the mouths are dry) | `AshTide.InAsh` |
+
+The chapels, the gate's alcove and the entry passage are out of the wave (`BellReach.Outside`): a hall fought in a
+chapel is never tolled, and the front never reaches the chapels' far half (past `BellHall.EndRadius`). Enemies walk the
+ash unhurt and unslowed, as O1 proposed (`EnemyPaceShare` 1, `EnemyDrainPerSecond` 0; other values, and `FloodsEntry`,
+are refused here - not built).
+
+**The horde's leash** on these maps: docs/65 3.4's, the open phase's one body (`OpenMapNav.StepLeash` through
+`LeashHorde`) - a horde enemy past 20 units of walk from the hero for 2 s retires and the director fills its place round
+the hero. It changes little (8.4: the map alone with and without it within the seeds' noise) and the scene's M1 needs
+it on an open map (section 5.5), so it is on with the floor.
+
+**The room chest** stands at `ChestRule.SpotFor`'s ring, as the brief asked until M1's chest spot lands. On the Choir
+that ring lies on the bell's dais, out of reach: no chest is opened on the Choir's floor 1 (the court opens 0.8-1.4 a
+floor, a heal in two), a known difference that reads in the health at the Warden (8.4, 8.7). On the Observatory the ring
+stands on the middle terrace and 0.4 a floor are opened.
+
+**Readings** (`FoundryResult`, every run; 0 or null off the new floors): the floor's key; the bell's tolls, the hero's
+reading of each front (struck, in a shadow, outside the hall), the health it took, the tolls the pilot answered, could
+not reach a shelter for or let pass, the enemies it struck and felled, its strikes on the Warden; the ash's tides (the
+band's), the seconds in it, its ticks, the health it took, the seconds the pilot spent leaving it; the leash's
+retirements (`OpenLeashed`, the open phase's field).
+
+**Hooks in `DescentSimulation.Foundry.cs`**, each returning at once without the lever: the constructor's `NewFloorOf`
+(the same floor) and `BeginNewFloor`; the walk step's `NewFloorPace` (the step itself); `StepNewFloor` after `StepPit`;
+`StepFloorLeash` after `StepOpenLeash`; `NewFloorRefusesSpot` in `TryHordeSpot`; `NewFloorShelterGoal` in `PilotGoal`
+before the pit's shelter, and before the walk to the opened gate while it is open (its out values in locals, so nothing it
+computes leaks into the goal when it declines).
+
+### 8.2 The pilots' habits
+
+`NewFloorHabits.Of(cohort)` (the brief's habits; draws on dice of their own, `NewFloorPurpose` 4165, so nothing else a
+run draws moves). The habit sits where the court's pilot shelters from the pit: after the Warden's mark and the hazard
+marks (a slam is dodged first), before the kite.
+
+| Cohort | The bell (Choir) | The ash (Observatory) |
+|---|---|---|
+| careful, standing | every toll: from the swing until the front has passed it, the nearest shelter it reaches before the front | leaves the ash at once; leaves the basin as a tide swells or rises toward it |
+| first-card | 3 tolls in 4 (usually) | as careful |
+| clumsy | half the tolls, and 0.5 s late | leaves the ash only after 1 s in it; never reads a swell |
+| auto-farmer | never | never |
+
+- **The shelter (Choir).** The pilot reads the swing a reaction after it begins (`PilotRealism.GlowReaction`, the pit's
+  glow's, 0.25 s with typical hands) and the habit's lateness, never in a lapse. It walks to the shelter node it reaches
+  soonest among those it reaches before the front: the lattice's nodes the hero stands on that lie 0.3 deep in one
+  pillar's shadow, or 0.6 out of the hall (a chapel's door, the alcove, the passage), the walk by the hero's own field at
+  its pace against the swing's seconds left and the front's run to the node (C1's race). None in reach, it fights on
+  and takes the toll (counted: unreachable). In a shadow, or out of the hall by its wall, it holds still until the front
+  has passed it; 1.5 units out of the hall (a chapel's floor) it plays on. No aim error is drawn for the shelter (the
+  strips are lit; the reaction, the lapses and the habit's dice carry the human).
+- **Leaving the ash (Observatory).** In the ash, after its reaction (and the clumsy pilot's second), to a unit past the
+  line the tide on the floor stops at: straight north on its own terrace, or by the stairway nearest it when the line
+  lies past the basin (the last minute's band). Before a rise (the swell's 2 s and the rise), out of the basin to the
+  same point when it stands south of the line.
+- On the walk to the opened gate after the Warden's fall the shelter comes first, before the walk to G (`PilotGoal`'s
+  first branch; nothing without the lever): the rule still runs there, where on the court nothing stands to make the pit
+  run. Read without it first, the careful pilot's bell deaths on the Choir were all on that walk (5 of 400 at C1's
+  numbers); with it, none.
+
+### 8.3 The probe
+
+`NewFloorsResearch.TheNewFloorsProbe` (explicit; refuses a seed past 2000) plays `shipped` (the court) and each new floor
+on the same seeds, every hero asked, every cohort, typical hands, the climb's four floors (or `FOUNDRY_FLOORS`), and
+writes `new-floors-probe.md` (floor 1's length P10 / P50 / P90, the picks and the health share as the Warden walks out,
+the Warden's fight and its falls, floor 1's deaths by the killing blow - the bell, the ash, the horde, a hall's wave, an
+elite room's, the boss -, the climb's completion, the rule's readings, the targets against `shipped` with each P50's
+seed noise - a bootstrap of 400 over the seeds - and a pooled row a variant) and `new-floors-probe.csv` (a row a run).
+`OneNewFloorRunTraced` traces one seed (`NEW_TRACE_FLOOR`, `_HERO`, `_SEED`, `_COHORT`). The final read:
+
+    FOUNDRY_SEEDS=200 FOUNDRY_FLOORS=4 FOUNDRY_REALISM=typical NEW_HEROES=all \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsResearch.TheNewFloorsProbe"
+
+Sweeps: `NEW_BELL` / `NEW_ASH` set every variant's start ("Field=value,..." or the short names: the bell's `period`,
+`warning`, `speed`, `shadow`, `hero`, `enemy`, `boss`; the ash's `first`, `cycle`, `flood`, `rise`, `ebb`, `swell`,
+`reach`, `band`, `last`, `drain`, `tick`, `slow`), `NEW_SWEEP` adds variants (`key:floor=choir,hero=0.08,...;...`, with
+`rule=0` for the map alone and `leash=0`), `NEW_VARIANTS=none` and `NEW_SHIPPED=0` play only the sweep (the CSVs pair
+by seed with an earlier `shipped`: the simulation is deterministic), `NEW_COHORTS`, `NEW_HEROES` (`vanguard,ilya` by
+default; `nix`, or `all`: Nix's own runs play its Daggers whether or not the roster's lever is on, docs/63 19.3).
+
+### 8.4 What the maps do before their rules
+
+Every number in 8.4-8.6 is floor 1 (or the climb where named) on seeds 1-200, typical hands, Vanguard / Ilya, P50,
+against `shipped` (the court) on the same seeds; "health" is the share of the maximum as the Warden walks out, in
+points; "picks" the level's offers and the bonus ones then; a cell's seed noise (the bootstrap SD of its P50 over the
+seeds) is 0-0.5 picks, 1-2.5 points of health (the clumsy cohort's up to 2.5) and 0.6-1.5 s of floor; a cohort's
+climb-completion change over 200 seeds a hero moves by about 5 points either way on noise alone, 3.4 pooled over both
+heroes (the clumsy cohort's, 37-67 % completing).
+
+The map alone (`NewFloorRule` off: the layout's sites, the leash, no bell and no ash) already parts from the court:
+
+| Variant | Picks | Health careful | standing | first-card | clumsy | Floor 1 cleared, clumsy | Clumsy climb (V / I / both) |
+|---|---|---|---|---|---|---|---|
+| the Choir's map | -2 to -1 | -5.5 / -5.3 | -15.1 / -11.6 | -7.4 / -10.3 | +6.2 / +7.9 | +24.0 / +14.0 | +16.0 / +11.5 / +13.8 |
+| the Observatory's map | 0 | -6.6 / -4.6 | -15.1 / -12.9 | -7.2 / -11.5 | +3.9 / +7.6 | +25.5 / +19.0 | +20.0 / +18.0 / +19.0 |
+| the Choir's map, no leash | -2 | -7.8 / -5.7 | -16.8 / -11.9 | -10.8 / -12.0 | +2.9 / +8.8 | +20.5 / +16.0 | - |
+| the Observatory's map, no leash | 0 | -8.5 / -5.8 | -15.6 / -12.4 | -7.4 / -11.6 | +4.4 / +7.0 | +24.0 / +19.0 | - |
+
+Why, read off the runs (the means a floor-1 run, every playing cohort): the halls fought in the Choir's chapels and on
+the Observatory's terraces hurt more - the node waves take 0.32-0.43 of the hero's maximum against the court's 0.23-0.31:
+no pit to draw a wave to and burn it (the standing pilot's way of fighting on the court), and less room to kite; no room
+chest is opened on the Choir (the ring on the dais, 8.1) and 0.4 a floor on the Observatory against the court's 0.8-1.4,
+a heal in two of them; the horde dies less on the Choir (570-585 kills against 590-670), so the hero reaches the
+Warden a level or two under the court's. And the clumsy pilot, whom the court's pit burns as it walks back into the
+glow, has no pit on these maps: it reaches the Warden healthier and clears floor 1 14-26 points more often. The leash
+changes none of it beyond the noise (the rows without it). So the health target, against the court, is out of the
+rules' reach for the standing cohort (-12 to -15 on the map alone) before any rule plays, and every rule only takes
+health away.
+
+### 8.5 The fit
+
+The brief's order: the bell's warning at 2.0 s first (the lead's call on C1's R4), then the bell's warning, wave speed,
+hero pay and period, and the ash's cycle, drain, slow and band, inside their sweeps, toward picks within 2 and health
+within 5 points of the court, floor 1 inside 4:10-4:50, the clumsy cohort's climb within about 3 points, and the rule
+felt. Floor 1 runs 4:16-4:41 (P50) in every variant read, both floors, every cohort and hero: the gate's 3:30 hold
+sets it, so the length was never off and moved no choice.
+
+**The bell.** C1's numbers (a toll every 12 s, a 1.5 s swing, the front at 12, the hero's pay 10 %) and the lead's 2.0 s:
+
+| Variant | Picks | Health careful | standing | first-card | clumsy | Floor 1 cleared, clumsy | Clumsy climb (V / I / both) | Careful struck a floor | Bell deaths careful / clumsy (of 400) |
+|---|---|---|---|---|---|---|---|---|---|
+| C1 (1.5 s) | -2 | -7.8 / -10.6 | -16.2 / -16.3 | -27.5 / -34.6 | -17.5 / -25.8 | -13.5 / -19.5 | -10.5 / -24.0 / -17.3 | 2.23 | 5 / 80 |
+| 2.0 s | -4 to -2 | -3.5 / -6.8 | -11.8 / -13.5 | -25.8 / -34.7 | -17.5 / -22.8 | -12.5 / -16.0 | -8.0 / -21.5 / -14.8 | 1.21 | 3 / 74 |
+
+The 2.0 s swing halves the careful pilot's strikes and the tolls it cannot reach a shelter for (1.1-1.4 to 0.2-0.3 a
+floor: the dais rim's trap closes, C1's R4 at 2.0 s leaves 4 cells past the race with the front), but the first-card and
+clumsy pilots, who let a toll in four and one in two pass, pay as before: 25-35 points of health and 15 points of the
+clumsy climb. Each lever from there, one at a time (2.0 s, the others at C1's; read before the exit walk's shelter of
+8.2 was added, which moves the rows by a run or two):
+
+| Variant | Picks | Health careful | standing | first-card | clumsy | Floor 1 cleared, clumsy | Careful struck a floor | Bell deaths careful / clumsy |
+|---|---|---|---|---|---|---|---|---|
+| warning 1.8 s | -3 to -2 | -7.3 / -9.9 | -13.0 / -13.1 | -26.0 / -36.3 | -16.4 / -22.8 | -11.5 / -19.5 | 1.90 | 2 / 98 |
+| wave 9 u/s | -4 to -2 | -2.5 / -5.1 | -9.7 / -10.0 | -23.1 / -31.4 | -12.6 / -20.7 | -11.0 / -21.0 | 0.91 | 6 / 80 |
+| wave 16 u/s | -2 | -6.8 / -10.6 | -15.5 / -14.4 | -29.2 / -32.1 | -17.8 / -23.6 | -15.0 / -24.0 | 2.31 | 10 / 95 |
+| period 9 s | -4 to -2 | -4.7 / -7.3 | -10.2 / -12.6 | -32.1 / -35.2 | -20.7 / -29.0 | -29.0 / -37.5 | 1.85 | 6 / 118 |
+| period 16 s | -3 to -2 | -4.6 / -6.6 | -13.9 / -12.6 | -20.0 / -26.7 | -15.0 / -16.1 | -5.5 / -7.5 | 0.75 | 9 / 58 |
+| pay 6 % | -4 to -2 | -2.2 / -5.8 | -11.1 / -11.9 | -17.7 / -24.1 | -9.9 / -11.0 | +5.5 / +2.0 | 1.21 | 1 / 39 |
+| pay 8 % | -4 to -2 | -3.3 / -6.5 | -11.3 / -12.9 | -21.8 / -29.4 | -12.3 / -17.8 | -4.0 / -7.0 | 1.21 | 2 / 69 |
+| pay 12 % | -4 to -2 | -4.0 / -6.7 | -12.0 / -14.0 | -29.0 / -38.2 | -19.3 / -26.3 | -22.5 / -27.5 | 1.20 | 3 / 121 |
+
+The pay and the period are the levers that reach the pilots who let tolls pass; the warning is best at its top; a slower
+wave helps every cohort a little but holds the sheltered pilots longer (the standing pilot four picks under); a faster
+one strikes more of all. So the period and the pay together, with the exit walk's shelter (8.2) - the careful pilot's
+bell deaths were all on that walk - and the climb read for the clumsy cohort:
+
+| Variant (2.0 s, 12 u/s) | Picks | Health careful | standing | first-card | clumsy | Floor 1 cleared, clumsy | Clumsy climb (V / I / both) | Careful struck a floor | Bell deaths careful / clumsy |
+|---|---|---|---|---|---|---|---|---|---|
+| 16 s, 6 % | -3 to -2 | -4.0 / -5.3 | -12.5 / -12.1 | -15.2 / -19.4 | -8.4 / -6.8 | +9.0 / +5.5 | +9.0 / +2.0 / +5.5 | 0.32 | 0 / 18 |
+| **16 s, 7 %** | **-3 to -2** | **-4.3 / -5.6** | **-12.8 / -12.1** | **-16.2 / -21.7** | **-9.0 / -9.7** | **+5.5 / +4.5** | **+5.0 / 0.0 / +2.5** | **0.32** | **0 / 23** |
+| 16 s, 8 % | -3 to -2 | -4.6 / -6.0 | -13.3 / -12.1 | -18.5 / -23.7 | -11.5 / -11.8 | +2.0 / +2.5 | +0.5 / -4.5 / -2.0 | 0.32 | 0 / 33 |
+| 14 s, 6 % | -4 to -2 | -4.2 / -5.4 | -10.8 / -11.6 | -14.9 / -21.3 | -5.8 / -5.7 | +11.5 / +4.5 | +6.0 / -0.5 / +2.8 | 0.49 | 0 / 24 |
+| 14 s, 7 % | -4 to -2 | -4.3 / -5.7 | -10.8 / -11.8 | -16.4 / -23.6 | -9.7 / -8.8 | +6.5 / +3.0 | +2.0 / -2.0 / 0.0 | 0.49 | 0 / 26 |
+
+**The bell's fit: the swing 2.0 s, a toll every 16 s, the front 12 u/s, the hero's pay 7 %** (`BellRule`'s constants,
+the enemies' 40 % and the boss's 5 % and the shadows' 1.5 kept). Between 6 % and 8 % at 16 s the clumsy climb crosses
+the court's (+5.5 to -2.0 pooled) and 7 % sits inside "about 3" (+2.5; by hero +5.0 / 0.0, each inside a hero's noise);
+14 s reads the same on the climb but holds the standing Vanguard four picks under, as the 12 s rows do, where 16 s holds
+every cohort at -2 or -3 (the map alone's -1 or -2). The careful pilot is struck about once in three floors and dies to
+the bell in none of 400 runs; the clumsy pilot dies to it in 23 (6 %).
+
+**The ash.** O1's numbers first (a tide every 40 s from 0:40, 15 s up, a 2 s swell, the line 8 up the basin, the last
+minute's band 4 into the terrace, the hero 6 % a second at 60 % pace), then each swept lever:
+
+| Variant | Picks | Health careful | standing | first-card | clumsy | Floor 1 cleared, clumsy | Clumsy climb (V / I / both) | Ash deaths careful / clumsy (of 400) | T2 (the last minute's worst escape) |
+|---|---|---|---|---|---|---|---|---|---|
+| **O1's** | **0** | **-7.0 / -6.2** | **-15.6 / -15.1** | **-7.9 / -12.4** | **+2.6 / +5.7** | **+9.0 / +2.0** | **+9.0 / +2.0 / +5.5** | **7 / 36** | **45 %** |
+| cycle 30 s | 0 | -7.2 / -7.3 | -16.1 / -15.2 | -8.8 / -12.1 | +2.8 / +5.4 | +7.5 / +1.0 | - | 25 / 46 | 45 % |
+| cycle 35 s | 0 | -7.1 / -4.9 | -16.1 / -14.3 | -7.9 / -13.4 | +2.9 / +7.5 | +12.5 / +3.0 | +12.5 / 0.0 / +6.2 | 23 / 35 | 45 % |
+| cycle 55 s | 0 | -6.8 / -5.0 | -14.9 / -13.5 | -8.8 / -13.8 | +3.7 / +5.9 | +16.5 / +10.5 | - | 5 / 21 | 45 % |
+| drain 4 % | 0 | -7.0 / -5.6 | -14.7 / -14.9 | -7.9 / -11.5 | +2.8 / +6.0 | +12.5 / +6.0 | - | 4 / 21 | 30 % |
+| drain 6.5 % | 0 | -7.3 / -6.3 | -15.6 / -15.1 | -8.5 / -12.6 | +2.6 / +5.3 | +8.5 / +1.5 | +9.0 / +1.0 / +5.0 | 8 / 41 | 48 % |
+| drain 7.5 % | 0 | -7.3 / -6.3 | -15.7 / -15.1 | -8.5 / -13.2 | +2.6 / +5.3 | +8.0 / -1.5 | +9.0 / -2.0 / +3.5 | 7 / 46 | **56 %** |
+| drain 9 % | 0 | -7.5 / -6.3 | -15.8 / -15.2 | -8.5 / -13.6 | +2.5 / +5.3 | +5.0 / -4.0 | +7.5 / -4.0 / +1.8 | 10 / 53 | **67 %** |
+| slow 50 % | 0 | -7.0 / -6.2 | -15.6 / -15.1 | -8.5 / -12.7 | +2.6 / +5.3 | +8.0 / -3.0 | - | 5 / 40 | **53 %** |
+| slow 75 % | 0 | -7.0 / -5.4 | -15.4 / -14.7 | -7.9 / -13.2 | +2.8 / +5.8 | +14.5 / +7.5 | - | 8 / 29 | 36 % |
+| slow 75 %, drain 8 % | 0 | -7.0 / -5.8 | -15.6 / -14.9 | -7.9 / -13.2 | +2.6 / +5.8 | +11.5 / -0.5 | +13.0 / -2.0 / +5.5 | 10 / 44 | 48 % |
+| slow 70 %, drain 7.5 % | 0 | -6.7 / -6.2 | -15.6 / -15.0 | -7.9 / -12.3 | +2.6 / +5.6 | +11.5 / +3.0 | +12.0 / -0.5 / +5.8 | 7 / 43 | 48 % |
+| band 3 | 0 | -7.3 / -5.4 | -15.1 / -14.3 | -7.8 / -11.4 | +3.3 / +6.4 | +14.5 / +7.5 | - | 4 / 25 | under 45 % |
+| band 6 | -1 to 0 | -7.6 / -8.4 | -16.3 / -16.5 | -9.1 / -14.3 | +1.9 / +4.9 | +8.0 / +1.5 | +11.5 / +1.5 / +6.5 | 11 / 46 | **50.3 %** |
+
+(The cycle's, the drain's 4 % and 9 %, the slows alone and the bands were read before the exit walk's shelter; the ash's
+exit deaths are a run or two.)
+
+**The ash's fit: O1's numbers kept; the line stops.** The ash is met little: the route climbs out of the basin before the
+first tide (the first hall at E is down in 14 s), so the careful pilot stands in it about a second a floor (3 s at its
+P90) and loses 3-4 % of its health to it, almost all under the last minute's band in the Warden's fight, where it
+finishes heroes the Warden has worn (the careful Vanguard 7 runs of 200). The clumsy climb sits at +5.5 pooled (+9.0 /
++2.0), 2.5 points past "about 3" and inside the pooled noise. The levers that would close it break O1's own validator
+rule T2 - "it pushes; it does not kill": the last minute's worst walk out of the ash at most half the hero's health - the
+drain past 6.7 % at the 60 % pace (7.5 %: +3.5 pooled, 56 %; 9 %: +1.8, 67 %), the band at 6 (50.3 %), the slow at
+50 % (53 %); a lighter slow (70-75 % pace) with the drain T2 then allows (7.5-8 %) reads as O1's; the shorter cycles
+put more of the last minute's tides on the gate's wait and the Warden's fight and cost the careful pilot more (23-25
+deaths of 400; its floor-1 clears 10-16 points under the court's, O1's 2-5) than the clumsy one. So nothing is changed;
+`AshTideRule`'s comments carry the reasons.
+
+### 8.6 The final read against the targets
+
+The fitted defaults in code (the bell 2.0 s / 16 s / 12 u/s / 7 %; the ash O1's), the climb's four floors, seeds 1-200,
+every cohort, typical hands, the three heroes - Nix on its own runs, which play its Daggers with or without the roster's
+lever (docs/63 19.3) - 9,000 climbs in 18 minutes (`Temp/m2/final` in the worktree, outside the repository):
+
+    FOUNDRY_SEEDS=200 FOUNDRY_FLOORS=4 FOUNDRY_REALISM=typical NEW_HEROES=all \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsResearch.TheNewFloorsProbe"
+
+Each cell court / Choir / Observatory, P50 unless named (picks and health as the Warden walks out; the Warden's fights
+it fell in, walk-out to fall; the climb's four floors cleared, of 200; floor 1's deaths whose killing blow was the bell
+or the ash):
+
+| Hero | Cohort | Floor 1 P50: court / Choir / Observatory | Picks at the Warden | Health at the Warden | Warden s | Climb completed (of 200) | Rule deaths on floor 1: Choir / Observatory |
+|---|---|---|---|---|---|---|---|
+| Vanguard | careful | 4:28 / 4:32 / 4:19 | 27 / 25 / 27 | 0.82 / 0.78 / 0.75 | 44.1 / 44.9 / 41.1 | 184 / 183 / 174 | 0 / 7 |
+| Vanguard | standing | 4:24 / 4:29 / 4:18 | 28 / 25 / 27 | 0.83 / 0.70 / 0.67 | 40.1 / 42.6 / 39.0 | 174 / 144 / 139 | 2 / 3 |
+| Vanguard | first-card | 4:27 / 4:30 / 4:19 | 27 / 25 / 27 | 0.73 / 0.57 / 0.65 | 44.1 / 43.1 / 41.4 | 155 / 131 / 137 | 8 / 4 |
+| Vanguard | clumsy | 4:28 / 4:31 / 4:24 | 27 / 25 / 27 | 0.51 / 0.42 / 0.53 | 45.2 / 47.0 / 44.9 | 75 / 85 / 93 | 16 / 18 |
+| Vanguard | auto-farmer | 4:09 / 4:12 / 4:05 | 28 / 25 / 27 | 0.50 / 0.18 / 0.42 | 32.3 / 31.2 / 27.7 | 5 / 1 / 3 | 41 / 2 |
+| Ilya | careful | 4:28 / 4:32 / 4:20 | 27 / 24 / 27 | 0.91 / 0.85 / 0.85 | 44.1 / 45.1 / 42.0 | 199 / 195 / 194 | 0 / 0 |
+| Ilya | standing | 4:22 / 4:25 / 4:18 | 27 / 24 / 27 | 0.93 / 0.81 / 0.78 | 38.2 / 39.7 / 37.7 | 191 / 178 / 176 | 0 / 1 |
+| Ilya | first-card | 4:27 / 4:28 / 4:19 | 27 / 25 / 27 | 0.88 / 0.66 / 0.76 | 44.1 / 42.9 / 41.7 | 193 / 180 / 186 | 0 / 3 |
+| Ilya | clumsy | 4:28 / 4:32 / 4:25 | 27 / 25 / 27 | 0.63 / 0.54 / 0.69 | 45.2 / 48.9 / 46.3 | 134 / 134 / 138 | 7 / 18 |
+| Ilya | auto-farmer | 4:10 / 4:08 / 4:07 | 27 / 25 / 27 | 0.71 / 0.28 / 0.65 | 31.7 / 31.0 / 29.3 | 16 / 2 / 12 | 39 / 3 |
+| Nix | careful | 4:33 / 4:33 / 4:24 | 27 / 25 / 27 | 0.73 / 0.70 / 0.66 | 49.2 / 49.5 / 46.2 | 156 / 158 / 155 | 0 / 6 |
+| Nix | standing | 4:24 / 4:24 / 4:18 | 27 / 25 / 27 | 0.71 / 0.63 / 0.59 | 39.8 / 40.2 / 38.8 | 145 / 122 / 112 | 1 / 6 |
+| Nix | first-card | 4:31 / 4:32 / 4:23 | 27 / 25 / 27 | 0.59 / 0.43 / 0.49 | 48.1 / 48.4 / 45.0 | 119 / 90 / 99 | 15 / 2 |
+| Nix | clumsy | 4:34 / 4:41 / 4:37 | 27 / 25 / 27 | 0.46 / 0.34 / 0.45 | 52.5 / 57.4 / 59.3 | 40 / 49 / 66 | 18 / 30 |
+| Nix | auto-farmer | 4:07 / 4:09 / 4:04 | 28 / 25 / 27 | 0.50 / 0.20 / 0.45 | 29.3 / 29.8 / 27.7 | 6 / 1 / 4 | 34 / 1 |
+
+Floor 1's deaths by the killing blow (Vanguard / Ilya / Nix, of 200 each; bell or ash, horde, the halls' waves, the elite
+rooms', the boss): the careful pilot on the Choir 0, 0, 0 to the bell (the court's floor kills it 11, 1, 32 in all,
+the Choir 7, 5, 27); on the Observatory 7, 0, 6 to the ash, at the Warden's fight under the last minute's band. The
+rules' readings a floor, careful / first-card / clumsy: the Choir tolls 13-16 times; the hero is struck 0.3-0.5 /
+2.1-2.5 / 4.2-4.9 times (1-2 % / 11-13 % / 19-22 % of its maximum), shelters in a shadow 9.5-10.2 / 5.6-8 / 4-5.6 times;
+it lets 0 / 3.4-4.1 / 6.4-7.8 tolls pass by its habit and finds no shelter in reach 0.1-0.3 times; the bell strikes
+82-107 enemies a floor and fells 1-5 of them outright (the hero finishes the rest), and the Warden about once. The
+Observatory's six tides (three of them the band's) hold the careful pilot in the ash 0.9-1.1 s a floor (3-4 s at P90,
+3-4 % of its health), the clumsy one 1.8-3.0 s (6-9 s at P90, 7-12 %).
+
+**Against the targets** (the playing cohorts, the three heroes; a P50's seed noise 0-0.5 picks, 1-3.3 points of health,
+0.2-3.4 s of floor 1):
+
+| Read | Target | The Choir | The Ashen Observatory |
+|---|---|---|---|
+| Floor 1, P50 | 4:10-4:50 | 4:24-4:41: **met** | 4:18-4:37: **met** |
+| Picks at the Warden against the court's | within 2 | -2 (9 cells), -3 (Vanguard standing, Ilya careful and standing): **off by one** in 3 of 12 | -1 to 0: **met** |
+| Health at the Warden against the court's | within 5 points | careful -2.4 to -5.5 (Ilya's just past); standing -8.8 to -12.7; first-card -16.0 to -21.7; clumsy -9.0 to -11.9: **off** but the careful (the map alone: standing -11.6 to -15.1, first-card -7.4 to -10.3) | careful -6.2 to -7.0; standing -12.8 to -15.6; first-card -7.9 to -12.4; clumsy -0.7 to +5.7: **off** - the standing and first-card pilots' the map's (8.4); the careful just past (the map's -4.6 to -6.6), the clumsy inside but Ilya's |
+| The clumsy cohort's climb against the court's | within about 3 points | +5.0 / 0.0 / +4.5 (Vanguard, Ilya, Nix); +2.5 the first two pooled: **met** | +9.0 / +2.0 / +13.0; +5.5 the first two pooled: **off** by 2.5, inside the pooled noise (3.4); T2 bounds the levers (8.5) |
+| The rule felt: the careful pilot takes some hits, dies to it rarely | - | struck 0.3-0.5 times a floor; 0 deaths of 600: **met** (lightly felt) | 0.9-1.1 s in the ash a floor, 3-4 % of its health; 13 deaths of 600: **met** |
+| ...and the clumsy pilot dies to it more | - | 41 of 600: **met** | 66 of 600: **met** |
+
+The climb's completion for the other cohorts, which the brief did not target, against the court's (Vanguard / Ilya /
+Nix, points): the Choir careful -0.5 / -2.0 / +1.0, standing -15.0 / -6.5 / -11.5, first-card -12.0 / -6.5 / -14.5; the
+Observatory careful -5.0 / -2.5 / -0.5, standing -17.5 / -7.5 / -16.5, first-card -9.0 / -3.5 / -10.0. Read against
+docs/56's harm bar these floors would be hardenings for the standing and first-card players (the standing ones the
+map's, 8.4), which M3's placement (floors 4 and 5, above the Gardens) will read on its own climb.
+
+### 8.7 What is still off, and why
+
+1. **Health at the Warden, standing and first-card.** The standing pilot meets the Warden 9-16 points under the court's
+   on both floors, and the map alone does it (8.4): no pit to draw the halls' waves to, the chapels' and terraces' halls
+   harder to kite, fewer chests. Every rule only takes health away, so no lever reaches it. The first-card pilot on the
+   Choir is 16-22 points under: 7-10 the map's, the rest the bell's on a pilot that lets a toll in four pass; the pay at
+   the sweep's bottom (6 %) gives 1-2 points back and the clumsy climb 3. Its health target is not met inside the sweeps.
+2. **The Choir's picks, -2 to -3.** The map alone is -1 to -2 (the horde dies less round the chapels); the bell's
+   standstills cost the rest. 16 s is the sweep's top; the target ("within 2") holds in 9 cells of 12 and misses by one
+   for the Vanguard's standing pilot and Ilya's careful and standing ones.
+3. **The Choir's room chest** lies on the dais (`ChestRule.SpotFor`'s ring) until M1's chest spot: no chest is opened on
+   the Choir's floor 1, where the court opens 0.8-1.4 (a heal in two). It is part of 1; M1's spot gives it back.
+4. **The ash is barely met.** The Observatory plays almost as its map alone (health within about 2 points of it; the
+   clumsy climb +5.5 against the map's +19). The route leaves the basin before the first tide and the ash comes back
+   only in the last minute's band, in the Warden's fight. The clumsy cohort's climb stays 2.5 points past "about 3"
+   (inside its noise); closing it needs the drain or the band past O1's T2 (8.5).
+5. **The clumsy cohort meets these floors kinder than the court.** On the maps alone it clears floor 1 14-26 points more
+   often (no pit to walk back into); the bell takes that back to +2.5 on the climb by design of the fit, the ash to +5.5.
+6. **The Choir's exit walk** - the walk to G after the Warden's fall - is under the bell, where the court's is quiet; the
+   pilot shelters on it (8.2); about one of a floor's 16 tolls falls there.
+7. Not measured: the scene's own autopilot on these floors (M1's); the bell's swing and its lit shadows read on a phone
+   in 2.0 s; Nix in the sweeps and on the maps alone (the fit read the Vanguard and Ilya; Nix is in the final read).
+
+### 8.8 The gate: nothing changes without the lever
+
+Checked as section 5.6 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, and P0a's
+Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at
+`lead-integrate-39` (`22165312`) and one built at this step's code (`daade274`: the simulation, the exit walk's shelter,
+the bell's fit and the ash's comments), each run from its own bin folder with a `FOUNDRY_OUT` of its own a job (the
+worktree's ignored `Temp/m2`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as docs/65 2.5 found |
+| `outworks-p0a.csv` (111,946 bytes) and `outworks-p0a.md` | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time.
+
+### 8.9 Tests and checks
+
+- `NewFloorsSimulationTests` (8, CombatChecks and EditMode): without the lever floor 1 is the shipped floor object and the
+  rules' lever sets alone change nothing a run plays; the new floor is floor 1 on its layout with floor 1's rooms and the
+  shipped floors below; the Choir plays its rooms at its sites (E, D1, F, G), the bell tolls on the floor's clock, the
+  fronts read once a toll, the hero pays at most `HeroShare` of its maximum a strike, the wave strikes the crowd and the
+  leash retires the left-behind; the careful pilot shelters and the auto-farmer never; the habits by cohort; the
+  Observatory drains a tick at a time and the careful pilot walks out of the ash; the floors below play the court without
+  the rule; the same run every time (a clumsy Ilya with typical hands on each floor).
+- The bell's tests follow its new numbers: `BellRuleTests` reads the fitted numbers inside their sweeps and the clock,
+  the front and the strikes at C1's levers (a toll every 12 s after a 1.5 s swing, the front at 12), so their arithmetic
+  stands; `ChoirOfGearsTests` pins R4 at the 2.0 s swing (the warning's walk 7.0, 224 hall cells past it; the race with
+  the front 11.43, 4 past it - C1's 1.5 s, 370 and 68, read as a lever); `ChoirOfGearsDrawing`'s lever table keeps the
+  warning's three steps (1.2, 1.5, 2.0). The ash's numbers are O1's, so `AshTideRuleTests` and `AshenObservatoryTests`
+  are as they were. The drawing `docs/research/images/2026-12-06_choir_grid.png` stays C1's (its orange cells are the
+  1.5 s swing's).
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,476 passed, none failed (1,468 at `22165312`; 8 new,
+  `NewFloorsSimulationTests`), at `daade274`'s code. `dotnet build
+  Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
+  0 warnings. Two new `.meta` files, fresh random GUIDs, none duplicated.
+- Parity: the simulation calls the rules' own bodies (`BellClock.Strikes` and `BellRule.Reach`, `BellRule.Pay`;
+  `AshTide.InAsh`, `AshTideRule.TickDamage`, `AshTideRule.Pace`; `OpenMapNav.StepLeash`); it adds no arithmetic the scene
+  must repeat, and rounds no float to an int. The pilots' habits are the simulation's (the scene's autopilot on these
+  floors is M1's to build).
+
+Unity's gates are the lead's (no Unity in the worktree). EditMode, the new class and those over what changed:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.BellRuleTests;Cryptforge.Tests.ChoirOfGearsTests;Cryptforge.Tests.AshTideRuleTests;Cryptforge.Tests.AshenObservatoryTests;Cryptforge.Tests.FloorSitesTests;Cryptforge.Tests.OpenMapSimulationTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FoundrySimulationSceneValueTests"
+
+No PlayMode test reads anything this step changed (no scene script was touched).
+
+### 8.10 Questions for the owner (for the lead to translate)
+
+1. **The standing player on these floors.** The new floors' halls (the chapels, the terraces) hurt the player who
+   fights where it stands 9-16 points more than the court's halls, which the pit's lure helps. Accept it as the floors'
+   character, or give the halls more room (a wider chapel, a pillar fewer) when M3 places them?
+2. **The bell for the player who ignores it.** At 7 % a toll every 16 s the careful player is struck about once in three
+   floors; a player who lets a toll in four pass meets the Warden 9-11 points of health lower than the careful one, one
+   who lets half pass dies to it in 6 runs of 100. Is that the bell's bite the owner wants, or should a missed toll cost
+   less (6 %) and the floor be a little kinder still?
+3. **The ash is mostly a last-minute threat.** As drawn, the route climbs out of the basin before the first tide; the ash
+   matters only in the last minute's band and the Warden's fight. Should the ash reach the route (a first hall later in
+   the basin, a higher line, or a tide over the whole basin from 0:20), at the cost of O1's bounds (T1's dry first hall,
+   T2's "it pushes, it does not kill") - or stay a backdrop?
+4. **The Choir's room chest.** Where on the Choir should a room's chest stand (M1 adds the spot)? The fit read the floor
+   without any chest; a reachable one heals the hero about a chest a floor more.
