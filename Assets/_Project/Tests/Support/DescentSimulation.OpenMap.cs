@@ -244,7 +244,10 @@ namespace Cryptforge.Tests
                 _openMap = layout.Build();
                 _openMap.Nav.PrepareSiteFields();
                 _openPhase = new OpenPhase(_openMap, _levers.OpenFloorPhase);
-                _map = new ArenaGeometry(_openMap.OriginY, _openMap.OriginY + _openMap.Rows, _openMap.Columns / 2f, _openMap);
+                // The phase plays on the court's floor 1: its sites stay the court's (docs/66 M0), whose rooms the stair leads
+                // to, as the scene's ArenaView.ShowOpenMap keeps them.
+                _map = new ArenaGeometry(_openMap.OriginY, _openMap.OriginY + _openMap.Rows, _openMap.Columns / 2f, _openMap,
+                    FoundryMap.Court);
                 OpenMapSite entry = _openMap.Sites[_openMap.SiteIndex(OpenMapSiteKind.Entry, 1)];
                 _heroMotion.Place(entry.X, entry.Y, Map);
                 _leap = new HeroLeap(_openPhase.Pads);
@@ -920,6 +923,10 @@ namespace Cryptforge.Tests
                 _result.RoomSeconds = Filled(kinds.Length, -1f);
                 _result.WalkSeconds = Filled(kinds.Length, -1f);
                 _result.WaveSeconds = Filled(kinds.Length, -1f);
+                _result.SiteX = Filled(kinds.Length, float.NaN);
+                _result.SiteY = Filled(kinds.Length, float.NaN);
+                _result.ReachedX = Filled(kinds.Length, float.NaN);
+                _result.ReachedY = Filled(kinds.Length, float.NaN);
                 EnterFloor();
                 _roomIndex = -1;
                 _waveIndex = -1;
@@ -939,8 +946,14 @@ namespace Cryptforge.Tests
 
             // EncounterController.TryRoomSite after the open map's stair: the room's district on today's floor 1
             // (OpenMapRun.SiteAfterSwap - the Captain's post's, the third after the first hall's).
-            private bool OpenRoomSite(int roomIndex, out float x, out float y) =>
-                OpenMapRun.SiteAfterSwap(_openShippedKinds, _openShipped[roomIndex], _hallsOnEarlierFloors, out x, out y);
+            private bool OpenRoomSite(int roomIndex, out float x, out float y)
+            {
+                // On the floor's sites after the swap, the court's (docs/66 M0).
+                if (!OpenMapRun.SiteAfterSwap(_openShippedKinds, _openShipped[roomIndex], _hallsOnEarlierFloors, Sites, out x, out y))
+                    return false;
+                _siteRadius = Sites.RoomSiteRadius;
+                return true;
+            }
 
             // EncounterController.HallsCleared after the open map's stair: the halls the room stands behind on today's floor
             // 1 (OpenMapRun.HallsBefore - the Captain's post three, so the horde's Pressure, as shipped).
