@@ -17,13 +17,15 @@ namespace Cryptforge.Combat
     {
         public const int MaxSlots = 3;
         public const int MaxLevel = 8;
+        // docs/67's overlevel only (TryLevelUp's overlevel): how far past MaxLevel a weapon may go - no cap a run can reach.
+        public const int MaxOverlevel = 999;
 
         // One held weapon. Its id is the WeaponDefinition's, which is what makes a second pick of it a level-up.
         public sealed class Slot
         {
             public string WeaponId { get; }
             public WeaponRuntime Runtime { get; }
-            // 1 when picked up, MaxLevel at most.
+            // 1 when picked up, MaxLevel at most - MaxOverlevel with docs/67's overlevel (TryLevelUp's overlevel).
             public int Level { get; internal set; }
 
             internal Slot(string weaponId, WeaponRuntime runtime)
@@ -124,6 +126,21 @@ namespace Cryptforge.Combat
         {
             int index = IndexOf(weaponId);
             if (index < 0 || _slots[index].Level >= MaxLevel)
+                return false;
+
+            _slots[index].Level++;
+            return true;
+        }
+
+        // docs/67's overlevel (UpgradeService with ProgressionLever.OverlevelShare): a level past MaxLevel, up to MaxOverlevel,
+        // taken only by a weapon already at its last; without overlevel the pick above. False, and nothing changed, when the
+        // weapon is not held or the pick is not the kind its level asks for.
+        public bool TryLevelUp(string weaponId, bool overlevel)
+        {
+            if (!overlevel)
+                return TryLevelUp(weaponId);
+            int index = IndexOf(weaponId);
+            if (index < 0 || _slots[index].Level < MaxLevel || _slots[index].Level >= MaxOverlevel)
                 return false;
 
             _slots[index].Level++;

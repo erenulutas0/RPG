@@ -76,6 +76,14 @@ namespace Cryptforge.Progression
         // _crowdOnly is that condition, read once as each category offer is made.
         private readonly bool _guaranteesCrowdWeapon;
         private bool _crowdOnly;
+        // docs/67's overlevels (ProgressionLever.OverlevelShare), off (0) as shipped: a weapon or tome at its last level keeps
+        // levelling where an offer has a place the authored cards cannot fill (OverlevelFill), each pick worth this share of
+        // its card (Overlevel). Each line's and tome's overlevel card is made once, mapped to its weapon or tome as the
+        // authored cards are, and remembered so a pick can tell it from a level.
+        private readonly float _overlevelShare;
+        private readonly Dictionary<UpgradeOption, UpgradeOption> _overlevelOf = new Dictionary<UpgradeOption, UpgradeOption>();
+        private UpgradeOption[] _tomeOverlevels;
+        private readonly HashSet<UpgradeOption> _overlevels = new HashSet<UpgradeOption>();
 
         public UpgradeOffer CurrentOffer { get; private set; }
         // The offer the last accepted choice came from, for whoever reports the pick after CurrentOffer has moved on.
@@ -109,16 +117,23 @@ namespace Cryptforge.Progression
         // cards in their authored order; category mode offers only those that write to the hero (Eligible).
         // guaranteesCrowdWeapon is docs/63's crowd-weapon guarantee (category mode only; GuaranteesCrowdWeapon), off as
         // shipped: the scene turns it on with the weapon roster's development file, the simulation with its lever.
+        // overlevelShare is docs/67's overlevel (category mode only; Overlevels), 0 - off - as shipped: the scene turns it on
+        // with development/progression.txt, the simulation with FoundryLevers.Progression.
         public UpgradeService(RunState run, WeaponRuntime weapon, IReadOnlyList<UpgradeOption> pool, int choiceCount,
             HeroStats heroStats = null, bool movementEnergyEnabled = true, WeaponLoadout loadout = null,
             IReadOnlyList<WeaponCard> weaponCards = null, IReadOnlyList<UpgradeOption> tomes = null,
-            bool guaranteesCrowdWeapon = false)
+            bool guaranteesCrowdWeapon = false, float overlevelShare = 0f)
         {
             _run = run ?? throw new ArgumentNullException(nameof(run));
             _movementEnergyEnabled = movementEnergyEnabled;
             if (guaranteesCrowdWeapon && loadout == null)
                 throw new ArgumentException("The crowd-weapon guarantee is a category-mode rule: it needs a loadout.", nameof(guaranteesCrowdWeapon));
             _guaranteesCrowdWeapon = guaranteesCrowdWeapon;
+            if (float.IsNaN(overlevelShare) || overlevelShare < 0f || overlevelShare > 1f)
+                throw new ArgumentOutOfRangeException(nameof(overlevelShare));
+            if (overlevelShare > 0f && loadout == null)
+                throw new ArgumentException("An overlevel is a category-mode rule: it needs a loadout.", nameof(overlevelShare));
+            _overlevelShare = overlevelShare;
             _weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
             _heroStats = heroStats ?? new HeroStats(100f, 2.5f, HeroStamina.DefaultBar);
             if (pool == null)
@@ -149,6 +164,8 @@ namespace Cryptforge.Progression
                 _tomeUpgrades = new UpgradeOption[_tomes.Length];
                 _tomeLevels = new int[_tomes.Length];
                 IndexCatalogue();
+                if (_overlevelShare > 0f)
+                    IndexOverlevels();
                 WeaponCards = new ReadOnlyCollection<WeaponCard>(_weaponCards);
                 Tomes = new ReadOnlyCollection<UpgradeOption>(_tomes);
             }
@@ -174,6 +191,17 @@ namespace Cryptforge.Progression
         // the catalogue still holds one the hero does not carry. The kinds of pick and their weights are untouched: the
         // new-weapon kind is open exactly when it would be, and only which weapon its card shows narrows. Off as shipped.
         public bool GuaranteesCrowdWeapon => _guaranteesCrowdWeapon;
+        // docs/67's overlevel (ProgressionLever.OverlevelShare): a weapon or tome at its last level fills the places an offer's
+        // authored cards leave empty, each level past it worth OverlevelShare of its card at the tier drawn. Off (0) as
+        // shipped.
+        public bool Overlevels => _overlevelShare > 0f;
+        public float OverlevelShare => _overlevelShare;
+        // Overlevel picks this run has taken (levels past a weapon's or tome's last).
+        public int OverlevelsTaken { get; private set; }
+
+        // Whether a card is an overlevel card - a level past its weapon's or tome's last - rather than the authored line or
+        // tome it was made from; false for every card without the overlevel.
+        public bool IsOverlevel(UpgradeOption option) => option != null && _overlevels.Contains(option);
         // The loadout category mode fills and levels; null in the legacy engine.
         public WeaponLoadout Loadout => _loadout;
         // The catalogue category mode draws from; null in the legacy engine.
@@ -524,12 +552,14 @@ namespace Cryptforge.Progression
             var choices = new List<UpgradeOption>(_choiceCount);
             var open = new bool[OfferWeights.CategoryCount];
             var candidates = new List<UpgradeOption>();
-            if (!FindOpen(general, choices, open))
+            bool authored = FindOpen(general, choices, open);
+            // docs/67: with nothing authored left to offer, the overlevel still makes an offer (OverlevelFill).
+            if (!authored && !OverlevelOpen(choices))
                 return EndSitting();
 
             int index = _offersCreated++;
             RunRandom draws = RunRandom.Stream(_run.Seed, RunRandom.Categories, index);
-            for (int i = 0; i < _choiceCount; i++)
+            for (int i = 0; authored && i < _choiceCount; i++)
             {
                 if (i > 0 && !FindOpen(general, choices, open))
                     break;
@@ -541,6 +571,8 @@ namespace Cryptforge.Progression
                     pick = DrawWeaponUpgrade(_weaponOf[pick], draws);
                 choices.Add(pick);
             }
+            // docs/67's overlevel fills the places the authored cards could not (nothing without it).
+            OverlevelFill(choices, draws, candidates);
 
             // One word per card, whatever its kind, so a tier never depends on which kinds came before it. A weapon picked
             // up is the same weapon at every tier, so its card is shown green whatever the word said.
@@ -571,6 +603,72 @@ namespace Cryptforge.Progression
         {
             int slot = _loadout.IndexOf(card.Id);
             return slot >= 0 && _loadout.At(slot).Level < WeaponLoadout.MaxLevel && card.Lines.Count > 0;
+        }
+
+        // docs/67's overlevel as the offer's fill: while the offer shows fewer than ChoiceCount cards, each empty place takes
+        // an overlevel card - of a held weapon at its last level (one of its lines, drawn) or of a held tome at its last -
+        // never two of one weapon or tome, never one the offer already shows a card of. The authored draws above are today's
+        // word for word; the fill draws after them, from the same stream, and only when there is a place to fill. So an offer
+        // that had three cards is the offer it always was, and one that had fewer, or none, now has three while anything is
+        // at its last level. Nothing without the overlevel.
+        private void OverlevelFill(List<UpgradeOption> choices, RunRandom draws, List<UpgradeOption> candidates)
+        {
+            if (_overlevelShare <= 0f)
+                return;
+            while (choices.Count < _choiceCount)
+            {
+                candidates.Clear();
+                OverlevelCandidates(choices, candidates);
+                if (candidates.Count == 0)
+                    return;
+                UpgradeOption pick = candidates[draws.NextBelow(candidates.Count)];
+                if (_weaponOf.TryGetValue(pick, out WeaponCard card) && pick == card.Acquire)
+                    pick = _overlevelOf[card.Lines[draws.NextBelow(card.Lines.Count)]];
+                choices.Add(pick);
+            }
+        }
+
+        // Whether an overlevel could fill a place of this offer.
+        private bool OverlevelOpen(List<UpgradeOption> choices)
+        {
+            if (_overlevelShare <= 0f)
+                return false;
+            var candidates = new List<UpgradeOption>();
+            OverlevelCandidates(choices, candidates);
+            return candidates.Count > 0;
+        }
+
+        // Each held weapon at its last level (its Acquire standing for it until a line is drawn) and each held tome at its
+        // last (its overlevel card), in catalogue order, that the offer does not already show a card of.
+        private void OverlevelCandidates(List<UpgradeOption> choices, List<UpgradeOption> into)
+        {
+            for (int i = 0; i < _weaponCards.Length; i++)
+            {
+                WeaponCard card = _weaponCards[i];
+                int slot = _loadout.IndexOf(card.Id);
+                if (slot < 0 || card.Lines.Count == 0 || !Overlevel.IsOverlevel(_loadout.At(slot).Level, WeaponLoadout.MaxLevel) ||
+                    !WeaponOpenToFill(card, choices))
+                    continue;
+                into.Add(card.Acquire);
+            }
+            for (int i = 0; i < _tomes.Length; i++)
+            {
+                if (_tomeLevels[i] <= 0 || !Overlevel.IsOverlevel(_tomeLevels[i], TomeCap(i)))
+                    continue;
+                bool shown = false;
+                for (int c = 0; c < choices.Count && !shown; c++)
+                    shown = _tomeOf.TryGetValue(choices[c], out int tome) && tome == i;
+                if (!shown)
+                    into.Add(_tomeOverlevels[i]);
+            }
+        }
+
+        private bool WeaponOpenToFill(WeaponCard card, List<UpgradeOption> choices)
+        {
+            for (int i = 0; i < choices.Count; i++)
+                if (_weaponOf.TryGetValue(choices[i], out WeaponCard shown) && shown == card)
+                    return false;
+            return true;
         }
 
         // A carried weapon's evolution is waiting once the weapon and its tome have reached EvolutionRule's levels, until
@@ -725,9 +823,12 @@ namespace Cryptforge.Progression
                         ApplyEvolutionCost(choice);
                         break;
                     }
-                    if (slot < 0 || !_loadout.TryLevelUp(card.Id))
+                    bool over = _overlevels.Contains(choice);
+                    if (slot < 0 || !_loadout.TryLevelUp(card.Id, over))
                         throw new InvalidOperationException($"Weapon {card.Id} was offered a level it cannot take.");
                     _loadout.At(slot).Runtime.AddModifier(choice.Stat, choice.ModifierFor(rarity));
+                    if (over)
+                        OverlevelsTaken++;
                     break;
                 }
                 default:
@@ -735,6 +836,8 @@ namespace Cryptforge.Progression
                     int tome = _tomeOf[choice];
                     _tomeLevels[tome]++;
                     ApplyTome(choice.Stat, choice.ModifierFor(rarity));
+                    if (_overlevels.Contains(choice))
+                        OverlevelsTaken++;
                     break;
                 }
             }
@@ -778,6 +881,31 @@ namespace Cryptforge.Progression
                 _tomeOf.Add(tome, i);
                 _tomeOf.Add(_newTomes[i], i);
                 _tomeOf.Add(_tomeUpgrades[i], i);
+            }
+        }
+
+        // docs/67's overlevel cards: each weapon line's and each tome's, at OverlevelShare of it, mapped to its weapon or tome
+        // as the authored cards are (StacksOf reads them so), and remembered as overlevels.
+        private void IndexOverlevels()
+        {
+            for (int i = 0; i < _weaponCards.Length; i++)
+            {
+                WeaponCard card = _weaponCards[i];
+                for (int j = 0; j < card.Lines.Count; j++)
+                {
+                    UpgradeOption over = Overlevel.Of(card.Lines[j], _overlevelShare, OfferCategory.WeaponUpgrade);
+                    _overlevelOf.Add(card.Lines[j], over);
+                    _weaponOf.Add(over, card);
+                    _overlevels.Add(over);
+                }
+            }
+            _tomeOverlevels = new UpgradeOption[_tomes.Length];
+            for (int i = 0; i < _tomes.Length; i++)
+            {
+                UpgradeOption over = Overlevel.Of(_tomes[i], _overlevelShare, OfferCategory.TomeUpgrade);
+                _tomeOverlevels[i] = over;
+                _tomeOf.Add(over, i);
+                _overlevels.Add(over);
             }
         }
 

@@ -320,15 +320,30 @@ namespace Cryptforge.Combat
         private float _nextSpawnAt;
         private HordeState _state;
         private readonly bool _clocked;
+        // docs/67's danger curve on the floor's clock (FloorDanger), in place of HordeClock's: null, as every shipped floor
+        // plays, and HordeClock alone grows the horde.
+        private readonly FloorDanger _danger;
+        // The floor's clock the danger curve stopped at as the gate opened (FloorDanger.HoldsAtGate); NaN while it climbs.
+        private float _dangerHeldAt = float.NaN;
 
         // Seconds the horde has been running: on a clocked floor, the floor's clock.
         public float Seconds { get; private set; }
         // Whether the floor's clock grows this horde (HordeClock); the scene's foundry horde is, the rule tests mostly not.
         public bool IsClocked => _clocked;
         public bool IsOvertime => _clocked && HordeClock.IsOvertime(Seconds);
-        // What a horde enemy walking in now multiplies its health and damage by: one on an unclocked horde.
-        public float HealthMultiplier => _clocked ? HordeClock.HealthMultiplier(Seconds) : 1f;
-        public float DamageMultiplier => _clocked ? HordeClock.DamageMultiplier(Seconds) : 1f;
+        // The danger curve this horde grows by (docs/67, FloorDanger); null for HordeClock's, as every shipped floor plays.
+        public FloorDanger Danger => _danger;
+        // The clock the danger curve reads: the floor's, or - once the gate has opened (FloorDanger.HoldsAtGate) - the floor's
+        // up to the later of the gate's opening and the knee, and no further. The boss is fought at the danger the player left
+        // the floor at; a gate opened inside the knee climbs on to the knee as today's clock does, so a floor played at
+        // today's pace meets today's horde in its boss room too.
+        public float DangerSeconds => float.IsNaN(_dangerHeldAt) ? Seconds
+            : Math.Min(Seconds, Math.Max(_dangerHeldAt, _danger.KneeSeconds));
+        public bool IsDangerHeld => !float.IsNaN(_dangerHeldAt) && Seconds >= Math.Max(_dangerHeldAt, _danger.KneeSeconds);
+        // What a horde enemy walking in now multiplies its health and damage by: one on an unclocked horde; the danger
+        // curve's on a horde given one.
+        public float HealthMultiplier => !_clocked ? 1f : _danger != null ? _danger.HealthMultiplier(DangerSeconds) : HordeClock.HealthMultiplier(Seconds);
+        public float DamageMultiplier => !_clocked ? 1f : _danger != null ? _danger.DamageMultiplier(DangerSeconds) : HordeClock.DamageMultiplier(Seconds);
         // Enemies spawned so far.
         public int Spawned { get; private set; }
         // The crowd the director aims for now, the reactive boost applied, never above the cap.
@@ -340,15 +355,19 @@ namespace Cryptforge.Combat
 
         // cap: the most enemies the floor may hold at once, horde and node waves together (the scene passes 30-40).
         // roleCount: how many roles the floor's horde table has. seed: the run's, so the horde reproduces with the run.
-        // clocked: the floor's clock grows the horde with Seconds (HordeClock).
-        public HordeDirector(int cap, int roleCount, int seed, bool clocked = false)
+        // clocked: the floor's clock grows the horde with Seconds (HordeClock). danger: docs/67's curve in HordeClock's place
+        // (a clocked horde only); null, as shipped, for HordeClock's.
+        public HordeDirector(int cap, int roleCount, int seed, bool clocked = false, FloorDanger danger = null)
         {
             if (cap < 1)
                 throw new ArgumentOutOfRangeException(nameof(cap));
             if (roleCount < 1)
                 throw new ArgumentOutOfRangeException(nameof(roleCount));
+            if (danger != null && !clocked)
+                throw new ArgumentException("The danger curve runs on the floor's clock: a clocked horde only.", nameof(danger));
 
             _clocked = clocked;
+            _danger = danger;
             _cap = cap;
             _roleCount = roleCount;
             // One stream, drawn in order. The run's other consumers derive a stream per draw (a chest, an attack), but
@@ -398,6 +417,10 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(state));
 
             _state = state;
+            // docs/67: the gate's opening holds the danger curve where the floor's clock stands (FloorDanger.HoldsAtGate),
+            // for the rest of the floor - an enraged boss turning the crowd back to Horde does not let it climb again.
+            if (_danger != null && _danger.HoldsAtGate && state == HordeState.Boss && float.IsNaN(_dangerHeldAt))
+                _dangerHeldAt = Seconds;
             Retarget();
         }
 
@@ -443,8 +466,10 @@ namespace Cryptforge.Combat
 
             // Credit grows only while the crowd is short, and never past the cap: a frame that lasted ten seconds owes
             // the floor a second and a half of spawns, not ten seconds of them. A clocked floor fills faster as it runs.
-            float rate = _clocked ? HordeClock.SpawnRate(Seconds) : HordeRule.MaxSpawnsPerSecond;
-            float gap = _clocked ? HordeClock.SpawnGap(Seconds) : HordeRule.MinSpawnGapSeconds;
+            float rate = !_clocked ? HordeRule.MaxSpawnsPerSecond
+                : _danger != null ? _danger.SpawnRate(DangerSeconds) : HordeClock.SpawnRate(Seconds);
+            float gap = !_clocked ? HordeRule.MinSpawnGapSeconds
+                : _danger != null ? _danger.SpawnGap(DangerSeconds) : HordeClock.SpawnGap(Seconds);
             if (alive < TargetNow)
                 _credit += deltaTime * rate;
             float creditCap = HordeRule.CreditCapSeconds * rate;
@@ -493,9 +518,9 @@ namespace Cryptforge.Combat
 
         private void Retarget()
         {
-            TargetNow = _clocked
-                ? HordeRule.EffectiveTarget(_state, KillsInWindow, SpawnsInWindow, _cap, Seconds)
-                : HordeRule.EffectiveTarget(_state, KillsInWindow, SpawnsInWindow, _cap);
+            TargetNow = !_clocked ? HordeRule.EffectiveTarget(_state, KillsInWindow, SpawnsInWindow, _cap)
+                : _danger != null ? _danger.EffectiveTarget(_state, KillsInWindow, SpawnsInWindow, _cap, DangerSeconds)
+                : HordeRule.EffectiveTarget(_state, KillsInWindow, SpawnsInWindow, _cap, Seconds);
         }
 
         // One spawn: a role drawn by the state's weights, counted in the window and in the director's life.

@@ -528,6 +528,22 @@ namespace Cryptforge.Combat
         // Seconds before the floor is overrun, and whether it already is.
         public float FloorClockRemaining => HordeClock.Remaining(FloorClockSeconds);
         public bool IsFloorOvertime => _horde != null && _horde.IsOvertime;
+        // docs/67's progression lever (development/progression.txt; CombatSetup sets it before Initialize): the floor's
+        // danger curve in HordeClock's place (FloorDanger), the horde's pay past the clock and its champions. Null - every
+        // release build and every run without the file - is today's game.
+        public ProgressionLever Progression { get; set; }
+        // The danger the floor's horde walks in at, for the HUD: its curve (null without the lever or a horde), its clock
+        // (held from the gate's opening, HordeDirector.DangerSeconds) and its rank (FloorDanger.Level).
+        public FloorDanger FloorDangerCurve => _horde != null ? _horde.Danger : null;
+        public float DangerSeconds => _horde != null ? _horde.DangerSeconds : 0f;
+        public bool IsDangerHeld => _horde != null && _horde.IsDangerHeld;
+        public int DangerLevel => FloorDangerCurve != null ? FloorDangerCurve.Level(DangerSeconds) : 0;
+        // Whether a horde enemy walking in now pays its experience: HordeClock's rule (nothing once overrun), or always under
+        // docs/67's lever (FloorDanger.Pays).
+        private bool HordePaysNow => _horde == null ||
+                                     (_horde.Danger != null ? _horde.Danger.Pays(_horde.DangerSeconds) : HordeClock.PaysExperience(_horde.Seconds));
+        // docs/67's champion: how much bigger its body stands, so the player sees the elite share rise.
+        public const float ChampionBodyScale = 1.3f;
         // Every enemy on the floor, the wave's first, then the horde's - what a hazard or a view that reads the whole
         // floor walks. An entry may be fallen or, for the horde, null.
         public int EnemyCount => _wave.Count + _hordeEnemies.Count;
@@ -1675,9 +1691,10 @@ namespace Cryptforge.Combat
             spawn.Health = enemy;
             spawn.Definition = definition;
             spawn.Gold = horde ? 0 : FloorScaling.Gold(definition.GoldReward, goldPercent, Tier);
-            // An overrun floor's horde pays nothing (HordeClock.PaysExperience): the overrun is a reason to leave.
+            // An overrun floor's horde pays nothing (HordeClock.PaysExperience): the overrun is a reason to leave. Under
+            // docs/67's lever it always pays (HordePaysNow): the danger is the reason to leave.
             spawn.Experience = !horde ? definition.ExperienceReward :
-                _horde != null && !HordeClock.PaysExperience(_horde.Seconds) ? 0 :
+                !HordePaysNow ? 0 :
                 HordeExperienceOf(definition);
             // TryGetComponent: a horde enemy has none, and a failed GetComponent allocates in the Editor.
             spawn.Enrage = enemy.TryGetComponent(out EnrageBehaviour enrage) ? enrage : null;
@@ -1973,8 +1990,9 @@ namespace Cryptforge.Combat
             _hordeSeconds = 0f;
             _bossEnraged = false;
             int roles = _currentFloor.HordeRoleCount;
-            // Clocked: the floor's clock grows the horde and overruns the floor after HordeClock.TargetSeconds.
-            _horde = new HordeDirector(HordeRule.SceneCap, roles, _hordeSeed + FloorNumber, true);
+            // Clocked: the floor's clock grows the horde and overruns the floor after HordeClock.TargetSeconds - or, under
+            // docs/67's lever, by its danger curve (FloorDanger, the simulation's same director).
+            _horde = new HordeDirector(HordeRule.SceneCap, roles, _hordeSeed + FloorNumber, true, Progression?.Danger);
             float clockStart = DevelopmentStart.FloorClockStart();
             if (clockStart > 0f)
                 _horde.SkipClock(clockStart);
@@ -2013,12 +2031,24 @@ namespace Cryptforge.Combat
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float scale = RunDifficulty;
-            // The floor's clock: a horde enemy that walks in later on the floor is tougher (HordeClock).
+            // The floor's clock: a horde enemy that walks in later on the floor is tougher (HordeClock). A docs/67 champion
+            // (FloorDanger.IsChampion; never without the lever) multiplies it through the body the tier takes
+            // (FloorScaling.Tiered, its multiplier at 1 the growth itself), as the simulation's SpawnHordeFoe does.
+            FloorDanger danger = _horde.Danger;
+            bool champion = danger != null && danger.IsChampion(spawn.Ordinal, _horde.DangerSeconds);
             float damageBonus = FloorScaling.DamageBonus(
-                FloorDamageMultiplier * scale * HordeRule.DamageShare * _horde.DamageMultiplier, damagePercent);
+                FloorDamageMultiplier * scale * HordeRule.DamageShare *
+                FloorScaling.Tiered(_horde.DamageMultiplier, danger != null ? danger.ChampionDamageOf(champion) : 1f), damagePercent);
             SpawnedEnemy enemy = CreateEnemy(definition, null,
-                FloorHealthMultiplier(false) * scale * HordeRule.HealthShare * _horde.HealthMultiplier, healthPercent,
+                FloorHealthMultiplier(false) * scale * HordeRule.HealthShare *
+                FloorScaling.Tiered(_horde.HealthMultiplier, danger != null ? danger.ChampionHealthOf(champion) : 1f), healthPercent,
                 damageBonus, 0f, out float reach, true, spawn.Ordinal);
+            if (champion)
+            {
+                enemy.Experience = danger.Experience(enemy.Experience, true);
+                // Bigger, so the player sees it (a reused body takes its prefab's scale back in ReuseBody).
+                enemy.Health.transform.localScale = definition.Prefab.transform.localScale * ChampionBodyScale;
+            }
             var placement = new EntryPlacement(EntrySides.SideOf(spawn.Ordinal, 0), 0f, x, y);
             if (slot >= 0)
             {

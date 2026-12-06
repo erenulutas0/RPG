@@ -340,7 +340,8 @@ namespace Cryptforge.Tests
                         _floor.ModifierHealthPercent),
                     damageBonus, false);
                 foe.Gold = 0;
-                foe.Experience = _horde != null && !HordeClock.PaysExperience(HordeClockNow)
+                // Nothing once the floor is overrun - always under docs/67's lever (HordePaysNow, the scene's same rule).
+                foe.Experience = _horde != null && !HordePaysNow
                     ? 0
                     : TunedHordeExperience.Experience(definition.Experience, _levers.OutworksHordeExperienceShare);
                 foe.Bell = true;

@@ -25,6 +25,8 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/SwarmRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/SwarmDirector.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/HordeDirector.cs" />
+    <!-- docs/67 (2026-12-06): the floor's danger on its clock, the progression lever's curve (off by default). -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/FloorDanger.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/ExitRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/PulseRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/CritSplashRule.cs" />
@@ -204,6 +206,12 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloors.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsSimulationTests.cs" />
     <Compile Include="NewFloorsResearch.cs" />
+    <!-- docs/67 (2026-12-06): progression and time pressure - the danger curve, the horde's pay past the clock, the
+         overlevel and the sweep's share (FoundryLevers.Progression), the farmer, the no-pickup and the slow human
+         (FoundryLevers.ProgressionPilot), each off by default; its tests and its probe (explicit). -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Progression.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ProgressionRuleTests.cs" />
+    <Compile Include="ProgressionResearch.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.WeaponRoster.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryHordeTuning.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/FoundryBatch.cs" />

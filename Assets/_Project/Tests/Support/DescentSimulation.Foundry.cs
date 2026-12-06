@@ -1290,7 +1290,8 @@ namespace Cryptforge.Tests
                     _tuned = new TunedHordeDirector(HordeRule.SceneCap, roles, seed, levers.HordeTargets,
                         levers.HordeFillRate / HordeRule.MaxSpawnsPerSecond, levers.HordeTargetGrowth);
                 else
-                    _shipped = new HordeDirector(HordeRule.SceneCap, roles, seed, true);
+                    // docs/67's danger curve in HordeClock's place under FoundryLevers.Progression (null: HordeClock's).
+                    _shipped = new HordeDirector(HordeRule.SceneCap, roles, seed, true, levers.Progression?.Danger);
                 for (HordeState state = HordeState.Ramp; state <= HordeState.Boss; state++)
                 {
                     var weights = new int[roles];
@@ -1304,6 +1305,8 @@ namespace Cryptforge.Tests
             }
 
             public float Seconds => _tuned?.Seconds ?? _shipped.Seconds;
+            // docs/67: the clock the danger curve reads (HordeDirector.DangerSeconds: held from the gate's opening).
+            public float DangerSeconds => _tuned?.Seconds ?? _shipped.DangerSeconds;
             public HordeState State => _tuned?.State ?? _shipped.State;
             public int TargetNow => _tuned?.TargetNow ?? _shipped.TargetNow;
             public float HealthMultiplier => _tuned?.HealthMultiplier ?? _shipped.HealthMultiplier;
@@ -1637,9 +1640,10 @@ namespace Cryptforge.Tests
                 for (int i = 0; i < cards.Length; i++)
                     cards[i] = FoundrySword(catalogue[i], levers).CreateCard();
                 // docs/63's crowd-weapon guarantee (FoundryLevers.CrowdWeaponGuarantee, on by default with the roster), the
-                // scene's same body.
+                // scene's same body; docs/67's overlevel under FoundryLevers.Progression (0, off, without it).
                 _upgrades = new UpgradeService(_run, weapon, Pool(), FoundryChoiceCount, _heroStats, _stamina.Enabled,
-                    _loadout, cards, Tomes(), levers.CrowdWeaponGuarantee);
+                    _loadout, cards, Tomes(), levers.CrowdWeaponGuarantee,
+                    levers.Progression != null ? levers.Progression.OverlevelShare : 0f);
                 _upgrades.OfferChanged += OnOfferChanged;
                 _forge = new ForgeService(_run, _heroHealth);
                 _choices = new RunChoices(_upgrades, _forge);
@@ -1693,6 +1697,8 @@ namespace Cryptforge.Tests
                 NoteFloorStart();
                 // docs/66 M2: the new floor's rule and pilot habits (DescentSimulation.NewFloors.cs); nothing without the lever.
                 BeginNewFloor();
+                // docs/67's accounting (DescentSimulation.Progression.cs); nothing without its lever, pilot or count.
+                BeginProgression();
             }
 
             // What one floor did, sized to the floor as the levers shape it.
@@ -2337,7 +2343,9 @@ namespace Cryptforge.Tests
                 if (_roomSiteOpen)
                 {
                     _siteWait += Step;
-                    if (!_choices.IsOpen &&
+                    // docs/67's lingering pilot (DescentSimulation.Progression.cs; never at the default levers) keeps out of
+                    // the marked hall's circle while it stays, as a player steers round it.
+                    if (!_choices.IsOpen && !_lingering &&
                         ExitRule.IsWithinReach(HeroX, HeroY, _siteX, _siteY, _siteRadius))
                     {
                         _roomSiteOpen = false;
@@ -2876,8 +2884,9 @@ namespace Cryptforge.Tests
                 if (!_exitDwell.Step(Step, !moved && ExitRule.IsWithinReach(heroX, heroY, _exitX, _exitY, ExitRule.GateRadius)))
                     return;
                 _gateExitOpen = false;
-                // CombatSetup.OnFloorCleared: whatever still lies flies to the hero, and the floor is done.
-                _result.DropsSwept += _drops.CollectAll();
+                // CombatSetup.OnFloorCleared: whatever still lies flies to the hero, and the floor is done - with docs/67's
+                // lever, its experience at the lever's share (SweepDrops; CollectAll itself without it).
+                _result.DropsSwept += SweepDrops();
                 _cleared = true;
                 if (_trace != null)
                     Emit($"room_complete room={_roomIndex + 1} active={N(_seconds - _roomStartedAt)} kills={_roomKills} hp={N(_heroHealth.Current)} (floor cleared, level {_run.Level})");
@@ -2978,22 +2987,28 @@ namespace Cryptforge.Tests
                 int n = _floor.FloorNumber;
                 float scale = _heroStats.Difficulty;
                 // The horde's growth and clock as the director reads them (HordeHealthNow, HordeDamageNow, HordeClockNow:
-                // the director's own at the default levers; FoundryLevers.LaterHordeClockCap, research only, caps them).
+                // the director's own at the default levers; FoundryLevers.LaterHordeClockCap, research only, caps them). A
+                // docs/67 champion (FoundryLevers.Progression; never without it) multiplies them through the same body the
+                // tier takes (FloorScaling.Tiered: its multiplier at 1 is the growth itself).
+                bool champion = HordeChampion(spawn);
                 float damageBonus = FloorScaling.DamageBonus(
-                    FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale * HordeRule.DamageShare * HordeDamageNow,
+                    FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale * HordeRule.DamageShare *
+                    FloorScaling.Tiered(HordeDamageNow, ChampionDamageNow(champion)),
                     _floor.ModifierDamagePercent);
                 Foe foe = CreateFoe(definition,
                     FloorScaling.Health(definition.Health,
-                        FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale * _levers.HordeHealthShare * HordeHealthNow,
+                        FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale * _levers.HordeHealthShare *
+                        FloorScaling.Tiered(HordeHealthNow, ChampionHealthNow(champion)),
                         _floor.ModifierHealthPercent),
                     damageBonus, true);
-                // An overrun floor's horde pays nothing (HordeClock.PaysExperience); otherwise its share - in the open phase
-                // the phase's own body (OpenPhase.HordeExperienceNow: its share, nothing once the pay has ended), the scene's.
-                foe.Experience = !HordeClock.PaysExperience(HordeClockNow)
+                // An overrun floor's horde pays nothing (HordeClock.PaysExperience; docs/67's lever pays always,
+                // HordePaysNow); otherwise its share - in the open phase the phase's own body (OpenPhase.HordeExperienceNow:
+                // its share, nothing once the pay has ended), the scene's - and a champion's times its own (ChampionPay).
+                foe.Experience = ChampionPay(!HordePaysNow
                     ? 0
                     : InOpenPhase
                         ? _openPhase.HordeExperienceNow(definition.Experience)
-                        : TunedHordeExperience.Experience(definition.Experience, HordeExperienceShareNow);
+                        : TunedHordeExperience.Experience(definition.Experience, HordeExperienceShareNow), champion);
                 foe.Motion = _hordeMotion;
                 var placement = new EntryPlacement(EntrySides.SideOf(spawn.Ordinal, 0), 0f, x, y);
                 if (slot >= 0)
@@ -4347,6 +4362,8 @@ namespace Cryptforge.Tests
                 gx = x;
                 gy = y;
                 bool fighting = _waveAlive > 0;
+                // docs/67's pilots: whether it stays off the marked hall this frame (nothing at the default levers).
+                DecideLinger();
                 // A fight, or a hall newly marked, gives the walk after it its whole drop budget.
                 _detour.Track(fighting, _roomSiteOpen);
                 // While the pit's band glows a cohort that keeps out of it steps into it only to leave the Warden's mark
@@ -4573,9 +4590,11 @@ namespace Cryptforge.Tests
                     return true;
                 }
                 // Between fights: the altars, then the marked hall, with the drops beside the way there (the slack, the
-                // budget); with nowhere to go, every drop in sight.
+                // budget); with nowhere to go, every drop in sight. docs/67's pilots (DescentSimulation.Progression.cs; none
+                // at the default levers): one that lingers or farms holds where it is instead of walking to the hall, and the
+                // no-pickup pilot walks to no drop at all.
                 bool altar = NearestAltar(x, y, out float wx, out float wy);
-                bool hall = !altar && _roomSiteOpen;
+                bool hall = !altar && _roomSiteOpen && !PilotLingers();
                 if (hall)
                 {
                     wx = _siteX;
@@ -4583,14 +4602,14 @@ namespace Cryptforge.Tests
                 }
                 if (!altar && !hall)
                 {
-                    if (DropDetourRule.Nearest(_drops, x, y, PilotDropDetour, out gx, out gy))
+                    if (PilotPicksUp && DropDetourRule.Nearest(_drops, x, y, PilotDropReach, out gx, out gy))
                     {
                         stop = DropRule.PickupRadius * .5f;
                         _doing = PilotDoing.Drop;
                         return true;
                     }
                 }
-                else if (_detour.Choose(_drops, x, y, wx, wy, Step, out gx, out gy))
+                else if (PilotPicksUp && _detour.Choose(_drops, x, y, wx, wy, Step, out gx, out gy))
                 {
                     stop = DropRule.PickupRadius * .5f;
                     _doing = PilotDoing.Drop;
@@ -5076,6 +5095,8 @@ namespace Cryptforge.Tests
                     if (_upgrades.TomeLevel(tome.Id) > 0)
                         tomes.Add(tome.Id.Replace("tome_", string.Empty) + " " + _upgrades.TomeLevel(tome.Id));
                 _result.Tomes = string.Join(", ", tomes);
+                // docs/67's accounting (DescentSimulation.Progression.cs); nothing without its lever, pilot or count.
+                NoteProgressionFinish();
                 EndWait();
                 if (_result.Outcome == FoundryOutcome.Died && _result.DeathRoom < 0)
                     _result.DeathRoom = _roomIndex + 1;

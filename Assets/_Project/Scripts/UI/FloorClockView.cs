@@ -43,6 +43,8 @@ namespace Cryptforge.UI
         // the phase runs.
         private bool _shownOutworks;
         private bool _shownBell;
+        // docs/67: the danger's rank the label says (FloorDanger.Level); 0 without the lever.
+        private int _shownRank;
 
         // For tests and for anything that wants to read what the player is being shown.
         public bool IsShown => _label != null && _label.gameObject.activeSelf;
@@ -52,6 +54,8 @@ namespace Cryptforge.UI
         public bool IsUnderBoss => _underBoss;
         public Color ShownColor => _label != null ? _label.color : Color.clear;
         public bool IsBeating => _beatStart >= 0f;
+        // docs/67: the danger's rank the label shows past the knee (0 without the lever or before it).
+        public int ShownDangerRank => IsShown && _shownOverrun ? _shownRank : 0;
 
         // style is the compact gold count: the clock shares its font and layer, and sits on the same safe area.
         internal void Initialize(CombatSetup setup, EncounterController encounters, PrototypeTextDefinition text, Text style)
@@ -152,13 +156,20 @@ namespace Cryptforge.UI
                 _shownSecond = -1;
             }
 
-            float clock = _encounters.FloorClockSeconds;
-            bool overrun = HordeClock.IsOvertime(clock);
+            // docs/67's lever (development/progression.txt): the clock the danger reads - held from the gate's opening - and,
+            // past the knee, its rank in place of the overrun's word ("DANGER 5 +1:12"), in a red that deepens with the rank.
+            // Without the lever the danger is null and the clock is the floor's, as before.
+            FloorDanger danger = _encounters.FloorDangerCurve;
+            float clock = danger != null ? _encounters.DangerSeconds : _encounters.FloorClockSeconds;
+            bool overrun = danger != null ? danger.IsPastKnee(clock) : HordeClock.IsOvertime(clock);
+            int rank = danger != null ? danger.Level(clock) : 0;
             // An overrun floor says so in red and beats, whatever else holds it: the overrun is what the player must see.
             bool gate = !overrun && _encounters.IsHoldingForGate;
-            int second = gate ? Mathf.CeilToInt(_encounters.GateOpensIn) : HordeClock.ShownSecond(clock);
-            if (second == _shownSecond && overrun == _shownOverrun && gate == _shownGate)
+            int second = gate ? Mathf.CeilToInt(_encounters.GateOpensIn)
+                : danger != null && overrun ? (int)danger.PastKnee(clock) : HordeClock.ShownSecond(clock);
+            if (second == _shownSecond && overrun == _shownOverrun && gate == _shownGate && rank == _shownRank)
                 return;
+            _shownRank = rank;
             if (gate)
             {
                 // The gate's own count, in ember and without the beat: a wait, not a warning.
@@ -181,12 +192,27 @@ namespace Cryptforge.UI
                 _beatStart = Time.unscaledTime;
             _shownSecond = second;
             _shownOverrun = overrun;
-            _label.text = string.Format(Loc.Numbers, overrun ? _text.OverrunFormat : _text.FloorClockFormat, second / 60, second % 60);
+            _label.text = danger != null && overrun
+                ? string.Format(Loc.Numbers, Loc.Text("progression.danger_format", "DANGER {0} +{1}:{2:00}"), rank, second / 60, second % 60)
+                : string.Format(Loc.Numbers, overrun ? _text.OverrunFormat : _text.FloorClockFormat, second / 60, second % 60);
             if (_beatStart < 0f)
                 _label.color = Rest(overrun, lastMinute);
         }
 
-        private Color Rest(bool overrun, bool lastMinute) => overrun ? Overrun : lastMinute ? Ember : Parchment;
+        private Color Rest(bool overrun, bool lastMinute) =>
+            overrun ? DangerColour(_encounters != null ? _encounters.FloorDangerCurve : null, _shownRank) : lastMinute ? Ember : Parchment;
+
+        // docs/67: past the knee the overrun's red, deepening towards violet over the next DeepRanks ranks; without the lever
+        // the overrun's red alone.
+        private const int DeepRanks = 5;
+        private static readonly Color Deep = new Color(.72f, .22f, 1f, 1f);
+
+        private static Color DangerColour(FloorDanger danger, int rank)
+        {
+            if (danger == null)
+                return Overrun;
+            return Color.Lerp(Overrun, Deep, Mathf.Clamp01((rank - danger.InTimeLevels) / (float)DeepRanks));
+        }
 
         // Unscaled time, so the beat finishes behind an open choice instead of freezing half-swollen.
         private void Beat()
