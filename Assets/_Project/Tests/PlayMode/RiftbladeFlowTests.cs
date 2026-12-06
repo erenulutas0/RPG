@@ -8,7 +8,6 @@ using Cryptforge.Core;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using NUnit.Framework;
-using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Profiling;
 using UnityEngine.SceneManagement;
@@ -200,9 +199,20 @@ namespace Cryptforge.Tests
             Assert.That(warden.IsFighting, Is.True, "the gate boss is fought");
             yield return null;
 
-            // The dash's travel, away from the boss.
+            // The dash's travel, along a heading the court leaves open for its whole length.
             float x0 = movement.Motion.X, y0 = movement.Motion.Y;
-            Assert.That(ability.TryUse(1, new Vector2(0f, -1f)), Is.True);
+            IFloorMap map = Object.FindFirstObjectByType<ArenaView>().Geometry.Map;
+            Vector2 heading = Vector2.zero;
+            for (int i = 0; i < 8 && heading == Vector2.zero; i++)
+            {
+                float angle = (i * 45f + 270f) * Mathf.Deg2Rad;
+                var candidate = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                float tx = x0 + candidate.x * (PhaseDashRule.Length + .5f), ty = y0 + candidate.y * (PhaseDashRule.Length + .5f);
+                if (map == null || map.Segment(x0, y0, tx, ty, HeroMotion.EdgeMargin))
+                    heading = candidate;
+            }
+            Assert.That(heading, Is.Not.EqualTo(Vector2.zero), "an open heading round the hero");
+            Assert.That(ability.TryUse(1, heading), Is.True);
             Assert.That(ability.Ability.IsReady, Is.False, "the cooldown spent");
             for (int i = 0; i < 14; i++)
                 yield return null;
