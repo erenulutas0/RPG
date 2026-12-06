@@ -601,6 +601,29 @@ namespace Cryptforge.Combat
             }
             ValidateGateHold(floor);
             ValidateGateHealthShare(floor);
+            ValidateGateBlowScale(floor);
+            ValidateGateWeaponScale(floor);
+        }
+
+        // The gate boss's weapon scale on the floor (FloorDefinition.FoundryGateWeaponScale, WardenRule.GateWeaponScaleOn): 0
+        // for its authored weapon, or a finite scale above 0.
+        private static void ValidateGateWeaponScale(FloorDefinition floor)
+        {
+            float scale = floor.FoundryGateWeaponScale;
+            if (!WardenRule.IsFloorGateWeaponScale(scale))
+                throw new InvalidOperationException(
+                    $"Floor {floor.name} scales its gate boss's weapon by {scale}; the scale must be 0 (its authored weapon) or a finite scale above 0.");
+        }
+
+        // The gate boss's blow scale on the floor (FloorDefinition.FoundryGateBlowScale, WardenRule.GateBlowScaleOn): 0 for
+        // the rule's own blow, or a finite scale above 0. A NaN or a negative scale would heal the hero or take nothing that
+        // counts.
+        private static void ValidateGateBlowScale(FloorDefinition floor)
+        {
+            float scale = floor.FoundryGateBlowScale;
+            if (!WardenRule.IsFloorGateBlowScale(scale))
+                throw new InvalidOperationException(
+                    $"Floor {floor.name} scales its gate boss's blow by {scale}; the scale must be 0 (the rule's own blow) or a finite scale above 0.");
         }
 
         // The gate boss's share on the floor (FloorDefinition.FoundryGateHealthShare, WardenRule.GateHealthShareOn): 0 for
@@ -1498,6 +1521,12 @@ namespace Cryptforge.Combat
             var candidates = new Health[count];
             // The gate boss's share on this floor: the floor's own, or WardenRule.GateHealthShare.
             float gateShare = atGate ? WardenRule.GateHealthShareOn(_currentFloor.FoundryGateHealthShare) : 1f;
+            // Its own weapon at the floor's scale, hardened as the rest (WardenRule.GateWeaponMultiplier; docs/63 section
+            // 17.3): floors 1 and 2 scale it since section 18.6, a floor that sets none keeps the floor's own damage.
+            float gateDamageBonus = atGate
+                ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(FloorDamageMultiplier * scale,
+                    WardenRule.GateWeaponScaleOn(_currentFloor.FoundryGateWeaponScale)), damagePercent)
+                : damageBonus;
             // The pack forms up round wherever the hero stands now, on the corners the platform leaves open.
             float heroX = HeroFloorX;
             float heroY = HeroFloorY;
@@ -1517,7 +1546,7 @@ namespace Cryptforge.Combat
                 SpawnedEnemy spawn = CreateEnemy(definition,
                     count == 1 ? definition.Prefab.name : $"{definition.Prefab.name} {i + 1}",
                     floorHealth * scale * (atGate && i == 0 ? gateShare : 1f),
-                    healthPercent, damageBonus, goldPercent, out float reach);
+                    healthPercent, atGate && i == 0 ? gateDamageBonus : damageBonus, goldPercent, out float reach);
                 int slot = _motion.Add(spawn.Health, _placements[i], definition.MoveSpeed, reach);
                 if (atGate)
                     _motion.SetMarch(slot, GateMarchFactor, GateMarchRange);

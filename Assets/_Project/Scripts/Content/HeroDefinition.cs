@@ -39,6 +39,10 @@ namespace Cryptforge.Content
         [SerializeField] private HeroPassive _passive = HeroPassive.None;
         // Open from the first run (the Vanguard), or unlocked by clearing _unlockFloor carrying _unlockWeapon: The Foundry
         // (floor 1) for Ilya and the Staff, the Quicksilver Vaults (floor 2) for the Riftblade and the Daggers (docs/46).
+        // Under the weapon roster - every foundry run since docs/63 section 15 - no card hands another hero's own weapon
+        // over, so when _unlockWeapon is the hero's own (Ilya's Staff, the Riftblade's Daggers) any clear of that floor
+        // unlocks it (HeroUnlock.UnlocksOnFoundryClear); with the open catalogue (development/weapon-roster.txt "off") and
+        // in the legacy hall the run must carry it, as before.
         [SerializeField] private bool _unlockedFromStart = true;
         [SerializeField] private WeaponDefinition _unlockWeapon;
         [SerializeField, Min(1)] private int _unlockFloor = 1;

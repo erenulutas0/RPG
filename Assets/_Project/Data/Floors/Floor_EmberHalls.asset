@@ -88,6 +88,9 @@ MonoBehaviour:
   _foundryHallSurges: 2
   _foundryGateNotBeforeSeconds: 210
   _foundryExtraElites: 1
+  _foundryGateHealthShare: 10
+  _foundryGateBlowScale: 0.85
+  _foundryGateWeaponScale: 0.85
   _foundryHorde:
   - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
