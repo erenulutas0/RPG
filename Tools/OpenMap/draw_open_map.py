@@ -16,6 +16,11 @@ and the drawing outlines every cell that differs from it.
 
 Everything drawn comes from the dump - that is, from the C# map the game and the simulation will read - never from the
 design doc's ASCII, so a difference from the owner's plan is a difference of the import.
+
+Any other dump in <dumps> that names its own image (a `png` line; docs/66's new floors, e.g. observatory.txt from
+AshenObservatoryDrawing) is drawn too, with its optional lines: `title` and `validator` (the headings), a ninth token on
+a `site` line (its name, _ for a space), `circle x y r` (a site's ring), `ash y0 y1 kind` (a band of ash across the map),
+`label x y text`, `legend line|box r g b text` (the panel's key) and `note text` (the panel's measures).
 """
 import os
 import sys
@@ -41,7 +46,9 @@ SITE_COLOURS = {
 LETTER = {"Entry": "E", "Stair": "S", "Anvil": "A", "Chest": "C", "Crate": "X", "HallWave": "W", "Secret": "?", "Pad": "P",
           "PadLanding": "P'", "Mouth": "H", "KeeperStop": "K"}
 LANDMARK = {1: "T", 2: "V", 3: "B"}
-PATHS = {"entry-stair": ((120, 230, 235), 3), "chest-walk": ((240, 170, 80), 3), "keeper": ((200, 120, 220), 2)}
+PATHS = {"entry-stair": ((120, 230, 235), 3), "chest-walk": ((240, 170, 80), 3), "keeper": ((200, 120, 220), 2),
+         "escape-tide": ((250, 150, 90), 3), "escape-band": ((240, 90, 200), 3)}
+ASH = {"tide": (205, 198, 222, 175), "band": (205, 198, 222, 85)}
 
 
 def font(size, bold=False):
@@ -55,7 +62,8 @@ def font(size, bold=False):
 
 
 def load(path):
-    dump = {"cells": [], "heights": [], "sites": [], "paths": {}, "measures": {}, "rules": [], "pads": []}
+    dump = {"cells": [], "heights": [], "sites": [], "paths": {}, "measures": {}, "rules": [], "pads": [],
+            "circles": [], "ash": [], "labels": [], "legend": [], "notes": []}
     with open(path, encoding="utf-8") as lines:
         for line in lines:
             parts = line.rstrip("\n").split(" ")
@@ -73,6 +81,20 @@ def load(path):
             elif tag == "site":
                 dump["sites"].append({"kind": parts[1], "ordinal": int(parts[2]), "column": int(parts[3]), "row": int(parts[4]),
                                       "level": int(parts[5]), "x": float(parts[6]), "y": float(parts[7])})
+                if len(parts) > 8:
+                    dump["sites"][-1]["text"] = parts[8].replace("_", " ")
+            elif tag in ("png", "title", "validator"):
+                dump[tag] = " ".join(parts[1:])
+            elif tag == "circle":
+                dump["circles"].append([float(p) for p in parts[1:4]])
+            elif tag == "ash":
+                dump["ash"].append((float(parts[1]), float(parts[2]), parts[3]))
+            elif tag == "label":
+                dump["labels"].append((float(parts[1]), float(parts[2]), " ".join(parts[3:])))
+            elif tag == "legend":
+                dump["legend"].append((parts[1], tuple(int(p) for p in parts[2:5]), " ".join(parts[5:])))
+            elif tag == "note":
+                dump["notes"].append(" ".join(parts[1:]))
             elif tag == "pad":
                 dump["pads"].append([float(p) for p in parts[1:5]])
             elif tag == "path":
@@ -138,6 +160,20 @@ def draw(dump, out_path, owner=None):
                     x0, y0 = LEFT + column * SCALE, TOP + top * SCALE
                     pen.rectangle([x0, y0, x0 + SCALE - 1, y0 + SCALE - 1], outline=(255, 70, 200), width=2)
 
+    # Bands of ash across the map (docs/66's tide), each with its line dashed along its north edge.
+    if dump["ash"]:
+        overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        shade = ImageDraw.Draw(overlay)
+        for y0, y1, kind in dump["ash"]:
+            (left, bottom), (right, top) = pixel(ox, y0), pixel(ox + columns, y1)
+            shade.rectangle([left, top, right - 1, bottom - 1], fill=ASH.get(kind, ASH["tide"]))
+        image = Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
+        pen = ImageDraw.Draw(image)
+        for y0, y1, kind in dump["ash"]:
+            (left, line), right = pixel(ox, y1), pixel(ox + columns, y1)[0]
+            for dash in range(int(left), int(right), 12):
+                pen.line([dash, line, min(dash + 7, right), line], fill=(240, 240, 248), width=2)
+
     # The owner's axes: x 1..36 west to east, y 1..84 north to south.
     for x in [1] + list(range(6, columns + 1, 6)):
         pen.text((LEFT + (x - 0.5) * SCALE, TOP - 14), str(x), fill=MUTED, font=small, anchor="mm")
@@ -146,10 +182,18 @@ def draw(dump, out_path, owner=None):
 
     # The anvils' rings, at their cells' centres.
     for site in dump["sites"]:
-        if site["kind"] == "Anvil":
+        if site["kind"] == "Anvil" and dump.get("ring", 2.2) > 0:
             cx, cy = pixel(site["column"] + 0.5 + ox, site["row"] + 0.5 + oy)
             r = dump.get("ring", 2.2) * SCALE
             pen.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(240, 205, 90), width=2)
+    for x, y, radius in dump["circles"]:
+        cx, cy = pixel(x, y)
+        pen.ellipse([cx - radius * SCALE, cy - radius * SCALE, cx + radius * SCALE, cy + radius * SCALE], outline=(240, 205, 90), width=2)
+    for x, y, words in dump["labels"]:
+        # Dark on walkable ground, light on solid.
+        column, top = int(x - ox), rows - 1 - int(y - oy)
+        walkable = 0 <= top < rows and 0 <= column < columns and ((dump["cells"][top][column] >> 3) & 7) in (3, 4)
+        pen.text(pixel(x, y), words, fill=(40, 48, 58) if walkable else (206, 214, 222), font=small, anchor="mm")
 
     def polyline(points, colour, width, dashed=False):
         pixels = [pixel(x, y) for x, y in points]
@@ -166,7 +210,7 @@ def draw(dump, out_path, owner=None):
 
     for launch_x, launch_y, land_x, land_y in dump["pads"]:
         polyline([(launch_x, launch_y), (land_x, land_y)], (120, 220, 230), 2, dashed=True)
-    for name in ("keeper", "chest-walk", "entry-stair"):
+    for name in ("keeper", "chest-walk", "escape-band", "escape-tide", "entry-stair"):
         if name in dump["paths"] and dump["paths"][name]:
             colour, width = PATHS[name]
             polyline(dump["paths"][name], colour, width, dashed=name == "keeper")
@@ -180,6 +224,7 @@ def draw(dump, out_path, owner=None):
         text = LANDMARK.get(site["ordinal"], "?") if kind == "Landmark" else LETTER[kind]
         if kind in ("Anvil", "Chest", "Crate", "Mouth", "KeeperStop"):
             text += str(site["ordinal"])
+        text = site.get("text", text)
         x, y = (site["column"] + 0.5 + ox, site["row"] + 0.5 + oy) if kind == "Landmark" else (site["x"], site["y"])
         cx, cy = pixel(x, y)
         w = max(16, 7 * len(text) + 6)
@@ -187,7 +232,7 @@ def draw(dump, out_path, owner=None):
         pen.text((cx, cy), text, fill=(250, 250, 250), font=label, anchor="mm")
 
     # The title and the panel.
-    pen.text((LEFT, 18), "OPEN MAP - THE PURE MAP (docs/65 B2)", fill=MUTED, font=heading)
+    pen.text((LEFT, 18), dump.get("title", "OPEN MAP - THE PURE MAP (docs/65 B2)"), fill=MUTED, font=heading)
     pen.text((LEFT, 40), dump["key"] + "  " + dump["name"], fill=TEXT, font=title)
     if owner is not None:
         changed = sum(1 for top, row in enumerate(dump["cells"]) for column, cell in enumerate(row)
@@ -208,21 +253,32 @@ def draw(dump, out_path, owner=None):
     lines = [((120, 230, 235), "E to S, walked at the 0.6 margin"), ((240, 170, 80), "Followers: ledge top to the pocket"),
              ((200, 120, 220), "The Keeper's loop"), ((130, 240, 90), "Shortest jump off the lip"),
              ((120, 220, 230), "The pad's carry"), ((240, 205, 90), "Anvil ring, r = 2.2")]
-    for colour, words in lines:
-        pen.line([px, py + 7, px + 18, py + 7], fill=colour, width=3)
+    keys = dump["legend"] or [("line", colour, words) for colour, words in lines]
+    for shape, colour, words in keys:
+        if shape == "box":
+            pen.rectangle([px, py, px + 18, py + 14], fill=colour)
+        else:
+            pen.line([px, py + 7, px + 18, py + 7], fill=colour, width=3)
         pen.text((px + 28, py + 7), words, fill=TEXT, font=small, anchor="lm")
         py += 22
     py += 14
-    pen.text((px, py), "Walks (game 0.6 / owner 0.25)", fill=TEXT, font=heading)
-    py += 24
-    names = {"entry-stair": "E to S", "chest-walk": "Chest walk", "keeper-loop": "Keeper loop"}
-    for name, words in names.items():
-        if name in dump["measures"]:
-            game, owner = dump["measures"][name]
-            pen.text((px, py), f"{words}: {game:.2f} / {owner:.2f}", fill=TEXT, font=small)
+    if dump["notes"]:
+        pen.text((px, py), "Measures", fill=TEXT, font=heading)
+        py += 24
+        for words in dump["notes"]:
+            pen.text((px, py), words, fill=TEXT, font=small)
             py += 18
+    else:
+        pen.text((px, py), "Walks (game 0.6 / owner 0.25)", fill=TEXT, font=heading)
+        py += 24
+        names = {"entry-stair": "E to S", "chest-walk": "Chest walk", "keeper-loop": "Keeper loop"}
+        for name, words in names.items():
+            if name in dump["measures"]:
+                game, owner = dump["measures"][name]
+                pen.text((px, py), f"{words}: {game:.2f} / {owner:.2f}", fill=TEXT, font=small)
+                py += 18
     py += 14
-    pen.text((px, py), "Validator (docs/65 4.3, adapted)", fill=TEXT, font=heading)
+    pen.text((px, py), dump.get("validator", "Validator (docs/65 4.3, adapted)"), fill=TEXT, font=heading)
     py += 24
     for rule, result in dump["rules"]:
         colour = (130, 220, 130) if result == "pass" else (240, 110, 90)
@@ -247,6 +303,15 @@ def main():
         owner = load(original) if os.path.exists(original) else None
         draw(load(path), target, owner)
         print(target)
+    # Any other dump that names its own image (docs/66's new floors).
+    for name in sorted(os.listdir(source)):
+        if not name.endswith(".txt") or name[:-4] in ("A", "B", "C") or name.endswith("-original.txt"):
+            continue
+        dump = load(os.path.join(source, name))
+        if "png" in dump:
+            target = os.path.join(out, dump["png"])
+            draw(dump, target)
+            print(target)
 
 
 if __name__ == "__main__":
