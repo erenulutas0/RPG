@@ -33,9 +33,10 @@ namespace Cryptforge.Tests
         {
             if (levers.RosterSignatureIds != null)
                 return levers.RosterSignatureIds;
-            if (!levers.RiftbladeOnRoster)
+            // docs/69's new heroes on the roster (research, FoundryLevers.NewHeroesOnRoster, off): their signatures too.
+            if (!levers.RiftbladeOnRoster && levers.NewHeroesOnRoster == null)
                 return RosterSignatures;
-            FoundryHero[] heroes = RosterHeroes(true);
+            FoundryHero[] heroes = RosterHeroes(levers.RiftbladeOnRoster, levers.NewHeroesOnRoster);
             var starting = new string[heroes.Length];
             for (int i = 0; i < starting.Length; i++)
                 starting[i] = heroes[i].Weapon.Id;

@@ -6,13 +6,20 @@ namespace Cryptforge.Content
     // What a hero carries that no card gives: Ember Memory is the Cinder Arcanist's (docs/45) - every hit the hero lands
     // sets one Burn stack on the struck enemy (BurnRule), which a fall then passes to its neighbours. Quicksilver Stride is
     // the Riftblade's (docs/46, built 2026-12-06): every 2.5 floor units walked, at most once in 1.2 s, its Daggers' next
-    // strike crits (MomentumRule), and every crit of its Daggers opens a Bleed on what it struck (BleedRule). Append, never
-    // renumber: the assets store the number.
+    // strike crits (MomentumRule), and every crit of its Daggers opens a Bleed on what it struck (BleedRule). The three
+    // after it are docs/69's new heroes' (designed and measured in the simulation 2026-12-06; no asset carries them yet):
+    // Retort the Bastion's (what its armour keeps off is banked in the Cinder Saw's halo, which flares at a threshold,
+    // BastionRule), Conductive the Voltwright's (every Magma Mortar shell arcs to the nearest enemies outside its blast,
+    // VoltwrightRule), Beacon the Beaconkeeper's (the Forge Bow aims at the heaviest enemy in reach and kindles a target it
+    // keeps shooting, BeaconkeeperRule). Append, never renumber: the assets store the number.
     public enum HeroPassive
     {
         None = 0,
         EmberMemory = 1,
-        QuicksilverStride = 2
+        QuicksilverStride = 2,
+        Retort = 3,
+        Conductive = 4,
+        Beacon = 5
     }
 
     [CreateAssetMenu(menuName = "Cryptforge/Hero Definition")]

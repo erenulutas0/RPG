@@ -74,8 +74,9 @@ namespace Cryptforge.Tests
         public const float FoundryBucketSeconds = 30f;
 
         // A hero as the foundry plays it: its definition's health, starting weapon (on its category base, as every
-        // foundry run builds by category, docs/42) and ability, and Ember Memory for the Cinder Arcanist.
-        internal sealed class FoundryHero
+        // foundry run builds by category, docs/42) and ability, and Ember Memory for the Cinder Arcanist. docs/69's new heroes
+        // carry a kit of their own (DescentSimulation.NewHeroes.cs).
+        internal sealed partial class FoundryHero
         {
             public string Id;
             public string Name;
@@ -1618,13 +1619,16 @@ namespace Cryptforge.Tests
                 _heroHealth = new HealthState(hero.MaximumHealth);
                 _hero = new FoundryHeroBody { State = _heroHealth, Run = this };
                 _stamina = HeroStamina.ForCurrentRules();
-                _heroMotion = new HeroMotion(HeroSpeed * FoundryPace);
+                // docs/69's new heroes walk at their kit's pace (the Bastion's 0.85, BastionRule.Walk); every other hero the
+                // foundry's.
+                _heroMotion = new HeroMotion(hero.Kit != null ? hero.Kit.Pace(HeroSpeed * FoundryPace) : HeroSpeed * FoundryPace);
                 // docs/66 M0: the floor's map and sites (FoundryFloor.Layout; the court's without one), and the hero at their
                 // entry - the court's origin on the court.
                 EnterFloorMap(floor);
                 Sites.Entry(out float entryX, out float entryY);
                 _heroMotion.Place(entryX, entryY, Map);
-                _heroStats = new HeroStats(hero.MaximumHealth, _heroMotion.Speed, _stamina.Bar);
+                // docs/69's Bastion wears its plate on the armour pool (BastionRule.PlateArmor); no other hero has any.
+                _heroStats = new HeroStats(hero.MaximumHealth, _heroMotion.Speed, _stamina.Bar, hero.Kit != null ? hero.Kit.Armor : 0f);
                 _heroStats.Changed += () => HeroStatsBinding.Apply(_heroStats, _heroHealth, _heroMotion, _stamina);
                 HeroStatsBinding.Apply(_heroStats, _heroHealth, _heroMotion, _stamina);
                 // The Sword as the research levers shape it (FoundrySword; the shipped Sword at the shipped levers).
@@ -1662,6 +1666,8 @@ namespace Cryptforge.Tests
                 _rift = hero.Rift;
                 // docs/57's skills 2 and 3 (FoundryLevers.Skills; DescentSimulation.HeroSkills.cs): none at the default.
                 BuildSkills();
+                // docs/69's new heroes' kits (DescentSimulation.NewHeroes.cs): nothing for any other hero.
+                BuildKit();
                 if (_rift != null)
                 {
                     _stride = new MomentumState();
@@ -1749,6 +1755,8 @@ namespace Cryptforge.Tests
                 // docs/57's glyph goes out with the floor it was drawn on (CombatSetup.OnCheckpointChosen); nothing without it.
                 TraceSkillClocks("skills_descend");
                 SkillsLeaveFloor();
+                // docs/69's research Coil Anchor goes out with its floor too (nothing for any other hero).
+                KitLeavesFloor();
                 _hallsOnEarlierFloors += LaterHalls(_authored);
                 _authored = _authored.Next;
                 _levers = LaterFloorLevers(_runLevers, _authored);
@@ -1857,7 +1865,8 @@ namespace Cryptforge.Tests
                     {
                         // docs/57's Shield Rush, travelling, has the walk step (RushWalk); never at the default levers.
                         // docs/66 M2: slowed in the Observatory's ash (NewFloorPace; the step itself without the lever).
-                        if (_rush == null || !RushWalk())
+                        // docs/69's research Ground Out alike (KitWalk; never without a new hero's research skill).
+                        if ((_rush == null || !RushWalk()) && !KitWalk())
                             _heroMotion.Move(_steerX, _steerY, NewFloorPace(Step * _stamina.SpeedFactor), Map);
                     }
                     else
@@ -1877,6 +1886,8 @@ namespace Cryptforge.Tests
                     _dashPressed = false;
                     _dash.Stop();
                 }
+                else if (_kitDash != null && (_revealHold || Planted))
+                    KitStopDash();
 
                 if (!_revealHold && _heroHealth.IsAlive)
                     Encounter();
@@ -1911,6 +1922,9 @@ namespace Cryptforge.Tests
                     // docs/46's skills 2 and 3 for the Riftblade (research, off as built).
                     if (_rift != null && (_rift.FlurrySeconds > 0f || _rift.RiposteSeconds > 0f) && !_revealHold)
                         TickRiftSkills();
+                    // docs/69's new heroes: skill 1's effect, the research skills' clocks (nothing for any other hero).
+                    if (_kit != null)
+                        TickKit();
                 }
                 if (!_revealHold)
                     EnemyAttacks();
@@ -3127,6 +3141,9 @@ namespace Cryptforge.Tests
                     severShare = severed > 0f ? (severed - context.Amount) / severed : 0f;
                     context = new DamageContext(severed, context.Source, context.IsCritical);
                 }
+                // docs/69's Signal Flare: its mark, read as Sever's - its share of what lands is the ability's work.
+                else if (striking != null && _kit != null && foe.BeaconUntil > _seconds)
+                    context = BeaconMarked(foe, context, out severShare);
                 // The Mirror Sentry's guard (MirrorGuardRule, DescentSimulation.Vaults.cs), once it has been stepped.
                 if (foe.Guard != null)
                     context = SentryGuard(foe, context, source);
@@ -3141,6 +3158,8 @@ namespace Cryptforge.Tests
                 foe.Health.ApplyDamage(context);
                 float dealt = before - foe.Health.Current;
                 float bySever = severShare > 0f ? dealt * severShare : 0f;
+                if (bySever > 0f && _kit != null)
+                    _result.MarkDealt += bySever;
                 if (striking != null && dealt > 0f)
                 {
                     FoundryWeaponWork marker = markShare > 0f ? DaggersWork() : null;
@@ -3216,7 +3235,9 @@ namespace Cryptforge.Tests
             {
                 if (work.Id == DaggersId)
                     foe.DaggersLanded = true;
-                if (landing && !_bleedTick)
+                // docs/69's passives' extra landings (KitLand) are the weapon's work but no landing of its own, as a wound's
+                // tick is not.
+                if (landing && !_bleedTick && !_kitTick)
                 {
                     if (proc)
                     {
@@ -3439,6 +3460,9 @@ namespace Cryptforge.Tests
                 if (foe.Released || foe.Defeated)
                     return;
                 foe.Defeated = true;
+                // docs/69's new heroes' readings: a passive's kill, an enemy felled while flare-marked (nothing for any other).
+                if (_kit != null)
+                    KitFoeFell(foe);
                 if (GlassCopyFell(foe))
                     return;
                 // docs/64's Myrr's saplings and grown Thornlings (DescentSimulation.Myrr.cs): none without her.
@@ -3550,7 +3574,12 @@ namespace Cryptforge.Tests
                 // step): a hit within its GuardSeconds from the dash's first step is turned away there - an enemy's strike,
                 // the Warden's slam, the pit's spill - and counted (HeroTurned), so nothing lands below.
                 float before = _heroHealth.Current;
+                // docs/69's Bastion: what its armour keeps off the hit, read before it lands, goes to the halo's bank
+                // (BastionRule.Prevented; 0 for every other hero).
+                float prevented = _kit != null ? KitPrevented(context) : 0f;
                 _heroHealth.ApplyDamage(context);
+                if (prevented > 0f)
+                    BankRetort(context, prevented);
                 float taken = before - _heroHealth.Current;
                 if (taken <= 0f)
                     return;
@@ -3738,11 +3767,13 @@ namespace Cryptforge.Tests
                 for (int slot = 0; slot < _loadout.Count; slot++)
                 {
                     WeaponRuntime weapon = _loadout.At(slot).Runtime;
-                    weapon.Tick(Step);
+                    // docs/69's Overclock readies a new hero's weapons faster while it holds (KitWeaponStep).
+                    weapon.Tick(_kit != null ? KitWeaponStep() : Step);
                     if (!weapon.IsReady)
                         continue;
-                    // Its Range, or an aura's own circle (WeaponRuntime.TargetReach), as AttackController acquires.
-                    Foe target = Acquire(weapon.TargetReach);
+                    // Its Range, or an aura's own circle (WeaponRuntime.TargetReach), as AttackController acquires - or, for
+                    // docs/69's Beaconkeeper's Forge Bow, an elite or the gate boss within it first (Beacon, KitAcquire).
+                    Foe target = _kit != null ? KitAcquire(slot, weapon.TargetReach) : Acquire(weapon.TargetReach);
                     // The Daggers' throw or lunge (research 2026-11-11), off at the shipped levers.
                     if (target == null && _levers.ReachesForDaggers && _loadout.At(slot).WeaponId == DaggersId)
                         target = DaggersReach();
@@ -3785,8 +3816,15 @@ namespace Cryptforge.Tests
                     // (StepWarden's _slamBoss), on which each weapon lands its share (WardenRule: the Sword's 1.5). And
                     // AttackController.Elites: the elite room's Captain while its wave stands (EncounterController.Elites),
                     // on which each weapon lands its share (EliteRule: the Daggers' 2).
+                    // docs/69's Voltwright's arcs leave from where the shell's target stood as it was struck.
+                    float targetX = _kit != null ? target.X : 0f;
+                    float targetY = _kit != null ? target.Y : 0f;
                     bool struck = weapon.TryAttack(target, _hero, _nearby, _pulse, _crit, weapon.KillBurst > 0f ? this : null,
                         _slamBoss, _elites);
+                    // docs/69's new heroes' passives after a strike of the weapon they ride on: the Saw's retort flare, the
+                    // Mortar's arcs, the Bow's kindling (nothing for any other hero).
+                    if (_kit != null && struck)
+                        KitStruck(slot, weapon, target, targetX, targetY);
                     // Quicksilver Stride's wound (CombatSetup.OpenWound, on StruckWith): a crit of the stride's weapon - its
                     // rhythm's, a rolled one or the primed one - opens a wound of its share of the landing on the strike's own
                     // target after its shares (WeaponRuntime.LastLanding); no splash, splinter, pulse or tick opens one.
@@ -4288,6 +4326,12 @@ namespace Cryptforge.Tests
             // active - Phase Dash, or Sever's research clock - has its own (PilotRift).
             private void PilotAbility()
             {
+                // docs/69's new heroes press their skill 1 (and the research's skills 2 and 3) by their own rules (PilotKit).
+                if (_kit != null)
+                {
+                    PilotKit();
+                    return;
+                }
                 if (_ability == null || _ability.Kind == AbilityKind.Dash)
                 {
                     if (_rift != null && (_rift.FlurrySeconds > 0f || _rift.RiposteSeconds > 0f))
@@ -4550,7 +4594,9 @@ namespace Cryptforge.Tests
                     _doing = PilotDoing.Fight;
                     return true;
                 }
-                if (cohort.Kites && Threat(cohort, x, y, out float tx, out float ty) &&
+                // docs/69's Bastion holds its ground in the crowd while its health holds (KitHoldsGround; false for every other
+                // hero).
+                if (cohort.Kites && !KitHoldsGround() && Threat(cohort, x, y, out float tx, out float ty) &&
                     cohort.Kite(Ground, x, y, tx, ty, PilotKiteTurn, PilotKiteStride, glowing, out gx, out gy))
                 {
                     if (_realism != null && _realism.AimError > 0f)
