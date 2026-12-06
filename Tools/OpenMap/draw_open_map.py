@@ -41,9 +41,11 @@ SITE_COLOURS = {
     "Entry": (46, 125, 90), "Stair": (44, 74, 132), "Anvil": (120, 92, 20), "Chest": (112, 62, 28), "Crate": (70, 78, 84),
     "HallWave": (130, 40, 40), "Secret": (46, 82, 50), "Pad": (24, 110, 120), "PadLanding": (24, 110, 120),
     "Mouth": (92, 70, 110), "KeeperStop": (100, 40, 110), "Landmark": (30, 38, 48),
+    # docs/66 M0's floor sites (OpenMapSites): the halls' districts, the Forge, the gate, the altars.
+    "HallDistrict": (150, 60, 50), "Forge": (170, 100, 30), "Gate": (60, 60, 150), "Altar": (110, 60, 140),
 }
 LETTER = {"Entry": "E", "Stair": "S", "Anvil": "A", "Chest": "C", "Crate": "X", "HallWave": "W", "Secret": "?", "Pad": "P",
-          "PadLanding": "P'", "Mouth": "H", "KeeperStop": "K"}
+          "PadLanding": "P'", "Mouth": "H", "KeeperStop": "K", "HallDistrict": "D", "Forge": "F", "Gate": "G", "Altar": "Y"}
 LANDMARK = {1: "T", 2: "V", 3: "B"}
 PATHS = {"entry-stair": ((120, 230, 235), 3), "chest-walk": ((240, 170, 80), 3), "keeper": ((200, 120, 220), 2)}
 
@@ -218,7 +220,7 @@ def draw(dump, out_path, owner=None):
     for site in dump["sites"]:
         kind = site["kind"]
         text = LANDMARK.get(site["ordinal"], "?") if kind == "Landmark" else LETTER[kind]
-        if kind in ("Anvil", "Chest", "Crate", "Mouth", "KeeperStop"):
+        if kind in ("Anvil", "Chest", "Crate", "Mouth", "KeeperStop", "HallDistrict", "Altar"):
             text += str(site["ordinal"])
         x, y = (site["column"] + 0.5 + ox, site["row"] + 0.5 + oy) if kind == "Landmark" else (site["x"], site["y"])
         cx, cy = pixel(x, y)
