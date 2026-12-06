@@ -80,8 +80,9 @@ namespace Cryptforge.Tests
         // docs/70 section 2's evolution proposals in docs/63 section 16's pattern (research, FoundryLevers.RosterEvolutions with
         // the new pool; no asset holds them): an existing behaviour on the weapon's runtime alone at the tiers of the shipped
         // evolution carrying the same stat, a tome that fits it, the world harder by every evolution's 0.2.
-        // - The Gravity Anvil with Force: Collapse, its kills burst (KillBurst, Cinder Nova's tiers) - what the anvil crushes
-        //   caves into the ring round it.
+        // - The Gravity Anvil with Tempo: Collapse, its kills burst (KillBurst, Cinder Nova's tiers) - what the anvil crushes
+        //   caves into the ring round it. Tempo, so a single-target hero's likely three (its own, the Anvil, the Mines) evolve
+        //   with three tomes: the Sword's Force, the Daggers' or the Bow's Precision, and the Mines' Reach beside it.
         // - Ember Mines with Reach: Chain Mines, a burst's kills burst too (KillBurst, the same tiers), widened with the field.
         // - The Searing Lance with Precision: Brand, its crits splinter (CritSplash, Rift Echo's tiers) - the lance's rare crit
         //   (Precision's chance, its own Bow-free line of play) sprays into the pack its target stands in.
@@ -98,7 +99,7 @@ namespace Cryptforge.Tests
                 UpgradeStat.CritSplash, ModifierOperation.Flat, 0.4f, 0.6f, 1f, 1.33f, 1);
 
         // The tomes docs/70 pairs with the Anvil, the Mines and the Lance, in that order.
-        public static readonly string[] SharedEvolutionTomes = { "tome_force", "tome_reach", "tome_precision" };
+        public static readonly string[] SharedEvolutionTomes = { "tome_tempo", "tome_reach", "tome_precision" };
 
         // When the three join the roster's pool (FoundryLevers.SharedWeapons).
         internal enum SharedPool

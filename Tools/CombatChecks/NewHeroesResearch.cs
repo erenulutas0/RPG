@@ -794,10 +794,11 @@ namespace Cryptforge.Tests
             return md.ToString();
         }
 
-        // GATE_SHARES: "f1=S[:blow][:weapon]", "f2=..." and "f3=..." separated by semicolons - a gate boss's health share, and
-        // with ":blow" and ":weapon" its blow and its own weapon scaled by the share the open catalogue measured over the new one
-        // (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeGateShare 4.7), as WeaponRosterResearch's options
-        // read them (docs/63 section 17's cost-neutral fight). Null for none: the runs climb the default chain.
+        // GATE_SHARES: "f1=S[:blow[=B]][:weapon[=W]]", "f2=..." and "f3=..." separated by semicolons - a gate boss's health
+        // share, and with ":blow" and ":weapon" its blow and its own weapon scaled by the share the open catalogue measured over
+        // the new one (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeGateShare 4.7), as WeaponRosterResearch's
+        // options read them (docs/63 section 17's cost-neutral fight), or by a scale named. Null for none: the runs climb the
+        // default chain.
         private static Action<DescentSimulation.FoundryLevers> GateShares(string words)
         {
             if (string.IsNullOrWhiteSpace(words))
@@ -814,29 +815,42 @@ namespace Cryptforge.Tests
                 float measured = floor == "f1" ? WardenRule.GateHealthShare
                     : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
                     : DescentSimulation.FloorThreeGateShare;
-                bool blow = segments.Skip(1).Contains("blow"), weapon = segments.Skip(1).Contains("weapon");
-                float scale = measured / share;
+                // ":blow" and ":weapon" scale by the measured share over the new one; ":blow=<scale>" and ":weapon=<scale>"
+                // name a scale (docs/63 section 18's C5c: the boss's harm held over the whole fight).
+                float ratio = measured / share, blowScale = 0f, weaponScale = 0f;
+                foreach (string segment in segments.Skip(1))
+                {
+                    string[] pair = segment.Split('=');
+                    float scale = pair.Length == 2 ? Float(pair[1]) : ratio;
+                    if (pair[0] == "blow")
+                        blowScale = scale;
+                    else if (pair[0] == "weapon")
+                        weaponScale = scale;
+                    else
+                        throw new ArgumentException("GATE_SHARES' scales are :blow[=S] and :weapon[=S]: " + part);
+                }
+                bool blow = blowScale > 0f, weapon = weaponScale > 0f;
                 all += l =>
                 {
                     if (floor == "f1")
                     {
                         l.WardenHealthShare = share;
-                        l.WardenBlowScale = blow ? scale : 1f;
-                        l.WardenWeaponScale = weapon ? scale : 1f;
+                        l.WardenBlowScale = blow ? blowScale : 1f;
+                        l.WardenWeaponScale = weapon ? weaponScale : 1f;
                     }
                     else if (floor == "f2")
                     {
                         l.RegentHealthShare = share;
-                        l.RegentBlowScale = blow ? scale : 1f;
-                        l.RegentWeaponScale = weapon ? scale : 1f;
+                        l.RegentBlowScale = blow ? blowScale : 1f;
+                        l.RegentWeaponScale = weapon ? weaponScale : 1f;
                     }
                     else
                     {
                         l.MyrrHealthShare = share;
                         if (blow)
-                            l.MyrrBlowScale = scale;
+                            l.MyrrBlowScale = blowScale;
                         if (weapon)
-                            l.MyrrWeaponScale = scale;
+                            l.MyrrWeaponScale = weaponScale;
                     }
                 };
             }
