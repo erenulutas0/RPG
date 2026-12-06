@@ -2,7 +2,8 @@
 // records the hero's actual runtime motion in the Foundry - stance, walks in four directions, attacks on the move and
 // the ability - as numbered frames for review GIFs, for each presentation the build offers: the painted frames
 // (development/painted-frames.txt), the cut-out puppet (the Vanguard's look), the Cinder Arcanist (development/hero.txt)
-// and the Riftblade (development/nix.txt with hero.txt; docs/46 "Nix's art"). Nothing here ships.
+// the Riftblade (development/nix.txt with hero.txt; docs/46 "Nix's art") and docs/69's three new heroes (their own
+// development switches with hero.txt; docs/68, docs/69 "Built in the scene"). Nothing here ships.
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -34,8 +35,13 @@ namespace Cryptforge.Tests
             public string HeroId;
             public bool Puppet;
             public string Weapon;
-            // A hero on the roster only behind its development switch (the Riftblade's nix.txt).
-            public bool Switch;
+            // A hero on the roster only behind its development switch (the Riftblade's nix.txt, the new heroes' own files):
+            // the file it writes, or null.
+            public System.Func<string> Switch;
+            // The frame round the hero: the camera's half height and how far over the feet it centres (the family's 1.35 and
+            // 0.55; the Bastion's halo stands 2.06 units tall, docs/68).
+            public float Size = 1.35f;
+            public float Lift = .55f;
         }
 
         private static readonly Setup[] Setups =
@@ -43,8 +49,15 @@ namespace Cryptforge.Tests
             new Setup { Name = "vanguard-frames", Weapon = "weapon_sword" },
             new Setup { Name = "vanguard-puppet", Weapon = "weapon_sword", Puppet = true },
             new Setup { Name = "arcanist", HeroId = "hero_cinder_arcanist", Weapon = "weapon_staff" },
-            new Setup { Name = "riftblade", HeroId = "hero_riftblade", Weapon = "weapon_daggers", Switch = true },
+            new Setup { Name = "riftblade", HeroId = "hero_riftblade", Weapon = "weapon_daggers", Switch = () => DevelopmentStart.RiftbladePath },
+            new Setup { Name = "bastion", HeroId = "hero_bastion", Weapon = "weapon_cinder_saw", Switch = () => DevelopmentStart.BastionPath,
+                Size = 1.6f, Lift = .9f },
+            new Setup { Name = "voltwright", HeroId = "hero_voltwright", Weapon = "weapon_magma_mortar",
+                Switch = () => DevelopmentStart.VoltwrightPath },
+            new Setup { Name = "beaconkeeper", HeroId = "hero_beaconkeeper", Weapon = "weapon_forge_bow",
+                Switch = () => DevelopmentStart.BeaconkeeperPath, Size = 1.45f, Lift = .7f },
         };
+        private Setup _setup;
 
         [UnityTest, Timeout(1800000)]
         public IEnumerator CaptureEveryHeroPresentation()
@@ -60,7 +73,8 @@ namespace Cryptforge.Tests
                 File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
                 if (!setup.Puppet && setup.HeroId == null) File.WriteAllText(DevelopmentStart.PaintedFramesPath, "on");
                 if (setup.HeroId != null) File.WriteAllText(DevelopmentStart.HeroPath, setup.HeroId);
-                if (setup.Switch) File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
+                if (setup.Switch != null) File.WriteAllText(setup.Switch(), "on");
+                _setup = setup;
                 Time.timeScale = 1;
                 yield return SceneManager.LoadSceneAsync("Assets/_Project/Scenes/Gameplay/Gameplay.unity");
                 yield return null;
@@ -150,8 +164,8 @@ namespace Cryptforge.Tests
             if (step % Every != 0) return;
             Vector3 position = _camera.transform.position;
             float size = _camera.orthographicSize;
-            _camera.transform.position = new Vector3(_hero.position.x, _hero.position.y + .55f, position.z);
-            _camera.orthographicSize = 1.35f;
+            _camera.transform.position = new Vector3(_hero.position.x, _hero.position.y + _setup.Lift, position.z);
+            _camera.orthographicSize = _setup.Size;
             var target = RenderTexture.GetTemporary(Size, Size, 24);
             var before = RenderTexture.active;
             float aspect = _camera.aspect;
