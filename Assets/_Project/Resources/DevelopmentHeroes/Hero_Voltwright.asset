@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00000000000000000000000000000005, type: 3}
+  m_Name: Hero_Voltwright
+  m_EditorClassIdentifier:
+  _id: hero_voltwright
+  _displayName: Voltwright
+  _subtitle: Tess Coil
+  _role: Every Mortar shell arcs on to two more foes. Overclock makes every weapon fire faster.
+  _maximumHealth: 80
+  _startingWeapon: {fileID: 11400000, guid: c471296293ca402297e3c4cc86297f05, type: 2}
+  _ability: {fileID: 11400000, guid: 228ebddfed4f48e9978757440cc24cdc, type: 2}
+  _secondAbility: {fileID: 0}
+  _thirdAbility: {fileID: 0}
+  _passive: 4
+  _unlockedFromStart: 0
+  _unlockWeapon: {fileID: 0}
+  _unlockFloor: 2
+  _unlockFeat: 2
+  _walkFactor: 1
+  _baseArmor: 0
+  _footprint: 0
+  _unlockHint: Clear the Quicksilver Vaults with five strikes that each fell three
+  _selectLine: Bad wiring. Worse intentions.
+  _deathLine: Grounding! I said grounding!
+  _victoryLine: Turns out I was the missing circuit.
+  _renderedArt: {fileID: 11400000, guid: 08b776909367448898e3734b0b587429, type: 2}
+  _portrait: {fileID: -7377361931921653075, guid: f9a2847157354095a3df7c16b17ff42d, type: 3}

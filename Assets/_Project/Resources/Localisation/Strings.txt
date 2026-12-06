@@ -234,6 +234,18 @@ hero_riftblade.subtitle	Nix Vane	Nix Vane	Proper name (docs/44's bible).
 hero_riftblade.role	Walking primes a Daggers crit, and every crit bleeds. Phase Dash turns blows away.	Yürümek Hançerlere bir kritik hazırlar, her kritik kanatır. Faz Atılımı darbeleri savuşturur.	Map choice hero card. "Kanatır": makes bleed (the Bleed status, docs/46).
 hero_riftblade.unlock_hint	Clear the Quicksilver Vaults with the Daggers	Cıva Mahzenleri katını Hançerler ile temizle	Locked hero (docs/46: floor 2's clear carrying the Daggers).
 hero.unlock_vaults_clear	Clear the Quicksilver Vaults	Cıva Mahzenleri katını temizle	The Riftblade's locked hint under the weapon roster, every foundry run since docs/63 section 15 (the Daggers are its own there, so the clear alone unlocks it), as hero.unlock_foundry_clear is Ilya's; its own hint above where the roster is off.
+hero_bastion.name	Bastion	Bastion	docs/69's Bastion, behind development/bastion.txt only (2026-12-07). Proper name like Vanguard (the lead's call).
+hero_bastion.subtitle	Orr Bramm	Orr Bramm	Proper name (docs/44's bible).
+hero_bastion.role	Stands in the crowd; what its armour keeps off flares out of its halo. Molten Guard hardens its plate.	Kalabalığın içinde durur; zırhının savuşturduğu, halesinden geri patlar. Erimiş Kalkan zırhını sertleştirir.	Map choice hero card. Hale: the saw halo round its head (the Cinder Saw).
+hero_bastion.unlock_hint	Clear The Foundry after a Warden slam lands on you	Bir Ocak Bekçisi darbesi sana indikten sonra Dökümhane katını temizle	Locked hero (docs/69 2.4: The Foundry's clear in a run a Warden slam landed on the hero).
+hero_voltwright.name	Voltwright	Voltwright	docs/69's Voltwright, behind development/voltwright.txt only (2026-12-07). Proper name like Vanguard (the lead's call).
+hero_voltwright.subtitle	Tess Coil	Tess Coil	Proper name (docs/44's bible).
+hero_voltwright.role	Every Mortar shell arcs on to two more foes. Overclock makes every weapon fire faster.	Her Havan mermisi iki düşmana daha sıçrar. Hız Aşımı her silahı daha hızlı ateşletir.	Map choice hero card. Havan: the Magma Mortar (Magma Havanı).
+hero_voltwright.unlock_hint	Clear the Quicksilver Vaults with five strikes that each fell three	Cıva Mahzenleri katını, her biri üç düşman deviren beş vuruşla temizle	Locked hero (docs/69 3.4: the Vaults' clear in a run with five strikes that each felled three or more).
+hero_beaconkeeper.name	Beaconkeeper	Fener Bekçisi	docs/69's Beaconkeeper, behind development/beaconkeeper.txt only (2026-12-07). The Turkish class name is the lead's call (2026-12-07).
+hero_beaconkeeper.subtitle	Sable Quill	Sable Quill	Proper name (the owner's brief of 2026-12-06).
+hero_beaconkeeper.role	The Bow hunts elites and bosses, hotter on one target. Signal Flare marks the heaviest foe.	Yay elitleri ve bossları avlar, aynı hedefte giderek kızışır. İşaret Fişeği en ağır düşmanı işaretler.	Map choice hero card. Yay: the Forge Bow (Ocak Yayı).
+hero_beaconkeeper.unlock_hint	Clear the Gloam Gardens felling three elites within 10s each	Loş Bahçeler katını, her birini 10 sn içinde devirdiğin üç elitle temizle	Locked hero (docs/69 4.4: the Gardens' clear in a run that felled three elite leaders, each within 10 s of walking in).
 
 # ---- Floors, rooms (room.<english slug>.name) and floor rules
 floor_ember_halls.name	The Foundry	Dökümhane	Floor 1.
@@ -414,6 +426,12 @@ ability_cinder_ward.name	Cinder Ward	Kül Siperi	The Arcanist's skill 3 (docs/57
 ability_cinder_ward.description	A ward of {4:0%} of your health for {3:0}s; whoever strikes it catches fire, ready every {2:0}s	{3:0} sn boyunca canının {4:%0} kadar bir siper; ona vuran alev alır, her {2:0} sn'de hazır	{4} of the hero's health, {3} seconds, {2} cooldown. The Forge's Skills tab.
 ability_phase_dash.name	Phase Dash	Faz Atılımı	The Riftblade's skill 1 (docs/46, behind development/nix.txt).
 ability_phase_dash.description	Dash {4:0} units along the stick, every blow turned away for a moment, ready every {2:0}s	Kolun yönünde {4:0} birim atıl, bir an her darbe savuşur, her {2:0} sn'de hazır	{4} distance, {2} cooldown; the stick is the movement joystick (kol). The Forge's Skills tab.
+ability_molten_guard.name	Molten Guard	Erimiş Kalkan	The Bastion's skill 1 (docs/69, behind development/bastion.txt).
+ability_molten_guard.description	+{4:0} armour for {3:0}s, what it keeps off fed to the halo, ready every {2:0}s	{3:0} sn boyunca +{4:0} zırh, savuşturduğu haleye akar, her {2:0} sn'de hazır	{4} armour, {3} seconds, {2} cooldown. The Forge's Skills tab.
+ability_overclock.name	Overclock	Hız Aşımı	The Voltwright's skill 1 (docs/69, behind development/voltwright.txt).
+ability_overclock.description	Every weapon readies {4:0%} faster and every shell arcs further for {3:0}s, ready every {2:0}s	{3:0} sn boyunca her silah {4:%0} daha hızlı hazırlanır, her mermi daha uzağa sıçrar, her {2:0} sn'de hazır	{4} the speed share (0.6: 60 %; "%0" puts the sign first), {3} seconds, {2} cooldown. The Forge's Skills tab.
+ability_signal_flare.name	Signal Flare	İşaret Fişeği	The Beaconkeeper's skill 1 (docs/69, behind development/beaconkeeper.txt).
+ability_signal_flare.description	{0:0} damage to the heaviest foe within {1:0} units, marked for {3:0}s: {4:0%} more from your weapons, ready every {2:0}s	{1:0} birim içindeki en ağır düşmana {0:0} hasar; {3:0} sn işaretli kalır: silahlarından {4:%0} fazla hasar alır, her {2:0} sn'de hazır	{0} damage, {1} reach, {3} the mark's seconds, {4} its share (0.3: 30 %), {2} cooldown. The Forge's Skills tab.
 skills.toast	{0}: {1}	{0}: {1}	docs/57 5.2's one-line toast on the first run that carries a newly forged skill, once per skill. {0} the skill's name (in gold), {1} when to tap it (<id>.tap_hint, lower case: it follows the name).
 ability_iron_resolve.tap_hint	tap when the blows come	darbeler gelince dokun	The toast on the first run with Iron Resolve, after "Demir İrade: " (docs/57 5.2). Lower case: it follows the name.
 ability_shield_rush.tap_hint	tap when surrounded: charge along the stick	kuşatılınca dokun: kolun yönüne hücum et	The toast on the first run with Shield Rush, after its name. The stick is the movement joystick (kol, as its description says).

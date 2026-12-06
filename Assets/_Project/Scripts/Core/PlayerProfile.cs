@@ -18,6 +18,55 @@ namespace Cryptforge.Core
         // Staff is a card the Vanguard can take, and the rule is the one it always was.
         public static bool UnlocksOnFoundryClear(bool carriedTheWeapon, bool cardsCouldOfferIt) =>
             carriedTheWeapon || !cardsCouldOfferIt;
+
+        // docs/69's new heroes' unlocks (proposed in its sections 2.4, 3.4 and 4.4; built 2026-12-07 behind their development
+        // switches): a hero whose unlock names a feat (HeroUnlockFeat) unlocks when a run clears its unlock floor having done
+        // the feat in that run - no weapon asked. The Bastion: The Foundry cleared after a Warden slam has landed on the hero
+        // (WardenSlamTaken, one). The Voltwright: the Quicksilver Vaults cleared, the run's strikes having felled three or
+        // more enemies each five times (ThreeKillStrikes; a strike's own landings - its target and its splash or aura -
+        // StrikeFelled). The Beaconkeeper: the Gloam Gardens cleared, three elite leaders having each fallen within
+        // SwiftEliteSeconds of their wave walking in (SwiftElites).
+        public const int SlamsNeeded = 1;
+        public const int StrikeKills = 3;
+        public const int ThreeKillStrikesNeeded = 5;
+        public const float SwiftEliteSeconds = 10f;
+        public const int SwiftElitesNeeded = 3;
+
+        // Whether a strike that felled this many enemies counts toward ThreeKillStrikes.
+        public static bool IsThreeKillStrike(int felled) => felled >= StrikeKills;
+
+        // Whether an elite leader that fell this many seconds after its wave walked in counts toward SwiftElites.
+        public static bool IsSwiftElite(float seconds) => seconds >= 0f && seconds <= SwiftEliteSeconds;
+
+        // Whether the run's tallies have done the feat: the slams that landed on the hero, the strikes that felled three, the
+        // elite leaders felled swiftly. None asks nothing (every hero before docs/69's).
+        public static bool FeatDone(HeroUnlockFeat feat, int slamsTaken, int threeKillStrikes, int swiftElites)
+        {
+            switch (feat)
+            {
+                case HeroUnlockFeat.None:
+                    return true;
+                case HeroUnlockFeat.WardenSlamTaken:
+                    return slamsTaken >= SlamsNeeded;
+                case HeroUnlockFeat.ThreeKillStrikes:
+                    return threeKillStrikes >= ThreeKillStrikesNeeded;
+                case HeroUnlockFeat.SwiftElites:
+                    return swiftElites >= SwiftElitesNeeded;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    // What a run must do, beside clearing a hero's unlock floor, to unlock it (HeroDefinition.UnlockFeat; HeroUnlock.FeatDone):
+    // nothing for the shipped heroes and the Riftblade (their unlock is a weapon carried), docs/69's feat for each new hero.
+    // Append, never renumber: the assets store the number.
+    public enum HeroUnlockFeat
+    {
+        None = 0,
+        WardenSlamTaken = 1,
+        ThreeKillStrikes = 2,
+        SwiftElites = 3
     }
 
     // Permanent progress between runs: banked gold, forged relics, what is equipped, the heroes unlocked and chosen, the
