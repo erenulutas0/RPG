@@ -620,3 +620,141 @@ into the band and the entry moved into the basin's middle (and a tide over the w
 advance, a point in the ash, `InAsh` against the front on every clock, the drain and the slow, the levers refused.
 CombatChecks runs both in every plain run. Unity's EditMode:
 `pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -Filter "Cryptforge.Tests.AshenObservatoryTests;Cryptforge.Tests.AshTideRuleTests" -SkipApk`.
+
+## 8. M1 as built (2026-12-06)
+
+Step M1 on `lead-integrate-39` (`22165312`: M0, C1 and O1 merged): the two new floors playable in the scene as greyboxes
+behind `development/new-floor.txt`, with M0's four open items closed. Without the file nothing changes (8.5). No scene,
+prefab, asset or setting changed; the simulation's files are untouched (M2's, in parallel) - the chest spot reaches the
+simulation through `ChestRule.SpotFor`, the one body it already calls, so no `DescentSimulation.*` edit was needed.
+
+### 8.1 Turning it on on the phone
+
+A development APK (docs/23's runbook), then:
+
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb shell "echo choir > /sdcard/Android/data/com.cryptforge.prototype/files/development/new-floor.txt"
+
+`choir` plays the Choir of Gears, `observatory` the Ashen Observatory, either case; any other text means the Choir; an
+empty file is no new floor. To switch: the same line with the other word. To take it away:
+`adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/new-floor.txt`. It is read as a run begins;
+a release build ignores it (`DevelopmentSwitchTests`). It takes precedence over `open-map.txt` and `outworks.txt` (the
+phone's `open-map.txt` with `A` may stay: with `new-floor.txt` there the open map does not play). The map choice still
+opens: the Foundry plays floor 1 on the new floor, a deeper map plays as shipped.
+
+What the owner sees: floor 1 begins at E on the new map (the court hidden), the first hall fought there; halls 2 and 3
+wait at D1 and D2 (marked as the court's districts are; the hero walks to them), the Forge at F, the Captain's post and its
+copy at D3 and D4, then the gate's hold and the Warden out of G; the gate is left from G's landing, the checkpoint opens, and floor 2
+is the court as shipped (the hero at the court's entry). On the Choir the bell swings every 12 s of the floor's clock: the
+dais glows and a ring swells round it for 1.5 s, then a bright ring runs out to the walls, broken in the pillars' indigo
+shadows; caught in the open the hero loses a tenth of its health (an ember ring flashes under it), in a shadow nothing (an
+indigo ring). On the Observatory the basin is dry for 40 s, then the ash rises over it (a pale band) to the dashed line,
+holds and ebbs, every 40 s; in the ash the hero walks at 60 % and loses 6 % a second; the ash's edge swells along the
+basin's south wall 2 s before a rise; in the floor's last minute (from 2:30, the gate opening at 3:30) the line turns
+ember on the middle terrace's southern band and the tide reaches it. No jump on either floor.
+
+### 8.2 The lead's calls (2026-12-06), as built
+
+| Call | As built |
+|---|---|
+| The switch: `development/new-floor.txt`, `choir` or `observatory`, any case; other text the Choir; empty or missing nothing; Editor and development builds, the foundry; a release build ignores it | `DevelopmentStart.NewFloorSwitch`, `NewFloorStart.KeyFromSwitch` (pure) |
+| Floor 1 of the foundry plays the map: its sites (`OpenMapSites`), hall route, Forge, elite and gate, the Warden as stand-in, the floor's rule; floors 2+ as shipped | `EncounterController.DecideNewFloor`: the map built, `ArenaView.ShowOpenMap(map, sites)`, the hero at E; the rooms are floor 1's as the foundry plays them (`FoundryRooms`), placed through M0's seams |
+| It wins over `open-map.txt` and `outworks.txt` | `DecideOpenMap` and `DecideOutworks` play neither on such a run; `OpenMapKeyFor` gives null |
+| No jump on these floors | No `HeroJump`, no pad, no ready cue |
+| The Choir: the bell's clock starts at the floor's start; chapels, the gate's alcove and the entry passage outside the wave; the boss takes 5 %; BellRule's defaults | `BellService`: a `BellClock` on `BellLevers`' defaults stepped by the floor clock's advance (the horde's: frozen through a choice, the forge, the boss's reveal) from the floor's first frame; `BellRule.Reach`'s `Outside` beyond the octagon; `BossShare` for `EncounterController.GateBoss` |
+| The Observatory: 42 wide as O1 built; the caller passes the floor's clock and length (the gate's opening); AshTideRule's defaults | `AshTideService`: `AshTide(new AshTideLevers(), 8, 19)` read on `FloorClockSeconds` and `NewFloorStart.FloorLength(GateNotBeforeSeconds)` - floor 1's 210 s |
+
+### 8.3 What is built
+
+| Piece | As built | Where |
+|---|---|---|
+| The switch and the maps | `NewFloorStart` (pure): the key, the layout (`ChoirOfGearsLayout`, `AshenObservatoryLayout`), the hazard (`FloorHazard.Bell`, `FloorHazard.AshTide`, new kinds), the sites, the floor's length | `Scripts/Art/NewFloorStart.cs`, `IFloorSites.cs` |
+| The run | `DecideNewFloor` before the open map and the Outworks; `IsOnNewFloor` while the map is the floor in play; `LeaveNewFloor` in `DescendToNextFloor` (the horde released first): `ArenaView.HideOpenMap`, the hero at the court's `Entry` (the simulation's `EnterFloorMap`: a floor on another map starts at its entry), `NewFloorLeft` for the walk and the camera (`CombatSetup.OnNewFloorLeft`); a test hook `SkipFloorClock` | `EncounterController.NewFloor.cs` |
+| The greybox | `OpenMapGreybox`/`OpenMapView` as built for the open map: the Choir one level (its walls, dais and pillars as blocks), the Observatory three levels and six stairways; the court hidden, and shown again on floor 2 (B4b's `HideOpenMap`). New marks: a district (D) its 1.6 reach's ring round a smaller one, the Forge (F) an anvil in that ring, the gate (G) a portcullis in its 1.3 hold ring, an altar (Y) its 1.2 ring round a diamond; E and H as B4a drew them; the D, F and G labels at 0.12 (the others 0.08), each kind its own colour | `OpenMapGreybox.PlanMarkers`, `OpenMapView.Label` |
+| (1) The room chest's spot | `IFloorSites.ChestSpot(roomIndex, out x, out y)`, asked first by `ChestRule.SpotFor` (the scene's `ChestSpawner` and the simulation's one body): the court answers false and keeps ChestRule's ring to the bit; `OpenMapSites` stands ChestRule's ring round the map's middle where a spawn's margin of floor stands, else carries each turn outward along its own direction a tenth of a unit at a time (`OpenMapSites.ChestRing`, never inlined, built once with the sites). The Observatory's and M0's test hall's rings stand where they stood, to the bit; the Choir's four come off the bell's dais at (6.2, 28), (0, 36.7), (-6.2, 28) and (0, 24.3), between the dais's rim and the pillars. A turn with no floor within 20 units (a test's corridor) keeps ChestRule's ring | `IFloorSites`, `FoundryMap`, `OpenMapSites`, `ChestRule` |
+| (2) The altars rebuilt | `AltarService` builds its field on the floor in play's sites and again, fresh, when they change (`FieldRebuilt`): floor 1's Y1/Y2, floor 2's court pair; `AltarView` draws the sigils again, lifted by the open map's ground on a new floor (the Observatory's north terrace) and by the court's ramp on the court. They hold only while an open map carries the court's sites (docs/65's open phase, `ArenaView.HoldsCourtSites`) | `AltarService`, `AltarView`, `ArenaView` |
+| (3) The leash | Every floor played on an open map leashes its horde by that map's walk (`OpenMapRun.LeashNav`: the map's `OpenMapNav`, null on the court and a hall): on a new floor `TickNewFloor` runs B4a's `StepLeashes` each frame the horde walks (not behind a choice or the forge's freeze) - beyond 20 units of walk, or cut off, for 2 s in which it came no nearer, a horde enemy leaves unpaid and the director fills its place; one still closing is never taken | `EncounterController.NewFloor.cs`, `.OpenMap.cs`, `OpenMapRun` |
+| (4) The hazard's service | Each rule's service runs only while the floor in play's sites name its hazard (`BellService.Rings`, `AshTideService.Floods`), as the pit's does (`PitEruptionService.Erupts`, unchanged): the bell or the ash on floor 1, the court's pit from floor 2 | `BellService`, `AshTideService`, `PitEruptionService` |
+| The bell | Each frame the floor's clock ran: the clock stepped by its advance (in steps of at most 0.5 s), each walker tracked (the hero; each wave and horde place with its body - a new body, or one stood up again from the pool, starts at the toll now ringing, so a running wave does not read it), and while a wave runs each walker read once by `BellClock.Strikes`; a struck hero pays `BellRule.Pay(max, 0.1)` (`IsTollingHero` names the killer), a struck enemy 0.4 of its own, the gate's boss 0.05; each toll's account closed as its wave ends (`Tolled`) | `Scripts/Core/BellService.cs` |
+| The bell's view | The eight shadows drawn always on the bell's floor (each from where the ray leaves its pillar to the octagon's wall, a subtle indigo); the warning: the dais glows, brightening and beating to the toll, and a ring swells round it from 5.9 to 7.3; the wave: a ring at the front's distance in 144 segments, each shown only where its middle is on the hall's floor, inside the octagon and out of every shadow, fading toward the walls; a ring flashing out under the hero, ember struck, indigo spared (0.55 s). Built once; a frame sets colours and scales and, while a wave runs, its vertices in place | `Scripts/UI/BellView.cs`, `UI/Arena/FloorRuleShapes.cs` |
+| The ash | Each frame the floor's clock ran: the tide read (`AshTide.Read`), the hero in its ash (`AshTide.InAsh`) stepping its `AshExposure` and paying `AshTide.HeroTickDamage` a tick (`IsDrainingHero` names the killer); the walk's step through `AshTide.HeroPace` (`HeroMovementInput.FloorPace`: the frame's seconds times the stamina's factor, as the stamina's slow reaches the walk; null on every other floor); each tide's account closed as it leaves the floor (`TideEnded`). Enemies unhurt and unslowed (O1's proposal) | `Scripts/Core/AshTideService.cs`, `HeroMovementInput` |
+| The ash's view | The ash: a pale band over every walkable cell from the basin's south wall to the front, at its ground's height - the middle terrace's southern band and stairways too in the last minute; the next tide's stop (`StopY`) dashed across the hall, pale for a tide's line (y 16), ember for the band's (y 23), the band's stretch tinted ember while that tide is to come; the warning: a strip swelling along the basin's south wall and the line beating. Built once; a frame sets colours and scales and, while the front moves, the ash's vertices | `Scripts/UI/AshTideView.cs` |
+| Telemetry | `run_start` carries `new_floor` (the key); `bell_toll` (toll, floor_clock, hero `struck`/`sheltered`/`outside`/`none`, enemies_struck, enemies_killed, the hero's health); `ash_tide` (tide, start, band, hero_seconds, damage, floor_clock, the hero's health); run_end's `killed_by` names `bell_toll` or `ash_tide` when a rule fells the hero | `RunTelemetry`, `RunTelemetryContext.NewFloor`, `RunTelemetryBridge.WatchFloorRules`, `CombatSetup` |
+
+**Every new number** (named constants): `BellView.WaveSegments` 144, `WaveWidth` 0.45, `FlashSeconds` 0.55, `StripSteps`
+10, sorting orders -15 (the shadows, the dais's glow, the ash) and -14 (the rings, the lines, the flash); `AshTideView.DashLength`
+0.7, `DashGap` 0.45, `DashWidth` 0.14; `BellService.MaxStepSeconds` 0.5; `OpenMapSites.ChestTenths` 18, `ChestStepLimit` 200.
+Every rule number is BellRule's and AshTideRule's default.
+
+### 8.4 Choices where the brief left room (each the lead's to overturn)
+
+- *The hero after the new floor* stands at the court's entry (the origin), as the simulation's descent onto another map
+  stands it (`EnterFloorMap`), not at the court's gate; floor 2 then plays as shipped.
+- *The bell's clock is the floor's*: it steps by the floor clock's advance, so it freezes with the horde (a choice, the
+  forge, the boss's reveal), and a skip of the floor's clock (the test hook) rings the tolls it passes without reading
+  anyone. It stops when the horde goes (the boss's fall): the walk out of the gate is quiet. The same holds for the ash.
+- *The ash's drain runs on the frame's seconds* on frames the floor's clock ran (a skipped clock pays nothing); its slow
+  scales the walk's step, the dash's travel untouched.
+- *The chest's rule rather than a marker*: no layout changed (C1's and O1's grids and checksums stand).
+- *Enemies struck by the bell show their own hit feedback*; only the hero's flash is new.
+- *Both rule services are added on any new-floor run*, each inert off its floor.
+- *Not supported*: the development autopilot on these floors (it routes by the court's sites), `gate-arrival.txt` (ignored
+  on such a run), a new floor deeper than floor 1 (M3).
+
+### 8.5 The gate: nothing changes without the file
+
+Checked as docs/65 2.5 did: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder,
+`FullyQualifiedName~FoundryBatchReport.TheFoundryFloorOverASeedBatch`) on 2 floors and on 4, and P0a's Outworks probe
+(`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`, `OutworksResearch.TheOutworksProbe`),
+from a binary built at `lead-integrate-39` (`22165312`) and one built at this step's code (`41adddb6`, whose sources the
+tip keeps), each run from its own bin folder with a `FOUNDRY_OUT` of its own a job (the worktree's ignored `Temp/m1`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column (wall-clock seconds), as docs/65 2.5 found |
+| `outworks-p0a.csv` (111,946 bytes) and `outworks-p0a.md` | byte-identical |
+
+15 of 17 files byte-identical, the other two differing only in time (on 4 floors the two date lines fell in the same
+minute: only `Wall s` differs). The sizes are not M0's (5.6): the base moved under both sides alike (the weapon roster
+shipped as the default, `be98f7a4`). The 2-floor run's first filter took the whole report class and so also ran its
+Daggers' sweep once a side: `daggers-role.csv` (103,177 bytes) byte-identical too, its `.md` but its date line.
+
+### 8.6 Tests and checks
+
+CombatChecks and EditMode: `NewFloorTests` (18: the switch's word, every case; each floor's map, sites, hazard
+and length; the court's and a hall's chest on ChestRule's ring to the bit; an open map's ring on floor kept to the bit
+through ChestRule on both framings; the Choir's chest off the dais, on the floor, the first tenth out, a corridor's turn
+left to the ring; the bell's test spots - the open lane struck once, the shadow passed once - and the Observatory's in and
+out of the ash; the leash on every open map and nowhere else; an enemy left behind leaving and one closing staying),
+`OpenMapGreyboxTests.TheNewFloorsGreyboxesDrawEveryCellAndMarkEverySite` (2: the painter's order over every walkable cell,
+the blocks, the six stairways, a mark and a label for every site), `RunTelemetryTests` (2: `new_floor` on run_start;
+`bell_toll` and `ash_tide`). EditMode only: `DevelopmentSwitchTests` (the file read, and ignored by a release build; its
+word). PlayMode: `NewFloorsFlowTests` (8): the switch starts the Choir at E over `open-map.txt` and `outworks.txt` with
+the greybox, every site marked, the court hidden, the bell running, the altars at Y, the pit idle and run_start's key; the
+bell's toll strikes the hero in the open lane once for a tenth (the warning's glow and ring, the wave, the ember flash)
+and spares it in a shadow (the indigo flash), both logged; the Observatory starts on its three levels and six stairways,
+the tide holds the basin and the hero there walks at 60 % and pays the drain's ticks, on the dry terrace neither, the ebb
+logged; a floor 1 run on each map reaches the Warden out of G (the halls at D1 on, the Forge at F, the gate's hold moved
+on by the test hook), its gate opens at G's landing, and descending shows the court again with its altars and pit, the
+hero at its entry; without the file nothing changes; a frame on each floor allocates nothing (the bell's frame, its
+warning and its wave, the tide's frame, the ash, the walk's pace, the leash).
+
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: 1,490 passed, none failed (1,468 at
+`22165312`; 22 new: `NewFloorTests` 18, `OpenMapGreyboxTests` 2, `RunTelemetryTests` 2). No GUID duplicated (ten new `.meta`
+files, fresh random GUIDs).
+
+Unity's gates for the lead (no Unity in the worktree), the new classes and those over what changed beside them, then the
+suites as usual:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "NewFloorTests;OpenMapGreyboxTests;DevelopmentSwitchTests;RunTelemetryTests;FloorSitesTests;FloorSitesSceneTests;ChestRuleTests;OpenMapRunTests;ChoirOfGearsTests;BellRuleTests;AshenObservatoryTests;AshTideRuleTests;OpenMapTests;OpenMapLayoutTests;AltarFieldTests;PitEruptionRuleTests;FoundrySimulationTests;OpenMapSimulationTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewFloorsFlowTests;OpenMapFlowTests;OpenMapObjectivesFlowTests;OutworksFlowTests;OutworksJumpFlowTests;AltarFlowTests;PitEruptionFlowTests;ChestPresentationTests;FoundryRoomsFlowTests;RoomSiteFlowTests;GateBossFlowTests;GateHoldFlowTests;FoundryDescentFlowTests;ExitSealPresentationTests;LabelAllocationTests;DensityProofParityTests;FoundryActorDepthTests;ArenaViewTests;ArenaWalkTests;MapChoiceFlowTests;HordeFlowTests;TelemetryFlowTests;CombatSceneTests"
+
+**Risks.** *Not run here*: every Unity test above - the PlayMode flows were written against the code, not watched, so a
+first run may need small fixes (a flow's frame counts, the boss's reveal's wait). *Not measured*: the frame on the S23
+(the greybox a few thousand vertices a map; the ash's cells moved only while the front moves; the wave's 144 segments only
+while it runs), the build's cost at the run's start. *Not shaped*: the rules' numbers are BellRule's and AshTideRule's
+defaults, which M2 is fitting; the views are greybox, not the drawings' art.
