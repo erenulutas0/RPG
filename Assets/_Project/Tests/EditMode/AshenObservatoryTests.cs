@@ -19,7 +19,7 @@ namespace Cryptforge.Tests
         {
             OpenMapLayout layout = AshenObservatoryLayout.Layout;
             Assert.That(layout.Key, Is.EqualTo("O"));
-            Assert.That(layout.Columns, Is.EqualTo(AshenObservatoryLayout.Columns).And.EqualTo(OpenMap.MaxColumns));
+            Assert.That(layout.Columns, Is.EqualTo(AshenObservatoryLayout.Columns).And.EqualTo(42).And.LessThanOrEqualTo(OpenMap.MaxColumns));
             Assert.That(layout.Rows.Length, Is.EqualTo(AshenObservatoryLayout.Rows));
             Assert.That(OpenMapLayouts.All, Has.No.Member(layout));
             Assert.That(OpenMapLayouts.ByKey("O"), Is.Null);
