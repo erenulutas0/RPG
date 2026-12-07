@@ -924,8 +924,12 @@ namespace Cryptforge.Tests
                 Assert.That(asset, Is.Not.Null, c.Path);
                 Assert.That(UnityEngine.Resources.Load<HeroDefinition>(c.Resource), Is.SameAs(asset), c.Resource);
                 Assert.That((asset.Id, asset.MaximumHealth, asset.StartingWeapon.Id), Is.EqualTo((hero.Id, hero.MaximumHealth, hero.Weapon.Id)), c.Path);
+                // Both sides read a weapon's category base the same way: its own when set, else its plain damage and interval
+                // (WeaponDefinition.CategoryDamage / CategoryInterval; DescentSimulation.HeroWeapon's Create). The shared
+                // weapons that became signatures (the Saw, the Mortar, the Bow) set none.
                 Assert.That((asset.StartingWeapon.CategoryDamage, asset.StartingWeapon.CategoryInterval, asset.StartingWeapon.Range),
-                    Is.EqualTo((hero.Weapon.CategoryDamage, hero.Weapon.CategoryInterval, hero.Weapon.Range)), c.Path);
+                    Is.EqualTo((hero.Weapon.CategoryDamage > 0f ? hero.Weapon.CategoryDamage : hero.Weapon.Damage,
+                        hero.Weapon.CategoryInterval > 0f ? hero.Weapon.CategoryInterval : hero.Weapon.Interval, hero.Weapon.Range)), c.Path);
                 AbilityDefinition skill = asset.Ability;
                 Assert.That(AssetDatabase.GetAssetPath(skill), Is.EqualTo("Assets/_Project/Data/Abilities/" + c.Ability + ".asset"));
                 Assert.That((skill.Kind, skill.Damage, skill.Radius, skill.Cooldown, skill.Duration, skill.Amount),
