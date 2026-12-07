@@ -6,6 +6,9 @@ each hero carries its own weapon alone the whole run, and the Vanguard, Nix and 
 runs in every cohort (docs/69 section 6). This document designs three new shared weapons that refill the pool, builds them
 as pure rules, assets and simulation paths, and measures all six heroes with them.
 
+**Status 2026-12-07: built in the scene behind `development/shared-weapons.txt`** (section 13: with the three heroes' files,
+the six-hero roster on the phone; the pool decided by one body for both engines, `SharedWeaponPool`). Before it:
+
 **Status: pure rules, assets and the simulation, behind a research lever.** `FoundryLevers.SharedWeapons` puts the three in
 the roster's pool exactly when all three new heroes stand on the roster (`NewHeroesOnRoster`), which nothing the game ships
 or the default batch plays sets. No scene catalogue holds them (`CombatSetup._rosterWeapons` is unchanged); the assets,
@@ -632,3 +635,122 @@ read in the scene after its two new methods.
    Mines protect a hero who stands still more (a wider trigger, a closer ring - section 4's p3ring read no clear gain)?
 8. **The looks and the icons** (sections 8-9): the Anvil's steel-blue pin, the Mines' straw-amber vents, the Lance's
    white-hot blade - and section 9's three prompts for ChatGPT.
+
+## 13. Built in the scene (2026-12-07)
+
+The three are playable in a development build behind one file, so the owner can play docs/69's six-hero roster on the
+phone: `development/shared-weapons.txt` (any text but `off`; a release build ignores it, as every development switch)
+puts the Gravity Anvil, Ember Mines and the Searing Lance in the scene's shared pool after the shipped weapons. With it
+and the three heroes' files (docs/69 11.1) every hero draws its own weapon, then the three - the six-hero roster sections
+5-7 measured. Without it the scene's catalogue is as shipped (with the three heroes' files, docs/69's empty pool).
+
+### 13.1 Turning it on on the phone
+
+A development APK (docs/23's runbook), then, from a folder holding the files - the three weapons with the six heroes:
+
+    echo on> shared-weapons.txt
+    echo on> nix.txt
+    echo on> bastion.txt
+    echo on> voltwright.txt
+    echo on> beaconkeeper.txt
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb push shared-weapons.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+    adb push nix.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+    adb push bastion.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+    adb push voltwright.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+    adb push beaconkeeper.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+The files are read as the scene loads (each run's start): restart the app or start a run after pushing. `shared-weapons.txt`
+alone (no hero file) adds the three to today's pool - section 6's "today's roster with the three added": the Vanguard's
+cards are its Sword, the Daggers, the Mortar, the Bow, the Saw, then the three. To start a run holding one of them (a
+quick look at its effect), push a `start-weapon.txt` naming it the same way (`echo weapon_gravity_anvil> start-weapon.txt`,
+`weapon_ember_mines`, `weapon_searing_lance`); it names nothing without `shared-weapons.txt`. To take the three away:
+
+    adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/shared-weapons.txt
+
+### 13.2 What is built
+
+| Piece | As built | Where |
+|---|---|---|
+| The switch and the pool | `DevelopmentStart.SharedWeapons` (the one gate) and `SharedWeaponsWhen`: `Always` while the file is on, `Never` without it. **One body decides the pool for both engines**: `SharedWeaponPool.Joins(when, rosterHeroIds)` (`Always`, `Never`, `WithTheNewHeroes`: all three new heroes on the roster) and `SharedWeaponPool.Pool(shipped, shared)` (the shipped pool in its order, then the three) - the scene's `CombatSetup.AllWeapons` over `_weapons`, `_rosterWeapons` and the new `_sharedWeapons` (the three assets, the Gameplay scene's one change), the simulation's `SharedWeaponsIn` and `SharedPoolFor` (whose enum `SharedPool` is now `SharedWeaponsJoin`, the pure one). `WeaponRoster.Catalogue` then keeps every hero's own weapon and every weapon no roster hero starts with, as before. `start-weapon.txt` can name one of the three only with the switch (it reads `AllWeapons`) | `Scripts/Progression/SharedWeaponPool.cs`, `DevelopmentStart`, `CombatSetup.AllWeapons`, `SharedWeaponsJoined`, `Gameplay.unity` |
+| The kit | `SharedWeaponsKit` on `AttackController.Shared`, set by `CombatSetup.StartSharedWeapons` with the switch alone (null on every enemy's attacker and on the hero's without it): the weapon's id (`CombatSetup.WeaponIdOf`, the loadout's slot), the gate boss (`EncounterController.GateBoss`), an elite room's enemy (`IsHeavy` off the gate: the simulation's `Foe.Elite`), the fight's hold, the floor of the moment for a mine's spot (`ArenaView.Geometry.IsOnPlatform`: the court's `IFloorMap.Contains(x, y, 0)`, the simulation's `Ground.Contains`); its counters and its events for the look | `Scripts/Combat/SharedWeaponsKit.cs` |
+| The Gravity Anvil | An Area weapon, struck by `AttackController`'s existing path. After its strike (after the kit's passive, as the simulation's `PinStruck` follows `KitStruck`), its target and every enemy of its ring are dazed `GravityAnvilRule.DazeOn(DazeOf(id), gateBoss, elite)` through `SlowStatus.On(enemy, FightHold).State.Daze` - docs/57's daze: `PackMotion.SetSlow` stops the walk, `AttackController.Slow` holds the swing, the reveal holds its seconds. An elite 0.4 s, a gate boss never | `SharedWeaponsKit.Struck` |
+| The Searing Lance | `WeaponBehavior.Pierce`: `AttackController.Fire` gathers its line where an area weapon gathers its circle - `SearingLanceRule.LineEnd` from the hero through the target at the weapon's reach, `Targeting.CollectAlong` (every living candidate within the line's half-width, `SearingLanceRule.OnLine`, in the candidates' order, the target among them: the simulation's `CollectAlongLine`) - and `WeaponRuntime.TryAttack` lands it unchanged: the target the thrust, the line `PierceFraction`. Its x1.5 on an elite is the loadout's (`EliteRule.EliteShareOf`, `WeaponLoadout.HandShares`) | `AttackController.CollectAlongLine`, `Targeting.CollectAlong` |
+| Ember Mines | `WeaponBehavior.Mines`: `AttackController.Fire` branches before the ready check (the simulation's `MinesSlot`): the attacker's `EmberMineField` (made the first time, a fixed pool of 8) ages on the frame's step - `Update` runs only while the fight is not held, so the reveal holds it - every armed mine an enemy stands on bursts oldest first (`Targeting.SteppingOn`, `EmberMineRule.Triggers`; the burst's enemies `Targeting.CollectInBlast`, `EmberMineRule.InBlast` at the weapon's `SplashRadius`, into a kept list of 64; `WeaponRuntime.Blast`), then a ready weapon with an enemy within its reach lays (`TryLay`) at `EmberMineRule.Spot` on the ring, at the hero's feet off the floor. A burst is the weapon's strike: `StruckWith` on the enemy that set it off (Ember Memory lights it, as the simulation's `Ignite`), `LastStrikeFelled` its kills; a lay of a first-slot Mines is the hero's swing. The descent clears the field (`CombatSetup.OnCheckpointChosen`, the simulation's `SharedWeaponsLeaveFloor`), and so do the open map's swap and the new floor's exit. No collider, no physics, nothing allocated a frame | `AttackController.FireMines`, `BurstMine`, `ClearMines`, `Targeting.SteppingOn`, `CollectInBlast` |
+| The look (greybox) | `SharedWeaponsView`, added by `StartSharedWeapons` alone, on `HeroKitView`'s pattern (code-drawn sprites made once, pooled renderers placed in `LateUpdate`): the Anvil - a dark iron anvil with a brass face dropping onto its target over 0.15 s and a steel-blue ring bursting out to its `SplashRadius` (0.3 s); a steel-blue daze mark (three pips) over every pinned enemy's head while the pin holds; the Lance - a white-hot streak from the hero's chest to the line's end fading to straw (0.15 s); the Mines - an iron stud per live mine (8), dim while it arms, a slow straw-amber glow once armed, and a straw-amber ring at the burst's radius. `EffectArt.StrikeFor` names the three `StrikeEffect.SharedWeapon` (appended), so `CombatEffectsView` draws only a crit's star at their targets. No colour is the telegraphs' red-orange | `Scripts/UI/SharedWeaponsView.cs`, `EffectArt`, `CombatEffectsView` |
+| The icons (placeholders) | `PlaceholderWeaponIcons`: until section 9's icons are painted (and appended by `build_upgrade_icons.py`), each of the three and its lines borrows an icon the set holds - the Anvil the Magma Mortar's and its lines', the Mines the Cinder Saw's, the Lance the Forge Bow's (its attack-speed line the Bow's weapon icon) - tinted with its own light (steel blue, straw-amber, white-hot straw). `RunChoiceView` (the card) and `LoadoutBadgesView` (the socket) ask for it only where the set has no icon for the id, so a painted icon replaces it with no code change | `Scripts/Art/PlaceholderWeaponIcons.cs`, `RunChoiceView.IconFor`, `LoadoutBadgesView.IconFor` |
+| The words | section 8's rows (English and Turkish, docs/60) were there; the cards and the badges read them | `Resources/Localisation/Strings.txt` |
+| Telemetry | `run_end`'s weapon lists carry the three's ids already. With the switch, `run_end` ends with `anvil_dazed`, `anvil_daze_sec`, `lance_pierced`, `mines_laid`, `mines_burst`, `mine_caught` (after docs/69's kit keys; through the context's `HeroKitKeys` hook, so `RunTelemetry` is unchanged) - the simulation's `FoundryResult` counters | `CombatSetup.SharedWeaponKeys` |
+
+Every float the scene and the simulation take alike goes through the rules' never-inlined bodies (`DazeOn`, `Spot`,
+`Triggers`, `InBlast`, `LineEnd`, `OnLine`); nothing rounds a float product to an integer.
+
+### 13.3 The gate: the default batch byte-identical
+
+The simulation's code changed in two places - `SharedWeaponsIn` and `SharedPoolFor` call `SharedWeaponPool` (the pool's one
+body) - and `EffectArt` and the new `PlaceholderWeaponIcons` compile into it but are read by no run. Checked as section 10:
+docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`,
+`FOUNDRY_EDITOR` an empty folder) on 2 floors and on 4, and P0a's Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a
+FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`, `OutworksResearch.TheOutworksProbe`), from a binary built at `lead-integrate-41`'s
+tip (`eca76630`) and one built from this step's code, each in its own folder with a `FOUNDRY_OUT` of its own
+(`E:/sharedscene-a15279/bin-before`, `bin-after`, `out-before-*`, `out-after-*`, outside the repository):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two differing in time only - the same files and sizes as section 10's. The
+scene's code (the switch, the kit, the attacker, the targeting, the views) is not compiled into the simulation.
+
+### 13.4 Tests, checks, and what Unity must run
+
+- **New: `SharedWeaponPoolTests`** (6, in CombatChecks and Unity's EditMode): the three and the new heroes are the
+  simulation's; `Joins` for each mode (`WithTheNewHeroes` asks all three heroes, in any order); `Pool`'s order, once each,
+  its nulls; the simulation's `SharedPoolFor` is the body's (null at the default levers; the shipped six then the three
+  with the six heroes or `Always`; none with `Never`), and the Vanguard's catalogue with the six heroes, with and without
+  `nix.txt`; the three strike as `StrikeEffect.SharedWeapon`, every other weapon as before; each of the three and its lines
+  borrows an offered icon with a light tint that is not the telegraphs' red-orange, and nothing else borrows.
+- **Changed:** `SharedWeaponsTests` and `NewHeroesSimulationTests` name `SharedWeaponsJoin` (was `DescentSimulation.SharedPool`),
+  `NewHeroesResearch` too; `DevelopmentSwitchTests.AReleaseBuildIgnoresEveryDevelopmentFileTheGateArrivalIncluded` reads
+  `shared-weapons.txt`, and `TheSharedWeaponsFilePutsTheThreeInThePool` (5 cases) holds the file (any text but `off`; the
+  six heroes' files alone leave the shipped pool; a release build ignores it); `UpgradeIconSetTests.
+  TheSharedWeaponsSwitchsThreeBorrowIconsTheSetHolds` reads the scene's `_sharedWeapons` (the simulation's three, in its
+  order, in no shipped catalogue) and holds every card and socket icon they borrow to the set.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,550 passed**, none failed (the 6 of
+  `SharedWeaponPoolTests` new).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- New `.meta` files with fresh GUIDs: `SharedWeaponPool.cs`, `SharedWeaponsKit.cs`, `SharedWeaponsView.cs`,
+  `PlaceholderWeaponIcons.cs`, `SharedWeaponPoolTests.cs`, `SharedWeaponsFlowTests.cs`; no GUID duplicated. The Gameplay
+  scene gains `CombatSetup._sharedWeapons` (the three assets); no prefab, setting or package changed.
+- **PlayMode, `SharedWeaponsFlowTests`** (6 tests, 10 cases): without the file (or `off`), with and without the six heroes,
+  the catalogue is the shipped one (the simulation's with `Never`), nothing is wired and `start-weapon.txt` cannot name the
+  Anvil; with it the cards are the simulation's catalogue with `Always` (today's roster and the six-hero one), and a new
+  weapon taken from the six-hero roster's offers is the Anvil or the Mines (the guarantee) and joins the attack; the Anvil
+  crushes its ring and pins it (0.8 s, an elite 0.4, the gate boss none, its drop, ring and marks drawn); the Lance
+  pierces two on its line (x1.5 on the elite), nothing off it or past its reach, its streak drawn; a mine laid on the ring
+  arms and bursts on the enemy that steps on it, the bystander outside the blast untouched; a frame with eight mines (the
+  attacker's step and the view) allocates nothing.
+
+**Unity's suites are the lead's** (no Unity in the worktree). EditMode - the new class and those over what this step
+touched (the switch, the pool, the simulation's roster, the weapons' assets and icons, the effects' art):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.SharedWeaponPoolTests;Cryptforge.Tests.SharedWeaponsTests;Cryptforge.Tests.DevelopmentSwitchTests;Cryptforge.Tests.UpgradeIconSetTests;Cryptforge.Tests.WeaponContentTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.WeaponRosterTests;Cryptforge.Tests.EffectArtTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.RunTelemetryTests;Cryptforge.Tests.CombatStateTests"
+
+PlayMode - the new flow and those through the changed scene paths (the catalogue and the offers, the attacker's frame and
+its targeting, the effects, the cards' and the sockets' icons, telemetry, the parity runs):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "SharedWeaponsFlowTests;WeaponRosterFlowTests;NewHeroesFlowTests;RiftbladeFlowTests;WeaponLoadoutFlowTests;UpgradeIconFlowTests;UpgradeFlowTests;CombatSceneTests;SimulationParityTests;StaffSplashTests;HeroFeelTests;TelemetryFlowTests;HordeBodyPoolTests;AbilityFlowTests;HeroSkillsFlowTests"
+
+### 13.5 What is left
+
+- **The owner on the phone**: the three in play with the six heroes (and with today's two); the anvil's drop and pin, the
+  lance's streak, the mines' studs and bursts at greybox level; the working names (section 12, question 1).
+- **The icons**: section 9's three prompts, then `build_upgrade_icons.py` appends them and the placeholders fall away.
+- **docs/42's exception for the Mines** (section 12, question 3) stands as asked: the scene's mines are a fixed pool of 8
+  points on the attacker, no collider, no physics, no update of their own.
+- **The gate bosses' shares** (section 7) are still proposed, not applied: with the switch the bosses are today's.
+- **For the lead**: the Unity suites above, and docs/23's APK for the phone.
