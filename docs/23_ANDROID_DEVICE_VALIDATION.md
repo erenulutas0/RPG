@@ -2405,6 +2405,10 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 3bb04c60 with the three new heroes behind development/bastion.txt, voltwright.txt and
+   beaconkeeper.txt (docs/69 11: Orr Bramm, Tess Coil, Sable Quill - their art, skill 1 and passive), the progression
+   lever behind development/progression.txt (docs/67: XP past the clock, the DANGER curve, champions, the overlevel)
+   and the shared weapons in the simulation only (docs/70) on top of
    main b9452a29 with the two new floors as greyboxes behind development/new-floor.txt (docs/66: choir
    or observatory; the bell's toll and its pillar shadows, the ash tide; floor 1 on the map, the Warden as stand-in)
    and the three new heroes' art sets, not yet wired (docs/68) on top of
@@ -2519,8 +2523,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 65EFDCE04EAA2C21... on 2026-12-07 01:34
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 69607659
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 7DE6ECA70D0E5B54... on 2026-12-07 04:09
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76775239
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
