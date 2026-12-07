@@ -34,6 +34,11 @@ namespace Cryptforge.Core
         // weapon kept to that hero (WeaponRoster). development/weapon-roster.txt "off" (the Editor and a development build
         // only) gives a run today's open catalogue again, _weapons' alone, for comparisons.
         [SerializeField] private WeaponDefinition[] _rosterWeapons;
+        // docs/70's three new shared weapons, in the pool's order: the Gravity Anvil, Ember Mines, the Searing Lance. In the
+        // roster's pool after _rosterWeapons only where SharedWeaponPool.Joins says so - development/shared-weapons.txt (the
+        // Editor and a development build only; DevelopmentStart.SharedWeapons) - and in no catalogue otherwise, so a release
+        // build and every run without the file draw from the shipped pool.
+        [SerializeField] private WeaponDefinition[] _sharedWeapons;
         [SerializeField] private PrototypeTextDefinition _text;
         [SerializeField] private Health _hero;
         [SerializeField] private AttackController _attack;
@@ -204,6 +209,7 @@ namespace Cryptforge.Core
                 _heroDefinition.Ability == null ||
                 !AllPresent(_upgrades) || !AllPresent(_relics) || !AllPresent(_weapons) ||
                 (_rosterWeapons != null && _rosterWeapons.Length > 0 && !AllPresent(_rosterWeapons)) ||
+                (_sharedWeapons != null && _sharedWeapons.Length > 0 && !AllPresent(_sharedWeapons)) ||
                 Array.IndexOf(_weapons, _heroDefinition.StartingWeapon) < 0)
             {
                 Debug.LogError("CombatSetup is missing required scene or definition references.", this);
@@ -353,6 +359,9 @@ namespace Cryptforge.Core
             // docs/69's new heroes (development/bastion.txt, voltwright.txt, beaconkeeper.txt): the kit on the hero's attacker,
             // its health and its weapons, and skill 1's reach.
             StartHeroKit();
+            // docs/70's three shared weapons (development/shared-weapons.txt): the Anvil's pin, the Lance's line and the mines'
+            // ground on the hero's attacker, and their greybox look. Nothing without the switch.
+            StartSharedWeapons();
             // docs/57 5.2: the first run that carries a newly forged skill names it and says when to tap it, once per skill
             // and profile. Presentation only; nothing at all for a run with no such skill.
             gameObject.AddComponent<SkillToastView>().Initialize(this, _ability);
@@ -659,8 +668,9 @@ namespace Cryptforge.Core
                 Pulses = () => RunTelemetry.PulsesFired(Upgrades.Loadout, Weapon),
                 // docs/46's Riftblade (development/nix.txt): run_end's Riftblade keys, for its passive's hero alone.
                 MomentumCrits = Momentum != null ? () => Momentum.Spent : (Func<int>)null,
-                // docs/69's new heroes: run_end's keys for the kit's hero alone (HeroKitKeys), null on every other run.
-                HeroKitKeys = Kit != null ? HeroKitKeys : (Action<TelemetryFields>)null
+                // docs/69's new heroes: run_end's keys for the kit's hero alone (HeroKitKeys), then docs/70's shared weapons'
+                // with development/shared-weapons.txt (SharedWeaponKeys); null on every other run.
+                HeroKitKeys = Kit != null || Shared != null ? RunEndKitKeys : (Action<TelemetryFields>)null
             };
             return RunTelemetryBridge.Attach(gameObject, context, _encounters, _ability);
         }
@@ -848,6 +858,8 @@ namespace Cryptforge.Core
         private void OnOpenMapSwapped(BossSwap swap)
         {
             Run.AddExperience(swap.TopUpExperience);
+            // docs/70's mines lie on the map they were laid on.
+            _attack.ClearMines();
             HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
             if (movement != null)
                 movement.PlaceAt(swap.ArriveX, swap.ArriveY);
@@ -858,6 +870,7 @@ namespace Cryptforge.Core
         // entry: the walk is put there on the court's ground and the camera on the hero at once.
         private void OnNewFloorLeft(float x, float y)
         {
+            _attack.ClearMines();
             HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
             if (movement != null)
                 movement.PlaceAt(x, y);
@@ -945,8 +958,15 @@ namespace Cryptforge.Core
             return null;
         }
 
-        // Every hero weapon the scene holds: _weapons, then the roster's shared weapons not already among them.
+        // Every hero weapon the scene holds: _weapons, then the roster's shared weapons not already among them - and docs/70's
+        // three after them where they join the pool (SharedWeaponsJoined).
         private WeaponDefinition[] AllWeapons()
+        {
+            WeaponDefinition[] shipped = ShippedWeapons();
+            return SharedWeaponsJoined ? SharedWeaponPool.Pool(shipped, _sharedWeapons, true) : shipped;
+        }
+
+        private WeaponDefinition[] ShippedWeapons()
         {
             if (_rosterWeapons == null || _rosterWeapons.Length == 0)
                 return _weapons;
@@ -956,6 +976,31 @@ namespace Cryptforge.Core
                     all.Add(_rosterWeapons[i]);
             return all.ToArray();
         }
+
+        // Whether docs/70's three join this scene's pool: SharedWeaponPool.Joins - the simulation's FoundryLevers.SharedWeapons
+        // body - over development/shared-weapons.txt (Always while it is on, Never without it: DevelopmentStart.SharedWeaponsWhen)
+        // and the roster's heroes. Read once a scene load, as the roster is; false where the scene holds none of them.
+        internal bool SharedWeaponsJoined
+        {
+            get
+            {
+                if (_sharedWeaponsJoined.HasValue)
+                    return _sharedWeaponsJoined.Value;
+                bool joins = false;
+                if (_sharedWeapons != null && _sharedWeapons.Length > 0)
+                {
+                    HeroDefinition[] roster = Roster();
+                    var ids = new string[roster.Length];
+                    for (int i = 0; i < ids.Length; i++)
+                        ids[i] = roster[i] != null ? roster[i].Id : null;
+                    joins = SharedWeaponPool.Joins(DevelopmentStart.SharedWeaponsWhen(), ids);
+                }
+                _sharedWeaponsJoined = joins;
+                return joins;
+            }
+        }
+
+        private bool? _sharedWeaponsJoined;
 
         // The weapons this run's cards draw from (docs/63): every hero weapon (AllWeapons) filtered by WeaponRoster - this
         // run's own weapon, then every weapon no hero of the roster starts with - the body the simulation's RosterCatalogue
@@ -1216,6 +1261,74 @@ namespace Cryptforge.Core
             KitView.Initialize(this, _hero, _ability, SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()));
         }
 
+        // docs/70's three shared weapons (behind development/shared-weapons.txt; docs/70 "Built in the scene"): where they join
+        // this scene's pool (SharedWeaponsJoined), the hero's attacker takes SharedWeaponsKit - the Anvil's pin by the weapon's
+        // id (the loadout's), the gate boss and an elite room's enemies for its shares (EncounterController.GateBoss, IsHeavy:
+        // the simulation's Foe.GateBoss and Foe.Elite), the fight's hold for the daze, the floor of the moment for a mine's
+        // spot (ArenaView.Geometry) - and SharedWeaponsView draws them. Nothing at all without the switch: the attacker's
+        // Shared stays null, and a Lance or Mines weapon can reach no attacker since no catalogue holds one.
+        private void StartSharedWeapons()
+        {
+            if (!SharedWeaponsJoined)
+                return;
+            var arena = FindFirstObjectByType<ArenaView>();
+            Shared = new SharedWeaponsKit
+            {
+                IdOf = WeaponIdOf,
+                IsGateBoss = enemy => enemy != null && ReferenceEquals(_encounters.GateBoss, enemy),
+                IsElite = enemy => enemy != null && !ReferenceEquals(_encounters.GateBoss, enemy) && _encounters.IsHeavy(enemy),
+                FightHold = _encounters.FightHold,
+                OnGround = arena != null ? (x, y) => arena.Geometry.IsOnPlatform(x, y) : (Func<float, float, bool>)null
+            };
+            _attack.Shared = Shared;
+            SharedView = gameObject.AddComponent<SharedWeaponsView>();
+            SharedView.Initialize(this, _hero, _attack, SharedSpriteMaterial.For(arena));
+        }
+
+        // docs/70's shared weapons' kit and look, with development/shared-weapons.txt; null on every other run.
+        public SharedWeaponsKit Shared { get; private set; }
+        public SharedWeaponsView SharedView { get; private set; }
+
+        // The id of the hero's weapon behind a runtime: the loadout's slot holding it on the foundry, the run's own weapon in the
+        // legacy engine; null for any other. At most three slots to look at, and no allocation (CombatEffectsView's way).
+        internal string WeaponIdOf(WeaponRuntime weapon)
+        {
+            if (weapon == null)
+                return null;
+            WeaponLoadout loadout = Upgrades != null ? Upgrades.Loadout : null;
+            if (loadout != null)
+            {
+                for (int i = 0; i < loadout.Count; i++)
+                    if (ReferenceEquals(loadout.At(i).Runtime, weapon))
+                        return loadout.At(i).WeaponId;
+                return null;
+            }
+            return ReferenceEquals(weapon, Weapon) && HeroWeapon != null ? HeroWeapon.Id : null;
+        }
+
+        // run_end's last keys: docs/69's kit's hero's (HeroKitKeys), then docs/70's shared weapons' (SharedWeaponKeys).
+        private void RunEndKitKeys(TelemetryFields end)
+        {
+            HeroKitKeys(end);
+            SharedWeaponKeys(end);
+        }
+
+        // run_end's keys for docs/70's shared weapons, with development/shared-weapons.txt alone (written last): the enemies the
+        // Anvil pinned and its pins' seconds, the enemies the Lance's line reached past its target, and the mines laid, burst
+        // and the enemies their bursts reached - read on the phone against the simulation's FoundryResult. The weapons' ids are
+        // in run_end's weapon lists already.
+        private void SharedWeaponKeys(TelemetryFields end)
+        {
+            if (Shared == null)
+                return;
+            end.Add("anvil_dazed", Shared.AnvilDazed)
+                .Add("anvil_daze_sec", (double)Shared.AnvilDazeSeconds)
+                .Add("lance_pierced", Shared.LancePierced)
+                .Add("mines_laid", Shared.MinesLaid)
+                .Add("mines_burst", Shared.MinesBurst)
+                .Add("mine_caught", Shared.MineCaught);
+        }
+
         // run_end's keys for docs/69's kit's hero (written last, as the Riftblade's): what each kit did over the run - the
         // signals docs/44's achievements and the unlocks need, read on the phone against the simulation's FoundryResult.
         private void HeroKitKeys(TelemetryFields end)
@@ -1381,6 +1494,8 @@ namespace Cryptforge.Core
             // Before the floor changes: the glyph goes out with the floor it was drawn on (the review of 2026-12-04: it
             // burned on into the next floor at the old floor's spot, where the simulation put it out).
             _ability.LeaveFloor();
+            // docs/70's Ember Mines go out with their floor too (the simulation's SharedWeaponsLeaveFloor; none without them).
+            _attack.ClearMines();
             _encounters.DescendToNextFloor();
         }
 

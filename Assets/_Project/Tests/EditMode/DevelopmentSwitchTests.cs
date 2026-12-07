@@ -64,6 +64,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.VoltwrightPath, "on");
                 Write(DevelopmentStart.BeaconkeeperPath, "on");
                 Write(DevelopmentStart.ProgressionPath, "on");
+                Write(DevelopmentStart.SharedWeaponsPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -88,6 +89,8 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
                     Is.EqualTo((true, true, true)), "docs/69's three on the roster.");
                 Assert.That(DevelopmentStart.Progression(), Is.True, "docs/67's progression lever.");
+                Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
+                    Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three in the pool.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -116,6 +119,8 @@ namespace Cryptforge.Tests
                 for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
                     Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.False, DevelopmentStart.DevelopmentHeroResourcePaths[i]);
                 Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
+                Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
+                    Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "The shipped pool in a release build.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -265,6 +270,40 @@ namespace Cryptforge.Tests
             Assert.That((hero.Id, hero.MaximumHealth, hero.Passive), Is.EqualTo(expected));
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That(DevelopmentStart.DevelopmentHeroOn(index), Is.False, "A release build ignores it.");
+        }
+
+        // docs/70's shared-weapons.txt (built in the scene 2026-12-07): any text in it but "off" puts the Gravity Anvil, Ember
+        // Mines and the Searing Lance in the pool - SharedWeaponPool's Always, whatever the roster; no file, nothing in it or
+        // "off" is Never, the shipped pool, even with all three new heroes on the roster (their signatures then empty it, as
+        // docs/69 11.1 says). The pool is SharedWeaponPool.Pool over the scene's order; a release build ignores the file.
+        [TestCase("on", true)]
+        [TestCase("anvil", true)]
+        [TestCase("  yes \n", true)]
+        [TestCase("off", false)]
+        [TestCase("   ", false)]
+        public void TheSharedWeaponsFilePutsTheThreeInThePool(string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(DevelopmentStart.SharedWeapons(), Is.False, "No file, the shipped pool.");
+            Assert.That(DevelopmentStart.SharedWeaponsWhen(), Is.EqualTo(Cryptforge.Progression.SharedWeaponsJoin.Never));
+            Write(DevelopmentStart.BastionPath, "on");
+            Write(DevelopmentStart.VoltwrightPath, "on");
+            Write(DevelopmentStart.BeaconkeeperPath, "on");
+            string[] six = { "hero_vanguard", "hero_cinder_arcanist", "hero_bastion", "hero_voltwright", "hero_beaconkeeper" };
+            Assert.That(Cryptforge.Progression.SharedWeaponPool.Joins(DevelopmentStart.SharedWeaponsWhen(), six), Is.False,
+                "The three heroes' files alone leave the shipped pool.");
+            Write(DevelopmentStart.SharedWeaponsPath, text);
+            Assert.That(Path.GetFileName(DevelopmentStart.SharedWeaponsPath), Is.EqualTo("shared-weapons.txt"));
+            Assert.That(DevelopmentStart.SharedWeapons(), Is.EqualTo(on));
+            Assert.That(DevelopmentStart.SharedWeaponsWhen(), Is.EqualTo(on ? Cryptforge.Progression.SharedWeaponsJoin.Always
+                : Cryptforge.Progression.SharedWeaponsJoin.Never));
+            Assert.That(Cryptforge.Progression.SharedWeaponPool.Joins(DevelopmentStart.SharedWeaponsWhen(), six), Is.EqualTo(on),
+                "With the six heroes on the roster.");
+            Assert.That(Cryptforge.Progression.SharedWeaponPool.Joins(DevelopmentStart.SharedWeaponsWhen(),
+                new[] { "hero_vanguard", "hero_cinder_arcanist" }), Is.EqualTo(on), "And on the shipped roster.");
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
+                Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

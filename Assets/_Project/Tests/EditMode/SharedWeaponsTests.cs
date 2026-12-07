@@ -219,11 +219,11 @@ namespace Cryptforge.Tests
                 Assert.That(DescentSimulation.CatalogueFor(hero.Weapon.Id, six).Select(w => w.Id),
                     Is.EqualTo(new[] { hero.Weapon.Id }.Concat(NewWeaponIds)), hero.Name + ": its own, then the three");
 
-            six.SharedWeapons = DescentSimulation.SharedPool.Never;
+            six.SharedWeapons = SharedWeaponsJoin.Never;
             Assert.That(DescentSimulation.CatalogueFor(DescentSimulation.SwordId, six).Select(w => w.Id), Is.EqualTo(new[] { DescentSimulation.SwordId }));
 
             DescentSimulation.FoundryLevers always = shipped.Copy("always");
-            always.SharedWeapons = DescentSimulation.SharedPool.Always;
+            always.SharedWeapons = SharedWeaponsJoin.Always;
             Assert.That(DescentSimulation.CatalogueFor(DescentSimulation.StaffId, always).Select(w => w.Id),
                 Is.EqualTo(new[] { DescentSimulation.StaffId, DescentSimulation.DaggersId, WeaponRoster.MagmaMortarId, WeaponRoster.ForgeBowId,
                     WeaponRoster.CinderSawId }.Concat(NewWeaponIds)));

@@ -108,6 +108,36 @@ namespace Cryptforge.Tests
                     yield return id;
         }
 
+        // docs/70's three behind development/shared-weapons.txt (CombatSetup._sharedWeapons, the simulation's three in its
+        // order): offers too with the switch, so each of them and of their lines has a card icon - the placeholder
+        // PlaceholderWeaponIcons lends until the owner's are painted, an icon the set holds - and each weapon a socket icon.
+        [Test]
+        public void TheSharedWeaponsSwitchsThreeBorrowIconsTheSetHolds()
+        {
+            string setup = Block(_scene, "Assets/_Project/Scripts/Core/CombatSetup.cs");
+            var ids = new List<string>();
+            foreach (string guid in Guids(setup, "_sharedWeapons", "{fileID"))
+            {
+                var weapon = Load<WeaponDefinition>(guid);
+                ids.Add(weapon.Id);
+                var shown = new List<string> { weapon.Id };
+                for (int i = 0; i < weapon.LevelUpCount; i++)
+                    shown.Add(weapon.LevelUpAt(i).Id);
+                foreach (string id in shown)
+                {
+                    if (_set.CardIconFor(id) != null)
+                        continue;
+                    Assert.That(PlaceholderWeaponIcons.TryBorrow(id, out string borrowed, out _), Is.True, id + " borrows an icon");
+                    Assert.That(_set.CardIconFor(borrowed), Is.Not.Null, $"{id}'s card wears {borrowed}'s icon");
+                    if (id == weapon.Id)
+                        Assert.That(_set.SlotIconFor(borrowed), Is.Not.Null, $"{id}'s socket wears {borrowed}'s");
+                }
+            }
+            Assert.That(ids, Is.EqualTo(Cryptforge.Progression.SharedWeaponPool.WeaponIds), "the Anvil, the Mines, the Lance");
+            foreach (string id in ids)
+                Assert.That(_weaponIds, Does.Not.Contain(id), id + " is in no catalogue the shipped scene offers");
+        }
+
         [Test]
         public void EveryIdAnOfferCanShowHasAnIcon()
         {

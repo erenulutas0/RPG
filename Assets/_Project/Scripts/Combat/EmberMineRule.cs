@@ -15,9 +15,9 @@ namespace Cryptforge.Combat
     //
     // docs/42 section 4's rule ("no projectile objects in V0.1") is kept in its spirit, as docs/63 section 7.3 asked of the
     // first weapon with objects: a mine is a pooled, capped point on the floor (Cap), stepped by the field the hero's
-    // attacker owns, never a body the fight follows; nothing flies. Research behind FoundryLevers.SharedWeapons until the
-    // scene plays it (docs/70 section 8); every number is the asset's (Weapon_EmberMines.asset) or the field's, each beside
-    // its sweep.
+    // attacker owns, never a body the fight follows; nothing flies. The simulation plays it behind FoundryLevers.SharedWeapons,
+    // the scene behind development/shared-weapons.txt (docs/70 section 13: AttackController.FireMines); every number is the
+    // asset's (Weapon_EmberMines.asset) or the field's, each beside its sweep.
     public static class EmberMineRule
     {
         public const string WeaponId = "weapon_ember_mines";

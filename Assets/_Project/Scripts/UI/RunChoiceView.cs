@@ -495,9 +495,12 @@ namespace Cryptforge.UI
                 _descriptionLabels[i].text = prompt.Cards[i].Description;
                 if (_cardIcons != null && i < _cardIcons.Length && _cardIcons[i] != null)
                 {
-                    Sprite icon = IconFor(prompt, i);
+                    Sprite icon = IconFor(prompt, i, out Color tint);
                     _cardIcons[i].sprite = icon;
                     _cardIcons[i].enabled = icon != null;
+                    // docs/70's placeholder icons wear their weapon's tint; every other icon its authored colour.
+                    if (_cardIcons[i].color != tint)
+                        _cardIcons[i].color = tint;
                 }
                 ShowRarity(i, prompt.Kind == ChoiceKind.Upgrade, prompt.Cards[i].Rarity);
                 ShowKind(i, prompt.Kind == ChoiceKind.Upgrade);
@@ -614,6 +617,20 @@ namespace Cryptforge.UI
             _rarityAccents[slot].enabled = known;
             if (known)
                 _rarityAccents[slot].color = RarityColours[tier];
+        }
+
+        // tint: white, or docs/70's placeholder tint where the set lacks the id and PlaceholderWeaponIcons lends one.
+        private Sprite IconFor(ChoicePrompt prompt, int slot, out Color tint)
+        {
+            tint = Color.white;
+            Sprite icon = IconFor(prompt, slot);
+            if (icon != null || _iconSet == null || _setup.Upgrades.CurrentOffer == null ||
+                prompt.Kind != ChoiceKind.Upgrade || slot >= _setup.Upgrades.CurrentOffer.Choices.Count)
+                return icon;
+            if (!PlaceholderWeaponIcons.TryBorrow(_setup.Upgrades.CurrentOffer.Choices[slot].Id, out string borrowed, out Rgba lent))
+                return null;
+            tint = new Color32(lent.R, lent.G, lent.B, lent.A);
+            return _iconSet.CardIconFor(borrowed);
         }
 
         private Sprite IconFor(ChoicePrompt prompt, int slot)

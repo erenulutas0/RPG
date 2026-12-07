@@ -229,6 +229,18 @@ namespace Cryptforge.Core
             }
         }
 
+        // docs/70's three new shared weapons, built in the scene 2026-12-07 behind this switch: any text in it but "off" puts
+        // the Gravity Anvil, Ember Mines and the Searing Lance in the roster's shared pool after the shipped weapons
+        // (SharedWeaponPool, the simulation's FoundryLevers.SharedWeapons body: Always while it is on, Never without it), so
+        // every hero's cards may hand them over - with bastion.txt, voltwright.txt and beaconkeeper.txt, the six-hero roster
+        // docs/70 measured. Only the Editor and a development build look; nothing without the file, so a release build, the
+        // default batch and the simulation play the shipped pool.
+        public const string SharedWeaponsFileName = "shared-weapons.txt";
+        public static string SharedWeaponsPath => PathOf(SharedWeaponsFileName);
+        public static bool SharedWeapons() => SwitchOn(SharedWeaponsFileName);
+        public static Cryptforge.Progression.SharedWeaponsJoin SharedWeaponsWhen() =>
+            SharedWeapons() ? Cryptforge.Progression.SharedWeaponsJoin.Always : Cryptforge.Progression.SharedWeaponsJoin.Never;
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

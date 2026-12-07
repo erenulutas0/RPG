@@ -276,7 +276,26 @@ namespace Cryptforge.UI
             return icon != null ? icon : _icons.SlotIconFor(id);
         }
 
+        // docs/70's placeholder sockets: a weapon the set lacks wears the icon PlaceholderWeaponIcons lends it, tinted; every
+        // other id its own (white).
+        private Sprite IconFor(string id, bool evolved, out Color tint)
+        {
+            tint = Color.white;
+            Sprite icon = IconFor(id, evolved);
+            if (icon != null || _icons == null || !PlaceholderWeaponIcons.TryBorrow(id, out string borrowed, out Rgba lent))
+                return icon;
+            tint = new Color32(lent.R, lent.G, lent.B, lent.A);
+            return _icons.SlotIconFor(borrowed);
+        }
+
         // An icon at the left and the level beside it, or the name over the level as the row was built.
+        private static void Arrange(Badge badge, Sprite icon, Color tint)
+        {
+            if (badge.Icon.color != tint)
+                badge.Icon.color = tint;
+            Arrange(badge, icon);
+        }
+
         private static void Arrange(Badge badge, Sprite icon)
         {
             badge.Icon.sprite = icon;
@@ -376,7 +395,8 @@ namespace Cryptforge.UI
             badge.Name.color = badge.Level.color = evolved ? EvolvedInk : Ink;
             badge.Plate.color = badge.PlateColour;
             badge.Accent.color = evolved ? EvolvedInk : badge.AccentColour;
-            Arrange(badge, IconFor(id, evolved));
+            Sprite icon = IconFor(id, evolved, out Color tint);
+            Arrange(badge, icon, tint);
             badge.ShownId = id;
             badge.ShownLevel = level;
             badge.ShownEvolved = evolved;

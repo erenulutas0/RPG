@@ -77,9 +77,9 @@ namespace Cryptforge.Tests
             // three new heroes on the roster), "new" (in on any roster) or "none" (out: docs/69's empty six-hero pool, run for
             // run); POOL_TUNE retunes them (PoolTune).
             string pool = Environment.GetEnvironmentVariable("HEROES_POOL") ?? "default";
-            DescentSimulation.SharedPool shared = pool == "new" ? DescentSimulation.SharedPool.Always
-                : pool == "none" ? DescentSimulation.SharedPool.Never
-                : pool == "default" ? DescentSimulation.SharedPool.WithTheNewHeroes
+            SharedWeaponsJoin shared = pool == "new" ? SharedWeaponsJoin.Always
+                : pool == "none" ? SharedWeaponsJoin.Never
+                : pool == "default" ? SharedWeaponsJoin.WithTheNewHeroes
                 : throw new ArgumentException("HEROES_POOL is default, new or none: " + pool);
             PoolTune tune = PoolTune.Parse(Environment.GetEnvironmentVariable("POOL_TUNE"));
             // HEROES_EVO=1: the shared weapons' research evolutions (FoundryLevers.RosterEvolutions: docs/63 section 16's for

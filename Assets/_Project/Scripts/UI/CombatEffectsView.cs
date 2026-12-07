@@ -1252,6 +1252,11 @@ namespace Cryptforge.UI
                     edge.Renderer.color = _sawRingTint;
                     break;
                 }
+                case StrikeEffect.SharedWeapon:
+                    // docs/70's three: SharedWeaponsView draws the anvil, the lance's streak and the mines; a crit's star here.
+                    if (critical)
+                        ShowCritStar(anchor, ground);
+                    break;
                 default:
                     Effect cuts = StandOn(Show(_doubleSlash, _doubleSlashFrameDuration, anchor, _sortingOrder + StrikeOrder),
                         ground);

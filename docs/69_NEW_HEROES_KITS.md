@@ -855,7 +855,8 @@ each hero's stance, walks, strikes on the move and skill 1 in the Foundry.
   (Ground Out failed).
 - **The shared pool** (section 6): each new hero takes its weapon out of the pool; all three together empty it. The new
   shared weapons (another agent's step) must refill it before the six ship together; then the gate bosses' shares want a
-  re-read (question 3).
+  re-read (question 3). Built 2026-12-07: docs/70's three refill it in the scene behind `development/shared-weapons.txt`
+  (docs/70 section 13, its adb commands with the three heroes' files).
 - **The art the kits still borrow**: the three icons, the greybox rings, lines and pips, and Molten Guard playing the
   Bastion's Groundbreak cast. docs/68's phone checks (11.3).
 - **For the owner**: questions 3 (the gate band), 4 (now answered by the plate's trim, for the owner to feel), 5 (Sable's
