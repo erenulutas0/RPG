@@ -490,6 +490,97 @@ namespace Cryptforge.Tests
         }
 
         // ---------------------------------------------------------------------------------------------------------------
+        // The gate's magnet (docs/67 section 14)
+        // ---------------------------------------------------------------------------------------------------------------
+
+        // While the magnet is on, the drops that fall from then on are picked up from its radius - oldest first, the edge
+        // included - and those past it lie; a drop already lying as it came on keeps the hero's own reach. Taken away, every
+        // drop has the hero's own reach again, and coming on again it pulls only what falls after. A wider gear reach stands.
+        [Test]
+        public void TheMagnetPullsTheDropsThatFallWhileItIsOn()
+        {
+            var run = new RunState(1000, 0.5f, 0, 1);
+            var drops = new GroundDrops(run);
+            Assert.That(drops.MagnetRadius, Is.Zero, "No magnet: every run without the lever.");
+            drops.Add(2f, 0f, 1, 0);
+            Assert.That(drops.IsPulled(drops.At(0)), Is.False);
+            Assert.That(drops.ReachOf(drops.At(0)), Is.EqualTo(DropRule.PickupRadius));
+            drops.SetMagnet(DropRule.MagnetRadius);
+            drops.Add(-2f, 0f, 2, 1);
+            drops.Add(0f, DropRule.MagnetRadius, 4, 0);
+            drops.Add(-(DropRule.MagnetRadius + .05f), 0f, 8, 0);
+            drops.Add(.9f, 0f, 16, 0);
+            Assert.That(drops.IsPulled(drops.At(0)), Is.False, "Lying as the magnet came on.");
+            Assert.That(drops.ReachOf(drops.At(0)), Is.EqualTo(DropRule.PickupRadius));
+            Assert.That(drops.IsPulled(drops.At(1)), Is.True, "Fallen since.");
+            Assert.That(drops.ReachOf(drops.At(1)), Is.EqualTo(DropRule.MagnetRadius));
+
+            var order = new List<int>();
+            drops.Collecting += drop => order.Add(drop.Experience);
+            Assert.That(drops.CollectNear(0f, 0f), Is.EqualTo(3), "The drops fallen since, within its radius.");
+            Assert.That(order, Is.EqualTo(new[] { 2, 4, 16 }), "Oldest first.");
+            Assert.That(run.Experience, Is.EqualTo(22));
+            Assert.That(run.Gold, Is.EqualTo(1));
+            Assert.That(drops.Count, Is.EqualTo(2), "The old drop two units off and the new one past the radius lie.");
+
+            drops.SetMagnet(DropRule.MagnetRadius);
+            Assert.That(drops.IsPulled(drops.At(1)), Is.True, "Set again while on, the magnet pulls what it pulled.");
+            drops.SetMagnet(0f);
+            Assert.That(drops.IsPulled(drops.At(1)), Is.False);
+            Assert.That(drops.CollectNear(-(DropRule.MagnetRadius + .05f) + 2f, 0f), Is.Zero, "Taken away: two units off lies again.");
+            drops.SetMagnet(DropRule.MagnetRadius);
+            Assert.That(drops.IsPulled(drops.At(1)), Is.False, "On again, it pulls only what falls after.");
+            drops.Add(5f, 5f, 32, 0);
+            Assert.That(drops.IsPulled(drops.At(2)), Is.True);
+
+            drops.SetPickupRadius(DropRule.MagnetRadius + 1f);
+            Assert.That(drops.ReachOf(drops.At(2)), Is.EqualTo(DropRule.MagnetRadius + 1f), "A wider gear reach stands.");
+            Assert.That(DropRule.MagnetReach(1.12f, 0f), Is.EqualTo(1.12f));
+            Assert.That(DropRule.MagnetReach(1f, DropRule.MagnetRadius), Is.EqualTo(DropRule.MagnetRadius));
+            Assert.That(() => drops.SetMagnet(-1f), Throws.InstanceOf<ArgumentOutOfRangeException>());
+            Assert.That(() => drops.SetMagnet(float.NaN), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        // The proposal carries the magnet; the lever's copy keeps it.
+        [Test]
+        public void TheProposalCarriesTheGatesMagnet()
+        {
+            ProgressionLever lever = ProgressionLever.Proposed();
+            Assert.That(lever.MagnetRadius, Is.EqualTo(DropRule.MagnetRadius));
+            Assert.That(DropRule.MagnetRadius, Is.GreaterThan(DropRule.PickupRadius));
+            lever.MagnetRadius = 2f;
+            Assert.That(lever.Copy().MagnetRadius, Is.EqualTo(2f));
+        }
+
+        // In the simulation the magnet is on while the gate boss stands and nowhere else: on the same seeds the floors play as
+        // without it until the gate boss walks out (the level and the drops gathered as it does), and from then on the boss
+        // room's kills are gathered through the fight rather than swept at the gate - fewer drops lie for the sweep.
+        [Test]
+        public void TheGatesMagnetGathersTheBossRoomsDropsAndNothingBefore()
+        {
+            DescentSimulation.FoundryLevers plain = FoundryCohorts.Levers(AutopilotCohort.Careful, 1, PilotRealism.Typical()).Copy("no magnet");
+            plain.Progression = ProgressionLever.Proposed();
+            plain.Progression.MagnetRadius = 0f;
+            DescentSimulation.FoundryLevers magnet = plain.Copy("magnet");
+            magnet.Progression = ProgressionLever.Proposed();
+            int sweptPlain = 0, sweptMagnet = 0, gates = 0;
+            foreach (int seed in new[] { 1, 2, 3 })
+            {
+                DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, plain);
+                DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, magnet);
+                Assert.That(b.LevelAtGate, Is.EqualTo(a.LevelAtGate), $"seed {seed}: the floor is today's up to the gate boss");
+                Assert.That(b.ClockAtGate, Is.EqualTo(a.ClockAtGate), $"seed {seed}");
+                if (a.Outcome != DescentSimulation.FoundryOutcome.Cleared || b.Outcome != DescentSimulation.FoundryOutcome.Cleared)
+                    continue;
+                gates++;
+                sweptPlain += a.DropsSwept;
+                sweptMagnet += b.DropsSwept;
+            }
+            Assert.That(gates, Is.GreaterThan(0), "A floor 1 cleared.");
+            Assert.That(sweptMagnet, Is.LessThan(sweptPlain), "The boss room's drops drift to the hero through the fight.");
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------
         // The lever in the simulation
         // ---------------------------------------------------------------------------------------------------------------
 

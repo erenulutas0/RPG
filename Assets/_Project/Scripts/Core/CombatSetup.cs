@@ -1443,9 +1443,13 @@ namespace Cryptforge.Core
         {
             // Whatever still lies on the floor flies to the hero before anything else happens, so the floor's gold is
             // whole when the checkpoint shows it and its level-ups are offered before the checkpoint opens. Under docs/67's lever
-            // its experience at the lever's share (GroundDrops.CollectAll; the simulation's SweepDrops).
+            // its experience at the lever's share (GroundDrops.CollectAll; the simulation's SweepDrops), the gate's magnet taken
+            // away first, so the next floor's walk opens at the hero's own reach.
             if (Progression != null)
+            {
+                Drops.SetMagnet(0f);
                 Drops.CollectAll(Progression.SweepExperienceShare);
+            }
             else
                 Drops.CollectAll();
             Profile.RecordFloorCleared(_encounters.FloorNumber, Tier);

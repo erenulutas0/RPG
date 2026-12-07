@@ -66,6 +66,9 @@ namespace Cryptforge.UI
         private const float ExperienceScale = .30f / (96f / 128f * 800f / 1254f);
         private const float PickupSeconds = .22f;
         private const float DistantSeconds = .42f;
+        // docs/67's magnet: the floor units a second a pile drifts to the hero (Fly) - .75 s from the magnet's edge (3 units),
+        // slow enough to read as a pull on the phone rather than a pickup.
+        internal const float MagnetDriftSpeed = 4f;
         private readonly List<Visual> _ground = new List<Visual>(MaxShownPiles);
         private readonly List<Visual> _flights = new List<Visual>(32);
         private readonly Stack<Visual> _free = new Stack<Visual>(32);
@@ -392,8 +395,19 @@ namespace Cryptforge.UI
         private void Fly(Visual visual)
         {
             visual.Elapsed = 0f;
-            visual.Duration = DropRule.IsWithinReach(_hero.position.x, ArenaFloor.FloorY(_hero.position.y),
-                visual.Origin.x, ArenaFloor.FloorY(visual.Origin.y)) ? PickupSeconds : DistantSeconds;
+            float heroX = _hero.position.x;
+            float heroY = ArenaFloor.FloorY(_hero.position.y);
+            float originY = ArenaFloor.FloorY(visual.Origin.y);
+            if (DropRule.IsWithinReach(heroX, heroY, visual.Origin.x, originY))
+                visual.Duration = PickupSeconds;
+            // docs/67's magnet (GroundDrops.MagnetRadius, while the gate boss stands): a pile the magnet took from beyond the
+            // hero's own reach drifts to it at MagnetDriftSpeed rather than snapping across - never quicker than a distant
+            // pickup's flight. The floor's sweep comes after the magnet is taken away, so it flies as before.
+            else if (_drops != null && _drops.MagnetRadius > 0f)
+                visual.Duration = Mathf.Max(DistantSeconds,
+                    Mathf.Sqrt(ArenaFloor.FloorDistanceSquared(heroX, heroY, visual.Origin.x, originY)) / MagnetDriftSpeed);
+            else
+                visual.Duration = DistantSeconds;
             visual.Shadow.SetActive(false);
             _flights.Add(visual);
         }

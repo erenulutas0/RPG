@@ -2709,6 +2709,9 @@ namespace Cryptforge.Tests
                 EntrySides.Place(_waveOrdinal, count, heroX, heroY, Map, EntryDepth, FormationSpacing, BodySpacing,
                     _placements);
                 _gateBossWave = atGate;
+                // docs/67's magnet (DescentSimulation.Progression.cs): on as the gate boss walks out, off with any other wave;
+                // nothing without the lever.
+                GateMagnet(atGate);
                 // The boss walks out of the floor's gate (docs/66 M0, IFloorSites.PlaceAtGate: the court's
                 // FoundryMap.PlaceAtGate).
                 if (atGate)

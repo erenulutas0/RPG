@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Economy;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using NUnit.Framework;
@@ -13,7 +14,8 @@ namespace Cryptforge.Tests
 {
     // docs/67's progression and time pressure in the scene (development/progression.txt): past the floor's knee the horde
     // still pays, the HUD's clock says the danger's rank, the crowd climbs towards the cap rather than jumping to it, and
-    // without the file the overrun is today's. The development floor clock starts each run near the knee.
+    // without the file the overrun is today's. The development floor clock starts each run near the knee. The gate's magnet
+    // (docs/67 section 14): with the gate boss out a drop past the hero's own reach drifts to it; without the file it lies.
     public sealed class ProgressionFlowTests
     {
         [UnitySetUp] public IEnumerator Begin(){TestProfile.Begin();Time.timeScale=1;yield return null;}
@@ -28,6 +30,18 @@ namespace Cryptforge.Tests
         {
             File.WriteAllText(DevelopmentStart.RegionPreviewPath,"foundry");
             File.WriteAllText(DevelopmentStart.FloorClockPath,clock);
+            if(progression)File.WriteAllText(DevelopmentStart.ProgressionPath,"on");
+            yield return SceneManager.LoadSceneAsync("Assets/_Project/Scenes/Gameplay/Gameplay.unity");yield return null;
+            foreach(var attack in Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))attack.enabled=false;
+            Object.FindFirstObjectByType<HeroMovementInput>().enabled=false;
+        }
+
+        // Resources/Development/Floor_GateBossProof: the gate floor opening with its single boss.
+        private static IEnumerator LoadGate(bool progression)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.StartFloorPath));
+            File.WriteAllText(DevelopmentStart.StartFloorPath,"floor_gate_boss_proof");
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath,"foundry");
             if(progression)File.WriteAllText(DevelopmentStart.ProgressionPath,"on");
             yield return SceneManager.LoadSceneAsync("Assets/_Project/Scenes/Gameplay/Gameplay.unity");yield return null;
             foreach(var attack in Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))attack.enabled=false;
@@ -94,6 +108,53 @@ namespace Cryptforge.Tests
             Assert.That(champion.transform.localScale.x,
                 Is.EqualTo(encounters.DefinitionOf(champion).Prefab.transform.localScale.x*EncounterController.ChampionBodyScale).Within(1e-4f),
                 "A champion stands bigger.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The gate's magnet: no magnet before the gate boss; once it has walked out (and the camera is back) a drop lying two
+        // units off - past the hero's own reach - is gathered, and its pile drifts across to the hero, nearer each frame.
+        [UnityTest, Timeout(90000)] public IEnumerator WithTheGateBossOutADropDriftsToTheHero()
+        {
+            yield return LoadGate(true);
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounters=setup.Encounters;
+            Assert.That(setup.Progression,Is.Not.Null,"progression.txt turns the lever on.");
+            Assert.That(setup.Drops.MagnetRadius,Is.Zero,"No magnet before the gate boss.");
+            yield return Until(()=>encounters.GateBoss!=null,10);
+            Assert.That(encounters.GateBoss,Is.Not.Null,"The gate floor opens with its boss.");
+            Assert.That(setup.Drops.MagnetRadius,Is.EqualTo(DropRule.MagnetRadius),"The magnet is on while the boss stands.");
+            yield return Until(()=>!encounters.IsRevealHeld,10);
+            Assert.That(encounters.IsRevealHeld,Is.False,"The camera is back on the hero.");
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().transform;
+            var view=Object.FindFirstObjectByType<GroundDropView>();
+            int lying=setup.Drops.Count,flying=view.FlyingCount,experience=setup.Run.Experience;
+            setup.Drops.Add(hero.position.x+2f,ArenaFloor.FloorY(hero.position.y),1,1);
+            Assert.That(setup.Drops.Count,Is.EqualTo(lying+1));
+            yield return Until(()=>setup.Drops.Count==lying,5);
+            Assert.That(setup.Drops.Count,Is.EqualTo(lying),"Two units off, past the hero's own reach, the magnet gathers it.");
+            Assert.That(setup.Run.Experience,Is.GreaterThan(experience),"...and it pays.");
+            Assert.That(view.FlyingCount,Is.GreaterThan(flying),"Its pile drifts to the hero.");
+            Transform drift=view.ShownBody(view.GroundCount+view.FlyingCount-1).transform.parent;
+            float before=Vector2.Distance(drift.position,hero.position);
+            yield return null;yield return null;
+            Assert.That(Vector2.Distance(drift.position,hero.position),Is.LessThan(before),"Across the floor, nearer each frame.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Without the file the gate boss brings no magnet: the same drop two units off lies.
+        [UnityTest, Timeout(90000)] public IEnumerator WithoutTheFileTheGateBossBringsNoMagnet()
+        {
+            yield return LoadGate(false);
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounters=setup.Encounters;
+            Assert.That(setup.Progression,Is.Null);
+            yield return Until(()=>encounters.GateBoss!=null&&!encounters.IsRevealHeld,15);
+            Assert.That(encounters.GateBoss,Is.Not.Null,"The gate floor opens with its boss.");
+            Assert.That(setup.Drops.MagnetRadius,Is.Zero);
+            var hero=Object.FindFirstObjectByType<HeroMovementInput>().transform;
+            int lying=setup.Drops.Count;
+            setup.Drops.Add(hero.position.x+2f,ArenaFloor.FloorY(hero.position.y),1,1);
+            float end=Time.time+.5f,deadline=Time.realtimeSinceStartup+5f;
+            while(Time.time<end&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(setup.Drops.Count,Is.EqualTo(lying+1),"Past the hero's own reach it lies, as today.");
             LogAssert.NoUnexpectedReceived();
         }
 

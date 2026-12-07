@@ -45,6 +45,9 @@ namespace Cryptforge.Tests
             // docs/67's accounting: each level's floor second, the offers by their number of cards, the levels left without
             // an offer, the droughts. Off, as every other report runs; accounting only, nothing played moves.
             public bool CountsProgression;
+            // docs/67 section 14's rejected variant (research only, never the scene): with the lever, the gate boss's reveal
+            // pulls every drop still lying to the hero, beside the magnet.
+            public bool RevealPullsDrops;
         }
 
         internal sealed partial class FoundryResult
@@ -192,9 +195,29 @@ namespace Cryptforge.Tests
             private float ChampionDamageNow(bool champion) => Danger != null ? Danger.ChampionDamageOf(champion) : 1f;
             private int ChampionPay(int paid, bool champion) => Danger != null ? Danger.Experience(paid, champion) : paid;
 
-            // CombatSetup.OnFloorCleared's sweep: whole, or the lever's share of the experience (GroundDrops.CollectAll).
-            private int SweepDrops() =>
-                _levers.Progression != null ? _drops.CollectAll(_levers.Progression.SweepExperienceShare) : _drops.CollectAll();
+            // CombatSetup.OnFloorCleared's sweep: whole, or the lever's share of the experience (GroundDrops.CollectAll), the
+            // gate's magnet taken away first.
+            private int SweepDrops()
+            {
+                if (_levers.Progression == null)
+                    return _drops.CollectAll();
+                _drops.SetMagnet(0f);
+                return _drops.CollectAll(_levers.Progression.SweepExperienceShare);
+            }
+
+            // docs/67's magnet (ProgressionLever.MagnetRadius, 2026-12-07), EncounterController.SpawnWave's: as the gate boss
+            // walks out the hero's reach widens to the magnet's until the floor's sweep (SweepDrops); any other wave - a hall's,
+            // the gate wait's siege - keeps the hero's own. With FoundryLevers.RevealPullsDrops (research only) the boss's
+            // reveal also pulls every drop still lying to the hero. Nothing without the lever.
+            private void GateMagnet(bool atGate)
+            {
+                ProgressionLever lever = _levers.Progression;
+                if (lever == null)
+                    return;
+                _drops.SetMagnet(atGate ? lever.MagnetRadius : 0f);
+                if (atGate && _levers.RevealPullsDrops)
+                    _result.DropsCollected += _drops.CollectAll();
+            }
 
             // ---------------------------------------------------------------------------------------------------------
             // The pilots
