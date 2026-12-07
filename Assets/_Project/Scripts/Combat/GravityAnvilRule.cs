@@ -11,7 +11,7 @@ namespace Cryptforge.Combat
     // is never dazed). A pin, never a pull: no skill and no weapon moves an enemy (docs/57 section 3.2, PackMotion's
     // invariant), so docs/40's "knockback" is the daze.
     //
-    // Research behind FoundryLevers.SharedWeapons (the simulation) until the scene plays it (docs/70 section 8); every number
+    // In the simulation behind FoundryLevers.SharedWeapons, in the scene behind shared-weapons.txt (docs/70 13); every number
     // here is the asset's (Data/Weapons/Weapon_GravityAnvil.asset), each beside the sweep docs/70 measured it in.
     public static class GravityAnvilRule
     {

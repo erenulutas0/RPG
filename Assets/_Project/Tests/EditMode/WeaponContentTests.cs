@@ -12,8 +12,8 @@ namespace Cryptforge.Tests
     public sealed class WeaponContentTests
     {
         private static readonly string[] HeroWeapons = { "Sword", "Staff", "Daggers" };
-        // docs/63's shared weapons (the roster's, every foundry run's since section 15), and docs/70's three (research: in the
-        // simulation's pool with all six heroes on the roster, in no scene catalogue yet): lines and bases, no evolution yet.
+        // docs/63's shared weapons (the roster's, every foundry run's since section 15), and docs/70's three (the simulation's
+        // pool with all six heroes on the roster, the scene's behind shared-weapons.txt): lines and bases, no evolution yet.
         private static readonly string[] RosterWeapons =
             { "MagmaMortar", "ForgeBow", "CinderSaw", "GravityAnvil", "EmberMines", "SearingLance" };
         private static readonly string[] AllHeroWeapons =

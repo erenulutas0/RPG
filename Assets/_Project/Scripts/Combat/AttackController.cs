@@ -66,6 +66,18 @@ namespace Cryptforge.Combat
         // Voltwright unlock: HeroUnlock.IsThreeKillStrike), 0 on every other.
         public bool CountsFelled { get; set; }
         public int LastStrikeFelled { get; private set; }
+        // docs/70's shared weapons in the scene (built 2026-12-07 behind development/shared-weapons.txt): the Anvil's pin, the
+        // Lance's count and the mines' ground and their events (SharedWeaponsKit). Set on the hero's attacker by CombatSetup with
+        // the switch alone; null on every enemy's and on the hero's without it.
+        public SharedWeaponsKit Shared { get; set; }
+        // docs/70's Ember Mines: the mines this attacker's Mines weapon has laid and that still lie, made the first time such a
+        // weapon steps (Fire) - null on every attacker that never carried one, every enemy's among them. A fixed pool of
+        // EmberMineRule.Cap points, no collider and no update of its own; and the enemies a burst caught, a list kept for it.
+        public EmberMineField Mines => _mines;
+        private EmberMineField _mines;
+        private List<IDamageable> _mineCaught;
+        // Room for every candidate a burst may catch without the list growing mid-fight (the foundry's horde stands at 40).
+        private const int MineCaughtCapacity = 64;
         public event Action Attacked;
         // The target of each successful attack, right after Attacked, so views can place a strike effect at it.
         public event Action<Health> Struck;
@@ -103,6 +115,8 @@ namespace Cryptforge.Combat
             GateBoss = null;
             Elites = null;
             Kit = null;
+            Shared = null;
+            _mines?.Clear();
             CountsFelled = false;
             LastStrikeFelled = 0;
             Attacked = null;
@@ -136,12 +150,14 @@ namespace Cryptforge.Combat
         // fires the same slots in the same order (DescentSimulation.StrikeInSlotOrder). Each weapon acquires its own
         // target with its own reach after the slots before it have struck, so a later slot never strikes what an earlier
         // one felled this frame - Targeting skips the fallen.
-        private void Update()
+        private void Update() => Step(Time.deltaTime);
+
+        // One frame of every weapon, Update's body: internal so a test can time a frame's own work (docs/70's mines).
+        internal void Step(float deltaTime)
         {
-            if (_weapon == null || IsHeld || IsFightHeld || !_owner.isActiveAndEnabled || !_owner.IsAlive || Time.deltaTime <= 0f)
+            if (_weapon == null || IsHeld || IsFightHeld || !_owner.isActiveAndEnabled || !_owner.IsAlive || deltaTime <= 0f)
                 return;
 
-            float deltaTime = Time.deltaTime;
             Kit?.Frame(deltaTime);
             Fire(_weapon, deltaTime, true);
             if (_moreWeapons == null)
@@ -154,6 +170,13 @@ namespace Cryptforge.Combat
         {
             IHeroKit kit = Kit;
             weapon.Tick(kit != null ? kit.WeaponStep(deltaTime) : deltaTime);
+            // docs/70's Ember Mines lay rather than strike: their slot steps the field, bursts what was stepped on and lays a
+            // mine when ready (the simulation's MinesSlot; no other weapon lays mines).
+            if (weapon.Pattern.LaysMines)
+            {
+                FireMines(weapon, deltaTime, first);
+                return;
+            }
             if (!weapon.IsReady)
                 return;
             if (Slow != null && Slow.IsDazed)
@@ -170,7 +193,11 @@ namespace Cryptforge.Combat
             // attacker, as the pulse's is (docs/63's Cinder Saw); every other splash's round the target.
             _nearby.Clear();
             float splashRadius = weapon.SplashRadius;
-            if (splashRadius > 0f)
+            if (splashRadius > 0f && weapon.Pattern.StrikesAlongLine)
+                // docs/70's Searing Lance: the line from this attacker through the target out to its reach, where an area
+                // weapon gathers its circle (the simulation's CollectAlongLine).
+                CollectAlongLine(target, weapon.TargetReach, splashRadius);
+            else if (splashRadius > 0f)
                 _targeting.CollectNear(weapon.Pattern.StrikesRoundWielder ? _owner : target, splashRadius, _nearby);
             // The same, for the pulse, round this attacker. Nothing pulses until a card grants one, so this costs a
             // float comparison on every attack any enemy ever makes.
@@ -196,6 +223,10 @@ namespace Cryptforge.Combat
             // docs/69's passive after a strike of the weapon it rides on, before anything hears of the strike (the
             // simulation's KitStruck comes before the Riftblade's wound and Ember Memory's burn).
             kit?.Struck(weapon, target, targetX, targetY, _nearby);
+            // docs/70's Gravity Anvil pins what it struck (SharedWeaponsKit; nothing for any other weapon), as the simulation's
+            // PinStruck follows its KitStruck.
+            if (Shared != null && weapon.Pattern.HoldsACrowd)
+                Shared.Struck(weapon, target, _nearby);
 
             if (first)
             {
@@ -219,6 +250,96 @@ namespace Cryptforge.Combat
             }
             return felled;
         }
+
+        // docs/70's Searing Lance: every living candidate within the line's half-width of the segment from this attacker through
+        // the target to the lance's reach (SearingLanceRule.LineEnd, Targeting.CollectAlong), the target among them.
+        private void CollectAlongLine(Health target, float reach, float halfWidth)
+        {
+            Vector3 from = transform.position, through = target.transform.position;
+            float fromX = from.x, fromY = ArenaFloor.FloorY(from.y);
+            SearingLanceRule.LineEnd(fromX, fromY, through.x, ArenaFloor.FloorY(through.y), reach, out float endX, out float endY);
+            _targeting.CollectAlong(fromX, fromY, endX, endY, halfWidth, _nearby);
+            Shared?.Gathered(_nearby.Count, _nearby.Contains(target));
+        }
+
+        // docs/70's Ember Mines, after the weapon's cadence ticked (the simulation's MinesSlot): the field ages (Update runs
+        // only while the fight is not held, so the reveal holds it), every armed mine an enemy stands on bursts - oldest first -
+        // and a ready weapon lays a mine round this attacker while an enemy stands within its reach. A lay is the weapon's
+        // attack (the first weapon's swing, if it is the first); a burst its strike (StruckWith, on the enemy that set it off).
+        // Nothing allocates once the field is made: its pool is fixed and the burst's list is kept.
+        private void FireMines(WeaponRuntime weapon, float deltaTime, bool first)
+        {
+            if (_mines == null)
+            {
+                _mines = new EmberMineField();
+                _mineCaught = new List<IDamageable>(MineCaughtCapacity);
+            }
+            _mines.Step(deltaTime);
+            for (int i = 0; i < _mines.Count;)
+            {
+                Health trigger = _mines.IsArmed(i) ? _targeting.SteppingOn(_mines.X(i), _mines.Y(i), EmberMineRule.TriggerRadius) : null;
+                if (trigger == null)
+                {
+                    i++;
+                    continue;
+                }
+                float x = _mines.X(i), y = _mines.Y(i);
+                _mines.RemoveAt(i);
+                BurstMine(weapon, trigger, x, y);
+                if (!_owner.IsAlive)
+                    return;
+            }
+            if (!weapon.IsReady)
+                return;
+            Health target = _targeting.Acquire(weapon.TargetReach);
+            if (target == null || !weapon.TryLay())
+                return;
+            Vector3 at = transform.position;
+            float heroX = at.x, heroY = ArenaFloor.FloorY(at.y);
+            EmberMineRule.Spot(_mines.Laid, heroX, heroY, EmberMineRule.RingRadius, out float mx, out float my);
+            // A spot off the floor (a wall, the court's edge) is no spot: the mine falls at the hero's feet.
+            if (Shared != null && !Shared.Ground(mx, my))
+            {
+                mx = heroX;
+                my = heroY;
+            }
+            _mines.Lay(mx, my);
+            Shared?.Laid(mx, my);
+            if (first)
+            {
+                AttackCount++;
+                Attacked?.Invoke();
+                Struck?.Invoke(target);
+            }
+        }
+
+        // One mine's burst, as the weapon's strike: every living enemy within its blast (the weapon's SplashRadius, Area
+        // widening it; EmberMineRule.InBlast) takes its landing (WeaponRuntime.Blast, through the gate boss's and the elites'
+        // shares), and the enemy that set it off hears it as a strike's target does (Ember Memory lights it).
+        private void BurstMine(WeaponRuntime weapon, Health trigger, float x, float y)
+        {
+            float radius = weapon.SplashRadius;
+            _targeting.CollectInBlast(x, y, radius, _mineCaught);
+            int reached = weapon.Blast(_mineCaught, _owner, weapon.KillBurst > 0f ? this : null, GateBoss, Elites);
+            if (CountsFelled)
+                LastStrikeFelled = FelledAmong(_mineCaught);
+            _mineCaught.Clear();
+            Shared?.Burst(x, y, radius, reached);
+            StruckWith?.Invoke(trigger, weapon);
+        }
+
+        private static int FelledAmong(List<IDamageable> caught)
+        {
+            int felled = 0;
+            for (int i = 0; i < caught.Count; i++)
+                if (caught[i] != null && !caught[i].IsAlive)
+                    felled++;
+            return felled;
+        }
+
+        // The mines go out with the floor they were laid on (CombatSetup at the descent, the simulation's
+        // SharedWeaponsLeaveFloor).
+        public void ClearMines() => _mines?.Clear();
 
         // For presentation that anticipates a blow (an enemy's strike windup, EnemyLookView): the target the first weapon
         // will strike when its cooldown runs out, if no more than `within` seconds of it are left and that target - the

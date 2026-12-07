@@ -12,7 +12,7 @@ namespace Cryptforge.Combat
     // so it reaches the Captain through its pack and finishes it. It holds no crowd (AttackPattern.HoldsACrowd), so the
     // crowd-weapon guarantee never hands it to a hero that has none.
     //
-    // Research behind FoundryLevers.SharedWeapons until the scene plays it (docs/70 section 8); every number is the asset's
+    // Simulation: FoundryLevers.SharedWeapons; scene: shared-weapons.txt (docs/70 section 13). Every number is the asset's
     // (Data/Weapons/Weapon_SearingLance.asset), each beside its sweep.
     public static class SearingLanceRule
     {

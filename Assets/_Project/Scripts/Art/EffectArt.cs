@@ -17,7 +17,11 @@ namespace Cryptforge.Art
         BowShot,
         // docs/63 phase 2's Cinder Saw (an aura): no strike at its target - the saw circling the hero is its look - and
         // once in a while a faint ember ring at the aura's edge round the hero (CombatEffectsView).
-        SawBite
+        SawBite,
+        // docs/70's three shared weapons (the Gravity Anvil, Ember Mines, the Searing Lance; built in the scene 2026-12-07
+        // behind development/shared-weapons.txt): their greybox looks are SharedWeaponsView's - the anvil's drop and ring, the
+        // lance's streak, the mines and their bursts - so CombatEffectsView draws nothing at their targets but a crit's star.
+        SharedWeapon
     }
 
     // Combat effect placeholders drawn from code in the astral foundry palette: the hero's strike effects, hit sparks, crit
@@ -168,6 +172,10 @@ namespace Cryptforge.Art
                     return StrikeEffect.BowShot;
                 case WeaponRoster.CinderSawId:
                     return StrikeEffect.SawBite;
+                case GravityAnvilRule.WeaponId:
+                case EmberMineRule.WeaponId:
+                case SearingLanceRule.WeaponId:
+                    return StrikeEffect.SharedWeapon;
                 default:
                     return StrikeFor(behavior);
             }

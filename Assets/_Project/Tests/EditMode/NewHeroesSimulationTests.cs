@@ -166,7 +166,7 @@ namespace Cryptforge.Tests
             six.RiftbladeOnRoster = true;
             six.NewHeroesOnRoster = new[] { BastionRule.HeroId, VoltwrightRule.HeroId, BeaconkeeperRule.HeroId };
             // docs/70's three new shared weapons refill this pool by default (SharedWeaponsTests); without them it is docs/69's.
-            six.SharedWeapons = DescentSimulation.SharedPool.Never;
+            six.SharedWeapons = SharedWeaponsJoin.Never;
             Assert.That(DescentSimulation.RosterSignaturesFor(six).Length, Is.EqualTo(6));
             foreach (DescentSimulation.FoundryHero hero in DescentSimulation.RosterHeroes(true, six.NewHeroesOnRoster))
                 Assert.That(DescentSimulation.CatalogueFor(hero.Weapon.Id, six).Select(w => w.Id), Is.EqualTo(new[] { hero.Weapon.Id }),

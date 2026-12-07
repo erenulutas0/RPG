@@ -101,17 +101,6 @@ namespace Cryptforge.Tests
         // The tomes docs/70 pairs with the Anvil, the Mines and the Lance, in that order.
         public static readonly string[] SharedEvolutionTomes = { "tome_tempo", "tome_reach", "tome_precision" };
 
-        // When the three join the roster's pool (FoundryLevers.SharedWeapons).
-        internal enum SharedPool
-        {
-            // Exactly when all three of docs/69's new heroes stand on the roster (NewHeroesOnRoster), the pool they empty.
-            WithTheNewHeroes,
-            // Never: docs/69's six-hero read with its empty pool, run for run.
-            Never,
-            // On any roster (docs/70 section 6: the shipped roster's read with the new pool).
-            Always
-        }
-
         // docs/70 section 5's research levers for the mines' field (null: EmberMineRule's numbers).
         internal sealed class MineSpec
         {
@@ -127,43 +116,25 @@ namespace Cryptforge.Tests
         internal sealed partial class FoundryLevers
         {
             // docs/70: when the Gravity Anvil, Ember Mines and the Searing Lance join the roster's pool, after the shipped
-            // pool's weapons. By default with all three new heroes on the roster (none of the default batch's runs).
-            public SharedPool SharedWeapons = SharedPool.WithTheNewHeroes;
+            // pool's weapons (SharedWeaponsJoin: the scene's development/shared-weapons.txt decides through the same body,
+            // SharedWeaponPool). By default with all three new heroes on the roster (none of the default batch's runs).
+            public SharedWeaponsJoin SharedWeapons = SharedWeaponsJoin.WithTheNewHeroes;
             // Research (docs/70 section 5's sweeps): the Anvil's daze seconds in place of GravityAnvilRule.DazeSeconds (NaN:
             // the rule's), and the mines' field in place of EmberMineRule's (null: the rule's).
             public float AnvilDazeSeconds = float.NaN;
             public MineSpec Mines;
         }
 
-        // Whether the three join this run's pool.
-        internal static bool SharedWeaponsIn(FoundryLevers levers)
-        {
-            switch (levers.SharedWeapons)
-            {
-                case SharedPool.Always:
-                    return true;
-                case SharedPool.Never:
-                    return false;
-                default:
-                    if (levers.NewHeroesOnRoster == null)
-                        return false;
-                    foreach (FoundryHero hero in NewHeroes())
-                        if (Array.IndexOf(levers.NewHeroesOnRoster, hero.Id) < 0)
-                            return false;
-                    return true;
-            }
-        }
+        // Whether the three join this run's pool: SharedWeaponPool.Joins, the scene's body, over the lever and the new heroes
+        // the run's roster holds (FoundryLevers.NewHeroesOnRoster; the Vanguard, Ilya and the Riftblade are none of them).
+        internal static bool SharedWeaponsIn(FoundryLevers levers) =>
+            SharedWeaponPool.Joins(levers.SharedWeapons, levers.NewHeroesOnRoster);
 
         // The roster's pool a run draws from: the shipped six (RosterWeapons) and, where SharedWeaponsIn says so, the three
-        // after them; null where they are not in, so the shipped path hands RosterCatalogue nothing new.
-        internal static HeroWeapon[] SharedPoolFor(FoundryLevers levers)
-        {
-            if (!SharedWeaponsIn(levers))
-                return null;
-            var pool = new List<HeroWeapon>(RosterWeapons());
-            pool.AddRange(SharedWeapons());
-            return pool.ToArray();
-        }
+        // after them (SharedWeaponPool.Pool, the scene's body); null where they are not in, so the shipped path hands
+        // RosterCatalogue nothing new.
+        internal static HeroWeapon[] SharedPoolFor(FoundryLevers levers) =>
+            SharedWeaponsIn(levers) ? SharedWeaponPool.Pool(RosterWeapons(), SharedWeapons(), true) : null;
 
         // Every hero weapon the reports name, the three new after the shipped six.
         public static HeroWeapon[] AllHeroWeapons()
