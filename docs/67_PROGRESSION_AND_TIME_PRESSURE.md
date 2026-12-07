@@ -25,6 +25,9 @@ the byte (section 9).
   one staying down to 30 % health dies (5.8 %).
 - **No single-card or empty offers, any pilot; skipping the drops still fails** (no-pickup 29.2 % against careful 95.3 %,
   as today); the bosses' fights at a normal pace are today's.
+- **The magnet (2026-12-07, section 14)**: while the gate boss stands, the drops that fall drift to the hero from 3
+  units; the careful pilot's floors with a drought over 60 s fall from 12.8 % to 0.4 % (P90 62 -> 47 s) at the same
+  completion, the no-pickup pilot still fails (36.7 % -> 31.5 %), the clumsy cohort -2.5 points at the noise's edge.
 - **Proposed defaults**: section 7. **docs/56**: no block spent; nothing ships by this round; a confirmation if the owner
   wants it as the default is section 8's command on 32001-35200. **Without the lever** the default batch is
   byte-identical (section 9).
@@ -326,7 +329,8 @@ The careful pilot's long droughts (12.7 % of its floors) fall on floors 2 and 3 
 begin at the gate's wait (P50 208 s and 176 s, the floors' gate clocks) and run into the boss fight, with the hero
 killing at 2.6-2.9 a second throughout: the experience lies on the floor while the pilot holds the gate and fights the
 boss, and comes with the floor's sweep. They are today's and the lever's alike - nothing inside the knee changed - and a
-pickup's reach (docs/54's gear line, or a magnet at the gate) would be their answer, not this lever's.
+pickup's reach (docs/54's gear line, or a magnet at the gate) would be their answer, not this lever's. Section 14
+(2026-12-07) adds that magnet to the lever.
 
 ## 7. The proposed defaults
 
@@ -343,6 +347,7 @@ pickup's reach (docs/54's gear line, or a magnet at the gate) would be their ans
 | The HUD | rank = a quarter of the knee a rank inside it, 4 at the knee, +1 a minute | `InTimeLevels`, `LevelSeconds` |
 | Overlevel | fills the offer at half a card | `ProgressionLever.OverlevelShare`, `Overlevel.Share` |
 | Sweep | the whole experience, as today | `ProgressionLever.SweepExperienceShare` = 1 |
+| Magnet (section 14) | while the gate boss stands, the drops that fall are picked up from 3 units and drift to the hero | `DropRule.MagnetRadius`, `ProgressionLever.MagnetRadius`, `GroundDropView.MagnetDriftSpeed` |
 
 
 ## 8. docs/56: what a confirmation would need
@@ -478,3 +483,108 @@ the run the level-up cards saying "Overlevel 8 -> 9" in violet where today's off
 - A slow, exploring floor of seven or eight minutes is now usually survivable and pays for itself in levels; a fast
   floor plays exactly as today.
 - Leaving the drops on the floor still costs you the boss fights, as it does today.
+
+## 14. The magnet (2026-12-07)
+
+Section 6.5 left one gap: 12.8 % of the careful pilot's floors (seeds 1-300, the Vanguard and Ilya) still had a drought
+over 60 s - 13.2 % of floor 2, 25.0 % of floor 3. Each began as the gate boss walked out (P50 208 s and 176 s, the gate
+clocks) and ran through the boss fight and the walk to the gate, about the fight plus 10 s, with 140-240 kills inside it:
+the pilot fights the boss and never steps off for a drop (`fighting` in `PilotGoal`), the boss room's horde dies a unit or
+two out, past the hero's reach (1, docs/37), and its drops lie until the floor's sweep. The gate's wait before it is not
+dry: with no wave standing the pilot walks to every drop in sight.
+
+### 14.1 The rule
+
+**While the gate boss stands - from its walk out of the gate to the floor's sweep - the drops that fall are picked up
+from 3 units (`DropRule.MagnetRadius`) and drift to the hero; the drops already lying as it walks out, the halls and the
+gate's wait keep the hero's own reach.** `ProgressionLever.MagnetRadius` (3 in the proposal, 0 none) carries it;
+`GroundDrops.SetMagnet` turns it on in `EncounterController.SpawnWave` (the simulation's `GateMagnet`) for the gate's wave
+and off for any other, and `CombatSetup.OnFloorCleared` (the simulation's `SweepDrops`) takes it away before the sweep.
+`GroundDrops.CollectNear` is the one body both engines pick up through: a drop carries the ordinal it fell at
+(`Drop.Serial`), `IsPulled` is the magnet on and the drop fallen since it came on, `ReachOf` the wider of the hero's own
+reach and the magnet's (`DropRule.MagnetReach`, never inlined) for a pulled drop, and the distance is `DropRule.IsWithinReach`
+as before. No float becomes an integer. Without the lever the magnet is 0 and `CollectNear` reads `PickupRadius` alone,
+its old path to the branch.
+
+**In the scene** a pulled drop pays as it is picked up and its pile flies to the hero through `GroundDropView.Fly` - the
+sweep's flight - at `GroundDropView.MagnetDriftSpeed` (4 units a second, never quicker than a distant pickup's 0.42 s:
+0.75 s from the magnet's edge), so it reads as a pull, not a pickup. Nothing new is drawn, and nothing changes without
+`development/progression.txt`.
+
+### 14.2 How it got here (seeds 1-60, the Vanguard and Ilya, typical hands, against docs/67's lever)
+
+| Candidate | Careful floors > 60 s | Careful done | Clumsy done | No-pickup done |
+|---|---|---|---|---|
+| docs/67's lever (`lever~magnet=0`) | 11.6 % (P90 62 s) | 95.8 % | 51.7 % | 44.2 % |
+| Every drop lying in reach while the boss stands, 2 / 3 / 4 / 6 units | 1.4 / 0.3 / 0.3 / 0.6 % | 96.7 / 95.8 / 94.2 / 92.5 % | 46.7 / 50.0 / 50.8 / 45.8 % | 36.7 / **59.2 / 71.7 / 69.2 %** |
+| The boss's reveal pulls every drop lying (`reveal=1`, no magnet) | 10.4 % | 96.7 % | 55.0 % | **86.7 %** |
+| **The drops fallen since the boss walked out**, 2 / 3 / 4 units | 1.7 / **0.3** / 0.3 % | 95.0 / **95.8** / 94.2 % | 43.3 / 43.3 / 45.8 % | 35.8 / 35.8 / 34.2 % |
+
+- **Pulling what already lies pays the pilot that skipped it.** The no-pickup pilot waits out the gate's clock where the
+  boss will walk out, fighting and gathering nothing; a magnet on every lying drop hands it that floor at the fight's
+  start (+15 to +27.5 points at 3-6 units), and a pull at the reveal hands it the whole floor (44 % -> 87 %). Both are
+  rejected: the magnet takes only what falls after the boss walks out.
+- **3 units** closes the droughts (2 leaves 1.7 %, 4 adds nothing): the boss room's walkers die about where they strike
+  from, and the kite carries the hero a stride or two from them.
+- Not built: the reach growing while no enemy is near (the drought is the boss fight, where enemies always are), and a
+  magnet in the halls (docs/37: at two units a standing hero gathers four drops in five, so any magnet of 2+ in the halls
+  pays the hero who does not walk to its drops).
+
+### 14.3 The measurement (seeds 1-300, the Vanguard and Ilya)
+
+`ProgressionResearch` from one binary (`551d04bc`), typical hands, the whole climb, `lever~magnet=0` (docs/67's lever,
+which completes exactly section 6.3's numbers on these seeds: no-pickup 36.7 %, slow 77.3 %, farmer 49.2 %) against
+`lever` (the magnet), the same seeds, 600 runs a cell; the paired change with the seeds resampled 4,000 times, both
+heroes of a seed together. A drought as section 6.2 counts it, floors 1-3 pooled:
+
+| Pilot | Drought P50 / P90 s, before -> after | Floors with a drought > 60 s (all / floor 2 / floor 3), before -> after | Done, before -> after | Change, points (90 % CI) |
+|---|---|---|---|---|
+| careful | 46 / 62 -> **34 / 47** | 12.8 / 13.2 / 25.0 % -> **0.4 / 0.0 / 1.2 %** | 96.2 % -> 96.2 % | +0.00 (-1.00 to +1.00) |
+| clumsy | 42 / 58 -> 29 / 45 | 7.3 / 10.8 / 16.6 % -> 0.3 / 0.0 / 1.3 % | 50.7 % -> 48.2 % | **-2.50 (-5.00 to +0.00)** |
+| slow human | 43 / 57 -> 40 / 56 | 6.6 / 1.5 / 19.4 % -> 6.0 / 0.7 / 18.3 % | 77.3 % -> 78.5 % | +1.17 (-0.33 to +2.67) |
+| no-pickup | 133 / 191 -> 129 / 189 | 93.2 / 99.6 / 100 % -> 92.2 / 97.1 / 99.0 % | 36.7 % -> **31.5 %** | -5.17 (-8.17 to -2.17) |
+| farmer | 41 / 62 -> 37 / 58 | 12.0 / 9.9 / 35.0 % -> 8.1 / 6.1 / 24.1 % | 49.2 % -> 50.2 % | +1.00 (-2.00 to +4.00) |
+
+- **The careful pilot's gap is closed**: 0.4 % of its floors over 60 s (P90 47 s against 62), its completion the same
+  (8 climbs lost, 8 won, all at the bosses). The clumsy cohort's droughts close alike (0.3 %).
+- **The no-pickup pilot still fails the climb, a little more** (31.5 % against careful 96.2 %): it meets the Warden at
+  level 9 as before, and the boss room's drops reach it only through the fight.
+- **The clumsy cohort's -2.5 points** sit at the edge of the noise (the interval's top at 0.00; 50 climbs lost and 35
+  won, 22 and 19 of them at the Warden): outside docs/56's bar (-1.0) if a confirmation read it. The likely cost is the
+  levels themselves arriving mid-fight: each opens a card, and the realistic hand reads the floor again after it (0.5 s
+  with the stick let go, `PilotRealism.CardLapseSeconds`) - the price of a level-up during a boss fight that today's
+  sweep paid at the gate. The no-pickup pilot's -5 is the same price on a hero levelling fastest at level 9.
+- **The slow human and the farmer** lose little: their long droughts are their own lingering (floor 3's 18-24 %), not
+  the gate's; both complete as before within the noise (+1.2, +1.0).
+
+The data: `out/read/progression.csv` and `.md` in the agent's scratch folder (`.../scratchpad/magnet`), `summarize.py`
+beside them; the probes in `out/probe1` (every drop) and `out/probe2` (the drops fallen since).
+
+### 14.4 The gate: without the lever nothing changes
+
+docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe, as section 9, from a binary built at `eca76630`
+(`lead-integrate-41`) and one at `551d04bc` (the magnet's code), each in its own folder with its own `FOUNDRY_OUT`:
+`foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288),
+`foundry-cohorts.md` (8,116 and 18,918), `foundry-gate.md` (11,947), `foundry-cohorts-floor3.csv` (501,424),
+`foundry-finale.csv` (361,145), `foundry-finale.md` (8,036), `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554)
+byte-identical; `foundry-batch.md` on 2 and 4 floors identical but its date line and the `Wall s` column. 15 of 17, the
+other two differing only in time.
+
+### 14.5 Tests, and what Unity must run
+
+- `ProgressionRuleTests` (CombatChecks and EditMode), three more: `TheMagnetPullsTheDropsThatFallWhileItIsOn` (the
+  radius, the edge, oldest first, a drop lying before it keeps the hero's reach, off and on again, a wider gear reach),
+  `TheProposalCarriesTheGatesMagnet`, `TheGatesMagnetGathersTheBossRoomsDropsAndNothingBefore` (seeds 1-3: the floor is
+  docs/67's to the gate boss's walk-out, and fewer drops lie for the sweep).
+- `ProgressionFlowTests` (PlayMode), two more on `Floor_GateBossProof`: `WithTheGateBossOutADropDriftsToTheHero` (no
+  magnet before the boss; with it out, a drop two units off is gathered, pays, and its pile drifts nearer the hero each
+  frame) and `WithoutTheFileTheGateBossBringsNoMagnet` (the same drop lies).
+
+```text
+pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "ProgressionRuleTests;GroundDropsTests;GearApplyTests;DevelopmentSwitchTests;FoundrySimulationTests;FoundryCohortTests;OutworksSimulationTests"
+pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "ProgressionFlowTests;GroundDropPresentationTests;GateBossFlowTests;GateHoldFlowTests;FloorFlowTests;GearRunStartTests"
+```
+
+What only Unity shows: the drift's feel on the phone (`MagnetDriftSpeed`). **For the owner**: is a level-up card in the
+middle of a boss fight welcome (the drought closed), or would he rather the boss room's drops waited for the gate as
+today? The magnet's one number, 3 units, is `development/progression.txt`'s with the rest of the lever.
