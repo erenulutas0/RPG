@@ -118,7 +118,9 @@ namespace Cryptforge.Tests
             yield return LoadGate(true);
             var setup=Object.FindFirstObjectByType<CombatSetup>();var encounters=setup.Encounters;
             Assert.That(setup.Progression,Is.Not.Null,"progression.txt turns the lever on.");
-            Assert.That(setup.Drops.MagnetRadius,Is.Zero,"No magnet before the gate boss.");
+            // The proof floor's gate wave may spawn on the scene's first frames, before this line runs: the magnet is off
+            // only while no gate boss stands.
+            if(encounters.GateBoss==null)Assert.That(setup.Drops.MagnetRadius,Is.Zero,"No magnet before the gate boss.");
             yield return Until(()=>encounters.GateBoss!=null,10);
             Assert.That(encounters.GateBoss,Is.Not.Null,"The gate floor opens with its boss.");
             Assert.That(setup.Drops.MagnetRadius,Is.EqualTo(DropRule.MagnetRadius),"The magnet is on while the boss stands.");
