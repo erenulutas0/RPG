@@ -1625,6 +1625,11 @@ namespace Cryptforge.Combat
                 _placements);
             _gateBossWave = atGate;
             _eliteWave = elite;
+            // docs/67's magnet (ProgressionLever.MagnetRadius; the simulation's GateMagnet): the hero's reach widens as the gate
+            // boss walks out, until the floor's sweep (CombatSetup.OnFloorCleared); any other wave keeps the hero's own.
+            // Nothing without development/progression.txt.
+            if (Progression != null && _drops != null)
+                _drops.SetMagnet(atGate ? Progression.MagnetRadius : 0f);
             // The boss walks out of the floor's gate (IFloorSites.PlaceAtGate: the court's FoundryMap.PlaceAtGate).
             if (atGate)
                 Sites.PlaceAtGate(count, _placements);

@@ -26,6 +26,20 @@ namespace Cryptforge.Economy
         public static bool IsWithinReach(float heroX, float heroY, float dropX, float dropY, float radius) =>
             ArenaFloor.FloorDistanceSquared(heroX, heroY, dropX, dropY) <= radius * radius;
 
+        // docs/67's magnet (2026-12-07; ProgressionLever.MagnetRadius, GroundDrops.SetMagnet): while the floor's gate boss
+        // stands - from its walk out of the gate to the floor's sweep - the drops that fall (the boss room's kills) are picked
+        // up from this far, so they drift to the hero through the fight rather than lie until the gate. The drops already
+        // lying as the boss walks out, the halls and the gate's wait keep the hero's own reach: a hero who leaves its drops is
+        // not handed them at the gate. Swept at 2, 3 and 4 (docs/67 section 14): 3 closes the careful pilot's droughts at the
+        // gate (floors over 60 s 11.6 % -> 0.3 % on seeds 1-60), 2 leaves some, 4 adds nothing.
+        public const float MagnetRadius = 3f;
+
+        // A reach under the magnet: the wider of the hero's own (PickupRadius, or the gear's) and the magnet's, 0 for none.
+        // One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float MagnetReach(float pickupRadius, float magnetRadius) =>
+            magnetRadius > pickupRadius ? magnetRadius : pickupRadius;
+
         // docs/67's sweep share (GroundDrops.CollectAll with a share): the experience swept, rounded once to the nearest.
         // One body, never inlined; the product cast to float before it becomes an integer (the Editor's Mono reckons wider).
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -47,18 +61,29 @@ namespace Cryptforge.Economy
             public float Y { get; }
             public int Experience { get; }
             public int Gold { get; }
+            // Its place among every drop this floor's GroundDrops has held, from 0 in the order they fell: which fell after
+            // the magnet came on (docs/67's magnet). Never read by the pay or the views.
+            public int Serial { get; }
 
-            public Drop(float x, float y, int experience, int gold)
+            public Drop(float x, float y, int experience, int gold) : this(x, y, experience, gold, 0)
+            {
+            }
+
+            public Drop(float x, float y, int experience, int gold, int serial)
             {
                 X = x;
                 Y = y;
                 Experience = experience;
                 Gold = gold;
+                Serial = serial;
             }
         }
 
         private readonly RunState _run;
         private readonly List<Drop> _drops = new List<Drop>();
+        // Drops added so far (the next one's Serial), and the first Serial the magnet pulls.
+        private int _added;
+        private int _magnetFrom;
 
         public GroundDrops(RunState run)
         {
@@ -80,6 +105,30 @@ namespace Cryptforge.Economy
             PickupRadius = radius;
         }
 
+        // docs/67's magnet (DropRule.MagnetRadius): while the floor's gate boss stands - set as it walks out and taken away
+        // at the floor's sweep, by EncounterController.SpawnWave and CombatSetup.OnFloorCleared in the scene, the
+        // simulation's GateMagnet and SweepDrops - the drops that fall from the moment it came on (the boss room's kills)
+        // are picked up from this radius; the drops already lying as it came on keep the hero's own reach and wait for its
+        // feet or the sweep. 0, every run without docs/67's lever, is no magnet: CollectNear reads PickupRadius alone, as
+        // before.
+        public float MagnetRadius { get; private set; }
+
+        public void SetMagnet(float radius)
+        {
+            if (float.IsNaN(radius) || float.IsInfinity(radius) || radius < 0f)
+                throw new ArgumentOutOfRangeException(nameof(radius));
+            if (radius > 0f && MagnetRadius <= 0f)
+                _magnetFrom = _added;
+            MagnetRadius = radius;
+        }
+
+        // Whether the magnet pulls this drop: it is on, and the drop fell since it came on.
+        public bool IsPulled(Drop drop) => MagnetRadius > 0f && drop.Serial >= _magnetFrom;
+
+        // How close the hero's feet must come to this drop now: the magnet's reach for a drop it pulls (the wider of it and
+        // the hero's own), PickupRadius for any other.
+        public float ReachOf(Drop drop) => IsPulled(drop) ? DropRule.MagnetReach(PickupRadius, MagnetRadius) : PickupRadius;
+
         // A drop fell. Raised after it lies, for whatever shows it.
         public event Action<Drop> Dropped;
         // A drop is about to pay the run - raised before the experience and gold are added, so a recorder can tell
@@ -97,7 +146,7 @@ namespace Cryptforge.Economy
             if (gold < 0)
                 throw new ArgumentOutOfRangeException(nameof(gold));
 
-            var drop = new Drop(x, y, experience, gold);
+            var drop = new Drop(x, y, experience, gold, _added++);
             _drops.Add(drop);
             Dropped?.Invoke(drop);
             Changed?.Invoke();
@@ -114,9 +163,10 @@ namespace Cryptforge.Economy
             for (int i = 0; i < _drops.Count;)
             {
                 Drop drop = _drops[i];
-                if (!(PickupRadius == DropRule.PickupRadius
+                float reach = MagnetRadius > 0f ? ReachOf(drop) : PickupRadius;
+                if (!(reach == DropRule.PickupRadius
                         ? DropRule.IsWithinReach(heroX, heroY, drop.X, drop.Y)
-                        : DropRule.IsWithinReach(heroX, heroY, drop.X, drop.Y, PickupRadius)))
+                        : DropRule.IsWithinReach(heroX, heroY, drop.X, drop.Y, reach)))
                 {
                     i++;
                     continue;

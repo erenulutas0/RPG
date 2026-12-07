@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using Cryptforge.Combat;
+using Cryptforge.Economy;
 
 namespace Cryptforge.Progression
 {
@@ -8,7 +9,7 @@ namespace Cryptforge.Progression
     // plays it behind development/progression.txt (DevelopmentStart.Progression), the simulation behind
     // FoundryLevers.Progression. Null - every shipped run, a release build, the default batch - is today's game to the byte.
     //
-    // Its three parts:
+    // Its parts:
     // - Danger: the floor's clock grows the horde by FloorDanger in HordeClock's place, and the horde always pays its
     //   experience (the anti-farm rule moved from "no pay" to "rising danger").
     // - OverlevelShare: a weapon or tome at its last level (WeaponLoadout.MaxLevel, UpgradeService.MaxTomeLevel) keeps
@@ -18,11 +19,16 @@ namespace Cryptforge.Progression
     //   slot is added, and an offer still shows at most one card per weapon and per tome. 0 keeps the cap.
     // - SweepExperienceShare: the share of the experience still lying on the floor that the floor's end sweeps to the hero
     //   (GroundDrops.CollectAll); 1 is today's whole sweep. Gold is always swept whole.
+    // - MagnetRadius (2026-12-07, docs/67 section 14): while the floor's gate boss stands - from its walk out of the gate to
+    //   the floor's sweep - the drops that fall are picked up from this far (GroundDrops.SetMagnet), so the boss room's kills
+    //   drift to the hero through the fight; the drops lying as it walks out and every hall keep the hero's own reach. 0 is
+    //   no magnet.
     public sealed class ProgressionLever
     {
         public FloorDanger Danger = new FloorDanger();
         public float OverlevelShare = Overlevel.Share;
         public float SweepExperienceShare = 1f;
+        public float MagnetRadius = DropRule.MagnetRadius;
 
         public ProgressionLever Copy()
         {

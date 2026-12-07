@@ -28,7 +28,8 @@ namespace Cryptforge.Tests
     // Options (PROGRESSION_OPTIONS): `shipped` (today), `aa-f1` (docs/56's A/A from floor 1), `lever`
     // (ProgressionLever.Proposed), and a key changing the lever's
     // numbers: "lever~hstep=1.05~hrise=.005~dstep=1.03~drise=.004~step=15~crowd=180~rate=8~champ=40/200/3/1.5/5~hold=1
-    // ~over=.5~sweep=.5~knee=300~hin=1~din=.5~tin=.5~rin=1".
+    // ~over=.5~sweep=.5~knee=300~hin=1~din=.5~tin=.5~rin=1~magnet=3~reveal=1" (magnet: the gate's magnet's reach, 0 none;
+    // reveal: the boss's reveal pulls every drop lying, research only - docs/67 section 14).
     //
     // Explicit, so a plain `dotnet test` skips it:
     //
@@ -169,6 +170,7 @@ namespace Cryptforge.Tests
                 throw new ArgumentException("No option " + key);
             ProgressionLever lever = ProgressionLever.Proposed();
             FloorDanger d = lever.Danger;
+            bool reveal = false;
             for (int i = 1; i < parts.Length; i++)
             {
                 string[] kv = parts[i].Split('=');
@@ -200,10 +202,17 @@ namespace Cryptforge.Tests
                     }
                     case "over": lever.OverlevelShare = F(value); break;
                     case "sweep": lever.SweepExperienceShare = F(value); break;
+                    // docs/67 section 14: the gate's magnet's reach (0, none), and the rejected pull of every drop at the reveal.
+                    case "magnet": lever.MagnetRadius = F(value); break;
+                    case "reveal": reveal = value != "0"; break;
                     default: throw new ArgumentException($"No lever number {kv[0]} in {key}.");
                 }
             }
-            return new Option { Key = key, Lever = lever, What = Describe(lever) };
+            return new Option
+            {
+                Key = key, Lever = lever, What = Describe(lever) + (reveal ? "; the reveal pulls every drop lying" : string.Empty),
+                Set = l => l.RevealPullsDrops = reveal
+            };
         }
 
         private static string Describe(ProgressionLever lever)
@@ -212,11 +221,11 @@ namespace Cryptforge.Tests
             return string.Format(CultureInfo.InvariantCulture,
                 "the horde pays always; inside the knee ({0:0} s) health +{1:0.##}, damage +{2:0.##}, crowd +{3:0.##}, rate +{4:0.##}; " +
                 "past it health x({5:0.###} + {17:0.####} k) and damage x({6:0.###} + {18:0.####} k) at the k-th step of {7:0.#} s, without a seam, the crowd to the cap and the rate to {8:0.#}/s over {9:0} s, " +
-                "champions {10}/1000 a minute to {11}/1000 (x{12:0.##} health, x{13:0.##} damage, x{14} experience); {19}; overlevels fill the offer at {15:0.##}; sweep {16:0.##} of the experience",
+                "champions {10}/1000 a minute to {11}/1000 (x{12:0.##} health, x{13:0.##} damage, x{14} experience); {19}; overlevels fill the offer at {15:0.##}; sweep {16:0.##} of the experience; the gate's magnet {20:0.##}",
                 d.KneeSeconds, d.HealthGrowth, d.DamageGrowth, d.TargetGrowth, d.RateGrowth, d.HealthStep, d.DamageStep, d.StepSeconds,
                 d.FillRate, d.CrowdSeconds, d.ChampionPermillePerMinute, d.ChampionPermilleCap, d.ChampionHealth, d.ChampionDamage,
                 d.ChampionExperience, lever.OverlevelShare, lever.SweepExperienceShare, d.HealthStepRise, d.DamageStepRise,
-                d.HoldsAtGate ? "held as the gate opens" : "climbing through the boss fight");
+                d.HoldsAtGate ? "held as the gate opens" : "climbing through the boss fight", lever.MagnetRadius);
         }
 
         private static DescentSimulation.FoundryHero HeroNamed(string name)
