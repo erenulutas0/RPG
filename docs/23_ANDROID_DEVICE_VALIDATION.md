@@ -2405,6 +2405,9 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 1e2af7b1 with Nix's Daggers at reach 2.2 (docs/70 15, docs/46 8; development/nix.txt) and the
+   Bastion's and the Beaconkeeper's skills 2 and 3 behind their hero files and development/skills.txt (docs/69 12)
+   on top of
    main 682e70fd with the three new shared weapons in the scene behind development/shared-weapons.txt
    (docs/70 13: the Gravity Anvil, Ember Mines, the Searing Lance; with the hero switches the six-hero roster) and the
    gate magnet inside the progression lever (docs/67 14) on top of
@@ -2526,8 +2529,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # A6734014CF970CDA... on 2026-12-07 05:56
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76803207
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 995DBBB98838FE3A... on 2026-12-09 01:35
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76814063
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the

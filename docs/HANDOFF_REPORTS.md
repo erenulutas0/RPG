@@ -76,3 +76,31 @@ zor bırakıyor. Sable olduğu gibi kalsın. Henüz oyuna uygulanmadı.
   Assets change, Unity compiles none of it). CombatChecks 1,553 passed. Pushed on that basis without the Unity gate.
 - Caveat for the owner: the gap is the pilot's footwork; the owner's one Nix phone run (12-06) felled the Warden in 33.6 s.
 - Open: the owner's yes to build Nix's reach (scene + simulation, then a confirmation block when the six ship).
+
+---
+
+## 2026-12-09 01:40 - new lead (Claude Opus 5.5), Nix's reach built; the Bastion's and Sable's skills 2-3
+
+**Özet:** Nix'in Hançer menzili 2.2 oyuna eklendi (sadece nix.txt ile). Bastion ve Sable'ın 2-3. yetenekleri bir ajan
+tarafından oyuna ve simülasyona eklendi (skills.txt ile). Tam Unity testi geçti, APK derlendi (telefona kurulmadı), GitHub'a
+gönderildi. Sahip uyurken gece boyu çalışma sürüyor.
+
+- Owner (2026-12-08 evening): "Evet, ekle" (build Nix's reach 2.2); multi-agent work allowed; resume on your own after
+  the 5-hour cap; overnight (~15 h) keep working, keep the machine awake. Done with an hourly session cron and a
+  keep-awake hold plus a background keepalive task.
+- Built: `RiftbladeReachRule` (flat +0.4 on the Daggers Nix carries, scene + simulation one body). At 2.2 the Daggers
+  are no short weapon for the pilot (`FootworkRule.ShortReach` 2.0): the dash hold at the Warden's feet no longer comes
+  (docs/46 section 8). Built vs research lever: 400 of 400 runs identical.
+- Agent `agent-skills-sable-bastion` merged (docs/69 section 12): Groundbreak, Halo Cast, Piercing Volley, Scatter Shot
+  as skills 2-3 behind the hero files + `development/skills.txt`. Lead fixes: the new flow tests expect the skills log
+  line; Nix's late-press test reads seeds 1-40 together (Mono vs .NET per-seed divergence).
+- Tests: CombatChecks 1,563 green; the byte-identical gate 15 of 17 (Nix's reach; the agent's own gate for the skills);
+  full Unity gate at `1e2af7b1`: EditMode 2116/2116, PlayMode 645 passed + the 6 known skips (the Keeper flow's earlier
+  failure was load: it passed here). APK `Builds/Android/Cryptforge-Prototype-1e2af7b1.apk`, 76,814,063 bytes,
+  SHA-256 995DBBB9..., not installed.
+- Disk: C: hit 0 bytes free during the Unity run (Unity's temporary files; 6.3 GB free again after it). Nothing on C:
+  was deleted. Agents set TMP/TEMP to E: for their runs.
+- Running: agent `agent-tess-barrage` (Tess's skill 2 design, simulation only); agent `agent-nix-skills` finished
+  (Quicksilver Flurry + Mirror Riposte built; to merge and Unity-test next).
+- For the owner: the boss shares (docs/70 14) and Nix's place with all skills (agent's note: with skills 2-3 the clumsy
+  Nix out-climbs the Vanguard's skill-1 run) want a read with every hero carrying skills 2-3.
