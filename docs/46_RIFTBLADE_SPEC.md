@@ -834,7 +834,8 @@ Daggers), the switch making Nix choosable regardless. Questions 6-9 stay the own
 - Re-read on today's code, seeds 1-200, both hands, every cohort: the careful Warden fight 53 / 50 s on floor 1 and 51 /
   50 s on floor 2 (frame-perfect / human hands), the careful clears 200 / 197 of 200 (the Vanguard's 200 / 195), and the
   weaker cohorts below the Vanguard's - what 2026-11-11 reported, within noise.
-- Nix carries skill 1 alone; skills 2 and 3 are a measured proposal (Quicksilver Flurry, Mirror Riposte), not built.
+- Nix carries skill 1 alone; skills 2 and 3 are a measured proposal (Quicksilver Flurry, Mirror Riposte), not built
+  (built 2026-12-09 behind development/skills.txt: section 9).
 - Its look was a placeholder: Ilya's rendered set and portrait tinted silver, the Shield Rush's icon and wake for the
   dash, a code-drawn crimson rift over a bleeding enemy. Its own set and portrait replaced the borrowed ones the same
   day (section "Nix's art (2026-12-06)"); the icon, the wake and the rift are still stand-ins.
@@ -998,7 +999,8 @@ runs, as it was.
 
 ### Skills 2 and 3 for Nix: a proposal (design only, measured in the simulation)
 
-Nothing here is built in the scene: Nix carries skill 1 alone, its slots 2 and 3 stay empty (locked) on the hero asset,
+**Built on 2026-12-09 as proposed (3 s / 20 s, 1.2 s / 18 s): section 9.** As first written, nothing here was built in the
+scene: Nix carried skill 1 alone, its slots 2 and 3 stay empty (locked) on the hero asset,
 and `DescentSimulation.SkillsOf` gives it none. In docs/57's pattern (section 3.0's rules: one tap, no aim, skill 2
 deepens the hero's identity, skill 3 covers its weakness, skill 2 opens at floor 2's first clear and skill 3 at floor
 3's, the Forge forging each for 300 and 500 gold):
@@ -1250,3 +1252,175 @@ step-in and section 2's late escape - the hold at the Warden's feet through the 
 come; Nix fights from its kite and the dash is the escape alone. The 2.2 passes the Sword's 2.1, so the Daggers are no
 longer the shortest blade in Nix's hands. A release build plays none of it (Nix is behind `development/nix.txt`).
 
+
+## 9. Skills 2 and 3 built (2026-12-09)
+
+Section "Skills 2 and 3 for Nix: a proposal" is built in the scene and the simulation through shared bodies, behind
+development switches, as docs/69 section 12 built the Bastion's and the Beaconkeeper's: skill 2 **Quicksilver Flurry**
+(3 s every 20 s: every strike of the Daggers takes the primed crit, so every one crits and bleeds) and skill 3 **Mirror
+Riposte** (1.2 s every 18 s: every hit on Nix is turned away as by Phase Dash's guard, and its striker takes a wound of
+60 % of the hit). Nothing changes without the switches: a release build ignores every development file, Nix itself is
+behind `nix.txt`, and the default batch is byte-identical (9.4).
+
+### 9.1 The switches
+
+- **On the phone**: `development/nix.txt` (Nix on the roster, section "Turning Nix on on the phone") and
+  `development/skills.txt` with `2` (skill 2) or `3` (skills 2 and 3), docs/57's file:
+
+      echo on> nix.txt
+      echo 3> skills.txt
+      adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+      adb push nix.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+      adb push skills.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+  The Forge's Skills tab can also forge them for Nix, as docs/57's phase 4 opens any hero's skills 2 and 3 (first clear of
+  floors 2 and 3, then the Forge): `Hero_Riftblade` now carries them, so its tab is no longer skill 1 alone. With
+  `autopilot.txt` the development autopilot presses them at the simulation's moments.
+- **In the simulation**: `FoundryLevers.Skills` (2 or 3) and `SkillTwoOff`, docs/57's levers (`SkillsOf` names Nix's two
+  now); `TuneSkill` sets their seconds and cooldowns on the assets' copies. `RiftbladeResearch`'s words "flurry S C" and
+  "riposte S C" now set those levers (flurry alone: Skills 2; riposte alone: Skills 3 with skill 2 off; both: Skills 3;
+  the S and C through TuneSkill); `NewHeroesResearch` takes "nix s2" / "nix s3" the same way as the new heroes'.
+
+### 9.2 What is built, and where
+
+| Piece | As built | Where |
+|---|---|---|
+| The kinds | `AbilityKind.QuicksilverFlurry` 13 and `MirrorRiposte` 14 (appended). `AbilityRuntime.Skill` takes them: neither strikes (damage 0), each holds its seconds (duration above 0), the riposte's amount a share of the hit (0-1], the flurry's read by nothing (0) | `AbilityRuntime` |
+| The assets | `Ability_QuicksilverFlurry` (duration 3, cooldown 20, radius 2.2 = the Daggers' reach in Nix's hands for its ring, damage 0, amount 0) and `Ability_MirrorRiposte` (duration 1.2, cooldown 18, amount 0.6 = the wound's share, radius 2 = the clumsy pilot's crowd reach), each with a tap hint; skills 2 and 3 of `Hero_Riftblade`. Stand-in icons: the Forge Burst's for the flurry, the Cinder Ward's for the riposte. docs/60 rows, English and working Turkish (Cıva Fırtınası, Ayna Karşılığı; the owner reviews the tr column) | `Data/Abilities`, `Resources/DevelopmentHeroes`, `Strings.txt` |
+| The numbers | `RiftbladeSkillRule` (3 / 20, 1.2 / 18 / 0.6, the two reaches); the simulation's `QuicksilverFlurry()` and `MirrorRiposte()` restate them, `FoundrySimulationSceneValueTests.TheRiftbladeIsItsAssets` pins each to its asset | `Scripts/Combat/RiftbladeSkillRule.cs` |
+| The flurry (one body) | `MomentumState.Flurry` (the skill's runtime) and `PrimeForFlurry` (never inlined): called by `WeaponRuntime.TryAttack` on the weapon that carries the stride, before the primed crit is read, it walks and clocks the stride full while the skill's seconds hold - the research's priming before each strike, moved into the strike itself, so the scene's `AttackController` and the simulation's `HeroAttacks` prime through the same line. A rhythm crit inside the window keeps the stride primed (the research's reading) | `MomentumRule.cs`, `WeaponRuntime` |
+| The riposte (one body) | `RiftbladeSkillRule.Guarded(dashGuarded, riposte)` - the walk step's guard is the dash's or the riposte's seconds - read into `HealthState.SetGuarded` by `HeroMovementInput` (`Riposte`, handed over by `CombatSetup`) and by the simulation's `RiftWalk`; `TurnedByRiposte` - a turned hit is the riposte's when its seconds hold and the dash's guard does not - read by `CombatSetup.RiposteStruck` (the striker's `BleedStatus` takes `BleedRule.WoundOf(hit, 0.6)`; `RiposteTurned` counts it), by the simulation's `HeroTurned` and by telemetry (`dash_turned` leaves the riposte's turns out) | `RiftbladeSkillRule`, `HeroMovementInput`, `CombatSetup`, `RunTelemetryBridge` |
+| The scene's press | `AbilityController` slots 2 and 3: neither strikes at the press (its seconds are the work, never `Wasted`); `SkillOf(kind)` finds them; `CombatSetup.StartQuicksilverStride` (after `StartSkills`) wires the flurry onto the stride and the riposte onto the walk step and the hero's `Turned` | `AbilityController`, `CombatSetup` |
+| The autopilot | `SkillFootwork.Flurries` (an elite or the gate boss within the Daggers' reach), `Ripostes` (the gate boss's blow coming down on the hero within the window - the ward's `BlowComing` - or a blow within `BlowMemory` that left the hero under 70 %), `ReachOf(skill, strideReach)` (the clumsy press: the flurry with any enemy within the Daggers' reach, the riposte within 2); `DevelopmentAutopilot.Timed` / `OnCooldown` and the simulation's read the same bodies | `SkillFootwork`, `DevelopmentAutopilot` |
+| The simulation | `RiftbladeKit`'s research levers (`FlurrySeconds`, `FlurryCooldown`, `RiposteSeconds`, `RiposteCooldown`, `RiposteWoundShare`), their clocks (`TickRiftSkills`) and their pilot (`PilotRiftSkills`, `FoeWithin`, `BlowOnTheHero`) are gone: the skills ride docs/57's path - `SkillsOf`, `BuildSkills`, `TickSkills` (held through the reveal), `PilotSkills` (`Timed` / `OnCooldown`), `UseSkill` - and the stride and the walk step read them (`_stride.Flurry`, `_riposte`). `FoundryResult.FlurryUses`, `FlurryCrits`, `RiposteUses`, `RiposteTurned` keep counting as before | `DescentSimulation.HeroSkills.cs`, `.Foundry.cs`, `RiftbladeResearch`, `NewHeroesResearch` |
+| The look | Placeholder: the two stand-in icons on the skill buttons; the flurry's crits show as crits and open the bleed's crimson rift marks (`BleedMarksView`), the riposte's striker carries the same mark. No window effect of its own yet (docs/46's silver after-images and glass pane are art to come) | - |
+
+### 9.3 Measured: the proposal's table again, and at reach 2.2
+
+`RiftbladeResearch.TheRiftbladeOverASeedBatch` as the proposal read it - `RIFT_HEROES="nix;nix flurry 3 20;nix flurry 4 16;nix
+riposte 1.2 18;nix riposte 2 18;nix flurry 3 20 riposte 1.2 18"`, seeds 1-200 (docs/56's exploration seeds), two floors,
+the four cohorts that press skills, frame-perfect and with `typical` hands - on a binary built at lead-integrate-43
+(`8ce67df0`; the research levers, `E:/agent-nix/reads/before`) and on this branch (the built skills, `reads/after`). Both are
+today's code, so both play the Daggers at reach 2.2 (section 8). Clears of 200, floor 1 ; both floors, careful / standing /
+first-card / clumsy; the careful Warden fight's P50, floor 1 ; floor 2, frame-perfect , human hands.
+
+| Nix (built) | Frame-perfect | Human hands | Careful Warden P50 |
+|---|---|---|---|
+| skill 1 alone | 200 ; 200 / 185 ; 172 / 198 ; 198 / 158 ; 148 | 193 ; 183 / 169 ; 164 / 161 ; 154 / 75 ; 60 | 44 ; 43 , 41 ; 45 |
+| Flurry 3 s / 20 s | 200 ; 200 / 187 ; 175 / 198 ; 198 / 174 ; 166 | 193 ; 185 / 175 ; 162 / 161 ; 152 / 97 ; 75 | 43 ; 43 , 40 ; 44 |
+| Flurry 4 s / 16 s | 200 ; 200 / 186 ; 174 / 198 ; 198 / 172 ; 162 | 193 ; 188 / 177 ; 169 / 163 ; 157 / 88 ; 72 | 42 ; 42 , 40 ; 44 |
+| Riposte 1.2 s / 18 s | 200 ; 200 / 190 ; 180 / 198 ; 198 / 170 ; 162 | 193 ; 187 / 179 ; 172 / 170 ; 163 / 93 ; 78 | 44 ; 43 , 41 ; 45 |
+| Riposte 2 s / 18 s | 200 ; 200 / 192 ; 183 / 198 ; 198 / 176 ; 170 | 192 ; 190 / 184 ; 179 / 172 ; 166 / 105 ; 86 | 44 ; 43 , 41 ; 45 |
+| Flurry 3 / 20 and Riposte 1.2 / 18 | 200 ; 200 / 189 ; 179 / 198 ; 198 / 183 ; 177 | 193 ; 192 / 182 ; 169 / 175 ; 168 / 131 ; 105 | 43 ; 43 , 40 ; 44 |
+
+Presses a floor ; their work a floor (Flurry: its primed crits; Riposte: the hits it turned), careful / clumsy, human hands
+(frame-perfect in brackets): Flurry 3 / 20 2.8 ; 14.8 / 6.8 ; 29.1 (3.0 ; 15.9 / 10.7 ; 40.9); Riposte 1.2 / 18 4.0 ; 1.8 /
+6.8 ; 7.7 (1.7 ; 0.3 / 11.1 ; 3.4). The Vanguard and Ilya on the same binary, seeds and hands (skill 1 alone): 195 ; 190 /
+184 ; 179 / 181 ; 170 / 93 ; 66 and 200 ; 200 / 198 ; 196 / 200 ; 200 / 175 ; 146 (`reads/vanguard`).
+
+**Built against the research, run by run** (`riftblade-runs.csv`, 9,600 runs a side):
+- Every run of skill 1 alone, of either Flurry and of every clumsy cell is the same to the byte (the flurry's priming,
+  moved from `HeroAttacks` into `TryAttack`, and its window on `AbilityRuntime` compute what the research did).
+- The cells of the careful, standing and first-card pilots with Mirror Riposte move: 110-195 of 200 the same, the rest
+  differing late in a run (first in floor 2's wounds, most of them). Two differences, both on purpose: **the pilot's
+  order** - the research pressed skills 2 and 3 before skill 1 in the frame (`PilotRiftSkills` before `PilotRift`); the
+  scene's autopilot presses skill 1 first (`TryAbility`, then `TrySkills`), and docs/57's path does the same, as docs/69 12.2
+  found for the Bastion's and the Beaconkeeper's - and **the riposte's blow moment**: the research's `BlowOnTheHero` read the
+  mark's escape reach (the Warden's circle plus 0.6, strictly inside; Myrr's escape reach; the Regent's mark as a circle),
+  the built one reads the ward's `BlowComing` (the circle the blow lands in, Myrr's snare, the Regent's lanes) - the body
+  the scene's autopilot already had and the blow that really lands on the hero. The timing pilots press the riposte a
+  little less (careful 4.7 -> 4.0 a floor with human hands, 2.5 -> 1.7 frame-perfect), and the clears move within a 200-seed
+  read's noise (at most 1 either way in every cell).
+- Checked that these two are the only differences: a binary with both put back on the built path (`E:/agent-nix/bin-order`,
+  `order.patch`; never committed) replays the research **byte for byte** on every human-hands cell with a skill (Flurry 3 /
+  20, Riposte 1.2 / 18, both; four cohorts; 2,400 runs).
+
+**Against docs/46's own table (2026-12-06).** Its numbers do not come back, and the reason is Nix's own base, not the
+skills: skill 1 alone now clears 193 ; 183 / 169 ; 164 / 161 ; 154 / 75 ; 60 with human hands where docs/46 read 197 ; 194 /
+180 ; 170 / 155 ; 153 / 41 ; 28, and its careful Warden fights 41-45 s where docs/46 read 50-53 s - the Daggers' reach 2.2
+(section 8, docs/70 section 15: Nix now strikes the boss it kites and no longer holds at the Warden's feet) and the code
+since 2026-12-06. The skills' own effect, read against the same-day base, is the shape docs/46 measured:
+- **Flurry** is identity more than power for the timing cohorts (careful, standing, first-card within noise: -2 to +6
+  clears) and lifts the clumsy one (+22 ; +15 with human hands, +16 ; +18 frame-perfect). At 2.2 the Daggers strike more,
+  so a careful press gives about 15 primed crits a floor (7 at 1.8). No Warden fight moves by more than a second or two.
+- **Riposte** carries the run value: human hands standing +10 ; +8, first-card +9 ; +9, clumsy +18 ; +18 (2 s: +15 ; +15,
+  +11 ; +12, +30 ; +26). The Warden's fight does not move.
+- **Both** take the clumsy cohort to 131 ; 105 with human hands - above the Vanguard's skill-1 run on the same seeds
+  (93 ; 66), where docs/46 had them under it (62 ; 54 against 78 ; 63).
+
+**Do 3 s / 20 s and 1.2 s / 18 s still look right at reach 2.2?** Yes for the timing cohorts: Flurry 3 / 20 stays identity
+(4 s / 16 s moves the timing cells within noise, +2 to +7 clears with human hands, and gives the clumsy less, 88 ; 72
+against 97 ; 75), and Riposte 1.2 / 18 gives
+the fragile hero's weaker cohorts +9 to +18 clears without touching the gate fight; 2 s stays the lever if a thumb finds
+1.2 s too tight. One thing moved: with reach 2.2 lifting Nix's base, the two skills together put its clumsy cohort above the
+Vanguard's skill-1 run, so docs/46's "skill 4 keeps its place in weaker hands" holds only against the Vanguard carrying its
+own skills 2 and 3 - a comparison not read here (the owner's call; a read with every hero at Skills 3 settles it). Not a
+reason to change the numbers before the device: the careful fights at 40-45 s (below the gate's 45-65 band) are the reach's,
+not the skills', and docs/70 section 15's 52-59 s were read with g3h's shares, which are not on main.
+
+Two floors, seeds 1-200 only; no confirmation block was spent, as nothing shipped by default changes. Floor 3, the finale
+and the unlock's timing (after the first clears) are unplayed, as in docs/46's read.
+
+### 9.4 The gate: the default batch byte-identical
+
+docs/65 2.5's gate, as docs/69 12.4 ran it: docs/62 12.6's command on 2 and 4 floors (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0
+FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) and P0a's Outworks probe
+(`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at lead-integrate-43
+(`8ce67df0`) and one built at this branch, each with its own `FOUNDRY_OUT` (`E:/agent-nix/gate/out-before-*`, `out-after-*`;
+`gate.sh`, `compare.sh`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two in time only. Why: no batch plays the Riftblade, every new path reads a run
+carrying skills 2 or 3 (`FoundryLevers.Skills` above 1, never in a batch) or a new kind, and the one line every strike now
+passes - `Momentum?.PrimeForFlurry()` in `WeaponRuntime.TryAttack` - does nothing without a stride (every weapon but Nix's
+Daggers) or without the skill.
+
+### 9.5 Tests and checks
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,571 passed**, none failed (1,563 at the start, 8 new
+  in `RiftbladeSkillsTests`: docs/46's numbers and the simulation's copies; the kinds appended, neither striking, each
+  holding its seconds, the riposte's share; the flurry priming every strike of the stride's weapon in its window - the
+  rhythm's crit keeping it primed - and nothing after; the riposte's guard and its turn, the dash's guard first; the
+  pilot's moments and reaches; at Skills 1 Nix's run field for field and line for line whatever the levers beside it; at
+  Skills 3 each skill pressed and working for the careful and the clumsy cohort over seeds 1-4 together, a seed replaying
+  line for line; Skills 2 and `SkillTwoOff` carrying one each, `TuneSkill`'s cooldown pressing more).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings (the PlayMode tests included).
+- Five new `.meta` files with fresh GUIDs (`RiftbladeSkillRule.cs`, the two abilities, the two test classes);
+  `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing. No scene, prefab, setting or
+  package changed.
+
+**For the lead, in Unity** (no Unity in the worktree; the PlayMode tests were written, not run - expect small timing or
+precondition fixes, as handoff section 8 warns). EditMode - the new class, the assets' pins, the localisation, the
+abilities, the stride and the simulation's neighbours:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.RiftbladeSkillsTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.MomentumRuleTests;Cryptforge.Tests.RiftbladeSimulationTests;Cryptforge.Tests.PhaseDashTests;Cryptforge.Tests.NewHeroSkillsTests;Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.FoundrySkillsTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.AbilityTests;Cryptforge.Tests.DevelopmentSwitchTests;Cryptforge.Tests.RunTelemetryTests;Cryptforge.Tests.WeaponBehaviorTests;Cryptforge.Tests.CombatStateTests"
+
+PlayMode - `RiftbladeSkillsFlowTests` (new, 4 tests: without `skills.txt` Nix carries skill 1 alone and nothing is wired;
+skills.txt 3 wires the flurry onto the stride and the riposte onto the walk step; the flurry primes every Daggers strike of
+its 3 s, each critting and opening a wound, and a standing hero's strikes after it take no primed crit; the riposte turns a
+hit from the next walk step with no health lost, its striker bleeding 60 % of it, and after 1.2 s a hit lands) and the
+flows through the touched paths (the walk step's guard, the strike, the ability controller, telemetry):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "RiftbladeSkillsFlowTests;RiftbladeFlowTests;HeroSkillsFlowTests;NewHeroSkillsFlowTests;SkillButtonsFlowTests;SkillForgeFlowTests;SkillNoticeFlowTests;SkillTelemetryFlowTests;AbilityFlowTests;GateBossFlowTests;WardenFlowTests;TelemetryFlowTests"
+
+On the phone (docs/23's development APK): the files of 9.1, then each skill by hand and with `autopilot.txt`.
+
+### 9.6 Open
+
+- **The look**: two stand-in icons; no window effect (docs/46's silver after-images for the flurry, the glass pane and its
+  crimson cracks for the riposte) - art to come, like P4 and P5.
+- **The Turkish names** (Cıva Fırtınası, Ayna Karşılığı) are working names, for the owner.
+- **Skill 4's place** (9.3): with reach 2.2 the two skills lift Nix's clumsy cohort above the Vanguard's skill-1 run; a read
+  with every hero carrying its skills 2 and 3 tells whether it still sits under the Vanguard in weaker hands.
+- **The guard while planted**: as Phase Dash's, the riposte's guard is read at the walk step, so while Myrr's roots plant the
+  hero (no walk step) the guard keeps the last frame's reading - the same in the scene and the simulation; a hit taken
+  planted just after the window may still be turned. Not changed here (the dash's rule since 2026-12-06).
+- **The unlock's timing** - the simulation plays the skills from the run's start as if forged, as docs/57 phase 2, docs/69
+  5.8 and docs/46's proposal did.
