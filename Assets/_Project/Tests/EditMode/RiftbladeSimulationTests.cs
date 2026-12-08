@@ -157,10 +157,17 @@ namespace Cryptforge.Tests
 
             DescentSimulation.FoundryLevers human = FoundryBatch.Shipped().Copy("human hands");
             human.Realism = PilotRealism.Typical();
-            // Seed 12 (1 before the reach): kited in reach, the slam comes down on Nix on fewer floors.
-            DescentSimulation.FoundryResult late = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), 12, human);
-            Assert.That(late.DashSlamsTurned, Is.GreaterThan(0), "a press a reaction late: the guard turns the Warden's slam");
-            Assert.That(late.DashSlamsTurned, Is.LessThanOrEqualTo(late.SlamHits), "a turned slam is one that came down on the hero");
+            // Kited in reach (docs/70 section 15) the slam seldom comes down on Nix (about one floor in twelve meets a late
+            // press with it), so the late press is read over seeds 1-40 together - no single seed, since the Editor's Mono
+            // and .NET round a floor's floats apart and one seed's slam can come or not.
+            int slamsTurned = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                DescentSimulation.FoundryResult late = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), seed, human);
+                Assert.That(late.DashSlamsTurned, Is.LessThanOrEqualTo(late.SlamHits), $"seed {seed}: a turned slam is one that came down on the hero");
+                slamsTurned += late.DashSlamsTurned;
+            }
+            Assert.That(slamsTurned, Is.GreaterThan(0), "a press a reaction late: the guard turns the Warden's slam");
         }
 
         // The farthest the hero went in the twelve frames of a dash's travel, of every dash on the floor: the frame line
