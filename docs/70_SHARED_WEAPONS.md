@@ -835,8 +835,8 @@ against the simulation's careful 51 / 58 / 50 s on today's shares; it does not s
 
 - **Reach 2.2 is the proposal.** It takes Nix's fights from the band's edge to its middle (52-59 s, two thirds inside) and
   leaves Nix a little harder than the Vanguard in every cohort, as docs/46 designed it ("it sits above skill 1"); 2.5
-  makes the clumsy Nix easier than the clumsy Vanguard (729 against 559). Nix stays the duellist: 2.2 still under the
-  Sword's 2.1 + the kite margin on a gate boss in most frames, enough to land in the pilot's kite.
+  makes the clumsy Nix easier than the clumsy Vanguard (729 against 559). Note that 2.2 passes the Sword's 2.1: the
+  Daggers would no longer be the shortest blade, a design point for the owner (docs/46 gave the Sword the Warden).
 - **The Beaconkeeper stays as built.** Taking the Beacon off the bosses lengthens her fights 2-5 s but costs the
   first-card and clumsy cohorts 2-4 points: the Beacon is what carries the weak hands through the boss. 45-46 s is inside
   the band; with Nix at 52-59 the spread is 1.2 times, not 1.42.
