@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Text.RegularExpressions;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using NUnit.Framework;
@@ -49,7 +50,11 @@ namespace Cryptforge.Tests
             File.WriteAllText(heroId == BastionRule.HeroId ? DevelopmentStart.BastionPath : DevelopmentStart.BeaconkeeperPath, "on");
             File.WriteAllText(DevelopmentStart.HeroPath, heroId);
             if (skills != null)
+            {
                 File.WriteAllText(DevelopmentStart.SkillsPath, skills);
+                // CombatSetup names the slots a run carries with the switch on.
+                LogAssert.Expect(LogType.Log, new Regex(@"^\[Skills\] the run carries skill 1"));
+            }
             Time.timeScale = 1;
             Time.captureDeltaTime = Frame;
             yield return SceneManager.LoadSceneAsync(ScenePath);
