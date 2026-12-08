@@ -230,6 +230,7 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewHeroes.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroSkillsTests.cs" />
     <Compile Include="NewHeroesResearch.cs" />
     <!-- docs/70's three new shared weapons in the foundry simulation (2026-12-07): FoundryLevers.SharedWeapons, in the pool
          by default only with all three of docs/69's new heroes on the roster; their tests (NewHeroesResearch reads them). -->

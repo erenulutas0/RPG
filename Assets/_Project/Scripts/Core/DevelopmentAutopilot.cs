@@ -392,9 +392,57 @@ namespace Cryptforge.Core
                 }
                 case AbilityKind.Rush:
                     return RushEscape(x, y, skill, out hx, out hy) || RushEngage(x, y, skill, out hx, out hy);
+                // docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (behind their development switches and
+                // skills.txt), at the simulation's moments (SkillFootwork; DescentSimulation.HeroSkills.cs, Timed).
+                case AbilityKind.Groundbreak:
+                    return SkillFootwork.Groundbreaks(CountWithin(x, y, skill.Radius), HeavyWithin(x, y, skill.Radius));
+                case AbilityKind.ScatterShot:
+                    return SkillFootwork.Scatters(CountWithin(x, y, skill.Radius), CountWithin(x, y, SkillFootwork.EscapeReach),
+                        health, maximum);
+                case AbilityKind.HaloCast:
+                case AbilityKind.PiercingVolley:
+                {
+                    WeaponRuntime first = _setup.Weapon;
+                    return HeavyBeyond(x, y, SkillFootwork.ThrowInner(skill.Kind, first != null ? first.TargetReach : 0f), skill.Amount,
+                        out hx, out hy);
+                }
                 default:
                     return false;
             }
+        }
+
+        // The heaviest elite or gate boss (EncounterController.IsHeavy) between inner and reach of the hero
+        // (SkillRule.WithinBand), the nearest on a tie (BeaconkeeperRule.Heavier) - the simulation's HeavyBeyond: the heading
+        // to it. False with none.
+        private bool HeavyBeyond(float x, float y, float inner, float reach, out float hx, out float hy)
+        {
+            hx = hy = 0f;
+            EncounterController encounter = _setup.Encounters;
+            Health best = null;
+            float bestMaximum = 0f, bestDistance = 0f, bestX = 0f, bestY = 0f;
+            for (int i = 0; i < encounter.EnemyCount; i++)
+            {
+                Health enemy = encounter.EnemyAt(i);
+                if (enemy == null || !enemy.IsAlive || !encounter.IsHeavy(enemy) ||
+                    !encounter.TryFloorPositionOf(enemy, out float px, out float py))
+                    continue;
+                float d = ArenaFloor.FloorDistanceSquared(px, py, x, y);
+                if (!SkillRule.WithinBand(d, inner, reach))
+                    continue;
+                if (BeaconkeeperRule.Heavier(enemy.Maximum, d, best != null, bestMaximum, bestDistance))
+                {
+                    best = enemy;
+                    bestMaximum = enemy.Maximum;
+                    bestDistance = d;
+                    bestX = px;
+                    bestY = py;
+                }
+            }
+            if (best == null)
+                return false;
+            hx = bestX - x;
+            hy = bestY - y;
+            return true;
         }
 
         // The gate boss's blow on its way to the hero and due within window: its mark (Myrr's snare, or the Regent's lanes) round
@@ -467,7 +515,8 @@ namespace Cryptforge.Core
             return true;
         }
 
-        // The clumsy cohort: on cooldown whenever an enemy stands within the skill's reach; the Rush toward the nearest.
+        // The clumsy cohort: on cooldown whenever an enemy stands within the skill's reach; the Rush and docs/69's throws
+        // toward the nearest.
         private bool OnCooldown(AbilityRuntime skill, out float hx, out float hy)
         {
             hx = hy = 0f;
@@ -475,7 +524,7 @@ namespace Cryptforge.Core
             float reach = SkillFootwork.ReachOf(skill);
             if (!SkillFootwork.PressesOnCooldown(CountWithin(x, y, reach)))
                 return false;
-            if (skill.Kind != AbilityKind.Rush)
+            if (!SkillRule.IsAimed(skill.Kind))
                 return true;
             Health nearest = _targeting != null ? _targeting.Acquire(reach) : null;
             if (nearest == null)

@@ -111,5 +111,39 @@ namespace Cryptforge.Combat
 
         // The kinds that move the hero along a heading through HeroDash: the Shield Rush and Phase Dash.
         public static bool IsDash(AbilityKind kind) => kind == AbilityKind.Rush || kind == AbilityKind.Dash;
+
+        // The skills pressed along a heading (the autopilot's TryUse(slot, heading), the clumsy pilot's toward the nearest):
+        // the Shield Rush and docs/69's two throws, Halo Cast and Piercing Volley.
+        public static bool IsAimed(AbilityKind kind) =>
+            kind == AbilityKind.Rush || kind == AbilityKind.HaloCast || kind == AbilityKind.PiercingVolley;
+
+        // docs/69's throws (Halo Cast, Piercing Volley; built 2026-12-08, docs/69 section 12): one capsule at the press from
+        // the hero along a heading, Amount long, Radius either side (OnPath). The heading as a unit vector - straight down
+        // the floor (0, -1) for none - and the line's far end, each one body never inlined for the scene's AbilityController
+        // and the foundry simulation (the simulation's Normalize, moved here).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Heading(float x, float y, out float unitX, out float unitY)
+        {
+            float magnitude = (float)Math.Sqrt(x * x + y * y);
+            if (magnitude > 1e-5f)
+            {
+                unitX = x / magnitude;
+                unitY = y / magnitude;
+            }
+            else
+            {
+                unitX = 0f;
+                unitY = -1f;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float LineEnd(float from, float heading, float length) => from + heading * length;
+
+        // Whether a squared floor distance lies between inner and reach (both kept): the throws' heavy target - Halo Cast's
+        // beyond the halo's own circle, Piercing Volley's anywhere within its line. Each squared radius cast to float.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool WithinBand(float distanceSquared, float inner, float reach) =>
+            distanceSquared <= (float)(reach * reach) && distanceSquared >= (float)(inner * inner);
     }
 }

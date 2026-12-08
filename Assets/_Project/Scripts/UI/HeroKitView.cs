@@ -15,6 +15,10 @@ namespace Cryptforge.UI
     //   ArcSeconds; Overclock as a cyan ring flaring round the hero while it holds.
     // - The Beaconkeeper (BeaconkeeperKit): the kindled target's stacks as ochre pips over its body, one a stack; Signal
     //   Flare's mark as an ochre beacon ring under the marked enemy for its seconds, and a flare burst over it at the press.
+// - docs/69's skills 2 and 3 (built 2026-12-08 behind the heroes' switches and development/skills.txt; docs/69 section 12),
+//   on the same three sprites: Groundbreak as an ember ring bursting out to its reach round the Bastion, Scatter Shot as an
+//   ochre one round the Beaconkeeper, and each throw (Halo Cast ember, Piercing Volley ochre) as its line along the floor
+//   from the hero for ThrowSeconds (AbilityController.Thrown).
     // Pooled renderers placed after every Update, so a frame allocates nothing; presentation only - it reads the kit and the
     // ability and changes neither. Added by CombatSetup for a kit's hero alone (StartHeroKit), so every other run draws
     // nothing new.
@@ -25,6 +29,7 @@ namespace Cryptforge.UI
         public const int PipCapacity = BeaconkeeperRule.KindleStacks;
         public const float ArcSeconds = .15f;
         public const float BurstSeconds = .3f;
+        public const float ThrowSeconds = .25f;
         // The ring sprite's radius at scale 1, world units: RingRadius texels at the factory's 32 a unit.
         private const int RingWidth = 80;
         private const int RingHeight = 40;
@@ -81,6 +86,11 @@ namespace Cryptforge.UI
         private Sprite _pipSprite;
         private SpriteRenderer _heroRing;
         private SpriteRenderer _markRing;
+        // docs/69's throws: the line on show, its floor ends and its seconds left.
+        private SpriteRenderer _throw;
+        private Vector2 _throwFrom;
+        private Vector2 _throwTo;
+        private float _throwLeft;
         private readonly Pulse[] _pulses = new Pulse[2];
         private readonly Arc[] _arcs = new Arc[ArcCapacity];
         private readonly SpriteRenderer[] _pips = new SpriteRenderer[PipCapacity];
@@ -115,6 +125,7 @@ namespace Cryptforge.UI
         }
 
         internal bool BurstShown => (_pulses[0] != null && _pulses[0].Renderer.enabled) || (_pulses[1] != null && _pulses[1].Renderer.enabled);
+        internal bool ThrowShown => _throw != null && _throw.enabled;
 
         internal void Initialize(CombatSetup setup, Health hero, AbilityController ability, Material material)
         {
@@ -162,13 +173,18 @@ namespace Cryptforge.UI
             }
             _markRing = Child(root, "Kit Mark", material, _ringSprite, _groundOrder);
             _markRing.color = Ochre;
+            _throw = Child(root, "Kit Throw", material, _lineSprite, _groundOrder + 1);
 
             if (_bastion != null)
                 _bastion.Flared += OnFlared;
             if (_voltwright != null)
                 _voltwright.Arced += OnArced;
             if (_ability != null)
+            {
                 _ability.Flared += OnSignalFlare;
+                _ability.SkillUsed += OnSkillUsed;
+                _ability.Thrown += OnThrown;
+            }
             _subscribed = true;
         }
 
@@ -290,6 +306,50 @@ namespace Cryptforge.UI
                 Burst(1, target, .2f, BeaconkeeperRule.FlareSplash, Ochre);
         }
 
+        // docs/69's slam and ring: a burst out to the skill's reach round the hero.
+        private void OnSkillUsed(int slot, AbilityRuntime skill)
+        {
+            if (skill == null)
+                return;
+            if (skill.Kind == AbilityKind.Groundbreak)
+                Burst(0, _hero, HeroRingRadius, skill.Radius, Molten);
+            else if (skill.Kind == AbilityKind.ScatterShot)
+                Burst(1, _hero, .3f, skill.Radius, Ochre);
+        }
+
+        // A throw: its line along the floor, the halo's ember or the arrow's ochre.
+        private void OnThrown(int slot, Vector2 from, Vector2 to)
+        {
+            AbilityRuntime skill = _ability != null ? _ability.SkillAt(slot) : null;
+            _throwFrom = from;
+            _throwTo = to;
+            _throwLeft = ThrowSeconds;
+            _throw.color = skill != null && skill.Kind == AbilityKind.HaloCast ? Ember : Ochre;
+            PlaceThrow();
+        }
+
+        private void PlaceThrow()
+        {
+            var from = new Vector3(_throwFrom.x, ArenaFloor.WorldY(_throwFrom.y) + ArcLift, 0f);
+            var to = new Vector3(_throwTo.x, ArenaFloor.WorldY(_throwTo.y) + ArcLift, 0f);
+            Vector3 along = to - from;
+            float length = along.magnitude;
+            if (length < 1e-3f)
+            {
+                _throw.enabled = false;
+                return;
+            }
+            _throw.transform.position = from;
+            _throw.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
+            float units = LineLength / PixelSpriteFactory.PixelsPerUnit;
+            _throw.transform.localScale = new Vector3(length / units, 1.5f, 1f);
+            Color colour = _throw.color;
+            colour.a = Mathf.Clamp01(_throwLeft / ThrowSeconds) * .6f + .4f;
+            _throw.color = colour;
+            if (!_throw.enabled)
+                _throw.enabled = true;
+        }
+
         private void Burst(int slot, Health centre, float from, float to, Color colour)
         {
             Pulse pulse = _pulses[slot];
@@ -338,6 +398,17 @@ namespace Cryptforge.UI
                     continue;
                 }
                 PlaceArc(arc);
+            }
+            if (_throwLeft > 0f)
+            {
+                _throwLeft -= deltaTime;
+                if (_throwLeft <= 0f || !alive)
+                {
+                    _throwLeft = 0f;
+                    _throw.enabled = false;
+                }
+                else
+                    PlaceThrow();
             }
             RefreshKindle(alive);
             RefreshMark(alive);
@@ -491,7 +562,11 @@ namespace Cryptforge.UI
                 if (_voltwright != null)
                     _voltwright.Arced -= OnArced;
                 if (_ability != null)
+                {
                     _ability.Flared -= OnSignalFlare;
+                    _ability.SkillUsed -= OnSkillUsed;
+                    _ability.Thrown -= OnThrown;
+                }
                 _subscribed = false;
             }
             if (_heroRing != null)

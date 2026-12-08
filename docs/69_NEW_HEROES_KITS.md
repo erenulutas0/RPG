@@ -21,6 +21,10 @@ read.
 roster with skill 1 and the passive, their own art (docs/68) and a greybox look for the kits. The Bastion's plate is 11
 armour there (25 above; the lead's call, section 11.4). Without the files every run is as shipped.
 
+**Status 2026-12-08: the Bastion's and the Beaconkeeper's skills 2 and 3 built** (section 12): Groundbreak and Halo Cast,
+Piercing Volley and Scatter Shot in the scene and the simulation through shared bodies, behind the hero's file and docs/57's
+`development/skills.txt`; the default batch byte-identical.
+
 ## 0. The short version
 
 | | The Bastion, Orr Bramm | The Voltwright, Tess Coil | The Beaconkeeper, Sable Quill |
@@ -851,8 +855,9 @@ each hero's stance, walks, strikes on the move and skill 1 in the Foundry.
 
 ### 11.7 What is left
 
-- **Skills 2 and 3** (sections 2.2-2.3, 3.2-3.3, 4.2-4.3, 5.8; question 6): research only. Tess's skill 2 still to design
-  (Ground Out failed).
+- **Skills 2 and 3** (sections 2.2-2.3, 3.2-3.3, 4.2-4.3, 5.8; question 6): the Bastion's and the Beaconkeeper's built
+  2026-12-08 behind their switches and `skills.txt` (section 12); the Voltwright's research only, Tess's skill 2 still to
+  design (Ground Out failed).
 - **The shared pool** (section 6): each new hero takes its weapon out of the pool; all three together empty it. The new
   shared weapons (another agent's step) must refill it before the six ship together; then the gate bosses' shares want a
   re-read (question 3). Built 2026-12-07: docs/70's three refill it in the scene behind `development/shared-weapons.txt`
@@ -862,3 +867,146 @@ each hero's stance, walks, strikes on the move and skill 1 in the Foundry.
 - **For the owner**: questions 3 (the gate band), 4 (now answered by the plate's trim, for the owner to feel), 5 (Sable's
   hardness) and 6 (skills 2 and 3); the Turkish working names; Sable's death and victory lines.
 - **For the lead**: the Unity suites above, the captures, and docs/23's APK for the phone.
+
+## 12. Skills 2 and 3 built (2026-12-08)
+
+The Bastion's **Groundbreak** and **Halo Cast** and the Beaconkeeper's **Piercing Volley** and **Scatter Shot** (sections
+2.2-2.3, 4.2-4.3) are built in the scene and the simulation through shared bodies, behind development switches, as docs/57
+section 13.1's phase 1 built the Vanguard's and Ilya's. The Voltwright's two stay research (Ground Out failed, 5.8; Tess's
+skill 2 is still to design). Nothing changes without the switches: a release build ignores every development file, and the
+default batch is byte-identical (12.4).
+
+### 12.1 The switches
+
+- **On the phone**: the hero's own file (`development/bastion.txt` or `beaconkeeper.txt`, section 11.1) and
+  `development/skills.txt` with `2` (skill 2) or `3` (skills 2 and 3), docs/57's file - for example:
+
+      echo on> bastion.txt
+      echo 3> skills.txt
+      adb push bastion.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+      adb push skills.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+  The Forge's Skills tab can also forge them for a switched-on hero, as docs/57's phase 4 opens any hero's skills 2 and 3
+  (first clear of floors 2 and 3, then the Forge): `Hero_Bastion` and `Hero_Beaconkeeper` now carry them, so a run of either
+  hero carries what the profile forged. Without the hero's file neither hero is on the roster, so nothing reaches them.
+  With `autopilot.txt` the development autopilot presses them at the simulation's moments.
+- **In the simulation**: `FoundryLevers.Skills` (2 or 3) and `SkillTwoOff`, docs/57's levers (`SkillsOf` names the
+  Bastion's and the Beaconkeeper's two now). `NewHeroesResearch`'s `s2` / `s3` words map onto them for these two heroes
+  (s2: Skills 2; s3: Skills 3 with skill 2 off; both: Skills 3); for the Voltwright they still set its kit's research skills.
+
+### 12.2 What is built, and where
+
+| Piece | As built | Where |
+|---|---|---|
+| The kinds | `AbilityKind.Groundbreak` 9, `HaloCast` 10, `PiercingVolley` 11, `ScatterShot` 12 (appended); `AbilityRuntime.Skill` takes them: each must deal damage (`Strikes`), the two throws act at once (duration 0 allowed, nothing held), Groundbreak's daze and Scatter Shot's slow hold their seconds, the slow under 1 | `AbilityRuntime` |
+| The assets | `Ability_Groundbreak` (damage 15, radius 2.5, cooldown 16, duration 1 = the daze, amount 8 = the bank's share), `Ability_HaloCast` (32, half-width 0.9, 14, duration 0, amount 5 = the length), `Ability_PiercingVolley` (62.5, 0.6, 14, 0, 7), `Ability_ScatterShot` (25, radius 3, 16, duration 2, amount 0.5 = the slow), each with a tap hint; skills 2 and 3 of `Hero_Bastion` and `Hero_Beaconkeeper`. Stand-in icons: Groundbreak the Forge Burst's, the throws the Shield Rush's, Scatter Shot the Flame Sigil's. docs/60 rows, English and working Turkish (Yer Kıran, Hale Atışı, Delen Ok, Dağınık Atış; the owner reviews the tr column) | `Data/Abilities`, `Resources/DevelopmentHeroes`, `Strings.txt` |
+| The numbers | `BastionRule.Groundbreak*`, `HaloCast*`; `BeaconkeeperRule.Volley*`, `Scatter*` (docs/69's, unchanged); the simulation's `Groundbreak()`, `HaloCast()`, `PiercingVolley()`, `ScatterShot()` restate them, `FoundrySimulationSceneValueTests.TheNewHeroesAreTheirAssets` pins each to its asset | `BastionRule`, `BeaconkeeperRule` |
+| The shared bodies (never inlined; the research's arithmetic moved here) | `BastionRule.GroundbreakStrike` (scaled damage + bank x share), `RetortState.Cash`; `SkillRule.Heading` (the research's `Normalize`, none = (0, -1)), `LineEnd`, `WithinBand` (each squared radius cast to float), `OnPath`, `Scaled`, `SlowOn`, `IsAimed`; `SkillFootwork.Groundbreaks` (3 within its reach or an elite), `Scatters` (4 within its reach or out of a surround), `ThrowInner` (Halo Cast beyond the first weapon's reach), `ReachOf` (the slam's and the ring's radius, a throw's length) | `BastionRule`, `SkillRule`, `SkillFootwork` |
+| The scene's strike | `AbilityController` slots 2 and 3: **Groundbreak** cashes the halo's bank (`RetortCash`, the Bastion's kit; `RetortCashed` counts it), strikes every living enemy within 2.5 for `GroundbreakStrike` and dazes all but the gate boss (`SlowStatus`); **Scatter Shot** strikes every enemy within 3 and slows it (the gate boss half); **Halo Cast / Piercing Volley** strike every enemy on one capsule from the hero (`OnPath`), aimed along the autopilot's heading, else at the heaviest elite or gate boss in the throw's band (`IsHeavy` = `EncounterController.IsHeavy`, `BeaconkeeperRule.Heavier`), else along the stick, else at the nearest within the length, else the last facing; `Thrown` tells the view. Each returns what it struck, so a press on nothing is `Wasted` (docs/57 5.3). `KitSkillDealt` sums their damage | `AbilityController`, `CombatSetup` (`IsHeavy` in `StartSkills`, `RetortCash` in `StartHeroKit`) |
+| The autopilot | `DevelopmentAutopilot.Timed`: `Groundbreaks`, `Scatters`, the throws at `HeavyBeyond` (the simulation's); the clumsy cohort on cooldown with an enemy in `ReachOf`, the throws toward the nearest (`SkillRule.IsAimed`) | `DevelopmentAutopilot` |
+| The simulation | The research's `KitSkill` bodies for the four moved onto docs/57's path: `SkillsOf`, `BuildSkills`, `PilotSkills` (`Timed` / `OnCooldown`), `UseSkill` -> `Slam`, `Scatter`, `Throw` (`DescentSimulation.NewHeroes.cs`), the same bodies the scene calls. `KitSkillKind` keeps the Voltwright's two. `FoundryResult.RetortCashed` is new (the bank Groundbreak cashed) | `DescentSimulation.HeroSkills.cs`, `.NewHeroes.cs`, `NewHeroesResearch` |
+| The look (greybox) | `HeroKitView`: Groundbreak a molten ring bursting out to its reach round the Bastion, Scatter Shot an ochre one round the Beaconkeeper, each throw its line along the floor for 0.25 s (ember for Halo Cast, ochre for the volley) | `HeroKitView` |
+
+**One difference from the research, on purpose: the pilot's order.** The research pressed a kit hero's skills 2 and 3
+before skill 1 in the frame (`PilotKit`); the scene's autopilot presses skill 1 first, then skills 2 and 3
+(`DevelopmentAutopilot.Update`: `TryAbility`, then `TrySkills`), and docs/57's path does the same (`PilotAbility`, then
+`PilotSkills`), so the built simulation now follows the scene. Checked that this is the only difference: a binary built
+with the research's order put back on the new path (`E:/agent-skills-sb/bin-order`) replays lead-integrate-43's research
+**byte for byte** (`newheroes-runs.csv`, `newheroes.csv` and `newheroes.md`, seeds 1-40, careful and clumsy, `bastion s2 s3`,
+`sable s2 s3`, `bastion s3`, `sable s2`).
+
+### 12.3 Measured: 5.8's table again
+
+`NewHeroesResearch` as 5.8 read it (seeds 1-200, `typical` hands, the whole climb, roster `today`, the four cohorts that
+press skills), on a binary built at lead-integrate-43 (the research levers, `E:/agent-skills-sb/reads/before`) and on this
+branch (the built skills, `reads/after`). The climb of 200, careful / standing / first-card / clumsy; the careful fights
+(P50, the three gate bosses); the skills' share of the hero's damage, careful ; clumsy; presses a floor of skill 2 ; 3,
+careful / clumsy.
+
+| Hero | The climb (before) | The climb (built) | Careful fights (s), built | Skills' share, built | Presses, built |
+|---|---|---|---|---|---|
+| Orr (skill 1 alone) | 199 / 198 / 200 / 174 | 199 / 198 / 200 / 174 | 38 ; 42 ; 38 | - | - |
+| + Groundbreak | 200 / 199 / 199 / 179 | 200 / 199 / 199 / 179 | 38 ; 41 ; 38 | 0.6 % ; 1.0 % | 3.0 / 8.4 |
+| + Halo Cast | 200 / 198 / 198 / 179 | 200 / 198 / 198 / 179 | 38 ; 41 ; 38 | 0.6 % ; 2.2 % | 2.1 / 14.1 |
+| + both | 200 / 200 / 200 / 183 | 200 / 200 / 200 / 183 | 37 ; 41 ; 37 | 1.1 % ; 3.1 % | 3.0 ; 2.1 / 8.1 ; 14.0 |
+| Sable (skill 1 alone) | 189 / 128 / 118 / 37 | 189 / 128 / 118 / 37 | 35 ; 38 ; 36 | - | - |
+| + Piercing Volley | 190 / 127 / 120 / 44 | 190 / 127 / 120 / **41** | 34 ; 38 ; 35 | 1.3 % ; 2.9 % | 2.5 / 11.2 |
+| + Scatter Shot | 195 / 176 / 145 / 59 | 195 / 176 / 145 / 59 | 34 ; 37 ; 35 | 0.7 % ; 2.1 % | 1.6 / 9.2 |
+| + both | 196 / 173 / 147 / 76 | 196 / 173 / 147 / **81** | 32 ; 37 ; 34 | 2.0 % ; 4.6 % | 2.5 ; 1.6 / 12.5 ; 9.3 |
+
+- **Sable matches 5.8 to the run** before the build (5.8's own rows: 189 / 128 / 118 / 37, 190 / 127 / 120 / 44,
+  195 / 176 / 145 / 59, 196 / 173 / 147 / 76; the same fights and shares). **The Bastion's climb differs from 5.8's** (its
+  clumsy 174-183 against 5.8's 187-193) because its plate is 11 now, not 25 (section 11.4); its skills' shares and presses
+  are 5.8's (0.6 % ; 1.0 %, 3.1 / 8.2 there).
+- **Built against before**: the skill-1-alone rows are the same 1,600 runs to the byte; of the 4,800 runs with a skill 2
+  or 3, 4,680 are identical, and the 120 that move are the pilot's order (12.2) - the Bastion's 4, Sable's 116, mostly
+  the clumsy one's (its Scatter Shot and Piercing Volley now pressed after a Signal Flare of the same frame). The clumsy
+  climb moves 44 -> 41 with the volley alone and 76 -> 81 with both, inside a 200-seed read's noise (about 8 either way,
+  docs/41); every other number is the same or a tenth away.
+- 5.8's conclusions stand: **Scatter Shot is the answer to Sable's crowd weakness** (standing 128 -> 176, first-card
+  118 -> 145, clumsy 37 -> 59; with both skills 81); **the Bastion needs nothing more** (its skills 1-3 % of its damage).
+  No careful gate fight's P50 falls under 32 s.
+- Exploration seeds only (docs/56); no confirmation block was spent, as nothing shipped by default changes.
+
+### 12.4 The gate: the default batch byte-identical
+
+docs/65 2.5's gate, as section 11.5 ran it: docs/62 12.6's command on 2 and 4 floors (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0
+FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) and P0a's Outworks probe
+(`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at
+lead-integrate-43 (`9b8d06b0`; its later `b0e24c1e` changes a test only) and one built at this branch's simulation, each
+with its own `FOUNDRY_OUT` (`E:/agent-skills-sb/gate/out-before-*`, `out-final-*`; `gate.sh`, `compare.sh`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two in time only. Why: every path the build adds reads a run carrying skills 2 or
+3 (`FoundryLevers.Skills` above 1, never in a batch) or a new kind; the moved bodies compute what the research's inline
+code did (the same float operations, .NET being strict about float), and the new `SkillRule` / `SkillFootwork` bodies are
+called by nothing a shipped run reaches but `HeavyBeyond`'s band test (the Beacon's aim, the Beaconkeeper's alone).
+
+### 12.5 Tests and checks
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,563 passed**, none failed (1,554 at the start, 9
+  new in `NewHeroSkillsTests`: docs/69's numbers and the simulation's copies; the kinds appended, each a skill that strikes,
+  the throws instant, the slow under 1; `GroundbreakStrike` and `Cash`; the heading, the line's end and the band; the
+  moments and reaches; at Skills 1 the two heroes' runs field for field and line for line whatever the levers beside it;
+  at Skills 3 each skill pressed and striking for the careful and the clumsy cohort, Groundbreak dazing, Scatter Shot
+  slowing, a seed replaying line for line; Skills 2 and `SkillTwoOff` carrying one each; Groundbreak cashing the halo).
+  `NewHeroesSimulationTests.TheProposedSkillsArePressedAsIfForged` now presses the two heroes' built skills through
+  `Skills` 3.
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings (the PlayMode tests included).
+- Six new `.meta` files with fresh GUIDs (the four abilities, the two test classes);
+  `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing. No scene, prefab, setting or
+  package changed.
+
+**For the lead, in Unity** (no Unity in the worktree; the PlayMode tests were written, not run - expect small timing or
+precondition fixes, as handoff section 8 warns). EditMode - the new class, the assets' pins, the localisation, the
+abilities and the simulation's neighbours:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewHeroSkillsTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.NewHeroRuleTests;Cryptforge.Tests.NewHeroKitTests;Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.FoundrySkillsTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.AbilityTests;Cryptforge.Tests.DevelopmentSwitchTests"
+
+PlayMode - `NewHeroSkillsFlowTests` (new, 7 tests, 9 cases: without `skills.txt` the two heroes carry skill 1 alone;
+Groundbreak cashes the bank into its slam and dazes all but the gate boss, its burst shown; Halo Cast aims at the heaviest
+beyond the halo, not a heavier one inside it, and strikes its line; Piercing Volley strikes through its line at the
+heaviest, and along the autopilot's heading when given one; Scatter Shot strikes and slows the ring, the gate boss half;
+a press on nothing is wasted) and the flows through the touched paths:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewHeroSkillsFlowTests;NewHeroesFlowTests;HeroSkillsFlowTests;SkillButtonsFlowTests;SkillForgeFlowTests;SkillNoticeFlowTests;SkillTelemetryFlowTests;PaintedHeroSkillEffectFlowTests;AbilityFlowTests;GateBossFlowTests"
+
+On the phone (docs/23's development APK): the two files of 12.1, then each hero's skills 2 and 3 by hand and with
+`autopilot.txt`.
+
+### 12.6 Open
+
+- **The art**: the four icons are stand-ins and the looks greybox rings and lines; the Bastion's rendered Cast clip (docs/68's
+  Groundbreak slam) still plays for Molten Guard (skill 1), not for Groundbreak - skills 2 and 3 play no cast clip yet.
+- **The Turkish names** are working names, for the owner.
+- **The throw's aim with a finger down**: a player's press aims at the heaviest elite or gate boss in the band first and
+  only then along the stick; whether the stick should win (as the Shield Rush's does) is the phone's call.
+- **The Voltwright's skills 2 and 3** (question 6) and **the unlock's timing** - the simulation plays the skills from the
+  run's start as if forged, as docs/57 phase 2 and 5.8 did.

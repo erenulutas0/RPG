@@ -765,6 +765,9 @@ namespace Cryptforge.Core
             _ability.GuardArmor = armour => HeroStats.SetGuardArmor(armour);
             _ability.FirstWeapon = () => Weapon;
             _ability.IsGateBoss = enemy => enemy != null && ReferenceEquals(_encounters.GateBoss, enemy);
+            // docs/69's throws (the Bastion's Halo Cast, the Beaconkeeper's Piercing Volley) aim at the heaviest elite or gate
+            // boss; Groundbreak's bank is the Bastion's kit's (StartHeroKit hands it over).
+            _ability.IsHeavy = enemy => _encounters.IsHeavy(enemy);
             if (movement != null)
             {
                 _ability.Heading = () => movement.Steer;
@@ -1230,6 +1233,8 @@ namespace Cryptforge.Core
                 {
                     var bastion = new BastionKit(_hero, targeting);
                     _hero.ArmourKept = bastion.Kept;
+                    // docs/69's Groundbreak (skill 2, where the run carries it) cashes the halo's bank.
+                    _ability.RetortCash = bastion.Retort.Cash;
                     Kit = bastion;
                     break;
                 }

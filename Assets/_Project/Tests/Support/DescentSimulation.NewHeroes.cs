@@ -95,29 +95,19 @@ namespace Cryptforge.Tests
             Heaviest
         }
 
-        // docs/69's proposed skills 2 and 3 (research only, off as designed; no AbilityKind carries them): the Bastion's
-        // Groundbreak and Halo Cast, the Voltwright's Coil Anchor and Ground Out, the Beaconkeeper's Piercing Volley and
-        // Scatter Shot.
+        // docs/69's proposed skills 2 and 3 of the Voltwright (research only, off as designed; no AbilityKind carries them):
+        // Coil Anchor and Ground Out. The Bastion's and the Beaconkeeper's (Groundbreak and Halo Cast, Piercing Volley and
+        // Scatter Shot) were research levers here too until 2026-12-08, when they were built as AbilityKinds in the scene and
+        // moved onto docs/57's path (SkillsOf, FoundryLevers.Skills; DescentSimulation.HeroSkills.cs), their bodies with them.
         internal enum KitSkillKind
         {
             None,
-            // A slam round the hero: Damage (scaled) and the retort's whole bank (x its share) to every enemy within Radius,
-            // dazed Daze seconds (a gate boss never).
-            Groundbreak,
-            // The halo thrown along a line and back: Damage (scaled) to every enemy within Radius of the path, Reach long.
-            HaloCast,
             // A coil at the hero's feet for Seconds: every enemy inside Radius slowed by Slow (half on a gate boss) and
             // shocked for Damage (scaled) every 0.5 s.
             CoilAnchor,
             // A leap Reach units in Seconds along the kite's heading; every enemy within Radius of where it began dazed Daze
             // seconds and shocked for Damage (scaled).
-            GroundOut,
-            // An arrow through a line: Damage (scaled) to every enemy within Radius of the path, Reach long, aimed at the
-            // heaviest within it.
-            PiercingVolley,
-            // A ring of arrows: Damage (scaled) to every enemy within Radius, each slowed by Slow for Seconds (half on a gate
-            // boss).
-            ScatterShot
+            GroundOut
         }
 
         internal sealed class KitSkill
@@ -134,24 +124,44 @@ namespace Cryptforge.Tests
             public KitSkill Copy() => (KitSkill)MemberwiseClone();
         }
 
-        // docs/69's proposed skills, at their first numbers (docs/69 sections 2.3, 3.3, 4.3).
-        public static KitSkill Groundbreak() => new KitSkill
-            { Kind = KitSkillKind.Groundbreak, Damage = 15f, Radius = 2.5f, Cooldown = 16f, Daze = 1f };
-
-        public static KitSkill HaloCast() => new KitSkill
-            { Kind = KitSkillKind.HaloCast, Damage = 32f, Radius = .9f, Reach = 5f, Cooldown = 14f };
-
+        // The Voltwright's proposed skills, at their first numbers (docs/69 section 3.3).
         public static KitSkill CoilAnchor() => new KitSkill
             { Kind = KitSkillKind.CoilAnchor, Damage = 4f, Radius = 2.5f, Seconds = 5f, Slow = .35f, Cooldown = 20f };
 
         public static KitSkill GroundOut() => new KitSkill
             { Kind = KitSkillKind.GroundOut, Damage = 8f, Radius = 1.8f, Reach = 3.5f, Seconds = .25f, Daze = .8f, Cooldown = 14f };
 
-        public static KitSkill PiercingVolley() => new KitSkill
-            { Kind = KitSkillKind.PiercingVolley, Damage = 62.5f, Radius = .6f, Reach = 7f, Cooldown = 14f };
+        // docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (built 2026-12-08, docs/69 section 12): the assets'
+        // numbers as the simulation restates them (BastionRule, BeaconkeeperRule; FoundrySimulationSceneValueTests pins each
+        // to its asset), carried where FoundryLevers.Skills says so (SkillsOf), as docs/57's four are.
+        // Data/Abilities/Ability_Groundbreak.asset: 15 (scaled) and the halo's bank x 8 to every enemy within 2.5, dazed 1 s,
+        // every 16 s.
+        public static HeroAbility Groundbreak() => new HeroAbility
+        {
+            Kind = AbilityKind.Groundbreak, Damage = BastionRule.GroundbreakDamage, Radius = BastionRule.GroundbreakReach,
+            Cooldown = BastionRule.GroundbreakCooldown, Duration = BastionRule.GroundbreakDaze, Amount = BastionRule.RetortShare
+        };
 
-        public static KitSkill ScatterShot() => new KitSkill
-            { Kind = KitSkillKind.ScatterShot, Damage = 25f, Radius = 3f, Seconds = 2f, Slow = .5f, Cooldown = 16f };
+        // Data/Abilities/Ability_HaloCast.asset: 32 (scaled) within 0.9 of a 5-unit line, every 14 s.
+        public static HeroAbility HaloCast() => new HeroAbility
+        {
+            Kind = AbilityKind.HaloCast, Damage = BastionRule.HaloCastDamage, Radius = BastionRule.HaloCastWidth,
+            Cooldown = BastionRule.HaloCastCooldown, Duration = 0f, Amount = BastionRule.HaloCastLength
+        };
+
+        // Data/Abilities/Ability_PiercingVolley.asset: 62.5 (scaled) within 0.6 of a 7-unit line, every 14 s.
+        public static HeroAbility PiercingVolley() => new HeroAbility
+        {
+            Kind = AbilityKind.PiercingVolley, Damage = BeaconkeeperRule.VolleyDamage, Radius = BeaconkeeperRule.VolleyWidth,
+            Cooldown = BeaconkeeperRule.VolleyCooldown, Duration = 0f, Amount = BeaconkeeperRule.VolleyLength
+        };
+
+        // Data/Abilities/Ability_ScatterShot.asset: 25 (scaled) to every enemy within 3, each 50 % slower for 2 s, every 16 s.
+        public static HeroAbility ScatterShot() => new HeroAbility
+        {
+            Kind = AbilityKind.ScatterShot, Damage = BeaconkeeperRule.ScatterDamage, Radius = BeaconkeeperRule.ScatterReach,
+            Cooldown = BeaconkeeperRule.ScatterCooldown, Duration = BeaconkeeperRule.ScatterSeconds, Amount = BeaconkeeperRule.ScatterSlow
+        };
 
         // A new hero's kit and its research levers, each default the design's (docs/69). Read by the simulation alone.
         internal sealed class NewHeroKit
@@ -185,8 +195,9 @@ namespace Cryptforge.Tests
             public float KindleShare = BeaconkeeperRule.KindleShare;
             public float FlareSplash = BeaconkeeperRule.FlareSplash;
             public float FlareSplashDamage = BeaconkeeperRule.FlareSplashDamage;
-            // docs/69's proposed skills 2 and 3 (research; null as designed: the hero carries skill 1 alone), played from the
-            // run's start as if forged, as docs/57's phase 2 read its six.
+            // The Voltwright's proposed skills 2 and 3 (research; null as designed: the hero carries skill 1 alone), played
+            // from the run's start as if forged, as docs/57's phase 2 read its six. The Bastion's and the Beaconkeeper's are
+            // AbilityKinds carried by FoundryLevers.Skills (SkillsOf) since 2026-12-08.
             public KitSkill Skill2;
             public KitSkill Skill3;
 
@@ -259,9 +270,11 @@ namespace Cryptforge.Tests
             public int PassiveKills;
             public float OverclockSeconds;
             public float GuardKitSeconds;
-            // The research skills 2 and 3: the enemies they dazed and slowed (an enemy a press or a tick each).
+            // The research skills 2 and 3: the enemies they dazed and slowed (an enemy a press or a tick each). Groundbreak's
+            // too, and the halo's bank it cashed (docs/69 section 12).
             public int KitDazed;
             public int KitSlowed;
+            public float RetortCashed;
         }
 
         private sealed partial class Foe
@@ -728,27 +741,11 @@ namespace Cryptforge.Tests
                 boss = false;
                 switch (skill.Kind)
                 {
-                    case KitSkillKind.Groundbreak:
-                        return CountWithin(skill.Radius) >= SkillFootwork.GuardCrowd || HeavyWithin(skill.Radius);
-                    case KitSkillKind.ScatterShot:
-                        return CountWithin(skill.Radius) >= SkillFootwork.SigilCrowd ||
-                               SkillFootwork.Surrounded(CountWithin(SkillFootwork.EscapeReach), _heroHealth.Current, _heroHealth.Maximum);
                     case KitSkillKind.CoilAnchor:
                     {
                         Foe gate = GateBoss;
                         return CountWithin(skill.Radius) >= SkillFootwork.GuardCrowd ||
                                (gate != null && IsValid(gate) && SkillRule.Within(gate.X, gate.Y, HeroX, HeroY, skill.Radius));
-                    }
-                    case KitSkillKind.HaloCast:
-                    case KitSkillKind.PiercingVolley:
-                    {
-                        float inner = skill.Kind == KitSkillKind.HaloCast && _loadout.Primary != null ? _loadout.Primary.TargetReach : 0f;
-                        Foe heavy = HeavyBeyond(inner, skill.Reach);
-                        if (heavy == null)
-                            return false;
-                        hx = heavy.X - HeroX;
-                        hy = heavy.Y - HeroY;
-                        return true;
                     }
                     case KitSkillKind.GroundOut:
                     {
@@ -764,7 +761,9 @@ namespace Cryptforge.Tests
                 }
             }
 
-            // An elite or the gate boss between inner and reach of the hero: the heaviest, the nearest on a tie.
+            // An elite or the gate boss between inner and reach of the hero (SkillRule.WithinBand): the heaviest, the nearest on
+            // a tie. The Beacon's aim and the throws' target (docs/69's Halo Cast and Piercing Volley; AbilityController's
+            // Throw and DevelopmentAutopilot read the same bodies).
             private Foe HeavyBeyond(float inner, float reach)
             {
                 Foe best = null;
@@ -775,7 +774,7 @@ namespace Cryptforge.Tests
                     if (!IsValid(foe) || !(foe.Elite || foe.GateBoss))
                         continue;
                     float d = ArenaFloor.FloorDistanceSquared(foe.X, foe.Y, HeroX, HeroY);
-                    if (d > (float)(reach * reach) || d < (float)(inner * inner))
+                    if (!SkillRule.WithinBand(d, inner, reach))
                         continue;
                     if (BeaconkeeperRule.Heavier(foe.Health.Maximum, d, best != null, best != null ? best.Health.Maximum : 0f, bestDistance))
                     {
@@ -786,13 +785,11 @@ namespace Cryptforge.Tests
                 return best;
             }
 
-            // The clumsy pilot: on cooldown with an enemy within the skill's reach - the throws and the leap toward or away
-            // from the nearest.
+            // The clumsy pilot: on cooldown with an enemy within the skill's reach - the leap away from the nearest.
             private bool KitOnCooldown(KitSkill skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
-                float reach = skill.Kind == KitSkillKind.HaloCast || skill.Kind == KitSkillKind.PiercingVolley ? skill.Reach
-                    : skill.Kind == KitSkillKind.GroundOut ? SkillFootwork.EscapeReach : skill.Radius;
+                float reach = skill.Kind == KitSkillKind.GroundOut ? SkillFootwork.EscapeReach : skill.Radius;
                 Foe nearest = Acquire(reach);
                 if (nearest == null)
                     return false;
@@ -817,53 +814,6 @@ namespace Cryptforge.Tests
                 float x = HeroX, y = HeroY;
                 switch (skill.Kind)
                 {
-                    case KitSkillKind.Groundbreak:
-                    {
-                        float bank = _retort != null && !_kit.PassiveOff ? BastionRule.FlareDamage(_retort.Cash(), _kit.RetortShare) : 0f;
-                        CollectNear(null, x, y, skill.Radius, _kitTargets);
-                        for (int i = 0; i < _kitTargets.Count; i++)
-                        {
-                            var foe = (Foe)_kitTargets[i];
-                            KitSkillHit(index, foe, damage + bank);
-                            if (IsValid(foe) && !foe.GateBoss)
-                            {
-                                Touch(foe).Daze(skill.Daze);
-                                _result.KitDazed++;
-                            }
-                        }
-                        break;
-                    }
-                    case KitSkillKind.ScatterShot:
-                        CollectNear(null, x, y, skill.Radius, _kitTargets);
-                        for (int i = 0; i < _kitTargets.Count; i++)
-                        {
-                            var foe = (Foe)_kitTargets[i];
-                            KitSkillHit(index, foe, damage);
-                            if (IsValid(foe))
-                            {
-                                Touch(foe).ApplySlow(SkillRule.SlowOn(skill.Slow, foe.GateBoss), skill.Seconds);
-                                _result.KitSlowed++;
-                            }
-                        }
-                        break;
-                    case KitSkillKind.HaloCast:
-                    case KitSkillKind.PiercingVolley:
-                    {
-                        Normalize(ref hx, ref hy);
-                        if (hx == 0f && hy == 0f)
-                            hy = -1f;
-                        float toX = x + hx * skill.Reach, toY = y + hy * skill.Reach;
-                        _kitTargets.Clear();
-                        for (int i = 0; i < TargetCount; i++)
-                        {
-                            Foe foe = TargetAt(i);
-                            if (IsValid(foe) && SkillRule.OnPath(foe.X, foe.Y, x, y, toX, toY, skill.Radius))
-                                _kitTargets.Add(foe);
-                        }
-                        for (int i = 0; i < _kitTargets.Count; i++)
-                            KitSkillHit(index, (Foe)_kitTargets[i], damage);
-                        break;
-                    }
                     case KitSkillKind.CoilAnchor:
                         _anchor ??= new SigilZone();
                         _anchor.Begin(x, y, skill.Radius, skill.Seconds, skill.Slow);
@@ -890,6 +840,80 @@ namespace Cryptforge.Tests
                         _kitDashY = hy;
                         break;
                 }
+                _kitTargets.Clear();
+            }
+
+            // ---------------------------------------------------------------------------------------------------------
+            // docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper at the press (UseSkill; built 2026-12-08, the
+            // research's bodies of 2026-12-06 moved onto docs/57's path): the scene's AbilityController strikes through the
+            // same rules (SkillRule, BastionRule.GroundbreakStrike, RetortState.Cash, SlowState).
+            // ---------------------------------------------------------------------------------------------------------
+
+            // The skill's damage at the press: its base scaled by the first weapon's build (SkillRule.Scaled).
+            private float SkillDamage(AbilityRuntime skill)
+            {
+                WeaponRuntime first = _loadout.Primary;
+                return first != null ? SkillRule.Scaled(skill.Damage, first.Damage, first.BaseDamage) : skill.Damage;
+            }
+
+            // Groundbreak: the halo's bank cashed (RetortState.Cash; nothing with the research's passive off), and every enemy
+            // within its reach struck for the scaled damage plus the bank times the skill's amount, then dazed - a gate boss
+            // never.
+            private void Slam(int index, AbilityRuntime skill)
+            {
+                float bank = _retort != null && !_kit.PassiveOff ? _retort.Cash() : 0f;
+                _result.RetortCashed += bank;
+                float strike = BastionRule.GroundbreakStrike(SkillDamage(skill), bank, skill.Amount);
+                CollectNear(null, HeroX, HeroY, skill.Radius, _kitTargets);
+                for (int i = 0; i < _kitTargets.Count; i++)
+                {
+                    var foe = (Foe)_kitTargets[i];
+                    KitSkillHit(index, foe, strike);
+                    if (IsValid(foe) && !foe.GateBoss)
+                    {
+                        Touch(foe).Daze(skill.Duration);
+                        _result.KitDazed++;
+                    }
+                }
+                _kitTargets.Clear();
+            }
+
+            // Scatter Shot: every enemy within its reach struck for the scaled damage, then slowed by its share for its
+            // seconds (half on a gate boss, SkillRule.SlowOn).
+            private void Scatter(int index, AbilityRuntime skill)
+            {
+                float damage = SkillDamage(skill);
+                CollectNear(null, HeroX, HeroY, skill.Radius, _kitTargets);
+                for (int i = 0; i < _kitTargets.Count; i++)
+                {
+                    var foe = (Foe)_kitTargets[i];
+                    KitSkillHit(index, foe, damage);
+                    if (IsValid(foe))
+                    {
+                        Touch(foe).ApplySlow(SkillRule.SlowOn(skill.Amount, foe.GateBoss), skill.Duration);
+                        _result.KitSlowed++;
+                    }
+                }
+                _kitTargets.Clear();
+            }
+
+            // Halo Cast, Piercing Volley: one capsule at the press along the heading (SkillRule.Heading, LineEnd, OnPath), its
+            // length the skill's amount, its half-width its radius; every enemy on it struck for the scaled damage.
+            private void Throw(int index, AbilityRuntime skill, float hx, float hy)
+            {
+                float damage = SkillDamage(skill);
+                float x = HeroX, y = HeroY;
+                SkillRule.Heading(hx, hy, out float ux, out float uy);
+                float toX = SkillRule.LineEnd(x, ux, skill.Amount), toY = SkillRule.LineEnd(y, uy, skill.Amount);
+                _kitTargets.Clear();
+                for (int i = 0; i < TargetCount; i++)
+                {
+                    Foe foe = TargetAt(i);
+                    if (IsValid(foe) && SkillRule.OnPath(foe.X, foe.Y, x, y, toX, toY, skill.Radius))
+                        _kitTargets.Add(foe);
+                }
+                for (int i = 0; i < _kitTargets.Count; i++)
+                    KitSkillHit(index, (Foe)_kitTargets[i], damage);
                 _kitTargets.Clear();
             }
 

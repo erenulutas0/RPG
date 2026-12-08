@@ -46,6 +46,26 @@ namespace Cryptforge.Combat
         // The pilot presses it on an elite or the gate boss within FlareReach, or with this many enemies within it.
         public const int FlareCrowd = 3;
 
+        // Piercing Volley, skill 2 (docs/69 4.2; built 2026-12-08 behind development/beaconkeeper.txt and skills.txt, docs/69
+        // section 12; AbilityKind.PiercingVolley, Ability_PiercingVolley): a heavy arrow through the whole line - VolleyDamage
+        // (the Bow's 25 x 2.5, scaled by its build) to every enemy within VolleyWidth of a VolleyLength line toward the
+        // heaviest elite or gate boss within it (one capsule at the press, SkillRule.OnPath), every VolleyCooldown.
+        public const float VolleyDamage = 62.5f;
+        public const float VolleyWidth = .6f;
+        public const float VolleyLength = 7f;
+        public const float VolleyCooldown = 14f;
+
+        // Scatter Shot, skill 3 (docs/69 4.3; built as Piercing Volley; AbilityKind.ScatterShot, Ability_ScatterShot): a ring
+        // of arrows round her - every enemy within ScatterReach takes ScatterDamage (scaled) and walks ScatterSlow slower for
+        // ScatterSeconds (a gate boss half of it, SkillRule.SlowOn), every ScatterCooldown. docs/69 5.8 measured it the answer
+        // to her weakness in the crowd: the standing cohort's climb 176 of 200 against 128 without it. The timing pilot presses
+        // it with SkillFootwork.SigilCrowd enemies within its reach or out of a surround (SkillFootwork.Scatters).
+        public const float ScatterDamage = 25f;
+        public const float ScatterReach = 3f;
+        public const float ScatterSlow = .5f;
+        public const float ScatterSeconds = 2f;
+        public const float ScatterCooldown = 16f;
+
         // What a kindled shot deals on top of its landing: the landing times stacks x share, landed on the shot's own target
         // after the strike (the Bow's work, no landing of its own). One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -11,6 +11,9 @@ namespace Cryptforge.Tests
     // Rush for the Vanguard, Flame Sigil and Cinder Ward for Ilya, carried by a run whose FoundryLevers.Skills says so and
     // played by its cohort (SkillFootwork; AutopilotCohort.Habit.TimesTheSkills). Every shipped run carries skill 1 alone
     // (Skills 1): nothing below is made, drawn, traced or counted, so the default batch is the one it was to the byte.
+    // docs/69's Bastion and Beaconkeeper carry theirs the same way since 2026-12-08 (docs/69 section 12): Groundbreak and
+    // Halo Cast, Piercing Volley and Scatter Shot, pressed by SkillFootwork's moments for them and struck at the press
+    // through the bodies the scene's AbilityController calls (DescentSimulation.NewHeroes.cs: Slam, Scatter, Throw).
     //
     // What the scene does, through the same bodies: the guard is armour on HeroStats for its seconds (SetGuardArmor, into
     // HealthState by HeroStatsBinding); the ward a pool in HealthState (RaiseWard; its WardAbsorbed sets the striker alight);
@@ -51,7 +54,9 @@ namespace Cryptforge.Tests
             Kind = AbilityKind.Ward, Damage = 0f, Radius = SkillFootwork.CrowdReach, Cooldown = 20f, Duration = 2f, Amount = .2f
         };
 
-        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without (the Riftblade).
+        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without (the Riftblade, the
+        // Voltwright). docs/69's Bastion and Beaconkeeper carry theirs since 2026-12-08 (DescentSimulation.NewHeroes.cs:
+        // Groundbreak and Halo Cast, Piercing Volley and Scatter Shot).
         public static HeroAbility[] SkillsOf(FoundryHero hero)
         {
             if (hero == null)
@@ -60,6 +65,10 @@ namespace Cryptforge.Tests
                 return new[] { IronResolve(), ShieldRush() };
             if (hero.Id == "hero_cinder_arcanist")
                 return new[] { FlameSigil(), CinderWard() };
+            if (hero.Id == BastionRule.HeroId)
+                return new[] { Groundbreak(), HaloCast() };
+            if (hero.Id == BeaconkeeperRule.HeroId)
+                return new[] { PiercingVolley(), ScatterShot() };
             return null;
         }
 
@@ -436,6 +445,22 @@ namespace Cryptforge.Tests
                     case AbilityKind.Rush:
                         _rushEscape = false;
                         return RushEscape(skill, out hx, out hy) || RushEngage(skill, out hx, out hy);
+                    // docs/69's skills 2 and 3 (DevelopmentAutopilot.Timed reads the same bodies).
+                    case AbilityKind.Groundbreak:
+                        return SkillFootwork.Groundbreaks(CountWithin(skill.Radius), HeavyWithin(skill.Radius));
+                    case AbilityKind.ScatterShot:
+                        return SkillFootwork.Scatters(CountWithin(skill.Radius), CountWithin(SkillFootwork.EscapeReach), health, maximum);
+                    case AbilityKind.HaloCast:
+                    case AbilityKind.PiercingVolley:
+                    {
+                        Foe heavy = HeavyBeyond(SkillFootwork.ThrowInner(skill.Kind, _loadout.Primary != null ? _loadout.Primary.TargetReach : 0f),
+                            skill.Amount);
+                        if (heavy == null)
+                            return false;
+                        hx = heavy.X - HeroX;
+                        hy = heavy.Y - HeroY;
+                        return true;
+                    }
                     default:
                         return false;
                 }
@@ -508,14 +533,15 @@ namespace Cryptforge.Tests
                 return true;
             }
 
-            // The clumsy pilot: on cooldown whenever an enemy stands within the skill's reach; the Rush toward the nearest.
+            // The clumsy pilot: on cooldown whenever an enemy stands within the skill's reach; the Rush and docs/69's throws
+            // toward the nearest.
             private bool OnCooldown(AbilityRuntime skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
                 float reach = SkillFootwork.ReachOf(skill);
                 if (!SkillFootwork.PressesOnCooldown(CountWithin(reach)))
                     return false;
-                if (skill.Kind != AbilityKind.Rush)
+                if (!SkillRule.IsAimed(skill.Kind))
                     return true;
                 Foe nearest = Acquire(reach);
                 if (nearest == null)
@@ -567,6 +593,17 @@ namespace Cryptforge.Tests
                         if (escape)
                             _result.RushEscapes++;
                         Rush(index, skill, hx, hy);
+                        break;
+                    // docs/69's skills 2 and 3 (DescentSimulation.NewHeroes.cs).
+                    case AbilityKind.Groundbreak:
+                        Slam(index, skill);
+                        break;
+                    case AbilityKind.ScatterShot:
+                        Scatter(index, skill);
+                        break;
+                    case AbilityKind.HaloCast:
+                    case AbilityKind.PiercingVolley:
+                        Throw(index, skill, hx, hy);
                         break;
                 }
             }

@@ -55,6 +55,31 @@ namespace Cryptforge.Combat
         // holds, 1 = kites as every hero, 0.35 / 0.65, and holding at the gate boss too).
         public const float HoldShare = .5f;
 
+        // Groundbreak, skill 2 (docs/69 2.2; built 2026-12-08 behind development/bastion.txt and skills.txt, docs/69 section
+        // 12; AbilityKind.Groundbreak, Ability_Groundbreak): the halo driven into the floor - every enemy within
+        // GroundbreakReach takes GroundbreakDamage (scaled by the first weapon's build, SkillRule.Scaled) plus the halo's whole
+        // bank times RetortShare (the asset's amount; RetortState.Cash, no flare counted: GroundbreakStrike), and is dazed
+        // GroundbreakDaze seconds - an elite too, a gate boss never - every GroundbreakCooldown. The timing pilot presses it
+        // with SkillFootwork.GuardCrowd enemies or an elite within its reach (SkillFootwork.Groundbreaks).
+        public const float GroundbreakDamage = 15f;
+        public const float GroundbreakReach = 2.5f;
+        public const float GroundbreakDaze = 1f;
+        public const float GroundbreakCooldown = 16f;
+
+        // Halo Cast, skill 3 (docs/69 2.3; built 2026-12-08 as Groundbreak; AbilityKind.HaloCast, Ability_HaloCast): the halo
+        // thrown along a line and back - HaloCastDamage (the Saw's 8 x 4, scaled) to every enemy within HaloCastWidth of a
+        // HaloCastLength line toward the heaviest elite or gate boss beyond the first weapon's reach (one capsule at the
+        // press, SkillRule.OnPath; no projectile object), every HaloCastCooldown.
+        public const float HaloCastDamage = 32f;
+        public const float HaloCastWidth = .9f;
+        public const float HaloCastLength = 5f;
+        public const float HaloCastCooldown = 14f;
+
+        // Groundbreak's blow on each enemy it reaches: its scaled damage and the bank cashed times share. One body, never
+        // inlined, for the scene's AbilityController and the simulation (the research's damage + FlareDamage, moved here).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static float GroundbreakStrike(float scaled, float bank, float share) => scaled + bank * share;
+
         // The Bastion's walk: the foundry's pace times WalkFactor, one body never inlined for the scene's HeroMovementInput
         // and the simulation (the stamina lesson, docs/21).
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -122,7 +147,7 @@ namespace Cryptforge.Combat
             return bank;
         }
 
-        // The bank emptied without a flare (docs/69's Groundbreak research lever cashes it): what it held.
+        // The bank emptied without a flare (docs/69's Groundbreak, skill 2, cashes it): what it held.
         public float Cash()
         {
             float bank = Bank;
