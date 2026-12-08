@@ -25,6 +25,11 @@ armour there (25 above; the lead's call, section 11.4). Without the files every 
 Piercing Volley and Scatter Shot in the scene and the simulation through shared bodies, behind the hero's file and docs/57's
 `development/skills.txt`; the default batch byte-identical.
 
+**Status 2026-12-08: Tess's skill 2 designed and measured, research only** (section 13): the **Barrage** - three of the
+Mortar's own shells at once on the densest point within its reach, every 12 s (`BarrageRule`, the research's `barrage`
+word) - with Coil Anchor moved to skill 3: on seeds 1-2000 the clumsy climb +7.15 (today's roster) and +9.05 (all six)
+points, the careful gate fights within a second; recommended for the scene build. The default batch byte-identical.
+
 ## 0. The short version
 
 | | The Bastion, Orr Bramm | The Voltwright, Tess Coil | The Beaconkeeper, Sable Quill |
@@ -1010,3 +1015,246 @@ On the phone (docs/23's development APK): the two files of 12.1, then each hero'
   only then along the stick; whether the stick should win (as the Shield Rush's does) is the phone's call.
 - **The Voltwright's skills 2 and 3** (question 6) and **the unlock's timing** - the simulation plays the skills from the
   run's start as if forged, as docs/57 phase 2 and 5.8 did.
+
+## 13. Tess's skill 2: the Barrage (2026-12-08)
+
+Section 5.8 found the Voltwright's proposed skill 3, Ground Out, failing (the careful pilot never leapt; the clumsy one's
+leaps cost it 11 climbs) and proposed Coil Anchor for skill 3 and a new skill 2 that deepens the artillery rather than moves
+her. This section designs that skill 2 - **the Barrage** - adds it to the simulation as a research skill beside her others,
+and measures it. **Research only**: no `AbilityKind`, asset or scene code carries it; nothing a release build or the default
+batch plays changes (13.5). Exploration seeds only (docs/56: 1-2000); no confirmation block was read.
+
+### 13.1 The design
+
+- **Role and fantasy:** Tess plants the coil and the Mortar fires three shells at once onto the thickest part of the crowd
+  within its reach - "fire for effect" as a button. It deepens the crowd artillerist (docs/57 3.0: skill 2 deepens the
+  identity), asks for no aim and moves nothing: she stays put, fragile, and the crowd that reaches her is thinner.
+- **Aim (no aim asked, docs/57 3.0):** every living enemy within the Mortar's reach (its `TargetReach`, 4 and whatever the
+  Reach tome adds) is a candidate centre; its count is the living enemies within the Mortar's blast of it (its
+  `SplashRadius`, 2.5 and the area line), itself included. The densest is the candidate with the most, the nearer to Tess
+  on a tie, the earlier in Targeting's order on a second (`BarrageRule.Denser`, `InBlast`).
+- **Numbers (as designed, `BarrageRule`):** **3 shells**, each **34 scaled by the Mortar's build** (`SkillRule.Scaled` over
+  the Mortar's damage and base: the Mortar's base is 34, so each shell lands what one of her Mortar's shells of that build
+  lands), each striking every living enemy within the Mortar's blast of the centre, **a gate boss half** (`OnGateBoss`, as
+  Conductive's arcs), **every 12 s**. The shells land at once as instant hits (docs/57 3.0: no projectile objects); each
+  gathers its blast anew, so what the first fells the next finds gone. Its blast and reach grow with the Mortar's area and
+  reach lines, its damage with the Mortar's damage lines and the Force tome - the build scaling of docs/57 3.0, read from
+  the Mortar rather than "the first weapon" (the same weapon for Tess, whose slot 1 is always her Mortar).
+- **The pilot** (`FiresNow`): the timing cohorts (careful, standing, first-card) fire when the densest point holds **4** or
+  more (docs/57's Flame Sigil crowd); the clumsy one on cooldown with any enemy within the Mortar's reach; the auto-farmer
+  never. A realistic pilot presses a reaction after the moment came; never while the boss's reveal holds the fight.
+- **Coil Anchor as skill 3** (5.8's proposal): unchanged, docs/69 3.2's numbers, in skill 3's slot (the research's
+  `anchor3` word). The coil at her feet is what keeps a crowd off the fragile artillerist; it covers the weakness, as
+  docs/57 3.0 asks of skill 3.
+
+**The variants read** (the research's words after `barrage`):
+
+| Variant | What differs | Words |
+|---|---|---|
+| **Salvo** (as designed) | every shell on the densest point | `barrage` |
+| Salvo, lighter | 3 x 20 a shell (the first draft) | `barrage shells 3 20 12` |
+| Spread | each next shell on the densest point of the enemies no shell has struck | `spread` |
+| Shells arc | each shell arcs as the Mortar's own (Conductive's 2 jumps at 50 %, Overclock's 2 more), the arcs the skill's work | `shellarcs` |
+| Crowd 3 | the timing pilot fires at 3 in the blast | `crowd 3` |
+
+### 13.2 The probes (seeds 1-200, then 1-400)
+
+`NewHeroesResearch`, `typical` hands, the whole climb, the four cohorts that press skills, `FOUNDRY_PARALLEL=6`; each
+variant against **Tess with skill 1 and Coil Anchor as skill 3** on the same seeds (the base). The climb, careful / standing
+/ first-card / clumsy, and the clumsy cohort's paired change in points (90 % CI, 10,000 resamples of seeds); the careful
+fights' P50 (Warden ; Regent ; Myrr); the Barrage's share of Tess's damage, careful ; clumsy
+(`E:/agent-tess/reads/p1*`, `p2*`; binary of the branch's first commit, the variant named by words).
+
+**Round 1, seeds 1-200** (the lighter salvo, 3 x 20 / 12 s, was the design then):
+
+| Roster | Variant | The climb (of 200) | Clumsy change | Careful fights (s) | Barrage's share |
+|---|---|---|---|---|---|
+| today | skill 1 alone | 200 / 197 / 199 / 135 | -3.5 | 36 ; 37 ; 36 | - |
+| today | **base** (+ Coil Anchor as skill 3) | 200 / 199 / 200 / 142 | - | 35 ; 37 ; 36 | - |
+| today | salvo 3 x 20 | 200 / 199 / 199 / 155 | +6.5 (+0.5 to +12.5) | 35 ; 36 ; 36 | 4.8 % ; 5.3 % |
+| today | spread 3 x 20 | 200 / 200 / 198 / 157 | +7.5 (+2.0 to +13.0) | 35 ; 36 ; 36 | 5.2 % ; 5.8 % |
+| today | shells arc 3 x 20 | 200 / 200 / 199 / 158 | +8.0 (+2.5 to +13.5) | 36 ; 36 ; 36 | 5.5 % ; 5.9 % |
+| today | **salvo 3 x 34** | 200 / 198 / 200 / 166 | **+12.0** (+6.5 to +17.5) | 35 ; 37 ; 35 | 5.2 % ; 5.8 % |
+| today | crowd 3 (3 x 20) | 200 / 199 / 200 / 155 | +6.5 (+0.5 to +12.5) | 36 ; 36 ; 35 | 5.2 % ; 5.3 % |
+| six | skill 1 alone | 199 / 192 / 195 / 126 | +3.5 | 39 ; 43 ; 38 | - |
+| six | **base** | 199 / 197 / 195 / 119 | - | 38 ; 42 ; 38 | - |
+| six | salvo 3 x 20 | 200 / 197 / 199 / 137 | +9.0 (+3.0 to +15.5) | 38 ; 41 ; 37 | 3.5 % ; 5.1 % |
+| six | spread 3 x 20 | 200 / 198 / 199 / 140 | +10.5 (+5.5 to +16.0) | 38 ; 41 ; 38 | 3.6 % ; 5.4 % |
+| six | shells arc 3 x 20 | 198 / 198 / 199 / 147 | +14.0 (+8.5 to +19.5) | 38 ; 42 ; 37 | 3.7 % ; 5.3 % |
+| six | **salvo 3 x 34** | 199 / 197 / 198 / 146 | **+13.5** (+7.5 to +19.5) | 37 ; 41 ; 37 | 3.8 % ; 5.6 % |
+| six | crowd 3 (3 x 20) | 200 / 195 / 200 / 137 | +9.0 (+3.0 to +15.0) | 38 ; 41 ; 37 | 4.2 % ; 5.1 % |
+
+**Round 2, seeds 1-400**, the Mortar's own shell (3 x 34 / 12 s) as the salvo, alone and with the levers:
+
+| Roster | Variant | The climb (of 400) | First-card change | Clumsy change | Careful fights (s) | Barrage's share |
+|---|---|---|---|---|---|---|
+| today | **base** | 400 / 398 / 395 / 281 | - | - | 35.9 ; 36.8 ; 36.0 | - |
+| today | **salvo 3 x 34** | 400 / 397 / 397 / 321 | +0.50 (0.00 to +1.25) | **+10.00** (+6.00 to +14.00) | 34.7 ; 36.5 ; 35.4 | 5.3 % ; 5.9 % |
+| today | salvo, shells arc | 400 / 400 / 399 / 308 | +1.00 (+0.25 to +2.00) | +6.75 (+2.75 to +11.00) | 35.5 ; 36.5 ; 36.1 | 6.0 % ; 6.5 % |
+| today | spread, shells arc | 400 / 399 / 398 / 321 | +0.75 (-0.25 to +1.75) | +10.00 (+6.00 to +14.25) | 34.8 ; 36.5 ; 34.8 | 6.5 % ; 7.2 % |
+| six | **base** | 399 / 392 / 387 / 237 | - | - | 38.4 ; 42.1 ; 38.4 | - |
+| six | **salvo 3 x 34** | 399 / 396 / 395 / 294 | +2.00 (+0.50 to +3.50) | **+14.25** (+10.00 to +18.50) | 37.7 ; 41.5 ; 37.6 | 3.8 % ; 5.6 % |
+| six | salvo, shells arc | 398 / 393 / 394 / 294 | +1.75 (+0.25 to +3.25) | +14.25 (+9.75 to +18.75) | 37.2 ; 41.2 ; 37.8 | 4.2 % ; 6.1 % |
+| six | spread, shells arc | 400 / 391 / 395 / 300 | +2.00 (+0.50 to +3.50) | +15.75 (+11.50 to +20.00) | 37.1 ; 41.0 ; 37.6 | 4.5 % ; 6.6 % |
+
+What the probes found:
+- **The Barrage helps the cohort it should and leaves the gate alone.** The clumsy climb rises 6.5-16 points in every variant
+  on both rosters, every CI above zero; the careful, standing and first-card cohorts are at or near their ceiling and move
+  0-2 points; the careful gate fights move under a second (its shells take half on a gate boss, and the timing pilot's
+  crowd of 4 seldom stands at the boss).
+- **The heavier shell is what pays**: 3 x 34 against 3 x 20 is +12 against +6.5 (today) and +13.5 against +9 (six) at 200
+  seeds, for about the same share of her damage (5.2 % against 4.8 %). With 34 a shell, one shell fells what 20 left
+  standing; a lighter salvo spends its later shells on what its first already took.
+- **The spread and the shells' arcs add nothing the probes can separate** (+10.00 / +14.25 for the plain salvo, +6.75 to
+  +15.75 with the levers, every pair of CIs overlapping): the salvo's first shell fells most of its blast, and what is
+  left for a second point is thin. The salvo is kept for being the simplest to build and to read on the phone (three
+  impacts on one place), and the arcs stay the Mortar's own weapon's.
+- **Where it saves the clumsy Tess** (seeds 1-400, today): her floor-1 deaths at the boss fall 65 -> 45 of the runs that
+  reached it, in the halls 27 -> 18 - the clumsy pilot fires on cooldown into whatever stands within 4, the crowd round the
+  Warden and the packs that reach her.
+- The salvo's later shells often strike nothing in clumsy hands (its enemies a shell: 1.0 clumsy, 1.9 careful): it fires on
+  cooldown into a thin crowd. Crowd 3 for the timing pilot presses more (9.2 against 7.2 a floor, today) for the same climbs.
+
+### 13.3 The read: seeds 1-2000
+
+The salvo as designed (`barrage`: 3 x 34 / 12 s, crowd 4) against the base (`anchor3`: skill 1 and Coil Anchor as skill 3)
+on the same seeds, `NewHeroesResearch`, seeds 1-2000, `typical` hands, the four cohorts that press skills, the whole climb,
+the final binary (`870ed799`, `E:/agent-tess/bin-after`; `reads/r2000today-*`, `r2000six-*`; about 38 and 28 minutes on 6
+threads). The climb of 2000 and the paired change in points (90 % CI, 10,000 resamples of seeds, `E:/agent-tess/tess.py`):
+
+| Roster | Cohort | Base | Barrage | Change, points (90 % CI) |
+|---|---|---|---|---|
+| today | careful | 2000 | 2000 | 0.00 |
+| today | standing | 1991 | 1995 | +0.20 (-0.10 to +0.50) |
+| today | first-card | 1973 | 1987 | +0.70 (+0.30 to +1.10) |
+| today | **clumsy** | 1476 | **1619** | **+7.15** (+5.45 to +8.85) |
+| six | careful | 1997 | 1997 | 0.00 (-0.15 to +0.15) |
+| six | standing | 1961 | 1972 | +0.55 (0.00 to +1.10) |
+| six | first-card | 1945 | 1972 | +1.35 (+0.70 to +2.00) |
+| six | **clumsy** | 1300 | **1481** | **+9.05** (+7.20 to +10.90) |
+
+The careful gate fights, P50 (P90) of the felled fights - the Forge Warden ; the Glass Regent ; Rootmother Myrr - and the
+share inside the band's 45-65 s:
+
+| Roster | Base | Barrage |
+|---|---|---|
+| today | 35.5 (44) ; 36.8 (46) ; 35.9 (46) - 8 / 13 / 12 % in the band | 34.8 (44) ; 36.3 (45) ; 35.4 (45) - 6 / 11 / 9 % |
+| six | 37.7 (47) ; 41.3 (51) ; 38.0 (49) - 16 / 33 / 20 % | 37.3 (46) ; 40.5 (51) ; 37.4 (48) - 14 / 29 / 18 % |
+
+The skills at work, every floor played: presses a floor of skill 2 ; skill 3; the Barrage's share of Tess's damage; all
+skills' share (the base's, Coil Anchor alone); the enemies a shell struck:
+
+| Roster | Cohort | Presses (Barrage ; Coil Anchor) | Barrage's share | Skills' share (base's) | Struck / shell |
+|---|---|---|---|---|---|
+| today | careful | 7.2 ; 1.5 | 5.2 % | 5.7 % (0.6 %) | 1.9 |
+| today | standing | 7.1 ; 1.4 | 5.2 % | 5.7 % (0.6 %) | 1.9 |
+| today | first-card | 7.4 ; 1.5 | 5.3 % | 5.9 % (0.6 %) | 1.9 |
+| today | clumsy | 14.7 ; 6.6 | 5.9 % | 7.9 % (2.2 %) | 1.0 |
+| six | careful | 5.0 ; 1.6 | 3.7 % | 4.3 % (0.6 %) | 1.9 |
+| six | standing | 5.0 ; 1.5 | 3.8 % | 4.3 % (0.6 %) | 1.9 |
+| six | first-card | 5.1 ; 1.7 | 3.7 % | 4.3 % (0.7 %) | 1.8 |
+| six | clumsy | 14.7 ; 7.2 | 5.5 % | 7.5 % (2.1 %) | 1.0 |
+
+- **The clumsy Tess is the one it carries**: +7.15 points on today's roster and +9.05 with all six, both CIs far above zero
+  (+5.45 and +7.20 at their lower ends) - 143 and 181 more climbs of 2000. Where: floor 1's deaths at the boss 280 -> 229
+  and in the halls 122 -> 84 of 2000 (today); 372 -> 293 and 118 -> 79 (six). The 200- and 400-seed probes read it higher
+  (+10 to +14); 2000 seeds settle it at 7-9 points.
+- **The timing cohorts gain a little, the careful one nothing** (at its ceiling): first-card +0.70 and +1.35, both CIs above
+  zero; standing +0.20 and +0.55.
+- **The gate stays the gate**: the careful fights' P50 moves 0.4-0.8 s shorter, every one 35-41 s - over docs/57 3.0's
+  "no careful fight under ~32 s", and as far under the 45-65 band as without it (sections 5.2 and 6: the roster's question,
+  not the skill's). The shortest careful fight is 19 s (today's Myrr) against the base's 21.
+- **Within docs/57's share rule** (a new damage skill under 8 % of the hero's damage): the Barrage is 3.7-5.9 % in every
+  cell; with Coil Anchor the skills are 4.3-7.9 %. The timing pilot fires 5-7 times a floor, the clumsy one on every
+  cooldown (14.7).
+- **What the phone would see**: the timing pilot's salvo lands on a crowd of four or more and its three shells strike 1.9
+  enemies each on average - the first takes most of the blast, the next two what survived it; in clumsy hands it fires
+  into whatever stands within 4, one enemy a shell.
+
+### 13.4 Recommendation
+
+**Build the Barrage as Tess's skill 2 and Coil Anchor as her skill 3**, at the numbers of 13.1 (the salvo: three of the
+Mortar's own shells, 34 each scaled by its build, on the densest point within its reach, a gate boss half, every 12 s;
+the timing pilot at a crowd of 4). Why:
+- it is the only proposal for her that moves a cohort past noise on 2000 seeds (clumsy +7.15 / +9.05, first-card +0.70 /
+  +1.35), where Ground Out cost the clumsy climb and Coil Anchor alone added about 7 of 200 (5.8);
+- it keeps her identity - crowd artillery, no movement, the fragile body unchanged - and the gate boss's fight (under a
+  second at P50, half a shell on the boss);
+- it is cheap to build: an instant strike through two pure bodies, no zone, no projectile, no dash, read from the Mortar
+  the scene already holds.
+
+Not recommended: the spread and the shells' arcs (13.2: no read separates them from the salvo, and each costs the scene
+more to show), and a lighter shell (3 x 20 helped the clumsy pilot about half as much). If the phone shows the salvo's
+three impacts as one, the spread is the lever to try (`spread`, a research word now). This answers question 6 for Tess
+unless the owner has an idea of her own.
+
+### 13.5 The gate: the default batch byte-identical
+
+docs/65 2.5's gate, as 11.5 and 12.4 ran it: docs/62 12.6's command on 2 and 4 floors (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0
+FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) and P0a's Outworks probe
+(`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at lead-integrate-43
+(`8ce67df0`, section 12's merge) and one built at this branch's simulation (`870ed799`), each with its own `FOUNDRY_OUT`
+(`E:/agent-tess/bin-before`, `bin-after`, `gate/out-before-*`, `gate/out-after-*`; `gate/gate.sh`, `compare.sh`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two in time only. Why: every path the Barrage adds is reached only through a kit
+carrying `KitSkillKind.Barrage` in its `Skill2` (`KitTimed`, `KitOnCooldown`, `UseKitSkill`), which no batch hero carries;
+`BarrageRule` is called by nothing else.
+
+**The rebase onto section 12.** The probes (13.2) ran on a binary built before section 12's merge reworked the skills'
+path; Tess's research skills ride on her kit as before (`PilotKitSkills`, unchanged), and a check confirmed it: the probe
+binary and the final one, the same words (`tess anchor3`, `tess anchor3 barrage shells 3 34 12`), seeds 1-40, the four
+cohorts, replay `newheroes-runs.csv` and `newheroes.csv` byte for byte (`E:/agent-tess/reads/rb-old-*`, `rb-new-*`). The
+2000-seed read (13.3) is on the final binary.
+
+### 13.6 What the scene build would need
+
+As section 12 built the Bastion's and the Beaconkeeper's (the pattern: an `AbilityKind`, an asset, `AbilityController`'s
+strike, the autopilot, the view, docs/57's path in the simulation):
+
+- **The kind and the asset**: `AbilityKind.Barrage` appended (13 after section 12's 12); `AbilityRuntime.Skill` takes it
+  (it must deal damage, acts at once: duration 0). `Ability_Barrage`: damage 34 (`BarrageRule.ShellDamage`), cooldown 12,
+  amount 3 (the shells), radius 0 (the Mortar's own blast and reach, read at the press); skill 2 of `Hero_Voltwright`;
+  Coil Anchor's asset (`Ability_CoilAnchor`, docs/57's Flame Sigil body: `SigilZone`, shocks for heat, `SlowState`) as its
+  skill 3. Words (docs/60): the name and a tap hint, English and Turkish.
+- **The strike** (`AbilityController`, slots 2 and 3): find the hero's own weapon's runtime (the Mortar; `WeaponLoadout`
+  by the hero's weapon id), read its `TargetReach`, `SplashRadius`, `Damage` and `BaseDamage` at the press; the densest
+  centre over the encounter's living targets through `BarrageRule.Denser` and `InBlast` (the simulation's `Densest`); then
+  each shell: every living target within `InBlast` of the centre struck for `SkillRule.Scaled(34, damage, base)`,
+  `BarrageRule.OnGateBoss(…, gateBoss, .5)`, with the hero as source. A press with nothing within the reach is `Wasted`
+  (docs/57 5.3). Nothing moves the hero; no projectile object.
+- **The autopilot** (`DevelopmentAutopilot.Timed`, one body with the simulation): `BarrageRule.FiresNow(densest, Crowd)`;
+  the clumsy cohort on cooldown with an enemy within the Mortar's reach (`SkillFootwork.ReachOf` taking the kind).
+- **The simulation**: when built, move the research skill onto docs/57's path as section 12 did (`SkillsOf` naming the
+  Voltwright's two, `UseSkill` calling the strike) - and note the pilot's order changes with it (skill 1 first, section
+  12.2), so the built read will differ from 13.3 in the runs where Overclock and the Barrage come due in the same frame.
+- **The look** (greybox, `HeroKitView`): three cyan-and-ember impacts landing on the centre at once - a ring of the
+  Mortar's blast and a short flash, Pip's cyan for the coil's charge; the Mortar's own lob art could be borrowed for the
+  three shells' arc. The icon is a stand-in until the owner's.
+- **Telemetry** (`run_end`, the Voltwright's keys): `barrage_shells`, `barrage_hits`, `barrage_dealt` (the simulation's
+  `FoundryResult.BarrageShells`, `BarrageHits`, `BarrageDealt`).
+- **No float product is rounded to an integer** anywhere in the Barrage; the shell count is an integer constant.
+
+### 13.7 Tests and checks
+
+- `BarrageTests` (6, EditMode and CombatChecks): the numbers (`BarrageRule` and the simulation's `Barrage()`); a shell whole
+  and a gate boss's share, the blast's edge; the densest point (most, then nearest, a tie keeps the earlier) and the
+  pilot's crowd; Tess with the Barrage and Coil Anchor as skill 3, careful and clumsy, salvo and spread: both pressed, every
+  press its three shells, the first on its centre, the timing pilot's on a crowd, the shells skill 2's work, the arcs only
+  with the lever; off, no hero reads any of it, and a gate boss's share 0 lands nothing on the boss; the shell scaled by the
+  Mortar's build.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,569 passed**, none failed (lead-integrate-43's 1,563
+  and 6 new).
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings.
+- Three new `.meta` files with fresh GUIDs (`BarrageRule.cs`, `DescentSimulation.Barrage.cs`, `BarrageTests.cs`); the
+  duplicate-GUID check prints nothing. No asset, scene, prefab, setting or package changed.
+- For the lead in Unity (EditMode): `Cryptforge.Tests.BarrageTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.NewHeroRuleTests`.
+- The research: `NewHeroesResearch` with `HEROES_LIST="tess anchor3;tess anchor3 barrage"` (13.3's environment); the data
+  are in `E:/agent-tess/` (outside the repository).
