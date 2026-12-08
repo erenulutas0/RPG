@@ -33,8 +33,11 @@ namespace Cryptforge.Tests
     // A hero's words: "vanguard", "ilya" or "nix" (the Riftblade as proposed), then for nix "every" (Quicksilver Stride on
     // every weapon), "sever" (Sever in the dash's place), "none" (no active), "health N", "wound X" (the wound's share),
     // "dash N" (the dash's cooldown), "escape" (the dash as an escape only, no hold at the Warden), "hold" (the hold at the
-    // Warden's feet whenever the dash is ready, not through the telegraph alone); "+bare" adds the careful cohort less the
-    // ability (careful-no-ability); "only careful" plays the careful cohort alone.
+    // Warden's feet whenever the dash is ready, not through the telegraph alone), "flurry S C" (docs/46's skill 2, Quicksilver
+    // Flurry, for S seconds every C) and "riposte S C" (skill 3, Mirror Riposte) - built since 2026-12-09 (docs/46 section 9),
+    // so they set FoundryLevers.Skills (2 with flurry alone, 3 with riposte; SkillTwoOff with riposte alone) and TuneSkill
+    // (the seconds and the cooldown on the asset's copy), the skills played from the run's start as if forged; "+bare" adds
+    // the careful cohort less the ability (careful-no-ability); "only careful" plays the careful cohort alone.
     //
     // docs/46's measured section read TheRiftbladeOverASeedBatch's TestResults/riftblade-1111/full (seeds 1-200, every hero
     // of Heroes and the careful-only levers), holdout (FOUNDRY_FIRST_SEED=201, RIFT_COHORTS=careful) and hold-ready ("nix
@@ -82,6 +85,7 @@ namespace Cryptforge.Tests
                     {
                         DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("riftblade: " + spec.Name);
                         levers.RiftbladeOnRoster = onRoster;
+                        spec.Levers?.Invoke(levers);
                         levers.Cohort = cohort;
                         levers.Realism = realism;
                         levers.Floors = floors;
@@ -109,6 +113,7 @@ namespace Cryptforge.Tests
             string pilot = List("RIFT_REALISM", "frame-perfect", ',')[0];
             DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("riftblade trace: " + spec.Name);
             levers.RiftbladeOnRoster = Setting("RIFT_ON_ROSTER", 1) != 0;
+            spec.Levers?.Invoke(levers);
             levers.Floors = Setting("FOUNDRY_FLOORS", 2);
             levers.Realism = pilot == "frame-perfect" ? null : PilotRealism.Named(pilot);
             var lines = new List<string>();
@@ -166,6 +171,8 @@ namespace Cryptforge.Tests
             public bool Bare;
             public bool OnlyCareful;
             public bool Riftblade;
+            // The run's levers the words set (docs/46's skills 2 and 3): null for none.
+            public Action<DescentSimulation.FoundryLevers> Levers;
 
             public IEnumerable<AutopilotCohort> CohortsOf(AutopilotCohort[] cohorts)
             {
@@ -183,6 +190,8 @@ namespace Cryptforge.Tests
                 var sets = new List<Action<DescentSimulation.FoundryHero>>();
                 var names = new List<string>();
                 string hero = w.Length > 0 ? w[0] : string.Empty;
+                // docs/46's skills 2 and 3 as built: whether the words carry each, and its seconds and cooldown.
+                float[] flurry = null, riposte = null;
                 for (int i = 1; i < w.Length; i++)
                 {
                     switch (w[i])
@@ -244,29 +253,21 @@ namespace Cryptforge.Tests
                             names.Add("dash " + N(cooldown, "0.#") + " s");
                             break;
                         }
-                        // docs/46's proposed skill 2 (2026-12-06): Quicksilver Flurry, seconds then cooldown.
+                        // docs/46's skill 2 (proposed 2026-12-06, built 2026-12-09): Quicksilver Flurry, seconds then cooldown.
                         case "flurry":
                         {
                             float seconds = Float(w[++i]);
                             float cooldown = Float(w[++i]);
-                            sets.Add(h =>
-                            {
-                                h.Rift.FlurrySeconds = seconds;
-                                h.Rift.FlurryCooldown = cooldown;
-                            });
+                            flurry = new[] { seconds, cooldown };
                             names.Add("Flurry " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
                             break;
                         }
-                        // docs/46's proposed skill 3 (2026-12-06): Mirror Riposte, seconds then cooldown.
+                        // docs/46's skill 3 (proposed 2026-12-06, built 2026-12-09): Mirror Riposte, seconds then cooldown.
                         case "riposte":
                         {
                             float seconds = Float(w[++i]);
                             float cooldown = Float(w[++i]);
-                            sets.Add(h =>
-                            {
-                                h.Rift.RiposteSeconds = seconds;
-                                h.Rift.RiposteCooldown = cooldown;
-                            });
+                            riposte = new[] { seconds, cooldown };
                             names.Add("Riposte " + N(seconds, "0.#") + " s / " + N(cooldown, "0") + " s");
                             break;
                         }
@@ -293,8 +294,25 @@ namespace Cryptforge.Tests
                     default:
                         throw new ArgumentException("No such hero: " + words);
                 }
-                if (!spec.Riftblade && sets.Count > 0)
+                if (!spec.Riftblade && (sets.Count > 0 || flurry != null || riposte != null))
                     throw new ArgumentException("Only the Riftblade takes those words: " + words);
+                // The built skills ride on docs/57's levers (FoundryLevers.Skills, SkillTwoOff, TuneSkill), as skills.txt's 2
+                // or 3 and the Forge carry them in the scene.
+                if (flurry != null || riposte != null)
+                    spec.Levers = l =>
+                    {
+                        l.Skills = riposte != null ? 3 : 2;
+                        l.SkillTwoOff = flurry == null;
+                        l.TuneSkill = skill =>
+                        {
+                            float[] tune = skill.Kind == AbilityKind.QuicksilverFlurry ? flurry
+                                : skill.Kind == AbilityKind.MirrorRiposte ? riposte : null;
+                            if (tune == null)
+                                return;
+                            skill.Duration = tune[0];
+                            skill.Cooldown = tune[1];
+                        };
+                    };
                 spec.Build = () =>
                 {
                     DescentSimulation.FoundryHero built = make();

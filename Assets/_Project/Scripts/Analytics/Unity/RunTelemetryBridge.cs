@@ -370,7 +370,14 @@ namespace Cryptforge.Analytics
 
         private void OnBleedKill(Health enemy) => _telemetry?.RecordBleedKill();
 
-        private void OnTurned(DamageContext hit) => _telemetry?.RecordDashTurned(_riftWarden != null && _riftWarden.IsLandingBlow);
+        // A hit Phase Dash's guard turned; one Mirror Riposte's window turned (docs/46 section 9) is the skill's, not the dash's.
+        private void OnTurned(DamageContext hit)
+        {
+            if (_ability != null && RiftbladeSkillRule.TurnedByRiposte(_ability.SkillOf(AbilityKind.MirrorRiposte),
+                    _ability.Dash != null && _ability.Dash.Guarded))
+                return;
+            _telemetry?.RecordDashTurned(_riftWarden != null && _riftWarden.IsLandingBlow);
+        }
 
         // The frame's hold at the gate boss's feet: the dash ready, the boss's mark down round the hero (the Warden's circle's
         // escape reach) and the boss within the Daggers' reach.

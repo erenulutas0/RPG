@@ -72,6 +72,7 @@
     <Compile Include="../../Assets/_Project/Scripts/Combat/BleedRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/MomentumRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/RiftbladeReachRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/RiftbladeSkillRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/PhaseDashRule.cs" />
     <!-- docs/69's three new heroes (2026-12-06), designed and measured in the simulation: the Bastion's Retort and Molten
          Guard, the Voltwright's Conductive arcs and Overclock, the Beaconkeeper's Beacon and Signal Flare - pure, one body
@@ -158,6 +159,7 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/FoundryFloorThreeTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/FoundryGateCallTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/RiftbladeSimulationTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/RiftbladeSkillsTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DropDetourRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/FootworkRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/AutopilotCohortTests.cs" />

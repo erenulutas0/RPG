@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00000000000000000000000000000020, type: 3}
+  m_Name: Ability_QuicksilverFlurry
+  m_EditorClassIdentifier:
+  _id: ability_quicksilver_flurry
+  _displayName: Quicksilver Flurry
+  _descriptionFormat: 'For {3:0}s every Daggers strike takes the primed crit, and every crit bleeds, ready every {2:0}s'
+  _damage: 0
+  _radius: 2.2
+  _cooldown: 20
+  _kind: 13
+  _duration: 3
+  _amount: 0
+  _icon: {fileID: 21300000, guid: 64d81e2d236cbd942b039d93f1290857, type: 3}
+  _tapHint: 'tap with an elite or the boss in reach'

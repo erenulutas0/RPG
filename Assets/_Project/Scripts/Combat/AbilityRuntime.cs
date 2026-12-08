@@ -23,8 +23,13 @@ namespace Cryptforge.Combat
     // halo's whole bank times Amount to every enemy within Radius, each dazed Duration seconds (BastionRule); HaloCast its
     // throw and PiercingVolley the Beaconkeeper's arrow, Damage to every enemy within Radius of an Amount-long line toward
     // the heaviest elite or gate boss (SkillRule.OnPath; they act at once, Duration 0); ScatterShot the Beaconkeeper's ring,
-    // Damage to every enemy within Radius, each slowed by the share Amount for Duration seconds (BeaconkeeperRule). Append,
-    // never renumber: the assets store the number.
+    // Damage to every enemy within Radius, each slowed by the share Amount for Duration seconds (BeaconkeeperRule). The two
+    // after them are docs/46's skills 2 and 3 of the Riftblade (built 2026-12-09 behind development/nix.txt and
+    // development/skills.txt, docs/46 section 9; RiftbladeSkillRule): QuicksilverFlurry, for Duration seconds every strike of
+    // the weapon that carries Quicksilver Stride takes the primed crit (MomentumState.Flurry; no damage, no amount, Radius the
+    // reach its ring shows); MirrorRiposte, for Duration seconds every hit on the hero is turned away as by Phase Dash's guard
+    // (HealthState.SetGuarded) and its striker takes a wound of the share Amount of the hit (BleedRule), Radius the crowd's
+    // reach its clumsy pilot reads. Append, never renumber: the assets store the number.
     public enum AbilityKind
     {
         Burst = 0,
@@ -39,7 +44,9 @@ namespace Cryptforge.Combat
         Groundbreak = 9,
         HaloCast = 10,
         PiercingVolley = 11,
-        ScatterShot = 12
+        ScatterShot = 12,
+        QuicksilverFlurry = 13,
+        MirrorRiposte = 14
     }
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
@@ -85,7 +92,8 @@ namespace Cryptforge.Combat
         }
 
         // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), docs/46's Phase Dash (Dash, the Riftblade's skill 1)
-        // or docs/69's (Overclock, Flare; Groundbreak, HaloCast, PiercingVolley, ScatterShot), each with what its kind needs:
+        // or docs/69's (Overclock, Flare; Groundbreak, HaloCast, PiercingVolley, ScatterShot), or the Riftblade's skills 2
+        // and 3 (QuicksilverFlurry, MirrorRiposte), each with what its kind needs:
         // the kinds that strike deal damage (Strikes), the others none; radius is the reach the skill reads (the guard's and
         // the ward's crowd, the Rush's and a throw's path either side, the glyph's, the slam's and the ring's circle, the
         // dash's length); duration and amount as Duration and Amount say. The Burst and the Vent keep the constructor above.
@@ -94,7 +102,7 @@ namespace Cryptforge.Combat
 
         private AbilityRuntime(AbilityKind kind, float damage, float radius, float cooldown, float duration, float amount)
         {
-            if (kind < AbilityKind.Guard || kind > AbilityKind.ScatterShot)
+            if (kind < AbilityKind.Guard || kind > AbilityKind.MirrorRiposte)
                 throw new ArgumentOutOfRangeException(nameof(kind));
             if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f ||
                 (Strikes(kind) && !(damage > 0f)))
@@ -107,11 +115,13 @@ namespace Cryptforge.Combat
             bool instant = kind == AbilityKind.HaloCast || kind == AbilityKind.PiercingVolley;
             if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f || (!instant && !(duration > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(duration));
-            // The glyph's and the Scatter Shot's slow is a share of the walk, under 1 (neither roots); a ward's a share of the
-            // maximum health up to all of it; armour, floor units (the Rush's, the dash's, a throw's length) and Groundbreak's
+            // The glyph's and the Scatter Shot's slow is a share of the walk, under 1 (neither roots); a ward's and Mirror
+            // Riposte's wound a share - of the maximum health, of the hit turned - up to all of it; Quicksilver Flurry reads
+            // none (0 or any finite amount); armour, floor units (the Rush's, the dash's, a throw's length) and Groundbreak's
             // share of the bank any positive amount.
             bool share = kind == AbilityKind.Sigil || kind == AbilityKind.ScatterShot ? amount >= 0f && amount < 1f
-                : kind == AbilityKind.Ward ? amount > 0f && amount <= 1f
+                : kind == AbilityKind.Ward || kind == AbilityKind.MirrorRiposte ? amount > 0f && amount <= 1f
+                : kind == AbilityKind.QuicksilverFlurry ? amount >= 0f && !float.IsInfinity(amount)
                 : amount > 0f && !float.IsInfinity(amount);
             if (!share)
                 throw new ArgumentOutOfRangeException(nameof(amount));

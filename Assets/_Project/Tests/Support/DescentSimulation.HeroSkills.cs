@@ -14,6 +14,10 @@ namespace Cryptforge.Tests
     // docs/69's Bastion and Beaconkeeper carry theirs the same way since 2026-12-08 (docs/69 section 12): Groundbreak and
     // Halo Cast, Piercing Volley and Scatter Shot, pressed by SkillFootwork's moments for them and struck at the press
     // through the bodies the scene's AbilityController calls (DescentSimulation.NewHeroes.cs: Slam, Scatter, Throw).
+    // docs/46's Riftblade carries its two the same way since 2026-12-09 (docs/46 section 9; the research's RiftbladeKit
+    // levers of 2026-12-06 moved here): Quicksilver Flurry, whose seconds prime every strike of the Daggers
+    // (MomentumState.Flurry, read in WeaponRuntime.TryAttack), and Mirror Riposte, whose seconds guard the hero at the walk
+    // step (RiftbladeSkillRule.Guarded, RiftWalk) and wound the striker of every hit it turns (HeroTurned).
     //
     // What the scene does, through the same bodies: the guard is armour on HeroStats for its seconds (SetGuardArmor, into
     // HealthState by HeroStatsBinding); the ward a pool in HealthState (RaiseWard; its WardAbsorbed sets the striker alight);
@@ -54,9 +58,27 @@ namespace Cryptforge.Tests
             Kind = AbilityKind.Ward, Damage = 0f, Radius = SkillFootwork.CrowdReach, Cooldown = 20f, Duration = 2f, Amount = .2f
         };
 
-        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without (the Riftblade, the
-        // Voltwright). docs/69's Bastion and Beaconkeeper carry theirs since 2026-12-08 (DescentSimulation.NewHeroes.cs:
-        // Groundbreak and Halo Cast, Piercing Volley and Scatter Shot).
+        // Data/Abilities/Ability_QuicksilverFlurry.asset: for 3 s every Daggers strike takes the primed crit, every 20 s; its
+        // ring the Daggers' 2.2 in the Riftblade's hands, no damage, no amount.
+        public static HeroAbility QuicksilverFlurry() => new HeroAbility
+        {
+            Kind = AbilityKind.QuicksilverFlurry, Damage = 0f, Radius = RiftbladeSkillRule.FlurryReach,
+            Cooldown = RiftbladeSkillRule.FlurryCooldown, Duration = RiftbladeSkillRule.FlurrySeconds, Amount = 0f
+        };
+
+        // Data/Abilities/Ability_MirrorRiposte.asset: for 1.2 s every hit turned away, its striker wounded 60 % of it, every
+        // 18 s; 2 the crowd's reach its clumsy pilot reads.
+        public static HeroAbility MirrorRiposte() => new HeroAbility
+        {
+            Kind = AbilityKind.MirrorRiposte, Damage = 0f, Radius = RiftbladeSkillRule.RiposteReach,
+            Cooldown = RiftbladeSkillRule.RiposteCooldown, Duration = RiftbladeSkillRule.RiposteSeconds,
+            Amount = RiftbladeSkillRule.RiposteWoundShare
+        };
+
+        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without (the Voltwright).
+        // docs/69's Bastion and Beaconkeeper carry theirs since 2026-12-08 (DescentSimulation.NewHeroes.cs: Groundbreak and
+        // Halo Cast, Piercing Volley and Scatter Shot), docs/46's Riftblade since 2026-12-09 (Quicksilver Flurry, Mirror
+        // Riposte).
         public static HeroAbility[] SkillsOf(FoundryHero hero)
         {
             if (hero == null)
@@ -69,6 +91,8 @@ namespace Cryptforge.Tests
                 return new[] { Groundbreak(), HaloCast() };
             if (hero.Id == BeaconkeeperRule.HeroId)
                 return new[] { PiercingVolley(), ScatterShot() };
+            if (hero.Id == RiftbladeSkillRule.HeroId)
+                return new[] { QuicksilverFlurry(), MirrorRiposte() };
             return null;
         }
 
@@ -148,11 +172,11 @@ namespace Cryptforge.Tests
 
             // CombatSetup's skills 2 and 3 as the run begins (phase 4 opens them; until then the lever): each made from its
             // asset's numbers (FoundryLevers.TuneSkill on a copy), its cooldown shortened by the gear's ability-cooldown line
-            // as skill 1's is (GearStats.Apply). Nothing for a run of skill 1 alone, or for the Riftblade, whose dash stands
-            // in the ability's place.
+            // as skill 1's is (GearStats.Apply). Nothing for a run of skill 1 alone. The Riftblade's two are wired to its
+            // stride and its guard where the stride is made (SkillOf).
             private void BuildSkills()
             {
-                if (_runLevers.Skills <= 1 || _rift != null)
+                if (_runLevers.Skills <= 1)
                     return;
                 HeroAbility[] own = SkillsOf(_heroDefinition);
                 if (own == null)
@@ -175,6 +199,17 @@ namespace Cryptforge.Tests
                     if (skill.Kind == AbilityKind.Ward)
                         _heroHealth.WardAbsorbed += WardTook;
                 }
+            }
+
+            // The run's skill of kind (AbilityController.SkillOf), null with none - every run of skill 1 alone.
+            private AbilityRuntime SkillOf(AbilityKind kind)
+            {
+                if (_skills == null)
+                    return null;
+                for (int i = 0; i < _skills.Length; i++)
+                    if (_skills[i] != null && _skills[i].Kind == kind)
+                        return _skills[i];
+                return null;
             }
 
             // HeroMovementInput's walk step for a hero with the Rush: a pressed Rush begins along its heading and, while it
@@ -461,9 +496,30 @@ namespace Cryptforge.Tests
                         hy = heavy.Y - HeroY;
                         return true;
                     }
+                    // docs/46's skills 2 and 3 of the Riftblade (DevelopmentAutopilot.Timed reads the same bodies): Quicksilver
+                    // Flurry with an elite or the gate boss within the Daggers' reach; Mirror Riposte as the gate boss's blow
+                    // comes due on the hero within its window (a realistic pilot a mark's reaction after it), or after a blow
+                    // that left the hero low.
+                    case AbilityKind.QuicksilverFlurry:
+                    {
+                        float reach = StrideReach();
+                        return SkillFootwork.Flurries(reach, reach > 0f && HeavyWithin(reach));
+                    }
+                    case AbilityKind.MirrorRiposte:
+                        if (BlowComing(skill.Duration))
+                            return boss = true;
+                        return SkillFootwork.Ripostes(false, blow, health, maximum);
                     default:
                         return false;
                 }
+            }
+
+            // The reach of the weapon that carries Quicksilver Stride as the run has it (CombatSetup.DaggersReach): the
+            // Daggers'; 0 without them.
+            private float StrideReach()
+            {
+                WeaponRuntime daggers = DaggersRuntime();
+                return daggers != null ? daggers.Range : 0f;
             }
 
             // The gate boss's blow on its way to the hero and due within window: the Warden's mark (or the Regent's lanes)
@@ -538,7 +594,8 @@ namespace Cryptforge.Tests
             private bool OnCooldown(AbilityRuntime skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
-                float reach = SkillFootwork.ReachOf(skill);
+                // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon).
+                float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? StrideReach() : 0f);
                 if (!SkillFootwork.PressesOnCooldown(CountWithin(reach)))
                     return false;
                 if (!SkillRule.IsAimed(skill.Kind))
@@ -604,6 +661,14 @@ namespace Cryptforge.Tests
                     case AbilityKind.HaloCast:
                     case AbilityKind.PiercingVolley:
                         Throw(index, skill, hx, hy);
+                        break;
+                    // docs/46's skills 2 and 3 of the Riftblade: their seconds are the work (the stride and the walk step
+                    // read them); counted here as the research counted its presses.
+                    case AbilityKind.QuicksilverFlurry:
+                        _result.FlurryUses++;
+                        break;
+                    case AbilityKind.MirrorRiposte:
+                        _result.RiposteUses++;
                         break;
                 }
             }

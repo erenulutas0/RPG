@@ -406,6 +406,16 @@ namespace Cryptforge.Core
                     return HeavyBeyond(x, y, SkillFootwork.ThrowInner(skill.Kind, first != null ? first.TargetReach : 0f), skill.Amount,
                         out hx, out hy);
                 }
+                // docs/46's skills 2 and 3 of the Riftblade (behind nix.txt and skills.txt; docs/46 section 9), at the
+                // simulation's moments: Quicksilver Flurry with an elite or the gate boss within the Daggers' reach, Mirror
+                // Riposte as the boss's blow comes due on the hero within its window or after a blow that left it low.
+                case AbilityKind.QuicksilverFlurry:
+                {
+                    float reach = _setup.DaggersReach();
+                    return SkillFootwork.Flurries(reach, reach > 0f && HeavyWithin(x, y, reach));
+                }
+                case AbilityKind.MirrorRiposte:
+                    return SkillFootwork.Ripostes(BlowComing(x, y, skill.Duration), blow, health, maximum);
                 default:
                     return false;
             }
@@ -521,7 +531,8 @@ namespace Cryptforge.Core
         {
             hx = hy = 0f;
             float x = _hero.position.x, y = ArenaFloor.FloorY(_hero.position.y);
-            float reach = SkillFootwork.ReachOf(skill);
+            // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon).
+            float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? _setup.DaggersReach() : 0f);
             if (!SkillFootwork.PressesOnCooldown(CountWithin(x, y, reach)))
                 return false;
             if (!SkillRule.IsAimed(skill.Kind))

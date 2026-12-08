@@ -121,7 +121,7 @@ namespace Cryptforge.Tests
             Assert.That(setup.Weapon.Range, Is.EqualTo(1.8f + RiftbladeReachRule.DaggersReachBonus).Within(1e-5f),
                 "its Daggers reach 2.2 (docs/70 section 15)");
             Assert.That((ability.SkillAt(2), ability.SkillAt(3)), Is.EqualTo(((AbilityRuntime)null, (AbilityRuntime)null)),
-                "skill 1 alone");
+                "skill 1 alone without skills.txt (its skills 2 and 3: RiftbladeSkillsFlowTests)");
             Assert.That(setup.BleedMarks, Is.Not.Null, "the bleed's placeholder marks");
             Assert.That(AbilityIcon(), Does.Contain("ShieldRush"), "a placeholder icon");
             Assert.That(GameObject.Find("Hero Label").GetComponent<Text>().text, Does.Contain("Riftblade"));
