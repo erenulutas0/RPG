@@ -14,7 +14,7 @@ namespace Cryptforge.Tests
         public void TheNumbersAreDocs69Section13s()
         {
             Assert.That((BarrageRule.Shells, BarrageRule.ShellDamage, BarrageRule.Cooldown, BarrageRule.Crowd, BarrageRule.GateBossShare),
-                Is.EqualTo((3, 20f, 12f, 4, .5f)));
+                Is.EqualTo((3, 34f, 12f, 4, .5f)));
             DescentSimulation.KitSkill barrage = DescentSimulation.Barrage();
             Assert.That((barrage.Kind, barrage.Shells, barrage.Damage, barrage.Cooldown, barrage.Crowd, barrage.BossShare),
                 Is.EqualTo((DescentSimulation.KitSkillKind.Barrage, BarrageRule.Shells, BarrageRule.ShellDamage, BarrageRule.Cooldown,
@@ -49,8 +49,8 @@ namespace Cryptforge.Tests
         }
 
         // Tess with the Barrage in skill 2's slot (and docs/69 5.8's Coil Anchor in skill 3's): both pressed by the careful pilot
-        // and the clumsy one, every press firing its shells, which deal the skills' damage and strike more than one enemy a
-        // shell on the whole; the salvo's shells all on one point, the spread's on more; the shells' arcs land with the lever.
+        // and the clumsy one, every press firing its shells, which deal the skills' damage - the first on the press's centre, the
+        // timing pilot's on a crowd - with the salvo and with the spread; the shells' arcs land with the lever alone.
         [Test]
         public void TheBarrageFiresItsShellsAsTheSkillsWork()
         {
@@ -83,7 +83,10 @@ namespace Cryptforge.Tests
                     Assert.That(presses, Is.GreaterThan(0), cell);
                     Assert.That(anchors, Is.GreaterThan(0), cell + ": Coil Anchor in skill 3's slot");
                     Assert.That(shells, Is.EqualTo(presses * BarrageRule.Shells), cell + ": every press fires its shells");
-                    Assert.That(hits, Is.GreaterThan(shells), cell + ": more than one enemy a shell on the whole");
+                    // Every press's first shell lands on its centre, a living enemy; the timing pilot's on a crowd.
+                    Assert.That(hits, Is.GreaterThanOrEqualTo(presses), cell + ": the first shell of a press strikes its centre");
+                    if (levers.Cohort.TimesTheSkills)
+                        Assert.That(hits, Is.GreaterThan(shells), cell + ": the timing pilot's shells strike a crowd");
                     Assert.That(dealt, Is.GreaterThan(0f).And.EqualTo(skills).Within(1e-2f), cell + ": the shells are skill 2's work");
                     Assert.That(arcs > 0, Is.EqualTo(spread), cell + ": the shells arc only with the lever");
                 }
@@ -116,7 +119,8 @@ namespace Cryptforge.Tests
             Assert.That(onBoss, Is.EqualTo(0f), "a gate boss's share 0: no shell lands on it");
         }
 
-        // The shells scale with the Mortar's build (docs/57 3.0, SkillRule.Scaled): +6 on the Mortar's 34 is +6/34 a shell.
+        // The shells scale with the Mortar's build (docs/57 3.0, SkillRule.Scaled): a shell is the Mortar's own damage, +6 on its 34 a
+        // shell of 40.
         [Test]
         public void AShellScalesWithTheMortarsBuild()
         {

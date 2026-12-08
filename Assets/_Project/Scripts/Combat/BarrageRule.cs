@@ -23,11 +23,13 @@ namespace Cryptforge.Combat
     //   Crowd or more (FiresNow); the clumsy one on cooldown with any enemy within the Mortar's reach.
     public static class BarrageRule
     {
-        // The salvo (docs/69 13.2-13.4; probed 2 / 3 / 4 shells, 14-34 a shell, 10-16 s).
+        // The salvo (docs/69 13.2): three of the Mortar's own shells - ShellDamage is the Mortar's base 34, so a shell lands what
+        // a Mortar shell of the same build lands - every Cooldown. Probed on seeds 1-200/400 against 3 x 20 (the clumsy climb
+        // +6.5 / +9 points against +12 / +13.5, today's / six), the spread and the shells' arcs (within noise of the salvo).
         public const int Shells = 3;
-        public const float ShellDamage = 20f;
+        public const float ShellDamage = 34f;
         public const float Cooldown = 12f;
-        // The timing pilot's crowd at the densest point (probed 3 / 4 / 5).
+        // The timing pilot's crowd at the densest point (probed 3: more presses, the same climbs).
         public const int Crowd = 4;
         // A gate boss takes this share of a shell (as Conductive's arcs, docs/69 3.1): the boss's fight stays the gate's.
         public const float GateBossShare = .5f;
