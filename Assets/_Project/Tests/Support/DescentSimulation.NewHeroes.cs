@@ -107,10 +107,13 @@ namespace Cryptforge.Tests
             CoilAnchor,
             // A leap Reach units in Seconds along the kite's heading; every enemy within Radius of where it began dazed Daze
             // seconds and shocked for Damage (scaled).
-            GroundOut
+            GroundOut,
+            // docs/69 section 13's Barrage (DescentSimulation.Barrage.cs): Shells shells at once onto the densest point within
+            // the Mortar's reach, Damage (scaled) each to every enemy within the Mortar's blast of it.
+            Barrage
         }
 
-        internal sealed class KitSkill
+        internal sealed partial class KitSkill
         {
             public KitSkillKind Kind;
             public float Damage;
@@ -747,6 +750,8 @@ namespace Cryptforge.Tests
                         return CountWithin(skill.Radius) >= SkillFootwork.GuardCrowd ||
                                (gate != null && IsValid(gate) && SkillRule.Within(gate.X, gate.Y, HeroX, HeroY, skill.Radius));
                     }
+                    case KitSkillKind.Barrage:
+                        return BarrageTimed(skill);
                     case KitSkillKind.GroundOut:
                     {
                         float x = HeroX, y = HeroY;
@@ -789,6 +794,8 @@ namespace Cryptforge.Tests
             private bool KitOnCooldown(KitSkill skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
+                if (skill.Kind == KitSkillKind.Barrage)
+                    return BarrageOnCooldown(skill);
                 float reach = skill.Kind == KitSkillKind.GroundOut ? SkillFootwork.EscapeReach : skill.Radius;
                 Foe nearest = Acquire(reach);
                 if (nearest == null)
@@ -838,6 +845,9 @@ namespace Cryptforge.Tests
                         _kitDashPressed = true;
                         _kitDashX = hx;
                         _kitDashY = hy;
+                        break;
+                    case KitSkillKind.Barrage:
+                        FireBarrage(index, skill, damage);
                         break;
                 }
                 _kitTargets.Clear();

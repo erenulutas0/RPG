@@ -78,6 +78,7 @@
          each for the scene build to come and the simulation. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/BastionRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/VoltwrightRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BarrageRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/BeaconkeeperRule.cs" />
     <!-- docs/70's three new shared weapons (2026-12-07): the Gravity Anvil's pin, Ember Mines' field and the Searing Lance's
          line - pure, one body each for the scene and the simulation. -->
@@ -232,6 +233,10 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroSkillsTests.cs" />
     <Compile Include="NewHeroesResearch.cs" />
+    <!-- docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its rule, the simulation's research skill
+         (KitSkillKind.Barrage) and their tests. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Barrage.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/BarrageTests.cs" />
     <!-- docs/70's three new shared weapons in the foundry simulation (2026-12-07): FoundryLevers.SharedWeapons, in the pool
          by default only with all three of docs/69's new heroes on the roster; their tests (NewHeroesResearch reads them). -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.SharedWeapons.cs" />
