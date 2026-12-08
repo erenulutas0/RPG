@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.UI;
@@ -49,7 +50,12 @@ namespace Cryptforge.Tests
             File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
             File.WriteAllText(DevelopmentStart.HeroPath, RiftbladeSkillRule.HeroId);
             if (skills != null)
+            {
                 File.WriteAllText(DevelopmentStart.SkillsPath, skills);
+                // CombatSetup names the slots a run carries with the switch on.
+                if (skills == "2" || skills == "3")
+                    LogAssert.Expect(LogType.Log, new Regex(@"^\[Skills\] the run carries skill 1"));
+            }
             Time.timeScale = 1;
             Time.captureDeltaTime = Frame;
             yield return SceneManager.LoadSceneAsync(ScenePath);
