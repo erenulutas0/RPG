@@ -1671,6 +1671,15 @@ namespace Cryptforge.Tests
                 if (_rift != null)
                 {
                     _stride = new MomentumState();
+                    // CombatSetup.StartQuicksilverStride: the Daggers the Riftblade carries reach further (RiftbladeReachRule,
+                    // docs/70 section 15) - its starting pair now, a pair a card hands over as it is acquired.
+                    if (first.Id == DaggersId)
+                        RiftbladeReachRule.Extend(weapon);
+                    _upgrades.WeaponAcquired += (card, runtime) =>
+                    {
+                        if (card.Id == DaggersId)
+                            RiftbladeReachRule.Extend(runtime);
+                    };
                     // AbilityController.Initialize: Phase Dash's body with its guard, the hit it turns counted here
                     // (HealthState.Turned, read in the one place every hit on the hero comes through).
                     if (_ability != null && _ability.Kind == AbilityKind.Dash && _rift.Active == RiftActive.PhaseDash)

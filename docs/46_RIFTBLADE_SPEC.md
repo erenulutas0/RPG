@@ -44,7 +44,7 @@ Every number below that is not cited as measured is a proposal for the simulatio
 | Part | Proposed |
 |---|---|
 | Maximum health | 85 (Vanguard 100, Ilya 90): the most fragile of the three; the dash is its guard |
-| Starting weapon | Daggers (exists: 7 damage every 0.3 s at reach 1.8 on the category base, every 3rd strike a crit x2, x2 on the elite enemies). Its own weapon only at the forge, as Ilya's Staff |
+| Starting weapon | Daggers (exists: 7 damage every 0.3 s at reach 1.8 on the category base, every 3rd strike a crit x2, x2 on the elite enemies). Its own weapon only at the forge, as Ilya's Staff. **In Nix's hands they reach 2.2** (`RiftbladeReachRule`, +0.4 flat; 2026-12-08, docs/70 section 15: at 1.8 they reached no gate boss the careful hand kites); another hero's Daggers keep 1.8 |
 | Passive - **Quicksilver Stride** | After 2.5 floor units walked, the Daggers' next strike crits (x2) unless its rhythm already does; at most once every 1.2 s. Every crit of the Daggers - the rhythm's, a rolled one or this one - opens a **Bleed** on what it struck |
 | Bleed (new status) | 60 % of what the crit landed, paid over 3 s in ticks of 0.5 s; wounds pool |
 | Active - **Phase Dash** (9 s) | 3 floor units in 0.2 s along the stick's heading; every hit on Nix turned away for 0.3 s from its first step; its travel counts as walking. Replaces Forge Burst on the one ability button |
@@ -1235,3 +1235,18 @@ light beside Ilya's ash robe.
 **Checked here.** `UnityCompileCheck`: 0 errors, 0 warnings (a full rebuild). CombatChecks: 1,418 passed, none failed,
 as before (the art and the views are not compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h
 '^guid:' | sort | uniq -d` prints nothing.
+
+## 8. The reach (2026-12-08)
+
+Built in the scene and the simulation (`RiftbladeReachRule`, one body): the Daggers Nix carries - its starting pair, or a
+pair a card hands over - reach 2.2, a flat +0.4 on the Daggers' 1.8 that a reach card's percent scales. The reason and the
+reads are docs/70 section 15: the careful hand kites a gate boss just past its reach, the Daggers reached nothing it kited,
+and Nix's careful gate fights sat at the band's top edge (65 s) with the roster's lowest climbs; at 2.2 (seeds 1-2000,
+six heroes, g3h's shares) the fights sit at 52-59 s and Nix climbs +9.8 / +8.2 / +22.2 / +12.6 points (careful / standing /
+first-card / clumsy), still a little under the Vanguard in every cohort.
+
+**What changes in play.** At 2.2 the Daggers are no short weapon for the pilot (`FootworkRule.ShortReach`, 2.0): the
+step-in and section 2's late escape - the hold at the Warden's feet through the telegraph for a ready dash - no longer
+come; Nix fights from its kite and the dash is the escape alone. The 2.2 passes the Sword's 2.1, so the Daggers are no
+longer the shortest blade in Nix's hands. A release build plays none of it (Nix is behind `development/nix.txt`).
+

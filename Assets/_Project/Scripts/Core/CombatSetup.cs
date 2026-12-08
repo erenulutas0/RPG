@@ -1176,18 +1176,26 @@ namespace Cryptforge.Core
         // 0, or a pair a card hands over - which take the primed crit in their strike (WeaponRuntime.Momentum); the walk
         // feeds it at the walk step (HeroMovementInput.Momentum, the dash's travel included); every crit of the Daggers opens
         // a wound on what it struck (OpenWound, on StruckWith); and Phase Dash's body walks the hero and guards its health
-        // (HeroMovementInput.Dash). Nothing at all for a hero without the passive, as Ember Memory is Ilya's alone.
+        // (HeroMovementInput.Dash); the Daggers it carries reach 2.2 (RiftbladeReachRule). Nothing at all for a hero without
+        // the passive, as Ember Memory is Ilya's alone.
         private void StartQuicksilverStride(HeroMovementInput movement)
         {
             if (Hero.Passive != HeroPassive.QuicksilverStride)
                 return;
             Momentum = new MomentumState();
+            // Its Daggers reach further in its hands (RiftbladeReachRule, docs/70 section 15).
             if (HeroWeapon.Id == EliteRule.DaggersId)
+            {
                 Weapon.Momentum = Momentum;
+                RiftbladeReachRule.Extend(Weapon);
+            }
             Upgrades.WeaponAcquired += (card, runtime) =>
             {
                 if (card.Id == EliteRule.DaggersId)
+                {
                     runtime.Momentum = Momentum;
+                    RiftbladeReachRule.Extend(runtime);
+                }
             };
             _attack.StruckWith += OpenWound;
             Run.Ended += BleedStatus.StanchAll;

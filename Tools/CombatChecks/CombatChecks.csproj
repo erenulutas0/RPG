@@ -71,6 +71,7 @@
          stride and Phase Dash's numbers and guard - the scene's and the simulation's one body each. -->
     <Compile Include="../../Assets/_Project/Scripts/Combat/BleedRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/MomentumRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/RiftbladeReachRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/PhaseDashRule.cs" />
     <!-- docs/69's three new heroes (2026-12-06), designed and measured in the simulation: the Bastion's Retort and Molten
          Guard, the Voltwright's Conductive arcs and Overclock, the Beaconkeeper's Beacon and Signal Flare - pure, one body

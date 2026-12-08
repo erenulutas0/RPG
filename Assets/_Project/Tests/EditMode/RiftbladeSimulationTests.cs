@@ -45,6 +45,29 @@ namespace Cryptforge.Tests
             Assert.That(DescentSimulation.CinderArcanist().Rift, Is.Null);
         }
 
+        // docs/70 section 15: the Riftblade's Daggers reach 2.2 - a flat 0.4 on the Daggers' 1.8, which a reach card's percent
+        // scales as any reach - through RiftbladeReachRule, the one body the scene and the simulation extend them with; and
+        // in the foundry its Daggers reach the gate boss the careful pilot kites, which at 1.8 they did not.
+        [Test]
+        public void TheRiftbladesDaggersReachFurtherAndStrikeTheGateBoss()
+        {
+            Assert.That(RiftbladeReachRule.DaggersReachBonus, Is.EqualTo(.4f));
+            WeaponRuntime daggers = DescentSimulation.Daggers().CreateCategoryRuntime();
+            Assert.That(daggers.Range, Is.EqualTo(1.8f), "the Daggers' own reach");
+            RiftbladeReachRule.Extend(daggers);
+            Assert.That(daggers.Range, Is.EqualTo(2.2f).Within(1e-5f), "in Nix's hands");
+            daggers.AddModifier(Cryptforge.Progression.UpgradeStat.Range,
+                new Cryptforge.Progression.StatModifier(Cryptforge.Progression.ModifierOperation.Percent, .2f));
+            Assert.That(daggers.Range, Is.EqualTo(2.64f).Within(1e-5f), "a reach card scales the whole");
+            foreach (int seed in new[] { 11, 33 })
+            {
+                DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), seed);
+                Assert.That(run.WeaponWork[0].Id, Is.EqualTo(DescentSimulation.DaggersId));
+                if (run.WardenSeconds > 0f)
+                    Assert.That(run.WeaponWork[0].DealtWarden, Is.GreaterThan(0f), $"seed {seed}: the Daggers strike the Warden");
+            }
+        }
+
         // The game's heroes never reach the Riftblade's paths: none of its accounting moves on their floors (the default
         // batch is held to the byte against main's by hand, docs/46's measured section).
         [Test]
@@ -92,8 +115,8 @@ namespace Cryptforge.Tests
             Assert.That(bleedKills, Is.GreaterThan(0), "a bleed kill reads the bleed");
         }
 
-        // Phase Dash: the careful pilot holds at the Warden's feet for a ready dash and dashes as the blow comes due, 3 units
-        // in 0.2 s; its guard turns what it meets - frame-perfect, the strikes round it, since the dash has left the mark
+        // Phase Dash: the careful pilot dashes as the blow comes due, 3 units in 0.2 s (the hold at the Warden's feet for a
+        // ready dash, docs/46's late escape, is a short weapon's and gone with the reach of 2.2); its guard turns what it meets - frame-perfect, the strikes round it, since the dash has left the mark
         // before the blow; a human's press comes a reaction late, and the guard turns the slam itself. With no active, or in
         // the auto-farmer's hands, nothing dashes.
         [Test]
@@ -101,7 +124,8 @@ namespace Cryptforge.Tests
         {
             int dashes = 0, turned = 0;
             float held = 0f;
-            foreach (int seed in new[] { 2, 3 })
+            // Seeds 1 and 3 (2 and 3 before the reach: kiting in reach, the Warden's blows meet the guard on fewer floors).
+            foreach (int seed in new[] { 1, 3 })
             {
                 string where = $"seed {seed}";
                 var trace = new List<string>();
@@ -126,12 +150,15 @@ namespace Cryptforge.Tests
                 Assert.That(farmed.MomentumCrits, Is.GreaterThan(0), where + ": the passive is every cohort's");
             }
             Assert.That(dashes, Is.GreaterThan(0), "the careful pilot dashes");
-            Assert.That(held, Is.GreaterThan(0f), "and holds at the Warden's feet for it");
+            // docs/70 section 15: at 2.2 the Riftblade's Daggers are no short weapon (FootworkRule.ShortReach, 2.0) - they
+            // reach the Warden from the pilot's kite, so the pilot never steps in to hold at its feet for the dash.
+            Assert.That(held, Is.EqualTo(0f), "no hold at the Warden's feet: the kite is in reach");
             Assert.That(turned, Is.GreaterThan(0), "the guard turns a hit");
 
             DescentSimulation.FoundryLevers human = FoundryBatch.Shipped().Copy("human hands");
             human.Realism = PilotRealism.Typical();
-            DescentSimulation.FoundryResult late = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), 1, human);
+            // Seed 12 (1 before the reach): kited in reach, the slam comes down on Nix on fewer floors.
+            DescentSimulation.FoundryResult late = DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), 12, human);
             Assert.That(late.DashSlamsTurned, Is.GreaterThan(0), "a press a reaction late: the guard turns the Warden's slam");
             Assert.That(late.DashSlamsTurned, Is.LessThanOrEqualTo(late.SlamHits), "a turned slam is one that came down on the hero");
         }

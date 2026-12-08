@@ -117,6 +117,9 @@ namespace Cryptforge.Tests
             Assert.That(setup.Momentum, Is.Not.Null, "Quicksilver Stride");
             Assert.That((setup.Weapon.Momentum, movement.Momentum), Is.EqualTo((setup.Momentum, setup.Momentum)),
                 "the Daggers carry the stride, the walk feeds it");
+            Assert.That(setup.HeroWeapon.Range, Is.EqualTo(1.8f), "the Daggers' own reach");
+            Assert.That(setup.Weapon.Range, Is.EqualTo(1.8f + RiftbladeReachRule.DaggersReachBonus).Within(1e-5f),
+                "its Daggers reach 2.2 (docs/70 section 15)");
             Assert.That((ability.SkillAt(2), ability.SkillAt(3)), Is.EqualTo(((AbilityRuntime)null, (AbilityRuntime)null)),
                 "skill 1 alone");
             Assert.That(setup.BleedMarks, Is.Not.Null, "the bleed's placeholder marks");
@@ -148,6 +151,7 @@ namespace Cryptforge.Tests
             Assert.That(setup.Ability.Kind, Is.EqualTo(AbilityKind.Burst));
             Assert.That((setup.Momentum, setup.Weapon.Momentum, hero.GetComponent<HeroMovementInput>().Momentum),
                 Is.EqualTo(((MomentumState)null, (MomentumState)null, (MomentumState)null)));
+            Assert.That(setup.Weapon.Range, Is.EqualTo(setup.HeroWeapon.Range), "no reach but the weapon's own");
             Assert.That(hero.GetComponent<AbilityController>().Dash, Is.Null);
             Assert.That(setup.BleedMarks, Is.Null);
             Assert.That(setup.GetComponent<BleedMarksView>(), Is.Null);
