@@ -58,3 +58,21 @@ g3h ayarı hiçbir oyuncu tipine zarar vermiyor; tüm dikkatli dövüşler 45-65
 - Recommendation for the owner: adopt g3h when the six heroes ship, with a confirmation block (next fresh block 32001);
   narrowing the Nix/Beaconkeeper spread is a kit question (docs/69 5.7), not a share question.
 - Commits: this docs-only commit (docs/70 section 14 + this entry). No Unity run, no APK, nothing on the phone.
+
+---
+
+## 2026-12-08 - new lead (Claude Opus 5.5), Nix and the Beaconkeeper's boss spread
+
+**Özet:** Nix'in boss dövüşlerinin uzun olmasının sebebi hasar değil menzil: simülasyondaki oyuncu bossu 1.8'lik Hançer
+menzilinin dışından kaçırıyor. Nix'in Hançer menzilini 2.2 yapmak dövüşleri 52-59 sn'ye indiriyor, Nix'i Vanguard'dan biraz
+zor bırakıyor. Sable olduğu gibi kalsın. Henüz oyuna uygulanmadı.
+
+- Owner (2026-12-08): "Evet, ona bak" - look at narrowing the Nix/Beaconkeeper gate-fight spread.
+- Probes (seeds 1-400, under g3h): Nix's wound on bosses, the Daggers' boss damage and closing in barely move it (-1 to
+  -4 s); the Daggers' reach does (2.5: -10 to -13 s). The Beacon off the bosses costs the weak cohorts 2-4 points.
+- Read on seeds 1-2000: Nix reach 2.2: careful +9.8, standing +8.2, first-card +22.2, clumsy +12.6 points, fights
+  52-59 s. Proposal in docs/70 section 15: reach 2.2 in Nix's kit alone (the Daggers stay 1.8 for the shared pool).
+- Code: `Tools/CombatChecks/NewHeroesResearch.cs` gains three research words (explicit test only; no simulation or
+  Assets change, Unity compiles none of it). CombatChecks 1,553 passed. Pushed on that basis without the Unity gate.
+- Caveat for the owner: the gap is the pilot's footwork; the owner's one Nix phone run (12-06) felled the Warden in 33.6 s.
+- Open: the owner's yes to build Nix's reach (scene + simulation, then a confirmation block when the six ship).

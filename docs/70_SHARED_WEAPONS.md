@@ -792,3 +792,56 @@ about 45 minutes a read on 12 threads. Data and script outside the repository: `
   health shows most there - and still climbs a little more often, since the bosses hit softer.
 - **Ready for a confirmation block** by docs/56's rule (each cohort's point and bound above the bar on the exploration
   seeds), when the six heroes ship together. Not applied; the floors' knobs are today's.
+
+## 15. The spread between Nix and the Beaconkeeper: the Daggers' reach (2026-12-08)
+
+Section 14 left every careful P50 in the band under g3h, Nix's at the top edge (64.7-65.1 s) and the Beaconkeeper's at the
+bottom (45.1-46.0 s), about half of each hero's fights inside. The question: which lever narrows it. All reads under g3h's
+shares, all six on the roster, the four docs/56 cohorts with human hands; probes on seeds 1-400, the candidates on seeds
+1-2000 against section 14's g3h rows (paired by seed, the hero alone, 90 % CI from 10,000 resamples). New research words in
+`NewHeroesResearch` (no simulation code changed): `daggersboss S` (`FoundryLevers.DaggersWardenDamage`), `daggersreach R`
+(`FoundryLevers.DaggersReach`), `closein` (`RiftbladeKit.HoldsWhileReady`). Data and scripts: `E:/bossshares-71/`
+(`probe1-3.sh`, `read-r1.sh`, `spread.py`).
+
+**The probes** (seeds 1-400; careful fights' P50 Warden / Regent / Myrr; climbs change in points against the plain hero):
+
+| Variant | careful fights (s) | careful | standing | first-card | clumsy |
+|---|---|---|---|---|---|
+| Nix as built | 65.1 / 65.0 / 65.4 | - | - | - | - |
+| the wound on a gate boss 0.9 ; 1.2 ; 1.8 (0.6 as built; a probe-only kit field, not kept) | 65.1 / 65.4 / 63.8 ; 64.2 / 64.2 / 64.0 ; 62.1 / 63.1 / 62.9 | 0 ; 0 ; 0 | +0.2 ; +2.2 ; +1.2 | 0 ; +0.5 ; +0.5 | +0.5 ; +1.0 ; +1.2 |
+| the Daggers on a gate boss x1.15 ; x1.3 ; x1.45 | 65.1 / 65.0 / 63.8 ; 65.1 / 65.1 / 64.1 ; 64.6 / 64.2 / 63.4 | within noise | | | |
+| closes in while the dash is ready | 63.2 / 61.0 / 63.8 | 0 | -0.2 | +1.2 | +1.0 |
+| **the Daggers' reach 2.5 ; 3.0** (1.8 as built) | **52.3 / 50.6 / 56.3 ; 50.5 / 48.3 / 52.8** | +11.5 ; +12.5 | +13.5 ; +17.2 | +35.0 ; +47.0 | +29.2 ; +44.0 |
+| Beaconkeeper as built | 46.0 / 45.4 / 46.0 | - | - | - | - |
+| the Beacon on a gate boss 0.25 ; 0 (0.5 as built) | 48.4 / 47.1 / 48.0 ; 51.0 / 49.7 / 50.9 | -0.5 ; -0.8 | -0.5 ; -1.2 | -1.8 ; **-4.0** | -1.5 ; **-3.2** |
+
+**Why damage does not move Nix and reach does.** Nix's own damage on a gate boss is 67 / 96 / 112 a second on the three
+floors against the Beaconkeeper's 104 / 159 / 164, and almost none of it is the Daggers': x1.45 on their boss landings lifts
+the whole from 66.8 to 69.4. The pilot kites a gate boss just past its reach (`FootworkRule.GateKiteMargin`, 0.3) and every
+other enemy just past its own (0.15), and the Daggers' 1.8 reaches nothing it kites (docs/46 section 2's "the reach binds,
+not the damage"). Nix fights the bosses with its two shared weapons. **Caveat**: this is the pilot's footwork; a human
+steps in. The owner's one Nix run on the phone (2026-12-06, today's roster and shares,
+`TestResults/device-play-20261206-1913`) felled the Warden in 33.6 s, the Regent in 48.9 s and Myrr in 80.9 s - one run,
+against the simulation's careful 51 / 58 / 50 s on today's shares; it does not settle the question.
+
+**The candidates on seeds 1-2000** (Nix alone; climbs of 2,000 with the change in points):
+
+| Nix | careful | standing | first-card | clumsy | careful fights (s), share in 45-65 s |
+|---|---|---|---|---|---|
+| as built (section 14) | 1701 | 1629 | 830 | 203 | 65.1 (47 %) / 64.7 (51 %) / 64.7 (49 %) |
+| **reach 2.2** | 1898, **+9.8** (+8.7 to +11.1) | 1794, +8.2 (+6.8 to +9.7) | 1274, +22.2 (+20.4 to +23.9) | 455, +12.6 (+11.2 to +14.1) | **53.8 (67 %) / 51.8 (69 %) / 58.9 (62 %)** |
+| reach 2.5 | 1944, +12.2 (+10.9 to +13.4) | 1884, +12.8 (+11.3 to +14.2) | 1501, +33.5 (+31.8 to +35.4) | 729, +26.3 (+24.6 to +28.0) | 51.5 (68 %) / 50.0 (67 %) / 56.2 (64 %) |
+| the Vanguard, for scale | 1965 | 1918 | 1607 | 559 | 55.0 (75 %) / 52.6 (76 %) / 55.9 (70 %) |
+
+- **Reach 2.2 is the proposal.** It takes Nix's fights from the band's edge to its middle (52-59 s, two thirds inside) and
+  leaves Nix a little harder than the Vanguard in every cohort, as docs/46 designed it ("it sits above skill 1"); 2.5
+  makes the clumsy Nix easier than the clumsy Vanguard (729 against 559). Nix stays the duellist: 2.2 still under the
+  Sword's 2.1 + the kite margin on a gate boss in most frames, enough to land in the pilot's kite.
+- **The Beaconkeeper stays as built.** Taking the Beacon off the bosses lengthens her fights 2-5 s but costs the
+  first-card and clumsy cohorts 2-4 points: the Beacon is what carries the weak hands through the boss. 45-46 s is inside
+  the band; with Nix at 52-59 the spread is 1.2 times, not 1.42.
+- **To ship it as Nix's alone**: the Daggers are shared on the shipped roster (the Vanguard and Ilya draw them, section 6),
+  so the reach belongs in Nix's kit (the Riftblade's Daggers reach 2.2; any other hero's 1.8), which needs a per-hero
+  weapon reach in the scene and the simulation (one body), and a confirmation block when the six ship. Not built.
+- Checks: `dotnet test Tools/CombatChecks -c Release`: 1,553 passed. Only `NewHeroesResearch.cs` changed (explicit,
+  research words): nothing a default run reads, nothing Unity compiles.

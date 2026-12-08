@@ -34,7 +34,9 @@ namespace Cryptforge.Tests
     // names).
     //
     // A hero's words: "vanguard", "ilya", "nix", "bastion", "tess" or "sable", then any of: "+bare" adds careful-no-ability;
-    // "only careful" plays the careful cohort alone; "noactive" (no skill 1: the hero itself less its active, for every
+    // "only careful" plays the careful cohort alone; "daggersboss S" (the Daggers' landings on a gate boss scaled,
+    // FoundryLevers.DaggersWardenDamage), "daggersreach R" (FoundryLevers.DaggersReach) and for Nix "closein"
+    // (RiftbladeKit.HoldsWhileReady) - docs/70 section 15; "noactive" (no skill 1: the hero itself less its active, for every
     // cohort); "health N"; and for the new heroes "walk F", "armor A", "every" (the passive on every weapon), "nopassive",
     // "retort T S" (threshold, share), "hold H" (the Bastion's hold share; "kite": no hold; "holdboss": it holds at the
     // gate boss too), "boss S" (what a gate boss takes of the passive's extra and the flare's mark), "guard A SECONDS COOLDOWN",
@@ -109,6 +111,7 @@ namespace Cryptforge.Tests
                         levers.SharedWeapons = shared;
                         tune.Apply(levers);
                         levers.RosterEvolutions = evolutions;
+                        spec.Levers?.Invoke(levers);
                         levers.Cohort = cohort;
                         levers.Realism = realism;
                         levers.Floors = floors;
@@ -190,6 +193,7 @@ namespace Cryptforge.Tests
             public Func<DescentSimulation.FoundryHero> Build;
             public bool Bare;
             public bool OnlyCareful;
+            public Action<DescentSimulation.FoundryLevers> Levers;
 
             public IEnumerable<AutopilotCohort> CohortsOf(AutopilotCohort[] cohorts)
             {
@@ -218,6 +222,28 @@ namespace Cryptforge.Tests
                             if (i + 1 < w.Length && w[i + 1] == "careful")
                                 i++;
                             spec.OnlyCareful = true;
+                            break;
+                        case "daggersboss":
+                        {
+                            // FoundryLevers.DaggersWardenDamage: the Daggers' landings on a gate boss scaled - with all six on
+                            // the roster the Daggers are Nix's alone (docs/70 section 15).
+                            float scale = Float(w[++i]);
+                            spec.Levers += l => l.DaggersWardenDamage = scale;
+                            names.Add("Daggers on a gate boss x" + N(scale, "0.0#"));
+                            break;
+                        }
+                        case "daggersreach":
+                        {
+                            // FoundryLevers.DaggersReach: the Daggers' reach (1.8 as built).
+                            float reach = Float(w[++i]);
+                            spec.Levers += l => l.DaggersReach = reach;
+                            names.Add("Daggers' reach " + N(reach, "0.0#"));
+                            break;
+                        }
+                        case "closein":
+                            // RiftbladeKit.HoldsWhileReady: Nix holds at a gate boss's feet whenever its dash is ready.
+                            sets.Add(h => h.Rift.HoldsWhileReady = true);
+                            names.Add("closes in while the dash is ready");
                             break;
                         case "noactive":
                             sets.Add(h =>
