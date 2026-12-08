@@ -754,3 +754,41 @@ its targeting, the effects, the cards' and the sockets' icons, telemetry, the pa
   points on the attacker, no collider, no physics, no update of their own.
 - **The gate bosses' shares** (section 7) are still proposed, not applied: with the switch the bosses are today's.
 - **For the lead**: the Unity suites above, and docs/23's APK for the phone.
+
+## 14. g3h on the exploration seeds 1-2000 (2026-12-08)
+
+Section 7 read g3h on 200 seeds and asked for seeds 1-2000 before a confirmation block. Read: `NewHeroesResearch`,
+`HEROES_ROSTER=six` (the new pool), four floors, the four docs/56 cohorts with human hands (`typical`), seeds 1-2000 a hero,
+a binary built from main `42c1aea6` (no code change), base (today's shares) against g3h's
+`GATE_SHARES="f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46"`; 24,000 runs each,
+about 45 minutes a read on 12 threads. Data and script outside the repository: `E:/bossshares-71/` (`reads.sh`,
+`reads/base-*`, `reads/g3h-*`), read with `E:/sharedweapons-70/pairs.py` and `bosses.py`.
+
+**Climbs** (g3h against today's shares, points of the six heroes' climbs together, 90 % CI from 10,000 resamples of seeds):
+
+| Cohort | Change | Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper (climbs of 2,000) |
+|---|---|---|
+| careful | **+0.62** (+0.40 to +0.85) | 1948 -> 1965, 1998 -> 2000, 1667 -> 1701, 2000 -> 2000, 1995 -> 1998, 1858 -> 1877 |
+| standing | **+3.40** (+3.06 to +3.75): an easing | 1810 -> 1918, 1880 -> 1982, 1512 -> 1629, 1995 -> 2000, 1948 -> 1989, 1209 -> 1244 |
+| first-card | **+1.01** (+0.68 to +1.32) | 1568 -> 1607, 1947 -> 1972, 814 -> 830, 1999 -> 1998, 1919 -> 1947, 972 -> 986 |
+| clumsy | **+0.53** (+0.10 to +0.97) | 551 -> 559, 1289 -> 1358, 221 -> 203, 1780 -> 1777, 1216 -> 1225, 340 -> 339 |
+
+**The careful fights** (human hands, P50 of the felled fights in seconds, and the share of fights inside 45-65 s):
+
+| Boss | Today: Vanguard / Ilya / Nix / Bastion / Voltwright / Beaconkeeper | g3h |
+|---|---|---|
+| Forge Warden | 43.2 (38 %) / 40.4 (28 %) / 51.1 (65 %) / 37.3 (13 %) / 38.2 (20 %) / 36.3 (8 %) | 55.0 (75 %) / 51.8 (68 %) / 65.1 (47 %) / 48.0 (60 %) / 49.4 (63 %) / 45.9 (53 %) |
+| Glass Regent | 47.0 (59 %) / 46.3 (54 %) / 58.2 (67 %) / 40.8 (29 %) / 41.9 (34 %) / 40.0 (25 %) | 52.6 (76 %) / 52.2 (67 %) / 64.7 (51 %) / 45.8 (53 %) / 47.2 (58 %) / 45.1 (50 %) |
+| Rootmother Myrr | 44.0 (44 %) / 43.5 (43 %) / 50.5 (64 %) / 37.2 (14 %) / 38.1 (22 %) / 36.1 (11 %) | 55.9 (70 %) / 55.0 (69 %) / 64.7 (49 %) / 48.1 (60 %) / 49.5 (62 %) / 46.0 (52 %) |
+
+- **On 2,000 seeds g3h costs no cohort anything**: every change is positive with its bound above zero. Section 7's clumsy
+  -1.00 (-2.17 to +0.25) on 200 seeds was noise; the clumsy Nix alone loses (221 -> 203) and Ilya gains (1289 -> 1358).
+- **The standing hero eases by 3.4 points** (section 7 read 4.0): the lighter blows pay the hero who stands in the boss's
+  reach. The largest effect of the change, and a design question, not a cost.
+- **The careful P50s all sit in the band, at both edges**: Nix's at the top (64.7-65.1 s), the Beaconkeeper's at the bottom
+  (45.1-46.0 s), so only about half of those two heroes' fights land inside (47-53 %), against 53-76 % for the rest. Section
+  7's reading holds: the shares fix the level, the spread between Nix and the Beaconkeeper is the heroes' own (docs/69 5.7).
+- **The clumsy fights run long under g3h** (P50 49-73 s; Nix's Warden 73.5 s): the clumsy pilot hits less, so the extra
+  health shows most there - and still climbs a little more often, since the bosses hit softer.
+- **Ready for a confirmation block** by docs/56's rule (each cohort's point and bound above the bar on the exploration
+  seeds), when the six heroes ship together. Not applied; the floors' knobs are today's.

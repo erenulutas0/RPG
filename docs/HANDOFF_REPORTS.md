@@ -40,3 +40,21 @@ testiyle başlamayı öneriyorum.
 - Plan for this session: (1) ask the owner the open questions of handoff section 6 in Turkish with recommendations;
   (2) then section 7 in order - phone test of 682e70fd with `progression.txt` + `bastion.txt` if the owner agrees,
   telemetry read, fixes; boss shares and progression reads after the owner's answers. No Assets/ changes yet.
+
+---
+
+## 2026-12-08 - new lead (Claude Opus 5.5), boss shares on seeds 1-2000
+
+**Özet:** Telefon dolu olduğu için APK kurulmadı. Bunun yerine boss paylarını (açık soru 3) 2000 seed'de ölçtüm: önerilen
+g3h ayarı hiçbir oyuncu tipine zarar vermiyor; tüm dikkatli dövüşler 45-65 sn bandında ama Nix üst, Sable alt kenarda.
+
+- Owner (2026-12-08): do not install the APK for now (the phone is full); look at other work.
+- Ran docs/70 section 7's g3h against today's shares on the exploration seeds 1-2000 (six heroes, four cohorts, human
+  hands, binary from main `42c1aea6`; 2 x 24,000 runs, ~1.5 h; data in `E:/bossshares-71/`, outside the repository).
+  No blocks spent, no code or default changed.
+- Result (docs/70 section 14): careful +0.62, standing +3.40, first-card +1.01, clumsy +0.53 points, every bound above
+  zero (the 200-seed clumsy -1.00 was noise). Careful fight P50s 45.1-65.1 s on all three bosses; Nix at the top edge,
+  the Beaconkeeper at the bottom (about half their fights inside the band).
+- Recommendation for the owner: adopt g3h when the six heroes ship, with a confirmation block (next fresh block 32001);
+  narrowing the Nix/Beaconkeeper spread is a kit question (docs/69 5.7), not a share question.
+- Commits: this docs-only commit (docs/70 section 14 + this entry). No Unity run, no APK, nothing on the phone.
