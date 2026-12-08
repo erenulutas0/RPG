@@ -38,6 +38,10 @@ namespace Cryptforge.Combat
     // development/skills.txt, or forged; docs/69 section 12) strike at the press in slots 2 and 3: Groundbreak cashes the
     // halo's bank (RetortCash) into a slam round the hero that dazes; Halo Cast and Piercing Volley strike one line at the
     // heaviest elite or gate boss (IsHeavy; Thrown for the view); Scatter Shot strikes and slows the ring round the hero.
+    //   docs/46's skills 2 and 3 of the Riftblade (built 2026-12-09 behind development/nix.txt and development/skills.txt,
+    // or forged; docs/46 section 9) strike nothing at the press: their seconds are IsActive, which Quicksilver Stride reads
+    // in the Daggers' strike (Quicksilver Flurry, MomentumState.Flurry) and the walk step reads into the hero's guard
+    // (Mirror Riposte, HeroMovementInput.Riposte); CombatSetup wires both (SkillOf). Neither is ever wasted, as the guard.
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -186,6 +190,16 @@ namespace Cryptforge.Combat
 
         // The runtime in slot 1, 2 or 3; null for an empty slot.
         public AbilityRuntime SkillAt(int slot) => slot >= 1 && slot <= SlotCount ? _slots[slot - 1] : null;
+
+        // The runtime of the first slot carrying a skill of kind; null with none (docs/46's Riftblade wires its Quicksilver
+        // Flurry and Mirror Riposte by kind, wherever the hero asset slots them).
+        public AbilityRuntime SkillOf(AbilityKind kind)
+        {
+            for (int i = 0; i < SlotCount; i++)
+                if (_slots[i] != null && _slots[i].Kind == kind)
+                    return _slots[i];
+            return null;
+        }
 
         public bool TryUse() => TryUse(1);
 

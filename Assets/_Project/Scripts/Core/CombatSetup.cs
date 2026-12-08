@@ -113,6 +113,10 @@ namespace Cryptforge.Core
         // passive (the Riftblade), null for every other; and the bleed's placeholder marks on such a run.
         public MomentumState Momentum { get; private set; }
         public BleedMarksView BleedMarks { get; private set; }
+        // docs/46's Mirror Riposte (the Riftblade's skill 3, where the run carries it; docs/46 section 9): its runtime, and the
+        // hits it has turned this run (each opening a wound on its striker); null and 0 on every other run.
+        public AbilityRuntime Riposte { get; private set; }
+        public int RiposteTurned { get; private set; }
         // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt): this run's kit - the
         // Bastion's Retort, the Voltwright's Conductive and Overclock, the Beaconkeeper's Beacon and Signal Flare's mark
         // (HeroKits) - and its greybox look (HeroKitView); null on every other run.
@@ -1214,6 +1218,30 @@ namespace Cryptforge.Core
                     movement.Dash = _ability.Dash;
                 }
             }
+            // docs/46's skills 2 and 3 (built 2026-12-09; StartSkills made them where the run carries them - forged, or
+            // development/skills.txt): Quicksilver Flurry's seconds on the stride, which primes every strike of the Daggers
+            // inside them (MomentumState.PrimeForFlurry); Mirror Riposte's on the walk step's guard (HeroMovementInput.Riposte)
+            // and on every hit it turns, whose striker takes a wound of its share (RiposteStruck). The simulation wires the
+            // same at its run's start (DescentSimulation.HeroSkills.cs, BuildSkills).
+            Momentum.Flurry = _ability.SkillOf(AbilityKind.QuicksilverFlurry);
+            Riposte = _ability.SkillOf(AbilityKind.MirrorRiposte);
+            if (Riposte != null)
+            {
+                if (movement != null)
+                    movement.Riposte = Riposte;
+                _hero.State.Turned += RiposteStruck;
+            }
+        }
+
+        // Mirror Riposte turned a hit away (HealthState.Turned, its window holding and the dash's guard not): its striker - an
+        // enemy, never the pit - takes a wound of the skill's share of the hit as it came (BleedRule.WoundOf), the hero's bleed.
+        private void RiposteStruck(DamageContext hit)
+        {
+            if (!RiftbladeSkillRule.TurnedByRiposte(Riposte, _ability.Dash != null && _ability.Dash.Guarded))
+                return;
+            RiposteTurned++;
+            if (hit.Source is Health striker)
+                BleedStatus.On(striker)?.Wound(BleedRule.WoundOf(hit.Amount, Riposte.Amount), _hero, _encounters.FightHold);
         }
 
         // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt; docs/69 "Built in the

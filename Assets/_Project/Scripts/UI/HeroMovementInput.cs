@@ -60,6 +60,10 @@ namespace Cryptforge.UI
         // travels it moves the hero in the stick's place; a dash with a guard (Phase Dash's) is stepped at every walk step
         // and its guard read into the hero's health (HealthState.SetGuarded). Null for a hero without either.
         public HeroDash Dash { get; set; }
+        // docs/46's Mirror Riposte (the Riftblade's skill 3, built 2026-12-09 behind development/nix.txt and skills.txt;
+        // CombatSetup.StartQuicksilverStride hands it over): while its seconds hold, the walk step's guard turns every hit
+        // away as Phase Dash's does (RiftbladeSkillRule.Guarded). Null for a run without it.
+        public AbilityRuntime Riposte { get; set; }
         // docs/46's Quicksilver Stride (CombatSetup, the Riftblade behind development/nix.txt): the walk step feeds it the
         // hero's real displacement - the dash's travel included - and its clock runs on the walk step's time, as the
         // simulation's RiftWalk does at the same point of its frame. Null for every other hero.
@@ -234,11 +238,14 @@ namespace Cryptforge.UI
             else
             {
                 float fromX = _motion.X, fromY = _motion.Y;
+                // ...and Mirror Riposte's window beside it (RiftbladeSkillRule.Guarded, the simulation's RiftWalk alike).
                 if (Dash != null && Dash.GuardSeconds > 0f)
                 {
                     Dash.StepGuard(Time.deltaTime);
-                    _hero.State.SetGuarded(Dash.Guarded);
+                    _hero.State.SetGuarded(RiftbladeSkillRule.Guarded(Dash.Guarded, Riposte));
                 }
+                else if (Riposte != null)
+                    _hero.State.SetGuarded(RiftbladeSkillRule.Guarded(false, Riposte));
                 if (Dash != null && Dash.IsDashing)
                     IsMoving = Dash.Move(_motion, _arena.Geometry, Time.deltaTime);
                 else

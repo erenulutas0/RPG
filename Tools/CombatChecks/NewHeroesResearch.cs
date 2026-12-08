@@ -43,7 +43,8 @@ namespace Cryptforge.Tests
     // "arcs JUMPS REACH SHARE", "overclock SPEED SECONDS COOLDOWN", "kindle STACKS SHARE", "nearest" (the Bow aims at the
     // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (skill 2, 3 played from the
     // run's start as if forged: the Bastion's and the Beaconkeeper's as built, through FoundryLevers.Skills and SkillTwoOff -
-    // docs/69 section 12; the Voltwright's research skills on its kit).
+    // docs/69 section 12 - and the Riftblade's, Quicksilver Flurry and Mirror Riposte, the same way since docs/46 section 9;
+    // the Voltwright's research skills on its kit).
     [Explicit("docs/69's new heroes' research: run it by name.")]
     public sealed class NewHeroesResearch
     {
@@ -441,8 +442,8 @@ namespace Cryptforge.Tests
                 }
                 if (skillTwo || skillThree)
                 {
-                    if (hero != "tess" && hero != "bastion" && hero != "sable")
-                        throw new ArgumentException("Only the new heroes carry docs/69's skills 2 and 3: " + words);
+                    if (hero != "tess" && hero != "bastion" && hero != "sable" && hero != "nix")
+                        throw new ArgumentException("Only the new heroes and the Riftblade carry skills 2 and 3 here: " + words);
                     // skills.txt's 2 or 3: skill 2 alone, skill 3 alone (skill 2 left out) or both, as docs/57's s2 / s3 / s23.
                     if (hero != "tess")
                         spec.Levers += l =>

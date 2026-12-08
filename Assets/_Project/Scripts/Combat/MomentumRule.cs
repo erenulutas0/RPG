@@ -47,6 +47,12 @@ namespace Cryptforge.Combat
         public int Spent { get; private set; }
         public bool IsPrimed => Walked >= MomentumRule.StrideUnits - Slack && SinceSpent >= MomentumRule.CooldownSeconds - Slack;
 
+        // docs/46's Quicksilver Flurry (the Riftblade's skill 2, built 2026-12-09; RiftbladeSkillRule): the skill's runtime
+        // where the run carries it, handed over by the composition root (CombatSetup) and the simulation alike; null
+        // otherwise. While its seconds hold (IsActive) every strike of the weapon carrying this stride takes the primed crit.
+        public AbilityRuntime Flurry { get; set; }
+        public bool Flurrying => Flurry != null && Flurry.IsActive;
+
         public void Walk(float units)
         {
             if (float.IsNaN(units) || float.IsInfinity(units) || units < 0f)
@@ -59,6 +65,19 @@ namespace Cryptforge.Combat
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime) || deltaTime < 0f)
                 throw new ArgumentOutOfRangeException(nameof(deltaTime));
             SinceSpent = Math.Min(MomentumRule.CooldownSeconds, SinceSpent + deltaTime);
+        }
+
+        // A strike of the weapon carrying the stride, as it comes (WeaponRuntime.TryAttack, before the primed crit is read):
+        // inside Quicksilver Flurry's window the stride is walked and clocked full, so the strike takes the primed crit unless
+        // its rhythm crits first (then it stays primed). Nothing outside the window. One body, never inlined, for the scene's
+        // strike and the simulation's (moved from the research's HeroAttacks, docs/46, 2026-12-06).
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void PrimeForFlurry()
+        {
+            if (!Flurrying)
+                return;
+            Walk(MomentumRule.StrideUnits);
+            Tick(MomentumRule.CooldownSeconds);
         }
 
         // The primed crit landed: the walk and the clock start again. False, and nothing changed, when nothing was primed.

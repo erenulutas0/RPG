@@ -102,5 +102,21 @@ namespace Cryptforge.Core
         // circle strikes nearer), Piercing Volley's from the hero out.
         public static float ThrowInner(AbilityKind kind, float firstWeaponReach) =>
             kind == AbilityKind.HaloCast ? firstWeaponReach : 0f;
+
+        // docs/46's skills 2 and 3 of the Riftblade (built 2026-12-09, docs/46 section 9; the research's moments of 2026-12-06
+        // moved here). The reach a skill's clumsy press reads, with the reach of the weapon that carries Quicksilver Stride (the
+        // Daggers as the run has them; 0 without): Quicksilver Flurry's is that weapon's, every other skill's ReachOf.
+        public static float ReachOf(AbilityRuntime skill, float strideReach) =>
+            skill.Kind == AbilityKind.QuicksilverFlurry ? strideReach : ReachOf(skill);
+
+        // Quicksilver Flurry, for a cohort that times the skills: an elite or the gate boss within the Daggers' reach - the
+        // crit-bleed loop on the targets the Daggers are for. Never without the Daggers (a reach of 0).
+        public static bool Flurries(float strideReach, bool heavyWithinStrideReach) => strideReach > 0f && heavyWithinStrideReach;
+
+        // Mirror Riposte, for a cohort that times the skills: the gate boss's blow coming down on the hero within the
+        // riposte's window (the ward's moment, BlowDueWithin over the mark round the hero), or a blow taken within BlowMemory
+        // that left the hero under Low - the ward's reactive rule (WardsTheBlow), with the gate boss standing too.
+        public static bool Ripostes(bool blowComing, bool blowTaken, float health, float maximum) =>
+            blowComing || (blowTaken && WardsTheBlow(health, maximum));
     }
 }

@@ -325,6 +325,9 @@ namespace Cryptforge.Combat
             // spends the primed one or a draw, a primed one draws nothing, and a rolled one is a function of the seed and the
             // attack's number, so the scene and the simulation crit on the same swings. Without a stride (Momentum null) the
             // primed one never comes and this is the strike it always was.
+            // docs/46's Quicksilver Flurry: inside its window the stride is primed for this strike (MomentumState.PrimeForFlurry;
+            // nothing without the skill or outside its seconds).
+            Momentum?.PrimeForFlurry();
             bool rhythm = Pattern.IsCritical(AttacksMade);
             bool primed = !rhythm && Momentum != null && Momentum.Spend();
             bool rolled = !rhythm && !primed && RollsCritical();

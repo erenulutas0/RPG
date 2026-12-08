@@ -874,9 +874,26 @@ namespace Cryptforge.Tests
             Assert.That(dash.CreateRuntime().Kind, Is.EqualTo(AbilityKind.Dash));
             Assert.That(dash.Description, Does.Not.Contain("{"));
             Assert.That(dash.Icon, Is.Not.Null, "a placeholder icon: the Shield Rush's");
-            Assert.That((asset.SkillAt(2), asset.SkillAt(3), DescentSimulation.SkillsOf(hero)),
-                Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null, (DescentSimulation.HeroAbility[])null)),
-                "skill 1 alone: skills 2 and 3 are a proposal (docs/46)");
+            // docs/46 section 9 (2026-12-09): Quicksilver Flurry and Mirror Riposte built as skills 2 and 3 - each asset the
+            // simulation's copy (SkillsOf) and RiftbladeSkillRule's restated numbers, as the new heroes' are.
+            DescentSimulation.HeroAbility[] own = DescentSimulation.SkillsOf(hero);
+            string[] names = { "Ability_QuicksilverFlurry", "Ability_MirrorRiposte" };
+            for (int slot = 2; slot <= 3; slot++)
+            {
+                AbilityDefinition built = asset.SkillAt(slot);
+                DescentSimulation.HeroAbility copy = own[slot - 2];
+                Assert.That(AssetDatabase.GetAssetPath(built), Is.EqualTo("Assets/_Project/Data/Abilities/" + names[slot - 2] + ".asset"));
+                Assert.That((built.Kind, built.Damage, built.Radius, built.Cooldown, built.Duration, built.Amount),
+                    Is.EqualTo((copy.Kind, copy.Damage, copy.Radius, copy.Cooldown, copy.Duration, copy.Amount)), names[slot - 2]);
+                Assert.That(built.CreateRuntime().Kind, Is.EqualTo(copy.Kind));
+                Assert.That(built.Description, Does.Not.Contain("{"), names[slot - 2]);
+                Assert.That(built.Icon, Is.Not.Null, "a stand-in icon");
+                Assert.That(built.TapHint, Is.Not.Empty, "the forged skill's toast");
+            }
+            Assert.That((asset.SkillAt(2).Duration, asset.SkillAt(2).Cooldown, asset.SkillAt(3).Duration, asset.SkillAt(3).Cooldown,
+                    asset.SkillAt(3).Amount),
+                Is.EqualTo((RiftbladeSkillRule.FlurrySeconds, RiftbladeSkillRule.FlurryCooldown, RiftbladeSkillRule.RiposteSeconds,
+                    RiftbladeSkillRule.RiposteCooldown, RiftbladeSkillRule.RiposteWoundShare)), "RiftbladeSkillRule's restated numbers");
             Assert.That((asset.Passive, hero.EmberMemory, hero.Rift != null), Is.EqualTo((HeroPassive.QuicksilverStride, false, true)));
             Assert.That((asset.UnlockedFromStart, asset.UnlockWeapon.Id, asset.UnlockFloor), Is.EqualTo((false, hero.Weapon.Id, 2)),
                 "the Quicksilver Vaults' clear carrying the Daggers");
