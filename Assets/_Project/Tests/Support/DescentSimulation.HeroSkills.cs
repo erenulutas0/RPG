@@ -18,6 +18,10 @@ namespace Cryptforge.Tests
     // levers of 2026-12-06 moved here): Quicksilver Flurry, whose seconds prime every strike of the Daggers
     // (MomentumState.Flurry, read in WeaponRuntime.TryAttack), and Mirror Riposte, whose seconds guard the hero at the walk
     // step (RiftbladeSkillRule.Guarded, RiftWalk) and wound the striker of every hit it turns (HeroTurned).
+    // docs/69's Voltwright carries its two the same way since 2026-12-09 (docs/69 section 14; the research's KitSkill bodies of
+    // 2026-12-08 moved here, DescentSimulation.Barrage.cs): the Barrage, the Magma Mortar's shells at once on the densest
+    // point within its reach (BarrageRule), and the Coil Anchor, a coil at the hero's feet that slows and shocks on
+    // SigilZone's clock.
     //
     // What the scene does, through the same bodies: the guard is armour on HeroStats for its seconds (SetGuardArmor, into
     // HealthState by HeroStatsBinding); the ward a pool in HealthState (RaiseWard; its WardAbsorbed sets the striker alight);
@@ -75,10 +79,10 @@ namespace Cryptforge.Tests
             Amount = RiftbladeSkillRule.RiposteWoundShare
         };
 
-        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without (the Voltwright).
-        // docs/69's Bastion and Beaconkeeper carry theirs since 2026-12-08 (DescentSimulation.NewHeroes.cs: Groundbreak and
-        // Halo Cast, Piercing Volley and Scatter Shot), docs/46's Riftblade since 2026-12-09 (Quicksilver Flurry, Mirror
-        // Riposte).
+        // A hero's skills 2 and 3 as its HeroDefinition carries them, by its id; null for a hero without. docs/69's Bastion and
+        // Beaconkeeper carry theirs since 2026-12-08 (DescentSimulation.NewHeroes.cs: Groundbreak and Halo Cast, Piercing
+        // Volley and Scatter Shot), docs/46's Riftblade since 2026-12-09 (Quicksilver Flurry, Mirror Riposte), docs/69's
+        // Voltwright since 2026-12-09 (DescentSimulation.Barrage.cs: the Barrage, Coil Anchor).
         public static HeroAbility[] SkillsOf(FoundryHero hero)
         {
             if (hero == null)
@@ -93,6 +97,8 @@ namespace Cryptforge.Tests
                 return new[] { PiercingVolley(), ScatterShot() };
             if (hero.Id == RiftbladeSkillRule.HeroId)
                 return new[] { QuicksilverFlurry(), MirrorRiposte() };
+            if (hero.Id == VoltwrightRule.HeroId)
+                return new[] { Barrage(), CoilAnchor() };
             return null;
         }
 
@@ -236,8 +242,13 @@ namespace Cryptforge.Tests
                 _rush.Stop();
             }
 
-            // CombatSetup's descent (AbilityController.LeaveFloor): the glyph goes out with the floor it was drawn on.
-            private void SkillsLeaveFloor() => _sigil?.End();
+            // CombatSetup's descent (AbilityController.LeaveFloor): the glyph and the Voltwright's coil go out with the floor
+            // they were laid on.
+            private void SkillsLeaveFloor()
+            {
+                _sigil?.End();
+                _anchor?.End();
+            }
 
             // The skills' clocks, at the ability's place in the frame (the AbilityController's Update): an effect that ends -
             // the guard's armour, the ward - is taken off; the glyph ticks, then every touched enemy's slow is stepped and
@@ -265,6 +276,10 @@ namespace Cryptforge.Tests
                 if (_sigil != null && _sigil.IsLive)
                     for (int t = _sigil.Tick(Step, held); t > 0; t--)
                         SigilTick();
+                // docs/69's Coil Anchor (DescentSimulation.Barrage.cs), on the glyph's clock.
+                if (_anchor != null && _anchor.IsLive)
+                    for (int t = _anchor.Tick(Step, held); t > 0; t--)
+                        AnchorTick();
                 for (int i = _skillTouched.Count - 1; i >= 0; i--)
                 {
                     Foe foe = _skillTouched[i];
@@ -509,6 +524,17 @@ namespace Cryptforge.Tests
                         if (BlowComing(skill.Duration))
                             return boss = true;
                         return SkillFootwork.Ripostes(false, blow, health, maximum);
+                    // docs/69's skills 2 and 3 of the Voltwright (DevelopmentAutopilot.Timed reads the same bodies): the Barrage
+                    // with a crowd at the densest point within the Mortar's reach, the Coil Anchor with a crowd or the gate
+                    // boss within its reach.
+                    case AbilityKind.Barrage:
+                        return BarrageTimed();
+                    case AbilityKind.CoilAnchor:
+                    {
+                        Foe gate = GateBoss;
+                        bool beside = gate != null && IsValid(gate) && SkillRule.Within(gate.X, gate.Y, HeroX, HeroY, skill.Radius);
+                        return SkillFootwork.Anchors(CountWithin(skill.Radius), beside);
+                    }
                     default:
                         return false;
                 }
@@ -594,8 +620,9 @@ namespace Cryptforge.Tests
             private bool OnCooldown(AbilityRuntime skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
-                // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon).
-                float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? StrideReach() : 0f);
+                // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon), the Barrage the Mortar's.
+                float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? StrideReach()
+                    : skill.Kind == AbilityKind.Barrage ? BarrageReach() : 0f);
                 if (!SkillFootwork.PressesOnCooldown(CountWithin(reach)))
                     return false;
                 if (!SkillRule.IsAimed(skill.Kind))
@@ -669,6 +696,13 @@ namespace Cryptforge.Tests
                         break;
                     case AbilityKind.MirrorRiposte:
                         _result.RiposteUses++;
+                        break;
+                    // docs/69's skills 2 and 3 of the Voltwright (DescentSimulation.Barrage.cs).
+                    case AbilityKind.Barrage:
+                        FireBarrage(index, skill);
+                        break;
+                    case AbilityKind.CoilAnchor:
+                        LayAnchor(index, skill);
                         break;
                 }
             }

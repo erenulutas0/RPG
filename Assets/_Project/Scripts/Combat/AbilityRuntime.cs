@@ -29,7 +29,14 @@ namespace Cryptforge.Combat
     // the weapon that carries Quicksilver Stride takes the primed crit (MomentumState.Flurry; no damage, no amount, Radius the
     // reach its ring shows); MirrorRiposte, for Duration seconds every hit on the hero is turned away as by Phase Dash's guard
     // (HealthState.SetGuarded) and its striker takes a wound of the share Amount of the hit (BleedRule), Radius the crowd's
-    // reach its clumsy pilot reads. Append, never renumber: the assets store the number.
+    // reach its clumsy pilot reads. The two after them are docs/69's skills 2 and 3 of the Voltwright (built 2026-12-09
+    // behind development/voltwright.txt and development/skills.txt, docs/69 section 14): Barrage, Amount of the Magma
+    // Mortar's own shells at once onto the densest point within the Mortar's reach, Damage each (scaled by the Mortar's
+    // build) to every enemy within the Mortar's blast of it, a gate boss half (BarrageRule; it acts at once, Duration 0;
+    // Radius the Mortar's base reach, the press reads the Mortar's own); CoilAnchor, a coil of Radius at the hero's feet for
+    // Duration seconds whose ticks (SigilZone's clock) slow every enemy inside by the share Amount (the gate boss half) and
+    // shock it for Damage (scaled by the first weapon at the press; VoltwrightRule). Append, never renumber: the assets
+    // store the number.
     public enum AbilityKind
     {
         Burst = 0,
@@ -46,7 +53,9 @@ namespace Cryptforge.Combat
         PiercingVolley = 11,
         ScatterShot = 12,
         QuicksilverFlurry = 13,
-        MirrorRiposte = 14
+        MirrorRiposte = 14,
+        Barrage = 15,
+        CoilAnchor = 16
     }
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
@@ -93,7 +102,7 @@ namespace Cryptforge.Combat
 
         // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), docs/46's Phase Dash (Dash, the Riftblade's skill 1)
         // or docs/69's (Overclock, Flare; Groundbreak, HaloCast, PiercingVolley, ScatterShot), or the Riftblade's skills 2
-        // and 3 (QuicksilverFlurry, MirrorRiposte), each with what its kind needs:
+        // and 3 (QuicksilverFlurry, MirrorRiposte), or the Voltwright's (Barrage, CoilAnchor), each with what its kind needs:
         // the kinds that strike deal damage (Strikes), the others none; radius is the reach the skill reads (the guard's and
         // the ward's crowd, the Rush's and a throw's path either side, the glyph's, the slam's and the ring's circle, the
         // dash's length); duration and amount as Duration and Amount say. The Burst and the Vent keep the constructor above.
@@ -102,24 +111,28 @@ namespace Cryptforge.Combat
 
         private AbilityRuntime(AbilityKind kind, float damage, float radius, float cooldown, float duration, float amount)
         {
-            if (kind < AbilityKind.Guard || kind > AbilityKind.MirrorRiposte)
+            if (kind < AbilityKind.Guard || kind > AbilityKind.CoilAnchor)
                 throw new ArgumentOutOfRangeException(nameof(kind));
+            // The Coil Anchor strikes nothing at the press, but its ticks shock: it deals damage too.
             if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f ||
-                (Strikes(kind) && !(damage > 0f)))
+                ((Strikes(kind) || kind == AbilityKind.CoilAnchor) && !(damage > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(damage));
             if (!(radius > 0f) || float.IsInfinity(radius))
                 throw new ArgumentOutOfRangeException(nameof(radius));
             if (!(cooldown > 0f) || float.IsInfinity(cooldown))
                 throw new ArgumentOutOfRangeException(nameof(cooldown));
-            // docs/69's throws act at once: no effect holds after them (0 allowed); every other skill holds a while.
-            bool instant = kind == AbilityKind.HaloCast || kind == AbilityKind.PiercingVolley;
+            // docs/69's throws and the Barrage act at once: no effect holds after them (0 allowed); every other skill holds a
+            // while.
+            bool instant = kind == AbilityKind.HaloCast || kind == AbilityKind.PiercingVolley || kind == AbilityKind.Barrage;
             if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f || (!instant && !(duration > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(duration));
             // The glyph's and the Scatter Shot's slow is a share of the walk, under 1 (neither roots); a ward's and Mirror
             // Riposte's wound a share - of the maximum health, of the hit turned - up to all of it; Quicksilver Flurry reads
             // none (0 or any finite amount); armour, floor units (the Rush's, the dash's, a throw's length) and Groundbreak's
-            // share of the bank any positive amount.
-            bool share = kind == AbilityKind.Sigil || kind == AbilityKind.ScatterShot ? amount >= 0f && amount < 1f
+            // share of the bank any positive amount; the Coil Anchor's slow a share under 1, as the glyph's; the Barrage's
+            // shells a positive count.
+            bool share = kind == AbilityKind.Sigil || kind == AbilityKind.ScatterShot || kind == AbilityKind.CoilAnchor
+                ? amount >= 0f && amount < 1f
                 : kind == AbilityKind.Ward || kind == AbilityKind.MirrorRiposte ? amount > 0f && amount <= 1f
                 : kind == AbilityKind.QuicksilverFlurry ? amount >= 0f && !float.IsInfinity(amount)
                 : amount > 0f && !float.IsInfinity(amount);
@@ -134,11 +147,11 @@ namespace Cryptforge.Combat
             Amount = amount;
         }
 
-        // The skills of a kind that strike enemies at the press, and so must deal damage: the Rush, Signal Flare and docs/69's
-        // four skills 2 and 3.
+        // The skills of a kind that strike enemies at the press, and so must deal damage: the Rush, Signal Flare, docs/69's
+        // four skills 2 and 3 of the Bastion and the Beaconkeeper, and the Voltwright's Barrage.
         public static bool Strikes(AbilityKind kind) =>
             kind == AbilityKind.Rush || kind == AbilityKind.Flare || kind == AbilityKind.Groundbreak || kind == AbilityKind.HaloCast ||
-            kind == AbilityKind.PiercingVolley || kind == AbilityKind.ScatterShot;
+            kind == AbilityKind.PiercingVolley || kind == AbilityKind.ScatterShot || kind == AbilityKind.Barrage;
 
         // The gear's ability cooldown (docs/54 section 20): every cooldown from now on is factor of the authored one, factor
         // in (0, 1] - 0.9 at the line's cap of 10 %. Called once as the run begins (GearStats.Apply), before any use; a

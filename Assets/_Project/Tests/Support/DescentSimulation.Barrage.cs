@@ -4,32 +4,48 @@ using Cryptforge.Core;
 
 namespace Cryptforge.Tests
 {
-    // docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage, in the foundry simulation - a research skill
-    // beside docs/69's proposals (KitSkillKind.Barrage on NewHeroKit.Skill2, NewHeroesResearch's `barrage` word), played as
-    // if forged from the run's start, as 5.8 read the others. Through BarrageRule's bodies: the densest point within the
-    // Mortar's reach (Denser, InBlast), each shell's damage scaled by the Mortar's build (SkillRule.Scaled) and a gate boss's
-    // share (OnGateBoss), the pilot's moment (FiresNow). Read by nothing unless a kit carries the skill: the default batch is
-    // byte-identical (docs/69 13.5).
+    // docs/69's skills 2 and 3 of the Voltwright in the foundry simulation: the Barrage (designed 2026-12-08, docs/69 section
+    // 13) and the Coil Anchor (docs/69 3.2, read as skill 3 in 5.8 and section 13), built 2026-12-09 as AbilityKind.Barrage and
+    // CoilAnchor (docs/69 section 14) and carried, as docs/57's skills are, where FoundryLevers.Skills says so (SkillsOf) - the
+    // research's KitSkill bodies of 2026-12-08 moved onto docs/57's path (Timed / OnCooldown / UseSkill in
+    // DescentSimulation.HeroSkills.cs). Through the bodies the scene's AbilityController and DevelopmentAutopilot call:
+    // BarrageRule.Densest (the densest point within the Mortar's reach), InBlast, OnGateBoss and FiresNow, SkillRule.Scaled
+    // (each shell scaled by the Mortar's build), SigilZone and SkillRule.SlowOn (the coil). Read by nothing unless a run
+    // carries the skills: the default batch is byte-identical (docs/69 14.4).
+    //
+    // The research's variants stay levers of the simulation alone (FoundryLevers.BarrageSpread, BarrageArcs, BarrageCrowd,
+    // BarrageBossShare; NewHeroesResearch's spread, shellarcs, crowd and shellboss words): each next shell on the densest
+    // point of the enemies none has struck, the shells arcing as the Mortar's own, the timing pilot's crowd, a gate boss's
+    // share - the scene's Barrage is the salvo at BarrageRule's numbers.
     internal static partial class DescentSimulation
     {
-        // The Barrage as designed (BarrageRule): the salvo - every shell on the densest point.
-        public static KitSkill Barrage() => new KitSkill
+        // Data/Abilities/Ability_Barrage.asset: 3 shells of 34 (scaled by the Mortar's build) at once onto the densest point
+        // within the Mortar's reach, each to every enemy within its blast, every 12 s; Radius the Mortar's authored reach (the
+        // press reads the Mortar's own), acting at once (Duration 0).
+        public static HeroAbility Barrage() => new HeroAbility
         {
-            Kind = KitSkillKind.Barrage, Shells = BarrageRule.Shells, Damage = BarrageRule.ShellDamage, Cooldown = BarrageRule.Cooldown,
-            Crowd = BarrageRule.Crowd, BossShare = BarrageRule.GateBossShare
+            Kind = AbilityKind.Barrage, Damage = BarrageRule.ShellDamage, Radius = BarrageRule.MortarReach, Cooldown = BarrageRule.Cooldown,
+            Duration = 0f, Amount = BarrageRule.Shells
         };
 
-        internal sealed partial class KitSkill
+        // Data/Abilities/Ability_CoilAnchor.asset: a coil of 2.5 at the hero's feet for 5 s, every tick slowing the enemies
+        // inside 35 % and shocking them for 4 (scaled by the first weapon), every 20 s.
+        public static HeroAbility CoilAnchor() => new HeroAbility
         {
-            // The Barrage: its shells a press; each next shell on the densest point of the enemies none has struck (the
-            // research's spread) rather than all on one (the salvo); each shell arcing as the Mortar's own (Conductive's
-            // jumps and share, Overclock's more; the research's lever); the timing pilot's crowd; a gate boss's share. Its
-            // blast and reach are the Mortar's own (0 here), or these when set.
-            public int Shells;
-            public bool Spread;
-            public bool Conducts;
-            public int Crowd;
-            public float BossShare = 1f;
+            Kind = AbilityKind.CoilAnchor, Damage = VoltwrightRule.CoilAnchorDamage, Radius = VoltwrightRule.CoilAnchorReach,
+            Cooldown = VoltwrightRule.CoilAnchorCooldown, Duration = VoltwrightRule.CoilAnchorSeconds, Amount = VoltwrightRule.CoilAnchorSlow
+        };
+
+        internal sealed partial class FoundryLevers
+        {
+            // docs/69 section 13's Barrage variants (research; each default the scene's salvo): each next shell on the densest
+            // point of the enemies none has struck (the spread), each shell arcing as the Mortar's own (Conductive's jumps and
+            // share, Overclock's more; the arcs the skill's work), the timing pilot's crowd at the densest point, and a gate
+            // boss's share of a shell. The shells, their damage and cooldown are the asset's, retuned through TuneSkill.
+            public bool BarrageSpread;
+            public bool BarrageArcs;
+            public int BarrageCrowd = BarrageRule.Crowd;
+            public float BarrageBossShare = BarrageRule.GateBossShare;
         }
 
         internal sealed partial class FoundryResult
@@ -47,8 +63,17 @@ namespace Cryptforge.Tests
         {
             private readonly List<Foe> _barrageStruck = new List<Foe>(16);
             private readonly List<Foe> _barrageShell = new List<Foe>(16);
+            // The living targets in the targets' order and their floor points, for BarrageRule.Densest (grown, never shrunk).
+            private readonly List<Foe> _barrageFoes = new List<Foe>(32);
+            private float[] _barrageX = new float[32];
+            private float[] _barrageY = new float[32];
+            private bool[] _barrageSkip = new bool[32];
+            // The Coil Anchor's coil, its slot and its shock (scaled at the press).
+            private SigilZone _anchor;
+            private int _anchorSlot = -1;
+            private float _anchorDamage;
 
-            // The weapon the Barrage fires: the hero's own (Tess's Mortar), else the first.
+            // The weapon the Barrage fires (AbilityController.BarrageWeapon): the hero's own (Tess's Mortar), else the first.
             private WeaponRuntime BarrageMortar()
             {
                 for (int slot = 0; slot < _loadout.Count; slot++)
@@ -57,76 +82,76 @@ namespace Cryptforge.Tests
                 return _loadout.Primary;
             }
 
-            private float BarrageReach(KitSkill skill)
+            private float BarrageReach()
             {
-                if (skill.Reach > 0f)
-                    return skill.Reach;
                 WeaponRuntime mortar = BarrageMortar();
                 return mortar != null ? mortar.TargetReach : 0f;
             }
 
-            private float BarrageBlast(KitSkill skill)
+            // The densest point within reach of the hero (BarrageRule.Densest over the living targets, in the targets' order):
+            // the centre's enemy, null with none in reach. skipStruck: the research's spread - the enemies a shell of this
+            // press already struck count for nothing.
+            private Foe Densest(float reach, float blast, bool skipStruck, out int densest)
             {
-                if (skill.Radius > 0f)
-                    return skill.Radius;
-                WeaponRuntime mortar = BarrageMortar();
-                return mortar != null ? mortar.SplashRadius : 0f;
-            }
-
-            // The densest point within reach of the hero (BarrageRule.Denser): the candidate centre whose blast holds the most
-            // living enemies not in skip, the nearer to the hero on a tie, the earlier on a second. Null with none in reach.
-            private Foe Densest(float reach, float blast, List<Foe> skip, out int densest)
-            {
-                Foe best = null;
-                densest = 0;
-                float bestDistance = 0f;
-                float x = HeroX, y = HeroY;
+                _barrageFoes.Clear();
                 for (int i = 0; i < TargetCount; i++)
                 {
-                    Foe centre = TargetAt(i);
-                    if (!IsValid(centre) || !SkillRule.Within(centre.X, centre.Y, x, y, reach))
-                        continue;
-                    int count = 0;
-                    for (int j = 0; j < TargetCount; j++)
-                    {
-                        Foe foe = TargetAt(j);
-                        if (IsValid(foe) && (skip == null || !skip.Contains(foe)) && BarrageRule.InBlast(foe.X, foe.Y, centre.X, centre.Y, blast))
-                            count++;
-                    }
-                    float d = ArenaFloor.FloorDistanceSquared(centre.X, centre.Y, x, y);
-                    if (BarrageRule.Denser(count, d, best != null, densest, bestDistance))
-                    {
-                        best = centre;
-                        densest = count;
-                        bestDistance = d;
-                    }
+                    Foe foe = TargetAt(i);
+                    if (IsValid(foe))
+                        _barrageFoes.Add(foe);
                 }
-                return best;
+                int count = _barrageFoes.Count;
+                if (_barrageX.Length < count)
+                {
+                    int size = System.Math.Max(count, _barrageX.Length * 2);
+                    _barrageX = new float[size];
+                    _barrageY = new float[size];
+                    _barrageSkip = new bool[size];
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    Foe foe = _barrageFoes[i];
+                    _barrageX[i] = foe.X;
+                    _barrageY[i] = foe.Y;
+                    _barrageSkip[i] = skipStruck && _barrageStruck.Contains(foe);
+                }
+                int best = BarrageRule.Densest(_barrageX, _barrageY, skipStruck ? _barrageSkip : null, count, HeroX, HeroY, reach, blast,
+                    out densest);
+                Foe centre = best >= 0 ? _barrageFoes[best] : null;
+                _barrageFoes.Clear();
+                return centre;
             }
 
-            // The timing pilot's moment: the densest point holds the skill's crowd.
-            private bool BarrageTimed(KitSkill skill) =>
-                Densest(BarrageReach(skill), BarrageBlast(skill), null, out int densest) != null &&
-                BarrageRule.FiresNow(densest, skill.Crowd);
-
-            // The clumsy pilot's: any enemy within the Mortar's reach.
-            private bool BarrageOnCooldown(KitSkill skill) => Acquire(BarrageReach(skill)) != null;
-
-            // A press: each shell onto its centre, damage (already scaled by the build) to every living enemy within its
-            // blast, a gate boss its share; the shell's arcs after it with the research's lever.
-            private void FireBarrage(int index, KitSkill skill, float damage)
+            // The timing pilot's moment (DevelopmentAutopilot.Timed): the densest point within the Mortar's reach holds the
+            // crowd (BarrageRule.FiresNow).
+            private bool BarrageTimed()
             {
-                float reach = BarrageReach(skill), blast = BarrageBlast(skill);
+                WeaponRuntime mortar = BarrageMortar();
+                return mortar != null && Densest(mortar.TargetReach, mortar.SplashRadius, false, out int densest) != null &&
+                       BarrageRule.FiresNow(densest, _runLevers.BarrageCrowd);
+            }
+
+            // A press (AbilityController.Barrage): the densest point within the Mortar's reach, then each shell onto it at once,
+            // the skill's damage scaled by the Mortar's build to every living enemy within its blast, a gate boss its share;
+            // each shell gathers its blast anew. The research's spread and arcs with their levers.
+            private void FireBarrage(int index, AbilityRuntime skill)
+            {
+                WeaponRuntime mortar = BarrageMortar();
+                if (mortar == null)
+                    return;
+                float reach = mortar.TargetReach, blast = mortar.SplashRadius;
+                float damage = SkillRule.Scaled(skill.Damage, mortar.Damage, mortar.BaseDamage);
                 _barrageStruck.Clear();
-                Foe centre = Densest(reach, blast, null, out _);
+                Foe centre = Densest(reach, blast, false, out _);
                 if (centre == null)
                     return;
                 float cx = centre.X, cy = centre.Y;
-                for (int s = 0; s < skill.Shells; s++)
+                int shells = BarrageRule.ShellsOf(skill.Amount);
+                for (int s = 0; s < shells; s++)
                 {
-                    if (s > 0 && skill.Spread)
+                    if (s > 0 && _runLevers.BarrageSpread)
                     {
-                        Foe next = Densest(reach, blast, _barrageStruck, out int fresh);
+                        Foe next = Densest(reach, blast, true, out int fresh);
                         if (next != null && fresh > 0)
                         {
                             centre = next;
@@ -148,7 +173,7 @@ namespace Cryptforge.Tests
                         Foe foe = _barrageShell[i];
                         if (!IsValid(foe))
                             continue;
-                        float amount = BarrageRule.OnGateBoss(damage, foe.GateBoss, skill.BossShare);
+                        float amount = BarrageRule.OnGateBoss(damage, foe.GateBoss, _runLevers.BarrageBossShare);
                         float before = foe.Health.Current;
                         KitSkillHit(index, foe, amount);
                         _result.BarrageHits++;
@@ -158,7 +183,7 @@ namespace Cryptforge.Tests
                         if (!_barrageStruck.Contains(foe))
                             _barrageStruck.Add(foe);
                     }
-                    if (skill.Conducts && !_kit.PassiveOff)
+                    if (_runLevers.BarrageArcs && _kit != null && !_kit.PassiveOff)
                         BarrageArcs(index, landing > 0f ? landing : damage, centre, cx, cy);
                 }
                 _barrageShell.Clear();
@@ -220,6 +245,31 @@ namespace Cryptforge.Tests
                     KitSkillHit(index, next, VoltwrightRule.OnGateBoss(damage, next.GateBoss, _kit.BossShare));
                     _result.BarrageArcJumps++;
                     _result.BarrageArcDealt += before - next.Health.Current;
+                }
+            }
+
+            // The Coil Anchor at the press (AbilityController's CoilAnchor): the coil at the hero's feet, its shock the skill's
+            // damage scaled by the first weapon (SkillDamage).
+            private void LayAnchor(int index, AbilityRuntime skill)
+            {
+                _anchor ??= new SigilZone();
+                _anchor.Begin(HeroX, HeroY, skill.Radius, skill.Duration, skill.Amount);
+                _anchorSlot = index;
+                _anchorDamage = SkillDamage(skill);
+            }
+
+            // One tick of the coil (AbilityController.AnchorTick): every enemy inside slowed (half on a gate boss) to the next
+            // tick and shocked.
+            private void AnchorTick()
+            {
+                for (int i = 0; i < TargetCount; i++)
+                {
+                    Foe foe = TargetAt(i);
+                    if (!IsValid(foe) || !_anchor.Contains(foe.X, foe.Y))
+                        continue;
+                    Touch(foe).ApplySlow(SkillRule.SlowOn(_anchor.Slow, foe.GateBoss), SigilZone.HoldSeconds);
+                    _result.KitSlowed++;
+                    KitSkillHit(_anchorSlot, foe, _anchorDamage);
                 }
             }
         }

@@ -19,8 +19,8 @@ MonoBehaviour:
   _maximumHealth: 80
   _startingWeapon: {fileID: 11400000, guid: c471296293ca402297e3c4cc86297f05, type: 2}
   _ability: {fileID: 11400000, guid: 228ebddfed4f48e9978757440cc24cdc, type: 2}
-  _secondAbility: {fileID: 0}
-  _thirdAbility: {fileID: 0}
+  _secondAbility: {fileID: 11400000, guid: 21bbfd741f36487ba934eb724774611c, type: 2}
+  _thirdAbility: {fileID: 11400000, guid: 2d01ca2710ba4973b8b8cbbabbcf41b2, type: 2}
   _passive: 4
   _unlockedFromStart: 0
   _unlockWeapon: {fileID: 0}

@@ -43,11 +43,13 @@ namespace Cryptforge.Tests
     // "arcs JUMPS REACH SHARE", "overclock SPEED SECONDS COOLDOWN", "kindle STACKS SHARE", "nearest" (the Bow aims at the
     // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (skill 2, 3 played from the
     // run's start as if forged: the Bastion's and the Beaconkeeper's as built, through FoundryLevers.Skills and SkillTwoOff -
-    // docs/69 section 12 - and the Riftblade's, Quicksilver Flurry and Mirror Riposte, the same way since docs/46 section 9;
-    // the Voltwright's research skills on its kit). For Tess (docs/69 section 13): "anchor3" (Coil Anchor in skill 3's
-    // slot), "barrage" (the Barrage in skill 2's, as designed), then for it "shells N DAMAGE COOLDOWN", "spread" (each next
-    // shell on the densest point of the enemies none has struck), "shellarcs" (its shells arc as the Mortar's), "crowd N"
-    // (the timing pilot's crowd at the densest point), "shellboss S" (a gate boss's share of a shell).
+    // docs/69 section 12 - the Riftblade's, Quicksilver Flurry and Mirror Riposte, the same way since docs/46 section 9, and
+    // the Voltwright's, the Barrage and Coil Anchor, since docs/69 section 14). For Tess (docs/69 sections 13 and 14):
+    // "anchor3" (Coil Anchor in skill 3's slot, as "s3"), "barrage" (the Barrage in skill 2's, as "s2"), then for it "shells N
+    // DAMAGE COOLDOWN" (through FoundryLevers.TuneSkill), "spread" (each next shell on the densest point of the enemies none
+    // has struck), "shellarcs" (its shells arc as the Mortar's), "crowd N" (the timing pilot's crowd at the densest point),
+    // "shellboss S" (a gate boss's share of a shell) - FoundryLevers' Barrage levers; and "groundout" (docs/69 5.8's failed
+    // Ground Out in skill 3's slot, the research skill left on the kit).
     [Explicit("docs/69's new heroes' research: run it by name.")]
     public sealed class NewHeroesResearch
     {
@@ -395,60 +397,66 @@ namespace Cryptforge.Tests
                             names.Add($"flare mark {N(share, "0.0#")} / {N(cooldown, "0")} s");
                             break;
                         }
-                        // The Voltwright's research skills ride on its kit; the Bastion's and the Beaconkeeper's are built
-                        // (docs/69 section 12) and carried by FoundryLevers.Skills, the simulation's skills.txt - below.
+                        // Every hero's skills 2 and 3 are built and carried by FoundryLevers.Skills, the simulation's
+                        // skills.txt - below: the Bastion's and the Beaconkeeper's (docs/69 section 12), the Riftblade's
+                        // (docs/46 section 9) and the Voltwright's, the Barrage and Coil Anchor (docs/69 section 14).
                         case "s2":
                             skillTwo = true;
-                            if (hero == "tess")
-                                sets.Add(h => h.Kit.Skill2 = DescentSimulation.CoilAnchor());
                             names.Add("skill 2");
                             break;
                         case "s3":
                             skillThree = true;
-                            if (hero == "tess")
-                                sets.Add(h => h.Kit.Skill3 = DescentSimulation.GroundOut());
                             names.Add("skill 3");
                             break;
                         case "anchor3":
-                            // docs/69 5.8's proposal: Tess's Coil Anchor in skill 3's slot (Ground Out's, which failed).
-                            sets.Add(h => h.Kit.Skill3 = DescentSimulation.CoilAnchor());
+                            // docs/69 5.8's and section 13's word for Tess's Coil Anchor in skill 3's slot: s3 since it was
+                            // built (docs/69 section 14).
+                            skillThree = true;
                             names.Add("Coil Anchor as skill 3");
                             break;
                         case "barrage":
-                            // docs/69 section 13: the Barrage in skill 2's slot, as designed (BarrageRule); the words after it
-                            // retune it.
-                            sets.Add(h => h.Kit.Skill2 = DescentSimulation.Barrage());
+                            // docs/69 section 13's word for the Barrage in skill 2's slot, as designed: s2 since it was built
+                            // (docs/69 section 14); the words after it retune it.
+                            skillTwo = true;
                             names.Add("Barrage");
+                            break;
+                        case "groundout":
+                            // docs/69 5.8's failed proposal, Ground Out, in skill 3's slot - the research skill left on the kit.
+                            sets.Add(h => h.Kit.Skill3 = DescentSimulation.GroundOut());
+                            names.Add("Ground Out as skill 3");
                             break;
                         case "shells":
                         {
-                            // The Barrage's shells a press, base damage a shell (scaled by the Mortar's build) and cooldown.
+                            // The Barrage's shells a press, base damage a shell (scaled by the Mortar's build) and cooldown: its
+                            // asset's numbers retuned (FoundryLevers.TuneSkill).
                             int shells = (int)Float(w[++i]);
                             float damage = Float(w[++i]), cooldown = Float(w[++i]);
-                            sets.Add(h =>
+                            spec.Levers += l => l.TuneSkill += a =>
                             {
-                                h.Kit.Skill2.Shells = shells;
-                                h.Kit.Skill2.Damage = damage;
-                                h.Kit.Skill2.Cooldown = cooldown;
-                            });
+                                if (a.Kind != AbilityKind.Barrage)
+                                    return;
+                                a.Amount = shells;
+                                a.Damage = damage;
+                                a.Cooldown = cooldown;
+                            };
                             names.Add($"{shells} x {N(damage, "0.#")} / {N(cooldown, "0")} s");
                             break;
                         }
                         case "spread":
                             // The Barrage's next shell on the densest point of the enemies none has struck.
-                            sets.Add(h => h.Kit.Skill2.Spread = true);
+                            spec.Levers += l => l.BarrageSpread = true;
                             names.Add("spread");
                             break;
                         case "shellarcs":
                             // The Barrage's shells arcing as the Mortar's own (Conductive).
-                            sets.Add(h => h.Kit.Skill2.Conducts = true);
+                            spec.Levers += l => l.BarrageArcs = true;
                             names.Add("shells arc");
                             break;
                         case "crowd":
                         {
                             // The timing pilot's crowd at the densest point.
                             int crowd = (int)Float(w[++i]);
-                            sets.Add(h => h.Kit.Skill2.Crowd = crowd);
+                            spec.Levers += l => l.BarrageCrowd = crowd;
                             names.Add("crowd " + crowd);
                             break;
                         }
@@ -456,7 +464,7 @@ namespace Cryptforge.Tests
                         {
                             // What a gate boss takes of a shell.
                             float share = Float(w[++i]);
-                            sets.Add(h => h.Kit.Skill2.BossShare = share);
+                            spec.Levers += l => l.BarrageBossShare = share;
                             names.Add("shell boss share " + N(share, "0.0#"));
                             break;
                         }
@@ -500,12 +508,11 @@ namespace Cryptforge.Tests
                     if (hero != "tess" && hero != "bastion" && hero != "sable" && hero != "nix")
                         throw new ArgumentException("Only the new heroes and the Riftblade carry skills 2 and 3 here: " + words);
                     // skills.txt's 2 or 3: skill 2 alone, skill 3 alone (skill 2 left out) or both, as docs/57's s2 / s3 / s23.
-                    if (hero != "tess")
-                        spec.Levers += l =>
-                        {
-                            l.Skills = skillThree ? 3 : 2;
-                            l.SkillTwoOff = !skillTwo;
-                        };
+                    spec.Levers += l =>
+                    {
+                        l.Skills = skillThree ? 3 : 2;
+                        l.SkillTwoOff = !skillTwo;
+                    };
                 }
                 spec.Name = names.Count == 0 ? name : name + ", " + string.Join(", ", names);
                 spec.HeroId = make().Id;

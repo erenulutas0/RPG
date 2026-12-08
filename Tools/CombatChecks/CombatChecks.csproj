@@ -235,10 +235,11 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroSkillsTests.cs" />
     <Compile Include="NewHeroesResearch.cs" />
-    <!-- docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its rule, the simulation's research skill
-         (KitSkillKind.Barrage) and their tests. -->
+    <!-- docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its rule, the simulation's skill and their
+         tests; built with Coil Anchor as skill 3 on 2026-12-09 (docs/69 section 14: AbilityKind.Barrage, CoilAnchor). -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Barrage.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BarrageTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/TessSkillsTests.cs" />
     <!-- docs/70's three new shared weapons in the foundry simulation (2026-12-07): FoundryLevers.SharedWeapons, in the pool
          by default only with all three of docs/69's new heroes on the roster; their tests (NewHeroesResearch reads them). -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.SharedWeapons.cs" />
