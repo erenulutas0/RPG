@@ -44,7 +44,10 @@ namespace Cryptforge.Tests
     // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (skill 2, 3 played from the
     // run's start as if forged: the Bastion's and the Beaconkeeper's as built, through FoundryLevers.Skills and SkillTwoOff -
     // docs/69 section 12 - and the Riftblade's, Quicksilver Flurry and Mirror Riposte, the same way since docs/46 section 9;
-    // the Voltwright's research skills on its kit).
+    // the Voltwright's research skills on its kit). For Tess (docs/69 section 13): "anchor3" (Coil Anchor in skill 3's
+    // slot), "barrage" (the Barrage in skill 2's, as designed), then for it "shells N DAMAGE COOLDOWN", "spread" (each next
+    // shell on the densest point of the enemies none has struck), "shellarcs" (its shells arc as the Mortar's), "crowd N"
+    // (the timing pilot's crowd at the densest point), "shellboss S" (a gate boss's share of a shell).
     [Explicit("docs/69's new heroes' research: run it by name.")]
     public sealed class NewHeroesResearch
     {
@@ -173,6 +176,7 @@ namespace Cryptforge.Tests
                 md.Append(Deaths(mine, heroes, cohorts, floors));
                 md.Append(Jobs(mine, heroes));
                 md.Append(Kits(mine, heroes, cohorts));
+                md.Append(Barrages(mine, heroes, cohorts));
                 md.Append(Loadouts(mine, heroes));
                 md.Append(Held(mine, heroes, cohorts));
                 md.Append(SharedAtWork(mine, heroes, cohorts));
@@ -405,6 +409,57 @@ namespace Cryptforge.Tests
                                 sets.Add(h => h.Kit.Skill3 = DescentSimulation.GroundOut());
                             names.Add("skill 3");
                             break;
+                        case "anchor3":
+                            // docs/69 5.8's proposal: Tess's Coil Anchor in skill 3's slot (Ground Out's, which failed).
+                            sets.Add(h => h.Kit.Skill3 = DescentSimulation.CoilAnchor());
+                            names.Add("Coil Anchor as skill 3");
+                            break;
+                        case "barrage":
+                            // docs/69 section 13: the Barrage in skill 2's slot, as designed (BarrageRule); the words after it
+                            // retune it.
+                            sets.Add(h => h.Kit.Skill2 = DescentSimulation.Barrage());
+                            names.Add("Barrage");
+                            break;
+                        case "shells":
+                        {
+                            // The Barrage's shells a press, base damage a shell (scaled by the Mortar's build) and cooldown.
+                            int shells = (int)Float(w[++i]);
+                            float damage = Float(w[++i]), cooldown = Float(w[++i]);
+                            sets.Add(h =>
+                            {
+                                h.Kit.Skill2.Shells = shells;
+                                h.Kit.Skill2.Damage = damage;
+                                h.Kit.Skill2.Cooldown = cooldown;
+                            });
+                            names.Add($"{shells} x {N(damage, "0.#")} / {N(cooldown, "0")} s");
+                            break;
+                        }
+                        case "spread":
+                            // The Barrage's next shell on the densest point of the enemies none has struck.
+                            sets.Add(h => h.Kit.Skill2.Spread = true);
+                            names.Add("spread");
+                            break;
+                        case "shellarcs":
+                            // The Barrage's shells arcing as the Mortar's own (Conductive).
+                            sets.Add(h => h.Kit.Skill2.Conducts = true);
+                            names.Add("shells arc");
+                            break;
+                        case "crowd":
+                        {
+                            // The timing pilot's crowd at the densest point.
+                            int crowd = (int)Float(w[++i]);
+                            sets.Add(h => h.Kit.Skill2.Crowd = crowd);
+                            names.Add("crowd " + crowd);
+                            break;
+                        }
+                        case "shellboss":
+                        {
+                            // What a gate boss takes of a shell.
+                            float share = Float(w[++i]);
+                            sets.Add(h => h.Kit.Skill2.BossShare = share);
+                            names.Add("shell boss share " + N(share, "0.0#"));
+                            break;
+                        }
                         default:
                             throw new ArgumentException($"No such word in a hero: {w[i]} ({words})");
                     }
@@ -999,6 +1054,41 @@ namespace Cryptforge.Tests
                                   $"{Share(r => r.DealtBySkills)} |");
                 }
             md.AppendLine();
+            return md.ToString();
+        }
+
+        // docs/69 section 13's Barrage at work, for the specs that carry it (nothing otherwise): its presses a floor, its
+        // shells, the enemies a shell struck, its share and its arcs' share of the hero's damage, skill 3's presses.
+        private static string Barrages(List<Cell> cells, HeroSpec[] heroes, AutopilotCohort[] cohorts)
+        {
+            var md = new StringBuilder();
+            foreach (HeroSpec spec in heroes)
+                foreach (AutopilotCohort cohort in spec.CohortsOf(cohorts))
+                {
+                    Cell c = Find(cells, spec, cohort);
+                    if (c == null)
+                        continue;
+                    DescentSimulation.FoundryResult[] floors = c.Floors.Where(r => r.FloorSeconds > 0f).ToArray();
+                    int shells = floors.Sum(r => r.BarrageShells);
+                    if (shells == 0)
+                        continue;
+                    if (md.Length == 0)
+                    {
+                        md.AppendLine("### The Barrage (docs/69 section 13)").AppendLine();
+                        md.AppendLine("Every floor played: presses of skill 2 a floor; shells a floor; enemies a shell struck; the Barrage's share of " +
+                                      "the hero's damage (its arcs' part); skill 3's presses a floor.").AppendLine();
+                        md.AppendLine("| Hero | Cohort | Skill 2 / floor | Shells / floor | Struck / shell | Share (arcs) | Skill 3 / floor |");
+                        md.AppendLine("|---|---|---|---|---|---|---|");
+                    }
+                    double own = floors.Sum(r => (double)Own(r));
+                    string Share(Func<DescentSimulation.FoundryResult, double> read) => own > 0 ? N(100 * floors.Sum(read) / own, "0.0") + " %" : "-";
+                    md.AppendLine($"| {spec.Name} | {cohort.Name} | {N(floors.Average(r => r.SkillUses[0]), "0.0")} | " +
+                                  $"{N(floors.Average(r => r.BarrageShells), "0.0")} | {N((double)floors.Sum(r => r.BarrageHits) / shells, "0.0")} | " +
+                                  $"{Share(r => r.BarrageDealt + r.BarrageArcDealt)} ({Share(r => r.BarrageArcDealt)}) | " +
+                                  $"{N(floors.Average(r => r.SkillUses[1]), "0.0")} |");
+                }
+            if (md.Length > 0)
+                md.AppendLine();
             return md.ToString();
         }
 
