@@ -17,7 +17,13 @@ namespace Cryptforge.Combat
     // Flare are docs/69's new heroes' skill 1 (designed and measured in the simulation 2026-12-06; Ability_Overclock and
     // Ability_SignalFlare since 2026-12-07, behind their heroes' development switches): Overclock the Voltwright's, every weapon readying Amount faster for Duration seconds (VoltwrightRule), Radius
     // the reach its pilot reads; Flare the Beaconkeeper's, Damage on the heaviest enemy within Radius and a mark of Amount
-    // more from the hero's weapons for Duration seconds (BeaconkeeperRule). The Bastion's Molten Guard is a Guard. Append,
+    // more from the hero's weapons for Duration seconds (BeaconkeeperRule). The Bastion's Molten Guard is a Guard. The four
+    // after them are docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (built 2026-12-08 behind their heroes'
+    // development switches and development/skills.txt, docs/69 section 12): Groundbreak the Bastion's slam, Damage and the
+    // halo's whole bank times Amount to every enemy within Radius, each dazed Duration seconds (BastionRule); HaloCast its
+    // throw and PiercingVolley the Beaconkeeper's arrow, Damage to every enemy within Radius of an Amount-long line toward
+    // the heaviest elite or gate boss (SkillRule.OnPath; they act at once, Duration 0); ScatterShot the Beaconkeeper's ring,
+    // Damage to every enemy within Radius, each slowed by the share Amount for Duration seconds (BeaconkeeperRule). Append,
     // never renumber: the assets store the number.
     public enum AbilityKind
     {
@@ -29,7 +35,11 @@ namespace Cryptforge.Combat
         Ward = 5,
         Dash = 6,
         Overclock = 7,
-        Flare = 8
+        Flare = 8,
+        Groundbreak = 9,
+        HaloCast = 10,
+        PiercingVolley = 11,
+        ScatterShot = 12
     }
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
@@ -74,30 +84,33 @@ namespace Cryptforge.Combat
             Kind = kind;
         }
 
-        // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), or docs/46's Phase Dash (Dash, the Riftblade's skill
-        // 1), each with what its kind needs: a Rush deals damage, the others none; radius is the reach the skill reads (the
-        // guard's and the ward's crowd, the Rush's path either side, the glyph's, the dash's length); duration and amount as
-        // Duration and Amount say. The Burst and the Vent keep the constructor above.
+        // One of docs/57's skills 2 and 3 (Guard, Rush, Sigil, Ward), docs/46's Phase Dash (Dash, the Riftblade's skill 1)
+        // or docs/69's (Overclock, Flare; Groundbreak, HaloCast, PiercingVolley, ScatterShot), each with what its kind needs:
+        // the kinds that strike deal damage (Strikes), the others none; radius is the reach the skill reads (the guard's and
+        // the ward's crowd, the Rush's and a throw's path either side, the glyph's, the slam's and the ring's circle, the
+        // dash's length); duration and amount as Duration and Amount say. The Burst and the Vent keep the constructor above.
         public static AbilityRuntime Skill(AbilityKind kind, float damage, float radius, float cooldown, float duration,
             float amount) => new AbilityRuntime(kind, damage, radius, cooldown, duration, amount);
 
         private AbilityRuntime(AbilityKind kind, float damage, float radius, float cooldown, float duration, float amount)
         {
-            if (kind != AbilityKind.Guard && kind != AbilityKind.Rush && kind != AbilityKind.Sigil && kind != AbilityKind.Ward &&
-                kind != AbilityKind.Dash && kind != AbilityKind.Overclock && kind != AbilityKind.Flare)
+            if (kind < AbilityKind.Guard || kind > AbilityKind.ScatterShot)
                 throw new ArgumentOutOfRangeException(nameof(kind));
             if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f ||
-                ((kind == AbilityKind.Rush || kind == AbilityKind.Flare) && !(damage > 0f)))
+                (Strikes(kind) && !(damage > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(damage));
             if (!(radius > 0f) || float.IsInfinity(radius))
                 throw new ArgumentOutOfRangeException(nameof(radius));
             if (!(cooldown > 0f) || float.IsInfinity(cooldown))
                 throw new ArgumentOutOfRangeException(nameof(cooldown));
-            if (!(duration > 0f) || float.IsInfinity(duration))
+            // docs/69's throws act at once: no effect holds after them (0 allowed); every other skill holds a while.
+            bool instant = kind == AbilityKind.HaloCast || kind == AbilityKind.PiercingVolley;
+            if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f || (!instant && !(duration > 0f)))
                 throw new ArgumentOutOfRangeException(nameof(duration));
-            // The glyph's slow is a share of the walk, under 1 (a glyph never roots); a ward's a share of the maximum health
-            // up to all of it; armour and floor units (the Rush's, the dash's) any positive amount.
-            bool share = kind == AbilityKind.Sigil ? amount >= 0f && amount < 1f
+            // The glyph's and the Scatter Shot's slow is a share of the walk, under 1 (neither roots); a ward's a share of the
+            // maximum health up to all of it; armour, floor units (the Rush's, the dash's, a throw's length) and Groundbreak's
+            // share of the bank any positive amount.
+            bool share = kind == AbilityKind.Sigil || kind == AbilityKind.ScatterShot ? amount >= 0f && amount < 1f
                 : kind == AbilityKind.Ward ? amount > 0f && amount <= 1f
                 : amount > 0f && !float.IsInfinity(amount);
             if (!share)
@@ -110,6 +123,12 @@ namespace Cryptforge.Combat
             Duration = duration;
             Amount = amount;
         }
+
+        // The skills of a kind that strike enemies at the press, and so must deal damage: the Rush, Signal Flare and docs/69's
+        // four skills 2 and 3.
+        public static bool Strikes(AbilityKind kind) =>
+            kind == AbilityKind.Rush || kind == AbilityKind.Flare || kind == AbilityKind.Groundbreak || kind == AbilityKind.HaloCast ||
+            kind == AbilityKind.PiercingVolley || kind == AbilityKind.ScatterShot;
 
         // The gear's ability cooldown (docs/54 section 20): every cooldown from now on is factor of the authored one, factor
         // in (0, 1] - 0.9 at the line's cap of 10 %. Called once as the run begins (GearStats.Apply), before any use; a

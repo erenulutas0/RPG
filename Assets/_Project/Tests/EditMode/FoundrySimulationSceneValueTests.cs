@@ -938,8 +938,33 @@ namespace Cryptforge.Tests
                 Assert.That(skill.CreateRuntime().Kind, Is.EqualTo(hero.Ability.Kind));
                 Assert.That(skill.Description, Does.Not.Contain("{"), c.Ability);
                 Assert.That(skill.Icon, Is.Not.Null, "a stand-in icon");
-                Assert.That((asset.SkillAt(2), asset.SkillAt(3)), Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null)),
-                    "skill 1 alone: skills 2 and 3 are docs/69's proposals");
+                // docs/69 section 12 (2026-12-08): the Bastion's and the Beaconkeeper's skills 2 and 3 are built - each asset
+                // the simulation's copy (SkillsOf), as docs/57's four are; the Voltwright's stay research (Ground Out failed).
+                DescentSimulation.HeroAbility[] own = DescentSimulation.SkillsOf(hero);
+                if (hero.Id == VoltwrightRule.HeroId)
+                {
+                    Assert.That((asset.SkillAt(2), asset.SkillAt(3), own),
+                        Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null, (DescentSimulation.HeroAbility[])null)),
+                        "skill 1 alone: the Voltwright's skills 2 and 3 are docs/69's proposals");
+                }
+                else
+                {
+                    string[] names = hero.Id == BastionRule.HeroId
+                        ? new[] { "Ability_Groundbreak", "Ability_HaloCast" }
+                        : new[] { "Ability_PiercingVolley", "Ability_ScatterShot" };
+                    for (int slot = 2; slot <= 3; slot++)
+                    {
+                        AbilityDefinition built = asset.SkillAt(slot);
+                        DescentSimulation.HeroAbility copy = own[slot - 2];
+                        Assert.That(AssetDatabase.GetAssetPath(built), Is.EqualTo("Assets/_Project/Data/Abilities/" + names[slot - 2] + ".asset"));
+                        Assert.That((built.Kind, built.Damage, built.Radius, built.Cooldown, built.Duration, built.Amount),
+                            Is.EqualTo((copy.Kind, copy.Damage, copy.Radius, copy.Cooldown, copy.Duration, copy.Amount)), names[slot - 2]);
+                        Assert.That(built.CreateRuntime().Kind, Is.EqualTo(copy.Kind));
+                        Assert.That(built.Description, Does.Not.Contain("{"), names[slot - 2]);
+                        Assert.That(built.Icon, Is.Not.Null, "a stand-in icon");
+                        Assert.That(built.TapHint, Is.Not.Empty, "the forged skill's toast");
+                    }
+                }
                 Assert.That(asset.Passive, Is.EqualTo(c.Passive));
                 Assert.That((asset.WalkFactor, asset.BaseArmor), Is.EqualTo((hero.Kit.WalkFactor, hero.Kit.Armor)), "the body: walk and plate");
                 Assert.That((asset.UnlockedFromStart, asset.UnlockWeapon, asset.UnlockFloor, asset.UnlockFeat),

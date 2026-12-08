@@ -179,25 +179,30 @@ namespace Cryptforge.Tests
             Assert.That(DescentSimulation.RosterSignaturesFor(FoundryBatch.Shipped()), Is.SameAs(DescentSimulation.RosterSignatures));
         }
 
-        // docs/69's proposed skills 2 and 3, played as if forged (research): each pressed - by the careful pilot at its moment,
-        // by the clumsy one on cooldown (the careful Voltwright seldom stands surrounded enough to leap) - and dealing its
-        // damage as the skills' work.
+        // docs/69's skills 2 and 3, played as if forged: each pressed - by the careful pilot at its moment, by the clumsy one on
+        // cooldown (the careful Voltwright seldom stands surrounded enough to leap) - and dealing its damage as the skills'
+        // work. The Bastion's and the Beaconkeeper's are built (docs/69 section 12) and carried by FoundryLevers.Skills, as
+        // docs/57's are; the Voltwright's are research skills on its kit.
         [Test]
         public void TheProposedSkillsArePressedAsIfForged()
         {
+            DescentSimulation.FoundryLevers careful = FoundryBatch.Shipped().Copy("careful");
             DescentSimulation.FoundryLevers clumsy = FoundryBatch.Shipped().Copy("clumsy");
             clumsy.Cohort = AutopilotCohort.Clumsy;
             foreach (DescentSimulation.FoundryHero hero in DescentSimulation.NewHeroes())
             {
-                hero.Kit = hero.Kit.Copy();
-                hero.Kit.Skill2 = hero.Id == BastionRule.HeroId ? DescentSimulation.Groundbreak()
-                    : hero.Id == VoltwrightRule.HeroId ? DescentSimulation.CoilAnchor() : DescentSimulation.PiercingVolley();
-                hero.Kit.Skill3 = hero.Id == BastionRule.HeroId ? DescentSimulation.HaloCast()
-                    : hero.Id == VoltwrightRule.HeroId ? DescentSimulation.GroundOut() : DescentSimulation.ScatterShot();
+                bool built = hero.Id != VoltwrightRule.HeroId;
+                careful.Skills = clumsy.Skills = built ? 3 : 1;
+                if (!built)
+                {
+                    hero.Kit = hero.Kit.Copy();
+                    hero.Kit.Skill2 = DescentSimulation.CoilAnchor();
+                    hero.Kit.Skill3 = DescentSimulation.GroundOut();
+                }
                 int[] uses = new int[2];
                 float dealt = 0f;
                 foreach (int seed in new[] { 11, 22 })
-                    foreach (DescentSimulation.FoundryLevers levers in new[] { FoundryBatch.Shipped(), clumsy })
+                    foreach (DescentSimulation.FoundryLevers levers in new[] { careful, clumsy })
                     {
                         DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seed, levers);
                         uses[0] += run.SkillUses[0];

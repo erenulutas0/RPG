@@ -34,6 +34,10 @@ namespace Cryptforge.Combat
     // (AbilityKind.Overclock) strikes nothing - its seconds are IsActive, which its kit reads for every weapon's step
     // (VoltwrightKit); the Beaconkeeper's Signal Flare (AbilityKind.Flare) strikes the heaviest enemy within its reach and the
     // enemies round it and lays its mark on it (Mark).
+    //   docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (built 2026-12-08 behind their heroes' switches and
+    // development/skills.txt, or forged; docs/69 section 12) strike at the press in slots 2 and 3: Groundbreak cashes the
+    // halo's bank (RetortCash) into a slam round the hero that dazes; Halo Cast and Piercing Volley strike one line at the
+    // heaviest elite or gate boss (IsHeavy; Thrown for the view); Scatter Shot strikes and slows the ring round the hero.
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -121,6 +125,19 @@ namespace Cryptforge.Combat
         public Action<Health, float> Mark { get; set; }
         // docs/69's Signal Flare as it struck: the enemy it marked (the view's flare); raised after Used.
         public event Action<Health> Flared;
+        // docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (built 2026-12-08 behind their heroes' development
+        // switches; docs/69 section 12), handed over by CombatSetup; each null where nothing plays it. Groundbreak cashes the
+        // Bastion's halo: the bank emptied, without a flare (BastionKit's RetortState.Cash). The throws aim at the heaviest
+        // elite or gate boss (EncounterController.IsHeavy, the simulation's Foe.Elite or GateBoss).
+        public Func<float> RetortCash { get; set; }
+        public Func<Health, bool> IsHeavy { get; set; }
+        // A throw as it struck (Halo Cast, Piercing Volley): its slot and its line's floor ends, for the view; raised after
+        // SkillUsed.
+        public event Action<int, Vector2, Vector2> Thrown;
+        // What docs/69's four skills took off over the run (the slam's, the throws', the ring's strikes), and the bank
+        // Groundbreak cashed.
+        public float KitSkillDealt { get; private set; }
+        public float RetortCashed { get; private set; }
         // The Rush's dash (HeroMovementInput reads it) and the glyph; null for a hero without them.
         public HeroDash Dash { get; private set; }
         public SigilZone Sigil { get; private set; }
@@ -235,6 +252,11 @@ namespace Cryptforge.Combat
                 _flaredAt = null;
                 Flared?.Invoke(flared);
             }
+            if (_threw)
+            {
+                _threw = false;
+                Thrown?.Invoke(slot, _throwFrom, _throwTo);
+            }
             if (reached == 0)
                 Wasted?.Invoke(slot, ability);
             return true;
@@ -313,8 +335,163 @@ namespace Cryptforge.Combat
                     break;
                 case AbilityKind.Flare:
                     return Flare(skill);
+                case AbilityKind.Groundbreak:
+                    return Slam(skill);
+                case AbilityKind.ScatterShot:
+                    return Scatter(skill);
+                case AbilityKind.HaloCast:
+                case AbilityKind.PiercingVolley:
+                    return Throw(skill);
             }
             return -1;
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------
+        // docs/69's skills 2 and 3 of the Bastion and the Beaconkeeper (built 2026-12-08; docs/69 section 12): each strikes
+        // at the press, as the foundry simulation's UseSkill does through the same bodies (DescentSimulation.NewHeroes.cs:
+        // Slam, Scatter, Throw) - the damage scaled by the first weapon (SkillRule.Scaled), the hero the source.
+        // ---------------------------------------------------------------------------------------------------------------
+
+        private float SkillDamage(AbilityRuntime skill)
+        {
+            WeaponRuntime first = FirstWeapon?.Invoke();
+            return first != null ? SkillRule.Scaled(skill.Damage, first.Damage, first.BaseDamage) : skill.Damage;
+        }
+
+        // A skill's strike on an enemy: what it took off.
+        private float SkillStrike(Health enemy, float damage)
+        {
+            float before = enemy.Current;
+            enemy.ApplyDamage(new DamageContext(damage, _owner));
+            float dealt = before - enemy.Current;
+            KitSkillDealt += dealt;
+            return dealt;
+        }
+
+        // Groundbreak: the halo's bank cashed (RetortCash; none without the Bastion's kit), every living enemy within its
+        // reach struck for the scaled damage plus the bank times the skill's amount (BastionRule.GroundbreakStrike) and, but
+        // the gate boss, dazed for its seconds (SlowStatus). Returns how many it struck.
+        private int Slam(AbilityRuntime skill)
+        {
+            float bank = RetortCash != null ? RetortCash() : 0f;
+            RetortCashed += bank;
+            float strike = BastionRule.GroundbreakStrike(SkillDamage(skill), bank, skill.Amount);
+            _targeting.CollectNear(_owner, skill.Radius, _targets);
+            int struck = 0;
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
+                    continue;
+                struck++;
+                SkillStrike(enemy, strike);
+                if (enemy.IsAlive && (IsGateBoss == null || !IsGateBoss(enemy)))
+                    SlowStatus.On(enemy, FightHold)?.State.Daze(skill.Duration);
+            }
+            _targets.Clear();
+            return struck;
+        }
+
+        // Scatter Shot: every living enemy within its reach struck for the scaled damage, then slowed by its share for its
+        // seconds - half of it on the gate boss (SkillRule.SlowOn). Returns how many it struck.
+        private int Scatter(AbilityRuntime skill)
+        {
+            float damage = SkillDamage(skill);
+            _targeting.CollectNear(_owner, skill.Radius, _targets);
+            int struck = 0;
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
+                    continue;
+                struck++;
+                SkillStrike(enemy, damage);
+                if (enemy.IsAlive)
+                    SlowStatus.On(enemy, FightHold)?.State.ApplySlow(
+                        SkillRule.SlowOn(skill.Amount, IsGateBoss != null && IsGateBoss(enemy)), skill.Duration);
+            }
+            _targets.Clear();
+            return struck;
+        }
+
+        // Halo Cast, Piercing Volley: one capsule at the press from the hero, the skill's amount long and its radius either
+        // side (SkillRule.Heading, LineEnd, OnPath), every living enemy on it struck for the scaled damage. Its heading: the
+        // autopilot's (TryUse(slot, heading), any length but none); else at the heaviest elite or gate boss between the
+        // throw's inner reach and its length (HeavyFor: the simulation's HeavyBeyond); else along the stick; else at the
+        // nearest enemy within its length; else the way the hero last walked. Returns how many it struck.
+        private int Throw(AbilityRuntime skill)
+        {
+            float x = transform.position.x, y = ArenaFloor.FloorY(transform.position.y);
+            Vector2 heading = _pressHeading;
+            if (heading == Vector2.zero)
+            {
+                Health heavy = HeavyFor(skill, x, y);
+                if (heavy != null)
+                    heading = new Vector2(heavy.transform.position.x - x, ArenaFloor.FloorY(heavy.transform.position.y) - y);
+                else
+                {
+                    heading = Heading != null ? Heading() : Vector2.zero;
+                    if (heading.sqrMagnitude < .05f * .05f)
+                    {
+                        Health nearest = _targeting.Acquire(skill.Amount);
+                        heading = nearest != null
+                            ? new Vector2(nearest.transform.position.x - x, ArenaFloor.FloorY(nearest.transform.position.y) - y)
+                            : _facing;
+                    }
+                }
+            }
+            SkillRule.Heading(heading.x, heading.y, out float hx, out float hy);
+            float toX = SkillRule.LineEnd(x, hx, skill.Amount), toY = SkillRule.LineEnd(y, hy, skill.Amount);
+            float damage = SkillDamage(skill);
+            _targeting.CollectWithin((x + toX) * .5f, (y + toY) * .5f, skill.Amount * .5f + skill.Radius, _targets);
+            int struck = 0;
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
+                    continue;
+                Vector3 at = enemy.transform.position;
+                if (!SkillRule.OnPath(at.x, ArenaFloor.FloorY(at.y), x, y, toX, toY, skill.Radius))
+                    continue;
+                struck++;
+                SkillStrike(enemy, damage);
+            }
+            _targets.Clear();
+            _threw = true;
+            _throwFrom = new Vector2(x, y);
+            _throwTo = new Vector2(toX, toY);
+            return struck;
+        }
+
+        private bool _threw;
+        private Vector2 _throwFrom;
+        private Vector2 _throwTo;
+
+        // The heaviest elite or gate boss (IsHeavy) standing between the throw's inner reach - Halo Cast's: the first
+        // weapon's reach (SkillFootwork.ThrowInner) - and its length (SkillRule.WithinBand), the nearest on a tie
+        // (BeaconkeeperRule.Heavier); null with none.
+        private Health HeavyFor(AbilityRuntime skill, float x, float y)
+        {
+            if (IsHeavy == null)
+                return null;
+            WeaponRuntime first = FirstWeapon?.Invoke();
+            float inner = Cryptforge.Core.SkillFootwork.ThrowInner(skill.Kind, first != null ? first.TargetReach : 0f);
+            Health best = null;
+            float bestMaximum = 0f, bestDistance = 0f;
+            for (int i = 0; i < _targeting.CandidateCount; i++)
+            {
+                Health candidate = _targeting.LivingCandidateAt(i);
+                if (candidate == null || !IsHeavy(candidate))
+                    continue;
+                Vector3 at = candidate.transform.position;
+                float d = ArenaFloor.FloorDistanceSquared(at.x, ArenaFloor.FloorY(at.y), x, y);
+                if (!SkillRule.WithinBand(d, inner, skill.Amount))
+                    continue;
+                if (BeaconkeeperRule.Heavier(candidate.Maximum, d, best != null, bestMaximum, bestDistance))
+                {
+                    best = candidate;
+                    bestMaximum = candidate.Maximum;
+                    bestDistance = d;
+                }
+            }
+            return best;
         }
 
         // docs/69's Signal Flare (the Beaconkeeper's skill 1): the heaviest enemy within its reach (Targeting.Heaviest: the

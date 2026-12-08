@@ -41,8 +41,9 @@ namespace Cryptforge.Tests
     // "retort T S" (threshold, share), "hold H" (the Bastion's hold share; "kite": no hold; "holdboss": it holds at the
     // gate boss too), "boss S" (what a gate boss takes of the passive's extra and the flare's mark), "guard A SECONDS COOLDOWN",
     // "arcs JUMPS REACH SHARE", "overclock SPEED SECONDS COOLDOWN", "kindle STACKS SHARE", "nearest" (the Bow aims at the
-    // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (the proposed skill 2, 3
-    // played from the run's start as if forged).
+    // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (skill 2, 3 played from the
+    // run's start as if forged: the Bastion's and the Beaconkeeper's as built, through FoundryLevers.Skills and SkillTwoOff -
+    // docs/69 section 12; the Voltwright's research skills on its kit).
     [Explicit("docs/69's new heroes' research: run it by name.")]
     public sealed class NewHeroesResearch
     {
@@ -211,6 +212,7 @@ namespace Cryptforge.Tests
                 var sets = new List<Action<DescentSimulation.FoundryHero>>();
                 var names = new List<string>();
                 string hero = w.Length > 0 ? w[0] : string.Empty;
+                bool skillTwo = false, skillThree = false;
                 for (int i = 1; i < w.Length; i++)
                 {
                     switch (w[i])
@@ -388,12 +390,18 @@ namespace Cryptforge.Tests
                             names.Add($"flare mark {N(share, "0.0#")} / {N(cooldown, "0")} s");
                             break;
                         }
+                        // The Voltwright's research skills ride on its kit; the Bastion's and the Beaconkeeper's are built
+                        // (docs/69 section 12) and carried by FoundryLevers.Skills, the simulation's skills.txt - below.
                         case "s2":
-                            sets.Add(h => h.Kit.Skill2 = SkillTwoOf(h.Id));
+                            skillTwo = true;
+                            if (hero == "tess")
+                                sets.Add(h => h.Kit.Skill2 = DescentSimulation.CoilAnchor());
                             names.Add("skill 2");
                             break;
                         case "s3":
-                            sets.Add(h => h.Kit.Skill3 = SkillThreeOf(h.Id));
+                            skillThree = true;
+                            if (hero == "tess")
+                                sets.Add(h => h.Kit.Skill3 = DescentSimulation.GroundOut());
                             names.Add("skill 3");
                             break;
                         default:
@@ -431,6 +439,18 @@ namespace Cryptforge.Tests
                     default:
                         throw new ArgumentException("No such hero: " + words);
                 }
+                if (skillTwo || skillThree)
+                {
+                    if (hero != "tess" && hero != "bastion" && hero != "sable")
+                        throw new ArgumentException("Only the new heroes carry docs/69's skills 2 and 3: " + words);
+                    // skills.txt's 2 or 3: skill 2 alone, skill 3 alone (skill 2 left out) or both, as docs/57's s2 / s3 / s23.
+                    if (hero != "tess")
+                        spec.Levers += l =>
+                        {
+                            l.Skills = skillThree ? 3 : 2;
+                            l.SkillTwoOff = !skillTwo;
+                        };
+                }
                 spec.Name = names.Count == 0 ? name : name + ", " + string.Join(", ", names);
                 spec.HeroId = make().Id;
                 spec.Build = () =>
@@ -450,18 +470,6 @@ namespace Cryptforge.Tests
                 return spec;
             }
         }
-
-        private static DescentSimulation.KitSkill SkillTwoOf(string heroId) =>
-            heroId == BastionRule.HeroId ? DescentSimulation.Groundbreak()
-            : heroId == VoltwrightRule.HeroId ? DescentSimulation.CoilAnchor()
-            : heroId == BeaconkeeperRule.HeroId ? DescentSimulation.PiercingVolley()
-            : throw new ArgumentException("Only the new heroes carry the proposed skills: " + heroId);
-
-        private static DescentSimulation.KitSkill SkillThreeOf(string heroId) =>
-            heroId == BastionRule.HeroId ? DescentSimulation.HaloCast()
-            : heroId == VoltwrightRule.HeroId ? DescentSimulation.GroundOut()
-            : heroId == BeaconkeeperRule.HeroId ? DescentSimulation.ScatterShot()
-            : throw new ArgumentException("Only the new heroes carry the proposed skills: " + heroId);
 
         private sealed class Cell
         {
