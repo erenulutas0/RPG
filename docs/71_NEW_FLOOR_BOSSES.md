@@ -525,3 +525,277 @@ written), and the Crown of Dawn (docs/44's F6).
    moment - would you like one (a draft: "Then let it be dark.")?
 7. **The bell strikes Nine too** (5 % of his health each toll that finds him in the open): luring him into the open and
    sheltering yourself shortens his fight. Keep it, or make him immune to his own bell?
+
+## 9. B0 as built (2026-12-09)
+
+Step B0 of section 5 on `lead-integrate-44` (`5bf897a7`): the six-stage climb in the **simulation only**, behind a
+research lever, the Warden stand-in's shares fitted at both new gates, and the climb read on docs/56's exploration seeds
+(fit on 1-200, read on 1-2000; no confirmation block spent - the next fresh block, 32001, is not this step's). No scene,
+prefab, asset or setting changed; the default batch is byte-identical (9.8).
+
+### 9.1 What and where
+
+| File | What |
+|---|---|
+| `Tests/Support/DescentSimulation.NewFloorsPlaced.cs` (new) | the lever, the chain (`NewFloorsPlacedOf`), the stand-in's shares, the finale's two ways, the research controls |
+| `Tests/Support/DescentSimulation.NewFloors.cs` | M2's rule now plays a floor's own `FoundryFloor.Rule` on any floor: `BeginNewFloor` reads `RuleOf(floor)` (the floor's rule, or on floor 1 M2's lever as before), resets the rule's clock, the bell, the ash and the pilot's memory for each new floor, draws the habit dice on stream `floor - 1` (floor 1's 0, M2's); `NewFloorOn` asks the floor in play |
+| `Tests/Support/DescentSimulation.Foundry.cs` | two hooks: the run's constructor passes its chain through `NewFloorsPlacedOf` after M2's `NewFloorOf` (the same object without the lever), and `Descend` calls `BeginNewFloor` after the new floor's map and result (it returns at once on the court) |
+| `Scripts/Combat/ClimbScaling.cs` | `Raised(authored, floors)`: an authored multiplier carried up the climb, `authored x Growth^floors`, one never-inlined body (the finale's x1.96 if the lead re-reads it at floor 6: the scene's `Floor_FinalSwarm` would author or compute the same float) |
+| `Tools/CombatChecks/NewFloorsPlacedResearch.cs` (new, explicit) | the probe (9.3-9.7) |
+| `Tests/EditMode/NewFloorsPlacedTests.cs` (new), `ClimbScalingTests.cs` | the tests (9.9) |
+
+**The lever.** `FoundryLevers.NewFloorsPlaced` (off). On, the run's chain - floors 1-3 as the run gives them - is copied
+down to floor 3 and continued: **floor 4 the Choir of Gears, floor 5 the Ashen Observatory, the finale floor 6**
+(`PlacedChoirFloor`, `PlacedObservatoryFloor`, `PlacedFinaleFloor`). `FoundryLevers.Floors` still says how far a run goes
+(6 reaches the finale). M2's floor-1 lever and the placement refuse to mix, as does a chain without floor 3 above the
+finale (`NotSupportedException`).
+
+**Floors 4 and 5** are the Gardens' pattern - floor 3's six rooms (three halls, the Forge, Thorn Post's Cinder Bloom elite
+room, the gate), its horde (Pollen Wraith, Grunt, Runner), no modifier, none of V0.1's surges or extra elites - on the new
+floor's map and sites (docs/66 M0: E, D1-D4, F, G) with its rule at the fitted numbers (the bell 2.0 s / 16 s / 12 u/s /
+7 %; the ash O1's), the pilots' habits (`NewFloorHabits`), the horde's leash, the gate held for the floor's clock to read
+**3:00** (`FloorThreeGateSeconds`, the Gardens'; the ash's last minute counts back from it), at **their own tiers**
+(`ClimbScaling` by the floor's number: health x2.744 / x3.8416, damage x2.524 / x3.534, the gate boss's growth x1.3225 /
+x1.5209). At both gates **the Forge Warden stands in** (Myrr's wave with the Warden in her place, her two Cinder Mites
+kept) at the share below, with the rule's own blow and hammer (`GateBlowScale` / `GateWeaponScale` 0, as the Gardens'
+stand-in `GloamWarden` plays). The hero walks onto each new map at its entry; the finale puts it back on the court.
+
+**The finale** is `Floor_FinalSwarm` as the climb's floor 6. Kept (the default with the lever): its authored multipliers,
+which are **1 / 0.92 - not floor 4's tier but floor 1's** (the asset is not climb-scaled; section 5 read "floor 4's
+scaling" for it). `FoundryLevers.NewFloorsFinaleRaised`: two floors up, `ClimbScaling.Raised(x, 2)` - 1.96 / 1.8032,
+which is exactly floor 3's climb tier.
+
+**Research only:** `NewFloorsChoirShare` / `NewFloorsObservatoryShare` (the fit's shares; 0 for the constants), and two
+controls - `NewFloorsOnCourt` (floors 4 and 5 the same Gardens' pattern on the court, no rule: the tiers read apart from
+the maps) and `NewFloorsSwapped` (the Observatory at 4, the Choir at 5, each floor keeping its share).
+
+### 9.2 The stand-in's shares (the fit, seeds 1-200)
+
+Careful pilot, typical (human) hands, the Vanguard / Ilya, the climb to floor 5, the Warden's fight from walk-out to fall
+(P50 of the fights it fell in; the share of them inside 45-65 s), and the runs that cleared each floor (of 200):
+
+| Shares (floor 4 / 5) | Floor 4 fight, V / I (pooled) | Floor 5 fight, V / I (pooled) | Cleared 4, V / I | Cleared 5, V / I | Deaths in floor 5's gate fight, V / I |
+|---|---|---|---|---|---|
+| 3.0 / 2.0 | 46.2 / 47.5 (46.4) | 45.8 / 49.5 (48.0) | 177 / 196 | 74 / 112 | 35 / 49 |
+| 3.4 / 2.3 | 49.5 / 53.6 (51.2) | 49.7 / 57.1 (53.6) | 174 / 197 | 63 / 106 | 42 / 56 |
+| **3.6 / 2.4** | **51.9 / 55.9 (53.2)** | **53.8 / 58.9 (55.9)** | **172 / 196** | **59 / 99** | **47 / 59** |
+| 3.8 / 2.6 | 54.1 / 58.5 (56.3) | 56.5 / 60.9 (59.4) | 173 / 197 | 61 / 99 | 43 / 60 |
+| 4.2 / 2.9 | 59.0 / 64.0 (61.8) | 60.3 / 67.2 (65.0) | 173 / 195 | 54 / 92 | 51 / 64 |
+
+About +13 s of the careful fight a unit of share at floor 4, +19 s at floor 5. **Fitted: `PlacedChoirWardenShare` 3.6,
+`PlacedObservatoryWardenShare` 2.4** - the band's middle for both heroes on both floors (the Gardens' Myrr fight reads 47
+s on the same seeds). For scale: 3.6 x 3.629 x 300 = 3,919 health at floor 4's gate, 2.4 x 5.843 x 300 = 4,207 at floor
+5's, against the Gardens' stand-in 5.102 x 2.254 x 300 = 3,450 (3.17 and 1.97 would hold that health). Docs/71's starting
+shares for the bosses (Nine 3.1, the Astronomer 2.0 in today's frame) sit under these by 0.4-0.5: section 7's "expect the
+fit to move both shares by a quarter" was about right. The floor-5 fight is read on the careful runs that **reach** the
+gate and survive it - half of them do not (9.3) - so its P50 leans on the stronger runs; every share costs floor-5 gate
+deaths (35-51 Vanguard of 200 from 2.0 to 2.9), which is the tier's harm (9.4), not the fight's length.
+
+### 9.3 The read (seeds 1-2000, the shipped roster)
+
+`NewFloorsPlacedResearch.TheSixStageClimb`, the Vanguard and Ilya on today's release roster (`FoundryBatch.Shipped()`),
+the careful, standing, first-card and clumsy pilots with typical (human) hands, 2,000 seeds each - 48,000 climbs in 109
+minutes at `FOUNDRY_PARALLEL=6` - `shipped` (today's four stages) beside `kept` and `raised` (the six stages, the finale
+as authored or raised):
+
+    FOUNDRY_SEEDS=2000 FOUNDRY_PARALLEL=6 PLACED_HEROES=shipped PLACED_VARIANTS=shipped,kept,raised \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsPlacedResearch.TheSixStageClimb"
+
+Floors 1-3 play seed for seed as shipped (0 of 32,000 placed runs differ in outcome, length, level or health), so every
+difference below is floors 4-6's.
+
+**Arrival levels** (docs/53's method: the level a run carries down the checkpoint, the floor above's at its end, for the
+runs that cleared it; P50 (P25-P75, range)):
+
+| Arriving on | Careful, both heroes | Vanguard / Ilya (careful) | Standing | First-card | Clumsy |
+|---|---|---|---|---|---|
+| Floor 2 | 30 (30-31, 28-33; 3,913 runs) | 30 / 30 | 30 | 30 | 30 |
+| Floor 3 | 44 (43-45, 42-48; 3,867) | 44 / 44 | 43 | 44 | 44 |
+| **Floor 4 (the Choir)** | **53** (52-54, 51-58; 3,850) | 53 / 53 | 53 | 53 | 53 |
+| **Floor 5 (the Observatory)** | **60** (60-61, 58-66; 3,698) | 60 / 61 | 60 | 60 | 60 |
+| **Floor 6 (the finale)** | **67** (66-68, 64-73; 1,541) | 66 / 67 | 66 | 67 | 67 |
+
+Section 5's extrapolation (~55 and ~65) was two and five levels high: the level curve flattens (+14, +9, +7, +7 a floor).
+For the map choice (docs/53: the careful P50, the upper of the cohorts' medians) a start on floor 4 would carry **53**
+and one on floor 5 **60** - read today, with `progression.txt`'s cap as shipped.
+
+**The climb's completion by cohort** (the runs, of 2,000 a hero; every stage cleared), against today's four stages:
+
+| Cohort | Today: floors 1-3 + finale (V / I / both) | Six stages (V / I / both) | Floor 4 cleared of those reaching it | Floor 5 cleared of those reaching it |
+|---|---|---|---|---|
+| careful | 94 / 99 / **96 %** | 29 / 48 / **39 %** | 96 % (3,698 of 3,850) | **42 %** (1,541 of 3,698) |
+| standing | 85 / 96 / **91 %** | 13 / 23 / **18 %** | 90 % (3,273 of 3,621) | **22 %** (726 of 3,273) |
+| first-card | 74 / 96 / **85 %** | 13 / 27 / **20 %** | 93 % (3,165 of 3,394) | **26 %** (816 of 3,165) |
+| clumsy | 37 / 66 / **51 %** | 9 / 30 / **20 %** | 92 % (1,889 of 2,054) | **42 %** (790 of 1,889) |
+
+(Today's per-hero columns are the `shipped` cell's: the Vanguard careful 1,873, Ilya 1,977 of 2,000, and so on.)
+**Floor 4 is a floor like the others** (90-96 % of those who reach it clear it; the Gardens clear 97-100 %). **Floor 5 is
+a wall**: it ends 58 % of the careful pilots' climbs that reach it and 74-78 % of the standing and first-card pilots'. The
+clumsy pilot clears it as often as the careful one (42 %) because the clumsy runs that get that far are the lucky ones.
+
+**Where floor 5 kills** (the careful pilot, both heroes, 2,157 deaths): the horde 1,523, the stand-in (its hammer and
+slam) 406, the ash 170, the halls 58, the elite room 0 - and **1,077 of them (50 %) in the gate fight**, the horde still
+on the hero while the Warden walks. The hero meets floor 5's gate at **0.44** of its health (careful P50; 0.96 at floor
+3's, 0.84 at floor 4's; the Vanguard 0.39). Floor 4's 152 careful deaths: horde 93, stand-in 53, halls 6.
+
+**The climb's length** (the sum of its floors' active seconds, the climbs completed, P10 / P50 / P90): careful 21:13 /
+**22:00** / 22:56 (today's four stages 14:08), standing 21:31, first-card 21:38, clumsy 21:56 (P50s). By floor (P50 of
+the runs that cleared it): 4:28, 4:31, 4:00, **4:08, 4:05**, 1:07 - the new floors as long as the Gardens (their 3:00 hold
+sets it). For a human at docs/HANDOFF 8's 7-9 minutes a floor: **about 37-47 minutes** from floor 1, **16-20 minutes**
+from floor 4 (section 5's 40-50 and 15-20).
+
+**The stand-in's fights** at the fitted shares (walk-out to fall, P50; Vanguard / Ilya):
+
+| Cohort | Floor 3's Myrr (shipped) | Floor 4's stand-in (3.6) | Floor 5's stand-in (2.4) |
+|---|---|---|---|
+| careful | 46.7 / 47.6 | **52.4 / 56.5** (52 % of the fights in 45-65 s) | **51.5 / 57.7** (52 %) |
+| standing | 43.1 / 43.7 | 49.0 / 50.6 | 45.1 / 49.3 |
+| first-card | 41.8 / 44.6 | 48.0 / 53.5 | 45.6 / 52.3 |
+| clumsy | 43.7 / 43.8 | 50.7 / 52.8 | 53.7 / 57.3 |
+
+Every careful P50 inside 45-65 s for both heroes on both floors, every cohort's P50 at 45-58 s: the fit holds out of
+sample. (Floor 5's are the fights the hero lived through; 9.2.)
+
+### 9.4 Why floor 5: the tier, then the map (controls, seeds 1-200)
+
+The same climb with floors 4 and 5 on **the court** (the Gardens' pattern, no rule, the same tiers and shares) and with
+the two new floors **swapped** (read at the first fit's 3.4 / 2.3, before 3.6 / 2.4; `PLACED_VARIANTS=kept,court,swapped`):
+
+| Floors 4 / 5 | Careful: cleared 4 / cleared 5 (of reaching) | Standing | First-card | Clumsy | Careful health at gates 4 / 5 |
+|---|---|---|---|---|---|
+| Choir / Observatory (B0) | 97 / **46 %** | 92 / 26 % | 97 / 29 % | 92 / 47 % | 0.84 / 0.47 |
+| court / court | 97 / **63 %** | 96 / 50 % | 98 / 48 % | 94 / 52 % | 0.87 / 0.63 |
+| Observatory / Choir | 93 / **58 %** | 87 / 33 % | 91 / 40 % | 93 / 51 % | 0.80 / 0.56 |
+
+**Floor 5's tier is most of the wall**: on the court itself, at x3.8416 health and x3.534 damage with the hero at level
+60-61, a third of the careful runs and half of the standing ones end there (floor 4's tier costs 3 %). The level curve
+(+7 a floor) no longer keeps up with `ClimbScaling`'s x1.4 a floor: the horde, not the stand-in, does the killing. **The
+Observatory adds about 17 points** of floor-5 deaths to the careful pilot (24 to the standing one) over the court; the
+Choir at floor 5 adds 5 (17 standing). At floor 4 the Observatory costs 4 points over the court, the Choir none. So the
+order section 5 chose (the Observatory, the harder map, on top) stacks the hardest map on the hardest tier.
+
+### 9.5 The finale both ways
+
+Paired by seed - the same climb to floor 5, then the Final Swarm kept (1 / 0.92) or raised (x1.96: 1.96 / 1.8032):
+
+| Cohort | Reached the finale (of 4,000) | Walked out: kept / raised | Change (90 % CI) | Entry level | Entry health | Swarm clock at the end |
+|---|---|---|---|---|---|---|
+| careful | 1,541 | 1,541 / 1,541 | 0.0 (0.0 to 0.0) | 67 | 0.29 | 66 s |
+| standing | 726 | 726 / 726 | 0.0 | 66 | 0.22 | 66 s |
+| first-card | 816 | 816 / 814 | -0.1 points of all runs (-0.1 to 0.0); -0.2 of those reaching it | 67 | 0.27 | 66 s |
+| clumsy | 790 | 790 / 790 | 0.0 | 67 | 0.34 | 66 s |
+
+**Neither way is a test at the top of six stages.** The pilot that reaches it (level 66-67, against today's 53) fights
+the swarm's first minute (`PilotSwarmStay` 60 s) and walks out - 100 % kept, 99.8-100 % raised, even arriving with a
+quarter of its health. Today's finale is the same walk-out (100 % of 2,054-3,850 arrivals a cohort). Raised costs two
+runs in 3,873.
+
+**Recommendation: raise it (x1.96, `ClimbScaling.Raised(x, 2)` on `Floor_FinalSwarm`'s authored 1 / 0.92, i.e. floor 3's
+climb tier)** when M3 places the floors: it is free on completion (within 0.2 points for every cohort), it keeps the
+climb's last room from being a floor-1-tier crowd met by a level-67 hero, and docs/44 1.6's "the finale moves to the new
+top" then holds in its numbers as well as its place. Its own retune (docs/36's ladder, the 60 s stay) is section 7's
+"not designed here" and stays so; the climb's difficulty lives at floor 5, not in the finale.
+
+### 9.6 The six-hero roster (seeds 1-200)
+
+All six heroes on the roster (docs/69 6: `RiftbladeOnRoster`, the three new heroes on it, so docs/70's three shared
+weapons join the pool by default), the same four cohorts, typical hands, seeds 1-200 a hero, the same three variants
+(`PLACED_HEROES=six`, 22 minutes). Climbs completed of 200, today's four stages / the six stages (finale kept), and the
+careful pilot's reads:
+
+| Hero | careful | standing | first-card | clumsy | Careful arrives on 4 / 5 / 6 | Careful stand-in s, floor 4 / 5 | Careful floor 5 cleared of reaching |
+|---|---|---|---|---|---|---|---|
+| Vanguard | 198 / 151 | 182 / 85 | 167 / 109 | 70 / 49 | 53 / 61 / 68 | 52.3 / 60.1 | 151 of 193 |
+| Ilya | 200 / 171 | 189 / 100 | 198 / 140 | 125 / 89 | 54 / 61 / 68 | 51.8 / 59.1 | 171 of 200 |
+| Nix | 183 / 139 | 168 / 83 | 122 / 92 | 55 / 39 | 53 / 61 / 68 | 52.3 / 60.6 | 139 of 181 |
+| the Bastion | 200 / 197 | 199 / 189 | 200 / 177 | 185 / 173 | 53 / 60 / 67 | 42.2 / 44.5 | 197 of 200 |
+| the Voltwright | 199 / 184 | 192 / 143 | 195 / 158 | 126 / 107 | 53 / 61 / 67 | 46.0 / 51.8 | 184 of 199 |
+| the Beaconkeeper | 189 / 149 | 121 / 66 | 96 / 81 | 40 / 31 | 52 / 60 / 66 | 42.9 / 47.6 | 149 of 189 |
+
+**On the six-hero roster floor 5 is a hard floor, not a wall**: the careful pilot clears it 77-99 % of the times it
+reaches it (the release roster: 42 %), and the Vanguard's careful climb completes 151 of 200 (the release roster's 29 %
+on 1-2000). The heroes arrive at the same levels; what differs is what they carry - each its own signature and docs/70's
+shared weapons in the pool (`SharedWeaponsJoin.WithTheNewHeroes`) - so **the wall of 9.3 is the release roster's power at
+floor 5's tier**, and it moves with the pool. The stand-in's careful fights stay in the band for the court's three
+heroes (51.8-60.6 s; floor 5 near its top) and fall under it for the Bastion (42 / 45 s) and the Beaconkeeper at floor 4 (43 s;
+docs/70 15's spread: one share a boss, the heroes' spread their own). The finale kept against raised: the same 2,902
+climbs completed both ways (every hero, every cohort: no paired change). Floors 1-3 against `shipped`: 0 of 9,600 runs
+differ.
+
+### 9.7 What B0 says for the next steps
+
+1. **Floor 5 at `ClimbScaling`'s x1.4 is not a floor 5 the release roster can climb.** With the Vanguard and Ilya on
+   today's pool the careful pilot finishes the six stages in 39 % of runs (today's four: 96 %); floor 5 alone ends 58 %
+   of the careful climbs that reach it and three in four of the standing and first-card ones - before any boss of its
+   own. docs/56's harm bar would refuse it outright. On the six-hero roster (docs/70's pool) the same floor ends 1-23 %
+   of the careful climbs (9.6): **the wall is the hero's power at that tier, and the pool sets it**. The bosses' fits
+   (N1, A1) read against this stand-in; at floor 5 the stand-in's fight is half the floor's deaths and the horde does
+   most of it, so a boss's share fitted there on the release roster would be fitted against the horde. **Recommended
+   before A1 (and M3): B0b, a tier lever for the new floors** (floor 5 at floor 4's tier, or the growth above floor 3 at
+   about x1.2, or the horde's clock capped on floors 4-5), read on both rosters the same way (1-200 / 1-2000); the lead
+   picks one with the roster the floors will ship beside, then the shares here are refitted (a quarter of a unit, by
+   9.2's slopes). The alternative - accept floor 5 as the climb's wall - is the owner's call (section 8's question 5)
+   and should be asked with these numbers.
+2. **Floor 4 is ready as a baseline**: the Choir at floor 4's tier plays like the Gardens (96 % careful clear, its gate
+   in the band at 3.6), so N1 can fit Nine against this stand-in now.
+3. **The order** (section 5: the Choir at 4, the Observatory at 5) stays right for the bell's teaching, but the
+   Observatory is the harder map (9.4) on the harder tier; if the tier lever is not taken, swapping them is worth 12
+   careful points at floor 5 on 1-200.
+4. **The finale raised** (9.5), as M3's asset change, with the lead's yes.
+5. **Arrival levels for the map choice**: floor 4 53, floor 5 60 (9.3), to be re-read after B0b.
+
+**Doubts.** The floor-5 fights are survivors' fights (half the careful runs that reach the gate die in it), so their
+P50 leans on the stronger runs; the pilots play a floor in about 4 minutes against the owner's 7-9, and a slower human
+gives the horde more time at floor 5's tier (docs/67's clock), so the wall is likelier higher than lower; the stand-in
+plays the rule's own blow and hammer (scale 1, as the Gardens' stand-in did), not floor 1's cost-neutral 0.85; the
+Choir's room chest still stands on the dais (docs/66 8.1) as the simulation plays it; Myrr's floor-3 fight reads 47 s
+here (docs/64 confirmed about 60 s before the weapon roster's C4/C5 frame), so "the band" for the stand-in is the same
+frame the shipped gates read in today, not docs/64's; the controls were read at the first fit's shares (3.4 / 2.3), on
+1-200 only.
+
+### 9.8 The gate: nothing changes without the lever
+
+Docs/65 2.5's gate as M2's 8.8: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1
+FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4, and P0a's
+Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at
+`lead-integrate-44` (`5bf897a7`) and one built at this step's code (`f58dfc04`), each from its own folder with its own
+`FOUNDRY_OUT` (the scratch folder, outside the repository):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md`, `foundry-gate.md` | byte-identical |
+| 4 floors: the same five, `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+| `outworks-p0a.csv` (111,946 bytes) and `outworks-p0a.md` | byte-identical |
+
+**15 of 17 files byte-identical, the other two differing only in time.** Beside it the probe's own check: floors 1-3 of
+every placed run against the shipped run on the same seed (outcome, length, level, health) - 0 of 4,800 runs differ on
+seeds 1-200 (the controls included), 0 of 32,000 on 1-2000 (9.3).
+
+### 9.9 Tests and checks
+
+- `NewFloorsPlacedTests` (5, CombatChecks and EditMode): without the lever the chain is the shipped object (floors 1-3
+  and the finale as floor 4, no layout, no rule), and the finale's and the fit's levers alone change nothing a run plays;
+  with it six stages numbered 1-6 - floors 1-3 the court's (floor 3 keeps Myrr, the shipped chain untouched), floors 4
+  and 5 on the Choir's and the Observatory's layouts with their rules, the Gardens' kinds, horde and 3:00 hold, the
+  Warden in Myrr's place with her escort, the Bloom's elite room, the fitted shares and the rule's own blow and hammer,
+  their tiers `ClimbScaling`'s; the finale floor 6 on the court, as authored or raised x1.96; the fit's shares replace
+  the constants; M2's floor-1 lever and a two-floor chain are refused; on six careful Ilya seeds floors 1-3 play exactly
+  as shipped, the floors come in order, floor 4 tolls (no ash, no pit), floor 5 drains (no bell: the Choir's rule ended
+  with its floor), the stand-in falls at both gates on the runs that go on, and the finale opens back on the court with
+  no rule (asserted on whichever seeds reach each floor; at least one must reach floor 5 and one the finale); the same
+  clumsy six-stage run twice is the same run.
+- `ClimbScalingTests`: `Raised` (x1 at 0 floors, floor 3's tier at 2 from 1 and 0.92, refuses a negative count).
+- M2's `NewFloorsSimulationTests` (8) pass unchanged: floor 1's rule, dice and habits read as before.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,583 passed**, none failed (1,577 at `5bf897a7`; 6
+  new). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+  -p:NuGetAudit=false`: 0 errors, 0 warnings. Two new `.meta` files, fresh random GUIDs; the duplicate check prints
+  nothing.
+- Parity: the only arithmetic the scene may later need is the finale's re-read, `ClimbScaling.Raised` (one never-inlined
+  body, no int rounding); the placement itself is data (floor assets' knobs) and the rules are M2's bodies.
+
+Unity's gates are the lead's (no Unity in the worktree). EditMode, the new class and those over what changed:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.ClimbScalingTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FloorSitesTests"
+
+No PlayMode test reads anything this step changed (no scene script; `ClimbScaling` only gained a method).
