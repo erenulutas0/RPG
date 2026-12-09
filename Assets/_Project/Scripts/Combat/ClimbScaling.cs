@@ -24,6 +24,18 @@ namespace Cryptforge.Combat
             return floors <= 0 ? 1f : Power(BossGrowth, floors);
         }
 
+        // A floor's authored (not climb-scaled) multiplier carried up the climb by more floors: authored x Growth per
+        // floor, in one body (docs/71 section 5: the Final Swarm moved from floor 4's height to floor 6's, x1.96 on its
+        // authored health and damage, if the lead re-reads it there). Never inlined, so the scene and the simulation
+        // reckon the same float.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static float Raised(float authored, int floors)
+        {
+            if (floors < 0)
+                throw new ArgumentOutOfRangeException(nameof(floors));
+            return authored * Power(Growth, floors);
+        }
+
         private static int Height(int floorNumber)
         {
             if (floorNumber < 1)

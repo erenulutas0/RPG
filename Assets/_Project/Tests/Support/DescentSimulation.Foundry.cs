@@ -1593,6 +1593,8 @@ namespace Cryptforge.Tests
             {
                 // docs/66 M2: floor 1 on a new floor's map where the levers name one (the same floor without the lever).
                 floor = NewFloorOf(floor, levers);
+                // docs/71 B0: floors 4 and 5 on the new floors, the finale as floor 6 (the same chain without the lever).
+                floor = NewFloorsPlacedOf(floor, levers);
                 _trace = trace;
                 _heroDefinition = hero;
                 _authored = floor;
@@ -1804,6 +1806,8 @@ namespace Cryptforge.Tests
                 NoteFloorStart();
                 if (_trace != null)
                     Emit($"floor_descend floor={_floor.FloorNumber} level={_run.Level} hp={N(_heroHealth.Current)}");
+                // docs/71 B0: a floor placed on a new floor begins its rule and habits; nothing on the court.
+                BeginNewFloor();
             }
 
             private float HeroX => _heroMotion.X;

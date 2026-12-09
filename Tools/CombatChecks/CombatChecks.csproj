@@ -221,6 +221,12 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloors.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsSimulationTests.cs" />
     <Compile Include="NewFloorsResearch.cs" />
+    <!-- docs/71's B0 (2026-12-09): the six-stage climb - floors 4 and 5 on the Choir of Gears and the Ashen Observatory,
+         the Warden stand-in at both gates, the finale as floor 6 (FoundryLevers.NewFloorsPlaced, off by default); its
+         tests and its probe (explicit). -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloorsPlaced.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedTests.cs" />
+    <Compile Include="NewFloorsPlacedResearch.cs" />
     <!-- docs/67 (2026-12-06): progression and time pressure - the danger curve, the horde's pay past the clock, the
          overlevel and the sweep's share (FoundryLevers.Progression), the farmer, the no-pickup and the slow human
          (FoundryLevers.ProgressionPilot), each off by default; its tests and its probe (explicit). -->
