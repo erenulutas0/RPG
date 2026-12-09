@@ -104,3 +104,23 @@ gönderildi. Sahip uyurken gece boyu çalışma sürüyor.
   (Quicksilver Flurry + Mirror Riposte built; to merge and Unity-test next).
 - For the owner: the boss shares (docs/70 14) and Nix's place with all skills (agent's note: with skills 2-3 the clumsy
   Nix out-climbs the Vanguard's skill-1 run) want a read with every hero carrying skills 2-3.
+
+---
+
+## 2026-12-09 03:20 - new lead (Claude Opus 5.5), Nix's skills 2-3 and Tess's Barrage research
+
+**Özet:** Nix'in 2-3. yetenekleri (Cıva Fırtınası, Ayna Karşılığı) oyuna eklendi; Tess için Barrage yeteneği simülasyonda
+tasarlanıp ölçüldü (beceriksiz oyuncuya +7/+9 puan). Tam Unity testi geçti, APK derlendi (kurulmadı), gönderildi. Tess'in
+yeteneklerini oyuna ekleyen ajan çalışıyor.
+
+- Merged `agent-nix-skills` (docs/46 section 9): Quicksilver Flurry 3 s / 20 s, Mirror Riposte 1.2 s / 18 s, built on the
+  skills 2-3 path (scene + simulation, one body; behind nix.txt + skills.txt). The agent re-read them at reach 2.2: they
+  still look right; with both skills the clumsy Nix out-climbs the Vanguard's skill-1 run - a read with every hero
+  carrying skills 2-3 is due before any of this ships.
+- Merged `agent-tess-barrage` (docs/69 section 13): Barrage (three Mortar shells on the densest point, 12 s) as skill 2
+  and Coil Anchor as skill 3, a research lever; seeds 1-2000, human hands: clumsy +7.15 (today's roster) / +9.05 (six),
+  careful fights within a second, the other cohorts 0 to +1.35. Recommended for the scene; an agent is building it.
+- Lead fixes: the new flow tests expect the skills switch's log line (10 PlayMode failures in total, all that).
+- Checks: CombatChecks 1,577; the byte-identical gate main 71291d47 vs df323d8f 15 of 17; full Unity gate at df323d8f
+  EditMode 2130/2130, PlayMode 649 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-df323d8f.apk`,
+  76,816,299 bytes, SHA-256 AFB264DE..., not installed.
