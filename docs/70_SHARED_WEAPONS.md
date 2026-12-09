@@ -845,3 +845,32 @@ against the simulation's careful 51 / 58 / 50 s on today's shares; it does not s
   weapon reach in the scene and the simulation (one body), and a confirmation block when the six ship. Not built.
 - Checks: `dotnet test Tools/CombatChecks -c Release`: 1,553 passed. Only `NewHeroesResearch.cs` changed (explicit,
   research words): nothing a default run reads, nothing Unity compiles.
+
+## 16. The six-hero roster with every hero's skills 2 and 3 (2026-12-09)
+
+With every hero's skills 2 and 3 built (docs/57 for the Vanguard and Ilya; docs/69 12 and 14; docs/46 9), the roster is
+read with each hero carrying all three against skill 1 alone: `NewHeroesResearch`, `HEROES_ROSTER=six`, g3h's shares
+(section 7), the four cohorts with human hands, seeds 1-1000 a hero, main `4dfffea5`'s code (Nix's reach 2.2 in).
+Skills are played from the run's start as if forged (the unlocks are not modelled). Data: `E:/bossshares-71/roster.sh`,
+`reads/roster-*`, read with `spread.py` (paired by seed, 90 % CI).
+
+| Hero | careful | standing | first-card | clumsy | careful fights (s), Warden / Regent / Myrr |
+|---|---|---|---|---|---|
+| Vanguard: skill 1 ; skills 1-3 | 985 ; 993 (+0.8) | 964 ; 979 (+1.5) | 826 ; 851 (+2.5) | 283 ; **419 (+13.6)** | 55.3 / 52.7 / 56.6 ; 55.7 / 52.9 / 56.1 |
+| Ilya | 1000 ; 1000 | 990 ; 996 (+0.6) | 990 ; 994 (+0.4) | 656 ; **803 (+14.7)** | 51.9 / 52.4 / 55.3 ; 51.6 / 52.1 / 54.8 |
+| Nix | 944 ; 958 (+1.4) | 899 ; 924 (+2.5) | 637 ; 695 (+5.8) | 245 ; **380 (+13.5)** | 54.1 / 52.2 / 59.2 ; 53.0 / 51.2 / 58.2 |
+| Orr (Bastion) | 1000 ; 1000 | 1000 ; 1000 | 999 ; 999 | 882 ; 924 (+4.2) | 48.1 / 45.9 / 48.2 ; 47.2 / 45.9 / 47.6 |
+| Tess (Voltwright) | 998 ; 999 (+0.1) | 992 ; 994 (+0.2) | 974 ; 988 (+1.4) | 614 ; **740 (+12.6)** | 49.8 / 47.5 / 49.7 ; 48.1 / 45.8 / 48.5 |
+| Sable (Beaconkeeper) | 940 ; 976 (+3.6) | 615 ; **897 (+28.2)** | 492 ; **670 (+17.8)** | 168 ; **356 (+18.8)** | 46.4 / 45.1 / 46.3 ; **44.0 / 42.8 / 43.8** |
+
+- **Nix stays a little harder than the Vanguard** with every hero carrying its skills (clumsy 380 against 419, first-card
+  695 against 851): docs/46's "above skill 1" holds. docs/46 section 9's worry (the clumsy Nix with skills out-climbing the
+  Vanguard with skill 1 alone) was a comparison across different loadouts.
+- **Sable gains the most** (Scatter Shot, as docs/69 5.8 found): the standing hero +28 points, every cohort's bound well
+  above zero. She is still the hardest hero for the standing, first-card and clumsy players.
+- **Sable's careful fights fall under the band** with her skills (42.8-44.0 s, 39-43 % inside): Piercing Volley and Scatter
+  Shot add boss damage. With Nix at 51-58 s the spread is about 1.3 times. If the six ship with their skills, the
+  Beaconkeeper's skills' share on a gate boss (half today, as her Beacon's) is the lever to look at first; the shares
+  (g3h) need not move.
+- **The Bastion needs nothing**: its skills move only the clumsy cohort (+4.2); it is the kindest hero with or without them.
+- Read on 1,000 seeds (exploration); a change to ship would need its own read on 1-2000 and a confirmation block.

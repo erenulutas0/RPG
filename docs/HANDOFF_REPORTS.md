@@ -155,3 +155,15 @@ kahramanın hepsinin 2-3. yeteneği var (geliştirme ayarlarıyla). Tam Unity te
   gate 15 of 17; full Unity gate at 4dfffea5 EditMode 2139/2139, PlayMode 653 + the 6 known skips. APK
   `Builds/Android/Cryptforge-Prototype-4dfffea5.apk`, 76,823,971 bytes, SHA-256 552B9BEF..., not installed.
 - Running: agent `agent-b0-placement` (docs/71's B0: floors 4-5 placed in the simulation, default off).
+
+---
+
+## 2026-12-09 07:15 - new lead (Claude Opus 5.5), the roster with every hero's skills 2-3
+
+**Özet:** Altı kahraman 2-3. yetenekleriyle ölçüldü (docs/70 bölüm 16). Nix yine Vanguard'dan biraz zor; en çok Sable
+güçleniyor (ayakta duran oyuncu +28 puan), ama Sable'ın boss dövüşleri 43-44 sn'ye düşüyor (bandın altı). Bastion'un ek
+yardıma ihtiyacı yok.
+
+- Read: six heroes x (skill 1 alone ; skills 1-3), g3h's shares, four cohorts, human hands, seeds 1-1000 (~1.5 h).
+- Proposal: if the six ship with skills, look first at the share of the Beaconkeeper's skills on a gate boss; nothing
+  changed yet.
