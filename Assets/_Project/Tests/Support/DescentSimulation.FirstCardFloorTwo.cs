@@ -22,18 +22,21 @@ namespace Cryptforge.Tests
 
         private sealed partial class FoundryRun
         {
-            // The horde's clock a spawn reads (FoundryLevers.LaterHordeClockCap): the director's own, or the cap. At the
-            // default levers every one of these is the director's value itself, so a spawn is what it was.
-            private bool CapsHordeClock =>
-                _levers.LaterHordeClockCap > 0f && _floor.FloorNumber >= 2 && _horde.Seconds > _levers.LaterHordeClockCap;
+            // The horde's clock a spawn reads (FoundryLevers.LaterHordeClockCap; on docs/71's floors 4 and 5 B0b's
+            // FoundryFloor.HordeClockCap first): the director's own, or the cap. At the default levers every one of these is
+            // the director's value itself, so a spawn is what it was.
+            private float HordeClockCap =>
+                _floor.HordeClockCap > 0f ? _floor.HordeClockCap : _floor.FloorNumber >= 2 ? _levers.LaterHordeClockCap : 0f;
 
-            private float HordeClockNow => CapsHordeClock ? _levers.LaterHordeClockCap : _horde.Seconds;
+            private bool CapsHordeClock => HordeClockCap > 0f && _horde.Seconds > HordeClockCap;
+
+            private float HordeClockNow => CapsHordeClock ? HordeClockCap : _horde.Seconds;
 
             private float HordeHealthNow =>
-                CapsHordeClock ? HordeClock.HealthMultiplier(_levers.LaterHordeClockCap) : _horde.HealthMultiplier;
+                CapsHordeClock ? HordeClock.HealthMultiplier(HordeClockCap) : _horde.HealthMultiplier;
 
             private float HordeDamageNow =>
-                CapsHordeClock ? HordeClock.DamageMultiplier(_levers.LaterHordeClockCap) : _horde.DamageMultiplier;
+                CapsHordeClock ? HordeClock.DamageMultiplier(HordeClockCap) : _horde.DamageMultiplier;
 
             // GateBossArrived's research hook, after the gate's readings (HeroHealthAtGate before any heal): the gate room's
             // chest turned into a heal under the hero's feet. Nothing at the default levers.

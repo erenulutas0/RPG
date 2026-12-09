@@ -20,6 +20,7 @@ namespace Cryptforge.Tests
     // - "shipped": today's climb (floors 1-3 and the finale, FOUNDRY_FLOORS 4);
     // - "kept": the six stages, the finale as authored (1 / 0.92);
     // - "raised": the six stages, the finale re-read at floor 6 (ClimbScaling.Raised, x1.96);
+    // - "tiered": the six stages at B0b's tiers and refitted shares (FoundryLevers.NewFloorsTiered; docs/71 section 10);
     // - PLACED_SHARES' variants (the fit): "key:choir=S,observatory=S;..." - the six stages at those stand-in shares, the
     //   finale kept, played to PLACED_FLOORS (6; 5 stops after the Observatory).
     //
@@ -37,7 +38,9 @@ namespace Cryptforge.Tests
     // FOUNDRY_OUT (the repository's TestResults), FOUNDRY_REALISM (typical; "none" for the frame-perfect pilot),
     // PLACED_HEROES ("shipped": the Vanguard and Ilya on today's release roster; "six": all six on the roster, docs/69 6),
     // PLACED_COHORTS (careful,standing,first-card,clumsy), PLACED_VARIANTS (shipped,kept,raised; "none" plays only
-    // PLACED_SHARES'), PLACED_SHARES, PLACED_FLOORS (6), PLACED_TAG (prefixes the file names). Writes
+    // PLACED_SHARES'), PLACED_SHARES (docs/71 section 10 adds B0b's growth=G, from=F and clock=S to a variant's words),
+    // PLACED_GATES (the shipped gates' shares, NewHeroesResearch's GATE_SHARES words), PLACED_FLOORS (6), PLACED_TAG
+    // (prefixes the file names). Writes
     // <tag>placed-climb.md and a row a run in <tag>placed-climb.csv.
     [Explicit("docs/71 B0's measurement: run it by name.")]
     public sealed class NewFloorsPlacedResearch
@@ -53,6 +56,11 @@ namespace Cryptforge.Tests
             public bool Court;
             public bool Swapped;
             public int Floors;
+            // B0b (docs/71 section 10): the new floors' growth above a floor, and the horde's clock cap on floors 4-5.
+            public float Growth;
+            public int From;
+            public float Clock;
+            public bool Tiered;
         }
 
         private sealed class Row
@@ -82,6 +90,12 @@ namespace Cryptforge.Tests
                 {
                     Key = "raised", Placed = true, Raised = true, Floors = DescentSimulation.PlacedFinaleFloor,
                     What = "six stages, the stand-in at the fitted shares, the finale re-read at floor 6 (x1.96)"
+                };
+            if (named.Contains("tiered"))
+                yield return new Variant
+                {
+                    Key = "tiered", Placed = true, Tiered = true, Floors = DescentSimulation.PlacedFinaleFloor,
+                    What = FormattableString.Invariant($"six stages, B0b's tiers (FoundryLevers.NewFloorsTiered: floors 4-5 x{DescentSimulation.PlacedTierGrowth:0.##} a floor above floor {DescentSimulation.PlacedTierFrom}, the stand-in at {DescentSimulation.TieredChoirWardenShare:0.##} / {DescentSimulation.TieredObservatoryWardenShare:0.##}), the finale as authored")
                 };
             if (named.Contains("court"))
                 yield return new Variant
@@ -115,11 +129,23 @@ namespace Cryptforge.Tests
                         variant.Court = value > 0f;
                     else if (pair[0] == "swap")
                         variant.Swapped = value > 0f;
+                    else if (pair[0] == "growth")
+                        variant.Growth = value;
+                    else if (pair[0] == "from")
+                        variant.From = (int)value;
+                    else if (pair[0] == "clock")
+                        variant.Clock = value;
                     else
-                        throw new ArgumentException("A share is choir=S or observatory=S (court=1, swap=1 the controls): " + part);
+                        throw new ArgumentException("A share is choir=S or observatory=S (court=1, swap=1 the controls; growth=G, from=F, clock=S B0b's tiers): " + part);
                 }
+                int from = variant.From > 0 ? variant.From : 3;
+                string tiers = variant.Growth > 0f
+                    ? FormattableString.Invariant($", floors 4-5 growing x{variant.Growth:0.###} a floor above floor {from} (health x{ClimbScaling.HealthAbove(4, from, variant.Growth):0.###} / x{ClimbScaling.HealthAbove(5, from, variant.Growth):0.###})")
+                    : string.Empty;
+                if (variant.Clock > 0f)
+                    tiers += FormattableString.Invariant($", the horde's clock capped at {variant.Clock:0} s on floors 4-5");
                 variant.What = FormattableString.Invariant(
-                    $"six stages{(variant.Court ? " (floors 4-5 on the court)" : variant.Swapped ? " (swapped)" : string.Empty)}, the stand-in at {(variant.Choir > 0f ? variant.Choir : DescentSimulation.PlacedChoirWardenShare):0.##} / {(variant.Observatory > 0f ? variant.Observatory : DescentSimulation.PlacedObservatoryWardenShare):0.##}, to floor {placedFloors}");
+                    $"six stages{(variant.Court ? " (floors 4-5 on the court)" : variant.Swapped ? " (swapped)" : string.Empty)}, the stand-in at {(variant.Choir > 0f ? variant.Choir : DescentSimulation.PlacedChoirWardenShare):0.##} / {(variant.Observatory > 0f ? variant.Observatory : DescentSimulation.PlacedObservatoryWardenShare):0.##}{tiers}, to floor {placedFloors}");
                 yield return variant;
             }
         }
@@ -153,6 +179,12 @@ namespace Cryptforge.Tests
                 : new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() };
             var variants = Variants(placedFloors).ToList();
             int[] seedList = FoundryBatch.Seeds(first, seeds);
+            // PLACED_GATES (docs/71 section 10): the shipped gates' shares in NewHeroesResearch's GATE_SHARES words (docs/70
+            // section 7's g3h: "f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46"); the
+            // runs then climb GloamChain, which reads them, and the placement continues it from floor 3.
+            string gates = Environment.GetEnvironmentVariable("PLACED_GATES") ?? string.Empty;
+            Action<DescentSimulation.FoundryLevers> gateShares = NewHeroesResearch.GateShares(gates);
+            string rosterName = gateShares != null ? roster + "`, gates `" + gates : roster;
 
             var rows = new List<Row>();
             var options = new ParallelOptions { MaxDegreeOfParallelism = parallel };
@@ -174,23 +206,29 @@ namespace Cryptforge.Tests
                     levers.NewFloorsObservatoryShare = variant.Observatory;
                     levers.NewFloorsOnCourt = variant.Court;
                     levers.NewFloorsSwapped = variant.Swapped;
-                    rows.AddRange(Play(hero, cohort.Name, variant.Key, levers, seedList, options));
+                    levers.NewFloorsTierGrowth = variant.Growth;
+                    levers.NewFloorsTierFrom = variant.From;
+                    levers.NewFloorsHordeClockCap = variant.Clock;
+                    levers.NewFloorsTiered = variant.Tiered;
+                    gateShares?.Invoke(levers);
+                    rows.AddRange(Play(hero, cohort.Name, variant.Key, levers, seedList, options, gateShares != null));
                 }
                 TestContext.Progress.WriteLine($"{hero.Name} {cohort.Name}: {watch.Elapsed.TotalMinutes:0.0} min");
             }
             File.WriteAllText(Path.Combine(output, tag + "placed-climb.md"),
-                Report(rows, variants, cohorts, heroes, seedList, realism, roster, watch.Elapsed.TotalMinutes));
+                Report(rows, variants, cohorts, heroes, seedList, realism, rosterName, watch.Elapsed.TotalMinutes));
             File.WriteAllText(Path.Combine(output, tag + "placed-climb.csv"), Csv(rows));
             Assert.That(rows.Count, Is.GreaterThan(0));
         }
 
         private static IEnumerable<Row> Play(DescentSimulation.FoundryHero hero, string cohort, string key,
-            DescentSimulation.FoundryLevers levers, int[] seeds, ParallelOptions options)
+            DescentSimulation.FoundryLevers levers, int[] seeds, ParallelOptions options, bool gloamChain)
         {
             var results = new DescentSimulation.FoundryResult[seeds.Length][];
             Parallel.For(0, seeds.Length, options, i =>
             {
-                DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seeds[i], levers);
+                DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seeds[i], levers,
+                    gloamChain ? DescentSimulation.GloamChain(levers) : null);
                 var floors = new List<DescentSimulation.FoundryResult>();
                 for (DescentSimulation.FoundryResult floor = run; floor != null; floor = floor.NextFloor)
                 {
@@ -322,6 +360,7 @@ namespace Cryptforge.Tests
             var groups = heroIds.Select(h => (Name: HeroName(h), Ids: new[] { h })).ToList();
             if (heroIds.Count > 1)
                 groups.Add(("pooled", heroIds.ToArray()));
+            Summary(md, rows, variants, cohorts, heroIds);
 
             foreach (Variant v in variants)
             {
@@ -501,6 +540,45 @@ namespace Cryptforge.Tests
                 md.AppendLine($"Floors 1-3 against `shipped`, seed by seed (outcome, length, level, health): {differ} of {checkedRuns} runs differ.").AppendLine();
             }
             return md.ToString();
+        }
+
+        // docs/71 section 10's summary (B0b): every variant and cohort, the heroes pooled - each floor from 3 cleared of the
+        // runs that reached it, the climb completed (each hero, pooled), the health share as the gate boss walks out on floors
+        // 3-5 (P50), the stand-in's fights on floors 4 and 5 (P50 and the share in 45-65 s), and floor 5's deaths by the
+        // killing blow (rule / horde / hall / elite / boss; in the gate's fight).
+        private static void Summary(StringBuilder md, List<Row> rows, List<Variant> variants, List<AutopilotCohort> cohorts,
+            List<string> heroIds)
+        {
+            md.AppendLine("## Summary (the heroes pooled)").AppendLine();
+            md.AppendLine($"Cleared of reaching (floors 3 / 4 / 5 / the finale); the climb completed ({string.Join(" / ", heroIds.Select(HeroName))} / pooled); health at gates 3 / 4 / 5 (P50); the stand-in's fight, floor 4 ; floor 5 (P50, share in 45-65 s); floor 5's deaths (rule / horde / hall / elite / boss; in the gate's fight); all deaths on floors 4 / 5.").AppendLine();
+            md.AppendLine("| Variant | Cohort | Cleared of reaching 3 / 4 / 5 / 6 | Completed | Health at gates 3 / 4 / 5 | Stand-in s, 4 ; 5 | Floor 5's deaths | Deaths 4 / 5 |");
+            md.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (Variant v in variants)
+            foreach (AutopilotCohort c in cohorts)
+            {
+                var rs = rows.Where(r => r.Variant == v.Key && r.Cohort == c.Name).ToList();
+                string Of(int n)
+                {
+                    var reached = rs.Select(r => At(r, n)).Where(f => f != null).ToList();
+                    return reached.Count == 0 ? "-" : Percent(reached.Count(Cleared), reached.Count);
+                }
+                var completed = heroIds.Select(h =>
+                {
+                    var hs = rs.Where(r => r.Hero == h).ToList();
+                    return Percent(hs.Count(r => Climbed(r, v.Floors)), hs.Count);
+                }).ToList();
+                completed.Add(Percent(rs.Count(r => Climbed(r, v.Floors)), rs.Count));
+                string Short(List<float> values) => values.Count == 0 ? "-" : $"{F(Percentile(values, .5f), "0.0")} ({Percent(values.Count(x => x >= 45f && x <= 65f), values.Count)})";
+                var died5 = rs.Select(r => At(r, 5)).Where(f => f != null && f.Outcome == DescentSimulation.FoundryOutcome.Died).ToList();
+                int Deaths(int n) => rs.Count(r => At(r, n) != null && At(r, n).Outcome == DescentSimulation.FoundryOutcome.Died);
+                md.AppendLine($"| {v.Key} | {c.Name} | {Of(3)} / {(v.Floors >= 4 ? Of(4) : "-")} / {(v.Floors >= 5 ? Of(5) : "-")} / {(v.Floors >= 6 ? Of(6) : "-")} | " +
+                              $"{string.Join(" / ", completed)} | " +
+                              $"{F(Percentile(GateHealth(rs, 3), .5f), "0.00")} / {(v.Placed ? F(Percentile(GateHealth(rs, 4), .5f), "0.00") : "-")} / {(v.Placed ? F(Percentile(GateHealth(rs, 5), .5f), "0.00") : "-")} | " +
+                              $"{(v.Placed ? Short(GateFights(rs, 4)) + " ; " + Short(GateFights(rs, 5)) : "-")} | " +
+                              $"{(v.Placed ? string.Join(" / ", Causes.Take(5).Select(k => died5.Count(f => Cause(f) == k))) + "; gate " + died5.Count(f => f.DeathPhase == "boss") : "-")} | " +
+                              $"{(v.Floors >= 4 ? Deaths(4).ToString(CultureInfo.InvariantCulture) : "-")} / {(v.Floors >= 5 ? Deaths(5).ToString(CultureInfo.InvariantCulture) : "-")} |");
+            }
+            md.AppendLine();
         }
 
         // A cell's runs in seed order.

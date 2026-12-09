@@ -537,11 +537,10 @@ namespace Cryptforge.Tests
                 Enemy[] definitions = _floor.Rooms[eliteRoom][0];
                 ReleaseWave();
                 _nonCombat = false;
-                int n = _floor.FloorNumber;
                 float scale = _heroStats.Difficulty;
-                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale,
+                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale,
                     _floor.ModifierDamagePercent);
-                float floorHealth = FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth);
+                float floorHealth = FloorScaling.Tiered(_floor.ClimbHealth, _tierHealth);
                 _openPhase.KeeperStopSpot(start, out float kx, out float ky);
                 int count = definitions.Length;
                 _waveMotion = new PackMotion(BodySpacing, PackLayout.HalfWidth * FormationSpacing, Map, kx, ky);
@@ -682,16 +681,15 @@ namespace Cryptforge.Tests
                         y = _placements[0].Y;
                     }
                 }
-                int n = _floor.FloorNumber;
                 float scale = spawn.Difficulty * _heroStats.Difficulty;
                 float healthNow = _horde != null ? HordeHealthNow : 1f;
                 float damageNow = _horde != null ? HordeDamageNow : 1f;
                 float damageBonus = FloorScaling.DamageBonus(
-                    FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale * HordeRule.DamageShare * damageNow,
+                    FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale * HordeRule.DamageShare * damageNow,
                     _floor.ModifierDamagePercent);
                 Foe foe = CreateFoe(definition,
                     FloorScaling.Health(definition.Health,
-                        FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale * _levers.HordeHealthShare * healthNow,
+                        FloorScaling.Tiered(_floor.ClimbHealth, _tierHealth) * scale * _levers.HordeHealthShare * healthNow,
                         _floor.ModifierHealthPercent),
                     damageBonus, false);
                 foe.Gold = 0;
@@ -767,11 +765,10 @@ namespace Cryptforge.Tests
                 Enemy[] wave = _floor.Rooms[hall][Math.Min(OpenPhaseRule.ChallengeWave, _floor.Rooms[hall].Length - 1)];
                 ReleaseWave();
                 _nonCombat = false;
-                int n = _floor.FloorNumber;
                 float scale = _heroStats.Difficulty;
-                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale,
+                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale,
                     _floor.ModifierDamagePercent);
-                float floorHealth = FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth);
+                float floorHealth = FloorScaling.Tiered(_floor.ClimbHealth, _tierHealth);
                 float cx = _openPhase.Challenge.X, cy = _openPhase.Challenge.Y;
                 int count = wave.Length;
                 _waveMotion = new PackMotion(BodySpacing, PackLayout.HalfWidth * FormationSpacing, Map, cx, cy);
