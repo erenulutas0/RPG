@@ -61,8 +61,23 @@ namespace Cryptforge.UI
         internal void Initialize(AshTideService service)
         {
             _service = service;
-            if (service == null || !service.IsActive)
+            if (service == null)
                 return;
+            // docs/71 M3: a placed floor 5's tide binds as its map comes into play; the view is built then, on that map.
+            if (!service.IsActive)
+            {
+                service.Bound += Build;
+                return;
+            }
+            Build();
+        }
+
+        // Every shape built once, on the tide and under the open map's view in play.
+        private void Build()
+        {
+            if (_holder != null || _service == null || !_service.IsActive)
+                return;
+            AshTideService service = _service;
             _arena = FindFirstObjectByType<ArenaView>();
             _map = _arena.OpenMap;
             _tide = service.Tide;
@@ -232,7 +247,7 @@ namespace Cryptforge.UI
         // The frame's look (internal for the allocation test).
         internal void Refresh()
         {
-            if (_service == null || !_service.IsActive)
+            if (_service == null || !_service.IsActive || _holder == null)
                 return;
             bool running = enabled && _service.IsRunning;
             AshTideReading reading = _service.Reading;
@@ -294,6 +309,8 @@ namespace Cryptforge.UI
 
         private void OnDestroy()
         {
+            if (_service != null)
+                _service.Bound -= Build;
             Object[] owned = { _ashMesh, _lineNormalMesh, _lineBandMesh, _bandTintMesh, _swellMesh, _ashMaterial,
                 _lineNormalMaterial, _lineBandMaterial, _bandTintMaterial, _swellMaterial };
             foreach (Object o in owned)

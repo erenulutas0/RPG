@@ -1,3 +1,4 @@
+using Cryptforge.Combat;
 using Cryptforge.Localisation;
 using UnityEngine;
 
@@ -49,6 +50,23 @@ namespace Cryptforge.Content
         [SerializeField] private FloorModifierDefinition _modifier;
         [SerializeField] private FloorDefinition _nextFloor;
         [SerializeField] private FloorTheme _theme;
+        // docs/71 M3, the new floors placed as floors 4 and 5 (development/floors-4-5.txt, DevelopmentStart.FloorsFourFive):
+        // the floor a run goes down to from this one when the switch is on, in place of _nextFloor (the Gloam Gardens' is the
+        // Choir of Gears); null, or the switch off, keeps _nextFloor. EncounterController.NextFloorOf is the one reader.
+        [SerializeField] private FloorDefinition _placedNextFloor;
+        // docs/71 M3: the new floor's map this floor plays on (NewFloorStart's key, "choir" or "observatory"), its rooms at
+        // the map's sites and its rule its hazard's (the bell, the ash tide); empty for the court. Read only with the switch.
+        [SerializeField] private string _newFloorMap;
+        // docs/71 section 10 (B0b): a climb-scaled floor's tier grows by this factor a floor above _tierFromFloor instead of
+        // ClimbScaling.Growth (ClimbScaling.HealthAbove / DamageAbove, the simulation's FoundryFloor.TierGrowth); zero keeps
+        // ClimbScaling's own tier. Floors 4 and 5: x1.05 above floor 3.
+        [SerializeField, Min(0f)] private float _tierGrowth;
+        [SerializeField, Min(0)] private int _tierFromFloor;
+        // docs/71 section 9.5: a floor that is not climb-scaled, played higher than the floor its two multipliers were
+        // authored at, carries them up by ClimbScaling.Raised (x1.4 a floor) - the Final Swarm authored at floor 4 and played
+        // at floor 6 with the new floors placed (x1.96), the simulation's FoundryLevers.NewFloorsFinaleRaised. Zero, or the
+        // floor played at or below it, keeps them as authored.
+        [SerializeField, Min(0)] private int _authoredAtFloor;
 
         public string Id => _id;
         // Localisation key <id>.name (ContentKeys); the field is the English.
@@ -69,6 +87,32 @@ namespace Cryptforge.Content
         public FloorModifierDefinition Modifier => _modifier;
         public FloorDefinition NextFloor => _nextFloor;
         public FloorTheme Theme => _theme;
+        public FloorDefinition PlacedNextFloor => _placedNextFloor;
+        // Null for the court (an empty field).
+        public string NewFloorMap => string.IsNullOrEmpty(_newFloorMap) ? null : _newFloorMap;
+        public float TierGrowth => _tierGrowth;
+        public int TierFromFloor => _tierFromFloor;
+        public int AuthoredAtFloor => _authoredAtFloor;
+
+        // The floor's climb tiers at the height it is played (floorNumber): ClimbScaling's own, or the growth above a floor
+        // (B0b), through the one never-inlined body each the simulation's FoundryFloor.ClimbHealth / ClimbDamage read.
+        public float ClimbHealthAt(int floorNumber) => _tierGrowth > 0f
+            ? ClimbScaling.HealthAbove(floorNumber, _tierFromFloor, _tierGrowth)
+            : ClimbScaling.Health(floorNumber);
+
+        public float ClimbDamageAt(int floorNumber) => _tierGrowth > 0f
+            ? ClimbScaling.DamageAbove(floorNumber, _tierFromFloor, _tierGrowth)
+            : ClimbScaling.Damage(floorNumber);
+
+        // The authored (not climb-scaled) multipliers at the height the floor is played: raised by ClimbScaling.Raised for
+        // the floors above _authoredAtFloor, as authored otherwise.
+        public float AuthoredHealthAt(int floorNumber) => _authoredAtFloor > 0 && floorNumber > _authoredAtFloor
+            ? ClimbScaling.Raised(_enemyHealthMultiplier, floorNumber - _authoredAtFloor)
+            : _enemyHealthMultiplier;
+
+        public float AuthoredDamageAt(int floorNumber) => _authoredAtFloor > 0 && floorNumber > _authoredAtFloor
+            ? ClimbScaling.Raised(_enemyDamageMultiplier, floorNumber - _authoredAtFloor)
+            : _enemyDamageMultiplier;
 
         public RoomDefinition RoomAt(int index) => _rooms[index];
     }

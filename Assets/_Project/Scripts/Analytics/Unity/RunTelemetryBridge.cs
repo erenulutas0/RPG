@@ -130,10 +130,11 @@ namespace Cryptforge.Analytics
         // inactive rule writes nothing; a court run's lines are untouched.
         public void WatchFloorRules(Cryptforge.Core.BellService bell, Cryptforge.Core.AshTideService ash)
         {
-            if (bell != null && bell.IsActive)
+            // Each rule's service, bound or not yet: docs/71 M3's placed floors bind theirs as each map comes into play.
+            if (bell != null)
                 bell.Tolled += () => _telemetry.RecordBellToll(bell.Toll, bell.TolledAt, BellHeroName(bell.HeroReach),
                     bell.EnemiesStruck, bell.EnemiesKilled);
-            if (ash != null && ash.IsActive)
+            if (ash != null)
                 ash.TideEnded += () => _telemetry.RecordAshTide(ash.TideIndex, ash.TideStart, ash.TideBand, ash.TideHeroSeconds,
                     ash.TideDamage, ash.FloorSeconds);
         }

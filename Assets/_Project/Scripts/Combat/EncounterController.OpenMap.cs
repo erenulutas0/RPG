@@ -103,8 +103,8 @@ namespace Cryptforge.Combat
             if (_arena == null || !_arena.IsFoundryRegion || _floor == null || startFloor > 1 ||
                 !ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor))
                 return null;
-            // docs/66 M1: a new floor takes precedence over the open map.
-            if (NewFloorKeyFor(startFloor) != null)
+            // docs/66 M1: a new floor takes precedence over the open map; docs/71 M3: so do the placed new floors.
+            if (NewFloorKeyFor(startFloor) != null || PlacesNewFloors)
                 return null;
             return OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch());
         }
@@ -115,7 +115,8 @@ namespace Cryptforge.Combat
         private void DecideOpenMap(FloorDefinition first, int firstNumber)
         {
             // docs/66 M1: a run on a new floor plays no open map (new-floor.txt takes precedence over open-map.txt).
-            _openMapKey = !PlaysNewFloor && _arena != null && _arena.IsFoundryRegion && firstNumber == 1 &&
+            // docs/71 M3: nor does a run with the new floors placed (floors-4-5.txt takes precedence over both).
+            _openMapKey = !PlaysNewFloor && !PlacesNewFloors && _arena != null && _arena.IsFoundryRegion && firstNumber == 1 &&
                           ReferenceEquals(first, _floor)
                 ? OpenMapStart.KeyFromSwitch(DevelopmentStart.OpenMapSwitch())
                 : null;

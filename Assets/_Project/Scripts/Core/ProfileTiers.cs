@@ -25,8 +25,11 @@ namespace Cryptforge.Core
             !DifficultyTiers.TryBelow(tier, out DifficultyTier below) || HasCompleted(below);
 
         // Whether a map may start a run on this tier: the tier open, and the floor reached on it (MapUnlock).
-        public bool IsMapOpen(int floorNumber, DifficultyTier tier) =>
-            IsOpen(tier) && MapUnlock.IsOpen(floorNumber, DeepestFloorCleared(tier));
+        public bool IsMapOpen(int floorNumber, DifficultyTier tier) => IsMapOpen(floorNumber, tier, false);
+
+        // The same with the new floors placed (docs/71 M3's switch: floors 4 and 5 are starts) or not.
+        public bool IsMapOpen(int floorNumber, DifficultyTier tier, bool floorsPlaced) =>
+            IsOpen(tier) && MapUnlock.IsOpen(floorNumber, DeepestFloorCleared(tier), floorsPlaced);
 
         // The tiers completed in order, counted: 0 none, 1 Forged, 2 Tempered, ... (version 4's highestTierCompleted).
         public int CompletedInOrder

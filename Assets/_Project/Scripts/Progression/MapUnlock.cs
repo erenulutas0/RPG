@@ -11,8 +11,12 @@ namespace Cryptforge.Progression
         // The English; the words shown are Hint's, in the language the game speaks.
         public const string HintFormat = "Clear floor {0} to unlock";
 
-        public static bool IsOpen(int floorNumber, int deepestFloorCleared) =>
-            DescentStart.IsStart(floorNumber) &&
+        public static bool IsOpen(int floorNumber, int deepestFloorCleared) => IsOpen(floorNumber, deepestFloorCleared, false);
+
+        // The same with the new floors placed (docs/71 M3: the Choir of Gears a start once floor 3 is cleared, the Ashen
+        // Observatory once floor 4 is) or not.
+        public static bool IsOpen(int floorNumber, int deepestFloorCleared, bool floorsPlaced) =>
+            DescentStart.IsStart(floorNumber, floorsPlaced) &&
             (floorNumber == DescentStart.FirstFloor || deepestFloorCleared >= floorNumber - 1);
 
         // How a locked map is opened: "Clear floor 1 to unlock" for the Vaults, in the language the game speaks (Loc).

@@ -28,9 +28,28 @@ namespace Cryptforge.Progression
         public const int FinaleFloor = 4;
         public const int FloorTwoArrivalLevel = 31;
         public const int FloorThreeArrivalLevel = 44;
+        // docs/71 M3 (development/floors-4-5.txt): with the new floors placed the climb is six stages - floors 1-3, the Choir
+        // of Gears (4), the Ashen Observatory (5), then the finale (6) - and the map choice offers starts down to floor 5.
+        // Their arrival levels are docs/71 section 10.4's (B0b at x1.05, NewFloorsPlacedResearch on seeds 1-2000, docs/53's
+        // method: the careful pilot's level as it walks down the checkpoint, both heroes pooled, P50): floor 4 53 (P25-P75
+        // 52-54), floor 5 60 (60-62) - B0's to a level, every cohort's alike.
+        public const int PlacedDeepestStart = 5;
+        public const int PlacedFinaleFloor = 6;
+        public const int FloorFourArrivalLevel = 53;
+        public const int FloorFiveArrivalLevel = 60;
 
         // Whether a run may be asked to start on this floor.
         public static bool IsStart(int floorNumber) => floorNumber >= FirstFloor && floorNumber <= DeepestStart;
+
+        // The same with the new floors placed (floorsPlaced: docs/71 M3's switch on) or not.
+        public static bool IsStart(int floorNumber, bool floorsPlaced) =>
+            floorNumber >= FirstFloor && floorNumber <= DeepestStartOf(floorsPlaced);
+
+        // The deepest start: floor 3, or floor 5 with the new floors placed.
+        public static int DeepestStartOf(bool floorsPlaced) => floorsPlaced ? PlacedDeepestStart : DeepestStart;
+
+        // The Descent's last floor: the finale at floor 4, or at floor 6 with the new floors placed.
+        public static int FinaleFloorOf(bool floorsPlaced) => floorsPlaced ? PlacedFinaleFloor : FinaleFloor;
 
         // The level a hero starting on this floor begins at: 0 (a fresh hero) on floor 1 or anything that is not a start.
         public static int CatchUpLevel(int startFloor)
@@ -43,13 +62,29 @@ namespace Cryptforge.Progression
             }
         }
 
+        // The same with the new floors placed (floors 4 and 5 are starts then) or not (CatchUpLevel above).
+        public static int CatchUpLevel(int startFloor, bool floorsPlaced)
+        {
+            if (!floorsPlaced)
+                return CatchUpLevel(startFloor);
+            switch (startFloor)
+            {
+                case 4: return FloorFourArrivalLevel;
+                case 5: return FloorFiveArrivalLevel;
+                default: return CatchUpLevel(startFloor);
+            }
+        }
+
         // Raises a fresh run to the start floor's level, its level-ups left to choose (RunState.PendingUpgrades), and
         // returns how many levels it gained. Nothing on floor 1, or once the run has ended or already stands that high.
-        public static int CatchUp(RunState run, int startFloor)
+        public static int CatchUp(RunState run, int startFloor) => CatchUp(run, startFloor, false);
+
+        // The same with the new floors placed or not (CatchUpLevel(startFloor, floorsPlaced)).
+        public static int CatchUp(RunState run, int startFloor, bool floorsPlaced)
         {
             if (run == null)
                 throw new ArgumentNullException(nameof(run));
-            int level = CatchUpLevel(startFloor);
+            int level = CatchUpLevel(startFloor, floorsPlaced);
             if (run.HasEnded || level <= run.Level)
                 return 0;
             int before = run.Level;

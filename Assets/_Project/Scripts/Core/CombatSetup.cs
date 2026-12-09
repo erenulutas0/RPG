@@ -459,13 +459,19 @@ namespace Cryptforge.Core
             }
             // docs/66 M1 (development/new-floor.txt): a run whose floor 1 plays a new floor's map - the encounter has shown it
             // and stood the hero at its entry, so the walk and the camera are put there too, and again at the court's entry when
-            // the floor is left. No jump: the new floors play none.
-            if (_encounters.PlaysNewFloor)
+            // the floor is left. No jump: the new floors play none. docs/71 M3 (development/floors-4-5.txt): a run with the new
+            // floors placed - a deeper start on floor 4 or 5 begins on its map, and each descent onto or off one puts the walk
+            // and the camera at the map's entry or the court's.
+            if (_encounters.HasNewFloors)
             {
-                if (movement != null)
-                    movement.PlaceAt(_encounters.HeroFloorX, _encounters.HeroFloorY);
-                SnapCamera();
-                _encounters.NewFloorLeft += OnNewFloorLeft;
+                if (_encounters.IsOnNewFloor)
+                {
+                    if (movement != null)
+                        movement.PlaceAt(_encounters.HeroFloorX, _encounters.HeroFloorY);
+                    SnapCamera();
+                }
+                _encounters.NewFloorLeft += OnFloorMapChanged;
+                _encounters.NewFloorEntered += OnFloorMapChanged;
             }
             // docs/65 B4a: the jump's ready cue under the hero's feet, wherever the run jumps (the probe's court, the open map).
             if (_encounters.Jump != null && movement != null)
@@ -478,8 +484,9 @@ namespace Cryptforge.Core
             gameObject.AddComponent<PitEruptionView>().Initialize(Pit);
             // docs/66 M1: a new floor's rule - the bell on the Choir, the ash tide on the Observatory - each running only while
             // the floor in play's sites name it (as the pit's does on the court's), drawn, and logged as each toll and tide
-            // ends. Nothing on any other run.
-            if (_encounters.PlaysNewFloor)
+            // ends; docs/71 M3: on a run with the new floors placed too, each bound as its floor's map comes into play. Nothing
+            // on any other run.
+            if (_encounters.HasNewFloors)
             {
                 Bell = gameObject.AddComponent<BellService>();
                 Bell.Initialize(this, _hero);
@@ -564,7 +571,7 @@ namespace Cryptforge.Core
         // every level-up of it left to choose before the first wave.
         private void CatchUpToStartFloor()
         {
-            DescentStart.CatchUp(Run, StartFloor);
+            DescentStart.CatchUp(Run, StartFloor, _encounters.PlacesNewFloors);
             if (Choices.IsOpen)
                 _firstWaveAfterChoices = true;
             else if (!Run.HasEnded)
@@ -579,7 +586,7 @@ namespace Cryptforge.Core
         // and only while the choice is open. tier null keeps the scene's.
         public void StartOnMap(int floorNumber, HeroDefinition hero = null, DifficultyTier? tier = null)
         {
-            bool deeper = floorNumber > DescentStart.FirstFloor && DescentStart.IsStart(floorNumber);
+            bool deeper = floorNumber > DescentStart.FirstFloor && DescentStart.IsStart(floorNumber, PlacesNewFloors);
             DifficultyTier chosen = tier ?? Tier;
             // A tier not yet opened, or a deeper map not yet reached on the chosen tier (MapUnlock), starts nothing; the
             // choice stays open.
@@ -664,6 +671,10 @@ namespace Cryptforge.Core
                 OpenMap = _encounters.OpenMapKeyFor(StartFloor),
                 // docs/66 M1: the new floor a run's floor 1 plays (development/new-floor.txt), null otherwise.
                 NewFloor = _encounters.NewFloorKeyFor(StartFloor),
+                // docs/71 M3: with the new floors placed (development/floors-4-5.txt), run_start says so and run_end names the
+                // floor the run ended on; null on every other run, whose lines keep their keys.
+                FloorId = _encounters.PlacesNewFloors ? () => _encounters.Floor != null ? _encounters.Floor.Id : null
+                    : (Func<string>)null,
                 Gear = Gear,
                 Tier = Tier,
                 KillerId = () => KillerTelemetryId,
@@ -874,8 +885,9 @@ namespace Cryptforge.Core
         }
 
         // docs/66 M1: the new floor's map was left for the court (the descent from its floor 1), the hero at the court's
-        // entry: the walk is put there on the court's ground and the camera on the hero at once.
-        private void OnNewFloorLeft(float x, float y)
+        // entry: the walk is put there on the court's ground and the camera on the hero at once. docs/71 M3: the same as a
+        // placed floor's map comes into play by a descent, the hero at its entry.
+        private void OnFloorMapChanged(float x, float y)
         {
             _attack.ClearMines();
             HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
@@ -1116,7 +1128,11 @@ namespace Cryptforge.Core
         // without the panel.
         public bool IsMapOpen(int floorNumber) => IsMapOpen(floorNumber, Tier);
 
-        public bool IsMapOpen(int floorNumber, DifficultyTier tier) => Profile.Tiers.IsMapOpen(floorNumber, tier);
+        public bool IsMapOpen(int floorNumber, DifficultyTier tier) => Profile.Tiers.IsMapOpen(floorNumber, tier, PlacesNewFloors);
+
+        // docs/71 M3 (development/floors-4-5.txt): whether this run climbs the six stages, so the map choice offers the Choir
+        // of Gears (floor 4) and the Ashen Observatory (floor 5) as starts once reached (EncounterController.PlacesNewFloors).
+        public bool PlacesNewFloors => _encounters != null && _encounters.PlacesNewFloors;
 
         // Whether a run may be played on this tier: Forged always, another once the Descent is completed on the tier below
         // it. No development exception, as for the maps.
@@ -1520,7 +1536,7 @@ namespace Cryptforge.Core
                 return;
             }
 
-            FloorDefinition next = _encounters.Floor.NextFloor;
+            FloorDefinition next = _encounters.NextFloor;
             string modifier = next.Modifier != null ? next.Modifier.Description : _text.NoFloorModifier;
             Checkpoint.Open(CheckpointOptions(_text.ExtractName, _text.ExtractDescriptionFormat, _text.DescendName,
                 _text.DescendDescriptionFormat, Run.Gold, next.DisplayName, modifier));

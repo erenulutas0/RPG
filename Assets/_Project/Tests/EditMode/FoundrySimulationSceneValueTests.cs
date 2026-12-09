@@ -776,7 +776,7 @@ namespace Cryptforge.Tests
         // A foundry floor of the simulation against its asset: id, climb scaling, modifier, its own foundry knobs, the rooms'
         // kinds, waves and enemies (a forge's options in the order the autopilot takes them) and the horde's roles. On floor 3
         // (wraiths) a Pollen Wraith of the asset is the simulation's Mite (AssertEnemy).
-        private static void AssertFloor(FloorDefinition asset, DescentSimulation.FoundryFloor floor, bool wraiths = false)
+        internal static void AssertFloor(FloorDefinition asset, DescentSimulation.FoundryFloor floor, bool wraiths = false)
         {
             Assert.That(asset, Is.Not.Null);
             string where = asset.Id;

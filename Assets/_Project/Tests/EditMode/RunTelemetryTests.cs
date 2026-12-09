@@ -1561,6 +1561,46 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.NewFloor = string.Empty)));
         }
 
+        // docs/71 M3: a run with the new floors placed (development/floors-4-5.txt) says so on run_start (floors_placed, after
+        // the keys every run writes) and names the floor it ended on by its id on run_end (floor_id, last) - the Choir of
+        // Gears' or the Ashen Observatory's as floor_complete names them; a run without it keeps both lines' keys.
+        [Test]
+        public void ARunWithTheNewFloorsPlacedNamesTheFloorItEndedOn()
+        {
+            string[] runStartKeys =
+            {
+                "v", "seq", "t", "st", "session", "run", "event",
+                "run_ordinal", "hero_id", "weapon_id", "relic_id", "ability_id", "forge_gold", "deepest_floor", "seed"
+            };
+            var shipped = new Telemetry();
+            var shippedScene = new Scene(null);
+            var shippedRecorder = new RunTelemetry(shippedScene.ContextFor(shipped.Session));
+            shippedRecorder.Begin();
+            shippedScene.Die("enemy_grunt");
+            Assert.That(Single(shipped.Lines(), "run_start").Keys, Is.EqualTo(runStartKeys), "The shipped climb's line as it was.");
+            Assert.That(Single(shipped.Lines(), "run_end").Keys, Is.EqualTo(With(RunEndKeys, SkillOneUses)));
+            shippedRecorder.Dispose();
+
+            var telemetry = new Telemetry();
+            var scene = new Scene(null);
+            string floor = "floor_choir_of_gears";
+            RunTelemetryContext context = scene.ContextFor(telemetry.Session);
+            context.FloorId = () => floor;
+            var recorder = new RunTelemetry(context);
+            recorder.Begin();
+            Line start = Single(telemetry.Lines(), "run_start");
+            Assert.That(start.Keys, Is.EqualTo(With(runStartKeys, "floors_placed")));
+            Assert.That(start.Bool("floors_placed"), Is.True);
+            recorder.ObserveProgress(5, "floor_ashen_observatory", 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(1f, 1f);
+            floor = "floor_ashen_observatory";
+            scene.Die("enemy_grunt");
+            Line end = Single(telemetry.Lines(), "run_end");
+            Assert.That(end.Keys, Is.EqualTo(With(RunEndKeys, SkillOneUses, "floor_id")), "Last of all.");
+            Assert.That(end.Text("floor_id"), Is.EqualTo("floor_ashen_observatory"), "Read as the run ends.");
+            recorder.Dispose();
+        }
+
         // docs/66 M1's floor rules: each toll of the Choir's bell as bell_toll (its number, the floor's clock as it rang, the
         // hero struck, sheltered, outside or never reached, the enemies struck and felled) and each of the Observatory's ash
         // tides as ash_tide (its number, its start, the band, the hero's seconds in it, the drain's damage, the floor's clock
