@@ -136,6 +136,9 @@ namespace Cryptforge.Tests
             NewFloor fiveRule = levers.NewFloorsOnCourt ? NewFloor.None : levers.NewFloorsSwapped ? NewFloor.Choir : NewFloor.Observatory;
             FoundryFloor choir = Placed(three, fourRule, PlacedChoirFloor, fourShare);
             FoundryFloor observatory = Placed(three, fiveRule, PlacedObservatoryFloor, fiveShare);
+            // docs/71 N1: Choirmaster Nine at the Choir's gate where the levers ask for him (DescentSimulation.Nine.cs).
+            NineAtGate(choir, levers);
+            NineAtGate(observatory, levers);
             // B0b (docs/71 section 10): the new floors' tiers and the horde's clock, research only.
             foreach (FoundryFloor placed in new[] { choir, observatory })
             {

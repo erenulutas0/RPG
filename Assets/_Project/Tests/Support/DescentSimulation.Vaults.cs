@@ -763,6 +763,9 @@ namespace Cryptforge.Tests
                 // docs/64's Myrr: her hook free at her feet and after roots caught the hero (DescentSimulation.Myrr.cs).
                 if (IsMyrr(foe))
                     return MyrrHookHeld();
+                // docs/71's Nine: his baton free for a hero at his feet (DescentSimulation.Nine.cs).
+                if (_nine != null)
+                    return NineBatonHeld();
                 if (!IsRegent(foe))
                     return _slam.HoldsWeaponFor(_levers.WardenRecoverySeconds);
                 float recovery = _levers.RegentRodRecovery >= 0f ? _levers.RegentRodRecovery : _levers.WardenRecoverySeconds;

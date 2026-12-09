@@ -407,5 +407,168 @@ namespace Cryptforge.Tests
 
         private static float Distance(float ax, float ay, float bx, float by) =>
             (float)Math.Sqrt((ax - bx) * (double)(ax - bx) + (ay - by) * (double)(ay - by));
+
+        // ---- docs/71 N1: Choirmaster Nine's rows ------------------------------------------------------------------
+
+        // R4-breath and R4-hush (docs/71 2.6): in his fight only a pillar's shadow shelters (the chapels, the alcove and the
+        // passage are struck), so each hall cell's race is to the nearest strip alone - R4's walk to the shade against the
+        // breath and the front's run to the strips' nearest node (FrontReach) - at his phase-one breath (BreathSeconds) and
+        // his phase-two breath (BreathSecondsPhaseTwo); and in phase two with each pillar hushed in turn, the race to the
+        // nearest strip of another pillar: the cells with no other shadow in the race, by pillar. R4-breath passes with no
+        // cell past the phase-one race; R4-hush with at most HushCellsMost past the phase-two race for every pillar (above
+        // it, docs/71's fallback is the 2.5 s breath in phase two).
+        public const int HushCellsMost = 20;
+
+        public static NineValidation ValidateNine(BellLevers levers = null, ChoirmasterLevers nine = null)
+        {
+            levers = levers ?? new BellLevers();
+            levers.Check();
+            nine = nine ?? new ChoirmasterLevers();
+            nine.Check();
+            ChoirValidation c = Validate(levers);
+            OpenMap map = c.Map;
+            BellHall hall = c.Hall;
+            int pillars = hall.PillarCount;
+            int entry = map.SiteIndex(OpenMapSiteKind.Entry, 1);
+            OpenMapField fromEntry = map.Nav.SiteField(entry);
+            // Each pillar's strip's walk from every node: OpenMapNav's field from each of its nodes (R4's), the least.
+            var toStrip = new int[pillars][];
+            for (int k = 0; k < pillars; k++)
+            {
+                toStrip[k] = new int[map.NodeCount];
+                for (int i = 0; i < map.NodeCount; i++)
+                    toStrip[k][i] = OpenMapField.Unreached;
+            }
+            var field = new OpenMapField(map.NodeCount);
+            for (int node = 0; node < map.NodeCount; node++)
+            {
+                if (!map.Clear(node) || fromEntry[node] == OpenMapField.Unreached)
+                    continue;
+                float x = map.NodeX(node), y = map.NodeY(node);
+                int k = hall.Contains(x, y) ? hall.Shadow(x, y) : -1;
+                if (k < 0)
+                    continue;
+                map.Nav.Build(field, node);
+                for (int n = 0; n < field.NodeCount; n++)
+                    if (field[n] < toStrip[k][n])
+                        toStrip[k][n] = field[n];
+            }
+            var v = new NineValidation
+            {
+                Hall = c, Breath = nine.BreathSeconds, BreathTwo = nine.BreathSecondsPhaseTwo,
+                BreathReach = FrontReach(WithWarning(levers, nine.BreathSeconds), c.StripEntry),
+                BreathTwoReach = FrontReach(WithWarning(levers, nine.BreathSecondsPhaseTwo), c.StripEntry),
+                HushPast = new int[pillars], HushPastAtBreath = new int[pillars], HushWorst = new float[pillars]
+            };
+            const float corner = .70710678f;
+            for (int cell = 0; cell < map.Columns * map.Rows; cell++)
+            {
+                int column = cell % map.Columns, row = cell / map.Columns;
+                float x = map.CentreX(column), y = map.CentreY(row);
+                if (!OpenMap.IsWalkable(map.Cell(column, row)) || !hall.Contains(x, y))
+                    continue;
+                // The cell's least walk to each strip by its clear corners (R4's way).
+                var best = new int[pillars];
+                for (int k = 0; k < pillars; k++)
+                    best[k] = OpenMapField.Unreached;
+                bool stands = false;
+                for (int q = 0; q < 4; q++)
+                {
+                    int node = (row + (q >> 1)) * map.NodeColumns + column + (q & 1);
+                    if (!map.Clear(node))
+                        continue;
+                    stands = true;
+                    for (int k = 0; k < pillars; k++)
+                        best[k] = Math.Min(best[k], toStrip[k][node]);
+                }
+                if (!stands)
+                    continue;
+                v.HallCells++;
+                int shadow = hall.Shadow(x, y);
+                float any = Walk(best, -1, shadow, corner);
+                if (any > v.BreathReach)
+                    v.BreathPast.Add(cell);
+                if (any > v.BreathTwoReach)
+                    v.BreathTwoPast.Add(cell);
+                for (int k = 0; k < pillars; k++)
+                {
+                    float other = Walk(best, k, shadow, corner);
+                    v.HushWorst[k] = Math.Max(v.HushWorst[k], other);
+                    if (other > v.BreathTwoReach)
+                        v.HushPast[k]++;
+                    if (other > v.BreathReach)
+                        v.HushPastAtBreath[k]++;
+                }
+            }
+            int most = 0;
+            for (int k = 0; k < pillars; k++)
+                most = Math.Max(most, v.HushPast[k]);
+            var parts = new List<string>();
+            for (int k = 0; k < pillars; k++)
+                parts.Add($"P{k + 1} {v.HushPast[k]} ({v.HushPastAtBreath[k]}; worst {F(v.HushWorst[k])})");
+            v.Rules.Add(new OpenMapRuleResult
+            {
+                Id = "R4-breath", Rule = "every hall spot's race to a pillar's shadow (no other shelter) within his breath",
+                Passed = v.BreathPast.Count == 0,
+                Detail = $"{v.HallCells} hall cells; past the race at the {F(v.Breath)} s breath ({F(v.BreathReach)} units): {v.BreathPast.Count}; at the {F(v.BreathTwo)} s phase-two breath ({F(v.BreathTwoReach)}): {v.BreathTwoPast.Count}"
+            });
+            v.Rules.Add(new OpenMapRuleResult
+            {
+                Id = "R4-hush", Rule = $"with each pillar hushed, the hall spots with no other shadow in the phase-two race (at most {HushCellsMost})",
+                Passed = most <= HushCellsMost,
+                Detail = $"cells past the {F(v.BreathTwo)} s race ({F(v.BreathTwoReach)} units) by the pillar hushed (in brackets past the {F(v.Breath)} s race; the worst walk): {string.Join("; ", parts)}"
+            });
+            return v;
+        }
+
+        // A hall cell's walk to the nearest strip but skip's (0 in a shadow other than skip's): its corner and the field.
+        private static float Walk(int[] best, int skip, int shadow, float corner)
+        {
+            if (shadow >= 0 && shadow != skip)
+                return 0f;
+            int least = OpenMapField.Unreached;
+            for (int k = 0; k < best.Length; k++)
+                if (k != skip)
+                    least = Math.Min(least, best[k]);
+            return least == OpenMapField.Unreached ? float.PositiveInfinity : corner + least / (float)OpenMapField.Unit;
+        }
+
+        private static BellLevers WithWarning(BellLevers levers, float warning)
+        {
+            BellLevers copy = levers.Copy();
+            copy.WarningSeconds = warning;
+            return copy;
+        }
+    }
+
+    // docs/71 N1's validation of the Choir for Choirmaster Nine's fight (ChoirOfGearsValidator.ValidateNine): R4-breath and
+    // R4-hush, the cells past each race (cell index row * Columns + column).
+    public sealed class NineValidation
+    {
+        public ChoirValidation Hall;
+        public readonly List<OpenMapRuleResult> Rules = new List<OpenMapRuleResult>();
+        public float Breath;
+        public float BreathTwo;
+        public float BreathReach;
+        public float BreathTwoReach;
+        public int HallCells;
+        public readonly List<int> BreathPast = new List<int>();
+        public readonly List<int> BreathTwoPast = new List<int>();
+        // With pillar k hushed: the cells past the phase-two race, past the phase-one race, and the worst walk.
+        public int[] HushPast;
+        public int[] HushPastAtBreath;
+        public float[] HushWorst;
+
+        public OpenMapRuleResult this[string id] => Rules.Find(r => r.Id == id);
+
+        public string Report()
+        {
+            var text = new StringBuilder();
+            text.Append("| Rule | ").Append(ChoirOfGearsLayout.Name).Append(" | Reading |\n|---|---|---|\n");
+            foreach (OpenMapRuleResult rule in Rules)
+                text.Append("| ").Append(rule.Id).Append(' ').Append(rule.Rule).Append(" | ")
+                    .Append(rule.Passed ? "pass" : "**FAIL**").Append(" | ").Append(rule.Detail).Append(" |\n");
+            return text.ToString();
+        }
     }
 }

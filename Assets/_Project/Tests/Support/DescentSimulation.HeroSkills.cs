@@ -553,13 +553,15 @@ namespace Cryptforge.Tests
             private bool BlowComing(float window)
             {
                 Foe boss = _slamBoss;
-                if (boss == null || !boss.IsAlive || !_slam.IsMarked ||
-                    !SkillFootwork.BlowDueWithin(_slam.TelegraphProgress, _slam.Telegraph, window, Step))
+                if (boss == null || !boss.IsAlive || !GateMarked ||
+                    !SkillFootwork.BlowDueWithin(GateTelegraphProgress, GateTelegraph, window, Step))
                     return false;
                 if (IsRegent(boss))
                     return _regentLanes != null && _regentLanes.Holds(HeroX, HeroY, 0f);
                 // Myrr's snare erupts over its own ring, not the Warden's circle (as the scene's autopilot reads it).
-                float radius = IsMyrr(boss) && _snare != null ? _snare.Radius : WardenRule.SlamRadius;
+                float radius = IsMyrr(boss) && _snare != null ? _snare.Radius
+                    : _nine != null ? _nineLevers.DownbeatRadius
+                    : WardenRule.SlamRadius;
                 return SkillRule.Within(HeroX, HeroY, _markX, _markY, radius);
             }
 
@@ -590,8 +592,8 @@ namespace Cryptforge.Tests
                 hx = hy = 0f;
                 Foe target = null;
                 Foe gate = GateBoss;
-                if (gate != null && IsValid(gate) && _runLevers.RushEngagesTheGateBoss && !_slam.IsMarked &&
-                    _slam.HoldsWeaponFor(_levers.WardenRecoverySeconds))
+                if (gate != null && IsValid(gate) && _runLevers.RushEngagesTheGateBoss && !GateMarked &&
+                    GateHoldsWeaponFor(_levers.WardenRecoverySeconds))
                     target = gate;
                 else if (_eliteWave && _elites.Count > 0 && IsValid(_elites[0]))
                     target = _elites[0];

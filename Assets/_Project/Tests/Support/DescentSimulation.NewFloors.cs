@@ -155,6 +155,8 @@ namespace Cryptforge.Tests
             FoundryFloor shaped = floor.Reshaped(floor.Rooms, floor.Kinds);
             shaped.Layout = LayoutOf(levers.NewFloor);
             shaped.Rule = levers.NewFloor;
+            // docs/71 N1: Choirmaster Nine at its gate where the levers ask for him (DescentSimulation.Nine.cs).
+            NineAtFloorOne(shaped, levers);
             return shaped;
         }
 
@@ -250,6 +252,11 @@ namespace Cryptforge.Tests
                 _ashWarning = 0f;
                 _ashSince = float.NaN;
                 _ashTideCounted = -1;
+                // docs/71 N1: no Nine on a floor yet (DescentSimulation.Nine.cs).
+                _nineTollFrom = -1;
+                _nineTollTo = int.MaxValue;
+                _nineWaveHush = -1;
+                _nineWaveLive = false;
                 _newFloor = rule;
                 _habits = NewFloorHabits.Of(_levers.Cohort);
                 // The habit dice a floor (floor 1's stream 0, as M2 drew it).
@@ -384,8 +391,15 @@ namespace Cryptforge.Tests
                     foe.BellSeen = true;
                     foe.BellToll = _choirBell.Tolls;
                 }
+                // docs/71 N1: as Nine's wave ends, phase two's hush; his waves read by his rule (DescentSimulation.Nine.cs).
+                NineWaveEnds();
                 if (!_choirBell.WaveRunning)
                     return;
+                if (NineWave)
+                {
+                    NineReads();
+                    return;
+                }
                 // The hero first, then every enemy, as the pit's spill reads them.
                 int before = _heroToll;
                 if (_choirBell.Strikes(ref _heroToll, HeroX, HeroY))
@@ -488,7 +502,9 @@ namespace Cryptforge.Tests
                 if (!NewFloorOn)
                     return false;
                 if (_choirBell != null)
-                    return BellShelterGoal(x, y, ref gx, ref gy, ref stop);
+                    return NineConducts()
+                        ? NineShelterGoal(x, y, ref gx, ref gy, ref stop)
+                        : BellShelterGoal(x, y, ref gx, ref gy, ref stop);
                 if (_ash != null)
                     return AshShelterGoal(x, y, ref gx, ref gy, ref stop);
                 return false;
