@@ -155,6 +155,8 @@ namespace Cryptforge.Tests
             public int NineFeetBeats;
             public int NineBreaths;
             public int NineHushes;
+            // The hushes the pilot walked out of before the breath (NineHushRead.Ahead).
+            public int NineHushLeft;
             public int NineBatonHits;
             public int NineBatonFeetHits;
         }
@@ -185,6 +187,9 @@ namespace Cryptforge.Tests
             private int _nineTarget = -1;
             private int _nineTargetPillar = -1;
             private bool _nineFoundHollow;
+            // When the hush was last shown, and the hush the pilot last walked out of.
+            private float _nineHushAt;
+            private int _nineHushLeftFor = -1;
 
             private static bool IsNine(Foe foe) =>
                 foe != null && (ReferenceEquals(foe.Definition, ChoirmasterNine) || foe.Definition.Name == ChoirmasterNine.Name);
@@ -357,6 +362,7 @@ namespace Cryptforge.Tests
                 {
                     int pillar = ChoirmasterRule.HushedPillar(_choirBell.Hall, HeroX, HeroY);
                     _nine.Hush(pillar);
+                    _nineHushAt = _seconds;
                     _result.NineHushes++;
                     if (_trace != null)
                         Emit($"nine_hush pillar={pillar} x={N(HeroX)} y={N(HeroY)}");
@@ -445,7 +451,7 @@ namespace Cryptforge.Tests
                 if (toll < 0)
                 {
                     _nineTarget = -1;
-                    return false;
+                    return NineLeavesTheHush(x, y, ref gx, ref gy, ref stop);
                 }
                 if (_nineDecidedFor != toll)
                 {
@@ -504,9 +510,41 @@ namespace Cryptforge.Tests
                 return true;
             }
 
+            // Between his tolls, a pilot that reads the hush as it is shown (NineHushRead.Ahead: careful, standing) walks out
+            // of the hushed pillar's shadow - it will shelter nothing at the next toll, and its far end by the wall is out of
+            // the race to any other shadow (R4-hush's cells) - to the nearest other shadow node, a reaction after it was shown;
+            // then it plays on. docs/71 2.3: the hush is "read 9 s ahead".
+            private bool NineLeavesTheHush(float x, float y, ref float gx, ref float gy, ref float stop)
+            {
+                if (_nine == null || !_nine.PhaseTwo || _nine.Hushed < 0 || NineHushOf(_levers.Cohort) != NineHushRead.Ahead ||
+                    !NineReadsTheHush)
+                    return false;
+                BellHall hall = _choirBell.Hall;
+                if (BellRule.ShelteringPillar(hall, x, y) != _nine.Hushed)
+                    return false;
+                if (_realism != null && !Perceived(_nineHushAt, _realism.GlowReaction))
+                    return false;
+                int node = NearestNineShelter(x, y, _nine.Hushed, out _, false);
+                if (node < 0)
+                    return false;
+                if (_nineHushLeftFor != _result.NineHushes)
+                {
+                    _nineHushLeftFor = _result.NineHushes;
+                    _result.NineHushLeft++;
+                }
+                var map = (OpenMap)Ground;
+                gx = map.NodeX(node);
+                gy = map.NodeY(node);
+                stop = .1f;
+                return true;
+            }
+
+            // Whether the pilot reads the hush at all (the auto-farmer has no habit).
+            private bool NineReadsTheHush => _habits.BellShare > 0f;
+
             // The shadow node (of a pillar other than avoid) the hero walks to soonest among those it reaches before the
             // front: the floor's race (NearestShelter) against his breath's seconds left; -1 for none.
-            private int NearestNineShelter(float x, float y, int avoid, out int pillar)
+            private int NearestNineShelter(float x, float y, int avoid, out int pillar, bool race = true)
             {
                 pillar = -1;
                 var map = (OpenMap)Ground;
@@ -532,7 +570,7 @@ namespace Cryptforge.Tests
                     if (walk >= bestWalk)
                         continue;
                     float available = toToll + Math.Max(0f, _nineRadius[i] - front) / speed;
-                    if (walk > available)
+                    if (race && walk > available)
                         continue;
                     best = _nineNodes[i];
                     pillar = _ninePillar[i];

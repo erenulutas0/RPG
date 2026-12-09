@@ -213,8 +213,8 @@ namespace Cryptforge.Tests
         }
 
         // One run traced (the first variant of BOSSES_VARIANTS other than the stand-in, else the stand-in): the Vanguard
-        // (BOSSES_HERO "ilya" for Ilya), the first cohort, FOUNDRY_FIRST_SEED, on the tiered climb to floor 4; the trace from
-        // the gate's walk-out on, to <tag>new-floor-bosses-trace.txt.
+        // (BOSSES_HERO "ilya" for Ilya), the first cohort, FOUNDRY_FIRST_SEED, on the tiered climb to floor 4 (from floor 4's
+        // descent on) or with BOSSES_PLACEMENT f1 on M2's floor 1 (the whole floor), to <tag>new-floor-bosses-trace.txt.
         [Test]
         public void OneFightTraced()
         {
@@ -228,9 +228,19 @@ namespace Cryptforge.Tests
             var variants = (Environment.GetEnvironmentVariable("BOSSES_VARIANTS") ?? "nine").Split(',').Select(w => w.Trim())
                 .Where(w => w.Length > 0).Select(Parse).ToList();
             Variant v = variants.FirstOrDefault(x => x.Nine) ?? variants[0];
-            DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, DescentSimulation.PlacedChoirFloor, realism).Copy(v.Key);
-            levers.NewFloorsPlaced = true;
-            levers.NewFloorsTiered = true;
+            bool f1 = Environment.GetEnvironmentVariable("BOSSES_PLACEMENT") == "f1";
+            DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, f1 ? 1 : DescentSimulation.PlacedChoirFloor, realism).Copy(v.Key);
+            if (f1)
+            {
+                levers = DescentSimulation.NewFloorLevers(levers, DescentSimulation.NewFloor.Choir, v.Key);
+                if (v.Nine)
+                    levers.WardenHealthShare = v.Share > 0f ? v.Share : DescentSimulation.NineFloorOneShare;
+            }
+            else
+            {
+                levers.NewFloorsPlaced = true;
+                levers.NewFloorsTiered = true;
+            }
             levers.NineHealthShare = v.Share;
             levers.NineBlowScale = v.Blow;
             levers.NineWeaponScale = v.Weapon;
@@ -242,7 +252,7 @@ namespace Cryptforge.Tests
                 ? DescentSimulation.CinderArcanist() : DescentSimulation.Vanguard();
             DescentSimulation.RunFoundry(hero, seed, levers, trace: line =>
             {
-                if (line.Contains(" floor_descend floor=4 "))
+                if (f1 || line.Contains(" floor_descend floor=4 "))
                     four = true;
                 if (four)
                     lines.Add(line);
@@ -412,8 +422,8 @@ namespace Cryptforge.Tests
             md.AppendLine();
 
             md.AppendLine($"## The fight in detail (per fight met, the heroes pooled)").AppendLine();
-            md.AppendLine("Fights met; the health share as he walks out (P50); his phase two's second (P50 of the fights that reached it); per fight: the breaths answered, let pass, the shadows found hollow (first-card), the hushes; the health his tolls took from the hero (share of maximum); the deaths in his fight by the killing blow (toll / downbeat / baton / stand-in / horde / escort / floor's bell / other).").AppendLine();
-            md.AppendLine("| Variant | Cohort | Fights met | Health at gate | Phase two at | Answered | Let pass | Hollow | Hushes | Toll took | Deaths in the fight |");
+            md.AppendLine("Fights met; the health share as he walks out (P50); his phase two's second (P50 of the fights that reached it); per fight: the breaths answered, let pass, the shadows found hollow (first-card), the hushes (those the pilot walked out of before the breath); the health his tolls took from the hero (share of maximum); the deaths in his fight by the killing blow (toll / downbeat / baton / stand-in / horde / escort / floor's bell / other).").AppendLine();
+            md.AppendLine("| Variant | Cohort | Fights met | Health at gate | Phase two at | Answered | Let pass | Hollow | Hushes (left early) | Toll took | Deaths in the fight |");
             md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (Variant v in variants)
             foreach (AutopilotCohort c in cohorts)
@@ -424,7 +434,7 @@ namespace Cryptforge.Tests
                 var health = met.Where(f => f.HeroMaximumAtGate > 0f).Select(f => f.HeroHealthAtGate / f.HeroMaximumAtGate).ToList();
                 var phase = met.Where(f => f.NinePhaseTwoAt >= 0f).Select(f => f.NinePhaseTwoAt).ToList();
                 md.AppendLine($"| {v.Key} | {c.Name} | {met.Count} | {F(Percentile(health, .5f), "0.00")} | {F(Percentile(phase, .5f))} | " +
-                              $"{F(Mean(met, f => f.NineAnswered), "0.00")} | {F(Mean(met, f => f.NineIgnored), "0.00")} | {F(Mean(met, f => f.NineHollowFound), "0.00")} | {F(Mean(met, f => f.NineHushes), "0.00")} | " +
+                              $"{F(Mean(met, f => f.NineAnswered), "0.00")} | {F(Mean(met, f => f.NineIgnored), "0.00")} | {F(Mean(met, f => f.NineHollowFound), "0.00")} | {F(Mean(met, f => f.NineHushes), "0.00")} ({F(Mean(met, f => f.NineHushLeft), "0.00")}) | " +
                               $"{F(Mean(met, f => f.HeroMaximumAtGate > 0f ? f.NineTollTaken / f.HeroMaximumAtGate : 0f) * 100.0, "0.0")} % | " +
                               $"{died.Count}: {string.Join(" / ", Killers.Select(k => died.Count(f => Killer(f) == k)))} |");
             }
