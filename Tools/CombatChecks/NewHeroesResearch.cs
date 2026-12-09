@@ -505,8 +505,7 @@ namespace Cryptforge.Tests
                 }
                 if (skillTwo || skillThree)
                 {
-                    if (hero != "tess" && hero != "bastion" && hero != "sable" && hero != "nix")
-                        throw new ArgumentException("Only the new heroes and the Riftblade carry skills 2 and 3 here: " + words);
+                    // Every hero: the Vanguard's and Ilya's through docs/57's own skills, the others' as built (2026-12-09).
                     // skills.txt's 2 or 3: skill 2 alone, skill 3 alone (skill 2 left out) or both, as docs/57's s2 / s3 / s23.
                     spec.Levers += l =>
                     {
