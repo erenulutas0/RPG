@@ -39,8 +39,9 @@ namespace Cryptforge.Tests
     // (RiftbladeKit.HoldsWhileReady) - docs/70 section 15; "noactive" (no skill 1: the hero itself less its active, for every
     // cohort); "health N"; and for the new heroes "walk F", "armor A", "every" (the passive on every weapon), "nopassive",
     // "retort T S" (threshold, share), "hold H" (the Bastion's hold share; "kite": no hold; "holdboss": it holds at the
-    // gate boss too), "boss S" (what a gate boss takes of the passive's extra and the flare's mark), "guard A SECONDS COOLDOWN",
-    // "arcs JUMPS REACH SHARE", "overclock SPEED SECONDS COOLDOWN", "kindle STACKS SHARE", "nearest" (the Bow aims at the
+    // gate boss too), "boss S" (what a gate boss takes of the passive's extra and the flare's mark; "kindleboss S" and
+    // "markboss S" each alone, and "volleyboss S", "scatterboss S", "skillboss S" of Sable's skills 2, 3 or both - docs/70
+    // section 17), "guard A SECONDS COOLDOWN", "arcs JUMPS REACH SHARE", "overclock SPEED SECONDS COOLDOWN", "kindle STACKS SHARE", "nearest" (the Bow aims at the
     // nearest; "heaviest": at the heaviest of any kind), "flare SHARE COOLDOWN", and "s2", "s3" (skill 2, 3 played from the
     // run's start as if forged: the Bastion's and the Beaconkeeper's as built, through FoundryLevers.Skills and SkillTwoOff -
     // docs/69 section 12 - the Riftblade's, Quicksilver Flurry and Mirror Riposte, the same way since docs/46 section 9, and
@@ -325,8 +326,54 @@ namespace Cryptforge.Tests
                         case "boss":
                         {
                             float share = Float(w[++i]);
-                            sets.Add(h => h.Kit.BossShare = share);
+                            sets.Add(h =>
+                            {
+                                h.Kit.BossShare = share;
+                                h.Kit.MarkBossShare = share;
+                            });
                             names.Add("boss share " + N(share, "0.0#"));
+                            break;
+                        }
+                        // docs/70 section 17: the Beaconkeeper's gate fights with skills 2 and 3 - what a gate boss takes of
+                        // the Beacon's kindling alone, of Signal Flare's mark alone, of Piercing Volley, of Scatter Shot, or
+                        // of both skills (FoundryLevers.VolleyBossShare, ScatterBossShare).
+                        case "kindleboss":
+                        {
+                            float share = Float(w[++i]);
+                            sets.Add(h => h.Kit.BossShare = share);
+                            names.Add("kindle boss share " + N(share, "0.0#"));
+                            break;
+                        }
+                        case "markboss":
+                        {
+                            float share = Float(w[++i]);
+                            sets.Add(h => h.Kit.MarkBossShare = share);
+                            names.Add("mark boss share " + N(share, "0.0#"));
+                            break;
+                        }
+                        case "volleyboss":
+                        {
+                            float share = Float(w[++i]);
+                            spec.Levers += l => l.VolleyBossShare = share;
+                            names.Add("volley boss share " + N(share, "0.0#"));
+                            break;
+                        }
+                        case "scatterboss":
+                        {
+                            float share = Float(w[++i]);
+                            spec.Levers += l => l.ScatterBossShare = share;
+                            names.Add("scatter boss share " + N(share, "0.0#"));
+                            break;
+                        }
+                        case "skillboss":
+                        {
+                            float share = Float(w[++i]);
+                            spec.Levers += l =>
+                            {
+                                l.VolleyBossShare = share;
+                                l.ScatterBossShare = share;
+                            };
+                            names.Add("skills boss share " + N(share, "0.0#"));
                             break;
                         }
                         case "guard":

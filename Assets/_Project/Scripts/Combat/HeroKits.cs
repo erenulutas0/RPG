@@ -309,7 +309,7 @@ namespace Cryptforge.Combat
             if (stacks <= 0)
                 return;
             float extra = BeaconkeeperRule.OnGateBoss(BeaconkeeperRule.KindleExtra(weapon.LastLanding, stacks, BeaconkeeperRule.KindleShare),
-                IsBoss(target), BeaconkeeperRule.BossShare);
+                IsBoss(target), BeaconkeeperRule.KindleBossShare);
             // The kindling lands as the Bow's own work, so a mark on its target takes its share of it too (the simulation's
             // KitLand meets the mark in its one damage path).
             KindleDealt += Land(target, On(target, extra, IsBoss(target)));
@@ -334,7 +334,7 @@ namespace Cryptforge.Combat
             if (!(landing > 0f) || _marked == null || !ReferenceEquals(struck, _marked) || !MarkHolds)
                 return landing;
             float marked = BeaconkeeperRule.MarkedDamage(landing,
-                BeaconkeeperRule.OnGateBoss(BeaconkeeperRule.FlareMarkShare, gateBoss, BeaconkeeperRule.BossShare));
+                BeaconkeeperRule.OnGateBoss(BeaconkeeperRule.FlareMarkShare, gateBoss, BeaconkeeperRule.MarkBossShare));
             MarkDealt += marked - landing;
             return marked;
         }

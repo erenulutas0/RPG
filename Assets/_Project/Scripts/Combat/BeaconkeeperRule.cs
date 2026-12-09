@@ -15,7 +15,8 @@ namespace Cryptforge.Combat
     //   otherwise, as every weapon does (the heaviest of any kind, measured first, left the Mites to bite); and every shot
     //   on the target of its last shot kindles it (KindleState.Shot), a stack a shot up to KindleStacks, each stack
     //   KindleShare more on the shot's landing (KindleExtra, landed after the strike). A shot on another target starts the
-    //   stacks over. A gate boss takes BossShare of the extra (OnGateBoss), and of the flare's mark below.
+    //   stacks over. A gate boss takes BossShare of the extra (OnGateBoss; KindleBossShare), and of the flare's mark below
+    //   (MarkBossShare).
     // - Signal Flare, skill 1 (AbilityKind.Flare): a flare on the heaviest enemy within FlareReach - FlareDamage (scaled by
     //   the Bow's build, SkillRule.Scaled) on it and FlareSplashDamage (scaled) on every other enemy within FlareSplash of
     //   it - marked for FlareMarkSeconds: every landing of the hero's weapons on it deals FlareMarkShare more (MarkedDamage,
@@ -33,6 +34,11 @@ namespace Cryptforge.Combat
         // A gate boss takes this share of the kindling's extra and of the flare's mark (docs/69 4.1, as docs/57's skills give
         // a gate boss half their slow and heat; swept 1 / 0).
         public const float BossShare = .5f;
+        // The kindling's share and the mark's share on a gate boss apart, each BossShare as built: docs/70 section 17
+        // (2026-12-10) measured them as research levers (the simulation kit's BossShare and MarkBossShare;
+        // NewHeroesResearch's kindleboss and markboss words). The scene's BeaconkeeperKit reads these two.
+        public const float KindleBossShare = BossShare;
+        public const float MarkBossShare = BossShare;
 
         // Signal Flare, skill 1 (docs/69 4.1; swept mark 0.15 / 0.5, cooldown 9 / 16): its asset's numbers as the simulation
         // restates them.
@@ -65,6 +71,14 @@ namespace Cryptforge.Combat
         public const float ScatterSlow = .5f;
         public const float ScatterSeconds = 2f;
         public const float ScatterCooldown = 16f;
+
+        // What a gate boss takes of Piercing Volley's and of Scatter Shot's damage (OnGateBoss): all of it as built. docs/70
+        // section 17 (2026-12-10) measured these as research levers (the simulation's FoundryLevers.VolleyBossShare and
+        // ScatterBossShare; NewHeroesResearch's volleyboss, scatterboss and skillboss words): with skills 2 and 3 her careful
+        // gate fights fall under the 45-65 s band. The scene's AbilityController reads these two (Scatter, Throw). Proposed
+        // there, not applied: a default changes only with the owner's yes.
+        public const float VolleyBossShare = 1f;
+        public const float ScatterBossShare = 1f;
 
         // What a kindled shot deals on top of its landing: the landing times stacks x share, landed on the shot's own target
         // after the strike (the Bow's work, no landing of its own). One body, never inlined.

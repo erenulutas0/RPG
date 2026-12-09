@@ -547,8 +547,9 @@ namespace Cryptforge.Combat
             return struck;
         }
 
-        // Scatter Shot: every living enemy within its reach struck for the scaled damage, then slowed by its share for its
-        // seconds - half of it on the gate boss (SkillRule.SlowOn). Returns how many it struck.
+        // Scatter Shot: every living enemy within its reach struck for the scaled damage - the gate boss its share of it
+        // (BeaconkeeperRule.OnGateBoss, ScatterBossShare: all of it as built) - then slowed by its share for its seconds,
+        // half of it on the gate boss (SkillRule.SlowOn). Returns how many it struck.
         private int Scatter(AbilityRuntime skill)
         {
             float damage = SkillDamage(skill);
@@ -559,10 +560,10 @@ namespace Cryptforge.Combat
                 if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
                     continue;
                 struck++;
-                SkillStrike(enemy, damage);
+                bool boss = IsGateBoss != null && IsGateBoss(enemy);
+                SkillStrike(enemy, BeaconkeeperRule.OnGateBoss(damage, boss, BeaconkeeperRule.ScatterBossShare));
                 if (enemy.IsAlive)
-                    SlowStatus.On(enemy, FightHold)?.State.ApplySlow(
-                        SkillRule.SlowOn(skill.Amount, IsGateBoss != null && IsGateBoss(enemy)), skill.Duration);
+                    SlowStatus.On(enemy, FightHold)?.State.ApplySlow(SkillRule.SlowOn(skill.Amount, boss), skill.Duration);
             }
             _targets.Clear();
             return struck;
@@ -597,6 +598,7 @@ namespace Cryptforge.Combat
             SkillRule.Heading(heading.x, heading.y, out float hx, out float hy);
             float toX = SkillRule.LineEnd(x, hx, skill.Amount), toY = SkillRule.LineEnd(y, hy, skill.Amount);
             float damage = SkillDamage(skill);
+            bool volley = skill.Kind == AbilityKind.PiercingVolley;
             _targeting.CollectWithin((x + toX) * .5f, (y + toY) * .5f, skill.Amount * .5f + skill.Radius, _targets);
             int struck = 0;
             for (int i = 0; i < _targets.Count; i++)
@@ -607,7 +609,10 @@ namespace Cryptforge.Combat
                 if (!SkillRule.OnPath(at.x, ArenaFloor.FloorY(at.y), x, y, toX, toY, skill.Radius))
                     continue;
                 struck++;
-                SkillStrike(enemy, damage);
+                // Piercing Volley: the gate boss its share (BeaconkeeperRule.VolleyBossShare: all of it as built).
+                SkillStrike(enemy, volley
+                    ? BeaconkeeperRule.OnGateBoss(damage, IsGateBoss != null && IsGateBoss(enemy), BeaconkeeperRule.VolleyBossShare)
+                    : damage);
             }
             _targets.Clear();
             _threw = true;
