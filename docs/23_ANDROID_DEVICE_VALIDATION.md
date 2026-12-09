@@ -2405,6 +2405,8 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 4dfffea5 with the Voltwright's skills 2 and 3, the Barrage and Coil Anchor, behind
+   development/voltwright.txt and skills.txt (docs/69 14) on top of
    main df323d8f with Nix's skills 2 and 3, Quicksilver Flurry and Mirror Riposte, behind development/nix.txt
    and skills.txt (docs/46 9) and the Voltwright's Barrage measured in the simulation only (docs/69 13) on top of
    main 1e2af7b1 with Nix's Daggers at reach 2.2 (docs/70 15, docs/46 8; development/nix.txt) and the
@@ -2531,8 +2533,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # AFB264DE9F3222E2... on 2026-12-09 03:14
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76816299
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 552B9BEF42208915... on 2026-12-09 06:45
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76823971
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the

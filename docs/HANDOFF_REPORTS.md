@@ -139,3 +139,19 @@ gece bir kez doldu, sıfırlanınca iş kaldığı yerden sürdü.
   tide over the middle terrace. Starting shares, rows to measure, build steps (~21 agent-days), placement as floors 4-5
   with the Final Swarm after. Seven owner questions in its section 8.
 - The 5-hour cap stopped the Tess scene-build agent at 05:10 mid-read; resumed after the reset.
+
+---
+
+## 2026-12-09 06:50 - new lead (Claude Opus 5.5), Tess's skills 2-3 built
+
+**Özet:** Tess'in 2-3. yetenekleri (Yaylım Ateşi / Barrage, Bobin Çapası / Coil Anchor) oyuna eklendi. Artık altı
+kahramanın hepsinin 2-3. yeteneği var (geliştirme ayarlarıyla). Tam Unity testi geçti, APK derlendi (kurulmadı), gönderildi.
+
+- Merged `agent-tess-skills` (docs/69 section 14): AbilityKind Barrage 15, CoilAnchor 16; the research kit skills moved
+  onto the skills 2-3 path; seeds 1-2000 built vs research within 0.4 points (clumsy +7.20 today / +8.60 six).
+- `NewHeroesResearch`'s s2 / s3 now work for every hero (the Vanguard's and Ilya's docs/57 skills), for a roster read
+  with every hero carrying skills 2-3 (running, seeds 1-1000, g3h's shares).
+- Checks: CombatChecks 1,586; Unity filters (EditMode 146, PlayMode 95) green with no fixes; the agent's byte-identical
+  gate 15 of 17; full Unity gate at 4dfffea5 EditMode 2139/2139, PlayMode 653 + the 6 known skips. APK
+  `Builds/Android/Cryptforge-Prototype-4dfffea5.apk`, 76,823,971 bytes, SHA-256 552B9BEF..., not installed.
+- Running: agent `agent-b0-placement` (docs/71's B0: floors 4-5 placed in the simulation, default off).
