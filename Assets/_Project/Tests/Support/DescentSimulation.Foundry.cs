@@ -2611,9 +2611,9 @@ namespace Cryptforge.Tests
                 float scale = _heroStats.Difficulty;
                 // EncounterController.FloorDamageMultiplier and FloorHealthMultiplier: the climb's tier, then the run's
                 // difficulty tier through the scene's own body (Forged: the climb's).
-                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale,
+                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale,
                     _floor.ModifierDamagePercent);
-                float floorHealth = FloorScaling.Tiered(ClimbScaling.Health(n) * (boss ? ClimbScaling.Boss(n) : 1f), _tierHealth);
+                float floorHealth = FloorScaling.Tiered(_floor.ClimbHealth * (boss ? ClimbScaling.Boss(n) : 1f), _tierHealth);
                 int count = definitions.Count;
                 float heroX = HeroX;
                 float heroY = HeroY;
@@ -2643,7 +2643,7 @@ namespace Cryptforge.Tests
                     // EncounterController.SpawnWave; docs/63 section 17.3).
                     float bonus = atGate && i == 0
                         ? FloorScaling.DamageBonus(WardenRule.GateWeaponMultiplier(
-                            FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale, _levers.WardenWeaponScale), _floor.ModifierDamagePercent)
+                            FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale, _levers.WardenWeaponScale), _floor.ModifierDamagePercent)
                         : damageBonus;
                     Foe foe = CreateFoe(definition,
                         FloorScaling.Health(definition.Health, healthScale, _floor.ModifierHealthPercent), bonus, false);
@@ -2917,7 +2917,6 @@ namespace Cryptforge.Tests
                 }
 
                 Enemy definition = _floor.HordeRoles[spawn.Role];
-                int n = _floor.FloorNumber;
                 float scale = _heroStats.Difficulty;
                 // The horde's growth and clock as the director reads them (HordeHealthNow, HordeDamageNow, HordeClockNow:
                 // the director's own at the default levers; FoundryLevers.LaterHordeClockCap, research only, caps them). A
@@ -2925,12 +2924,12 @@ namespace Cryptforge.Tests
                 // tier takes (FloorScaling.Tiered: its multiplier at 1 is the growth itself).
                 bool champion = HordeChampion(spawn);
                 float damageBonus = FloorScaling.DamageBonus(
-                    FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale * HordeRule.DamageShare *
+                    FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale * HordeRule.DamageShare *
                     FloorScaling.Tiered(HordeDamageNow, ChampionDamageNow(champion)),
                     _floor.ModifierDamagePercent);
                 Foe foe = CreateFoe(definition,
                     FloorScaling.Health(definition.Health,
-                        FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale * _levers.HordeHealthShare *
+                        FloorScaling.Tiered(_floor.ClimbHealth, _tierHealth) * scale * _levers.HordeHealthShare *
                         FloorScaling.Tiered(HordeHealthNow, ChampionHealthNow(champion)),
                         _floor.ModifierHealthPercent),
                     damageBonus, true);

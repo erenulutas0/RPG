@@ -895,7 +895,7 @@ namespace Cryptforge.Tests
         // the new one (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeGateShare 4.7), as WeaponRosterResearch's
         // options read them (docs/63 section 17's cost-neutral fight), or by a scale named. Null for none: the runs climb the
         // default chain.
-        private static Action<DescentSimulation.FoundryLevers> GateShares(string words)
+        internal static Action<DescentSimulation.FoundryLevers> GateShares(string words)
         {
             if (string.IsNullOrWhiteSpace(words))
                 return null;

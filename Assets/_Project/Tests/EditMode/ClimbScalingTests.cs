@@ -43,6 +43,33 @@ namespace Cryptforge.Tests
         }
 
         [Test]
+        public void TheTiersAboveAFloorGrowByTheirOwnFactor()
+        {
+            // docs/71 section 10 (B0b): at Growth itself the tiers are ClimbScaling's to the bit, from any floor.
+            for (int floor = 1; floor <= 7; floor++)
+            for (int from = 1; from <= 5; from++)
+            {
+                Assert.That(ClimbScaling.HealthAbove(floor, from, ClimbScaling.Growth), Is.EqualTo(ClimbScaling.Health(floor)));
+                Assert.That(ClimbScaling.DamageAbove(floor, from, ClimbScaling.Growth), Is.EqualTo(ClimbScaling.Damage(floor)));
+            }
+            // Floors up to the one named keep their tiers whatever the growth above it.
+            for (int floor = 1; floor <= 3; floor++)
+            {
+                Assert.That(ClimbScaling.HealthAbove(floor, 3, 1.2f), Is.EqualTo(ClimbScaling.Health(floor)));
+                Assert.That(ClimbScaling.DamageAbove(floor, 3, 1.2f), Is.EqualTo(ClimbScaling.Damage(floor)));
+            }
+            // x1.2 a floor above floor 3: floor 4 at 1.96 x 1.2, floor 5 at 1.96 x 1.44.
+            Assert.That(ClimbScaling.HealthAbove(4, 3, 1.2f), Is.EqualTo(2.352f).Within(1e-5f));
+            Assert.That(ClimbScaling.HealthAbove(5, 3, 1.2f), Is.EqualTo(2.8224f).Within(1e-5f));
+            Assert.That(ClimbScaling.DamageAbove(5, 3, 1.2f), Is.EqualTo(0.92f * 2.8224f).Within(1e-5f));
+            // Growth 1 above floor 4: floor 5 at floor 4's tier.
+            Assert.That(ClimbScaling.HealthAbove(5, 4, 1f), Is.EqualTo(ClimbScaling.Health(4)));
+            Assert.That(ClimbScaling.DamageAbove(5, 4, 1f), Is.EqualTo(ClimbScaling.Damage(4)));
+            Assert.That(() => ClimbScaling.HealthAbove(5, 3, 0f), Throws.TypeOf<System.ArgumentOutOfRangeException>());
+            Assert.That(() => ClimbScaling.DamageAbove(5, 0, 1.2f), Throws.TypeOf<System.ArgumentOutOfRangeException>());
+        }
+
+        [Test]
         public void FloorsBelowTheFirstDoNotExist()
         {
             Assert.That(() => ClimbScaling.Health(0), Throws.TypeOf<System.ArgumentOutOfRangeException>());

@@ -274,11 +274,10 @@ namespace Cryptforge.Tests
             // A sapling grown: its place taken by a Thornling at the floor's tier, as a hall's enemy (SpawnWave's scaling).
             private void Grow(Foe sapling, int index)
             {
-                int n = _floor.FloorNumber;
                 float scale = _heroStats.Difficulty;
-                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(ClimbScaling.Damage(n), _tierDamage) * scale,
+                float damageBonus = FloorScaling.DamageBonus(FloorScaling.Tiered(_floor.ClimbDamage, _tierDamage) * scale,
                     _floor.ModifierDamagePercent);
-                float healthScale = FloorScaling.Tiered(ClimbScaling.Health(n), _tierHealth) * scale;
+                float healthScale = FloorScaling.Tiered(_floor.ClimbHealth, _tierHealth) * scale;
                 float x = sapling.X, y = sapling.Y;
                 sapling.Released = true;
                 sapling.Defeated = true;

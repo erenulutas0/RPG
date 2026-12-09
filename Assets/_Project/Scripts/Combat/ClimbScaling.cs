@@ -36,6 +36,29 @@ namespace Cryptforge.Combat
             return authored * Power(Growth, floors);
         }
 
+        // A floor's health tier when the climb grows by another factor above a floor (docs/71 section 10, B0b: the new
+        // floors' tiers): Growth for each floor up to fromFloor, then growth for each floor above it. At growth = Growth it
+        // is Health itself to the bit (the same repeated multiplication); growth 1 above floor 4 puts floor 5 at floor 4's
+        // tier. Never inlined, so the scene and the simulation reckon the same float.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static float HealthAbove(int floorNumber, int fromFloor, float growth) =>
+            GrownAbove(Height(floorNumber), Height(fromFloor), growth);
+
+        // The same for the damage tier: FirstFloorDamage times HealthAbove's product (Damage itself at growth = Growth).
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static float DamageAbove(int floorNumber, int fromFloor, float growth) =>
+            FirstFloorDamage * GrownAbove(Height(floorNumber), Height(fromFloor), growth);
+
+        private static float GrownAbove(int height, int fromHeight, float growth)
+        {
+            if (float.IsNaN(growth) || growth <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(growth));
+            float result = 1f;
+            for (int i = 0; i < height; i++)
+                result *= i < fromHeight ? Growth : growth;
+            return result;
+        }
+
         private static int Height(int floorNumber)
         {
             if (floorNumber < 1)

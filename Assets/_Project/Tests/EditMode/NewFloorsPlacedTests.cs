@@ -234,6 +234,141 @@ namespace Cryptforge.Tests
         }
 
         [Test]
+        public void TheTierLeversShapeOnlyFloorsFourAndFive()
+        {
+            // docs/71 section 10 (B0b): off by default; without the placement they change nothing (the same object).
+            var shipped = new DescentSimulation.FoundryLevers();
+            Assert.That(shipped.NewFloorsTierGrowth, Is.Zero);
+            Assert.That(shipped.NewFloorsTierFrom, Is.Zero);
+            Assert.That(shipped.NewFloorsHordeClockCap, Is.Zero);
+            var alone = shipped.Copy("alone");
+            alone.NewFloorsTierGrowth = 1.2f;
+            alone.NewFloorsHordeClockCap = 120f;
+            DescentSimulation.FoundryFloor one = DescentSimulation.FoundryFloorOne();
+            Assert.That(DescentSimulation.NewFloorsPlacedOf(one, alone), Is.SameAs(one));
+
+            // With it: floors 4 and 5 grow x1.2 above floor 3 and their horde's clock stops at 120 s; floors 1-3 and the
+            // finale keep ClimbScaling's tiers and the horde's own clock.
+            DescentSimulation.FoundryLevers levers = Placed();
+            levers.NewFloorsTierGrowth = 1.2f;
+            levers.NewFloorsHordeClockCap = 120f;
+            var chain = new List<DescentSimulation.FoundryFloor>();
+            for (DescentSimulation.FoundryFloor floor = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), levers);
+                 floor != null; floor = floor.Next)
+                chain.Add(floor);
+            Assert.That(chain.Select(f => f.FloorNumber), Is.EqualTo(new[] { 1, 2, 3, 4, 5, 6 }));
+            foreach (DescentSimulation.FoundryFloor floor in chain)
+            {
+                bool placed = floor.FloorNumber == DescentSimulation.PlacedChoirFloor || floor.FloorNumber == DescentSimulation.PlacedObservatoryFloor;
+                Assert.That(floor.TierGrowth, Is.EqualTo(placed ? 1.2f : 0f), "floor " + floor.FloorNumber);
+                Assert.That(floor.HordeClockCap, Is.EqualTo(placed ? 120f : 0f), "floor " + floor.FloorNumber);
+                Assert.That(floor.ClimbHealth, Is.EqualTo(placed
+                    ? ClimbScaling.HealthAbove(floor.FloorNumber, 3, 1.2f)
+                    : ClimbScaling.Health(floor.FloorNumber)), "floor " + floor.FloorNumber);
+                Assert.That(floor.ClimbDamage, Is.EqualTo(placed
+                    ? ClimbScaling.DamageAbove(floor.FloorNumber, 3, 1.2f)
+                    : ClimbScaling.Damage(floor.FloorNumber)), "floor " + floor.FloorNumber);
+            }
+            Assert.That(chain[3].ClimbHealth, Is.EqualTo(2.352f).Within(1e-5f));
+            Assert.That(chain[4].ClimbHealth, Is.EqualTo(2.8224f).Within(1e-5f));
+
+            // Growth 1 above floor 4: floor 4 at its own tier, floor 5 at floor 4's.
+            DescentSimulation.FoundryLevers flat = Placed();
+            flat.NewFloorsTierGrowth = 1f;
+            flat.NewFloorsTierFrom = 4;
+            DescentSimulation.FoundryFloor four = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), flat).Next.Next.Next;
+            Assert.That(four.FloorNumber, Is.EqualTo(4));
+            Assert.That(four.ClimbHealth, Is.EqualTo(ClimbScaling.Health(4)));
+            Assert.That(four.Next.ClimbHealth, Is.EqualTo(ClimbScaling.Health(4)));
+            Assert.That(four.Next.ClimbDamage, Is.EqualTo(ClimbScaling.Damage(4)));
+        }
+
+        [Test]
+        public void TheTieredLeverPlaysB0bsRecommendation()
+        {
+            // docs/71 section 10: floors 4 and 5 x1.05 a floor above floor 3 with the stand-in's refitted shares; floors 1-3
+            // and the finale untouched; without the placement nothing (the same object).
+            Assert.That(new DescentSimulation.FoundryLevers().NewFloorsTiered, Is.False);
+            var alone = new DescentSimulation.FoundryLevers { NewFloorsTiered = true };
+            DescentSimulation.FoundryFloor one = DescentSimulation.FoundryFloorOne();
+            Assert.That(DescentSimulation.NewFloorsPlacedOf(one, alone), Is.SameAs(one));
+
+            DescentSimulation.FoundryLevers levers = Placed();
+            levers.NewFloorsTiered = true;
+            var chain = new List<DescentSimulation.FoundryFloor>();
+            for (DescentSimulation.FoundryFloor floor = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), levers);
+                 floor != null; floor = floor.Next)
+                chain.Add(floor);
+            Assert.That(chain.Count, Is.EqualTo(DescentSimulation.PlacedFinaleFloor));
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(chain[i].TierGrowth, Is.Zero);
+                Assert.That(chain[i].ClimbHealth, Is.EqualTo(ClimbScaling.Health(i + 1)));
+            }
+            Assert.That(chain[5].TierGrowth, Is.Zero, "the finale");
+            DescentSimulation.FoundryFloor four = chain[3], five = chain[4];
+            Assert.That(four.TierGrowth, Is.EqualTo(DescentSimulation.PlacedTierGrowth));
+            Assert.That(five.TierFromFloor, Is.EqualTo(DescentSimulation.PlacedTierFrom));
+            Assert.That(four.ClimbHealth, Is.EqualTo(ClimbScaling.HealthAbove(4, 3, 1.05f)));
+            Assert.That(five.ClimbHealth, Is.EqualTo(2.1609f).Within(1e-5f));
+            Assert.That(five.ClimbDamage, Is.EqualTo(ClimbScaling.DamageAbove(5, 3, 1.05f)));
+            Assert.That(four.GateHealthShare, Is.EqualTo(DescentSimulation.TieredChoirWardenShare));
+            Assert.That(five.GateHealthShare, Is.EqualTo(DescentSimulation.TieredObservatoryWardenShare));
+            Assert.That(four.HordeClockCap + five.HordeClockCap, Is.Zero);
+
+            // A research share or growth still overrides its part.
+            levers.NewFloorsObservatoryShare = 2.9f;
+            levers.NewFloorsTierGrowth = 1.2f;
+            DescentSimulation.FoundryFloor over = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), levers).Next.Next.Next;
+            Assert.That(over.GateHealthShare, Is.EqualTo(DescentSimulation.TieredChoirWardenShare));
+            Assert.That(over.Next.GateHealthShare, Is.EqualTo(2.9f));
+            Assert.That(over.Next.TierGrowth, Is.EqualTo(1.2f));
+        }
+
+        [Test]
+        public void TheTierLeversChangeNothingBelowTheFloorTheyStartAbove()
+        {
+            // Floor 5 at floor 4's tier (growth 1 above floor 4): floors 1-4 play as B0's placement on every seed, floor 5
+            // otherwise on some seed that reaches it. The horde's clock cap alone: floors 1-3 as B0's.
+            DescentSimulation.FoundryHero hero = DescentSimulation.CinderArcanist();
+            int reachedFive = 0, fiveDiffers = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                DescentSimulation.FoundryLevers tiered = Placed(floors: DescentSimulation.PlacedObservatoryFloor);
+                tiered.NewFloorsTierGrowth = 1f;
+                tiered.NewFloorsTierFrom = 4;
+                var b0 = Floors(DescentSimulation.RunFoundry(hero, seed, Placed(floors: DescentSimulation.PlacedObservatoryFloor)));
+                var b0b = Floors(DescentSimulation.RunFoundry(hero, seed, tiered));
+                string where = "seed " + seed;
+                for (int i = 0; i < 4 && i < b0.Count; i++)
+                {
+                    Assert.That(b0b[i].Outcome, Is.EqualTo(b0[i].Outcome), where);
+                    Assert.That(b0b[i].FloorSeconds, Is.EqualTo(b0[i].FloorSeconds), where);
+                    Assert.That(b0b[i].HeroHealth, Is.EqualTo(b0[i].HeroHealth), where);
+                    Assert.That(b0b[i].Level, Is.EqualTo(b0[i].Level), where);
+                }
+                if (b0.Count >= 5 && b0b.Count >= 5)
+                {
+                    reachedFive++;
+                    if (b0b[4].FloorSeconds != b0[4].FloorSeconds || b0b[4].HeroHealth != b0[4].HeroHealth)
+                        fiveDiffers++;
+                }
+
+                // The clock cap alone: floors 1-3 as B0's.
+                DescentSimulation.FoundryLevers capped = Placed(floors: DescentSimulation.PlacedChoirFloor);
+                capped.NewFloorsHordeClockCap = 120f;
+                var c = Floors(DescentSimulation.RunFoundry(hero, seed, capped));
+                for (int i = 0; i < 3 && i < b0.Count; i++)
+                {
+                    Assert.That(c[i].FloorSeconds, Is.EqualTo(b0[i].FloorSeconds), where);
+                    Assert.That(c[i].HeroHealth, Is.EqualTo(b0[i].HeroHealth), where);
+                }
+            }
+            Assert.That(reachedFive, Is.GreaterThan(0), "some careful run reached floor 5");
+            Assert.That(fiveDiffers, Is.GreaterThan(0), "floor 5 at floor 4's tier plays otherwise");
+        }
+
+        [Test]
         public void TheSameSixStageRunEveryTime()
         {
             DescentSimulation.FoundryLevers levers = Placed(cohort: AutopilotCohort.Clumsy);
