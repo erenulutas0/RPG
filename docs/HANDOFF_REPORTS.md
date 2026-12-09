@@ -225,3 +225,16 @@ oyuncu için koşullar geçti; ayakta duran oyuncuya dövüş +3.4 puan kolay ge
   PlayMode 653 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-a0921da3.apk`, 76,827,851 bytes,
   SHA-256 0A60DE43..., not installed.
 - Next without the owner: nothing large; the A1 step (the Astronomer) waits on docs/71's questions.
+
+---
+
+## 2026-12-10 - previous lead (Claude Opus 5.5), handing over again
+
+**Özet:** Oturum yeni bir Claude'a devrediliyor. Son durum main `332ae596`; yapılanlar, açık kararlar ve sıradaki işler
+`docs/HANDOFF_2026-12-10.md`'de (12-08 devri hâlâ geçerli, önce o okunmalı).
+
+- Last pushed commit before this entry: `332ae596` (lead-integrate-48 == main == origin/main). Tree clean but for the
+  long-standing untracked files. No agents, worktrees, Unity runs or pending pushes.
+- Latest APK `Builds/Android/Cryptforge-Prototype-a0921da3.apk` (0A60DE43..., 76,827,851 bytes), not installed.
+- This session's auto-resume cron is stopped with this handoff; the new session sets its own if the owner asks.
+- Open owner questions: the new handoff's section 5 (docs/71's seven first). Next work: section 6.
