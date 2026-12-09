@@ -799,3 +799,227 @@ Unity's gates are the lead's (no Unity in the worktree). EditMode, the new class
     pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.ClimbScalingTests;Cryptforge.Tests.FoundrySimulationTests;Cryptforge.Tests.FloorSitesTests"
 
 No PlayMode test reads anything this step changed (no scene script; `ClimbScaling` only gained a method).
+
+## 10. B0b, the new floors' tiers (2026-12-09)
+
+Section 9.7's first step on `lead-integrate-46` (`7c36f5c9`): a tier lever for floors 4 and 5, read on both rosters, then
+the stand-in's shares refitted at the chosen tier. **Simulation only, research levers, off by default**; the default batch
+is byte-identical (10.7). Probes on docs/56's exploration seeds 1-200, the two candidates on 1-2000; no confirmation block
+spent. Data outside the repository: `E:/agent-b0b/reads/` (`p1`-`p7`; `an.py` reads a cell's floors cleared of reaching).
+
+### 10.1 The levers
+
+| Where | What |
+|---|---|
+| `Scripts/Combat/ClimbScaling.cs` | `HealthAbove(floor, fromFloor, growth)` / `DamageAbove(...)`: the climb's tier with `Growth` (x1.4) up to `fromFloor` and `growth` a floor above it, one never-inlined body each (the repeated multiplication of `Health`, so at `growth` = 1.4 it is `Health` / `Damage` to the bit; growth 1 above floor 4 is floor 4's tier). The scene's `EncounterController` would read the same body if M3 takes it. |
+| `FoundryFloor.TierGrowth`, `TierFromFloor`, `HordeClockCap`; `ClimbHealth` / `ClimbDamage` | the floor's tier as every spawn reads it (`ClimbScaling.Health(n)` / `Damage(n)` replaced at every spawn site of the foundry, the open map, the Outworks and Myrr's roots; with `TierGrowth` 0 they are the old calls) and the horde's clock cap (`HordeClockCap`, read before `LaterHordeClockCap` in `CapsHordeClock`) |
+| `FoundryLevers.NewFloorsTierGrowth`, `NewFloorsTierFrom` (0: floor 3), `NewFloorsHordeClockCap` | research: B0's floors 4 and 5 only (floors 1-3 and the finale untouched); nothing without `NewFloorsPlaced` |
+| `FoundryLevers.NewFloorsTiered` + `PlacedTierGrowth` 1.05, `PlacedTierFrom` 3, `TieredChoirWardenShare` 4.6, `TieredObservatoryWardenShare` 3.6 | the recommendation (10.4) as one lever; the research levers still override their part |
+| `NewFloorsPlacedResearch` | new words in `PLACED_SHARES` (`growth=G`, `from=F`, `clock=S`), the `tiered` variant, `PLACED_GATES` (docs/70's g3h for the six-hero roster: `NewHeroesResearch.GateShares`, the runs climbing `GloamChain`, which the placement continues from floor 3), and a summary table (each floor cleared of reaching, completion, gate health, the stand-in's fights, floor 5's deaths) |
+
+The gate boss's own growth (`ClimbScaling.Boss`: x1.3225 / x1.5209 at floors 4 / 5) is left at the floor's number: the
+stand-in's share carries it. Tiers at the tested growths (health; damage x0.92):
+
+| Growth above floor 3 | Floor 4 | Floor 5 |
+|---|---|---|
+| x1.4 (ClimbScaling, B0) | 2.744 | 3.8416 |
+| x1.3 | 2.548 | 3.312 |
+| x1.2 | 2.352 | 2.8224 |
+| x1.1 | 2.156 | 2.3716 |
+| **x1.05** | **2.058** | **2.1609** |
+| x1.0 | 1.96 | 1.96 (floor 3's) |
+| x1.0 above floor 4 | 2.744 | 2.744 (floor 4's) |
+
+### 10.2 The probe (release roster, seeds 1-200, B0's shares 3.6 / 2.4)
+
+The Vanguard and Ilya, four cohorts, typical (human) hands, 1,600 climbs a variant (`p1-release`). Floors cleared of the
+runs that reached them (floor 3 is the same in every row: 99.5 / 99.5 / 98.3 / 97.2 %), the careful pilot's climb
+completed, health as the gate boss walks out (careful P50) and the stand-in's careful fights:
+
+| Floors 4-5 | Floor 4: careful / standing / first-card / clumsy | Floor 5: careful / standing / first-card / clumsy | Careful climb | Careful health at gates 4 / 5 | Careful stand-in s, 4 / 5 |
+|---|---|---|---|---|---|
+| x1.4 (B0, `kept`) | 96 / 91 / 97 / 92 | **43 / 25 / 27 / 46** | 40 % | 0.84 / 0.47 | 53.2 / 55.9 |
+| x1.3 | 98 / 95 / 98 / 94 | 69 / 52 / 51 / 69 | 65 % | 0.88 / 0.58 | 50.3 / 53.2 |
+| x1.2 | 99 / 97 / 100 / 96 | 88 / 75 / 75 / 89 | 83 % | 0.91 / 0.71 | 48.1 / 47.1 |
+| x1.1 | 100 / 99 / 99 / 97 | 96 / 91 / 94 / 97 | 92 % | 0.93 / 0.84 | 45.9 / 41.9 |
+| x1.0 | 99 / 99 / 100 / 97 | 99 / 99 / 99 / 99 | 95 % | 0.96 / 0.92 | 42.6 / 35.3 |
+| floor 5 at floor 4's tier | 96 / 91 / 97 / 92 | 86 / 74 / 74 / 89 | 80 % | 0.84 / 0.73 | 53.2 / 45.8 |
+| x1.4, the horde's clock capped at 120 s | 98 / 93 / 98 / 93 | 53 / 31 / 36 / 52 | 50 % | 0.86 / 0.48 | 53.0 / 58.1 |
+| x1.4, capped at 180 s | 97 / 91 / 97 / 92 | 48 / 26 / 27 / 47 | 44 % | 0.84 / 0.47 | 53.1 / 56.1 |
+
+- **The tier is the lever; the horde's clock is not.** Capping the horde's growth at 2:00 on floors 4-5 buys 10 careful
+  points at floor 5 (at 3:00, 5): the hero meets floor 5's gate at 0.48 of its health either way. The horde does most of
+  floor 5's killing (9.3) because of its tier (x3.8416 health, x3.534 damage against a level-60 hero), not its clock.
+- **Floor 5 at floor 4's tier** (x2.744) is not enough: 86 % careful, 74 % standing and first-card. The level curve
+  (+9, +7 a floor) cannot carry x1.4 even once more above floor 4 for the release roster.
+- The growth that puts floor 5 near floor 3 for the careful pilot is **x1.0-x1.1**; at those tiers the stand-in's fights
+  fall under the band (42-46 s and 35-42 s at B0's shares), so the shares go up (10.3).
+
+### 10.3 The shares refitted (seeds 1-200)
+
+The same reads at x1.2, x1.1, x1.05 and x1.0 with the stand-in's shares raised into the band (`p2-release`,
+`p5-release`):
+
+| Growth, shares 4 / 5 | Floor 4 cleared: c / s / f / cl | Floor 5 cleared: c / s / f / cl | Climb completed: c / s / f / cl | Careful stand-in s, 4 ; 5 (in band) |
+|---|---|---|---|---|
+| x1.2, 4.2 / 3.0 | 99 / 97 / 99 / 96 | 83 / 69 / 71 / 84 | 79 / 61 / 61 / 42 % | 53.9 (52 %) ; 58.2 (44 %) |
+| x1.1, 4.4 / 3.4 | 99 / 98 / 100 / 96 | 96 / 87 / 90 / 96 | 92 / 78 / 78 / 48 % | 52.3 (51 %) ; 57.1 (48 %) |
+| x1.1, 4.4 / 3.0 | 99 / 98 / 100 / 96 | 95 / 89 / 92 / 97 | 91 / 79 / 80 / 49 % | 52.3 (51 %) ; 50.2 (47 %) |
+| x1.1, 4.8 / 3.8 | 99 / 98 / 100 / 96 | 94 / 83 / 87 / 93 | 90 / 75 / 75 / 47 % | 55.9 (51 %) ; 64.2 (38 %) |
+| x1.1, 5.2 / 4.2 | 99 / 97 / 99 / 96 | 93 / 83 / 86 / 92 | 88 / 73 / 75 / 46 % | 60.6 (44 %) ; 68.8 (33 %) |
+| **x1.05, 4.6 / 3.6** | 99 / 99 / 100 / 97 | **97 / 93 / 95 / 97** | 93 / 83 / 83 / 49 % | **52.6 (51 %) ; 56.1 (47 %)** |
+| x1.05, 4.6 / 3.9 | 99 / 99 / 100 / 97 | 97 / 92 / 94 / 97 | 93 / 83 / 82 / 49 % | 52.6 (51 %) ; 59.7 (41 %) |
+| x1.0, 4.8 / 4.0 | 99 / 99 / 100 / 97 | 99 / 96 / 98 / 99 | 94 / 87 / 85 / 50 % | 51.9 (50 %) ; 56.1 (47 %) |
+| x1.0, 4.8 / 4.4 | 99 / 99 / 100 / 97 | 98 / 95 / 98 / 98 | 94 / 86 / 85 / 50 % | 51.9 (50 %) ; 60.6 (43 %) |
+| x1.0, 5.4 / 5.0 | 99 / 99 / 100 / 97 | 98 / 93 / 97 / 97 | 93 / 84 / 84 / 49 % | 57.6 (52 %) ; 68.2 (32 %) |
+
+About +9-12 s of the careful fight a unit of share at floor 4 and +11-18 s at floor 5 at these tiers (9.2's 13 and 19
+at x1.4: less health a unit). Each unit at floor 5 costs 1-5 points of floor-5 clears (the longer gate fight is the horde's
+time). **x1.1 at 4.4 / 3.4** was read on 1-2000 first and gave floor 5 **93.8 %** careful against floor 3's 99.6 % (the
+seeds 1-200 had read 96 %: they flatter floor 5 by about 2 points), standing 86.0 %, first-card 88.3 %, clumsy 93.8 %;
+the careful climb 90 % (`p4-release-2000`). Six points under floor 3 for the careful pilot is not "about as often", so
+the step down to **x1.05 at 4.6 / 3.6** was read on 1-2000 as the candidate.
+
+### 10.4 The candidate on 1-2000 (release roster): x1.05, the stand-in at 4.6 / 3.6
+
+`FoundryLevers.NewFloorsTiered` (`PLACED_VARIANTS=tiered`, 16,000 climbs, 33 minutes, `p6-release-2000`), beside B0's
+`kept` on the same seeds (9.3). Floors cleared of the runs that reached them (Vanguard / Ilya runs in brackets for
+floor 5):
+
+| Cohort | Floor 3 | Floor 4: B0 -> B0b | Floor 5: B0 -> B0b | Floor 5, Vanguard / Ilya | Six stages completed: today's four / B0 / B0b |
+|---|---|---|---|---|---|
+| careful | 99.6 % | 96 -> **99.7 %** | 42 -> **96.8 %** | 95.4 / 98.2 % (1,779 of 1,865; 1,939 of 1,974) | 96 / 39 / **93 %** |
+| standing | 98.9 % | 90 -> 98.4 % | 22 -> **92.7 %** | 91.0 / 94.3 % | 91 / 18 / **83 %** |
+| first-card | 97.5 % | 93 -> 99.4 % | 26 -> **93.9 %** | 92.6 / 94.9 % | 85 / 20 / **79 %** |
+| clumsy | 97.0 % | 92 -> 98.4 % | 42 -> **96.3 %** | 94.6 / 97.3 % | 51 / 20 / **49 %** |
+
+- **Floor 4 now clears as floor 3 does** for every cohort (98.4-99.7 % against 97.0-99.6 %), **floor 5 within 3 points
+  of floor 3 for the careful pilot** (96.8 against 99.6 %) and within 1 for the clumsy one; the standing and first-card
+  pilots lose 4-6 points more there than on floor 3 - floor 5 stays the climb's hardest floor, as its place asks.
+- **The climb** completes 93 % careful (today's four stages 96 %), 83 % standing (91), 79 % first-card (85), 49 % clumsy
+  (51): the two new floors cost 2-8 points of a whole climb instead of B0's 31-73.
+
+**Arrival levels** (docs/53's method, careful P50 (P25-P75)): floor 2 30, floor 3 44, **floor 4 53 (52-54), floor 5 60
+(60-62), the finale 67 (66-69)** - B0's to a level (the tier does not move the level; floors 4-5 pay what they paid).
+Standing, first-card and clumsy: 53 / 60 / 67 alike. The map choice's start levels stay 53 and 60 (9.7's step 5).
+
+**Health as the gate boss walks out** (careful P50, floors 3 / 4 / 5): 0.96 / **0.94** / **0.87** (B0 0.96 / 0.84 /
+0.44); the Vanguard 0.95 / 0.92 / 0.83; standing 0.95 / 0.93 / 0.86, first-card 0.94 / 0.91 / 0.85, clumsy 0.87 / 0.86 /
+0.87.
+
+**Deaths by place** (floor 5; rule / horde / hall / elite / boss; in the gate's fight), B0 beside:
+
+| Cohort | Floor 5, B0b | Of them in the gate's fight | Floor 5, B0 (9.3, careful) | Floor 4 deaths, B0b |
+|---|---|---|---|---|
+| careful | 20 / 59 / 8 / 0 / 34 (121) | 104 | 170 / 1,523 / 58 / 0 / 406 (2,157; gate 1,077) | 11 |
+| standing | 2 / 61 / 25 / 0 / 171 (259) | 217 | - | 58 |
+| first-card | 32 / 102 / 4 / 0 / 68 (206) | 162 | - | 21 |
+| clumsy | 12 / 38 / 7 / 0 / 17 (74) | 59 | - | 33 |
+
+Floor 5's deaths fall 18-fold for the careful pilot; what is left is mostly the gate fight (86 %), the horde and the
+stand-in's blows in it. For the standing pilot the stand-in's own hammer and slam are two thirds (171 of 259): the
+standing hero struck at the boss's feet (docs/70 14's same pattern), which the floors' own bosses will answer, not the
+tier.
+
+**The stand-in's fights** (careful P50, walk-out to fall; share in 45-65 s): floor 4 **52.4 s** (51 %; Vanguard 50.3,
+Ilya 54.0), floor 5 **56.2 s** (47 %; 53.8 / 58.1); standing 48.6 / 51.8, first-card 49.6 / 53.4, clumsy 50.0 / 56.3 -
+every cohort's P50 in the band on both floors. Floor 3's Myrr reads 47.3 s on the same seeds.
+
+**The climb's length** (completed climbs, careful): 21:18 / **22:20** / 23:46 (P10 / P50 / P90; B0 22:00); by floor
+4:28, 4:31, 4:00, 4:07, 4:05, 1:07 - the new floors as long as the Gardens (their 3:00 hold); standing 21:54, first-card
+22:04, clumsy 22:09. For a human at 7-9 minutes a floor, still about 37-47 minutes from floor 1 and 16-20 from floor 4.
+
+### 10.5 The six-hero roster (seeds 1-200, g3h's shares)
+
+All six on the roster (`PLACED_HEROES=six`) with docs/70 section 7's g3h on the shipped gates (`PLACED_GATES="f1=15:
+blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46"`: the harness combines them; floors 1-3
+then climb `GloamChain`), the four cohorts, typical hands (`p3-six`, `p7-six`). The stand-in at floors 4-5 plays the
+rule's own blow and hammer as in B0 (not g3h's x0.4). Floors cleared of reaching, the heroes pooled:
+
+| Floors 4-5 | Floor 3: c / s / f / cl | Floor 4 | Floor 5 | Climb completed: c / s / f / cl | Careful stand-in s, 4 ; 5 |
+|---|---|---|---|---|---|
+| x1.4, B0's 3.6 / 2.4 | 100 / 99.9 / 98.7 / 98.5 | 98.7 / 96.5 / 98.5 / 97.6 | **86 / 65 / 77 / 83** | 84 / 58 / 63 / 40 % | 46.6 ; 53.5 |
+| x1.2, 4.2 / 3.0 | the same | 99.7 / 98.1 / 99.8 / 99.3 | 95 / 89 / 93 / 96 | 93 / 80 / 77 / 47 % | 47.1 ; 50.3 |
+| x1.1, 4.4 / 3.4 | the same | 99.9 / 99.2 / 99.9 / 99.8 | 98 / 95 / 98 / 99 | 96 / 86 / 81 / 49 % | 46.3 ; 49.0 |
+| **x1.05, 4.6 / 3.6** (`tiered`) | the same | 99.9 / 99.1 / 100 / 100 | **98.6 / 96.3 / 98.3 / 99.3** | 97 / 88 / 82 / 49 % | 46.2 ; 47.9 |
+| x1.0, 4.8 / 4.4 | the same | 99.9 / 99.6 / 100 / 100 | 99.3 / 97.1 / 99.1 / 99.5 | 98 / 89 / 82 / 49 % | 46.2 ; 52.2 |
+
+Per hero at `tiered`, careful floor 5 cleared of reaching: Vanguard 194 of 199, Ilya 200 / 200, Nix 183 / 191, the
+Bastion 200 / 200, the Voltwright 199 / 199, the Beaconkeeper 186 / 189; standing: Nix 169 / 179 and the Beaconkeeper
+116 / 125 the lowest. Careful stand-in fights (floor 4 / 5): Vanguard 50.4 / 52.8, Ilya 49.7 / 52.2, Nix 51.5 / 53.3, the
+Bastion 41.7 / 39.8, the Voltwright 44.4 / 44.8, the Beaconkeeper 41.4 / 42.8 s; arrivals 61 / 68 (floor 5 / finale,
+careful P50) against the release roster's 60 / 67.
+
+- **On the six-hero roster x1.05 makes floors 4 and 5 about as hard as floor 3** (98-99 % careful, 96 % standing at floor
+  5): not trivial - floor 5 is still where the six heroes' careful climbs end most often (16 deaths of 1,200 runs; floor
+  1 15, floor 2 6, floor 4 1) - but not a step up either. **x1.2** keeps floor 5 a step up on the six-hero
+  roster (95 / 89 / 93 / 96 %) and is a wall again for the release roster's standing and first-card pilots (69-71 %).
+- The stand-in's fights for the Bastion, the Voltwright and the Beaconkeeper sit under the band (40-45 s), as the shipped
+  gates did before g3h raised them by half (docs/70 7): one share a boss, the three new heroes' boss damage their own.
+- No hero, no cohort, completes less of the climb at x1.05 than at B0's x1.4 on these seeds.
+
+### 10.6 Recommendation
+
+1. **Take B0b's tier: floors 4 and 5 grow x1.05 a floor above floor 3** (`ClimbScaling.HealthAbove` / `DamageAbove`:
+   health x2.058 / x2.1609, damage x1.893 / x1.988), **the stand-in at 4.6 / 3.6** (`FoundryLevers.NewFloorsTiered`) as
+   the baseline the bosses' fits (N1, A1) read against. It turns floor 5 from a wall (42 % careful) into the climb's
+   hardest ordinary floor (96.8 % careful against floor 3's 99.6 %, 93-94 % standing and first-card), floor 4 into floor
+   3's equal, and puts both stand-in fights in the band; the climb completes 93 % careful (today's four stages 96 %).
+2. **If the floors ship beside the six-hero roster** (with g3h), x1.2 with the stand-in at 4.2 / 3.0 is the alternative:
+   floor 5 at 95 % careful and 89 % standing there - but 83 / 69 / 71 / 84 % on the release roster. The lead picks with
+   the roster the floors ship beside (section 9.7's step 1); the lever takes either (`NewFloorsTierGrowth` 1.2,
+   `NewFloorsChoirShare` 4.2, `NewFloorsObservatoryShare` 3.0).
+3. **Not the horde's clock**: capping it is worth 5-10 careful points at floor 5 and leaves the wall.
+4. **For M3's scene step**: the floor assets would carry the growth (or the tier number) and `EncounterController` read
+   `ClimbScaling.HealthAbove` / `DamageAbove` where it reads `Health` / `Damage` today - one body, already in
+   `Assets/_Project/Scripts`; no int rounding is involved. Not built here.
+5. **The order** (9.7's step 3): at x1.05 floor 5's careful clear is within 3 points of floor 3's, so the swap is not
+   needed for the tier's sake; the Observatory stays on top.
+6. **Before a confirmation block**: this changes nothing shipped (the floors are not in the game); the whole-climb read
+   docs/71 section 5 asks for (3,200 seeds from 32001) comes after the bosses, at the chosen tier.
+
+**Doubts.** The pilots play a floor in about 4 minutes against the owner's 7-9: a slower human gives floor 5's horde more
+time, so the real floor 5 is likelier a little harder than read (10.2's clock cap says the clock is worth up to 10 points
+at x1.4, less at x1.05). Seeds 1-200 flattered floor 5 by about 2 points against 1-2000 (x1.1: 96 against 94 %), so the
+six-hero rows (1-200 only) may be a point or two kind. The stand-in is a stand-in: Nine and the Astronomer add their own
+verbs (the bell, the beam, the squeeze), and section 9.4 found the Observatory's map alone worth 17 careful points at x1.4
+- at x1.05 its share of the floor's deaths is the rule's 20 of 121. The gate boss's `ClimbScaling.Boss` growth was left
+at the floor's number (the shares carry it). The six-hero read keeps the stand-in's blow at scale 1 while the shipped
+gates play g3h's x0.36-0.46, so the six-hero floors 4-5 are read a little hard against floors 1-3. Arrival levels are
+unchanged (53 / 60 / 67) since the tier does not change what a floor pays; the level cap (`progression.txt`) is as
+shipped.
+
+### 10.7 The gate, tests and checks
+
+**The gate** (9.8's): docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe, a binary built at
+`lead-integrate-46` (`7c36f5c9`) and one at this step's code (`8064c5ea`), each with its own `FOUNDRY_OUT` under
+`E:/agent-b0b/gate/`: **15 of 17 files byte-identical**, the two `foundry-batch.md` differing only in the date line and
+the `Wall s` column (2 lines each).
+
+**Tests** (CombatChecks and EditMode):
+
+- `ClimbScalingTests.TheTiersAboveAFloorGrowByTheirOwnFactor`: at x1.4 `HealthAbove` / `DamageAbove` are `Health` /
+  `Damage` to the bit for floors 1-7 from any floor 1-5; floors up to the one named keep their tiers; x1.2 above floor 3
+  gives 2.352 / 2.8224; growth 1 above floor 4 is floor 4's tier; a growth of 0 and a floor 0 are refused.
+- `NewFloorsPlacedTests.TheTierLeversShapeOnlyFloorsFourAndFive`: off by default, nothing without the placement (the
+  same object); with it only floors 4 and 5 carry the growth and the clock cap, floors 1-3 and the finale ClimbScaling's
+  own tiers; growth 1 above floor 4 puts floor 5 at floor 4's tier.
+- `NewFloorsPlacedTests.TheTieredLeverPlaysB0bsRecommendation`: the recommendation's growth, floor and shares on floors
+  4-5 only, nothing without the placement; a research share or growth still overrides its part.
+- `NewFloorsPlacedTests.TheTierLeversChangeNothingBelowTheFloorTheyStartAbove`: on six careful Ilya seeds floor 5 at
+  floor 4's tier leaves floors 1-4 exactly B0's, and plays floor 5 otherwise on some seed that reaches it (asserted over
+  the seeds, at least one must reach floor 5); the clock cap leaves floors 1-3 B0's.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,596 passed**, none failed (1,592 at `7c36f5c9`; 4
+  new). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+  -p:NuGetAudit=false`: 0 errors, 0 warnings. No new file (no `.meta`); the duplicate GUID check prints nothing.
+
+Unity's gate is the lead's. EditMode, the classes over what changed:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.ClimbScalingTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.FoundrySimulationTests"
+
+The reads, for the record (from the repository, a Release build; `PLACED_GATES` for the six-hero rows):
+
+    FOUNDRY_SEEDS=2000 FOUNDRY_PARALLEL=6 PLACED_HEROES=shipped PLACED_VARIANTS=tiered \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsPlacedResearch.TheSixStageClimb"
+    FOUNDRY_SEEDS=200 FOUNDRY_PARALLEL=6 PLACED_HEROES=shipped PLACED_VARIANTS=kept \
+      PLACED_SHARES="g12:growth=1.2;g11:growth=1.1;f4g10:growth=1,from=4;c120:clock=120" dotnet test ... (as above)
