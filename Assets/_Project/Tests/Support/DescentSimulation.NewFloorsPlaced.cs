@@ -139,6 +139,10 @@ namespace Cryptforge.Tests
             // docs/71 N1: Choirmaster Nine at the Choir's gate where the levers ask for him (DescentSimulation.Nine.cs).
             NineAtGate(choir, levers);
             NineAtGate(observatory, levers);
+            // docs/71 A1: the Starved Astronomer at the Observatory's gate where the levers ask for him
+            // (DescentSimulation.Astronomer.cs).
+            AstronomerAtGate(choir, levers);
+            AstronomerAtGate(observatory, levers);
             // B0b (docs/71 section 10): the new floors' tiers and the horde's clock, research only.
             foreach (FoundryFloor placed in new[] { choir, observatory })
             {

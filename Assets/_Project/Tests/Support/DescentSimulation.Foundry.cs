@@ -3533,7 +3533,7 @@ namespace Cryptforge.Tests
                     else
                         _result.TakenFromWave += taken;
                     if (_harmIsSlam)
-                        _lastHarm = _nine != null ? NineDownbeatHarm : "Warden slam";
+                        _lastHarm = _nine != null ? NineDownbeatHarm : _lens != null ? AstronomerSpotHarm : "Warden slam";
                 }
                 else if (_hazardHarm != null)
                 {
@@ -3884,6 +3884,8 @@ namespace Cryptforge.Tests
                     RegentRodStruck(foe);
                 if (struck && _nine != null && ReferenceEquals(foe, _slamBoss))
                     NineBatonStruck(foe);
+                if (struck && _lens != null && ReferenceEquals(foe, _slamBoss))
+                    AstronomerSextantStruck(foe);
             }
 
             // BurnStatus.Update on every burning enemy, in the order the statuses were added; a status added this frame
@@ -4005,6 +4007,8 @@ namespace Cryptforge.Tests
                     MyrrTune(gate);
                     // docs/71's Nine keeps his count and conducts the bell (DescentSimulation.Nine.cs); nothing for any other.
                     NineTune(gate);
+                    // docs/71's Astronomer keeps his spot on the clock and turns his lens (DescentSimulation.Astronomer.cs).
+                    AstronomerTune(gate);
                 }
                 Foe boss = _slamBoss != null && _slamBoss.IsAlive ? _slamBoss : null;
                 if (boss == null)
@@ -4021,10 +4025,17 @@ namespace Cryptforge.Tests
                         MyrrPhaseTwo(boss);
                     if (_nine != null)
                         NinePhaseTwo();
+                    if (_lens != null)
+                        AstronomerPhaseTwo();
                 }
                 if (_nine != null)
                 {
                     NineStep(boss);
+                    return;
+                }
+                if (_lens != null)
+                {
+                    AstronomerStep(boss);
                     return;
                 }
                 if (IsRegent(boss))
@@ -4432,8 +4443,11 @@ namespace Cryptforge.Tests
                         _doing = PilotDoing.Fight;
                         return true;
                     }
+                    // docs/71's Astronomer: out of his sun spot to the dark beam's safe side (DescentSimulation.Astronomer.cs;
+                    // false without him).
                     if (mx * mx + my * my < reach * reach &&
-                        cohort.EscapeMark(Ground, x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out gx, out gy))
+                        (AstronomerEscapesSpot(cohort, x, y, reach + .4f, out gx, out gy) ||
+                         cohort.EscapeMark(Ground, x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out gx, out gy)))
                     {
                         if (_realism != null && _realism.AimError > 0f)
                         {

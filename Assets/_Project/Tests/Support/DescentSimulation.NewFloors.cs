@@ -157,6 +157,8 @@ namespace Cryptforge.Tests
             shaped.Rule = levers.NewFloor;
             // docs/71 N1: Choirmaster Nine at its gate where the levers ask for him (DescentSimulation.Nine.cs).
             NineAtFloorOne(shaped, levers);
+            // docs/71 A1: the Starved Astronomer at its gate where the levers ask for him (DescentSimulation.Astronomer.cs).
+            AstronomerAtFloorOne(shaped, levers);
             return shaped;
         }
 
@@ -257,6 +259,8 @@ namespace Cryptforge.Tests
                 _nineTollTo = int.MaxValue;
                 _nineWaveHush = -1;
                 _nineWaveLive = false;
+                // docs/71 A1: no called tide on a floor yet (DescentSimulation.Astronomer.cs).
+                _called = null;
                 _newFloor = rule;
                 _habits = NewFloorHabits.Of(_levers.Cohort);
                 // The habit dice a floor (floor 1's stream 0, as M2 drew it).
@@ -453,7 +457,8 @@ namespace Cryptforge.Tests
                     if (_trace != null)
                         Emit($"ash_tide tide={tide} band={_ash.ReachesBand(tide, _ashLength)} x={N(HeroX)} y={N(HeroY)}");
                 }
-                bool inAsh = _ash.InAsh(_ruleClock, _ashLength, HeroX, HeroY);
+                // docs/71 A1: with the Astronomer's call the called ash drains too, once it holds (the floor's alone without it).
+                bool inAsh = AshDrainsAt(HeroX, HeroY);
                 int ticks = _ashExposure.Step(inAsh, Step);
                 if (inAsh)
                     _result.AshSeconds += Step;
@@ -461,11 +466,13 @@ namespace Cryptforge.Tests
                 {
                     _result.AshTicks++;
                     float lost = _heroHealth.Current;
-                    _hazardHarm = AshHarm;
+                    string harm = AshHarmAt(HeroX, HeroY);
+                    _hazardHarm = harm;
                     _harmIsSlam = false;
                     _hero.ApplyDamage(new DamageContext(_ash.HeroTickDamage(_heroHealth.Maximum)));
                     _hazardHarm = null;
                     _result.AshTaken += lost - _heroHealth.Current;
+                    CalledAshPaid(harm, lost - _heroHealth.Current);
                 }
             }
 
@@ -475,12 +482,12 @@ namespace Cryptforge.Tests
             {
                 if (_ash == null || !NewFloorOn)
                     return step;
-                return _ash.HeroPace(step, _ash.InAsh(_ruleClock, _ashLength, HeroX, HeroY));
+                return _ash.HeroPace(step, InAshNow(HeroX, HeroY));
             }
 
             // EncounterController's horde ring on the Observatory: no spawn on a spot in the ash. False without the lever.
             private bool NewFloorRefusesSpot(float x, float y) =>
-                _ash != null && NewFloorOn && _ash.InAsh(_ruleClock, _ashLength, x, y);
+                _ash != null && NewFloorOn && InAshNow(x, y);
 
             // The horde's leash on the new floor's map (docs/65 3.4), the open phase's body (LeashHorde).
             private void StepFloorLeash()
@@ -505,8 +512,11 @@ namespace Cryptforge.Tests
                     return NineConducts()
                         ? NineShelterGoal(x, y, ref gx, ref gy, ref stop)
                         : BellShelterGoal(x, y, ref gx, ref gy, ref stop);
+                // docs/71 A1: the Astronomer's beam first (its walk keeps to dry floor), then his call, then the floor's ash
+                // (each of his false without him).
                 if (_ash != null)
-                    return AshShelterGoal(x, y, ref gx, ref gy, ref stop);
+                    return AstronomerBeamGoal(x, y, ref gx, ref gy, ref stop) || AstronomerCallGoal(x, y, ref gx, ref gy, ref stop) ||
+                           AshShelterGoal(x, y, ref gx, ref gy, ref stop);
                 return false;
             }
 
