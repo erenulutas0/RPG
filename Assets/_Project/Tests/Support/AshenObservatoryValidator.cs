@@ -697,5 +697,230 @@ namespace Cryptforge.Tests
             Add(v, "V11", "the same layout builds the same map and fields (checksums pinned by the tests)", same,
                 $"cells {v.CellChecksum:x8}, the entry's field {v.EntryFieldChecksum:x8}, the gate's field {v.GateFieldChecksum:x8}");
         }
+
+        // ---- docs/71 A1: the Starved Astronomer's rows ---------------------------------------------------------------------
+
+        // T2-called's bar (docs/71 3.6): the called ash's drain over the worst walk out at most half the hero's health.
+        public const float MaxCalledDrain = .5f;
+        // T5's circle (docs/71 3.6): a hero circles him on the north terrace inside this radius (the careful pilot's 4.5).
+        public const float CircleRadius = 4.5f;
+
+        // The rows for his called tide (docs/71 3.6) on the layout at his levers (null: AstronomerRule's) and the floor's
+        // (null: AshTideRule's):
+        //   T2-called - for the called line, the worst walk out at the slowed pace from a hero caught as the rise begins - at
+        //               the front's edge as it sets out from where the floor's front stands (the basin's wall, a tide's line,
+        //               the last minute's band) - with the drain off until the hold (CalledTide.Drains): at most
+        //               MaxCalledDrain of the hero's health. Read beside it, not a bar: a hero anywhere in the floor's ash as
+        //               the rise begins (the floor's own drain is its T2's; this is the call's on top).
+        //   T5        - the north terrace's dry floor in phase two (walker nodes north of the line and of the north break,
+        //               the dome and the telescopes solid) and the widest circle it holds round any point: one of
+        //               CircleRadius, so a hero can circle him there.
+        public static AstronomerValidation ValidateAstronomer(AstronomerLevers levers = null, AshTideLevers ash = null)
+        {
+            AstronomerLevers l = (levers ?? new AstronomerLevers()).Copy();
+            l.Check();
+            OpenMap map = AshenObservatoryLayout.Layout.Build();
+            var tide = new AshTide(ash ?? new AshTideLevers(), AshenObservatoryLayout.BasinSouthY, AshenObservatoryLayout.FirstBreakY);
+            var v = new AstronomerValidation { Map = map, Tide = tide, LineY = l.CallLineY };
+            float slowed = HeroPace * tide.HeroPaceShare;
+            v.SlowedPace = slowed;
+            int n = map.NodeCount;
+            // The walk out of the called ash: a field from every dry walker node at once (north of the line).
+            var cost = new int[n];
+            var queue = new SortedSet<long>();
+            for (int node = 0; node < n; node++)
+            {
+                cost[node] = OpenMapField.Unreached;
+                if (!map.Clear(node))
+                    continue;
+                if (map.NodeY(node) < l.CallLineY)
+                {
+                    v.Covered++;
+                    continue;
+                }
+                cost[node] = 0;
+                queue.Add(node);
+            }
+            while (queue.Count > 0)
+            {
+                long top = queue.Min;
+                queue.Remove(top);
+                int node = (int)(top & 0xffffffff), here = (int)(top >> 32);
+                if (here != cost[node])
+                    continue;
+                int moves = map.Moves(node);
+                for (int d = 0; d < OpenMap.Directions; d++)
+                {
+                    if ((moves & (1 << d)) == 0)
+                        continue;
+                    int next = map.Step(node, d);
+                    int reach = here + OpenMap.StepCost(d);
+                    if (reach >= cost[next])
+                        continue;
+                    cost[next] = reach;
+                    queue.Add(((long)reach << 32) | (uint)next);
+                }
+            }
+            float[] fronts = { tide.BasinSouthY, tide.NormalStopY, tide.BandStopY };
+            string[] names = { "the floor dry (the basin's wall)", "a tide held (its line)", "the last minute's band held" };
+            v.Fronts = fronts;
+            v.EdgeWalk = new float[fronts.Length];
+            v.EdgeDrain = new float[fronts.Length];
+            v.DeepWalk = new float[fronts.Length];
+            v.DeepDrain = new float[fronts.Length];
+            v.Rise = new float[fronts.Length];
+            for (int node = 0; node < n; node++)
+                if (map.Clear(node) && cost[node] == OpenMapField.Unreached)
+                    v.Trapped++;
+            for (int k = 0; k < fronts.Length; k++)
+            {
+                float f0 = fronts[k];
+                v.Rise[k] = (float)((l.CallLineY - f0) / l.CallRiseUnitsPerSecond);
+                float hold = l.DrainsWhileRising ? 0f : v.Rise[k];
+                for (int node = 0; node < n; node++)
+                {
+                    if (!map.Clear(node) || cost[node] == 0 || cost[node] == OpenMapField.Unreached)
+                        continue;
+                    float y = map.NodeY(node);
+                    float walk = cost[node] / (float)OpenMapField.Unit;
+                    float drain = Math.Max(0f, walk / slowed - hold) * tide.DrainPerSecond;
+                    // The dry entry passage below the basin is in no ash.
+                    if (y < tide.BasinSouthY)
+                        continue;
+                    // At the front's edge as it sets out (within a unit of it): caught by the rise at once.
+                    if (y >= f0 - 1f && y < f0 + 1f && drain >= v.EdgeDrain[k])
+                    {
+                        v.EdgeDrain[k] = drain;
+                        v.EdgeWalk[k] = walk;
+                    }
+                    // Anywhere in the floor's ash as it sets out.
+                    if (y < f0 && drain >= v.DeepDrain[k])
+                    {
+                        v.DeepDrain[k] = drain;
+                        v.DeepWalk[k] = walk;
+                    }
+                }
+            }
+            for (int k = 0; k < fronts.Length; k++)
+                if (v.EdgeDrain[k] > v.WorstEdgeDrain)
+                {
+                    v.WorstEdgeDrain = v.EdgeDrain[k];
+                    v.WorstEdgeFront = fronts[k];
+                }
+            var detail = new StringBuilder();
+            detail.Append($"{v.Covered} walker nodes under the line (y {F(l.CallLineY)}); the slowed pace {F(slowed)} units a second, the rise {F(l.CallRiseUnitsPerSecond)}, the drain {(l.DrainsWhileRising ? "from the rise" : "on the hold")}; ");
+            for (int k = 0; k < fronts.Length; k++)
+                detail.Append($"{names[k]} (y {F(fronts[k])}; the rise {F(v.Rise[k])} s): at the front's edge the worst walk {F(v.EdgeWalk[k])} units, {P(v.EdgeDrain[k])}; anywhere in the floor's ash {F(v.DeepWalk[k])} units, {P(v.DeepDrain[k])} (reported)" + (k + 1 < fronts.Length ? "; " : string.Empty));
+            AddTo(v, "T2-called", "the called tide pushes, it does not kill: caught at its front as it rises, the walk out costs at most half the hero's health",
+                v.Trapped == 0 && v.WorstEdgeDrain <= MaxCalledDrain, (v.Trapped > 0 ? $"{v.Trapped} nodes with no way out; " : string.Empty) + detail);
+
+            // T5: the north terrace in phase two, and the widest circle a hero walks round a point on it: every point of the
+            // ring (each RingStepDegrees) on the walker's ground (HeroMotion.EdgeMargin) north of the line and of the north
+            // break, each step to the next a straight walk on one level (OpenMap.Segment: no ledge).
+            float floorY = Math.Max(l.CallLineY, AshenObservatoryLayout.SecondBreakY);
+            for (int node = 0; node < n; node++)
+                if (map.Clear(node) && map.NodeY(node) > floorY)
+                    v.NorthNodes++;
+            for (float cy = floorY + RingCentreStep; cy < AshenObservatoryLayout.NorthY; cy += RingCentreStep)
+            for (float cx = -AshenObservatoryLayout.Columns / 2f; cx <= AshenObservatoryLayout.Columns / 2f; cx += RingCentreStep)
+            {
+                if (!map.Contains(cx, cy, HeroMotion.EdgeMargin))
+                    continue;
+                float widest = 0f;
+                for (float radius = RingLargest; radius >= RingSmallest - 1e-3f; radius -= RingStep)
+                    if (RingWalkable(map, cx, cy, radius, floorY))
+                    {
+                        widest = radius;
+                        break;
+                    }
+                if (widest >= CircleRadius - 1e-3f)
+                    v.CircleCentres++;
+                if (widest > v.WidestCircle)
+                {
+                    v.WidestCircle = widest;
+                    v.WidestX = cx;
+                    v.WidestY = cy;
+                }
+            }
+            AddTo(v, "T5", "the north terrace holds a circle round him in phase two (a hero circles him there)", v.WidestCircle >= CircleRadius - 1e-3f,
+                $"{v.NorthNodes} walker nodes north of y {F(floorY)} (the dome, the telescopes and the stairs' posts solid); the widest circle a hero walks round a point {F(v.WidestCircle)} (round ({F(v.WidestX)}, {F(v.WidestY)}), at the walker's margin, no ledge crossed); {v.CircleCentres} points hold one of {F(CircleRadius)} (centres every {F(RingCentreStep)}, radii {F(RingSmallest)}-{F(RingLargest)} by {F(RingStep)})");
+            return v;
+        }
+
+        // T5's search: the ring's points every RingStepDegrees, its centres every RingCentreStep, its radii.
+        private const float RingStepDegrees = 6f;
+        private const float RingCentreStep = .5f;
+        private const float RingLargest = 6f;
+        private const float RingSmallest = 2f;
+        private const float RingStep = .25f;
+
+        private static bool RingWalkable(OpenMap map, float cx, float cy, float radius, float floorY)
+        {
+            float lastX = float.NaN, lastY = float.NaN, firstX = 0f, firstY = 0f;
+            for (float degrees = 0f; degrees < 360f; degrees += RingStepDegrees)
+            {
+                double a = degrees * Math.PI / 180.0;
+                float x = cx + (float)(radius * Math.Cos(a)), y = cy + (float)(radius * Math.Sin(a));
+                if (y < floorY || !map.Contains(x, y, HeroMotion.EdgeMargin))
+                    return false;
+                if (float.IsNaN(lastX))
+                {
+                    firstX = x;
+                    firstY = y;
+                }
+                else if (!map.Segment(lastX, lastY, x, y, HeroMotion.EdgeMargin))
+                    return false;
+                lastX = x;
+                lastY = y;
+            }
+            return map.Segment(lastX, lastY, firstX, firstY, HeroMotion.EdgeMargin);
+        }
+
+        private static void AddTo(AstronomerValidation v, string id, string rule, bool passed, string detail) =>
+            v.Rules.Add(new OpenMapRuleResult { Id = id, Rule = rule, Passed = passed, Detail = detail });
+    }
+
+    // docs/71 A1's validation of the Observatory for the Starved Astronomer's fight (AshenObservatoryValidator.
+    // ValidateAstronomer): T2-called and T5, and the numbers they read.
+    public sealed class AstronomerValidation
+    {
+        public OpenMap Map;
+        public AshTide Tide;
+        public readonly List<OpenMapRuleResult> Rules = new List<OpenMapRuleResult>();
+        public float LineY;
+        public float SlowedPace;
+        // Walker nodes under the called line, and those with no walk out at all.
+        public int Covered;
+        public int Trapped;
+        // For each front the floor's ash rises from (the basin's wall, a tide's line, the band): the rise's seconds to the
+        // line, the worst walk out (units) and its drain at the front's edge, and anywhere in the floor's ash (reported).
+        public float[] Fronts;
+        public float[] Rise;
+        public float[] EdgeWalk;
+        public float[] EdgeDrain;
+        public float[] DeepWalk;
+        public float[] DeepDrain;
+        public float WorstEdgeDrain;
+        public float WorstEdgeFront;
+        // T5: the north terrace's dry walker nodes, the widest clear circle and where, the points that hold CircleRadius.
+        public int NorthNodes;
+        public float WidestCircle;
+        public float WidestX;
+        public float WidestY;
+        public int CircleCentres;
+
+        public bool Passed => Rules.TrueForAll(r => r.Passed);
+
+        public OpenMapRuleResult this[string id] => Rules.Find(r => r.Id == id);
+
+        public string Report()
+        {
+            var text = new StringBuilder();
+            text.Append("| Rule | ").Append(AshenObservatoryLayout.Name).Append(" | Reading |\n|---|---|---|\n");
+            foreach (OpenMapRuleResult rule in Rules)
+                text.Append("| ").Append(rule.Id).Append(' ').Append(rule.Rule).Append(" | ")
+                    .Append(rule.Passed ? "pass" : "**FAIL**").Append(" | ").Append(rule.Detail).Append(" |\n");
+            return text.ToString();
+        }
     }
 }
