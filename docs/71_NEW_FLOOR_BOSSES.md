@@ -1243,3 +1243,120 @@ phase-two count 9.0 s with a 2.5 s breath, so phase two is faster only in its do
    Immune (`onnine=0`) would lengthen his fight by about a tenth at the same share; the share that keeps it in the band would come down to about 3.1.
 5. **The climb (question 5)**: Nine at B0b's floor 4 leaves the climb's completion where the stand-in had it (93.6 % careful,
    79 % first-card, 49 % clumsy), so the climb's difficulty question stays B0b's.
+
+## 13. M3 as built (2026-12-10)
+
+Step M3 of section 5 (docs/66's M3) on `lead-integrate-48` / main `8dba3f7b`, after the owner's answers (section 8: the
+Choir floor 4, the Observatory floor 5, the Final Swarm after them, the finale raised with its height): the Choir of Gears
+and the Ashen Observatory placed as floors 4 and 5 **in the scene**, behind a development switch, so a run climbs six
+stages. The Warden stands in at both gates at B0b's shares (Choirmaster Nine and the Starved Astronomer are N2's and A2's).
+The simulation is untouched (B0 / B0b's levers are its side); the default batch is byte-identical (13.5).
+
+### 13.1 Turning it on (for later; the phone is full tonight)
+
+A development APK (docs/23's runbook), then:
+
+    adb shell "mkdir -p /sdcard/Android/data/com.cryptforge.prototype/files/development"
+    adb shell "echo on > /sdcard/Android/data/com.cryptforge.prototype/files/development/floors-4-5.txt"
+
+Any text but `off` turns it on; no file, an empty file or `off` is the shipped climb. To take it away:
+`adb shell rm /sdcard/Android/data/com.cryptforge.prototype/files/development/floors-4-5.txt`. It is read once as a run
+begins (`DevelopmentStart.FloorsFourFive`, the foundry only); a release build ignores it. It **takes precedence over
+`new-floor.txt`, `open-map.txt` and `outworks.txt`**: floors 1-3 play exactly as shipped (as the simulation's placement
+refuses M2's floor-1 lever). A `start-floor.txt` turns it off (the authored Descent is not the run's chain then).
+
+What the owner sees: floors 1-3 on the court as shipped; the Gloam Gardens' checkpoint offers "Choir of Gears"; floor 4
+begins on the Choir's greybox at E (the court hidden), the bell at M2's fitted numbers (2.0 s warning, 16 s, 12 u/s, 7 %),
+the halls at D1-D4, the Forge at F, the altars at Y, the gate held to 3:00, the Forge Warden out of G with two Cinder
+Mites; its gate is left from G's landing and floor 5 begins on the Observatory's greybox at E (the Choir's map dark), the
+ash at O1's numbers with its last minute counted back from the floor's own 3:00; its gate the same; floor 6 is the Final
+Swarm on the court at x1.96. The map choice shows five cards: the Choir opens once floor 3 is cleared (a start at level
+53), the Observatory once floor 4 is (level 60), each worded as a locked map until then.
+
+### 13.2 What and where
+
+| Piece | As built | Where |
+|---|---|---|
+| The switch | `development/floors-4-5.txt`, any text but `off`; Editor and development builds, the foundry | `DevelopmentStart.FloorsFourFive` |
+| The chain | `FloorDefinition.PlacedNextFloor`: the floor a run goes down to with the switch on (the Gardens' is the Choir); `EncounterController.NextFloorOf` / `NextFloor` the one reader (the run's validation, `DescentFloor` for a deeper start, each descent, the checkpoint's text, the map choice); `PlacesNewFloors` read once a run | `FloorDefinition`, `EncounterController.cs`, `EncounterController.NewFloor.cs`, `CombatSetup` |
+| Floor assets | `Floor_ChoirOfGears` (`floor_choir_of_gears`) and `Floor_AshenObservatory` (`floor_ashen_observatory`): the Gardens' six rooms under their own names (the halls Brass Nave / Cog Aisle / Chapel Gate and Ash Basin / Lens Terrace / Star Stair, the forges, Clapper Post / Telescope Post with the Cinder Bloom, The Belfry / The Dome with the Forge Warden in Myrr's place and her two Mites), the Gardens' horde (Pollen Wraith, Grunt, Runner), no modifier, no surges or extra elites, the gate at 3:00, shares **4.6 / 3.6** with the rule's own blow and hammer (scales 0), the foundry's theme under the greybox; `_newFloorMap` `choir` / `observatory`; `_tierGrowth` 1.05 above `_tierFromFloor` 3 | `Data/Floors/` |
+| The tiers | `FloorDefinition.ClimbHealthAt` / `ClimbDamageAt`: `ClimbScaling.HealthAbove` / `DamageAbove` with the floor's growth, else `ClimbScaling.Health` / `Damage` (the call the shipped floors made); `EncounterController.FloorHealthMultiplier` / `FloorDamageMultiplier` read them, the gate's `ClimbScaling.Boss` on top as in the simulation | `FloorDefinition`, `EncounterController.cs` |
+| The finale raised | `Floor_FinalSwarm._authoredAtFloor` 4: played higher, its authored 1 / 0.92 are carried up by `ClimbScaling.Raised(x, floor - 4)` (`AuthoredHealthAt` / `AuthoredDamageAt`) - 1.96 / 1.8032 at floor 6, the body the simulation's `NewFloorsFinaleRaised` reads; at floor 4 (and at floor 1 under a development start) as authored | `FloorDefinition`, `Floor_FinalSwarm.asset` |
+| The maps | M1's machinery on any floor whose asset names a map: `EnterFloor` builds and shows it (`EnterFloorMap`, the hero at E, `NewFloorEntered` for the walk and the camera); the descent off it hands the floor back to the court (`LeaveNewFloor`), so the Choir's map gives way to the Observatory's and that to the court for the finale; the leash, the sites, the chest spot and the altars (rebuilt as the sites change) as M1 built them | `EncounterController.NewFloor.cs`, `CombatSetup.OnFloorMapChanged` |
+| The rules | `BellService` / `AshTideService` bind lazily the first frame the floor in play is their map (`Bound`; the ash's floor length its gate's 180 s and the walk's pace through it); `BellView` / `AshTideView` build on `Bound`; the services and views are added on any run with the switch, inert off their floors; the telemetry subscribes before they bind | `BellService`, `AshTideService`, `BellView`, `AshTideView`, `RunTelemetryBridge.WatchFloorRules` |
+| The map choice | five cards with the switch (`DescentStart.DeepestStartOf`), each opening once the floor above it is cleared (`MapUnlock.IsOpen(floor, deepest, placed)`, `ProfileTiers.IsMapOpen(..., placed)`); arrival levels **53 / 60** (`DescentStart.CatchUpLevel(floor, placed)`, section 10.4); the cards' lines (`map.flavour_4`, `map.flavour_5`); the panel scales down to the safe area (2,560 units tall with the hero row); `StartOnMap` and the catch-up read the switch | `DescentStart`, `MapUnlock`, `ProfileTiers`, `MapChoiceView`, `CombatSetup` |
+| Telemetry | `floor_complete.floor_id` names the new floors by their asset ids (as every floor's); `run_start.floors_placed` true and `run_end.floor_id` (the floor the run ended on, last) on a run with the switch only; `bell_toll` / `ash_tide` as M1 | `RunTelemetry`, `RunTelemetryContext.FloorId` |
+| Words | the two floors' names and twelve rooms' (`Strings.txt`; Turkish drafts: Çarklar Korosu, Kül Gözlemevi, ...), the two cards' lines | `Resources/Localisation/Strings.txt` |
+
+**The seams for the floors' own bosses (N2, A2).** The gate's wave is each asset's boss room (`The Belfry`, `The Dome`):
+swap `Enemy_ForgeWarden` for Nine's or the Astronomer's definition there and set the floor's `_foundryGateHealthShare`
+(and blow / weapon scales) to the bosses' fitted shares; their rules' services key off
+`EncounterController.GateBossDefinition` on the floor in play as `WardenSlamService` does, and Nine's conducting of the bell
+plugs into `BellService` (the bell's clock is per floor: `Bind` makes it fresh as the Choir's map comes into play).
+
+### 13.3 Choices where the brief left room (each the lead's to overturn)
+
+- *The chain is a second link on the asset* (`PlacedNextFloor`), not a second chain of assets: without the switch every
+  `NextFloor` is what shipped, and the reader is one method.
+- *The new floors wear the foundry's theme* (the court is hidden under the greybox; the theme tints the court and the
+  enemies' palette, which therefore read as floor 1's on floors 4-5).
+- *The switch wins over `new-floor.txt`, `open-map.txt` and `outworks.txt`* (floors 1-3 as shipped).
+- *The profile*: clearing the Choir records floor 4 cleared and the Observatory floor 5 (`RecordFloorCleared`), as any
+  floor; the finale's walk-out completes the tier as before. Because the shipped climb reads "floor 4 cleared" as the
+  Descent completed (`ProfileTiers.Reconcile` on the next load), **a development profile that clears the Choir is read as
+  having completed Forged** - harmless for a development switch, to be reworked when the climb ships.
+- *Not supported*: the development autopilot on floors 4-5 (it routes by the court's sites, as M1), `gate-arrival.txt`.
+
+### 13.4 Parity with the simulation
+
+The scene reads the chain and the tiers the simulation's `NewFloorsPlaced` + `NewFloorsTiered` + `NewFloorsFinaleRaised`
+define, held by `NewFloorsPlacedSceneTests` (EditMode): the six floors' ids and halls in order; each new asset is the
+simulation's placed floor room for room, wave for wave and enemy for enemy (`FoundrySimulationSceneValueTests.AssertFloor`,
+now internal), its map and rule, its share and scales through `LaterFloorLevers`, its tier `ClimbHealthAt(n)` ==
+`FoundryFloor.ClimbHealth` and the damage tier **to the bit** (one never-inlined body each; no float is rounded to an int
+here); the finale's `AuthoredHealthAt(6)` / `AuthoredDamageAt(6)` == the raised simulation floor's to the bit; the rules'
+levers the defaults both sides play; the ash's floor length the simulation's 180 s. Every shipped floor's tier reads what
+it read before.
+
+### 13.5 The gate: nothing changes without the switch
+
+Docs/65 2.5's gate as sections 9.8 and 10.7: docs/62 12.6's command (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0
+FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, `FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) on 2 floors and on 4,
+and P0a's Outworks probe (`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary
+built at main `8dba3f7b` (a temporary `git worktree add`) and one built at this step's code (`ab3ad0ed`), each with its own
+`FOUNDRY_OUT` under `E:/agent-m3/gate/` (the scripts `E:/bossshares-71/gate/gate.sh` / `compare.sh`, copied there with
+their paths): **15 of 17 files byte-identical** (2 floors: `foundry-batch.csv` 1,096,948 bytes, `foundry-batch-floor2.csv`
+137,739, `foundry-cohorts-floor2.csv` 533,288, `foundry-cohorts.md`, `foundry-gate.md`; 4 floors: the same five,
+`foundry-cohorts-floor3.csv` 501,424, `foundry-finale.csv` 361,145, `foundry-finale.md`; `outworks-p0a.csv` 111,946 and
+`outworks-p0a.md`), the two `foundry-batch.md` differing only in the date line and the `Wall s` column (2 lines each). The
+simulation's sources are untouched (the scene's `ClimbScaling` bodies were already B0b's); the shared pure code this step
+changed (`DescentStart`, `MapUnlock`, `ProfileTiers`, `RunTelemetry`) only gained overloads and keys behind the switch.
+
+### 13.6 Tests and checks
+
+- EditMode and CombatChecks: `NewFloorsPlacedStartTests` (3: the starts and the finale's floor with and without the
+  switch against the simulation's floor numbers; the arrival levels 53 / 60 and the catch-up; the map choice's unlock rule
+  and the tiers' records); `RunTelemetryTests.ARunWithTheNewFloorsPlacedNamesTheFloorItEndedOn`.
+- EditMode only: `NewFloorsPlacedSceneTests` (8: the chain with and without the switch; each new floor the simulation's
+  placed floor (2 cases); the shipped floors' tiers unchanged; the finale raised at floor 6; the rules' fitted numbers; the
+  map choice's lines; the switch file).
+- PlayMode `NewFloorsPlacedFlowTests` (8): from a deeper start on the Gardens the run descends onto the Choir (its map at
+  E, its hall at the Choir's tier, the bell bound and striking 7 % in the open), through the Warden's gate (out of G, two
+  Mites, B0b's 4.6 at the floor's tier) onto the Observatory (the ash bound against 180 s, the drain paid in the basin),
+  through its gate (3.6) onto the court for the Final Swarm at x1.96, walked out of; `floor_complete` names both floors,
+  `run_start` says `floors_placed`, `run_end` names the finale; deeper starts on floors 4 and 5 begin at E at levels 53 /
+  60; the switch keeps floor 1 as shipped over the three other map switches; the map choice offers five maps, the
+  Observatory locked until floor 4; without the switch nothing changes; a frame on each placed floor allocates nothing.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,615 passed**, none failed (1,611 at `8dba3f7b`; 4 new). `dotnet build
+  Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
+  0 warnings. Five new `.meta` files, fresh random GUIDs; the duplicate check prints nothing.
+
+Unity's gates are the lead's (no Unity in the worktree):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "NewFloorsPlacedSceneTests;NewFloorsPlacedStartTests;NewFloorsPlacedTests;RunTelemetryTests;FoundrySimulationSceneValueTests;LocalisationTableTests;DescentCatchUpTests;MapStartFloorTests;DevelopmentSwitchTests;NewFloorTests;FloorThemeTests;ClimbFloorContentTests;FoundryFinaleTests;ClimbScalingTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewFloorsPlacedFlowTests;NewFloorsFlowTests;MapChoiceFlowTests;HeroAndMapChoiceFlowTests;TierChoiceFlowTests;FoundryDescentFlowTests;DescentFlowTests;MyrrFlowTests;GateBossFlowTests;GateHoldFlowTests;TelemetryFlowTests;FoundryRunEndFlowTests;OpenMapFlowTests;OutworksFlowTests"
+
+**Risks.** *Not run here*: every Unity test above; the PlayMode flows were written against the code, not watched, and the
+long climb (three floors driven in one test, a 15-minute timeout) is the likeliest to need a frame count or a wait moved.
+*Not measured*: the frame on the S23 with a second greybox built mid-run (the first stays built, dark); the map choice's
+five cards scaled to about 0.73 on a 16:9 phone. *Not shaped*: the room names and the Turkish words are drafts for the owner.
