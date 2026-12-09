@@ -311,7 +311,11 @@ namespace Cryptforge.Tests
             yield return FoundryRunDriver.Until(setup, hero, () => ash.IsRunning, 30f);
             Assert.That(ash.IsRunning, Is.True, "The ash runs on its floor.");
             Assert.That(ash.FloorLength, Is.EqualTo(180f), "Its last minute counted back from the floor's own 3:00.");
-            Assert.That(setup.GetComponent<AshTideView>().IsLineShown, Is.True, "Its view built on the Observatory.");
+            // Built on the Observatory and drawing its tide: the dashed stop line between tides, the ash while one is in,
+            // the warning swell before a rise or the last minute's band - which of them depends on the tide's phase.
+            var ashView = setup.GetComponent<AshTideView>();
+            Assert.That(ashView.IsLineShown || ashView.IsAshShown || ashView.IsWarningShown || ashView.IsBandLineShown, Is.True,
+                "Its view built on the Observatory.");
             Assert.That(setup.Altars.Sites, Is.SameAs(encounter.NewFloorSites));
 
             // The first tide holds the basin: the hero there pays the drain's ticks.
