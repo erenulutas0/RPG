@@ -956,18 +956,12 @@ namespace Cryptforge.Tests
                 Assert.That(skill.Description, Does.Not.Contain("{"), c.Ability);
                 Assert.That(skill.Icon, Is.Not.Null, "a stand-in icon");
                 // docs/69 section 12 (2026-12-08): the Bastion's and the Beaconkeeper's skills 2 and 3 are built - each asset
-                // the simulation's copy (SkillsOf), as docs/57's four are; the Voltwright's stay research (Ground Out failed).
+                // the simulation's copy (SkillsOf), as docs/57's four are; the Voltwright's since docs/69 section 14
+                // (2026-12-09): the Barrage and Coil Anchor.
                 DescentSimulation.HeroAbility[] own = DescentSimulation.SkillsOf(hero);
-                if (hero.Id == VoltwrightRule.HeroId)
                 {
-                    Assert.That((asset.SkillAt(2), asset.SkillAt(3), own),
-                        Is.EqualTo(((AbilityDefinition)null, (AbilityDefinition)null, (DescentSimulation.HeroAbility[])null)),
-                        "skill 1 alone: the Voltwright's skills 2 and 3 are docs/69's proposals");
-                }
-                else
-                {
-                    string[] names = hero.Id == BastionRule.HeroId
-                        ? new[] { "Ability_Groundbreak", "Ability_HaloCast" }
+                    string[] names = hero.Id == BastionRule.HeroId ? new[] { "Ability_Groundbreak", "Ability_HaloCast" }
+                        : hero.Id == VoltwrightRule.HeroId ? new[] { "Ability_Barrage", "Ability_CoilAnchor" }
                         : new[] { "Ability_PiercingVolley", "Ability_ScatterShot" };
                     for (int slot = 2; slot <= 3; slot++)
                     {
@@ -997,6 +991,15 @@ namespace Cryptforge.Tests
                 }
             }
             Assert.That(DescentSimulation.MoltenGuard().Amount, Is.EqualTo(BastionRule.MoltenGuardArmor));
+            // The Voltwright's skills 2 and 3 restated by BarrageRule and VoltwrightRule (docs/69 section 14).
+            Assert.That((DescentSimulation.Barrage().Damage, DescentSimulation.Barrage().Cooldown, DescentSimulation.Barrage().Amount),
+                Is.EqualTo((BarrageRule.ShellDamage, BarrageRule.Cooldown, (float)BarrageRule.Shells)));
+            Assert.That((DescentSimulation.CoilAnchor().Damage, DescentSimulation.CoilAnchor().Radius, DescentSimulation.CoilAnchor().Duration,
+                    DescentSimulation.CoilAnchor().Amount, DescentSimulation.CoilAnchor().Cooldown),
+                Is.EqualTo((VoltwrightRule.CoilAnchorDamage, VoltwrightRule.CoilAnchorReach, VoltwrightRule.CoilAnchorSeconds,
+                    VoltwrightRule.CoilAnchorSlow, VoltwrightRule.CoilAnchorCooldown)));
+            Assert.That(AssetDatabase.LoadAssetAtPath<HeroDefinition>(cases[1].Path).StartingWeapon.Range, Is.EqualTo(BarrageRule.MortarReach),
+                "the Barrage's radius is the Mortar's authored reach");
             Assert.That(AssetDatabase.LoadAssetAtPath<HeroDefinition>(cases[0].Path).Footprint, Is.GreaterThan(1f),
                 "the Bastion's bell needs a wider contact shadow than the family's 0.78");
         }

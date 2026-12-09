@@ -41,7 +41,8 @@ namespace Cryptforge.Tests
             Assert.That((sable[0].Damage, sable[0].Radius, sable[0].Cooldown, sable[0].Duration, sable[0].Amount), Is.EqualTo((62.5f, .6f, 14f, 0f, 7f)));
             Assert.That((sable[1].Damage, sable[1].Radius, sable[1].Cooldown, sable[1].Duration, sable[1].Amount), Is.EqualTo((25f, 3f, 16f, 2f, .5f)));
             Assert.That(orr[0].Amount, Is.EqualTo(BastionRule.RetortShare), "Groundbreak cashes the bank at the flare's share");
-            Assert.That(DescentSimulation.SkillsOf(DescentSimulation.Voltwright()), Is.Null, "the Voltwright's stay research");
+            Assert.That(DescentSimulation.SkillsOf(DescentSimulation.Voltwright()).Select(s => s.Kind),
+                Is.EqualTo(new[] { AbilityKind.Barrage, AbilityKind.CoilAnchor }), "the Voltwright's built since docs/69 section 14");
             foreach (DescentSimulation.HeroAbility skill in orr.Concat(sable))
                 Assert.That(skill.CreateRuntime().Kind, Is.EqualTo(skill.Kind));
         }

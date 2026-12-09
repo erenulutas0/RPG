@@ -17,6 +17,11 @@ namespace Cryptforge.Combat
     // - Overclock, skill 1 (AbilityKind.Overclock): for OverclockSeconds every weapon Tess carries readies OverclockSpeed
     //   faster (its cooldown ticks at 1 + OverclockSpeed, OverclockStep) and every shell arcs OverclockJumps more, every
     //   OverclockCooldown.
+    // - Coil Anchor, skill 3 (AbilityKind.CoilAnchor; docs/69 3.2's numbers, moved from skill 2's slot to skill 3's by docs/69
+    //   5.8 and section 13, built 2026-12-09 behind development/voltwright.txt and skills.txt, docs/69 section 14): a coil of
+    //   CoilAnchorReach at Tess's feet for CoilAnchorSeconds, whose ticks (SigilZone's clock, BurnRule.TickSeconds) slow every
+    //   enemy inside by CoilAnchorSlow (the gate boss half, SkillRule.SlowOn) and shock it for CoilAnchorDamage scaled by the
+    //   first weapon at the press (SkillRule.Scaled), every CoilAnchorCooldown. Skill 2 is the Barrage (BarrageRule).
     public static class VoltwrightRule
     {
         public const string HeroId = "hero_voltwright";
@@ -41,6 +46,15 @@ namespace Cryptforge.Combat
         public const float OverclockReach = 4f;
         // The pilot presses it with this many enemies within OverclockReach, or the gate boss within it.
         public const int OverclockCrowd = 3;
+
+        // Coil Anchor, skill 3 (docs/69 3.2; read as skill 3 in 5.8 and section 13): its asset's numbers as the simulation
+        // restates them. The timing pilot presses it with SkillFootwork.GuardCrowd within its reach or the gate boss within it
+        // (SkillFootwork.Anchors).
+        public const float CoilAnchorDamage = 4f;
+        public const float CoilAnchorReach = 2.5f;
+        public const float CoilAnchorSeconds = 5f;
+        public const float CoilAnchorSlow = .35f;
+        public const float CoilAnchorCooldown = 20f;
 
         // An arc's damage: share of the shell's landing on its target. One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]

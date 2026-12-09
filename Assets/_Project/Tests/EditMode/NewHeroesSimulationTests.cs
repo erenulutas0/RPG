@@ -180,25 +180,17 @@ namespace Cryptforge.Tests
         }
 
         // docs/69's skills 2 and 3, played as if forged: each pressed - by the careful pilot at its moment, by the clumsy one on
-        // cooldown (the careful Voltwright seldom stands surrounded enough to leap) - and dealing its damage as the skills'
-        // work. The Bastion's and the Beaconkeeper's are built (docs/69 section 12) and carried by FoundryLevers.Skills, as
-        // docs/57's are; the Voltwright's are research skills on its kit.
+        // cooldown - and dealing its damage as the skills' work. All three heroes' are built (docs/69 sections 12 and 14) and
+        // carried by FoundryLevers.Skills, as docs/57's are.
         [Test]
         public void TheProposedSkillsArePressedAsIfForged()
         {
             DescentSimulation.FoundryLevers careful = FoundryBatch.Shipped().Copy("careful");
             DescentSimulation.FoundryLevers clumsy = FoundryBatch.Shipped().Copy("clumsy");
             clumsy.Cohort = AutopilotCohort.Clumsy;
+            careful.Skills = clumsy.Skills = 3;
             foreach (DescentSimulation.FoundryHero hero in DescentSimulation.NewHeroes())
             {
-                bool built = hero.Id != VoltwrightRule.HeroId;
-                careful.Skills = clumsy.Skills = built ? 3 : 1;
-                if (!built)
-                {
-                    hero.Kit = hero.Kit.Copy();
-                    hero.Kit.Skill2 = DescentSimulation.CoilAnchor();
-                    hero.Kit.Skill3 = DescentSimulation.GroundOut();
-                }
                 int[] uses = new int[2];
                 float dealt = 0f;
                 foreach (int seed in new[] { 11, 22 })

@@ -42,6 +42,11 @@ namespace Cryptforge.Combat
     // or forged; docs/46 section 9) strike nothing at the press: their seconds are IsActive, which Quicksilver Stride reads
     // in the Daggers' strike (Quicksilver Flurry, MomentumState.Flurry) and the walk step reads into the hero's guard
     // (Mirror Riposte, HeroMovementInput.Riposte); CombatSetup wires both (SkillOf). Neither is ever wasted, as the guard.
+    //   docs/69's skills 2 and 3 of the Voltwright (built 2026-12-09 behind development/voltwright.txt and
+    // development/skills.txt, or forged; docs/69 section 14): the Barrage fires the Magma Mortar's own shells at once onto
+    // the densest point within the Mortar's reach (Mortar, BarrageRule.Densest; Barraged for the view), each striking the
+    // Mortar's blast round it, a gate boss half; the Coil Anchor lays a coil at the hero's feet (Anchor, SigilZone's clock)
+    // whose ticks slow and shock what stands inside, wasted, as the glyph, if no tick found an enemy.
     public sealed class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
@@ -145,6 +150,22 @@ namespace Cryptforge.Combat
         // The Rush's dash (HeroMovementInput reads it) and the glyph; null for a hero without them.
         public HeroDash Dash { get; private set; }
         public SigilZone Sigil { get; private set; }
+        // docs/69's Voltwright (built 2026-12-09; docs/69 section 14), handed over by CombatSetup; null where nothing plays it:
+        // the weapon the Barrage fires - the hero's own Magma Mortar as the run has it (VoltwrightKit.Signature), whose reach,
+        // blast and build the press reads; without it the first weapon.
+        public Func<WeaponRuntime> Mortar { get; set; }
+        // The Barrage as it struck: its slot, the floor point its shells landed on and the blast round it, for the view;
+        // raised after SkillUsed.
+        public event Action<int, Vector2, float> Barraged;
+        // The Coil Anchor's coil (the view draws it); null for a hero without it.
+        public SigilZone Anchor { get; private set; }
+        // What the Barrage did over the run (telemetry's barrage_shells, barrage_hits, barrage_dealt: the simulation's
+        // FoundryResult.BarrageShells, BarrageHits, BarrageDealt) and what the coil's shocks took off (both inside
+        // KitSkillDealt).
+        public int BarrageShells { get; private set; }
+        public int BarrageHits { get; private set; }
+        public float BarrageDealt { get; private set; }
+        public float AnchorDealt { get; private set; }
 
         public void Initialize(AbilityRuntime ability)
         {
@@ -184,6 +205,11 @@ namespace Cryptforge.Combat
                 {
                     Sigil = new SigilZone();
                     _sigilSlot = i + 1;
+                }
+                if (_slots[i].Kind == AbilityKind.CoilAnchor)
+                {
+                    Anchor = new SigilZone();
+                    _anchorSlot = i + 1;
                 }
             }
         }
@@ -271,6 +297,11 @@ namespace Cryptforge.Combat
                 _threw = false;
                 Thrown?.Invoke(slot, _throwFrom, _throwTo);
             }
+            if (_barraged)
+            {
+                _barraged = false;
+                Barraged?.Invoke(slot, _barrageAt, _barrageBlast);
+            }
             if (reached == 0)
                 Wasted?.Invoke(slot, ability);
             return true;
@@ -356,8 +387,119 @@ namespace Cryptforge.Combat
                 case AbilityKind.HaloCast:
                 case AbilityKind.PiercingVolley:
                     return Throw(skill);
+                case AbilityKind.Barrage:
+                    return Barrage(skill);
+                case AbilityKind.CoilAnchor:
+                    Anchor.Begin(transform.position.x, ArenaFloor.FloorY(transform.position.y), skill.Radius, skill.Duration,
+                        skill.Amount);
+                    _anchorDamage = SkillDamage(skill);
+                    _anchorReached = 0;
+                    break;
             }
             return -1;
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------
+        // docs/69's skills 2 and 3 of the Voltwright (built 2026-12-09; docs/69 section 14), as the foundry simulation's
+        // UseSkill plays them through the same bodies (DescentSimulation.Barrage.cs: FireBarrage, AnchorTick).
+        // ---------------------------------------------------------------------------------------------------------------
+
+        // The coil's slot, its shock (scaled at the press) and the enemies its ticks have found inside it (Wasted at its end).
+        private int _anchorSlot;
+        private float _anchorDamage;
+        private int _anchorReached;
+        // The living candidates' floor points, in Targeting's order, for the Barrage's densest point (grown, never shrunk).
+        private float[] _xs = new float[32];
+        private float[] _ys = new float[32];
+        private bool _barraged;
+        private Vector2 _barrageAt;
+        private float _barrageBlast;
+
+        // The weapon the Barrage fires: the Mortar handed over, else the first weapon (DevelopmentAutopilot reads its reach).
+        public WeaponRuntime BarrageWeapon()
+        {
+            WeaponRuntime mortar = Mortar?.Invoke();
+            return mortar ?? FirstWeapon?.Invoke();
+        }
+
+        // The Barrage: the densest point within the Mortar's reach (BarrageRule.Densest over the living candidates, the
+        // Mortar's TargetReach and SplashRadius as the run has them), then each of its shells (BarrageRule.ShellsOf) onto it
+        // at once - every living enemy within the Mortar's blast of it (BarrageRule.InBlast) struck for the skill's damage
+        // scaled by the Mortar's build (SkillRule.Scaled), a gate boss its share (BarrageRule.OnGateBoss); each shell gathers
+        // its blast anew, so what the first fells the next finds gone. Nothing moves the hero; no projectile object. Returns
+        // the enemy-hits it landed: none, and it is wasted, with no enemy within the Mortar's reach.
+        private int Barrage(AbilityRuntime skill)
+        {
+            WeaponRuntime mortar = BarrageWeapon();
+            if (mortar == null)
+                return 0;
+            float x = transform.position.x, y = ArenaFloor.FloorY(transform.position.y);
+            float reach = mortar.TargetReach, blast = mortar.SplashRadius;
+            int count = 0;
+            for (int i = 0; i < _targeting.CandidateCount; i++)
+            {
+                Health candidate = _targeting.LivingCandidateAt(i);
+                if (candidate == null)
+                    continue;
+                if (count == _xs.Length)
+                {
+                    Array.Resize(ref _xs, count * 2);
+                    Array.Resize(ref _ys, count * 2);
+                }
+                Vector3 at = candidate.transform.position;
+                _xs[count] = at.x;
+                _ys[count] = ArenaFloor.FloorY(at.y);
+                count++;
+            }
+            int centre = BarrageRule.Densest(_xs, _ys, null, count, x, y, reach, blast, out _);
+            if (centre < 0)
+                return 0;
+            float cx = _xs[centre], cy = _ys[centre];
+            float damage = SkillRule.Scaled(skill.Damage, mortar.Damage, mortar.BaseDamage);
+            int shells = BarrageRule.ShellsOf(skill.Amount);
+            int hits = 0;
+            for (int s = 0; s < shells; s++)
+            {
+                BarrageShells++;
+                _targeting.CollectWithin(cx, cy, blast + .01f, _targets);
+                for (int i = 0; i < _targets.Count; i++)
+                {
+                    if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
+                        continue;
+                    Vector3 at = enemy.transform.position;
+                    if (!BarrageRule.InBlast(at.x, ArenaFloor.FloorY(at.y), cx, cy, blast))
+                        continue;
+                    hits++;
+                    BarrageHits++;
+                    BarrageDealt += SkillStrike(enemy,
+                        BarrageRule.OnGateBoss(damage, IsGateBoss != null && IsGateBoss(enemy), BarrageRule.GateBossShare));
+                }
+                _targets.Clear();
+            }
+            _barraged = true;
+            _barrageAt = new Vector2(cx, cy);
+            _barrageBlast = blast;
+            return hits;
+        }
+
+        // One tick of the coil: every living enemy inside slowed by its share (the gate boss half, SkillRule.SlowOn) to the
+        // next tick and shocked for its damage.
+        private void AnchorTick()
+        {
+            _targeting.CollectWithin(Anchor.X, Anchor.Y, Anchor.Radius + .01f, _targets);
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (!(_targets[i] is Health enemy) || !enemy.IsAlive)
+                    continue;
+                Vector3 at = enemy.transform.position;
+                if (!Anchor.Contains(at.x, ArenaFloor.FloorY(at.y)))
+                    continue;
+                _anchorReached++;
+                bool boss = IsGateBoss != null && IsGateBoss(enemy);
+                SlowStatus.On(enemy, FightHold)?.State.ApplySlow(SkillRule.SlowOn(Anchor.Slow, boss), SigilZone.HoldSeconds);
+                AnchorDealt += SkillStrike(enemy, _anchorDamage);
+            }
+            _targets.Clear();
         }
 
         // ---------------------------------------------------------------------------------------------------------------
@@ -715,6 +857,13 @@ namespace Cryptforge.Combat
         // puts out its own (DescentSimulation.HeroSkills.cs). The guard and the ward ride on the hero and hold.
         public void LeaveFloor()
         {
+            // The Voltwright's coil goes out with its floor the same way.
+            if (Anchor != null && Anchor.IsLive)
+            {
+                Anchor.End();
+                if (_anchorReached == 0)
+                    Wasted?.Invoke(_anchorSlot, _slots[_anchorSlot - 1]);
+            }
             if (Sigil == null || !Sigil.IsLive)
                 return;
             Sigil.End();
@@ -767,6 +916,14 @@ namespace Cryptforge.Combat
                 // The glyph has gone out: wasted if none of its ticks found an enemy inside it.
                 if (!Sigil.IsLive && _sigilReached == 0)
                     Wasted?.Invoke(_sigilSlot, _slots[_sigilSlot - 1]);
+            }
+            // The Voltwright's coil the same way, on its own clock.
+            if (Anchor != null && Anchor.IsLive)
+            {
+                for (int ticks = Anchor.Tick(deltaTime, held); ticks > 0; ticks--)
+                    AnchorTick();
+                if (!Anchor.IsLive && _anchorReached == 0)
+                    Wasted?.Invoke(_anchorSlot, _slots[_anchorSlot - 1]);
             }
         }
     }

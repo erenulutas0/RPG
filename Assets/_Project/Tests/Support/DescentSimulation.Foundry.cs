@@ -1754,11 +1754,10 @@ namespace Cryptforge.Tests
             private void Descend()
             {
                 _run.SecureGold();
-                // docs/57's glyph goes out with the floor it was drawn on (CombatSetup.OnCheckpointChosen); nothing without it.
+                // docs/57's glyph and docs/69's Coil Anchor go out with the floor they were laid on (CombatSetup.
+                // OnCheckpointChosen); nothing without them.
                 TraceSkillClocks("skills_descend");
                 SkillsLeaveFloor();
-                // docs/69's research Coil Anchor goes out with its floor too (nothing for any other hero).
-                KitLeavesFloor();
                 // docs/70's Ember Mines go out with their floor (nothing without them).
                 SharedWeaponsLeaveFloor();
                 _hallsOnEarlierFloors += LaterHalls(_authored);

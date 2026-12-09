@@ -1267,8 +1267,14 @@ namespace Cryptforge.Core
                     break;
                 }
                 case HeroPassive.Conductive:
-                    Kit = new VoltwrightKit(_hero, targeting) { Overclock = Ability.Kind == AbilityKind.Overclock ? Ability : null };
+                {
+                    var voltwright = new VoltwrightKit(_hero, targeting) { Overclock = Ability.Kind == AbilityKind.Overclock ? Ability : null };
+                    // docs/69's Barrage (skill 2, where the run carries it) fires the hero's own Mortar as the run has it (the
+                    // kit's signature: the starting weapon or a runtime of it a card handed over), else the first weapon.
+                    _ability.Mortar = () => voltwright.Signature;
+                    Kit = voltwright;
                     break;
+                }
                 case HeroPassive.Beacon:
                 {
                     var beacon = new BeaconkeeperKit(_hero, targeting) { IsHeavy = enemy => _encounters.IsHeavy(enemy) };
@@ -1385,6 +1391,13 @@ namespace Cryptforge.Core
                     end.Add("arc_jumps", voltwright.ArcJumps)
                         .Add("arc_dealt", (double)voltwright.ArcDealt)
                         .Add("overclock_sec", (double)voltwright.OverclockSeconds);
+                    // docs/69's Barrage and Coil Anchor (docs/69 section 14), on a run that carries them.
+                    if (_ability.SkillOf(AbilityKind.Barrage) != null)
+                        end.Add("barrage_shells", _ability.BarrageShells)
+                            .Add("barrage_hits", _ability.BarrageHits)
+                            .Add("barrage_dealt", (double)_ability.BarrageDealt);
+                    if (_ability.SkillOf(AbilityKind.CoilAnchor) != null)
+                        end.Add("anchor_dealt", (double)_ability.AnchorDealt);
                     break;
                 case BeaconkeeperKit beacon:
                     end.Add("kindled_shots", beacon.KindledShots)

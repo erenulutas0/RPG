@@ -83,7 +83,8 @@ namespace Cryptforge.Core
         // The reach a skill's clumsy press and its crowd read: the guard's and the ward's CrowdReach, the glyph's, the slam's
         // and the ring's radius, the Rush's seek range (SkillRule.RushSeek), a throw's length (its Amount).
         public static float ReachOf(AbilityRuntime skill) =>
-            skill.Kind == AbilityKind.Sigil || skill.Kind == AbilityKind.Groundbreak || skill.Kind == AbilityKind.ScatterShot ? skill.Radius
+            skill.Kind == AbilityKind.Sigil || skill.Kind == AbilityKind.Groundbreak || skill.Kind == AbilityKind.ScatterShot ||
+            skill.Kind == AbilityKind.CoilAnchor ? skill.Radius
             : skill.Kind == AbilityKind.Rush ? SkillRule.RushSeek
             : skill.Kind == AbilityKind.HaloCast || skill.Kind == AbilityKind.PiercingVolley ? skill.Amount
             : CrowdReach;
@@ -104,10 +105,16 @@ namespace Cryptforge.Core
             kind == AbilityKind.HaloCast ? firstWeaponReach : 0f;
 
         // docs/46's skills 2 and 3 of the Riftblade (built 2026-12-09, docs/46 section 9; the research's moments of 2026-12-06
-        // moved here). The reach a skill's clumsy press reads, with the reach of the weapon that carries Quicksilver Stride (the
-        // Daggers as the run has them; 0 without): Quicksilver Flurry's is that weapon's, every other skill's ReachOf.
-        public static float ReachOf(AbilityRuntime skill, float strideReach) =>
-            skill.Kind == AbilityKind.QuicksilverFlurry ? strideReach : ReachOf(skill);
+        // moved here) and docs/69's Barrage (the Voltwright's skill 2, built 2026-12-09, docs/69 section 14). The reach a
+        // skill's clumsy press reads, with the reach of the weapon the skill rides (0 without it): Quicksilver Flurry's is the
+        // Daggers' that carry Quicksilver Stride, the Barrage's the Magma Mortar's (its TargetReach as the run has grown it);
+        // every other skill's ReachOf.
+        public static float ReachOf(AbilityRuntime skill, float weaponReach) =>
+            skill.Kind == AbilityKind.QuicksilverFlurry || skill.Kind == AbilityKind.Barrage ? weaponReach : ReachOf(skill);
+
+        // docs/69's Coil Anchor (the Voltwright's skill 3, built 2026-12-09; the research's moment of 2026-12-06 moved here),
+        // for a cohort that times the skills: GuardCrowd or more enemies within the coil's reach, or the gate boss within it.
+        public static bool Anchors(int withinReach, bool gateBossWithinReach) => withinReach >= GuardCrowd || gateBossWithinReach;
 
         // Quicksilver Flurry, for a cohort that times the skills: an elite or the gate boss within the Daggers' reach - the
         // crit-bleed loop on the targets the Daggers are for. Never without the Daggers (a reach of 0).

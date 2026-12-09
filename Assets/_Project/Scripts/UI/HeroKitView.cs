@@ -19,6 +19,10 @@ namespace Cryptforge.UI
 //   on the same three sprites: Groundbreak as an ember ring bursting out to its reach round the Bastion, Scatter Shot as an
 //   ochre one round the Beaconkeeper, and each throw (Halo Cast ember, Piercing Volley ochre) as its line along the floor
 //   from the hero for ThrowSeconds (AbilityController.Thrown).
+// - The Voltwright's skills 2 and 3 (built 2026-12-09, docs/69 section 14): the Barrage as three impacts landing at once on
+//   its centre - rings of the coil's cyan and the Mortar's ember bursting out to the Mortar's blast (AbilityController.
+//   Barraged) - and the Coil Anchor as a cyan ring on the floor where it was laid, its reach, flickering while it lives
+//   (AbilityController.Anchor).
     // Pooled renderers placed after every Update, so a frame allocates nothing; presentation only - it reads the kit and the
     // ability and changes neither. Added by CombatSetup for a kit's hero alone (StartHeroKit), so every other run draws
     // nothing new.
@@ -61,7 +65,16 @@ namespace Cryptforge.UI
             public float From;
             public float To;
             public Health Follow;
+            // A pulse on a floor point rather than on a body (the Barrage's impacts): At, its world position.
+            public bool Fixed;
+            public Vector3 At;
         }
+
+        // The Barrage's three impacts, one a shell, and their seconds.
+        public const float ImpactSeconds = .35f;
+        private readonly Pulse[] _impacts = new Pulse[BarrageRule.Shells];
+        // The Coil Anchor's ring on the floor.
+        private SpriteRenderer _anchorRing;
 
         private sealed class Arc
         {
@@ -126,6 +139,19 @@ namespace Cryptforge.UI
 
         internal bool BurstShown => (_pulses[0] != null && _pulses[0].Renderer.enabled) || (_pulses[1] != null && _pulses[1].Renderer.enabled);
         internal bool ThrowShown => _throw != null && _throw.enabled;
+        internal int ShownImpacts
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _impacts.Length; i++)
+                    if (_impacts[i] != null && _impacts[i].Renderer.enabled)
+                        count++;
+                return count;
+            }
+        }
+
+        internal bool AnchorShown => _anchorRing != null && _anchorRing.enabled;
 
         internal void Initialize(CombatSetup setup, Health hero, AbilityController ability, Material material)
         {
@@ -174,6 +200,13 @@ namespace Cryptforge.UI
             _markRing = Child(root, "Kit Mark", material, _ringSprite, _groundOrder);
             _markRing.color = Ochre;
             _throw = Child(root, "Kit Throw", material, _lineSprite, _groundOrder + 1);
+            for (int i = 0; i < _impacts.Length; i++)
+            {
+                SpriteRenderer renderer = Child(root, "Kit Impact " + i, material, _ringSprite, _groundOrder + 1);
+                _impacts[i] = new Pulse { Transform = renderer.transform, Renderer = renderer, Fixed = true };
+            }
+            _anchorRing = Child(root, "Kit Coil", material, _ringSprite, _groundOrder);
+            _anchorRing.color = Cyan;
 
             if (_bastion != null)
                 _bastion.Flared += OnFlared;
@@ -184,6 +217,7 @@ namespace Cryptforge.UI
                 _ability.Flared += OnSignalFlare;
                 _ability.SkillUsed += OnSkillUsed;
                 _ability.Thrown += OnThrown;
+                _ability.Barraged += OnBarraged;
             }
             _subscribed = true;
         }
@@ -317,6 +351,25 @@ namespace Cryptforge.UI
                 Burst(1, _hero, .3f, skill.Radius, Ochre);
         }
 
+        // The Barrage: its shells' impacts at once on the floor point they landed on, rings out to the Mortar's blast - cyan
+        // between two embers, each a little wider than the last.
+        private void OnBarraged(int slot, Vector2 at, float blast)
+        {
+            var world = new Vector3(at.x, ArenaFloor.WorldY(at.y), 0f);
+            for (int i = 0; i < _impacts.Length; i++)
+            {
+                Pulse pulse = _impacts[i];
+                pulse.At = world;
+                pulse.Follow = null;
+                pulse.Left = ImpactSeconds;
+                pulse.Seconds = ImpactSeconds;
+                pulse.From = .15f + .1f * i;
+                pulse.To = Mathf.Max(.5f, blast) * (.7f + .15f * i);
+                pulse.Renderer.color = i == 1 ? Cyan : Ember;
+                PlacePulse(pulse);
+            }
+        }
+
         // A throw: its line along the floor, the halo's ember or the arrow's ochre.
         private void OnThrown(int slot, Vector2 from, Vector2 to)
         {
@@ -385,6 +438,21 @@ namespace Cryptforge.UI
                 }
                 PlacePulse(pulse);
             }
+            for (int i = 0; i < _impacts.Length; i++)
+            {
+                Pulse pulse = _impacts[i];
+                if (pulse.Left <= 0f)
+                    continue;
+                pulse.Left -= deltaTime;
+                if (pulse.Left <= 0f || !alive)
+                {
+                    pulse.Left = 0f;
+                    pulse.Renderer.enabled = false;
+                    continue;
+                }
+                PlacePulse(pulse);
+            }
+            RefreshAnchor(alive);
             for (int i = 0; i < _arcs.Length; i++)
             {
                 Arc arc = _arcs[i];
@@ -457,6 +525,23 @@ namespace Cryptforge.UI
                 _heroRing.color = colour;
         }
 
+        // The Coil Anchor's ring where it was laid, its reach, while it lives.
+        private void RefreshAnchor(bool alive)
+        {
+            SigilZone coil = alive && _ability != null ? _ability.Anchor : null;
+            bool shown = coil != null && coil.IsLive;
+            if (_anchorRing.enabled != shown)
+                _anchorRing.enabled = shown;
+            if (!shown)
+                return;
+            _anchorRing.transform.position = new Vector3(coil.X, ArenaFloor.WorldY(coil.Y), 0f);
+            float scale = coil.Radius / RingUnits;
+            _anchorRing.transform.localScale = new Vector3(scale, scale, 1f);
+            Color colour = Cyan;
+            colour.a = .55f + .3f * Mathf.Abs(Mathf.Sin(Time.time * 20f));
+            _anchorRing.color = colour;
+        }
+
         // The kindled target's stacks over its body, one pip a stack.
         private void RefreshKindle(bool alive)
         {
@@ -497,7 +582,7 @@ namespace Cryptforge.UI
         {
             float t = 1f - Mathf.Clamp01(pulse.Left / pulse.Seconds);
             float scale = Mathf.Lerp(pulse.From, pulse.To, t) / RingUnits;
-            pulse.Transform.position = pulse.Follow.transform.position;
+            pulse.Transform.position = pulse.Fixed ? pulse.At : pulse.Follow.transform.position;
             pulse.Transform.localScale = new Vector3(scale, scale, 1f);
             Color colour = pulse.Renderer.color;
             colour.a = 1f - t * .8f;
@@ -566,6 +651,7 @@ namespace Cryptforge.UI
                     _ability.Flared -= OnSignalFlare;
                     _ability.SkillUsed -= OnSkillUsed;
                     _ability.Thrown -= OnThrown;
+                    _ability.Barraged -= OnBarraged;
                 }
                 _subscribed = false;
             }

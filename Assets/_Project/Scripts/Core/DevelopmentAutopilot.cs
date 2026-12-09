@@ -416,9 +416,60 @@ namespace Cryptforge.Core
                 }
                 case AbilityKind.MirrorRiposte:
                     return SkillFootwork.Ripostes(BlowComing(x, y, skill.Duration), blow, health, maximum);
+                // docs/69's skills 2 and 3 of the Voltwright (behind voltwright.txt and skills.txt; docs/69 section 14), at the
+                // simulation's moments: the Barrage with a crowd at the densest point within the Mortar's reach
+                // (BarrageRule.Densest, FiresNow), the Coil Anchor with a crowd or the gate boss within its reach.
+                case AbilityKind.Barrage:
+                    return BarrageRule.FiresNow(Densest(x, y), BarrageRule.Crowd);
+                case AbilityKind.CoilAnchor:
+                {
+                    Health gate = encounter.GateBoss;
+                    bool beside = gate != null && encounter.TryFloorPositionOf(gate, out float gx, out float gy) &&
+                                  SkillRule.Within(gx, gy, x, y, skill.Radius);
+                    return SkillFootwork.Anchors(CountWithin(x, y, skill.Radius), beside);
+                }
                 default:
                     return false;
             }
+        }
+
+        // The living enemies' floor points, for the Barrage's densest point (grown, never shrunk).
+        private float[] _xs = new float[32];
+        private float[] _ys = new float[32];
+
+        // The Mortar's reach as the run has it (AbilityController.BarrageWeapon); 0 without a weapon.
+        private float MortarReach()
+        {
+            WeaponRuntime mortar = _ability != null ? _ability.BarrageWeapon() : null;
+            return mortar != null ? mortar.TargetReach : 0f;
+        }
+
+        // How many enemies the densest point within the Mortar's reach holds in its blast (BarrageRule.Densest, the
+        // simulation's and the AbilityController's one body); 0 with none in reach.
+        private int Densest(float x, float y)
+        {
+            WeaponRuntime mortar = _ability.BarrageWeapon();
+            if (mortar == null)
+                return 0;
+            EncounterController encounter = _setup.Encounters;
+            int count = 0;
+            for (int i = 0; i < encounter.EnemyCount; i++)
+            {
+                Health enemy = encounter.EnemyAt(i);
+                if (enemy == null || !enemy.IsAlive || !encounter.TryFloorPositionOf(enemy, out float ex, out float ey))
+                    continue;
+                if (count == _xs.Length)
+                {
+                    System.Array.Resize(ref _xs, count * 2);
+                    System.Array.Resize(ref _ys, count * 2);
+                }
+                _xs[count] = ex;
+                _ys[count] = ey;
+                count++;
+            }
+            return BarrageRule.Densest(_xs, _ys, null, count, x, y, mortar.TargetReach, mortar.SplashRadius, out int densest) >= 0
+                ? densest
+                : 0;
         }
 
         // The heaviest elite or gate boss (EncounterController.IsHeavy) between inner and reach of the hero
@@ -531,8 +582,9 @@ namespace Cryptforge.Core
         {
             hx = hy = 0f;
             float x = _hero.position.x, y = ArenaFloor.FloorY(_hero.position.y);
-            // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon).
-            float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? _setup.DaggersReach() : 0f);
+            // Quicksilver Flurry reads the Daggers' reach as the run has them (the stride's weapon), the Barrage the Mortar's.
+            float reach = SkillFootwork.ReachOf(skill, skill.Kind == AbilityKind.QuicksilverFlurry ? _setup.DaggersReach()
+                : skill.Kind == AbilityKind.Barrage ? MortarReach() : 0f);
             if (!SkillFootwork.PressesOnCooldown(CountWithin(x, y, reach)))
                 return false;
             if (!SkillRule.IsAimed(skill.Kind))

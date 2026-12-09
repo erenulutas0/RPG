@@ -95,22 +95,17 @@ namespace Cryptforge.Tests
             Heaviest
         }
 
-        // docs/69's proposed skills 2 and 3 of the Voltwright (research only, off as designed; no AbilityKind carries them):
-        // Coil Anchor and Ground Out. The Bastion's and the Beaconkeeper's (Groundbreak and Halo Cast, Piercing Volley and
-        // Scatter Shot) were research levers here too until 2026-12-08, when they were built as AbilityKinds in the scene and
-        // moved onto docs/57's path (SkillsOf, FoundryLevers.Skills; DescentSimulation.HeroSkills.cs), their bodies with them.
+        // docs/69's proposed skill 3 of the Voltwright that failed (docs/69 5.8; research only, off; no AbilityKind carries
+        // it): Ground Out, kept for the record behind NewHeroesResearch's groundout word. Every other proposal was a research
+        // lever here until it was built as an AbilityKind and moved onto docs/57's path (SkillsOf, FoundryLevers.Skills;
+        // DescentSimulation.HeroSkills.cs), its bodies with it: the Bastion's and the Beaconkeeper's on 2026-12-08 (docs/69
+        // section 12), the Voltwright's Barrage and Coil Anchor on 2026-12-09 (docs/69 section 14; DescentSimulation.Barrage.cs).
         internal enum KitSkillKind
         {
             None,
-            // A coil at the hero's feet for Seconds: every enemy inside Radius slowed by Slow (half on a gate boss) and
-            // shocked for Damage (scaled) every 0.5 s.
-            CoilAnchor,
             // A leap Reach units in Seconds along the kite's heading; every enemy within Radius of where it began dazed Daze
             // seconds and shocked for Damage (scaled).
-            GroundOut,
-            // docs/69 section 13's Barrage (DescentSimulation.Barrage.cs): Shells shells at once onto the densest point within
-            // the Mortar's reach, Damage (scaled) each to every enemy within the Mortar's blast of it.
-            Barrage
+            GroundOut
         }
 
         internal sealed partial class KitSkill
@@ -121,16 +116,13 @@ namespace Cryptforge.Tests
             public float Reach;
             public float Cooldown;
             public float Seconds;
-            public float Slow;
             public float Daze;
 
             public KitSkill Copy() => (KitSkill)MemberwiseClone();
         }
 
-        // The Voltwright's proposed skills, at their first numbers (docs/69 section 3.3).
-        public static KitSkill CoilAnchor() => new KitSkill
-            { Kind = KitSkillKind.CoilAnchor, Damage = 4f, Radius = 2.5f, Seconds = 5f, Slow = .35f, Cooldown = 20f };
-
+        // The Voltwright's failed proposal, at its first numbers (docs/69 section 3.3). Coil Anchor is built (docs/69 section
+        // 14: DescentSimulation.CoilAnchor, VoltwrightRule's numbers, unchanged).
         public static KitSkill GroundOut() => new KitSkill
             { Kind = KitSkillKind.GroundOut, Damage = 8f, Radius = 1.8f, Reach = 3.5f, Seconds = .25f, Daze = .8f, Cooldown = 14f };
 
@@ -198,9 +190,10 @@ namespace Cryptforge.Tests
             public float KindleShare = BeaconkeeperRule.KindleShare;
             public float FlareSplash = BeaconkeeperRule.FlareSplash;
             public float FlareSplashDamage = BeaconkeeperRule.FlareSplashDamage;
-            // The Voltwright's proposed skills 2 and 3 (research; null as designed: the hero carries skill 1 alone), played
-            // from the run's start as if forged, as docs/57's phase 2 read its six. The Bastion's and the Beaconkeeper's are
-            // AbilityKinds carried by FoundryLevers.Skills (SkillsOf) since 2026-12-08.
+            // A research skill in skill 2's or 3's slot (null as designed: Ground Out alone is left, docs/69 5.8), played from the
+            // run's start as if forged, as docs/57's phase 2 read its six. Every hero's built skills 2 and 3 are AbilityKinds
+            // carried by FoundryLevers.Skills (SkillsOf): the Bastion's and the Beaconkeeper's since 2026-12-08, the Voltwright's
+            // since 2026-12-09.
             public KitSkill Skill2;
             public KitSkill Skill3;
 
@@ -289,8 +282,8 @@ namespace Cryptforge.Tests
         private sealed partial class FoundryRun
         {
             // The kit (null for every other hero) and its state: the halo's bank, the Bow's kindling a slot, Molten Guard's
-            // armour on, the research skills' clocks, the pilot's notice of each moment, the Coil Anchor's zone, Ground Out's
-            // dash, a passive landing in progress (no landing of its weapon's own) and the chain's struck enemies.
+            // armour on, the research skills' clocks, the pilot's notice of each moment, Ground Out's dash, a passive landing in
+            // progress (no landing of its weapon's own) and the chain's struck enemies.
             private NewHeroKit _kit;
             private RetortState _retort;
             private KindleState[] _kindles;
@@ -299,9 +292,6 @@ namespace Cryptforge.Tests
             private ActiveClock[] _kitClocks;
             private float[] _kitSkillSince;
             private float _kitSince = float.NaN;
-            private SigilZone _anchor;
-            private int _anchorSlot = -1;
-            private float _anchorDamage;
             private HeroDash _kitDash;
             private bool _kitDashPressed;
             private float _kitDashX;
@@ -510,7 +500,7 @@ namespace Cryptforge.Tests
             }
 
             // The ability's place in the frame (after its cooldown ticked): Molten Guard's armour off as its seconds run out,
-            // the seconds each effect held, the research skills' clocks and zone, and the slows and dazes they laid.
+            // the seconds each effect held, the research skills' clocks, and the slows and dazes they laid.
             private void TickKit()
             {
                 bool held = _revealHold;
@@ -531,9 +521,6 @@ namespace Cryptforge.Tests
                 if (!held)
                     for (int i = 0; i < 2; i++)
                         _kitClocks[i]?.Tick(Step);
-                if (_anchor != null && _anchor.IsLive)
-                    for (int t = _anchor.Tick(Step, held); t > 0; t--)
-                        AnchorTick();
                 for (int i = 0; i < _skillTouched.Count; i++)
                     _skillTouched[i].Slow.Tick(Step, held);
                 for (int i = _skillTouched.Count - 1; i >= 0; i--)
@@ -549,9 +536,6 @@ namespace Cryptforge.Tests
                         _skillTouched.RemoveAt(i);
                 }
             }
-
-            // The descent puts the Coil Anchor out with the floor it stood on.
-            private void KitLeavesFloor() => _anchor?.End();
 
             // An enemy fell (FoeDied): to a passive's extra landing, or while Signal Flare's mark held on it.
             private void KitFoeFell(Foe foe)
@@ -744,14 +728,6 @@ namespace Cryptforge.Tests
                 boss = false;
                 switch (skill.Kind)
                 {
-                    case KitSkillKind.CoilAnchor:
-                    {
-                        Foe gate = GateBoss;
-                        return CountWithin(skill.Radius) >= SkillFootwork.GuardCrowd ||
-                               (gate != null && IsValid(gate) && SkillRule.Within(gate.X, gate.Y, HeroX, HeroY, skill.Radius));
-                    }
-                    case KitSkillKind.Barrage:
-                        return BarrageTimed(skill);
                     case KitSkillKind.GroundOut:
                     {
                         float x = HeroX, y = HeroY;
@@ -794,8 +770,6 @@ namespace Cryptforge.Tests
             private bool KitOnCooldown(KitSkill skill, out float hx, out float hy)
             {
                 hx = hy = 0f;
-                if (skill.Kind == KitSkillKind.Barrage)
-                    return BarrageOnCooldown(skill);
                 float reach = skill.Kind == KitSkillKind.GroundOut ? SkillFootwork.EscapeReach : skill.Radius;
                 Foe nearest = Acquire(reach);
                 if (nearest == null)
@@ -821,12 +795,6 @@ namespace Cryptforge.Tests
                 float x = HeroX, y = HeroY;
                 switch (skill.Kind)
                 {
-                    case KitSkillKind.CoilAnchor:
-                        _anchor ??= new SigilZone();
-                        _anchor.Begin(x, y, skill.Radius, skill.Seconds, skill.Slow);
-                        _anchorSlot = index;
-                        _anchorDamage = damage;
-                        break;
                     case KitSkillKind.GroundOut:
                         CollectNear(null, x, y, skill.Radius, _kitTargets);
                         for (int i = 0; i < _kitTargets.Count; i++)
@@ -845,9 +813,6 @@ namespace Cryptforge.Tests
                         _kitDashPressed = true;
                         _kitDashX = hx;
                         _kitDashY = hy;
-                        break;
-                    case KitSkillKind.Barrage:
-                        FireBarrage(index, skill, damage);
                         break;
                 }
                 _kitTargets.Clear();
@@ -927,7 +892,7 @@ namespace Cryptforge.Tests
                 _kitTargets.Clear();
             }
 
-            // A research skill's damage on an enemy: the skill's work (FoeDamaged's Skill, its slot).
+            // A skill's damage on an enemy: the skill's work (FoeDamaged's Skill, its slot).
             private void KitSkillHit(int index, Foe foe, float damage)
             {
                 if (!IsValid(foe) || damage <= 0f)
@@ -935,20 +900,6 @@ namespace Cryptforge.Tests
                 _source = DamageSource.Skill;
                 _skillSlot = index;
                 foe.ApplyDamage(new DamageContext(damage, _hero));
-            }
-
-            // One tick of the Coil Anchor: every enemy inside slowed (half on a gate boss) to the next tick and shocked.
-            private void AnchorTick()
-            {
-                for (int i = 0; i < TargetCount; i++)
-                {
-                    Foe foe = TargetAt(i);
-                    if (!IsValid(foe) || !_anchor.Contains(foe.X, foe.Y))
-                        continue;
-                    Touch(foe).ApplySlow(SkillRule.SlowOn(_anchor.Slow, foe.GateBoss), SigilZone.HoldSeconds);
-                    _result.KitSlowed++;
-                    KitSkillHit(_anchorSlot, foe, _anchorDamage);
-                }
             }
         }
     }

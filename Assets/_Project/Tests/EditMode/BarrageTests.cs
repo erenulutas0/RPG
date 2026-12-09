@@ -4,23 +4,27 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its pure rule (BarrageRule, the bodies the scene
-    // build will call) and the foundry simulation's research skill (KitSkillKind.Barrage on NewHeroKit.Skill2,
+    // docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its pure rule (BarrageRule, the bodies the
+    // scene's AbilityController and DevelopmentAutopilot and the simulation call) and, since it was built on 2026-12-09
+    // (docs/69 section 14), the foundry simulation's skill 2 of Tess (AbilityKind.Barrage, carried by FoundryLevers.Skills;
     // DescentSimulation.Barrage.cs): pressed by the timing pilot at a crowd and by the clumsy one on cooldown, its shells the
-    // skills' work, scaled by the Mortar's build; off, nothing of it is read.
+    // skills' work, scaled by the Mortar's build; the research's spread and arcs behind their levers; off, nothing of it is
+    // read. TessSkillsTests holds the rest of the build (the kinds, the Coil Anchor, Skills 1 field for field).
     public sealed class BarrageTests
     {
         [Test]
         public void TheNumbersAreDocs69Section13s()
         {
-            Assert.That((BarrageRule.Shells, BarrageRule.ShellDamage, BarrageRule.Cooldown, BarrageRule.Crowd, BarrageRule.GateBossShare),
-                Is.EqualTo((3, 34f, 12f, 4, .5f)));
-            DescentSimulation.KitSkill barrage = DescentSimulation.Barrage();
-            Assert.That((barrage.Kind, barrage.Shells, barrage.Damage, barrage.Cooldown, barrage.Crowd, barrage.BossShare),
-                Is.EqualTo((DescentSimulation.KitSkillKind.Barrage, BarrageRule.Shells, BarrageRule.ShellDamage, BarrageRule.Cooldown,
-                    BarrageRule.Crowd, BarrageRule.GateBossShare)));
-            Assert.That((barrage.Radius, barrage.Reach, barrage.Spread, barrage.Conducts), Is.EqualTo((0f, 0f, false, false)),
-                "the salvo, with the Mortar's own blast and reach");
+            Assert.That((BarrageRule.Shells, BarrageRule.ShellDamage, BarrageRule.Cooldown, BarrageRule.Crowd, BarrageRule.GateBossShare,
+                BarrageRule.MortarReach), Is.EqualTo((3, 34f, 12f, 4, .5f, 4f)));
+            DescentSimulation.HeroAbility barrage = DescentSimulation.Barrage();
+            Assert.That((barrage.Kind, barrage.Damage, barrage.Radius, barrage.Cooldown, barrage.Duration, barrage.Amount),
+                Is.EqualTo((AbilityKind.Barrage, BarrageRule.ShellDamage, BarrageRule.MortarReach, BarrageRule.Cooldown, 0f,
+                    (float)BarrageRule.Shells)), "the asset's numbers as the simulation restates them");
+            Assert.That(BarrageRule.ShellsOf(barrage.Amount), Is.EqualTo(BarrageRule.Shells));
+            DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
+            Assert.That((shipped.BarrageSpread, shipped.BarrageArcs, shipped.BarrageCrowd, shipped.BarrageBossShare),
+                Is.EqualTo((false, false, BarrageRule.Crowd, BarrageRule.GateBossShare)), "the salvo as designed");
         }
 
         // A shell deals all of its damage, a gate boss its share; the blast's edge is inside.
@@ -48,28 +52,52 @@ namespace Cryptforge.Tests
             Assert.That(BarrageRule.FiresNow(BarrageRule.Crowd - 1, BarrageRule.Crowd), Is.False);
         }
 
-        // Tess with the Barrage in skill 2's slot (and docs/69 5.8's Coil Anchor in skill 3's): both pressed by the careful pilot
-        // and the clumsy one, every press firing its shells, which deal the skills' damage - the first on the press's centre, the
-        // timing pilot's on a crowd - with the salvo and with the spread; the shells' arcs land with the lever alone.
+        // BarrageRule.Densest, the one body the scene and the simulation find the centre with: a lone enemy near the hero, a
+        // pack of three farther off - the pack's member nearest the hero wins; beyond the reach no centre counts, though its
+        // blast reaches the pack; the research's skip marks leave the struck out of the count; none in reach, none.
+        [Test]
+        public void TheDensestBodyFindsThePackWithinReach()
+        {
+            float[] xs = { 1f, 3f, 3.5f, 3f, 9f };
+            float[] ys = { 0f, 0f, 0f, .8f, 0f };
+            int best = BarrageRule.Densest(xs, ys, null, xs.Length, 0f, 0f, 4f, 1f, out int densest);
+            Assert.That((best, densest), Is.EqualTo((1, 3)), "the pack's nearest member, three in its blast");
+            best = BarrageRule.Densest(xs, ys, null, xs.Length, 0f, 0f, 2f, 1f, out densest);
+            Assert.That((best, densest), Is.EqualTo((0, 1)), "the pack beyond reach: the lone one");
+            best = BarrageRule.Densest(xs, ys, new[] { false, true, true, false, false }, xs.Length, 0f, 0f, 4f, 1f, out densest);
+            Assert.That(densest, Is.EqualTo(1), "the struck count for nothing");
+            best = BarrageRule.Densest(xs, ys, null, xs.Length, 20f, 0f, 4f, 1f, out densest);
+            Assert.That((best, densest), Is.EqualTo((-1, 0)), "nothing within reach");
+            best = BarrageRule.Densest(xs, ys, null, 0, 0f, 0f, 4f, 1f, out densest);
+            Assert.That(best, Is.EqualTo(-1));
+        }
+
+        private static DescentSimulation.FoundryLevers Skills3(DescentSimulation.FoundryLevers levers, string name)
+        {
+            DescentSimulation.FoundryLevers copy = levers.Copy(name);
+            copy.Skills = 3;
+            return copy;
+        }
+
+        // Tess with the Barrage in skill 2's slot and Coil Anchor in skill 3's (Skills 3): both pressed by the careful pilot and
+        // the clumsy one, every press firing its shells, which deal the skills' damage - the first on the press's centre, the
+        // timing pilot's on a crowd - with the salvo and with the research's spread; the shells' arcs land with the lever alone.
         [Test]
         public void TheBarrageFiresItsShellsAsTheSkillsWork()
         {
-            DescentSimulation.FoundryLevers clumsy = FoundryBatch.Shipped().Copy("clumsy");
-            clumsy.Cohort = AutopilotCohort.Clumsy;
             foreach (bool spread in new[] { false, true })
             {
-                DescentSimulation.FoundryHero tess = DescentSimulation.Voltwright();
-                tess.Kit = tess.Kit.Copy();
-                tess.Kit.Skill2 = DescentSimulation.Barrage();
-                tess.Kit.Skill2.Spread = spread;
-                tess.Kit.Skill2.Conducts = spread;
-                tess.Kit.Skill3 = DescentSimulation.CoilAnchor();
-                foreach (DescentSimulation.FoundryLevers levers in new[] { FoundryBatch.Shipped(), clumsy })
+                DescentSimulation.FoundryLevers careful = Skills3(FoundryBatch.Shipped(), "careful");
+                DescentSimulation.FoundryLevers clumsy = Skills3(FoundryBatch.Shipped(), "clumsy");
+                clumsy.Cohort = AutopilotCohort.Clumsy;
+                foreach (DescentSimulation.FoundryLevers levers in new[] { careful, clumsy })
                 {
+                    levers.BarrageSpread = levers.BarrageArcs = spread;
                     int presses = 0, anchors = 0, shells = 0, hits = 0, arcs = 0;
                     float dealt = 0f, skills = 0f;
                     foreach (int seed in new[] { 11, 22 })
-                        for (DescentSimulation.FoundryResult floor = DescentSimulation.RunFoundry(tess, seed, levers); floor != null; floor = floor.NextFloor)
+                        for (DescentSimulation.FoundryResult floor = DescentSimulation.RunFoundry(DescentSimulation.Voltwright(), seed, levers);
+                             floor != null; floor = floor.NextFloor)
                         {
                             presses += floor.SkillUses[0];
                             anchors += floor.SkillUses[1];
@@ -93,7 +121,7 @@ namespace Cryptforge.Tests
             }
         }
 
-        // With a gate boss's share 0 the shells leave the boss to the weapons; and no hero without the skill reads any of it.
+        // At Skills 1 no hero reads any of it; with a gate boss's share 0 the shells leave the boss to the weapons.
         [Test]
         public void OffTheBarrageReadsNothing()
         {
@@ -102,15 +130,15 @@ namespace Cryptforge.Tests
                 for (DescentSimulation.FoundryResult floor = DescentSimulation.RunFoundry(hero, 11); floor != null; floor = floor.NextFloor)
                     Assert.That((floor.BarrageShells, floor.BarrageHits, floor.SkillUses[0], floor.SkillUses[1]), Is.EqualTo((0, 0, 0, 0)),
                         hero.Name);
-            DescentSimulation.FoundryHero tess = DescentSimulation.Voltwright();
-            tess.Kit = tess.Kit.Copy();
-            tess.Kit.Skill2 = DescentSimulation.Barrage();
-            tess.Kit.Skill2.Crowd = 1;
-            tess.Kit.Skill2.BossShare = 0f;
+            DescentSimulation.FoundryLevers levers = FoundryBatch.Shipped().Copy("barrage, boss share 0");
+            levers.Skills = 2;
+            levers.BarrageCrowd = 1;
+            levers.BarrageBossShare = 0f;
             float onBoss = 0f;
             int shells = 0;
             foreach (int seed in new[] { 11, 22 })
-                for (DescentSimulation.FoundryResult floor = DescentSimulation.RunFoundry(tess, seed); floor != null; floor = floor.NextFloor)
+                for (DescentSimulation.FoundryResult floor = DescentSimulation.RunFoundry(DescentSimulation.Voltwright(), seed, levers);
+                     floor != null; floor = floor.NextFloor)
                 {
                     onBoss += floor.WardenFromSkills;
                     shells += floor.BarrageShells;
