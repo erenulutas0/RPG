@@ -227,6 +227,10 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloorsPlaced.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedTests.cs" />
     <Compile Include="NewFloorsPlacedResearch.cs" />
+    <!-- docs/71's M3 (2026-12-10): the new floors placed in the scene behind development/floors-4-5.txt - the starts, the
+         arrival levels and the map choice's rule for floors 4 and 5 against the simulation's placement (the assets' own
+         tests, NewFloorsPlacedSceneTests, are EditMode's alone). -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedStartTests.cs" />
     <!-- docs/71's N1 (2026-12-09): Choirmaster Nine, the Choir's gate boss - his rule (ChoirmasterRule, NineCount; the bell's
          conductor mode in BellRule) and his fight in the simulation behind FoundryLevers.NewFloorBoss (off by default: the
          Warden stand-in); their tests and the probe (explicit). -->

@@ -1,0 +1,270 @@
+using System;
+using System.IO;
+using Cryptforge.Art;
+using Cryptforge.Combat;
+using Cryptforge.Content;
+using Cryptforge.Core;
+using Cryptforge.Localisation;
+using Cryptforge.Save;
+using Cryptforge.UI;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace Cryptforge.Tests
+{
+    // docs/71 M3 (docs/66 M3), the new floors placed as floors 4 and 5 in the scene behind development/floors-4-5.txt, held
+    // to the simulation's six-stage chain as the levers define it (FoundryLevers.NewFloorsPlaced with NewFloorsTiered and
+    // NewFloorsFinaleRaised, DescentSimulation.NewFloorsPlaced.cs): the Gloam Gardens go on to Floor_ChoirOfGears only with
+    // the switch (FloorDefinition.PlacedNextFloor), the Choir to Floor_AshenObservatory, the Observatory to the Final Swarm;
+    // each new floor is the simulation's placed floor - the Gardens' rooms and horde with the Forge Warden in Myrr's place,
+    // its two Cinder Mites kept, the 3:00 hold, the stand-in's share at the rule's own blow and hammer, its map and rule -
+    // at B0b's tier through ClimbScaling's one body each; the finale is raised at floor 6 by the body the lever reads; the
+    // rules play their fitted numbers; the switch is a development file; the map choice describes the new starts. EditMode
+    // only: the assets and the scene's MonoBehaviours.
+    public sealed class NewFloorsPlacedSceneTests
+    {
+        private const string Floors = "Assets/_Project/Data/Floors/";
+        private const string FirstFloor = Floors + "Floor_EmberHalls.asset";
+        private const string Gardens = Floors + "Floor_GloamGardens.asset";
+        private const string Choir = Floors + "Floor_ChoirOfGears.asset";
+        private const string Observatory = Floors + "Floor_AshenObservatory.asset";
+        private const string Finale = Floors + "Floor_FinalSwarm.asset";
+
+        private static FloorDefinition Load(string path)
+        {
+            var floor = AssetDatabase.LoadAssetAtPath<FloorDefinition>(path);
+            Assert.That(floor, Is.Not.Null, path);
+            return floor;
+        }
+
+        // The simulation's six stages as the scene plays them: placed, at B0b's tier, the finale raised (docs/71 section 8's
+        // answer 5).
+        private static DescentSimulation.FoundryLevers PlacedLevers() => new DescentSimulation.FoundryLevers
+        {
+            Floors = DescentSimulation.PlacedFinaleFloor, NewFloorsPlaced = true, NewFloorsTiered = true, NewFloorsFinaleRaised = true
+        };
+
+        private static DescentSimulation.FoundryFloor SimulationFloor(int number, DescentSimulation.FoundryLevers levers)
+        {
+            DescentSimulation.FoundryFloor floor = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), levers);
+            while (floor != null && floor.FloorNumber != number)
+                floor = floor.Next;
+            Assert.That(floor, Is.Not.Null, $"the simulation's floor {number}");
+            return floor;
+        }
+
+        [Test]
+        public void TheGardensGoOnToTheNewFloorsOnlyWithTheSwitch()
+        {
+            FloorDefinition first = Load(FirstFloor), gardens = Load(Gardens), choir = Load(Choir), observatory = Load(Observatory),
+                finale = Load(Finale);
+            Assert.That(gardens.NextFloor, Is.SameAs(finale), "without the switch the Gardens go on to the finale, as shipped");
+            Assert.That(gardens.PlacedNextFloor, Is.SameAs(choir), "with it, to the Choir of Gears");
+            Assert.That((choir.NextFloor, choir.PlacedNextFloor), Is.EqualTo((observatory, (FloorDefinition)null)));
+            Assert.That((observatory.NextFloor, observatory.PlacedNextFloor), Is.EqualTo((finale, (FloorDefinition)null)));
+            Assert.That((finale.NextFloor, finale.PlacedNextFloor), Is.EqualTo(((FloorDefinition)null, (FloorDefinition)null)));
+            for (FloorDefinition floor = first; floor != null; floor = floor.NextFloor)
+            {
+                Assert.That(floor.NewFloorMap, Is.Null, floor.Id + " plays the court");
+                Assert.That(floor.TierGrowth, Is.Zero, floor.Id + " keeps ClimbScaling's own tier");
+                if (floor != gardens)
+                    Assert.That(floor.PlacedNextFloor, Is.Null, floor.Id);
+            }
+
+            // A deeper start walks the chain with the switch or without it (EncounterController.DescentFloor), and so does
+            // the round of the districts the floors above add (LaterHalls), as the simulation's chain counts them.
+            Assert.That(EncounterController.DescentFloor(first, 4, false, out int reached, out _), Is.SameAs(finale));
+            Assert.That(reached, Is.EqualTo(4), "the shipped climb's floor 4 is the finale");
+            Assert.That(EncounterController.DescentFloor(first, 4, out reached, out _), Is.SameAs(finale), "the old call is the shipped climb's");
+            DescentSimulation.FoundryLevers levers = PlacedLevers();
+            int simulationHalls = 0;
+            DescentSimulation.FoundryFloor walked = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.FoundryFloorOne(), levers);
+            var expected = new[] { first, first.NextFloor, gardens, choir, observatory, finale };
+            for (int number = 1; number <= 6; number++, walked = walked.Next)
+            {
+                Assert.That(EncounterController.DescentFloor(first, number, true, out reached, out int halls), Is.SameAs(expected[number - 1]));
+                Assert.That((reached, halls), Is.EqualTo((number, simulationHalls)), $"floor {number}'s halls before it");
+                Assert.That(walked.FloorNumber, Is.EqualTo(number));
+                Assert.That(walked.Id, Is.EqualTo(expected[number - 1].Id), $"the simulation's floor {number}");
+                simulationHalls += DescentSimulation.LaterHalls(walked);
+            }
+            Assert.That(walked, Is.Null, "the finale is the last stage");
+            Assert.That(EncounterController.DescentFloor(first, 9, true, out reached, out _), Is.SameAs(finale));
+            Assert.That(reached, Is.EqualTo(6));
+        }
+
+        // Each new floor against the simulation's placed floor: the Gardens' rooms, kinds, waves and horde (the Forge Warden
+        // in Myrr's place with her two Mites), the 3:00 hold, the stand-in's share at the rule's own blow and hammer (B0b's
+        // 4.6 / 3.6), its map, sites and rule, and its tier - B0b's x1.05 above floor 3 - through ClimbScaling's one body each,
+        // to the bit; the boss's own growth ClimbScaling.Boss's at the floor's number.
+        [TestCase(4, Choir, "Choir of Gears", NewFloorStart.Choir, "The Belfry")]
+        [TestCase(5, Observatory, "Ashen Observatory", NewFloorStart.Observatory, "The Dome")]
+        public void ANewFloorIsTheSimulationsPlacedFloor(int number, string path, string name, string key, string gate)
+        {
+            FloorDefinition asset = Load(path);
+            DescentSimulation.FoundryLevers levers = PlacedLevers();
+            DescentSimulation.FoundryFloor floor = SimulationFloor(number, levers);
+            FoundrySimulationSceneValueTests.AssertFloor(asset, floor, wraiths: true);
+            Assert.That(asset.DisplayName, Is.EqualTo(name));
+            Assert.That(asset.Theme, Is.EqualTo(FloorTheme.Foundry), "greybox: the court's own dress under the map");
+            Assert.That(asset.Modifier, Is.Null);
+
+            // Its map and rule (docs/66 M1's NewFloorStart, the simulation's FoundryFloor.Layout and Rule).
+            Assert.That(asset.NewFloorMap, Is.EqualTo(key));
+            Assert.That(NewFloorStart.KeyFromSwitch(asset.NewFloorMap), Is.EqualTo(key));
+            Assert.That(DescentSimulation.KeyOf(floor.Rule), Is.EqualTo(key));
+            Assert.That(NewFloorStart.Layout(key), Is.SameAs(floor.Layout));
+            Assert.That(NewFloorStart.Hazard(key), Is.EqualTo(key == NewFloorStart.Choir ? FloorHazard.Bell : FloorHazard.AshTide));
+
+            // Its gate: the Forge Warden out of G with two Cinder Mites, B0b's share at the rule's own blow and hammer.
+            int boss = Array.IndexOf(floor.Kinds, RoomKind.Boss);
+            Assert.That(asset.RoomAt(boss).DisplayName, Is.EqualTo(gate));
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_forge_warden"), "the Warden stands in");
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyCount, Is.EqualTo(3), "its two Cinder Mites kept");
+            Assert.That(floor.Rooms[boss][0][0], Is.SameAs(DescentSimulation.Warden));
+            float share = number == 4 ? DescentSimulation.TieredChoirWardenShare : DescentSimulation.TieredObservatoryWardenShare;
+            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(share));
+            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(number == 4 ? 4.6f : 3.6f), "docs/71 section 10.4's shares");
+            Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenHealthShare,
+                Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
+            Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenBlowScale,
+                Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenWeaponScale,
+                Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
+            Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(DescentSimulation.FloorThreeGateSeconds), "the Gardens' 3:00");
+            int elite = Array.IndexOf(floor.Kinds, RoomKind.Elite);
+            Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_cinder_bloom"), "Thorn Post's elite");
+
+            // Its tier: the growth above a floor the simulation's floor carries, read by the same never-inlined bodies.
+            Assert.That((asset.TierGrowth, asset.TierFromFloor), Is.EqualTo((floor.TierGrowth, floor.TierFromFloor)));
+            Assert.That((asset.TierGrowth, asset.TierFromFloor),
+                Is.EqualTo((DescentSimulation.PlacedTierGrowth, DescentSimulation.PlacedTierFrom)), "B0b's x1.05 above floor 3");
+            Assert.That(asset.ClimbHealthAt(number), Is.EqualTo(floor.ClimbHealth), "health tier, to the bit");
+            Assert.That(asset.ClimbDamageAt(number), Is.EqualTo(floor.ClimbDamage), "damage tier, to the bit");
+            Assert.That(asset.ClimbHealthAt(number), Is.EqualTo(ClimbScaling.HealthAbove(number, 3, 1.05f)));
+            Assert.That(asset.ClimbHealthAt(number), Is.LessThan(ClimbScaling.Health(number)), "below ClimbScaling's x1.4 tier");
+            Assert.That(asset.EnemyHealthMultiplier, Is.EqualTo(floor.ClimbHealth).Within(1e-5f), "the authored copy of the tier");
+            Assert.That(asset.EnemyDamageMultiplier, Is.EqualTo(floor.ClimbDamage).Within(1e-5f));
+            Assert.That(asset.AuthoredHealthAt(number), Is.EqualTo(asset.EnemyHealthMultiplier), "not raised: it is climb-scaled");
+        }
+
+        // Every shipped floor's tier reads exactly what it read before (ClimbScaling.Health / Damage by its number, or its
+        // authored multipliers): the new bodies change nothing without a growth or a height above the authored one.
+        [Test]
+        public void TheShippedFloorsTiersAreUnchanged()
+        {
+            FloorDefinition floor = Load(FirstFloor);
+            for (int number = 1; floor != null; number++, floor = floor.NextFloor)
+            {
+                if (floor.ClimbScaled)
+                {
+                    Assert.That(floor.ClimbHealthAt(number), Is.EqualTo(ClimbScaling.Health(number)), floor.Id);
+                    Assert.That(floor.ClimbDamageAt(number), Is.EqualTo(ClimbScaling.Damage(number)), floor.Id);
+                }
+                else
+                {
+                    Assert.That(floor.AuthoredHealthAt(number), Is.EqualTo(floor.EnemyHealthMultiplier), floor.Id);
+                    Assert.That(floor.AuthoredDamageAt(number), Is.EqualTo(floor.EnemyDamageMultiplier), floor.Id);
+                    Assert.That(floor.AuthoredHealthAt(1), Is.EqualTo(floor.EnemyHealthMultiplier), "a development start keeps it");
+                }
+            }
+        }
+
+        // The finale at floor 6 (docs/71 section 8's answer 5: raised with its new height): its authored 1 / 0.92 carried two
+        // floors up by ClimbScaling.Raised, the body the simulation's NewFloorsFinaleRaised reads, to the bit (1.96 / 1.8032,
+        // floor 3's climb tier); at floor 4, where the shipped climb plays it, as authored.
+        [Test]
+        public void TheFinaleIsRaisedAtFloorSixAsTheLeverReadsIt()
+        {
+            FloorDefinition finale = Load(Finale);
+            DescentSimulation.FoundryFloor raised = SimulationFloor(DescentSimulation.PlacedFinaleFloor, PlacedLevers());
+            Assert.That(finale.Id, Is.EqualTo(raised.Id));
+            Assert.That((finale.ClimbScaled, raised.ClimbScaled), Is.EqualTo((false, false)));
+            Assert.That(finale.AuthoredAtFloor, Is.EqualTo(DescentSimulation.FinaleFloor), "authored at the shipped climb's floor 4");
+            Assert.That(finale.AuthoredHealthAt(6), Is.EqualTo(raised.EnemyHealthMultiplier), "health raised, to the bit");
+            Assert.That(finale.AuthoredDamageAt(6), Is.EqualTo(raised.EnemyDamageMultiplier), "damage raised, to the bit");
+            Assert.That(finale.AuthoredHealthAt(6), Is.EqualTo(1.96f).Within(1e-5f));
+            Assert.That(finale.AuthoredDamageAt(6), Is.EqualTo(1.8032f).Within(1e-5f));
+            Assert.That(finale.AuthoredHealthAt(DescentSimulation.FinaleFloor), Is.EqualTo(finale.EnemyHealthMultiplier));
+            Assert.That(finale.AuthoredDamageAt(DescentSimulation.FinaleFloor), Is.EqualTo(finale.EnemyDamageMultiplier));
+            DescentSimulation.FoundryLevers kept = PlacedLevers();
+            kept.NewFloorsFinaleRaised = false;
+            Assert.That(SimulationFloor(DescentSimulation.PlacedFinaleFloor, kept).EnemyHealthMultiplier, Is.EqualTo(finale.EnemyHealthMultiplier));
+        }
+
+        // The floors' rules at their fitted numbers: the scene's services play BellRule's and AshTideRule's defaults (BellLevers,
+        // AshTideLevers), which are docs/66 M2's fit (the bell 2.0 s / 16 s / 12 u/s / 7 %), and the simulation's placed
+        // floors play the same (no research lever: NewFloorBell and NewFloorAsh null); the ash's last minute counts back from
+        // the floor's own gate (3:00), as the simulation's floor levers give it.
+        [Test]
+        public void TheRulesPlayTheirFittedNumbers()
+        {
+            var bell = new BellLevers();
+            Assert.That((bell.WarningSeconds, bell.PeriodSeconds, bell.WaveSpeed, bell.HeroShare), Is.EqualTo((2f, 16f, 12f, .07f)));
+            DescentSimulation.FoundryLevers levers = PlacedLevers();
+            Assert.That((levers.NewFloorBell, levers.NewFloorAsh), Is.EqualTo(((BellLevers)null, (AshTideLevers)null)),
+                "the simulation's placed floors play the defaults too");
+            var ash = new AshTideLevers();
+            Assert.That((ash.FirstTideSeconds, ash.CycleSeconds, ash.DrainPerSecond, ash.HeroPaceShare),
+                Is.EqualTo((AshTideRule.FirstTideSeconds, AshTideRule.CycleSeconds, AshTideRule.DrainPerSecond, AshTideRule.HeroPaceShare)));
+            FloorDefinition observatory = Load(Observatory);
+            DescentSimulation.FoundryFloor floor = SimulationFloor(5, levers);
+            Assert.That(NewFloorStart.FloorLength(observatory.FoundryGateNotBeforeSeconds),
+                Is.EqualTo(DescentSimulation.LaterFloorLevers(levers, floor).GateNotBeforeSeconds), "the tide's floor length");
+            Assert.That(NewFloorStart.FloorLength(observatory.FoundryGateNotBeforeSeconds), Is.EqualTo(180f));
+        }
+
+        // The map choice's cards for the new floors: their lines and the levels a start there begins at.
+        [Test]
+        public void TheMapChoiceDescribesTheNewStarts()
+        {
+            Language? before = Loc.Override;
+            try
+            {
+                Loc.Override = Language.English;
+                Assert.That(MapChoiceView.Describe(4, true), Does.Contain("pillar's shadow").And.Contain("Floor 4. Start at level 53"));
+                Assert.That(MapChoiceView.Describe(5, true), Does.Contain("Ash floods").And.Contain("Floor 5. Start at level 60"));
+                Assert.That(MapChoiceView.Describe(3, true), Is.EqualTo(MapChoiceView.Describe(3)), "the Gardens' card as shipped");
+            }
+            finally
+            {
+                Loc.Override = before;
+            }
+        }
+
+        // development/floors-4-5.txt: any text but "off" on the foundry in the Editor or a development build; no file, an
+        // empty one or "off" is the shipped climb; a release build ignores it. The profile points at a temporary folder.
+        [Test]
+        public void TheSwitchIsADevelopmentFile()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "cryptforge-floors-4-5-tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, DevelopmentStart.FolderName));
+            ProfileLocation.DirectoryOverride = folder;
+            try
+            {
+                DevelopmentStart.DevelopmentBuildOverride = true;
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "no file");
+                Assert.That(DevelopmentStart.FloorsFourFivePath, Does.EndWith("floors-4-5.txt"));
+                File.WriteAllText(DevelopmentStart.FloorsFourFivePath, string.Empty);
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "an empty file");
+                File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "off");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "off");
+                File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "on");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "any other text");
+                File.WriteAllText(DevelopmentStart.RegionPreviewPath, "hall");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "the foundry's only");
+                File.Delete(DevelopmentStart.RegionPreviewPath);
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True);
+                DevelopmentStart.DevelopmentBuildOverride = false;
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "a release build ignores it");
+            }
+            finally
+            {
+                DevelopmentStart.DevelopmentBuildOverride = null;
+                ProfileLocation.DirectoryOverride = null;
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
+        }
+    }
+}
