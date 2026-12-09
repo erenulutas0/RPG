@@ -207,3 +207,21 @@ yeni katların boss tasarımı (docs/71) ve yerleşimi (B0, B0b). Hepsi gelişti
 - Open for the owner: docs/71 section 8's seven questions (the two bosses' designs, order, finale), the six heroes'
   release with their skills (Sable's boss fights fall under the band with her skills: docs/70 16), g3h's shares (docs/70
   14), progression as default (docs/67), the Turkish skill names, a phone test when the phone has room.
+
+---
+
+## 2026-12-09 18:45 - new lead (Claude Opus 5.5), N1: Choirmaster Nine in the simulation
+
+**Özet:** Koro Şefi Dokuz simülasyonda kuruldu (varsayılan kapalı, docs/71 bölüm 11). Dikkatli, ilk kart ve beceriksiz
+oyuncu için koşullar geçti; ayakta duran oyuncuya dövüş +3.4 puan kolay geliyor (karar bende/sende). Gönderildi.
+
+- Merged `agent-n1-nine`: `ChoirmasterRule`, `NineCount`, `BellClock.Conduct` / `Ring`, `BellRule.ShelteringPillar`, the
+  validator's R4-breath / R4-hush, `NewFloorBossesResearch`; Nine's share 3.5 at B0b's floor 4 (careful fights 53.5 s);
+  docs/71's recommended options built (the bell's wave on the ninth beat, no chapel shelter during his fight). Changed by
+  docs/71's own rows: phase two's breath 2.5 s (2.0 s left too many cells with no shadow in reach), the toll on Nine
+  0.03 (11 % of his health). Seeds 1-2000: careful +0.7, first-card 0.0, clumsy 0.0, standing +3.4 (fails "no easing
+  past +1.0"; levers: the downbeat or the feet rule); 0 unavoidable tolls in 3,995 frame-perfect fights.
+- Checks: CombatChecks 1,611; Unity filters 50 + 8; gate main vs a0921da3 15 of 17; full Unity gate EditMode 2164/2164,
+  PlayMode 653 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-a0921da3.apk`, 76,827,851 bytes,
+  SHA-256 0A60DE43..., not installed.
+- Next without the owner: nothing large; the A1 step (the Astronomer) waits on docs/71's questions.
