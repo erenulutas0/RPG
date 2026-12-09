@@ -30,6 +30,10 @@ Mortar's own shells at once on the densest point within its reach, every 12 s (`
 word) - with Coil Anchor moved to skill 3: on seeds 1-2000 the clumsy climb +7.15 (today's roster) and +9.05 (all six)
 points, the careful gate fights within a second; recommended for the scene build. The default batch byte-identical.
 
+**Status 2026-12-09: Tess's skills 2 and 3 built** (section 14): the Barrage and Coil Anchor in the scene and the
+simulation through shared bodies (`BarrageRule.Densest`, `SigilZone`, `SkillFootwork.Anchors`), behind
+`development/voltwright.txt` and docs/57's `development/skills.txt`; Ground Out dropped; the default batch byte-identical.
+
 ## 0. The short version
 
 | | The Bastion, Orr Bramm | The Voltwright, Tess Coil | The Beaconkeeper, Sable Quill |
@@ -1258,3 +1262,190 @@ strike, the autopilot, the view, docs/57's path in the simulation):
 - For the lead in Unity (EditMode): `Cryptforge.Tests.BarrageTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.NewHeroRuleTests`.
 - The research: `NewHeroesResearch` with `HEROES_LIST="tess anchor3;tess anchor3 barrage"` (13.3's environment); the data
   are in `E:/agent-tess/` (outside the repository).
+
+## 14. Tess's skills 2 and 3 built (2026-12-09)
+
+Section 13.4's recommendation built: the Voltwright's **Barrage** (skill 2) and **Coil Anchor** (skill 3) in the scene and
+the simulation through shared bodies, behind development switches, as section 12 built the Bastion's and the
+Beaconkeeper's and docs/46 section 9 the Riftblade's. **Ground Out is dropped** (5.8): it stays a research skill on the
+simulation's kit, behind `NewHeroesResearch`'s `groundout` word, for the record. Nothing changes without the switches: a
+release build ignores every development file, and the default batch is byte-identical (14.4).
+
+### 14.1 The switches
+
+- **On the phone**: `development/voltwright.txt` (section 11.1) and `development/skills.txt` with `2` (the Barrage) or `3`
+  (the Barrage and Coil Anchor), docs/57's file:
+
+      echo on> voltwright.txt
+      echo 3> skills.txt
+      adb push voltwright.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+      adb push skills.txt /sdcard/Android/data/com.cryptforge.prototype/files/development/
+
+  The Forge's Skills tab can forge them too (docs/57 phase 4: first clear of floors 2 and 3, then the Forge):
+  `Hero_Voltwright` now carries them, so a run of Tess carries what the profile forged. With `autopilot.txt` the
+  development autopilot presses them at the simulation's moments.
+- **In the simulation**: `FoundryLevers.Skills` (2 or 3) and `SkillTwoOff`, docs/57's levers (`SkillsOf` names Tess's two
+  now). `NewHeroesResearch`'s words for Tess (the change is documented in its header):
+
+  | Word | Before (section 13) | Now |
+  |---|---|---|
+  | `s2` | Coil Anchor in skill 2's slot on the kit (5.8's reading) | the Barrage: `Skills` 2 |
+  | `s3` | Ground Out in skill 3's slot on the kit | Coil Anchor: `Skills` 3 with `SkillTwoOff` (both with `s2`: `Skills` 3) |
+  | `barrage` | the Barrage in skill 2's slot on the kit | an alias of `s2` |
+  | `anchor3` | Coil Anchor in skill 3's slot on the kit | an alias of `s3` |
+  | `shells N DAMAGE COOLDOWN` | the kit's Barrage retuned | the asset's numbers retuned through `FoundryLevers.TuneSkill` (Amount, Damage, Cooldown) |
+  | `spread`, `shellarcs`, `crowd N`, `shellboss S` | the kit's Barrage's fields | `FoundryLevers.BarrageSpread`, `BarrageArcs`, `BarrageCrowd`, `BarrageBossShare` (research levers of the simulation alone; the scene plays the salvo at `BarrageRule`'s numbers) |
+  | `groundout` | - | Ground Out in skill 3's slot on the kit (5.8's failed proposal) |
+
+  So section 13's commands (`tess anchor3`, `tess anchor3 barrage`, `... shells 3 34 12`, `... spread shellarcs`) still
+  run and read the built skills; 5.8's `tess s2 s3` now reads the Barrage and Coil Anchor rather than Coil Anchor and Ground
+  Out.
+
+### 14.2 What is built, and where
+
+| Piece | As built | Where |
+|---|---|---|
+| The kinds | `AbilityKind.Barrage` 15 and `CoilAnchor` 16, appended after the Riftblade's 13 and 14 (13.6 named 13 before docs/46 section 9 took 13 and 14). `AbilityRuntime.Skill` takes both: the Barrage strikes at the press (`Strikes`), acts at once (duration 0), its amount the shells (positive); the coil deals damage on its ticks, holds its seconds, its slow a share under 1 | `AbilityRuntime` |
+| The assets | `Ability_Barrage` (damage 34, radius 4 = the Mortar's authored reach, the Forge's words - the press reads the Mortar's own reach and blast, cooldown 12, duration 0, amount 3 = the shells) and `Ability_CoilAnchor` (4, 2.5, 20, 5, 0.35), each with a tap hint; skills 2 and 3 of `Hero_Voltwright`. Stand-in icons: the Barrage the Crucible Vent's, the coil the Flame Sigil's. docs/60 rows, English and working Turkish (**Yaylım Ateşi**, **Bobin Çapası**; the owner reviews the tr column) | `Data/Abilities`, `Resources/DevelopmentHeroes`, `Strings.txt` |
+| The numbers | `BarrageRule` (section 13's, unchanged; `MortarReach` 4 and `ShellsOf` new), `VoltwrightRule.CoilAnchor*` (docs/69 3.2's, which the research's `CoilAnchor()` held inline); the simulation's `Barrage()` and `CoilAnchor()` restate them, `FoundrySimulationSceneValueTests.TheNewHeroesAreTheirAssets` pins each to its asset | `BarrageRule`, `VoltwrightRule` |
+| The shared bodies (never inlined where they compute) | `BarrageRule.Densest` - the research's densest point moved here: over the living enemies' floor points in the caller's order, every one within the Mortar's reach a candidate centre, its count the enemies within the blast (`InBlast`), less the research's spread marks; `Denser`, `InBlast`, `OnGateBoss`, `FiresNow`, `ShellsOf`; `SkillRule.Scaled` (each shell scaled by the Mortar's build), `SkillRule.SlowOn` and `SigilZone` (the coil); `SkillFootwork.Anchors` (3 within its reach or the gate boss) and `ReachOf(skill, weaponReach)` (the Barrage's clumsy press reads the Mortar's reach as the run has grown it, as Quicksilver Flurry reads the Daggers') | `BarrageRule`, `SkillFootwork` |
+| The scene's strike | `AbilityController` slots 2 and 3: the **Barrage** reads the Mortar (`Mortar`, handed over by `CombatSetup.StartHeroKit` as the Voltwright kit's `Signature`, the starting Mortar or a runtime of it a card hands over; else the first weapon: `BarrageWeapon`) - its `TargetReach`, `SplashRadius`, `Damage` and `BaseDamage` at the press - finds the densest point over Targeting's living candidates, then fires `ShellsOf(3)` shells onto it at once, each gathering its blast anew (`CollectWithin`, then `InBlast`) and striking every living enemy in it, the gate boss half; a press with nothing within the reach is `Wasted`; `Barraged` tells the view. The **Coil Anchor** lays a `SigilZone` (`Anchor`) at the hero's feet; its ticks (BurnRule's 0.5 s, ten in its 5 s, held through the reveal) slow every enemy inside 35 % (the gate boss half, `SlowStatus`) to the next tick and shock it for 4 scaled by the first weapon at the press; wasted, as the glyph, if no tick found an enemy; out as the run leaves the floor (`LeaveFloor`). `KitSkillDealt` sums both; `BarrageShells`, `BarrageHits`, `BarrageDealt`, `AnchorDealt` count them | `AbilityController`, `CombatSetup` |
+| The autopilot | `DevelopmentAutopilot.Timed`: the Barrage at `FiresNow(Densest, 4)` over the encounter's living enemies and the Mortar's reach and blast, the coil at `SkillFootwork.Anchors`; the clumsy cohort on cooldown with an enemy within `ReachOf` (the Mortar's reach; the coil's 2.5) | `DevelopmentAutopilot` |
+| Telemetry | `run_end`'s Voltwright keys, on a run that carries them: `barrage_shells`, `barrage_hits`, `barrage_dealt` (the simulation's `FoundryResult.BarrageShells`, `BarrageHits`, `BarrageDealt`) and `anchor_dealt` | `CombatSetup.HeroKitKeys` |
+| The simulation | The research's `KitSkillKind.Barrage` and `CoilAnchor` bodies moved onto docs/57's path: `SkillsOf` (the Barrage, Coil Anchor), `Timed` / `OnCooldown`, `UseSkill` -> `FireBarrage` and `LayAnchor`, the coil ticking in `TickSkills` and going out in `SkillsLeaveFloor` (`DescentSimulation.Barrage.cs`, `.HeroSkills.cs`). The shells read the Mortar for the damage too (the research scaled by the first weapon - the Mortar for Tess, always, so nothing moves). `KitSkillKind` keeps Ground Out alone | `DescentSimulation.Barrage.cs`, `.HeroSkills.cs`, `.NewHeroes.cs`, `NewHeroesResearch` |
+| The look (greybox) | `HeroKitView`: the Barrage's three impacts landing at once on its centre - rings of the Mortar's ember, the coil's cyan and ember again, bursting out to the Mortar's blast for 0.35 s; the coil as a cyan ring on the floor where it was laid, its reach, flickering while it lives | `HeroKitView` |
+
+**On purpose, as section 12.2: the pilot's order.** The research pressed a kit hero's skills 2 and 3 before skill 1 in the
+frame (`PilotKit`); the built path presses Overclock first, then skills 2 and 3, as the scene's autopilot does. And the
+coil's tick moved from the kit's clock (`TickKit`, which ticked the touched enemies' slows after the coil's tick) to
+`TickSkills` (the slows stepped before the glyph's and the coil's ticks), as the glyph's always was: a fresh slow keeps its
+whole 0.55 s for the frame. Both move a few runs (14.3).
+
+### 14.3 Measured: section 13's reads again, research against built
+
+`NewHeroesResearch` as section 13.2 read it: seeds 1-200, `typical` hands, the four cohorts that press skills, the whole
+climb, rosters `today` and `six`, `HEROES_LIST="tess;tess anchor3;tess anchor3 barrage"` - on a binary built at
+lead-integrate-44 (`df323d8f`, the research levers: `E:/agent-tess2/bin-before`, `reads/b200*`) and on this branch (the
+built skills, the same words now aliases: `bin-after`, `reads/a200*`; `E:/agent-tess2/compare.py`). The climb of 200,
+careful / standing / first-card / clumsy, and the runs identical row for row (the runs CSV, every column):
+
+| Roster | Tess | Research (lead-integrate-44) | Built | Runs identical |
+|---|---|---|---|---|
+| today | skill 1 alone | 200 / 197 / 199 / 135 | 200 / 197 / 199 / 135 | 800 of 800 |
+| today | base (+ Coil Anchor as skill 3) | 200 / 199 / 200 / 142 | 200 / 198 / 199 / 147 | 81 of 800 |
+| today | + the Barrage | 200 / 198 / 200 / 166 | 200 / 199 / 200 / 159 | 43 of 800 |
+| six | skill 1 alone | 199 / 192 / 195 / 126 | 199 / 192 / 195 / 126 | 800 of 800 |
+| six | base (+ Coil Anchor as skill 3) | 199 / 197 / 195 / 119 | 200 / 194 / 195 / 131 | 104 of 800 |
+| six | + the Barrage | 199 / 197 / 198 / 146 | 199 / 196 / 200 / 140 | 54 of 800 |
+
+The research column is section 13.2's round 1 to the run (its base 200 / 199 / 200 / 142 and 199 / 197 / 195 / 119, its
+salvo 3 x 34 200 / 198 / 200 / 166 and 199 / 197 / 198 / 146): lead-integrate-44 replays the probes' binary.
+
+The clumsy cohort's paired change, the Barrage against the base (Tess with skill 1 and Coil Anchor as skill 3), points
+(90 % CI, 10,000 resamples of seeds), and the skills at work (careful ; clumsy):
+
+| Roster | Clumsy: Barrage - base, research | Built | Careful fights (s), built: base ; Barrage | Barrage's share, careful ; clumsy, built (research) | Presses a floor, Barrage ; coil, careful / clumsy, built (research) |
+|---|---|---|---|---|---|
+| today | +12.00 (+6.50 to +17.50) | +6.00 (+0.50 to +11.50) | 35 ; 37 ; 36 - 35 ; 37 ; 35 | 5.1 % ; 5.8 % (5.2 % ; 5.8 %) | 7.2 ; 1.5 / 14.6 ; 6.5 (7.2 ; 1.5 / 14.5 ; 6.4) |
+| six | +13.50 (+7.50 to +19.50) | +4.50 (-1.00 to +10.00) | 38 ; 42 ; 38 - 37 ; 41 ; 37 | 3.7 % ; 5.6 % (3.8 % ; 5.6 %) | 5.0 ; 1.6 / 14.7 ; 7.3 (5.1 ; 1.6 / 14.7 ; 7.3) |
+
+Struck a shell, built: 1.9 careful, 1.0 / 0.9 clumsy (13.3's 1.9 and 1.0).
+
+**The 200-seed read moves, so the 2000 seeds settle it.** The built clumsy gain reads +6.00 (today) and +4.50 (six) on
+seeds 1-200 against the research's +12.00 and +13.50: almost every switched-on run differs from the research's, because
+the two orders of 14.2 move a frame here and there and a run's chaos does the rest. That these two orders are the only
+difference was checked as section 12.2 checked its own: a binary built with both put back on the new path
+(`E:/agent-tess2/bin-order`, never committed: a kit hero's skills pressed before skill 1, the coil's tick before the slows
+step) replays lead-integrate-44's research **byte for byte** (`newheroes-runs.csv` and `newheroes.csv`, seeds 1-40, the
+four cohorts, `tess anchor3`, `tess anchor3 barrage`, `tess anchor3 barrage spread shellarcs`; `reads/o40*`). The built
+skills, seeds **1-2000**, the same words (`reads/a2000today-*`, `a2000six-*`; about 25 and 20 minutes on 6 threads),
+against section 13.3's research read (`E:/agent-tess/reads/r2000*`):
+
+| Roster | Cohort | Base, research ; built | Barrage, research ; built | Barrage - base, research (13.3) | Built |
+|---|---|---|---|---|---|
+| today | careful | 2000 ; 2000 | 2000 ; 2000 | 0.00 | 0.00 |
+| today | standing | 1991 ; 1991 | 1995 ; 1993 | +0.20 (-0.10 to +0.50) | +0.10 (-0.20 to +0.45) |
+| today | first-card | 1973 ; 1974 | 1987 ; 1985 | +0.70 (+0.30 to +1.10) | +0.55 (+0.10 to +1.00) |
+| today | **clumsy** | 1476 ; 1483 | 1619 ; 1627 | **+7.15** (+5.45 to +8.85) | **+7.20** (+5.50 to +8.90) |
+| six | careful | 1997 ; 1998 | 1997 ; 1998 | 0.00 (-0.15 to +0.15) | 0.00 (-0.15 to +0.15) |
+| six | standing | 1961 ; 1963 | 1972 ; 1972 | +0.55 (0.00 to +1.10) | +0.45 (-0.10 to +1.00) |
+| six | first-card | 1945 ; 1940 | 1972 ; 1969 | +1.35 (+0.70 to +2.00) | +1.45 (+0.80 to +2.10) |
+| six | **clumsy** | 1300 ; 1303 | 1481 ; 1475 | **+9.05** (+7.20 to +10.90) | **+8.60** (+6.75 to +10.45) |
+
+- **The build reproduces section 13.3.** The clumsy gain is +7.20 and +8.60 built against +7.15 and +9.05 researched, every
+  CI far above zero; the built-minus-research change of each cell's clumsy climb is +0.35 / +0.40 (today) and +0.15 /
+  -0.30 (six) points, every CI across zero (about -1.9 to +2.0). The 200-seed reads' wider gaps are the noise docs/41 warns
+  of (about 8 points either way).
+- **The careful gate fights** (P50 (P90), the Warden ; the Regent ; Myrr), built: today 36 (44) ; 37 (46) ; 36 (46) base,
+  35 (44) ; 36 (45) ; 36 (45) with the Barrage; six 38 (47) ; 41 (51) ; 38 (49) base, 37 (46) ; 41 (51) ; 37 (48) - within
+  a second of 13.3's, none under 32 s.
+- **The skills at work, built** (2000 seeds, every floor): the Barrage pressed 7.1 / 7.1 / 7.4 / 14.7 times a floor (today,
+  careful / standing / first-card / clumsy) and 5.0 / 5.0 / 5.1 / 14.7 (six), 1.9 enemies a shell for the timing pilots and
+  1.0 / 0.9 for the clumsy one, its share of Tess's damage 5.1-5.9 % (today) and 3.7-5.5 % (six) - 13.3's 7.2 ; 14.7
+  presses, 1.9 ; 1.0 struck and 3.7-5.9 %. Coil Anchor 1.4-1.7 a floor timed, 6.6-7.3 clumsy; all skills 4.3-7.9 % of her
+  damage, within docs/57's 8 %.
+
+### 14.4 The gate: the default batch byte-identical
+
+docs/65 2.5's gate, as 12.4 and 13.5 ran it: docs/62 12.6's command on 2 and 4 floors (`FOUNDRY_SEEDS=200 FOUNDRY_LEVERS=0
+FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical FOUNDRY_PARALLEL=6`, `FOUNDRY_EDITOR` at an empty folder) and P0a's Outworks probe
+(`FOUNDRY_SEEDS=40 OUTWORKS_VARIANTS=p0a FOUNDRY_REALISM=typical FOUNDRY_FLOORS=4`), from a binary built at lead-integrate-44
+(`df323d8f`) and one built at this branch's simulation (`da4b1661`), each with its own `FOUNDRY_OUT`
+(`E:/agent-tess2/gate/out-before-*`, `out-after-*`; `gate/gate.sh`, `compare.sh`):
+
+| Report | Before / after |
+|---|---|
+| 2 floors: `foundry-batch.csv` (1,096,948 bytes), `foundry-batch-floor2.csv` (137,739), `foundry-cohorts-floor2.csv` (533,288), `foundry-cohorts.md` (8,116), `foundry-gate.md` (11,947) | byte-identical |
+| 4 floors: the same five (`foundry-cohorts.md` 18,918 bytes there), `foundry-cohorts-floor3.csv` (501,424), `foundry-finale.csv` (361,145), `foundry-finale.md` (8,036) | byte-identical |
+| P0a: `outworks-p0a.csv` (111,946) and `outworks-p0a.md` (7,554) | byte-identical |
+| `foundry-batch.md`, 2 and 4 floors | identical but its date line and the batch table's `Wall s` column |
+
+15 of 17 files byte-identical, the other two in time only.
+
+Why: every path the build adds reads a run carrying skills 2 or 3 (`FoundryLevers.Skills` above 1, never in a batch) or
+the new kinds; `BarrageRule.Densest` is called by those paths alone, and the research's kit path for the Barrage and the
+coil is gone, which no batch hero carried.
+
+### 14.5 Tests and checks
+
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,586 passed**, none failed (1,577 at
+  lead-integrate-44 and 9 new: `TessSkillsTests` 8 - the numbers and the simulation's copies; the kinds appended, the
+  Barrage striking at once, the coil dealing damage and holding its seconds, its slow under 1, nothing past 16; the coil's
+  moment and both reaches; the coil's ten ticks on the glyph's clock, held through the reveal; at Skills 1 Tess's runs field
+  for field and line for line whatever the Barrage levers beside it; at Skills 3 each pressed and dealing for the careful
+  and the clumsy cohort, three shells a press, a seed replaying line for line; Skills 2 and `SkillTwoOff` one each; the
+  shells retuned through `TuneSkill` - and `BarrageTests.TheDensestBodyFindsThePackWithinReach`). `BarrageTests` now
+  reads the built path (Skills 3, the spread and arcs through their levers); `NewHeroSkillsTests`,
+  `NewHeroesSimulationTests` and `FoundrySimulationSceneValueTests` read the Voltwright's built skills.
+- `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+  0 errors, 0 warnings (the PlayMode tests included).
+- Four new `.meta` files with fresh GUIDs (the two abilities, the two test classes);
+  `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing. No scene, prefab, setting or
+  package changed.
+
+**For the lead, in Unity** (no Unity in the worktree; the PlayMode tests were written, not run - expect small timing or
+precondition fixes, as handoff section 8 warns). EditMode:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.TessSkillsTests;Cryptforge.Tests.BarrageTests;Cryptforge.Tests.NewHeroSkillsTests;Cryptforge.Tests.FoundrySimulationSceneValueTests;Cryptforge.Tests.NewHeroesSimulationTests;Cryptforge.Tests.NewHeroRuleTests;Cryptforge.Tests.NewHeroKitTests;Cryptforge.Tests.HeroSkillRuleTests;Cryptforge.Tests.RiftbladeSkillsTests;Cryptforge.Tests.FoundrySkillsTests;Cryptforge.Tests.LocalisationAssetTests;Cryptforge.Tests.LocalisationTableTests;Cryptforge.Tests.AbilityTests;Cryptforge.Tests.DevelopmentSwitchTests"
+
+PlayMode - `TessSkillsFlowTests` (new, 4 tests: without `skills.txt` Tess carries skill 1 alone, the asset carrying both;
+the Barrage's three shells on the pack's member nearest the hero, the gate boss half, the lone enemy and one beyond the
+reach untouched, three impacts shown, then cooling down; the coil's first tick shocking and slowing what stands in it, the
+gate boss half, ten ticks in its 5 s, then gone; each wasted with nothing in reach - the Barrage at the press, the coil as it
+goes out) and the flows through the touched paths:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "TessSkillsFlowTests;NewHeroSkillsFlowTests;NewHeroesFlowTests;RiftbladeSkillsFlowTests;HeroSkillsFlowTests;SkillButtonsFlowTests;SkillForgeFlowTests;SkillNoticeFlowTests;SkillTelemetryFlowTests;PaintedHeroSkillEffectFlowTests;AbilityFlowTests;GateBossFlowTests"
+
+On the phone (docs/23's development APK): the two files of 14.1, then the Barrage and the coil by hand and with
+`autopilot.txt`.
+
+### 14.6 Open
+
+- **The art**: the icons are stand-ins and the looks greybox rings; the Voltwright's rendered Cast clip plays for Overclock
+  (skill 1), not for skills 2 and 3. 13.6's idea of borrowing the Mortar's lob for the three shells' arc is not built: the
+  shells land at once.
+- **The Turkish names** (Yaylım Ateşi, Bobin Çapası) are working names, for the owner.
+- **Whether the phone reads three impacts as three**: the salvo puts all three on one point (the rings are staggered in
+  size to show three); if it reads as one, the spread is the lever to try (13.4).
+- **The unlock's timing**: the simulation plays the skills from the run's start as if forged, as docs/57 phase 2 and 5.8
+  did.
