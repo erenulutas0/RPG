@@ -167,3 +167,20 @@ yardıma ihtiyacı yok.
 - Read: six heroes x (skill 1 alone ; skills 1-3), g3h's shares, four cohorts, human hands, seeds 1-1000 (~1.5 h).
 - Proposal: if the six ship with skills, look first at the share of the Beaconkeeper's skills on a gate boss; nothing
   changed yet.
+
+---
+
+## 2026-12-09 09:45 - new lead (Claude Opus 5.5), B0: the new floors placed as floors 4-5 (simulation)
+
+**Özet:** Koro ve Gözlemevi simülasyonda 4. ve 5. kat olarak yerleştirildi (varsayılan kapalı). Bulgu: bugünkü iki
+kahramanla 5. kat bir duvar - dikkatli oyuncu tırmanışı %39 bitiriyor (bugün dört katta %96). Altı kahramanla duvar
+kalkıyor. Zorluk ayarı (B0b) ölçülüyor. Gönderildi.
+
+- Merged `agent-b0-placement` (docs/71 section 9): `FoundryLevers.NewFloorsPlaced`, the Warden stand-in at both gates
+  (shares 3.6 / 2.4, careful fights 51-58 s), arrival levels 53 / 60 / finale 67, the finale raised x1.96 costs nothing
+  (recommended). Floor 5: 42 % of careful runs that reach it clear it on the release roster (the horde kills; the hero
+  arrives at its gate at 0.44 health); 77-99 % with the six heroes.
+- Checks: CombatChecks 1,592; Unity filters 64/64; the byte-identical gate main vs 7c36f5c9 15 of 17; full Unity gate
+  at 7c36f5c9 PlayMode 653 + the 6 known skips, EditMode green. APK `Builds/Android/Cryptforge-Prototype-7c36f5c9.apk`,
+  76,823,147 bytes, SHA-256 18B9B2DF..., not installed.
+- Running: agent `agent-b0b-tiers` (a tier lever for floors 4-5, docs/71 section 10).
