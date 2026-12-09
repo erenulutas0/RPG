@@ -39,15 +39,15 @@ namespace Cryptforge.Tests
         public const float PlacedChoirWardenShare = 3.6f;
         public const float PlacedObservatoryWardenShare = 2.4f;
 
-        // docs/71 section 10 (B0b), the new floors' tiers as recommended: floors 4 and 5 grow x1.1 a floor above floor 3
-        // (ClimbScaling.HealthAbove / DamageAbove: health x2.156 / x2.3716, damage x1.98352 / x2.181872, against
+        // docs/71 section 10 (B0b), the new floors' tiers as recommended: floors 4 and 5 grow x1.05 a floor above floor 3
+        // (ClimbScaling.HealthAbove / DamageAbove: health x2.058 / x2.1609, damage x1.89336 / x1.988028, against
         // ClimbScaling's x2.744 / x3.8416), so that the careful pilot on the release roster clears floor 5 about as often as
-        // floor 3 (96 % against 99 % on seeds 1-200; section 10's read on 1-2000), and the stand-in's shares refitted at
-        // that tier into 45-65 s (careful P50 52.3 / 57.1 s on seeds 1-200). Played with FoundryLevers.NewFloorsTiered.
-        public const float PlacedTierGrowth = 1.1f;
+        // floor 3 (97 % against 99.5 % on seeds 1-200; section 10's read on 1-2000), and the stand-in's shares refitted at
+        // that tier into 45-65 s (careful P50 52.6 / 56.1 s on seeds 1-200). Played with FoundryLevers.NewFloorsTiered.
+        public const float PlacedTierGrowth = 1.05f;
         public const int PlacedTierFrom = 3;
-        public const float TieredChoirWardenShare = 4.4f;
-        public const float TieredObservatoryWardenShare = 3.4f;
+        public const float TieredChoirWardenShare = 4.6f;
+        public const float TieredObservatoryWardenShare = 3.6f;
 
         internal sealed partial class FoundryLevers
         {

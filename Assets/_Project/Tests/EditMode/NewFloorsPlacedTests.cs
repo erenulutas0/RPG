@@ -286,7 +286,7 @@ namespace Cryptforge.Tests
         [Test]
         public void TheTieredLeverPlaysB0bsRecommendation()
         {
-            // docs/71 section 10: floors 4 and 5 x1.1 a floor above floor 3 with the stand-in's refitted shares; floors 1-3
+            // docs/71 section 10: floors 4 and 5 x1.05 a floor above floor 3 with the stand-in's refitted shares; floors 1-3
             // and the finale untouched; without the placement nothing (the same object).
             Assert.That(new DescentSimulation.FoundryLevers().NewFloorsTiered, Is.False);
             var alone = new DescentSimulation.FoundryLevers { NewFloorsTiered = true };
@@ -309,9 +309,9 @@ namespace Cryptforge.Tests
             DescentSimulation.FoundryFloor four = chain[3], five = chain[4];
             Assert.That(four.TierGrowth, Is.EqualTo(DescentSimulation.PlacedTierGrowth));
             Assert.That(five.TierFromFloor, Is.EqualTo(DescentSimulation.PlacedTierFrom));
-            Assert.That(four.ClimbHealth, Is.EqualTo(ClimbScaling.HealthAbove(4, 3, 1.1f)));
-            Assert.That(five.ClimbHealth, Is.EqualTo(2.3716f).Within(1e-5f));
-            Assert.That(five.ClimbDamage, Is.EqualTo(ClimbScaling.DamageAbove(5, 3, 1.1f)));
+            Assert.That(four.ClimbHealth, Is.EqualTo(ClimbScaling.HealthAbove(4, 3, 1.05f)));
+            Assert.That(five.ClimbHealth, Is.EqualTo(2.1609f).Within(1e-5f));
+            Assert.That(five.ClimbDamage, Is.EqualTo(ClimbScaling.DamageAbove(5, 3, 1.05f)));
             Assert.That(four.GateHealthShare, Is.EqualTo(DescentSimulation.TieredChoirWardenShare));
             Assert.That(five.GateHealthShare, Is.EqualTo(DescentSimulation.TieredObservatoryWardenShare));
             Assert.That(four.HordeClockCap + five.HordeClockCap, Is.Zero);
