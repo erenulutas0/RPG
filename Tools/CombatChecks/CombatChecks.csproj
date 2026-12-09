@@ -227,6 +227,14 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.NewFloorsPlaced.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedTests.cs" />
     <Compile Include="NewFloorsPlacedResearch.cs" />
+    <!-- docs/71's N1 (2026-12-09): Choirmaster Nine, the Choir's gate boss - his rule (ChoirmasterRule, NineCount; the bell's
+         conductor mode in BellRule) and his fight in the simulation behind FoundryLevers.NewFloorBoss (off by default: the
+         Warden stand-in); their tests and the probe (explicit). -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/ChoirmasterRule.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ChoirmasterRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Nine.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NineSimulationTests.cs" />
+    <Compile Include="NewFloorBossesResearch.cs" />
     <!-- docs/67 (2026-12-06): progression and time pressure - the danger curve, the horde's pay past the clock, the
          overlevel and the sweep's share (FoundryLevers.Progression), the farmer, the no-pickup and the slow human
          (FoundryLevers.ProgressionPilot), each off by default; its tests and its probe (explicit). -->

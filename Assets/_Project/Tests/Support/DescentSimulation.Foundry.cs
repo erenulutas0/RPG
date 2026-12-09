@@ -2141,13 +2141,14 @@ namespace Cryptforge.Tests
                 bool glowing = GlowSeen();
                 float hx = 0f, hy = 0f;
                 bool due = false;
-                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked &&
-                    SkillFootwork.BlowDueWithin(_slam.TelegraphProgress, _slam.Telegraph, PhaseDashRule.GuardSeconds, Step))
+                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && GateMarked &&
+                    SkillFootwork.BlowDueWithin(GateTelegraphProgress, GateTelegraph, PhaseDashRule.GuardSeconds, Step))
                 {
                     float mx = x - _markX;
                     float my = y - _markY;
-                    // docs/64's Myrr's snare is a ring of its own radius (DescentSimulation.Myrr.cs).
-                    float reach = IsMyrr(_slamBoss) ? MyrrRule.EscapeReach(_levers.MyrrSnareRadius) : WardenRule.SlamRadius + .6f;
+                    // docs/64's Myrr's snare is a ring of its own radius (DescentSimulation.Myrr.cs), as is docs/71's Nine's
+                    // downbeat (DescentSimulation.Nine.cs).
+                    float reach = MarkEscapeReach();
                     if (mx * mx + my * my < reach * reach &&
                         cohort.EscapeMark(Ground, x, y, _markX, _markY, reach + .4f, _slamBoss.X, _slamBoss.Y, glowing, out float gx, out float gy))
                     {
@@ -3020,7 +3021,7 @@ namespace Cryptforge.Tests
                     foe.FirstHitAt = _seconds;
                 // FoundryLevers.WardenGuardShare: the Warden takes all of a blow only in the window after its own.
                 if (foe.GateBoss && _levers.WardenGuardShare != 1f &&
-                    (_slam.IsMarked || !_slam.HoldsWeaponFor(_levers.WardenGuardOpenSeconds)))
+                    (GateMarked || !GateHoldsWeaponFor(_levers.WardenGuardOpenSeconds)))
                     context = new DamageContext(context.Amount * _levers.WardenGuardShare, context.Source, context.IsCritical);
                 DamageSource source = _source;
                 FoundryWeaponWork striking = source == DamageSource.Weapon ? _striking : null;
@@ -3532,7 +3533,7 @@ namespace Cryptforge.Tests
                     else
                         _result.TakenFromWave += taken;
                     if (_harmIsSlam)
-                        _lastHarm = "Warden slam";
+                        _lastHarm = _nine != null ? NineDownbeatHarm : "Warden slam";
                 }
                 else if (_hazardHarm != null)
                 {
@@ -3881,6 +3882,8 @@ namespace Cryptforge.Tests
                     Emit($"warden_strike hp={N(_heroHealth.Current)} damage={N(foe.Weapon.Damage)}");
                 if (struck && ReferenceEquals(foe, _slamBoss) && _levers.RegentRodStreakShare > 0f && IsRegent(foe))
                     RegentRodStruck(foe);
+                if (struck && _nine != null && ReferenceEquals(foe, _slamBoss))
+                    NineBatonStruck(foe);
             }
 
             // BurnStatus.Update on every burning enemy, in the order the statuses were added; a status added this frame
@@ -4000,6 +4003,8 @@ namespace Cryptforge.Tests
                     RegentTune(gate);
                     // docs/64's Myrr keeps a beat of her own (DescentSimulation.Myrr.cs); nothing for any other gate boss.
                     MyrrTune(gate);
+                    // docs/71's Nine keeps his count and conducts the bell (DescentSimulation.Nine.cs); nothing for any other.
+                    NineTune(gate);
                 }
                 Foe boss = _slamBoss != null && _slamBoss.IsAlive ? _slamBoss : null;
                 if (boss == null)
@@ -4014,6 +4019,13 @@ namespace Cryptforge.Tests
                         RegentPhaseTwo(boss);
                     if (IsMyrr(boss))
                         MyrrPhaseTwo(boss);
+                    if (_nine != null)
+                        NinePhaseTwo();
+                }
+                if (_nine != null)
+                {
+                    NineStep(boss);
+                    return;
                 }
                 if (IsRegent(boss))
                     RegentFeet(boss);
@@ -4372,9 +4384,9 @@ namespace Cryptforge.Tests
                     return true;
                 // docs/50's sidestep habit (research 2026-11-12): against the Glass Regent's lanes, the nearest spot clear of
                 // them, read as the Warden's mark is read.
-                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked && SidestepsLanes(cohort) &&
+                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && GateMarked && SidestepsLanes(cohort) &&
                     (_realism == null ||
-                     Perceived(_seconds - _slam.TelegraphProgress * _slam.Telegraph, _realism.MarkReaction)) &&
+                     Perceived(_seconds - GateTelegraphProgress * GateTelegraph, _realism.MarkReaction)) &&
                     SidestepGoal(x, y, out gx, out gy))
                 {
                     if (_realism != null && _realism.AimError > 0f)
@@ -4392,14 +4404,15 @@ namespace Cryptforge.Tests
                     _doing = PilotDoing.Walk;
                     return true;
                 }
-                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked && !SidestepsLanes(cohort) &&
+                if (cohort.EscapesMarks && _slamBoss != null && _slamBoss.IsAlive && GateMarked && !SidestepsLanes(cohort) &&
                     (_realism == null ||
-                     Perceived(_seconds - _slam.TelegraphProgress * _slam.Telegraph, _realism.MarkReaction)))
+                     Perceived(_seconds - GateTelegraphProgress * GateTelegraph, _realism.MarkReaction)))
                 {
                     float mx = x - _markX;
                     float my = y - _markY;
-                    // docs/64's Myrr's snare is a ring of its own radius (DescentSimulation.Myrr.cs).
-                    float reach = IsMyrr(_slamBoss) ? MyrrRule.EscapeReach(_levers.MyrrSnareRadius) : WardenRule.SlamRadius + .6f;
+                    // docs/64's Myrr's snare is a ring of its own radius (DescentSimulation.Myrr.cs), as is docs/71's Nine's
+                    // downbeat (DescentSimulation.Nine.cs).
+                    float reach = MarkEscapeReach();
                     // The Riftblade's late escape (research 2026-11-11): with its dash ready it holds at the Daggers' reach
                     // of the Warden through the telegraph, and the dash leaves as the blow comes due (PilotDash).
                     if (_dash != null && _rift.HoldsForTheDash && mx * mx + my * my < reach * reach &&
@@ -4617,7 +4630,7 @@ namespace Cryptforge.Tests
                     target = _wave[0];
                 if (target == null || !target.IsAlive)
                     return false;
-                bool marked = (_slamBoss != null && _slamBoss.IsAlive && _slam.IsMarked) || _marks.Count > 0;
+                bool marked = (_slamBoss != null && _slamBoss.IsAlive && GateMarked) || _marks.Count > 0;
                 bool stepped = FootworkRule.StepIn(Ground, x, y, target.X, target.Y, FootworkRule.BestSingleTargetReach(_loadout, boss, !boss),
                     marked, glowing, _heroHealth.Current, _heroHealth.Maximum, out gx, out gy);
                 // The flank (FootworkRule.Flank): round the Mirror Sentry toward its rear.

@@ -76,6 +76,22 @@ namespace Cryptforge.Combat
             return hall.ShadowOf(dx, dy) >= 0 ? BellReach.Sheltered : BellReach.Struck;
         }
 
+        // docs/71 N1: the pillar whose shadow holds a floor point inside the hall, besides the pillar skip (-1 for none: any
+        // pillar), or -1 for none - out of the hall, in the open, or only in skip's shadow (Choirmaster Nine's hushed pillar,
+        // ChoirmasterRule.TollReach). Additive: Reach is the floor's, untouched. One body, never inlined, in doubles.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static int ShelteringPillar(BellHall hall, float x, float y, int skip = -1)
+        {
+            if (hall == null)
+                throw new ArgumentNullException(nameof(hall));
+            if (float.IsNaN(x) || float.IsNaN(y))
+                throw new ArgumentOutOfRangeException(nameof(x));
+            double dx = x - (double)hall.CentreX, dy = y - (double)hall.CentreY;
+            if (!hall.Inside(dx, dy))
+                return -1;
+            return hall.ShadowBesides(dx, dy, skip);
+        }
+
         // The health a strike takes: share of the walker's maximum. One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float Pay(float maximum, float share)
@@ -188,6 +204,57 @@ namespace Cryptforge.Combat
             }
             return -1;
         }
+
+        // ShadowOf without the pillar skip (docs/71 N1's hush): the first other pillar whose strip holds the point. With skip
+        // -1 it is ShadowOf's reading.
+        internal int ShadowBesides(double dx, double dy, int skip)
+        {
+            double r2 = dx * dx + dy * dy;
+            for (int k = 0; k < _px.Length; k++)
+            {
+                if (k == skip || r2 < _pr[k] * _pr[k])
+                    continue;
+                double along = dx * _px[k] + dy * _py[k];
+                if (along <= 0.0)
+                    continue;
+                double across = Math.Abs(dx * _py[k] - dy * _px[k]);
+                if (across * _pr[k] <= along * ShadowHalfWidth)
+                    return k;
+            }
+            return -1;
+        }
+
+        // The squared distance from an offset (dx, dy) from the bell to pillar k's strip (docs/71 N1's hush): 0 inside it,
+        // else the least of the walk to its inner arc (the pillar's radius, between its edges) and to its two edge rays (from
+        // the bell at atan(ShadowHalfWidth / R) either side of the pillar's bearing, from the radius R outward). The edges'
+        // directions without trigonometry: (R d +- w n) / sqrt(R^2 + w^2) with d the bearing and n its normal, so every
+        // runtime reads the same number (Math.Sqrt is exact).
+        internal double StripDistanceSquared(int k, double dx, double dy)
+        {
+            double r = _pr[k];
+            double ux = _px[k] / r, uy = _py[k] / r;
+            double along = dx * ux + dy * uy;
+            double across = dx * -uy + dy * ux;
+            double r2 = dx * dx + dy * dy;
+            bool within = along > 0.0 && Math.Abs(across) * r <= along * ShadowHalfWidth;
+            if (within && r2 >= r * r)
+                return 0.0;
+            double best = double.PositiveInfinity;
+            if (within)
+            {
+                double gap = r - Math.Sqrt(r2);
+                best = gap * gap;
+            }
+            double w = ShadowHalfWidth, norm = Math.Sqrt(r * r + w * w);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                double ex = (r * ux + side * w * -uy) / norm, ey = (r * uy + side * w * ux) / norm;
+                double t = Math.Max(r, dx * ex + dy * ey);
+                double qx = dx - t * ex, qy = dy - t * ey;
+                best = Math.Min(best, qx * qx + qy * qy);
+            }
+            return best;
+        }
     }
 
     // The bell's levers (docs/66 M2): every number of BellRule, the defaults as the scene plays them. ShadowHalfWidth is
@@ -244,6 +311,11 @@ namespace Cryptforge.Combat
         private readonly float _warning;
         private readonly float _speed;
         private bool _waveOver = true;
+        // docs/71 N1, Choirmaster Nine's conductor mode: the period's clock suspended while he conducts (Conduct), the wave
+        // he rings (Ring) timed from its own toll (_waveSeconds) rather than the period's clock. Both off as the floor plays.
+        private bool _conducted;
+        private bool _rung;
+        private float _waveSeconds;
 
         public BellHall Hall { get; }
         // Seconds into the current period, [0, PeriodSeconds).
@@ -263,10 +335,14 @@ namespace Cryptforge.Combat
             _speed = levers.WaveSpeed;
         }
 
-        public bool IsWarning => Seconds >= _period - _warning;
+        // Whether a conductor holds the clock (docs/71 N1: Choirmaster Nine, from his reveal to his fall): the period's
+        // clock stands, no warning runs, and the bell tolls only when rung (Ring).
+        public bool Conducted => _conducted;
+
+        public bool IsWarning => !_conducted && Seconds >= _period - _warning;
         public bool WaveRunning => Front >= 0f;
         // How far through the warning the clock is: 0 before it, 1 at the toll.
-        public float WarningProgress => Math.Max(0f, Math.Min(1f, (Seconds - (_period - _warning)) / _warning));
+        public float WarningProgress => _conducted ? 0f : Math.Max(0f, Math.Min(1f, (Seconds - (_period - _warning)) / _warning));
         // Seconds to the next toll.
         public float ToToll => _period - Seconds;
 
@@ -275,23 +351,34 @@ namespace Cryptforge.Combat
         {
             if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime) || deltaTime < 0f)
                 throw new ArgumentOutOfRangeException(nameof(deltaTime));
-            Seconds += deltaTime;
             bool tolled = false;
-            if (Seconds >= _period)
+            if (!_conducted)
             {
-                Seconds -= _period;
+                Seconds += deltaTime;
                 if (Seconds >= _period)
-                    throw new ArgumentOutOfRangeException(nameof(deltaTime), "A frame longer than the bell's period.");
-                Tolls++;
-                _waveOver = false;
-                tolled = true;
+                {
+                    Seconds -= _period;
+                    if (Seconds >= _period)
+                        throw new ArgumentOutOfRangeException(nameof(deltaTime), "A frame longer than the bell's period.");
+                    Tolls++;
+                    _waveOver = false;
+                    _rung = false;
+                    tolled = true;
+                }
             }
             if (_waveOver)
             {
                 Front = -1f;
                 return tolled;
             }
-            float front = (float)(Seconds * _speed);
+            float front;
+            if (_rung)
+            {
+                _waveSeconds += deltaTime;
+                front = (float)(_waveSeconds * _speed);
+            }
+            else
+                front = (float)(Seconds * _speed);
             if (front >= Hall.EndRadius)
             {
                 front = Hall.EndRadius;
@@ -299,6 +386,46 @@ namespace Cryptforge.Combat
             }
             Front = front;
             return tolled;
+        }
+
+        // docs/71 N1: a conductor takes the clock (on) or gives it back (off). The period's clock stands while conducted and
+        // runs on from where it stood; a floor's wave running as he takes it runs on, timed from its own toll.
+        public void Conduct(bool on)
+        {
+            if (on && !_conducted && !_waveOver && !_rung)
+            {
+                _rung = true;
+                _waveSeconds = Seconds;
+            }
+            _conducted = on;
+        }
+
+        // docs/71 N1: the conductor's toll now - a new toll (Tolls), the same front from the bell on the next Step and the
+        // same per-walker memory (Strikes, ReadConducted). Only while conducted.
+        public void Ring()
+        {
+            if (!_conducted)
+                throw new InvalidOperationException("The bell is rung only while a conductor holds it.");
+            Tolls++;
+            _waveOver = false;
+            _rung = true;
+            _waveSeconds = 0f;
+        }
+
+        // docs/71 N1: one walker's frame of a conducted wave (Choirmaster Nine's toll): Ahead while the front has not read it
+        // (or it read it already this toll), else the reading ChoirmasterRule.TollReach gives - Struck in the open, out of
+        // the hall once the front passes the octagon's corner (unless outsideShelters, the floor's way), and in the hushed
+        // pillar's shadow; Sheltered in another pillar's; Outside only with outsideShelters. The walker's memory is the
+        // floor's (Strikes): read once a toll.
+        public BellReach ReadConducted(ref int lastToll, float x, float y, int hushed, bool outsideShelters)
+        {
+            if (Front < 0f || lastToll == Tolls)
+                return BellReach.Ahead;
+            BellReach reach = ChoirmasterRule.TollReach(Hall, Front, x, y, hushed, outsideShelters);
+            if (reach == BellReach.Ahead)
+                return BellReach.Ahead;
+            lastToll = Tolls;
+            return reach;
         }
 
         // One walker's frame of the running wave: true when the front strikes it now. lastToll is the walker's own memory,

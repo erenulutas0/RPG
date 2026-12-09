@@ -1023,3 +1023,215 @@ The reads, for the record (from the repository, a Release build; `PLACED_GATES` 
       dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsPlacedResearch.TheSixStageClimb"
     FOUNDRY_SEEDS=200 FOUNDRY_PARALLEL=6 PLACED_HEROES=shipped PLACED_VARIANTS=kept \
       PLACED_SHARES="g12:growth=1.2;g11:growth=1.1;f4g10:growth=1,from=4;c120:clock=120" dotnet test ... (as above)
+
+## 11. N1 as built (2026-12-09)
+
+Step N1 of section 2.8 on `lead-integrate-47` (`bcae75cc`): Choirmaster Nine's rule and his fight in the **simulation
+only**, behind a research lever, his share fitted against the Warden stand-in at the same gate, the rows of section 2.6 read
+on docs/56's exploration seeds (fit on 1-200, read on 1-2000; no confirmation block spent). No scene, prefab, asset or
+setting changed; the default batch is byte-identical (11.8). The owner has not answered section 8: the **recommended**
+options are built (the ninth beat is the bell's wave with the pillars' shadows as shelter, "kneel" his bark only; no
+shelter out of the hall in his fight; the hushed pillar in phase two; the bell strikes him too) and the alternatives that
+were cheap are levers (11.2). Data outside the repository: `E:/agent-n1/reads/`.
+
+### 11.1 What and where
+
+| File | What |
+|---|---|
+| `Scripts/Combat/ChoirmasterRule.cs` (new) | `ChoirmasterRule` (the numbers; `TollReach`, `HushedPillar`, `DownbeatDamage`, `TollDamage` - one never-inlined body each), `ChoirmasterLevers` (every number, `Check`), `NineCount` (the count: `Advance(dt, phaseTwo)` returning `Marked` / `Landed` / `Breath` / `Toll`; `HoldsBatonFor`, `Hush`, `ToToll`, `BreathProgress`, `BeatsLit`) |
+| `Scripts/Combat/BellRule.cs` | additive: `BellRule.ShelteringPillar(hall, x, y, skip)` (never inlined, doubles); `BellHall.ShadowBesides`, `StripDistanceSquared` (the strip's distance without trigonometry); `BellClock.Conduct(on)`, `Conducted`, `Ring()`, `ReadConducted(ref lastToll, x, y, hushed, outsideShelters)`. Without a conductor `Step`, `IsWarning`, `WarningProgress` and `Strikes` compute what they did |
+| `Tests/Support/DescentSimulation.Nine.cs` (new) | `ChoirmasterNine` (300, the Grafting Hook's 5.5 / 1.8 s as his baton, reach 1.7, walk 0.8), `FoundryLevers.NewFloorBoss` (`None` the stand-in, default; `Own`), `NineLevers`, `NineHealthShare`, `NineBlowScale`, `NineWeaponScale`; `NineAtGate` (B0's placed Choir), `NineAtFloorOne` (M2's floor 1); his fight, his waves, the hush, the pilots' habits and the readings (`FoundryResult.Nine*`) |
+| `Tests/Support/DescentSimulation.Foundry.cs`, `.Vaults.cs`, `.HeroSkills.cs`, `.NewFloors.cs`, `.NewFloorsPlaced.cs` | hooks: `StepWarden` tunes and steps his count instead of the slam clock; `GateBossHeld` reads his baton; `EnemyAttack` counts its landings; the killing blow names his downbeat; every reader of the Warden's mark (the pilots' escape, the dash, the guard, the Rush, the footwork) reads `GateMarked` / `GateTelegraphProgress` / `GateTelegraph` / `GateHoldsWeaponFor` (the slam clock's own values without Nine); `StepBell` hands his waves to `NineReads` and picks the hush as they end; `NewFloorShelterGoal` asks `NineShelterGoal` while he conducts |
+| `Tests/Support/ChoirOfGearsValidator.cs` | `ValidateNine(bell, nine)`: the rows R4-breath and R4-hush (`NineValidation`); C1's `Validate` untouched |
+| `Tools/CombatChecks/NewFloorBossesResearch.cs` (new, explicit) | the probe: `TheGateBosses` (variants `stand-in`, `nine`, `nine:share=...` words), `TheChoirsRowsForNine` (the validator's rows), `OneFightTraced` (a trace of one fight) |
+| `Tests/EditMode/ChoirmasterRuleTests.cs`, `NineSimulationTests.cs` (new) | the tests (11.9) |
+
+### 11.2 The rule as built, and what the numbers moved
+
+Section 2.3-2.4's Nine, with two of its own fallbacks taken because its own rules asked for them:
+
+| Number | Section 2.4 | Built | Why |
+|---|---|---|---|
+| Beat | 1.25 s ; 1.0 s | 1.25 s ; 1.0 s | - |
+| Downbeat | r 2.0, 1.1 s, 10 %, beats 2 and 4 | the same | a downbeat that could not land before the breath is not marked (phase two crossed late in a count): no two of his attacks overlap, by construction (`NineCount`) |
+| Breath | 2.5 s ; **2.0 s** | 2.5 s ; **2.5 s** | section 2.6's own rule: R4-hush found **30** hall cells a pillar with no other shadow in the 2.0 s race (over its 20), 7 in the 2.5 s race (11.3); and the frame-perfect careful pilot met **0.093** unavoidable tolls a fight at 2.0 s against **0.000** at 2.5 s (seeds 1-200, share 4.0). The 2.0 s breath stays a lever (`breath2=2`) |
+| Toll on the hero | 14 % | 14 % | - |
+| Toll on Nine | **0.05** | **0.03** | section 2.6's rule ("if over 3.5 the 0.05 comes down"): about 4.2 of his 5 tolls strike him (he walks to the sheltered hero and stands in the open lane), 20 % of his health at 0.05; 0.03 takes 11-13 %, the "~12 %" of section 2.4 |
+| Toll on enemies | 0.40 | 0.40 | - |
+| Hush | 1 a toll, phase two | the same; chosen as each of his waves ends, the pillar whose strip is nearest the hero (`HushedPillar`: the strip's exact distance, ties to the lower index) | 2 a toll is refused (`Check`), not built |
+| Feet | 1.5 | 1.5 | - |
+| No shelter out of the hall | - | `TollReach`: Outside is Struck once the front reaches the octagon's corner (the wave's last frame), a point past the corner too | lever `chapels=1` (`OutsideShelters`, section 8's question 2's alternative) |
+| Body | 300, walk 0.8, the Grafting Hook's 5.5 / 1.8 s | the same (`ChoirmasterNine`) | - |
+| Share | 3.1 at x1.4 (today's frame) | **3.5** at B0b's floor 4 (x2.058 health, x1.3225 boss: 300 x 3.5 x 2.722 = 2,858 against the stand-in's 4.6 = 3,756); **9** on M2's floor 1 (floor 1's tier, its 0.85 blow and weapon) | 11.4 |
+
+**Not built** (section 8's alternatives that are not cheap): "kneel" as a stillness check (question 1), the miscount (question 3); and Nine immune to his own bell is the lever `onnine=0` (question 7).
+
+**The pilots** (section 2.6's habits, `NineHushOf`): careful and standing answer every breath from a reaction after it (`PilotRealism.GlowReaction`), walk to the nearest un-hushed shadow node they reach before the front (M2's race; no node out of the hall), and hold still until it passes; between tolls they **walk out of the hushed pillar's shadow** a reaction after the hush is shown (section 2.3's "read 9 s ahead"; without it the frame-perfect careful pilot on floor 1 stood deep in the hushed strip by the wall and met 0.35 unavoidable tolls a fight, R4-hush's cells; with it none). The first-card pilot answers 3 breaths in 4 and reads the hush only on arriving in its shadow (then runs on: 1.3 hollow shadows a fight); the clumsy pilot half the breaths, 0.5 s late, never reading the hush; the auto-farmer never. His downbeat is the Warden's mark for every reader of one (the escape at `MyrrRule.EscapeReach(2.0)`, the dash, the skills' footwork).
+
+### 11.3 The validator's rows (`ChoirOfGearsValidator.ValidateNine`)
+
+R4's walks (OpenMapNav's octile field, the hero at 3.5 u/s) to the nearest **strip** only, raced against the breath and the front's run to the strips' nearest node (`FrontReach`), 1,358 hall cells:
+
+| Row | At 2.5 s / 2.5 s (built) | At 2.5 s / 2.0 s (section 2.3) |
+|---|---|---|
+| R4-breath: cells past the phase-one race / the phase-two race | **0 / 0** (pass) | 0 / 4 (C1's four on the dais's rim) |
+| R4-hush: with each pillar hushed, the cells with no other shadow in the phase-two race | **7 for every pillar** (pass, at most 20; worst walk 14.9-15.1) | **30 for every pillar** (fails: the fallback) |
+
+The seven are deep in the hushed strip by the wall - the walk out of the hush between tolls (11.2) keeps the pilots out of them.
+
+### 11.4 The fit (seeds 1-200, careful, human hands, the release roster, B0b's floor 4)
+
+The stand-in at 4.6: 52.6 s (Vanguard 50.4, Ilya 53.9; 51 % in 45-65 s). Nine's careful fight (walk-out to fall, P50; Vanguard / Ilya / pooled, share in band), and the pilot's unavoidable-in-practice tolls (no un-hushed shadow in its race, a fight):
+
+| Variant | Fight s | In band | No shadow in reach |
+|---|---|---|---|
+| section 2.4 (breath 2.0, toll on him 0.05), share 3.6 / 4.0 / 4.4 / 4.8 / 5.2 | 53.0 / 54.5 / 59.1 / 62.7 / 65.1 pooled | 53 / 54 / 53 / 51 / 42 % | 0.09-0.16 |
+| breath 2.5, 0.05, share 4.0 | 54.5 / 57.8 / 55.7 | 51 % | 0.000 |
+| breath 2.0, 0.03, share 4.0 | 58.5 / 61.3 / 59.8 | 46 % | 0.138 |
+| breath 2.5, 0.03, share 3.4 / 3.8 / 4.2 | 53.7 / 58.3 / 63.1 pooled | 49 / 45 / 43 % | 0.003-0.008 |
+| **breath 2.5, 0.03, share 3.5 (built)** | 55.4 pooled (all cohorts read, 1-200) | 48 % | 0.005 |
+
+About +12 s a unit of share at this tier (the stand-in's 9-12 s, section 10.3). **Fitted: `NineGateShare` 3.5** - the band's middle, a little over the stand-in's 52.6 s as section 2.6 asks nothing more of it. Floor 1's greybox (M2's placement, the stand-in Warden at floor 1's shipped 10 / 0.85 / 0.85: 44.8 s careful), Nine at 7 / 8 / 9 / 10: 46.9 / 53.1 / 55.6 / 59.3 s pooled; **`NineFloorOneShare` 9**.
+
+### 11.5 The rows (seeds 1-2000, the release roster, B0b's tiered climb, Nine at floor 4)
+
+`NewFloorBossesResearch.TheGateBosses`, the six-stage climb (`NewFloorsTiered`, `BOSSES_FLOORS=6`), four cohorts, typical (human) hands, 32,000 climbs in 56 minutes at `FOUNDRY_PARALLEL=8`; every variant paired by seed with the stand-in (floors 1-3 identical by construction; the change is the whole climb's):
+
+| Row (section 2.6) | Target | Read | |
+|---|---|---|---|
+| Careful fight P50, human hands | 45-65 s each hero | **Vanguard 53.5 s (51 % in band), Ilya 53.7 s (52 %)**; pooled 53.5 (P10-P90 36-75). The stand-in 50.3 / 54.0 | pass |
+| Climb completion vs the stand-in, careful | >= -1.0, bound >= -1.5 | **+0.7** (+0.4 to +1.0): 93.6 against 93.0 % | pass |
+| ... first-card | the same | **-0.0** (-0.5 to +0.4): 79.2 / 79.2 % | pass |
+| ... clumsy | the same | **0.0** (-0.2 to +0.2): 48.7 / 48.7 % | pass |
+| Standing vs the stand-in | no easing past +1.0 | **+3.4** (+2.9 to +3.9): 86.0 against 82.6 % | **eases** (below) |
+| Unavoidable tolls (frame-perfect careful) | <= 0.05 a fight | **0.000** (none in 3,995 fights); typical hands 1 in 3,847 | pass |
+| Careful shelters | >= 90 % of tolls | **99.9 %** (0.00 struck a fight) | pass |
+| First-card struck | >= 1 a fight | **0.98** a fight (0.82 open / 0.12 hushed / 0.04 out of the hall); 77 % sheltered | at the line |
+| Clumsy dies to his moves more than careful | - | deaths in his fight by his moves (toll / downbeat / baton): clumsy **5 of 2,029** fights met, careful **1 of 3,847**; the stand-in's (hammer and slam) 5 / 2 | yes, weakly |
+| Tolls striking Nine | 2-3, else the 0.05 comes down | **3.9** a fight careful (11.4 % of his health at 0.03), 3.5 standing, 3.5 first-card, 2.6 clumsy | over 3.5: the share came down (11.2) |
+| Floor 4's length vs the court's floor 4 | reported | floor 4 P50 4:06 with Nine, 4:07 with the stand-in (careful); the clumsy 3:49 against 4:01 | - |
+
+The whole cell (each hero alike; P50 fight s; per fight met: his tolls, the hero struck, the downbeats landed of marked, tolls on him (share of his health), his baton's landings (at his feet)):
+
+| Cohort | Fight s (stand-in) | Cleared floor 4 (stand-in) | Climb (stand-in) | Change (90 % CI) | Tolls | Struck | Downbeats | On him | Baton (feet) |
+|---|---|---|---|---|---|---|---|---|---|
+| careful | 53.5 (52.4) | 99.9 (99.7) % | 93.6 (93.0) % | +0.7 (+0.4 to +1.0) | 4.87 | 0.00 | 0.21 of 10.7 | 3.9 (11.4 %) | 1.2 (0.4) |
+| standing | 53.1 (48.6) | 99.5 (98.4) % | 86.0 (82.6) % | +3.4 (+2.9 to +3.9) | 4.69 | 0.00 | 0.26 of 10.3 | 3.5 (10.2 %) | 2.3 (0.7) |
+| first-card | 49.3 (49.6) | 99.5 (99.4) % | 79.2 (79.2) % | -0.0 (-0.5 to +0.4) | 4.32 | 0.98 | 0.20 of 9.8 | 3.5 (10.1 %) | 0.9 (0.2) |
+| clumsy | 41.0 (50.0) | 98.4 (98.4) % | 48.7 (48.7) % | 0.0 (-0.2 to +0.2) | 3.47 | 1.99 | 0.16 of 8.1 | 2.6 (7.6 %) | 1.1 (0.2) |
+
+- **Nine is a fair fight and a mild one.** His downbeats land 2 % of the time (the Warden's circle a little smaller, the careful escape sized for it), his toll is answered 99.9 % by the careful and standing pilots, so the careful pilot loses 0.0 % of its health to his tolls a fight; his harm is the baton (1.2 landings) and the horde round him. Floor 4's careful clear goes 99.7 -> 99.9 %.
+- **The standing pilot is eased by +3.4 points** (section 2.6 asks for no easing past +1.0). About a point of it is floor 4 itself (98.4 -> 99.5 %: the stand-in's hammer and slam kill the standing pilot 33 times in 3,608 fights, Nine's moves 2) and the rest floor 5 (92.7 -> 95.4 %), reached with more health (the hero leaves Nine's fight with what the Warden's 20 % slam took from it). The levers that harden him for the standing pilot are his downbeat (10 % at r 2.0; the Warden's 20 % at 2.2) and his baton at his feet; neither was moved here (section 2.4's starting values, the careful band fitted) - the lead's call, with question 1's.
+- **The clumsy pilot's fight is short** (41 s): it does not walk to the shadows, so it keeps hitting; it is struck 2 times a fight (28 % of its health at 14 %) and pays nothing in clears (98.4 % both).
+- **The first-card pilot is struck about once a fight** (0.98: section 2.6's ">= 1" at its line), most of it in the open (the breaths it lets pass) and 0.12 in a hollow shadow; its unreachable 0.06 a fight is the hollow found too late, as designed.
+
+**The six-hero roster** (seeds 1-200, the release roster's gate shares on floors 1-3, not g3h; `BOSSES_HEROES=six`): careful fights Vanguard 49.2, Ilya 47.2, Nix 53.4, the Bastion 39.9, the Voltwright 39.6, the Beaconkeeper 37.3 s (the stand-in 49.6 / 49.3 / 50.6 / 42.2 / 44.1 / 42.0): the court's three heroes in the band, the three new ones under it by 5-8 s, as with every shipped gate before g3h (docs/70 15: one share a boss); completion changes 0.0 to +0.5 for every hero and cohort but Nix's clumsy (-0.5, -1.5 to 0.0); the careful pilot's unreachable shadows at most 0.01 a fight (the Bastion).
+
+### 11.6 Tolls and shadows
+
+| Reading (a fight met, seeds 1-2000) | careful | standing | first-card | clumsy |
+|---|---|---|---|---|
+| His tolls | 4.87 | 4.69 | 4.32 | 3.47 |
+| Breaths answered / let pass | 4.64 / 0 | 4.42 / 0 | 4.01 / 1.13 | 1.29 / 1.90 |
+| Struck: open / hushed / out of the hall | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.82 / 0.12 / 0.04 | 1.11 / 0.60 / 0.28 |
+| No un-hushed shadow in reach (typical hands) | 0.000 | 0.000 | 0.063 (hollow found late) | 0.008 |
+| Hushes / walked out of early | 2.98 / 2.57 | 2.86 / 2.78 | 2.56 / - | 1.87 / - |
+| Hollow shadows found on arrival | - | - | 1.30 | - |
+| Health his tolls took (share of the hero's maximum) | 0.0 % | 0.0 % | 5.0 % | 7.6 % |
+| Frame-perfect careful: unavoidable | **0.000** (seeds 1-2000; none in 3,995 fights) | | | |
+
+At section 2.3's 2.0 s phase-two breath and 0.05 the frame-perfect careful pilot met 0.093 unavoidable tolls a fight (seeds 1-200): the row would fail; the fallback is what passes it. The hush works as a read: it usually falls on the pillar the hero just sheltered behind (nearest by construction), and the careful pilot walks out of 86 % of the hushes before the breath (the standing one 97 %).
+
+### 11.7 Floor 1, the greybox's placement (seeds 1-2000)
+
+M2's floor 1 on the Choir (`BOSSES_PLACEMENT=f1`: floor 1's tier and rooms, the stand-in Warden at floor 1's 10 / 0.85 / 0.85), Nine at 9 with floor 1's 0.85 blow and weapon, and a variant at blow 0.6:
+
+| Cohort | Stand-in fight s, cleared | Nine fight s (V / I), cleared, change (90 % CI) | Nine at blow 0.6: cleared, change |
+|---|---|---|---|
+| careful | 44.9, 98.0 % | 53.8 (55.8 / 52.2), 99.4 %, **+1.4** (+1.1 to +1.7) | 99.5 %, +1.5 |
+| standing | 41.2, 89.9 % | 53.5, 98.0 %, **+8.1** (+7.4 to +8.8) | 98.3 %, +8.4 |
+| first-card | 43.8, 84.1 % | 50.0, 84.1 %, **0.0** (-0.7 to +0.7) | 87.4 %, +3.4 |
+| clumsy | 47.0, 70.9 % | 44.9, 65.5 %, **-5.4** (-6.3 to -4.5) | 72.6 %, +1.8 |
+
+Frame-perfect careful: 0.000 unavoidable tolls a fight. **On floor 1 Nine at floor 1's blow fails the clumsy row** (-5.4: the clumsy hero meets him at 0.49 of its health, and his tolls take 17.5 % of its maximum a fight; 626 of its 976 deaths in his fight are tolls); at blow 0.6 every row but the standing one passes (+1.8 clumsy, +3.4 first-card). Floor 1 is the greybox's test placement, not the climb's: N2's `choir` should play him there at blow 0.6 (`NineBlowScale`, or floor 1's levers) if the owner is to meet him on floor 1, or the greybox should place him at floor 4's tier.
+
+### 11.8 What N2 (the scene) will need
+
+1. **`NineService`** (or a branch of `WardenSlamService`, Myrr's way) stepping `NineCount.Advance(Time.deltaTime, enraged)` at the slam's point of the frame, frozen by the reveal: on `Marked` the ring at the hero's spot (`WardenSlamView`, radius `DownbeatRadius`), the feet flag (`MyrrRule.AtHerFeet` with `FeetReach`); on `Landed` `MyrrRule.InSnare` and `ChoirmasterRule.DownbeatDamage` through the hero's `ApplyDamage`; on `Breath` the feet flag again and the dais's swell; on `Toll` `BellClock.Ring()`. The baton's hold: `MyrrRule.HoldsHook(count.HoldsBatonFor(RecoverySeconds), free)` on his `WeaponRuntime`.
+2. **`BellService` in conductor mode**: `Conduct(true)` from his reveal to his fall; his waves read with `BellClock.ReadConducted(ref memory, x, y, hushedOfTheWave, false)` for the hero and every enemy - the hero pays `ChoirmasterRule.TollDamage(max, TollShare, blowScale)`, Nine `TollOnNine`, every other enemy `TollOnEnemies`; as each of his waves ends in phase two `count.Hush(ChoirmasterRule.HushedPillar(hall, heroX, heroY))`, the hush for the next toll (capture `count.Hushed` as the wave is rung: the wave reads that one). His last wave runs on after his fall.
+3. **`BellView`**: the count's ring of nine ticks round the dais (`NineCount.BeatsLit`), the breath from `BreathProgress`, the hushed pillar's shadow drawn hollow with the brass mute (`NineCount.Hushed`), and no lit chapel doors while he conducts (they shelter nothing).
+4. **The prefab and the numbers**: a variant of the Warden's (Myrr's route), 300 health, walk 0.8, the Grafting Hook's 5.5 / 1.8 s; `Floor_ChoirOfGears`' gate share 3.5 at B0b's tier (or 9 on floor 1 with blow 0.6, 11.7); `development/new-floor.txt` = `choir` plays Nine, `choir warden` the stand-in.
+5. **Parity**: every product goes through the bodies above (`TollReach`, `HushedPillar`, `ShelteringPillar`, `DownbeatDamage`, `TollDamage`, `WardenRule.BlowShare`, `BellRule.Pay`); the strip's distance has no trigonometry (doubles and `Math.Sqrt`); nothing is rounded to an int. `NineCount` drops nothing between frames but the toll's remainder (kept).
+6. **Telemetry** `nine_toll` (toll, hero struck / sheltered / hushed / outside, boss struck, health), `boss_move`; the barks (2.7).
+7. **PlayMode**: a flow where the hero stands in the open at a toll (struck 14 %), in a shadow (sheltered), in a chapel (struck), in the hushed shadow (struck), and Nine's bar drops 3 % a toll in the open.
+
+### 11.9 The gate, tests and checks
+
+**The gate** (9.8's): docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe, a binary built at
+`lead-integrate-47` (`bcae75cc`) and one at this step's code (`682eee4e`), each into its own folder with its own
+`FOUNDRY_OUT` under `E:/agent-n1/gate/` (`FOUNDRY_PARALLEL=8`): **15 of 17 files byte-identical**, the two
+`foundry-batch.md` differing only in the date line and the `Wall s` column (2 lines each).
+
+**Tests** (CombatChecks and EditMode):
+
+- `ChoirmasterRuleTests` (10): the numbers and the levers' refusals; the count frame by frame in both phases (2.5 / 3.6, 5.0
+  / 6.1, the breath at 8.75, the toll at 11.25; phase two 2.0 / 3.1, 4.0 / 5.1, 6.5, 9.0, and 7.0 at a 2.0 s breath); no two
+  of his attacks overlapping and the breath whole whatever second phase two begins; the baton's hold; `TollReach` (the open,
+  a shadow, the hushed shadow, out of the hall before and at the corner, the chapels lever); `ShelteringPillar` with a skip;
+  `HushedPillar` on the Choir's hall (each strip nearest itself, ties to the lowest); the validator's rows pinned (0 / 0, 7
+  a pillar; 4 and 30 at a 2.0 s breath); the conductor holding the bell's clock, ringing it, reading each walker once and
+  giving the clock back where it stood; a floor's wave running on as he takes the bell.
+- `NineSimulationTests` (5): without the lever the stand-in at both gates (the same objects; the lever alone changes
+  nothing); with it Nine at the Choir's gate only (his escort, share and scales; the Observatory keeps the stand-in; M2's
+  floor 1 too, not the Observatory's); on six careful Ilya seeds floors 1-3 exactly the stand-in's, his count, tolls,
+  hushes and shelters on the seeds that reach his gate (asserted over the seeds, at least three); the cohorts' habits (the
+  careful pilot lets no breath pass, the auto-farmer answers none); floor 1's run repeats.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,611 passed**, none failed (1,596 at `bcae75cc`; 15
+  new). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+  -p:NuGetAudit=false`: 0 errors, 0 warnings. Four new `.meta` files, fresh random GUIDs; the duplicate check prints nothing.
+
+Unity's gate is the lead's (no Unity in the worktree). EditMode, the new classes and those over what changed:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.ChoirmasterRuleTests;Cryptforge.Tests.NineSimulationTests;Cryptforge.Tests.BellRuleTests;Cryptforge.Tests.ChoirOfGearsTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.MyrrRuleTests"
+
+`BellRule.cs` is a scene file (`BellService`, `BellView` read `BellClock`): its changes are additive and change nothing without
+`Conduct`; PlayMode's `NewFloorsFlowTests` read it and should pass unchanged.
+
+The reads, for the record (from the repository, a Release build; `E:/agent-n1/reads/` holds them):
+
+    FOUNDRY_SEEDS=2000 FOUNDRY_PARALLEL=8 BOSSES_FLOORS=6 \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorBossesResearch.TheGateBosses"
+    FOUNDRY_REALISM=none BOSSES_COHORTS=careful FOUNDRY_SEEDS=2000 ...                 (the unavoidable tolls)
+    BOSSES_PLACEMENT=f1 BOSSES_VARIANTS="stand-in,nine,nine:blow=0.6" FOUNDRY_SEEDS=2000 ...   (floor 1)
+    BOSSES_HEROES=six FOUNDRY_SEEDS=200 ...                                            (the six-hero roster)
+    BOSSES_COHORTS=careful BOSSES_VARIANTS="stand-in,nine:share=3.4,nine:share=3.8" ...  (a fit)
+    --filter "FullyQualifiedName~NewFloorBossesResearch.TheChoirsRowsForNine"            (R4-breath, R4-hush)
+
+### 11.10 Doubts, and the owner's questions the numbers bear on
+
+**Doubts.** The pilots are not humans (section 6's risk 9): the careful pilot's 99.9 % shelter is the pilot's arithmetic
+(M2's race, a 0.25 s reaction), a human on a phone will read the breath less well, and the first-card row (0.98 struck a
+fight) is the closer guess of a first fight. The fit was made before the "walk out of the hush" habit (11.2) and read after
+it (53.5 s on 1-2000 against 55.4 s on 1-200: the habit costs the careful pilot a little damage and the seeds differ); it
+sits inside the band either way. The standing pilot's +3.4 is half carried into floor 5 (health), so it would shrink on a
+climb that stopped at floor 4. Nine's toll strikes him 3.9 times a fight - over section 2.6's 3.5 - but at 0.03 it takes
+the 11-12 % section 2.4 meant; whether the bell strikes him at all is question 7. The six-hero read keeps the release
+roster's gate shares on floors 1-3 (not g3h) and the floor-4 tier of B0b; it is 1-200 only. Floor 1's numbers (11.7) are
+a greybox placement and fail the clumsy row at floor 1's blow. The breath fallback (2.5 s in both phases) makes his
+phase-two count 9.0 s with a 2.5 s breath, so phase two is faster only in its downbeats and its count, not its breath.
+
+**Section 8's questions** the numbers bear on:
+
+1. **The ninth beat as the bell (question 1)**: built so; the careful pilot shelters 99.9 % of the tolls and the clumsy
+   one 42 %, which is the read docs/52 asked for (a positional read that separates the cohorts), and it costs no cohort a
+   clear (11.5). The standing pilot is the one it eases (+3.4): "kneel" would not change that (the standing pilot stands).
+2. **No safe chapels (question 2)**: with the chapels struck the frame-perfect careful pilot still meets no unavoidable
+   toll (0 in 3,995 fights); 0.04-0.28 of the first-card and clumsy pilots' strikes a fight are out of the hall. The
+   alternative is a lever (`chapels=1`), not read here.
+3. **The hush (question 3)**: it reads well in the simulation only with the 2.5 s phase-two breath (at 2.0 s, 0.09
+   unavoidable tolls a fight and R4-hush's 30 cells a pillar); a human must also see it 9 s ahead (the careful pilot walks
+   out of 86 % of the hushes before the breath). If the owner picks the miscount instead, the breath could go back to 2.0.
+7. **The bell strikes Nine (question 7)**: it does, about 4 tolls a fight; at 0.03 it is 11 % of his health (at 0.05, 20 %).
+   Immune (`onnine=0`) would lengthen his fight by about a tenth at the same share; the share that keeps it in the band would come down to about 3.1.
+5. **The climb (question 5)**: Nine at B0b's floor 4 leaves the climb's completion where the stand-in had it (93.6 % careful,
+   79 % first-card, 49 % clumsy), so the climb's difficulty question stays B0b's.
