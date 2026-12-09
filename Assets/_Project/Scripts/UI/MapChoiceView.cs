@@ -100,6 +100,9 @@ namespace Cryptforge.UI
             1 => Loc.Text("map.flavour_1", "Lava-lit halls where every Ascent begins. The Forge Warden keeps the gate."),
             2 => Loc.Text("map.flavour_2", "Frozen vaults of quicksilver. Mirror Sentries turn your blows back on you."),
             3 => Loc.Text("map.flavour_3", "A dusk garden grown over the ash. The last floor before the Final Swarm."),
+            // docs/71 M3 (development/floors-4-5.txt): the two new floors, starts once reached.
+            4 => Loc.Text("map.flavour_4", "An octagon of brass pillars round a great bell. When it swings, stand in a pillar's shadow."),
+            5 => Loc.Text("map.flavour_5", "Three terraces under a dead lens. Ash floods the low ground; the Final Swarm waits above."),
             _ => string.Empty
         };
 
@@ -182,6 +185,8 @@ namespace Cryptforge.UI
         // The floor number a card starts the run on, and the name it shows.
         public int FloorAt(int slot) => _floors[slot];
         public string NameAt(int slot) => _names[slot].text;
+        // The card's line and what a hero starting there begins with (Describe), as shown.
+        public string DescriptionAt(int slot) => _descriptions[slot].text;
         // Whether a map card may start the run (MapUnlock: the Foundry always, a deeper map once the floor above it is
         // cleared), and what it says when it may not ("Locked: Clear floor 1 to unlock"); empty while it is open.
         public bool IsMapOpenAt(int slot) => _mapOpen[slot];
@@ -268,7 +273,9 @@ namespace Cryptforge.UI
 
             float tierTop = heroRow ? HeroRowTop + HeroCardHeight + TierRowGapAfterHeroes : CardsTopWithoutHeroes;
             float cardsTop = tierTop + TierCardHeight + TierDetailGap + TierDetailHeight + TierRowGapBeforeMaps;
-            float height = cardsTop + 3 * CardHeight + 2 * CardGap + BottomMargin;
+            // Three maps, or five with docs/71 M3's new floors placed (the panel scales down to the safe area, FitToSafeArea).
+            int maps = DescentStart.DeepestStartOf(_setup.PlacesNewFloors);
+            float height = cardsTop + maps * CardHeight + (maps - 1) * CardGap + BottomMargin;
             _height = height;
             Image surface = Part(safe.transform, "Map Choice Surface");
             RectTransform surfaceRect = surface.rectTransform;
@@ -302,10 +309,10 @@ namespace Cryptforge.UI
             AddArenaButton(surfaceRect, descriptionSource, fallback);
 
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
-            for (int number = DescentStart.FirstFloor; number <= DescentStart.DeepestStart && floor != null; number++)
+            for (int number = DescentStart.FirstFloor; number <= maps && floor != null; number++)
             {
                 AddCard(surface.transform, cardsTop, number, floor, arena, nameSource, descriptionSource, fallback);
-                floor = floor.NextFloor;
+                floor = _setup.Encounters.NextFloorOf(floor);
             }
             if (heroRow)
             {
@@ -453,7 +460,7 @@ namespace Cryptforge.UI
                 {
                     ChoiceCardArtSet.Treatment look = selected ? _art.Tier(TierLook(card.Tier)) ?? _art.Climb : _art.Neutral;
                     // After the map cards' and the hero cards' slots, so each card breathes in its own phase.
-                    _painter.Paint(DescentStart.DeepestStart + _heroCards.Count + i, card.Button, card.Name, card.Reward, null, look);
+                    _painter.Paint(_cards.Count + _heroCards.Count + i, card.Button, card.Name, card.Reward, null, look);
                     // No crest on these cards: the gold clasp would stand above the card's top edge, into the hero row.
                     Transform crest = card.Button.transform.Find(ChoiceCardPainter.CrestName);
                     if (crest != null && crest.TryGetComponent(out Image crestImage))
@@ -588,7 +595,7 @@ namespace Cryptforge.UI
                 {
                     ChoiceCardArtSet.Treatment look = selected ? _art.Tier(UpgradeRarity.Gold) ?? _art.Climb : _art.Neutral;
                     // After the map cards' slots, so each card breathes in its own phase.
-                    _painter.Paint(DescentStart.DeepestStart + i, card.Button, card.Name, card.Role, card.Portrait, look);
+                    _painter.Paint(_cards.Count + i, card.Button, card.Name, card.Role, card.Portrait, look);
                 }
             }
         }
@@ -692,7 +699,7 @@ namespace Cryptforge.UI
             bool open = _setup.IsMapOpen(number, SelectedTier);
             _mapOpen[slot] = open;
             _names[slot].text = _floorDefinitions[slot].DisplayName;
-            _descriptions[slot].text = Describe(number);
+            _descriptions[slot].text = Describe(number, _setup.PlacesNewFloors);
             _cards[slot].GetComponent<Image>().color = open ? new Color(.2f, .17f, .22f, 1f) : new Color(.12f, .11f, .13f, 1f);
             RectTransform descriptionRect = _descriptions[slot].rectTransform;
             descriptionRect.offsetMin = new Vector2(TextLeft, open ? 26f : 70f);
@@ -707,10 +714,13 @@ namespace Cryptforge.UI
         }
 
         // A card's text: the map's line, then what a hero starting there begins with, in the language the game speaks.
-        public static string Describe(int floorNumber)
+        public static string Describe(int floorNumber) => Describe(floorNumber, false);
+
+        // The same with docs/71 M3's new floors placed (their arrival levels: DescentStart.CatchUpLevel) or not.
+        public static string Describe(int floorNumber, bool floorsPlaced)
         {
             string flavour = Flavour(floorNumber);
-            int level = DescentStart.CatchUpLevel(floorNumber);
+            int level = DescentStart.CatchUpLevel(floorNumber, floorsPlaced);
             string start = level > 0
                 ? Loc.Format("map.start_catch_up", "Floor {0}. Start at level {1}: choose {1} level-ups first.", floorNumber, level)
                 : Loc.Format("map.start_fresh", "Floor {0}. A fresh hero, the whole Ascent ahead.", floorNumber);

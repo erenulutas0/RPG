@@ -113,6 +113,9 @@ namespace Cryptforge.Analytics
         private readonly string _openMap;
         // docs/66 M1's new floor, its key; null on the court, whose run_start keeps its keys exactly.
         private readonly string _newFloor;
+        // docs/71 M3's placed new floors (development/floors-4-5.txt): the id of the floor in play, for run_end's floor_id;
+        // null on every other run, whose run_start and run_end keep their keys exactly.
+        private readonly Func<string> _floorId;
         // What the run wears (docs/54 section 12): the power index and the four levels, or -1 / null for an ungeared run,
         // whose run_start keeps its keys exactly.
         private readonly int _gearPower = -1;
@@ -267,6 +270,7 @@ namespace Cryptforge.Analytics
             if (context.NewFloor != null && context.NewFloor.Length == 0)
                 throw new ArgumentException("RunTelemetryContext.NewFloor is either null or not empty.", nameof(context));
             _newFloor = context.NewFloor;
+            _floorId = context.FloorId;
             if (context.Gear != null && !context.Gear.IsEmpty)
             {
                 _gearPower = context.Gear.Power;
@@ -327,6 +331,10 @@ namespace Cryptforge.Analytics
             // A run whose floor 1 plays docs/66's new floor (development/new-floor.txt) names it the same way.
             if (_newFloor != null)
                 start.Add("new_floor", _newFloor);
+            // A run that climbs docs/71 M3's six stages (the new floors placed as floors 4 and 5) says so, so a device pull can
+            // set it apart from the shipped climb's runs; every other run keeps its line as it was.
+            if (_floorId != null)
+                start.Add("floors_placed", true);
             // A run that wears gear says so (docs/54 section 12), so a reader of the floors (DevicePull, the gate's device
             // rows) can set it apart from the ungeared runs the simulation measures; an ungeared run's line stays as it was.
             // gear_power is the index in hundredths of a percent (4190 is +41.9 %); gear_levels the weapon's, the armour's,
@@ -1223,6 +1231,10 @@ namespace Cryptforge.Analytics
             // docs/69's new heroes, last and only for the kit's hero (behind its development switch): the retort's, the arcs'
             // or the beacon's keys (CombatSetup.HeroKitKeys), read on the phone against the simulation's FoundryResult.
             _heroKitKeys?.Invoke(end);
+            // docs/71 M3, last and only on a run with the new floors placed: the floor the run ended on by its id
+            // (floor_choir_of_gears, floor_ashen_observatory, floor_final_swarm...), beside floor_complete's floor_id.
+            if (_floorId != null)
+                end.Add("floor_id", _floorId());
             _session.Emit("run_end", end);
             EndSessionRun();
             if (outcome == RunOutcome.Defeat)

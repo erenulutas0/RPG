@@ -79,8 +79,23 @@ namespace Cryptforge.UI
         {
             _service = service;
             _hero = hero;
-            if (service == null || !service.IsActive)
+            if (service == null)
                 return;
+            // docs/71 M3: a placed floor 4's bell binds as its map comes into play; the view is built then, on that map.
+            if (!service.IsActive)
+            {
+                service.Bound += Build;
+                return;
+            }
+            Build();
+        }
+
+        // Every shape built once, on the bell's hall and under the open map's view in play.
+        private void Build()
+        {
+            if (_holder != null || _service == null || !_service.IsActive)
+                return;
+            BellService service = _service;
             _arena = FindFirstObjectByType<ArenaView>();
             _map = _arena.OpenMap;
             _hall = service.Hall;
@@ -207,7 +222,7 @@ namespace Cryptforge.UI
         // The frame's look (internal for the allocation test): the warning's glow and ring, the wave's ring, the flash.
         internal void Refresh(float deltaTime)
         {
-            if (_service == null || !_service.IsActive)
+            if (_service == null || !_service.IsActive || _holder == null)
                 return;
             BellClock clock = _service.Clock;
             bool running = enabled && _service.IsRunning;
@@ -305,6 +320,7 @@ namespace Cryptforge.UI
             {
                 _service.HeroStruck -= OnHeroStruck;
                 _service.HeroSpared -= OnHeroSpared;
+                _service.Bound -= Build;
             }
             DestroyAll(_stripMesh, _glowMesh, _warningMesh, _waveMesh, _flashMesh);
             DestroyAll(_stripMaterial, _glowMaterial, _warningMaterial, _waveMaterial, _flashMaterial);

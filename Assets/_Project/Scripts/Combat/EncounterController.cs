@@ -177,7 +177,7 @@ namespace Cryptforge.Combat
         // on every floor times the tier's (FloorScaling.TierHealth and TierDamage on the floor's own tier), and its gold
         // times the tier's reward. Forged changes nothing.
         public DifficultyTier Tier { get; private set; }
-        public bool HasNextFloor => _currentFloor != null && _currentFloor.NextFloor != null;
+        public bool HasNextFloor => NextFloor != null;
         public RoomDefinition CurrentRoom =>
             _floorProgress != null && _floorProgress.RoomIndex >= 0 ? _rooms[_floorProgress.RoomIndex] : null;
         public int RoomNumber => _floorProgress != null ? _floorProgress.RoomIndex + 1 : 0;
@@ -349,10 +349,12 @@ namespace Cryptforge.Combat
             // resolved before validation, so whatever the run actually descends is the chain that gets checked.
             FloorDefinition first = DevelopmentStart.FirstFloor(_floor);
             int firstNumber = 1, hallsBefore = 0;
+            // docs/71 M3: with the new floors placed the Descent's chain is the six stages' (NextFloorOf), for a deeper start,
+            // the validation and every descent alike.
             if (startFloor > 1 && ReferenceEquals(first, _floor))
-                first = DescentFloor(_floor, startFloor, out firstNumber, out hallsBefore);
+                first = DescentFloor(_floor, startFloor, PlacesNewFloors, out firstNumber, out hallsBefore);
             var visited = new HashSet<FloorDefinition>();
-            for (FloorDefinition floor = first; floor != null; floor = floor.NextFloor)
+            for (FloorDefinition floor = first; floor != null; floor = NextFloorOf(floor))
             {
                 if (!visited.Add(floor))
                     throw new InvalidOperationException($"Floor {floor.name} links back into the descent.");
@@ -390,21 +392,30 @@ namespace Cryptforge.Combat
         // The authored Descent's floor of the given number counted from first (the scene's floor 1), the number it reached
         // (the last floor's when the Descent is shorter) and the halls the floors above it add to the round (LaterHalls), as
         // a descent from the first floor counts them. Walks at most floorNumber - 1 links, so a looped chain cannot hold it.
-        public static FloorDefinition DescentFloor(FloorDefinition first, int floorNumber, out int reached, out int hallsBefore)
+        public static FloorDefinition DescentFloor(FloorDefinition first, int floorNumber, out int reached, out int hallsBefore) =>
+            DescentFloor(first, floorNumber, false, out reached, out hallsBefore);
+
+        // The same on the chain with the new floors placed (docs/71 M3: a floor's PlacedNextFloor where it names one) or not.
+        public static FloorDefinition DescentFloor(FloorDefinition first, int floorNumber, bool floorsPlaced, out int reached,
+            out int hallsBefore)
         {
             if (first == null)
                 throw new ArgumentNullException(nameof(first));
             FloorDefinition floor = first;
             reached = 1;
             hallsBefore = 0;
-            while (reached < floorNumber && floor.NextFloor != null)
+            while (reached < floorNumber && NextOf(floor, floorsPlaced) != null)
             {
                 hallsBefore += LaterHalls(floor);
-                floor = floor.NextFloor;
+                floor = NextOf(floor, floorsPlaced);
                 reached++;
             }
             return floor;
         }
+
+        // A floor's next on the chain with the new floors placed or not (NextFloorOf's one rule).
+        private static FloorDefinition NextOf(FloorDefinition floor, bool floorsPlaced) =>
+            floorsPlaced && floor.PlacedNextFloor != null ? floor.PlacedNextFloor : floor.NextFloor;
 
         // The floor a run asked to start on (MapChoiceView) begins on, before Initialize: 1 when 1 or less is asked or a
         // development start-floor file names a floor (that path keeps its own rules), otherwise what DescentFloor reaches.
@@ -412,7 +423,7 @@ namespace Cryptforge.Combat
         {
             if (wanted <= 1 || _floor == null || !ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor))
                 return 1;
-            DescentFloor(_floor, wanted, out int reached, out _);
+            DescentFloor(_floor, wanted, PlacesNewFloors, out int reached, out _);
             return reached;
         }
 
@@ -491,12 +502,14 @@ namespace Cryptforge.Combat
                 throw new InvalidOperationException("Descending requires a cleared floor with a next floor.");
 
             ReleaseHorde(true);
-            // docs/66 M1: a new floor's map hands the floor to the court, the hero at the court's entry.
+            // docs/66 M1: a new floor's map hands the floor to the court, the hero at the court's entry (and docs/71 M3's
+            // placed floor below shows its own map as it is entered).
             LeaveNewFloor();
+            FloorDefinition next = NextFloor;
             _roomsClearedOnEarlierFloors += _floorProgress.RoomsCleared;
             _hallsOnEarlierFloors += LaterHalls(_currentFloor);
             FloorNumber++;
-            EnterFloor(_currentFloor.NextFloor);
+            EnterFloor(next);
             _descending = true;
             _transitionWait = 0f;
             ProgressChanged?.Invoke();
@@ -771,6 +784,8 @@ namespace Cryptforge.Combat
         private void EnterFloor(FloorDefinition floor)
         {
             _currentFloor = floor;
+            // docs/71 M3: a placed floor plays on its new floor's map, shown here with the hero at its entry.
+            EnterFloorMap(floor);
             // The region dresses itself for the floor (FloorTheme); floor 1's Foundry is a no-op.
             if (_arena != null)
             {
@@ -782,8 +797,9 @@ namespace Cryptforge.Combat
                 if (!_enteringFirstFloor && ArenaView.MeltsOnEntry(FloorNumber, floor.Theme))
                     _arena.PlayGloamTransition();
                 // The next floor's dress, worked out in the background while this one plays, so the descent only binds it.
-                if (floor.NextFloor != null)
-                    _arena.PrepareFloorTheme(floor.NextFloor.Theme);
+                FloorDefinition next = NextFloorOf(floor);
+                if (next != null)
+                    _arena.PrepareFloorTheme(next.Theme);
             }
             _rooms = RoomsAsPlayed(floor);
             _floorProgress = new FloorProgress(WavesOf(_rooms), EndlessOf(_rooms));
@@ -1447,13 +1463,17 @@ namespace Cryptforge.Combat
         }
 
         // The floor's tier: authored, or the climb's formula by the floor's height with a boss room's own hardening; then
-        // the run's difficulty tier on top (Forged: the floor's own), through the body the Descent simulation shares.
+        // the run's difficulty tier on top (Forged: the floor's own), through the body the Descent simulation shares. docs/71
+        // M3: a placed floor's climb grows by its own factor above a floor (FloorDefinition.ClimbHealthAt: ClimbScaling's
+        // HealthAbove / DamageAbove, the simulation's FoundryFloor.ClimbHealth / ClimbDamage), and the finale's authored
+        // multipliers are raised to the height it is played at (AuthoredHealthAt: ClimbScaling.Raised, the simulation's
+        // NewFloorsFinaleRaised); every shipped floor reads ClimbScaling.Health / Damage or its authored value as before.
         private float FloorHealthMultiplier(bool boss) => FloorScaling.TierHealth(_currentFloor.ClimbScaled
-            ? ClimbScaling.Health(FloorNumber) * (boss ? ClimbScaling.Boss(FloorNumber) : 1f)
-            : _currentFloor.EnemyHealthMultiplier, Tier);
+            ? _currentFloor.ClimbHealthAt(FloorNumber) * (boss ? ClimbScaling.Boss(FloorNumber) : 1f)
+            : _currentFloor.AuthoredHealthAt(FloorNumber), Tier);
 
         private float FloorDamageMultiplier => FloorScaling.TierDamage(
-            _currentFloor.ClimbScaled ? ClimbScaling.Damage(FloorNumber) : _currentFloor.EnemyDamageMultiplier, Tier);
+            _currentFloor.ClimbScaled ? _currentFloor.ClimbDamageAt(FloorNumber) : _currentFloor.AuthoredDamageAt(FloorNumber), Tier);
 
         // The gate is far from the court: its pack marches across at GateMarchFactor times its speed until within
         // GateMarchRange of the hero, so a waiting hero meets the boss in about ten seconds instead of twenty.

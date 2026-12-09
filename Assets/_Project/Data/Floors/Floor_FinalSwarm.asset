@@ -109,3 +109,4 @@ MonoBehaviour:
   _enemyDamageMultiplier: 0.92
   _modifier: {fileID: 0}
   _nextFloor: {fileID: 0}
+  _authoredAtFloor: 4

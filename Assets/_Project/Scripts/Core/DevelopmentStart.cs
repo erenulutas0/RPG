@@ -145,6 +145,17 @@ namespace Cryptforge.Core
         // Warden out of its gate; floor 2 on as shipped. It takes precedence over open-map.txt and outworks.txt. Only the
         // Editor and a development build look; nothing without the file (nor with an empty one), so a release build, the
         // default batch and the simulation play the shipped floor.
+        // docs/71 M3, the new floors placed as floors 4 and 5 (docs/66 M3): any text in it but "off" has a run on the foundry
+        // that begins on the authored Descent climb six stages - floors 1-3 on the court as shipped, the Choir of Gears as
+        // floor 4, the Ashen Observatory as floor 5 (each on its map with its rule, the Warden standing in at its gate), then
+        // the Final Swarm as floor 6, raised to its new height - and the map choice offer the two new floors once reached
+        // (FloorDefinition.PlacedNextFloor, EncounterController.PlacesNewFloors). It takes precedence over new-floor.txt,
+        // open-map.txt and outworks.txt: floors 1-3 play as shipped. Only the Editor and a development build look; nothing
+        // without the file, so a release build, the default batch and the simulation play the shipped climb.
+        public const string FloorsFourFiveFileName = "floors-4-5.txt";
+        public static string FloorsFourFivePath => PathOf(FloorsFourFiveFileName);
+        public static bool FloorsFourFive() => FoundryRegion() && SwitchOn(FloorsFourFiveFileName);
+
         public const string NewFloorFileName = "new-floor.txt";
         public static string NewFloorPath => PathOf(NewFloorFileName);
         // The file's first line, for NewFloorStart.KeyFromSwitch; null without the file, off the foundry, or in a release build.

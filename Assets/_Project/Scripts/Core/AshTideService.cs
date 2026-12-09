@@ -17,6 +17,9 @@ namespace Cryptforge.Core
     // the ash unhurt and unslowed (AshTideRule's proposal: EnemyPaceShare 1, EnemyDrainPerSecond 0). Nothing runs off the
     // tide's floor, without a horde (the boss fallen, the walk out of the gate), with the hero down or once the run has ended.
     // AshTideView draws it; the run's telemetry logs each tide as it leaves the floor (ash_tide).
+    // docs/71 M3: on a run with the new floors placed (development/floors-4-5.txt) the tide's floor is floor 5, whose map
+    // comes into play by a descent (or a deeper start): the service binds to it - the floor's length its own gate's 3:00 -
+    // the first frame the floor in play is a tide's map it has not bound to (Bound), and the view builds then.
     public sealed class AshTideService : MonoBehaviour
     {
         // The ash as the telemetry's killer (run_end's killed_by:ash_tide) when its drain fells the hero.
@@ -29,6 +32,8 @@ namespace Cryptforge.Core
         private Func<float, float> _pace;
         private AshTide _tide;
         private AshExposure _exposure;
+        // The map the tide was bound on (the floor in play's as it bound).
+        private OpenMap _boundMap;
         private float _length;
         private bool _clockRead;
         private float _floorSeconds;
@@ -63,20 +68,39 @@ namespace Cryptforge.Core
         public event Action TideEnded;
         // A tick of the drain landed on the hero: the health it took.
         public event Action<float> HeroDrainedTick;
+        // The service bound to a tide's floor: at Initialize on M1's floor 1, or the first frame a placed floor 5's map is in
+        // play (docs/71 M3). A view built on the tide waits for it.
+        public event Action Bound;
 
         internal void Initialize(CombatSetup setup, Health hero)
         {
             _setup = setup;
             _hero = hero;
-            var arena = _arena = FindFirstObjectByType<ArenaView>();
-            if (arena == null || !arena.IsFoundryRegion || arena.OpenMap == null || !Floods(arena.Geometry))
+            _arena = FindFirstObjectByType<ArenaView>();
+            Bind();
+        }
+
+        // Binds the tide to the floor in play when its sites name the ash tide and its map is not the one bound: AshTideRule's
+        // defaults (AshTideLevers), the hero's exposure fresh, the floor's length its gate's (NewFloorStart.FloorLength: M1's
+        // floor 1 210 s, a placed floor 5 180 s), and the walk's pace through the tide. Nothing on any other floor.
+        private void Bind()
+        {
+            ArenaView arena = _arena;
+            if (arena == null || !arena.IsFoundryRegion || arena.OpenMap == null || ReferenceEquals(arena.OpenMap, _boundMap) ||
+                !Floods(arena.Geometry))
                 return;
+            _boundMap = arena.OpenMap;
             _tide = new AshTide(new AshTideLevers(), AshenObservatoryLayout.BasinSouthY, AshenObservatoryLayout.FirstBreakY);
             _exposure = new AshExposure(_tide.DrainTickSeconds);
-            _length = NewFloorStart.FloorLength(setup.Encounters.GateNotBeforeSeconds);
-            _movement = hero != null ? hero.GetComponent<HeroMovementInput>() : null;
+            _length = NewFloorStart.FloorLength(_setup.Encounters.GateNotBeforeSeconds);
+            _clockRead = false;
+            _tideOpen = false;
+            TideIndex = -1;
+            HeroDrained = 0f;
+            _movement = _hero != null ? _hero.GetComponent<HeroMovementInput>() : null;
             if (_movement != null)
                 _movement.FloorPace = _pace = Pace;
+            Bound?.Invoke();
         }
 
         // Whether the floor in play floods with ash: its sites' hazard is the tide's (IFloorSites.Hazard).
@@ -99,6 +123,9 @@ namespace Cryptforge.Core
         // closes): the floor's clock read, the tide on it, the hero in its ash or not, its exposure and the drain's ticks.
         internal void StepFrame(float deltaTime)
         {
+            // docs/71 M3: a placed floor 5's map in play for the first time binds the tide (nothing allocated otherwise).
+            if (_arena != null && _arena.OpenMap != null && !ReferenceEquals(_arena.OpenMap, _boundMap))
+                Bind();
             if (_tide == null)
                 return;
             EncounterController encounter = _setup.Encounters;

@@ -19,35 +19,89 @@ namespace Cryptforge.Combat
     // hazard as the pit's service is). No jump: the floor plays no Outworks and no open phase. It takes precedence over
     // open-map.txt and outworks.txt. Without the file nothing here runs, and the shipped floor is the floor.
     //
-    // Here: the decision and the map shown, the hero at E; each frame on the map the horde's leash (docs/65 B4a's, its guard
-    // kept: OpenMapRun.StepLeash by the map's own walk, OpenMapRun.LeashNav); the descent from floor 1 handing the floor back
-    // to the court - the greybox dark, the court shown, the hero at the court's entry (the simulation's EnterFloorMap: a
-    // floor on another map starts at its entry), floor 2 on as shipped; and a test hook on the floor's clock.
+    // docs/71 M3 (docs/66 M3), the new floors placed: with development/floors-4-5.txt (DevelopmentStart.FloorsFourFive, any
+    // text but "off") a run on the authored Descent climbs six stages - the Gloam Gardens go on to the Choir of Gears as floor
+    // 4 (FloorDefinition.PlacedNextFloor, NextFloorOf), the Choir to the Ashen Observatory as floor 5, the Observatory to the
+    // Final Swarm as floor 6 - the simulation's FoundryLevers.NewFloorsPlaced chain. A floor whose asset names a new floor's
+    // map (FloorDefinition.NewFloorMap) is played on it as M1 plays floor 1: the map built and shown as the floor is entered
+    // (EnterFloorMap), the hero at E, its rooms at the map's sites, its rule its hazard's, the leash; the descent off it hands
+    // the floor back to the court (LeaveNewFloor) before the next floor is entered, so the Choir's map gives way to the
+    // Observatory's and the Observatory's to the court for the finale. The switch takes precedence over new-floor.txt,
+    // open-map.txt and outworks.txt (floors 1-3 play as shipped, as the simulation's placement refuses M2's floor-1 lever).
+    //
+    // Here: the decisions and the maps shown, the hero at E; each frame on a map the horde's leash (docs/65 B4a's, its guard
+    // kept: OpenMapRun.StepLeash by the map's own walk, OpenMapRun.LeashNav); the descent off a map handing the floor back to
+    // the court - the greybox dark, the court shown, the hero at the court's entry (the simulation's EnterFloorMap: a floor on
+    // another map starts at its entry); and a test hook on the floor's clock.
     public sealed partial class EncounterController
     {
-        // The new floor this run plays floor 1 on ("choir", "observatory"), null otherwise; the floor's sites on its map.
+        // The new floor this run plays floor 1 on ("choir", "observatory"; M1), null otherwise; the sites of the new floor's
+        // map in play (M1's floor 1, or M3's floor 4 or 5) and its key, null on the court.
         private string _newFloorKey;
         private OpenMapSites _newFloorSites;
+        private string _floorMapKey;
+        // Whether this run places the new floors (M3), read once: -1 not yet read, 0 no, 1 yes.
+        private int _placesNewFloors = -1;
 
         // Whether this run's floor 1 plays a new floor's map, and which (NewFloorStart's key).
         public bool PlaysNewFloor => _newFloorKey != null;
         public string NewFloorKey => _newFloorKey;
-        // The run's new floor's sites (its map: Sites.Map), null on any other run.
+        // The sites of the new floor's map in play (its map: Sites.Map); M1's floor 1 keeps them after its descent, as built.
+        // Null on a run that has played none.
         public OpenMapSites NewFloorSites => _newFloorSites;
-        // Whether the floor in play is the new floor's map: floor 1 of such a run, until its gate is left.
-        public bool IsOnNewFloor => _newFloorKey != null && _arena != null && _arena.IsOpenMapShown;
+        // Whether the floor in play is a new floor's map: M1's floor 1, or a placed floor 4 or 5, until its gate is left.
+        public bool IsOnNewFloor => _floorMapKey != null && _arena != null && _arena.IsOpenMapShown;
+        // The key of the new floor's map in play ("choir", "observatory"), null on the court.
+        public string FloorMapKey => IsOnNewFloor ? _floorMapKey : null;
 
-        // The new floor's map handed the floor back to the court (the descent from its floor 1): the hero stands at the
+        // docs/71 M3: whether this run climbs the six stages - the switch on (DevelopmentStart.FloorsFourFive), the foundry,
+        // the authored Descent (no start-floor file). Read once a run (before Initialize too: CombatSetup resolves the start
+        // floor and the map choice reads the starts with it). Never in a release build.
+        public bool PlacesNewFloors
+        {
+            get
+            {
+                if (_placesNewFloors < 0)
+                    _placesNewFloors = _arena != null && _arena.IsFoundryRegion && _floor != null &&
+                                       ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor) &&
+                                       DevelopmentStart.FloorsFourFive()
+                        ? 1
+                        : 0;
+                return _placesNewFloors == 1;
+            }
+        }
+
+        // Whether this run may play a new floor's map at all (M1's floor 1 or M3's floors): the composition root adds the
+        // floors' rule services and their views, and follows the maps' hand-overs, on such a run only.
+        public bool HasNewFloors => PlaysNewFloor || PlacesNewFloors;
+
+        // The floor a run goes down to from floor: with the new floors placed its PlacedNextFloor where it names one (the
+        // Gloam Gardens' the Choir of Gears), else its NextFloor - the one reading of the chain the run, its validation, a
+        // deeper start and the checkpoint share.
+        public FloorDefinition NextFloorOf(FloorDefinition floor)
+        {
+            if (floor == null)
+                return null;
+            return PlacesNewFloors && floor.PlacedNextFloor != null ? floor.PlacedNextFloor : floor.NextFloor;
+        }
+
+        // The floor below the one in play (NextFloorOf), null on the last.
+        public FloorDefinition NextFloor => NextFloorOf(_currentFloor);
+
+        // The new floor's map hands the floor back to the court (the descent off a new floor's map): the hero stands at the
         // court's entry (x, y); the walk and the camera are put there by the listener (CombatSetup).
         public event Action<float, float> NewFloorLeft;
+        // docs/71 M3: a placed floor's map was shown as its floor began (a descent onto it, or a deeper start on it), the hero
+        // at its entry (x, y); the walk and the camera are put there by the listener (CombatSetup).
+        public event Action<float, float> NewFloorEntered;
 
         // The new floor a run beginning on startFloor (CombatSetup's StartFloor) plays, before Initialize decides it the same
-        // way: the switch on, the foundry, floor 1 of the authored Descent (no start-floor file). Null for none. CombatSetup
-        // writes it on run_start (new_floor), which is logged before Initialize.
+        // way: the switch on, the foundry, floor 1 of the authored Descent (no start-floor file), the new floors not placed.
+        // Null for none. CombatSetup writes it on run_start (new_floor), which is logged before Initialize.
         public string NewFloorKeyFor(int startFloor)
         {
             if (_arena == null || !_arena.IsFoundryRegion || _floor == null || startFloor > 1 ||
-                !ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor))
+                !ReferenceEquals(DevelopmentStart.FirstFloor(_floor), _floor) || PlacesNewFloors)
                 return null;
             return NewFloorStart.KeyFromSwitch(DevelopmentStart.NewFloorSwitch());
         }
@@ -57,19 +111,40 @@ namespace Cryptforge.Combat
         // the floor in play the map's, its sites the floor's), and the hero stood at its entry, E.
         private void DecideNewFloor(FloorDefinition first, int firstNumber)
         {
-            _newFloorKey = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor)
+            _newFloorKey = _arena != null && _arena.IsFoundryRegion && firstNumber == 1 && ReferenceEquals(first, _floor) &&
+                           !PlacesNewFloors
                 ? NewFloorStart.KeyFromSwitch(DevelopmentStart.NewFloorSwitch())
                 : null;
             if (_newFloorKey == null)
                 return;
-            OpenMap map = NewFloorStart.Build(_newFloorKey);
-            _newFloorSites = NewFloorStart.Sites(map, _newFloorKey);
+            ShowNewFloorMap(_newFloorKey);
+        }
+
+        // EnterFloor, as a floor begins (the run's first, a deeper start's, or a descent's): docs/71 M3's placed floor on the
+        // map its asset names - built fresh, shown, the hero at E - and NewFloorEntered raised once the hero stands there.
+        // Nothing without the placement or on a court floor.
+        private void EnterFloorMap(FloorDefinition floor)
+        {
+            string key = PlacesNewFloors ? floor.NewFloorMap : null;
+            if (key == null)
+                return;
+            ShowNewFloorMap(NewFloorStart.KeyFromSwitch(key));
+            _newFloorSites.Entry(out float x, out float y);
+            NewFloorEntered?.Invoke(x, y);
+        }
+
+        // The key's map built fresh with its sites and hazard, shown in place of the court, and the hero stood at its E.
+        private void ShowNewFloorMap(string key)
+        {
+            OpenMap map = NewFloorStart.Build(key);
+            _newFloorSites = NewFloorStart.Sites(map, key);
+            _floorMapKey = key;
             _arena.ShowOpenMap(map, _newFloorSites);
             _newFloorSites.Entry(out float x, out float y);
             _hero.transform.position = new Vector3(x, ArenaFloor.WorldY(y), _hero.transform.position.z);
         }
 
-        // One frame on the new floor's map, after the packs, the horde and the drops: the horde's leash - a horde enemy left
+        // One frame on a new floor's map, after the packs, the horde and the drops: the horde's leash - a horde enemy left
         // behind beyond OpenMapNav.LeashUnits of walk, or cut off, for OpenMapNav.LeashSeconds in which it came no nearer,
         // leaves unpaid and the director fills its place - while the horde walks: nothing behind an open choice, the forge's
         // freeze or a frozen frame, as the horde itself. Internal for the allocation test (NewFloorsFlowTests).
@@ -84,12 +159,13 @@ namespace Cryptforge.Combat
         // DescendToNextFloor, its horde released: the new floor's map leaves play - the greybox dark, the court shown and the
         // floor in play for every walk, spawn, lift and site (ArenaView.HideOpenMap) - and the hero stands at the court's entry
         // (its sites' Entry, the origin), where a floor on another map than the one above it starts (the simulation's
-        // EnterFloorMap). Nothing on any other run or floor.
+        // EnterFloorMap). A placed floor below shows its own map next (EnterFloorMap). Nothing on any other run or floor.
         private void LeaveNewFloor()
         {
             if (!IsOnNewFloor)
                 return;
             Array.Clear(_leashBodies, 0, _leashBodies.Length);
+            _floorMapKey = null;
             _arena.HideOpenMap();
             _arena.Geometry.Sites.Entry(out float x, out float y);
             _hero.transform.position = new Vector3(x, ArenaFloor.WorldY(y), _hero.transform.position.z);

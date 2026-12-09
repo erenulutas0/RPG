@@ -252,6 +252,8 @@ floor_ember_halls.name	The Foundry	Dökümhane	Floor 1.
 floor_quicksilver_vaults.name	Quicksilver Vaults	Cıva Mahzenleri	Floor 2.
 floor_gloam_gardens.name	Gloam Gardens	Loş Bahçeler	Floor 3.
 floor_final_swarm.name	The Final Swarm	Son Sürü	The finale.
+floor_choir_of_gears.name	Choir of Gears	Çarklar Korosu	Floor 4 with the new floors placed (docs/71 M3, development/floors-4-5.txt).
+floor_ashen_observatory.name	Ashen Observatory	Kül Gözlemevi	Floor 5 with the new floors placed (docs/71 M3, development/floors-4-5.txt).
 modifier_cursed_gold.name	Cursed Gold	Lanetli Altın	Floor rule.
 modifier_cursed_gold.description	+20% enemy damage, +50% gold	+%20 düşman hasarı, +%50 altın	Floor rule.
 room.ember_hall.name	Ember Hall	Kor Salonu	Floor 1 room.
@@ -273,6 +275,18 @@ room.the_grafting_forge.name	The Grafting Forge	Aşı Ocağı	Floor 3 forge room
 room.thorn_post.name	Thorn Post	Diken Karakolu	Floor 3 elite room.
 room.wardens_grove.name	Warden's Grove	Bekçinin Korusu	Floor 3 boss room.
 room.unending_crowd.name	Unending Crowd	Bitmeyen Kalabalık	The finale.
+room.brass_nave.name	Brass Nave	Pirinç Nef	Floor 4 room (Choir of Gears).
+room.cog_aisle.name	Cog Aisle	Çark Koridoru	Floor 4 room (Choir of Gears).
+room.chapel_gate.name	Chapel Gate	Şapel Kapısı	Floor 4 room (Choir of Gears).
+room.the_bellfounders_forge.name	The Bellfounder's Forge	Çan Dökümcüsünün Ocağı	Floor 4 forge room (Choir of Gears).
+room.clapper_post.name	Clapper Post	Tokmak Karakolu	Floor 4 elite room (Choir of Gears).
+room.the_belfry.name	The Belfry	Çan Kulesi	Floor 4 boss room (Choir of Gears).
+room.ash_basin.name	Ash Basin	Kül Havzası	Floor 5 room (Ashen Observatory).
+room.lens_terrace.name	Lens Terrace	Mercek Terası	Floor 5 room (Ashen Observatory).
+room.star_stair.name	Star Stair	Yıldız Merdiveni	Floor 5 room (Ashen Observatory).
+room.the_lensgrinders_forge.name	The Lensgrinder's Forge	Mercek Ustasının Ocağı	Floor 5 forge room (Ashen Observatory).
+room.telescope_post.name	Telescope Post	Teleskop Karakolu	Floor 5 elite room (Ashen Observatory).
+room.the_dome.name	The Dome	Kubbe	Floor 5 boss room (Ashen Observatory).
 
 # ---- Enemies
 enemy_grunt.name	Grunt	Piyade	Enemy.
@@ -601,6 +615,8 @@ map.hero_name	{0}\n<size=26>{1}</size>	{0}\n<size=26>{1}</size>	Map choice hero 
 map.flavour_1	Lava-lit halls where every Ascent begins. The Forge Warden keeps the gate.	Her Tırmanış'ın başladığı, lavla aydınlanan salonlar. Kapıyı Ocak Bekçisi tutar.	Map card, floor 1 (Dökümhane).
 map.flavour_2	Frozen vaults of quicksilver. Mirror Sentries turn your blows back on you.	Donmuş cıva mahzenleri. Ayna Nöbetçileri darbelerini sana geri çevirir.	Map card, floor 2 (Cıva Mahzenleri).
 map.flavour_3	A dusk garden grown over the ash. The last floor before the Final Swarm.	Küllerin üstünde büyümüş bir alacakaranlık bahçesi. Son Sürü'den önceki son kat.	Map card, floor 3 (Loş Bahçeler).
+map.flavour_4	An octagon of brass pillars round a great bell. When it swings, stand in a pillar's shadow.	Büyük bir çanın çevresinde pirinç sütunlu bir sekizgen. Çan sallanınca bir sütunun gölgesine geç.	Map card, floor 4 (Çarklar Korosu), with the new floors placed (docs/71 M3).
+map.flavour_5	Three terraces under a dead lens. Ash floods the low ground; the Final Swarm waits above.	Sönmüş bir merceğin altında üç teras. Kül alçak zemini basar; Son Sürü yukarıda bekler.	Map card, floor 5 (Kül Gözlemevi), with the new floors placed (docs/71 M3).
 map.start_catch_up	Floor {0}. Start at level {1}: choose {1} level-ups first.	Kat {0}. {1}. seviyeden başla: önce {1} seviye seç.	Map card, a higher start. {0} floor, {1} the level the hero starts at; "31." is the Turkish ordinal; "seviye seç" as the catch-up's button says it.
 map.start_fresh	Floor {0}. A fresh hero, the whole Ascent ahead.	Kat {0}. Taze bir kahraman, önünde koca bir Tırmanış.	Map card, floor 1. {0} floor.
 result.loot_nothing	nothing	hiçbir şey	Result loot line: what was banked when the run banked nothing but lost loot ("Ganimet: hiçbir şey  |  kayıp: ...").

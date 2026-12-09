@@ -18,6 +18,9 @@ namespace Cryptforge.Core
     // not read by it. Nothing runs off the bell's floor, without a horde (the boss fallen, the walk out of the gate), with
     // the hero down or once the run has ended. BellView draws it; the run's telemetry logs each toll as its wave ends
     // (bell_toll).
+    // docs/71 M3: on a run with the new floors placed (development/floors-4-5.txt) the bell's floor is floor 4, whose map
+    // comes into play by a descent (or a deeper start): the service binds to it - its clock fresh from the floor's start -
+    // the first frame the floor in play is a bell's map it has not bound to (Bound), and the view builds then.
     public sealed class BellService : MonoBehaviour
     {
         // The bell as the telemetry's killer (run_end's killed_by:bell_toll) when a toll fells the hero.
@@ -31,6 +34,8 @@ namespace Cryptforge.Core
         private ArenaView _arena;
         private BellLevers _levers;
         private BellClock _clock;
+        // The map the clock was built on (the floor in play's as it bound).
+        private OpenMap _boundMap;
         // Whether the floor's clock was read last frame, and its reading then.
         private bool _clockRead;
         private float _floorSeconds;
@@ -71,16 +76,35 @@ namespace Cryptforge.Core
         // The front reached the hero: struck, with the health it paid; or sheltered (a shadow) or outside the hall.
         public event Action<float> HeroStruck;
         public event Action<BellReach> HeroSpared;
+        // The service bound to a bell's floor (its clock built): at Initialize on M1's floor 1, or the first frame a placed
+        // floor 4's map is in play (docs/71 M3). A view built on the bell's hall waits for it.
+        public event Action Bound;
 
         internal void Initialize(CombatSetup setup, Health hero)
         {
             _setup = setup;
             _hero = hero;
-            var arena = _arena = FindFirstObjectByType<ArenaView>();
-            if (arena == null || !arena.IsFoundryRegion || arena.OpenMap == null || !Rings(arena.Geometry))
+            _arena = FindFirstObjectByType<ArenaView>();
+            Bind();
+        }
+
+        // Binds the bell to the floor in play when its sites name the bell and its map is not the one bound: BellRule's
+        // defaults (BellLevers), the clock fresh, every walker's memory cleared. Nothing on any other floor.
+        private void Bind()
+        {
+            ArenaView arena = _arena;
+            if (arena == null || !arena.IsFoundryRegion || arena.OpenMap == null || ReferenceEquals(arena.OpenMap, _boundMap) ||
+                !Rings(arena.Geometry))
                 return;
+            _boundMap = arena.OpenMap;
             _levers = new BellLevers();
             _clock = new BellClock(ChoirOfGearsLayout.Hall(arena.OpenMap, _levers.ShadowHalfWidth), _levers);
+            _clockRead = false;
+            _waveWasRunning = false;
+            _heroToll = 0;
+            Array.Clear(_waveBodies, 0, _waveBodies.Length);
+            Array.Clear(_hordeBodies, 0, _hordeBodies.Length);
+            Bound?.Invoke();
         }
 
         // Whether the floor in play rings the bell: its sites' hazard is the bell's (IFloorSites.Hazard).
@@ -92,6 +116,9 @@ namespace Cryptforge.Core
         // reaches this frame read. Internal for the allocation test (NewFloorsFlowTests): it allocates nothing.
         internal void StepFrame()
         {
+            // docs/71 M3: a placed floor 4's map in play for the first time binds the bell (nothing allocated otherwise).
+            if (_arena != null && _arena.OpenMap != null && !ReferenceEquals(_arena.OpenMap, _boundMap))
+                Bind();
             if (_clock == null)
                 return;
             EncounterController encounter = _setup.Encounters;
