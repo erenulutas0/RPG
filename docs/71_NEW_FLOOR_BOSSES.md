@@ -526,6 +526,14 @@ written), and the Crown of Dawn (docs/44's F6).
 7. **The bell strikes Nine too** (5 % of his health each toll that finds him in the open): luring him into the open and
    sheltering yourself shortens his fight. Keep it, or make him immune to his own bell?
 
+**The owner's answers (2026-12-10, 00:40): every recommendation accepted.** (1) the ninth beat is the floor's bell
+wave, the answer a pillar's shadow, "On the ninth beat—kneel." stays his line; (2) the chapels ring too in Nine's fight;
+(3) phase two is the hushed pillar (shown 9 s ahead); (4) the Astronomer's phase two is the permanent squeeze (ash over
+the middle terrace from half health until he falls); (5) Choir floor 4, Observatory floor 5, the Final Swarm after them,
+the finale raised with its new height (x1.96 re-read at floor 6); (6) the prompts as written and the Astronomer's
+half-health line "Then let it be dark."; (7) the bell strikes Nine too (5 % a toll in the open). The owner also took
+the lead's other recommendations (the 12-10 handoff's section 5 table) and asked for no further questions tonight.
+
 ## 9. B0 as built (2026-12-09)
 
 Step B0 of section 5 on `lead-integrate-44` (`5bf897a7`): the six-stage climb in the **simulation only**, behind a
