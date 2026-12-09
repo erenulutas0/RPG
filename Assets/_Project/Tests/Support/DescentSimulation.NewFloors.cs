@@ -154,6 +154,7 @@ namespace Cryptforge.Tests
                 return floor;
             FoundryFloor shaped = floor.Reshaped(floor.Rooms, floor.Kinds);
             shaped.Layout = LayoutOf(levers.NewFloor);
+            shaped.Rule = levers.NewFloor;
             return shaped;
         }
 
@@ -222,15 +223,37 @@ namespace Cryptforge.Tests
             private float _ashSince = float.NaN;
             private int _ashTideCounted = -1;
 
-            // The new floor's rule and pilot on the run's floor 1, once its map is in play (FoundryLevers.NewFloor); nothing
-            // without the lever.
+            // The new floor's rule and pilot on a floor that plays one, once its map is in play: M2's floor 1
+            // (FoundryLevers.NewFloor), B0's floors 4 and 5 (FoundryFloor.Rule, DescentSimulation.NewFloorsPlaced.cs). Called
+            // as the run's first floor begins and after each Descend; a floor that plays no new floor's rule returns at once,
+            // so nothing changes without a lever - on the court, or on M2's floors below its floor 1.
             private void BeginNewFloor()
             {
-                if (_levers.NewFloor == NewFloor.None || _floor.FloorNumber != 1 || !(Ground is OpenMap map))
+                NewFloor rule = RuleOf(_floor);
+                if (rule == NewFloor.None || !(Ground is OpenMap map))
                     return;
-                _newFloor = _levers.NewFloor;
+                // A new floor after another starts clean: its own clock, rule and pilot memory (at their first values on
+                // the run's first floor).
+                _choirBell = null;
+                _bellLevers = null;
+                _heroToll = 0;
+                _shelterNodes = null;
+                _shelterRadius = null;
+                _bellDecidedFor = -1;
+                _bellAnswers = false;
+                _bellWarnedFor = -1;
+                _bellWarnAt = 0f;
+                _bellTarget = -1;
+                _ash = null;
+                _ashLength = 0f;
+                _ashExposure = null;
+                _ashWarning = 0f;
+                _ashSince = float.NaN;
+                _ashTideCounted = -1;
+                _newFloor = rule;
                 _habits = NewFloorHabits.Of(_levers.Cohort);
-                _newFloorDice = RunRandom.Stream(_run.Seed, NewFloorPurpose, 0);
+                // The habit dice a floor (floor 1's stream 0, as M2 drew it).
+                _newFloorDice = RunRandom.Stream(_run.Seed, NewFloorPurpose, _floor.FloorNumber - 1);
                 _result.NewFloorKey = KeyOf(_newFloor);
                 _ruleClock = 0f;
                 if (!_levers.NewFloorRule)
@@ -257,7 +280,12 @@ namespace Cryptforge.Tests
                     Emit($"new_floor {_result.NewFloorKey} x={N(HeroX)} y={N(HeroY)}");
             }
 
-            private bool NewFloorOn => _newFloor != NewFloor.None && _floor.FloorNumber == 1;
+            private bool NewFloorOn => _newFloor != NewFloor.None && RuleOf(_floor) == _newFloor;
+
+            // The new floor's rule a floor plays: its own (FoundryFloor.Rule: M2's floor 1, B0's floors 4 and 5), or on the
+            // run's floor 1 the run's lever (M2's, as it read before the placement); None on the court.
+            private NewFloor RuleOf(FoundryFloor floor) =>
+                floor.Rule != NewFloor.None ? floor.Rule : floor.FloorNumber == 1 ? _levers.NewFloor : NewFloor.None;
 
             // How deep in a shadow (and out of the hall) a shelter node lies, and how far out of the hall the pilot plays on
             // as if the bell did not ring (a chapel's floor, the alcove's, the passage's).
@@ -316,7 +344,7 @@ namespace Cryptforge.Tests
                     return;
                 if (!NewFloorOn)
                 {
-                    // Below floor 1 the court plays its own: the rule ends with the floor.
+                    // On the court below a new floor the court plays its own: the rule ends with the floor.
                     _newFloor = NewFloor.None;
                     _choirBell = null;
                     _ash = null;

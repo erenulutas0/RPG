@@ -32,6 +32,17 @@ namespace Cryptforge.Tests
         }
 
         [Test]
+        public void AnAuthoredMultiplierRaisedByFloorsGrowsByGrowthEachFloor()
+        {
+            // docs/71 section 5: the Final Swarm's authored 1 / 0.92 re-read two floors higher is x1.96 - floor 3's tier.
+            Assert.That(ClimbScaling.Raised(1f, 0), Is.EqualTo(1f));
+            Assert.That(ClimbScaling.Raised(1f, 2), Is.EqualTo(ClimbScaling.Health(3)));
+            Assert.That(ClimbScaling.Raised(0.92f, 2), Is.EqualTo(ClimbScaling.Damage(3)));
+            Assert.That(ClimbScaling.Raised(1f, 2), Is.EqualTo(1.96f).Within(1e-6f));
+            Assert.That(() => ClimbScaling.Raised(1f, -1), Throws.TypeOf<System.ArgumentOutOfRangeException>());
+        }
+
+        [Test]
         public void FloorsBelowTheFirstDoNotExist()
         {
             Assert.That(() => ClimbScaling.Health(0), Throws.TypeOf<System.ArgumentOutOfRangeException>());
