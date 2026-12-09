@@ -184,3 +184,26 @@ kalkıyor. Zorluk ayarı (B0b) ölçülüyor. Gönderildi.
   at 7c36f5c9 PlayMode 653 + the 6 known skips, EditMode green. APK `Builds/Android/Cryptforge-Prototype-7c36f5c9.apk`,
   76,823,147 bytes, SHA-256 18B9B2DF..., not installed.
 - Running: agent `agent-b0b-tiers` (a tier lever for floors 4-5, docs/71 section 10).
+
+---
+
+## 2026-12-09 13:10 - new lead (Claude Opus 5.5), B0b: the new floors' tiers; overnight summary
+
+**Özet:** 5. kattaki duvar çözüldü: 4-5. katların zorluğu 3. kattan sonra kat başına x1.05 artınca dikkatli oyuncu 5. katı
+%96.8 geçiyor (önce %42). Gece boyunca: Nix menzili, altı kahramanın 2-3. yetenekleri, boss payları ve roster okumaları,
+yeni katların boss tasarımı (docs/71) ve yerleşimi (B0, B0b). Hepsi geliştirme ayarlarının arkasında; yayın sürümü aynı.
+
+- Merged `agent-b0b-tiers` (docs/71 section 10): `ClimbScaling.HealthAbove` / `DamageAbove` (one body), research levers
+  for the new floors' tier growth, `NewFloorsTiered` = x1.05 a floor above floor 3, the stand-in at 4.6 / 3.6.
+  Release roster, seeds 1-2000: floor 5 cleared by 96.8 / 92.7 / 93.9 / 96.3 % of arrivals (careful / standing /
+  first-card / clumsy), the careful climb 93 % (today's four stages 96 %). The horde-clock cap does not help.
+  Alternative if the floors ship with the six heroes: x1.2 at 4.2 / 3.0.
+- Checks: CombatChecks 1,596; Unity filters 50/50; gate main vs e0a163a2 15 of 17; full Unity gate EditMode 2149/2149,
+  PlayMode 653 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-e0a163a2.apk`, 76,823,679 bytes,
+  SHA-256 37B54C89..., not installed.
+- The overnight pushes, in order: 71291d47 (Nix's reach 2.2; the Bastion's and Sable's skills 2-3), 3b2bd399 (Nix's
+  skills 2-3; Tess's Barrage research), 5bf897a7 (docs/71 bosses proposed), ddb659bd (Tess's skills 2-3), 7ac996b2
+  (docs/70 16 roster read), 1ce1a1cc (B0), this one (B0b). The 5-hour cap stopped work once (05:10); it resumed by itself.
+- Open for the owner: docs/71 section 8's seven questions (the two bosses' designs, order, finale), the six heroes'
+  release with their skills (Sable's boss fights fall under the band with her skills: docs/70 16), g3h's shares (docs/70
+  14), progression as default (docs/67), the Turkish skill names, a phone test when the phone has room.
