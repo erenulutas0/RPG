@@ -315,7 +315,8 @@ namespace Cryptforge.Tests
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var floor = AssetDatabase.LoadAssetAtPath<FloorDefinition>(path);
-                if (floor.Id == "floor_gloam_gardens")
+                // Floor 3 and the floors placed after it (docs/71 9: the Choir and the Observatory play the Gardens' horde).
+                if (floor.Id == "floor_gloam_gardens" || floor.Id == "floor_choir_of_gears" || floor.Id == "floor_ashen_observatory")
                     continue;
                 for (int role = 0; role < floor.HordeRoleCount; role++)
                     Assert.That(floor.HordeRoleAt(role), Is.Not.SameAs(wraith), $"{path} horde role {role}");

@@ -257,7 +257,11 @@ namespace Cryptforge.Tests
                 FloorScaling.TierHealth(choir.ClimbHealthAt(4), encounter.Tier), difficulty, 1f, "the Choir's hall at its tier");
             BellService bell = setup.Bell;
             var bellView = setup.GetComponent<BellView>();
-            Assert.That((bell.IsActive, bell.IsRunning, setup.AshTide.IsActive), Is.EqualTo((true, true, false)), "The bell rings on its floor.");
+            // The bell is bound on its floor at once; it runs once the floor's horde is active (BellService.IsRunning), which
+            // can come a little after the first hall's wave.
+            Assert.That((bell.IsActive, setup.AshTide.IsActive), Is.EqualTo((true, false)), "The bell is the floor's rule, not the ash.");
+            yield return FoundryRunDriver.Until(setup, hero, () => bell.IsRunning, 30f);
+            Assert.That(bell.IsRunning, Is.True, "The bell rings on its floor.");
             Assert.That(bellView.StripCount, Is.EqualTo(ChoirOfGearsLayout.PillarCount), "Its view built on the Choir's hall.");
             Assert.That(setup.Altars.Sites, Is.SameAs(encounter.NewFloorSites), "The altars at the Choir's Y.");
             Assert.That(PitEruptionService.Erupts(arena.Geometry), Is.False, "No pit.");
@@ -303,7 +307,9 @@ namespace Cryptforge.Tests
             AssertTier(encounter.WaveEnemyAt(0), encounter.DefinitionOf(encounter.WaveEnemyAt(0)),
                 FloorScaling.TierHealth(observatory.ClimbHealthAt(5), encounter.Tier), difficulty, 1f, "the Observatory's hall at its tier");
             AshTideService ash = setup.AshTide;
-            Assert.That((ash.IsActive, ash.IsRunning), Is.EqualTo((true, true)), "The ash runs on its floor.");
+            Assert.That(ash.IsActive, Is.True, "The ash is the floor's rule.");
+            yield return FoundryRunDriver.Until(setup, hero, () => ash.IsRunning, 30f);
+            Assert.That(ash.IsRunning, Is.True, "The ash runs on its floor.");
             Assert.That(ash.FloorLength, Is.EqualTo(180f), "Its last minute counted back from the floor's own 3:00.");
             Assert.That(setup.GetComponent<AshTideView>().IsLineShown, Is.True, "Its view built on the Observatory.");
             Assert.That(setup.Altars.Sites, Is.SameAs(encounter.NewFloorSites));
