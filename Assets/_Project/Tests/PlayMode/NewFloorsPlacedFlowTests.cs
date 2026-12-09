@@ -313,6 +313,7 @@ namespace Cryptforge.Tests
             Assert.That(ash.FloorLength, Is.EqualTo(180f), "Its last minute counted back from the floor's own 3:00.");
             // Built on the Observatory and drawing its tide: the dashed stop line between tides, the ash while one is in,
             // the warning swell before a rise or the last minute's band - which of them depends on the tide's phase.
+            yield return null; // the view refreshes in LateUpdate: let it draw the frame the tide began to run
             var ashView = setup.GetComponent<AshTideView>();
             Assert.That(ashView.IsLineShown || ashView.IsAshShown || ashView.IsWarningShown || ashView.IsBandLineShown, Is.True,
                 "Its view built on the Observatory.");
