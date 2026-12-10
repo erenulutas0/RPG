@@ -874,3 +874,115 @@ Skills are played from the run's start as if forged (the unlocks are not modelle
   (g3h) need not move.
 - **The Bastion needs nothing**: its skills move only the clumsy cohort (+4.2); it is the kindest hero with or without them.
 - Read on 1,000 seeds (exploration); a change to ship would need its own read on 1-2000 and a confirmation block.
+
+## 17. Sable's gate fights with skills (2026-12-10)
+
+Section 16 left the Beaconkeeper's careful gate fights under the band with her skills 2 and 3 (42.8-44.0 s on seeds 1-1000)
+and asked whether to lower her skills' share on a gate boss first. (A correction to section 16: as built her skills strike a
+gate boss in full - only the Beacon's kindling and Signal Flare's mark take half.) Measured here: that lever, the kindling
+and the mark on a gate boss apart, and their mixes. All reads: `NewHeroesResearch`, `HEROES_ROSTER=six`, g3h's shares
+(section 7), the four cohorts with human hands, skills 2 and 3 played from the run's start as if forged; the levers picked on
+seeds 1-200, the chosen one read on seeds 1-2000 against today's Sable with skills on the same seeds (paired by seed, Sable
+alone, 90 % CI from 10,000 resamples). Data and scripts outside the repository: `E:/agent-sable-band/` (`probe.sh`,
+`band.py`, `reads/p1-*`, `p2-*`, `b2k-*`, `r2k-*`). Nothing shipped changes.
+
+**The cause.** Her skills take 4-5 % of each gate boss's health (Piercing Volley most: the timing pilot aims it at the boss),
+and without them she already sat at the band's floor (45.1-46.0 s, section 14) - so a few seconds less puts her under.
+Taking the skills' damage off a gate boss altogether gives back only about a second (45.0 / 43.7 / 44.3 on seeds 1-200),
+short of her skill-1 fights: the skills also clear the boss's company, so the Bow - whose kindling holds only while it stays
+on one target - stays on the boss longer. The kindling on a gate boss (half of +15 % a stack, up to 4) takes about 7 % of the
+boss's health: the larger lever.
+
+**The levers** (research, each at today's value; one body for the scene and the simulation, `BeaconkeeperRule.OnGateBoss`):
+
+| Constant (today) | Simulation lever, research word | Read by the scene in |
+|---|---|---|
+| `BeaconkeeperRule.VolleyBossShare` (1) | `FoundryLevers.VolleyBossShare`, `volleyboss S` | `AbilityController.Throw` (Piercing Volley only) |
+| `BeaconkeeperRule.ScatterBossShare` (1) | `FoundryLevers.ScatterBossShare`, `scatterboss S` | `AbilityController.Scatter` |
+| `BeaconkeeperRule.KindleBossShare` (= `BossShare`, 0.5) | the kit's `BossShare`, `kindleboss S` | `BeaconkeeperKit.Struck` |
+| `BeaconkeeperRule.MarkBossShare` (= `BossShare`, 0.5) | the kit's `MarkBossShare`, `markboss S` | `BeaconkeeperKit.On` |
+
+`skillboss S` sets both skills' shares; `boss S` (section 15's word) still sets the kindling's and the mark's together.
+
+**The sweep** (seeds 1-200; careful fights' P50 Warden / Regent / Myrr in seconds; climbs of 200 as the change in points
+against today's Sable with skills - on 200 seeds nearly every variant reads -4 to -5 for first-card, the baseline's luck on
+these seeds, docs/56 section 1):
+
+| Sable with skills 2-3 | careful fights (s) | careful | standing | first-card | clumsy |
+|---|---|---|---|---|---|
+| skill 1 alone, for scale (climbs of 200) | 46.0 / 45.3 / 46.1 | 190 | 127 | 102 | 43 |
+| **as built** (climbs of 200) | **43.8 / 43.0 / 43.5** | 194 | 181 | 151 | 79 |
+| skills' share 0.5 ; 0.25 ; 0 | 44.2 / 43.4 / 44.7 ; 44.3 / 44.4 / 43.7 ; 45.0 / 43.7 / 44.3 | 0 ; -0.5 ; -0.5 | -0.5 ; +0.5 ; -1.5 | -4.0 ; -4.5 ; -4.5 | +2.5 ; +0.5 ; +2.5 |
+| the volley's share 0.5 ; 0 | 44.1 / 43.4 / 44.4 ; 44.9 / 43.8 / 45.0 | 0 ; -0.5 | 0 ; 0 | -4.5 ; -3.5 | +2.0 ; +1.5 |
+| Scatter Shot's share 0 | 43.8 / 43.2 / 43.1 | 0 | 0 | -2.0 | +2.0 |
+| the mark's share 0.25 ; 0 | 44.1 / 43.3 / 43.2 ; 44.9 / 44.3 / 44.7 | 0 ; -0.5 | -1.0 ; 0 | -3.0 ; -5.0 | +2.0 ; -0.5 |
+| the kindling's share 0.25 ; 0.125 ; 0 | 44.6 / 43.6 / 45.6 ; 45.4 / 45.0 / 45.1 ; 46.2 / 46.0 / 46.1 | -1.0 ; -0.5 ; -1.0 | -0.5 ; -0.5 ; -1.0 | -4.0 ; -4.5 ; -5.0 | +3.0 ; -1.5 ; 0 |
+| kindling and mark 0.25 ; 0 | 45.5 / 45.1 / 44.7 ; 47.8 / 46.9 / 48.1 | -0.5 ; +0.5 | +0.5 ; -3.5 | -4.0 ; -4.5 | 0 ; +1.0 |
+| kindling 0.25 with skills 0.5 ; skills 0 ; the volley 0 | 45.5 / 45.9 / 45.4 ; 46.5 / 46.2 / 46.2 ; 46.0 / 45.8 / 46.0 | -0.5 ; -0.5 ; 0 | -1.5 ; -3.5 ; -1.0 | -4.5 ; -5.0 ; -5.5 | -0.5 ; -0.5 ; -2.5 |
+| **kindling 0 with skills 0.5** | **46.7 / 46.3 / 47.7** | 0 | -3.5 | -5.0 | +1.5 |
+| kindling 0 with skills 0 ; the volley 0 | 48.7 / 48.2 / 47.4 ; 48.4 / 47.6 / 48.2 | +0.5 ; -0.5 | -4.0 ; -3.0 | -5.0 ; -4.0 | -2.5 ; -2.5 |
+
+- **The question first: the skills' share on a gate boss alone does not bring her back.** At 0.5 (half, as the Barrage and
+  every kit's passive take) the fights gain under half a second; even at 0 the Regent stays at 43.7 s.
+- **The kindling's share is the lever**: at 0 alone it puts her fights back where they were without skills (46.2 / 46.0 /
+  46.1). The mark is weaker (Signal Flare marks for 5 s of every 12); Scatter Shot's share does nothing (it barely reaches a
+  gate boss: at 0 the skills still take 4 % of its health, the volley's).
+- **The pick** (made before the 1-2000 read): every careful P50 at least 46 s - a second above the band's floor, where her
+  fights sat without skills - with the fewest and most familiar levers, no cohort's skill gain undone. **The kindling's share
+  on a gate boss 0 and her skills' share 0.5**: 46.7 / 46.3 / 47.7. It answers the question in its own terms (her skills halve
+  on a gate boss, as other kits' do) and adds the lever that does the work. The mixes that go further (kindling 0 with skills
+  0; kindling and mark 0) cost the clumsy or the standing cohort more for a margin the band does not need.
+
+**On seeds 1-2000** (Sable alone, 8,000 runs a row; climbs of 2,000 with the change in points against today's Sable with
+skills on the same seeds, 90 % CI; the careful fights' P50 and the share inside 45-65 s), with the question's lever and the
+kindling alone read beside the pick:
+
+| Sable | careful | standing | first-card | clumsy | careful fights (s), share in 45-65 s |
+|---|---|---|---|---|---|
+| skill 1 alone (section 14's row, the same runs) | 1877 | 1244 | 986 | 339 | 45.9 (53 %) / 45.1 (50 %) / 46.0 (52 %) |
+| **skills 2-3 as built (today; section 16)** | 1951 | 1788 | 1345 | 729 | **43.9 (40 %) / 42.8 (39 %) / 43.7 (43 %)** |
+| skills' share 0.5 (the question) | 1943, -0.4 (-0.8 to -0.1) | 1771, -0.8 (-1.4 to -0.3) | 1341, -0.2 (-0.9 to +0.6) | 717, -0.6 (-1.6 to +0.3) | 44.2 (45 %) / 43.5 (42 %) / 44.5 (46 %) |
+| the kindling's share 0 | 1939, -0.6 (-1.0 to -0.2) | 1773, -0.8 (-1.4 to -0.2) | 1319, -1.3 (-2.1 to -0.6) | 688, -2.0 (-3.1 to -1.0) | 46.1 (55 %) / 45.4 (50 %) / 46.9 (53 %) |
+| **the kindling's share 0, skills' share 0.5 (proposed)** | 1936, **-0.8** (-1.2 to -0.2) | 1755, **-1.6** (-2.3 to -1.0) | 1308, **-1.9** (-2.6 to -1.1) | 681, **-2.4** (-3.5 to -1.3) | **47.0 (58 %) / 46.4 (55 %) / 47.4 (58 %)** |
+
+What her skills still give with the proposal, against skill 1 alone: careful +3.0 (+2.0 to +3.9), standing **+25.6** (+23.8
+to +27.3), first-card **+16.1** (+14.4 to +17.8), clumsy **+17.1** (+15.3 to +18.9) - against today's +3.7, +27.2, +17.9 and
++19.5: about nine tenths of each cohort's gain kept.
+
+- **Every careful P50 back in the band**, a second and more above its floor, and more of her fights inside than without
+  skills (55-58 % against 50-53 %). The 200-seed read carried over (46.7 / 46.3 / 47.7 there).
+- **The price is the boss itself**: longer gate fights cost the hands that die at the gate - clumsy -2.4, first-card -1.9,
+  standing -1.6 points. Against docs/56's bar for a new creature (-1.0 and a bound of -1.5) that fails for first-card and
+  clumsy; but it is a hardening on purpose (her fights are short because she is strong on a boss), and she stays far above
+  her skill-1 self in every cohort. The kindling alone costs less (clumsy -2.0, first-card -1.3) but leaves the Regent at
+  45.4 s with half the fights inside - the cheaper alternative if the band's edge is enough.
+- **The question's lever on 2,000 seeds**: halving her skills on a gate boss costs almost nothing (-0.2 to -0.8) and moves the
+  fights 0.3-0.8 s - right as a convention, not enough alone.
+- **The other five heroes are untouched**: the levers sit in the Beaconkeeper's skills and kit alone
+  (`SableGateFightTests.TheOtherHeroesAreUntouched`: every other hero carrying its skills 2 and 3 plays the same run line for
+  line with both skill shares at 0); section 16's rows for them stand.
+- **To apply** (the owner's yes; then a confirmation block when the six ship, docs/56): `BeaconkeeperRule.KindleBossShare`
+  0.5 -> 0, `VolleyBossShare` and `ScatterBossShare` 1 -> 0.5; the scene and the simulation read the same constants. The
+  kindling's share is the Beacon's own, so it also lengthens her fights without skills 2-3 (not read here; section 15's
+  kindling and mark at 0 on skill 1 alone: 51.0 / 49.7 / 50.9 s, first-card -4.0, clumsy -3.2): it belongs with the decision
+  to ship her with her skills.
+
+**The gate: the default batch byte-identical.** Section 10's gate (docs/65 2.5: 2 and 4 floors, `FOUNDRY_SEEDS=200
+FOUNDRY_LEVERS=0 FOUNDRY_COHORTS=1 FOUNDRY_REALISM=typical`, and P0a's Outworks probe on 40 seeds) from a binary built at
+lead-integrate-48 (`8dba3f7b`, in a temporary worktree) and one built at this branch: **15 of 17 files byte-identical**, the
+two `foundry-batch.md` differing only in their date line and the `Wall s` column (`E:/agent-sable-band/gate/`).
+
+**Checks.** `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,616 passed**, none failed (1,611 at the start; 5 new in
+`SableGateFightTests`: the defaults as built, `OnGateBoss` exact at x1, a Sable run at the written defaults line for line,
+share 0 sparing the gate boss, the other heroes untouched). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj
+-p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors, 0 warnings. One new `.meta` with a fresh GUID. In
+Unity (the scene reads the new constants at today's values - x1 and x0.5 as before - so no flow should move):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.SableGateFightTests;Cryptforge.Tests.NewHeroSkillsTests;Cryptforge.Tests.NewHeroKitTests;Cryptforge.Tests.NewHeroRuleTests;Cryptforge.Tests.NewHeroesSimulationTests"
+
+PlayMode, the flows through the touched scene paths (Scatter, Throw, the kindling, the mark):
+`NewHeroSkillsFlowTests;NewHeroesFlowTests`.
+
+> **Sahibe soru:** Sable'ın becerilerinin boss payını yarıya indirmek tek başına dövüşleri banda döndürmüyor; Beacon'ın
+> boss'taki yığın (kindling) bonusunu kaldırıp becerileri boss'ta yarıya indirelim mi (dövüşler 47 / 46 / 47 sn; zayıf
+> oyuncular 1.6-2.4 puan kaybeder ama becerilerin kazancının onda dokuzu kalır)?
