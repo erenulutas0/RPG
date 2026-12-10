@@ -217,7 +217,10 @@ namespace Cryptforge.Tests
             NewFloorSpots.Exposed(map, out float ox, out float oy);
             NewFloorSpots.Sheltered(map, out float sx, out float sy);
             float cx = ChoirOfGearsLayout.FloorX(map, 26), cy = ChoirOfGearsLayout.FloorY(map, 0);
-            Assert.That(BellRule.Reach(bell.Hall, bell.Hall.EndRadius, cx, cy), Is.EqualTo(BellReach.Outside), "The east chapel is out of the hall.");
+            // Out of the hall: past the octagon's corner circle the floor's reading is Ahead, inside it but beyond the walls
+            // Outside; ChoirmasterRule.TollReach strikes both once the front has passed the corner, and the toll's account
+            // logs both as outside.
+            Assert.That(BellRule.Reach(bell.Hall, bell.Hall.EndRadius, cx, cy), Is.AnyOf(BellReach.Outside, BellReach.Ahead), "The east chapel is out of the hall.");
             Assert.That(BellRule.ShelteringPillar(bell.Hall, sx, sy), Is.EqualTo(0), "The test's shadow is the first pillar's.");
 
             var paid = new List<float>();
