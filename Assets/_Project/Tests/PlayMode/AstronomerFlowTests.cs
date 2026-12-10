@@ -341,7 +341,11 @@ namespace Cryptforge.Tests
                     yield return null;
                     float hx = hero.transform.position.x, hy = ArenaFloor.FloorY(hero.transform.position.y);
                     float d = Mathf.Sqrt((hx - warden.LensX) * (hx - warden.LensX) + (hy - warden.LensY) * (hy - warden.LensY));
-                    if (view.IsBeamShown && warden.HeroShaded)
+                    // The view draws the beam's centre line to its first wall; the hero's shadow is read on the line from his
+                    // lens to the hero, which the turning beam leaves a frame on. Where the wall still stands on the centre
+                    // line within the hero's distance, the light is drawn short of it.
+                    float lx = warden.LensX + lens.UnitX * d, ly = warden.LensY + lens.UnitY * d;
+                    if (view.IsBeamShown && warden.HeroShaded && map.SolidBetween(warden.LensX, warden.LensY, lx, ly))
                         Assert.That(view.ShownLength, Is.LessThan(d), "The light drawn short of the hero, stopped at the wall.");
                 }
             }
