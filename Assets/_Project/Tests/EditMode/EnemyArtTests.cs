@@ -35,6 +35,7 @@ namespace Cryptforge.Tests
                 [EnemyLook.Warden] = (49, 56),
                 [EnemyLook.Mite] = (16, 18),
                 [EnemyLook.Choirmaster] = (31, 60),
+                [EnemyLook.Astronomer] = (27, 62),
             };
             foreach (EnemyLook look in Looks)
             {
@@ -72,6 +73,9 @@ namespace Cryptforge.Tests
                 [EnemyLook.Mite] = new[] { PixelPalette.SlagDark, PixelPalette.Ember, PixelPalette.EmberLight, PixelPalette.EmberHot },
                 // docs/71 N2's greybox for Choirmaster Nine: walnut robe, brass chest and head, nine ember lights, a silver baton.
                 [EnemyLook.Choirmaster] = new[] { PixelPalette.Slag, PixelPalette.Brass, PixelPalette.BrassLight, PixelPalette.Ember, PixelPalette.EmberHot, PixelPalette.Silver },
+                // docs/71 A2's greybox for the Starved Astronomer: a grey star-chart robe with a few white stars, an ash-grey
+                // eye cloth, a brass telescope and its pale lens.
+                [EnemyLook.Astronomer] = new[] { PixelPalette.Stone, PixelPalette.StoneLight, PixelPalette.Brass, PixelPalette.BrassLight, PixelPalette.StarWhite, PixelPalette.SilverDark },
             };
             foreach (EnemyLook look in Looks)
             {

@@ -49,12 +49,18 @@ namespace Cryptforge.Core
     // (DescentSimulation.Nine.cs), and its readers of the gate boss's mark read his downbeat as this service's readers do
     // (IsMarked, TelegraphProgress, Telegraph, HoldsWeapon: the slam clock's own values for every other gate boss).
     //
+    // A gate boss that carries a StarvedAstronomer - the Ashen Observatory's on a run with the new floors placed (docs/71 step
+    // A2, development/floors-4-5.txt) - keeps the Warden's clock tuned to his sun spot and turns his lens (LensSweep,
+    // AstronomerRule; WardenSlamService.Astronomer.cs): at half his health he calls the floor's ash (AshTideService's called
+    // tide), released as he falls. The foundry simulation steps the same clock and lens through the same bodies at the same
+    // point of its frame (DescentSimulation.Astronomer.cs).
+    //
     // It runs after EncounterController (-50), which brings the gate boss out, and before every script of the default
     // order, every AttackController among them: the Warden's weapon is held from the very frame its mark goes down, not
     // one frame later as Unity happens to order the two, and the foundry simulation steps the clock at the same point of
     // its frame (DescentSimulation.Foundry, FoundrySimulationSceneValueTests).
     [DefaultExecutionOrder(-40)]
-    public sealed class WardenSlamService : MonoBehaviour
+    public sealed partial class WardenSlamService : MonoBehaviour
     {
         private CombatSetup _setup;
         private Health _hero;
@@ -110,8 +116,10 @@ namespace Cryptforge.Core
         // Whether the gate boss's weapon is held by its beat now (before a free beat is taken out): Nine's count's hold, or
         // the clock's.
         public bool HoldsWeapon => _nine != null ? _count.HoldsBatonFor(ChoirmasterRule.RecoverySeconds) : _clock.HoldsWeapon;
-        // The radius of the gate boss's circle mark on the floor: Nine's downbeat, Myrr's snare, the Warden's slam.
-        public float MarkRadius => _nine != null ? ChoirmasterRule.DownbeatRadius : _myrr != null ? MyrrRule.SnareRadius : WardenRule.SlamRadius;
+        // The radius of the gate boss's circle mark on the floor: Nine's downbeat, Myrr's snare, the Astronomer's sun spot, the
+        // Warden's slam.
+        public float MarkRadius => _nine != null ? ChoirmasterRule.DownbeatRadius : _myrr != null ? MyrrRule.SnareRadius
+            : _astronomer != null ? AstronomerRule.SpotRadius : WardenRule.SlamRadius;
         // Her snare of the beat that is down (IsDown false between beats, or for any other gate boss).
         public RootSnare Snare => _snare;
         public Health Boss => _boss != null && _boss.IsAlive ? _boss : null;
@@ -165,6 +173,9 @@ namespace Cryptforge.Core
             _heroAttack = heroAttack;
         }
 
+        // Whether the run is over (the result screen up): the views of his fight hide with it, as the mark is withdrawn.
+        public bool RunEnded => _setup != null && _setup.Run != null && _setup.Run.HasEnded;
+
         // The hero the gate boss fights (the planted roots are drawn round its feet).
         public Health Hero => _hero;
 
@@ -180,11 +191,16 @@ namespace Cryptforge.Core
             if (gate != _boss)
             {
                 Hold(false);
+                // docs/71 A2: the Astronomer's fight ends with him (his fall, or a new gate boss): his called ash ebbs.
+                EndAstronomer();
                 _boss = gate;
                 _bossAttack = gate != null ? gate.GetComponent<AttackController>() : null;
                 _regent = gate != null ? gate.GetComponent<GlassRegent>() : null;
                 _myrr = gate != null ? gate.GetComponent<RootmotherMyrr>() : null;
                 _nine = gate != null ? gate.GetComponent<ChoirmasterNine>() : null;
+                _astronomer = gate != null ? gate.GetComponent<StarvedAstronomer>() : null;
+                // docs/71 15.8: his sextant's swings heard off his own attacker (none for any other gate boss).
+                WatchSextant(_astronomer != null ? _bossAttack : null);
                 if (_heroAttack != null)
                     _heroAttack.GateBoss = gate;
                 IsEnraged = false;
@@ -201,8 +217,11 @@ namespace Cryptforge.Core
                     _clock.Tune(RegentRule.Every, RegentRule.EveryPhaseTwo, RegentRule.Telegraph);
                 else if (_myrr != null)
                     _clock.Tune(MyrrRule.Every, MyrrRule.EveryPhaseTwo, MyrrRule.Telegraph);
+                else if (_astronomer != null)
+                    _clock.Tune(AstronomerRule.SpotEvery, AstronomerRule.SpotEveryPhaseTwo, AstronomerRule.SpotTelegraph);
                 else
                     _clock.Tune(WardenRule.SlamEvery, WardenRule.SlamEveryEnraged, WardenRule.Telegraph);
+                TuneAstronomer(encounter, gate);
             }
             Health boss = Boss;
             if (boss == null)
@@ -212,6 +231,7 @@ namespace Cryptforge.Core
             // when the fight stops; held, it stood raised behind the result (the run flow's review, 2026-11-11).
             if (_setup.Run.HasEnded)
             {
+                EndAstronomer();
                 if (HoldsWeapon)
                 {
                     _clock.Reset();
@@ -229,12 +249,21 @@ namespace Cryptforge.Core
             {
                 IsEnraged = true;
                 encounter.SetBossEnraged(true);
+                // docs/71 A2: at half his health the Astronomer calls the ash (the simulation's AstronomerPhaseTwo).
+                if (_astronomer != null)
+                    AstronomerPhaseTwo();
             }
             // docs/71 N2: Nine keeps his count, not the clock (the simulation's NineStep at the same point of its frame).
             if (_nine != null)
             {
                 StepNine(encounter, boss);
                 Hold(MyrrRule.HoldsHook(_count.HoldsBatonFor(ChoirmasterRule.RecoverySeconds), BatonAtHisFeet));
+                return;
+            }
+            // docs/71 A2: the Astronomer's spot on the clock, then his lens (the simulation's AstronomerStep).
+            if (_astronomer != null)
+            {
+                StepAstronomer(encounter, boss);
                 return;
             }
             // Myrr's snare creeps after the hero before the clock steps, as the simulation's MyrrCreep: the mark is its centre.

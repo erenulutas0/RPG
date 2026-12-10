@@ -43,7 +43,8 @@ namespace Cryptforge.UI
         {
             Health boss = _service != null && _service.KeepsCount ? _service.Boss : null;
             NineCount count = _service != null ? _service.Count : null;
-            if (boss == null || count == null || !enabled)
+            // Hidden behind the result screen too (docs/71 15.8), as the service withdraws his mark at the run's end.
+            if (boss == null || count == null || !enabled || _service.RunEnded)
             {
                 ShownLit = 0;
                 if (_holder != null && _holder.gameObject.activeSelf)

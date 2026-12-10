@@ -33,6 +33,12 @@ namespace Cryptforge.Core
         public event Action PendingUpgradesChanged;
         public event Action GoldChanged;
         public event Action Ended;
+        // Raised once as the run ends, before its outcome is set and so before Ended (docs/71 15.8): whoever keeps an account
+        // of something still running - a gate boss's fight, a floor rule's toll or tide - closes it here, so the run's
+        // telemetry (which closes on Ended) hears it before run_end. HasEnded still reads false inside it; an End called
+        // from inside it is ignored.
+        public event Action Ending;
+        private bool _ending;
 
         // The first level costs experiencePerLevel and each later level costs experienceGrowth more than the one before,
         // so packs of small kills keep level-ups spread over the Descent. A growth of zero keeps thresholds linear.
@@ -123,9 +129,12 @@ namespace Cryptforge.Core
         {
             if (outcome == RunOutcome.None)
                 throw new ArgumentOutOfRangeException(nameof(outcome));
-            if (HasEnded)
+            if (HasEnded || _ending)
                 return;
 
+            _ending = true;
+            Ending?.Invoke();
+            _ending = false;
             // Rounded down so a defeat never loses more than the configured fraction.
             GoldLost = outcome == RunOutcome.Defeat ? (int)Math.Floor(UnsecuredGold * (double)_atRiskGoldLoss) : 0;
             GoldBanked = Gold - GoldLost;

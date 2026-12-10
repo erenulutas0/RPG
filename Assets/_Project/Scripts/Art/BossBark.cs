@@ -5,12 +5,14 @@ using Cryptforge.Localisation;
 namespace Cryptforge.Art
 {
     // When a gate boss speaks (docs/44 section 1.8; docs/64 stage 1, 2026-11-23): as it walks out of the gate, with the first
-    // mark of each of its phases, and as it falls.
+    // mark of each of its phases, and as it falls. docs/71 A2: PhaseTwo (appended), a line of its own as it crosses half its
+    // health - only the Starved Astronomer has one ("Then let it be dark.", docs/71 section 8's answer 6, as he calls the ash).
     public enum BarkMoment
     {
         Spawn,
         Telegraph,
-        Death
+        Death,
+        PhaseTwo
     }
 
     // The gate bosses' short lines as barks: docs/44 section 1.8's spawn, telegraph and death lines, each shown as a plate over
@@ -32,6 +34,7 @@ namespace Cryptforge.Art
         public const string RegentId = "enemy_glass_regent";
         public const string MyrrId = "enemy_rootmother_myrr";
         public const string NineId = "enemy_choirmaster_nine";
+        public const string AstronomerId = "enemy_starved_astronomer";
 
         // docs/44 section 1.8's lines in English, and their keys: bark.<boss>.<moment>.
         private static readonly LocText WardenSpawn = new LocText("bark.forge_warden.spawn", "Shift's not over.");
@@ -49,11 +52,23 @@ namespace Cryptforge.Art
         private static readonly LocText NineSpawn = new LocText("bark.choirmaster_nine.spawn", "We remember differently.");
         private static readonly LocText NineTelegraph = new LocText("bark.choirmaster_nine.telegraph", "On the ninth beat\u2014kneel.");
         private static readonly LocText NineDeath = new LocText("bark.choirmaster_nine.death", "There were... ten of us.");
+        // The Starved Astronomer's (docs/71 3.7; his scene build, docs/71 A2): the telegraph with the first sun spot of each
+        // phase, and his half-health line as he calls the ash (docs/71 section 8's answer 6).
+        private static readonly LocText AstronomerSpawn = new LocText("bark.starved_astronomer.spawn", "Do not look at the sun.");
+        private static readonly LocText AstronomerTelegraph = new LocText("bark.starved_astronomer.telegraph", "The lens has found you.");
+        private static readonly LocText AstronomerDeath = new LocText("bark.starved_astronomer.death", "It was bright... before we fed it.");
+        private static readonly LocText AstronomerDark = new LocText("bark.starved_astronomer.phase_two", "Then let it be dark.");
 
         // The line a boss says at a moment; false for a boss with no lines (an enemy that is no gate boss, or one whose lines
         // are not written yet).
         public static bool TryLine(string bossId, BarkMoment moment, out LocText line)
         {
+            // A half-health line is the Astronomer's alone.
+            if (moment == BarkMoment.PhaseTwo)
+            {
+                line = bossId == AstronomerId ? AstronomerDark : default;
+                return bossId == AstronomerId;
+            }
             switch (bossId)
             {
                 case WardenId:
@@ -68,6 +83,9 @@ namespace Cryptforge.Art
                 case NineId:
                     line = moment == BarkMoment.Spawn ? NineSpawn : moment == BarkMoment.Telegraph ? NineTelegraph : NineDeath;
                     return true;
+                case AstronomerId:
+                    line = moment == BarkMoment.Spawn ? AstronomerSpawn : moment == BarkMoment.Telegraph ? AstronomerTelegraph : AstronomerDeath;
+                    return true;
                 default:
                     line = default;
                     return false;
@@ -78,7 +96,7 @@ namespace Cryptforge.Art
         public static readonly LocText[] Lines =
         {
             WardenSpawn, WardenTelegraph, WardenDeath, RegentSpawn, RegentTelegraph, RegentDeath, MyrrSpawn, MyrrTelegraph,
-            MyrrDeath, NineSpawn, NineTelegraph, NineDeath
+            MyrrDeath, NineSpawn, NineTelegraph, NineDeath, AstronomerSpawn, AstronomerTelegraph, AstronomerDeath, AstronomerDark
         };
 
         // Whether a bark elapsed seconds old still shows.
@@ -197,13 +215,15 @@ namespace Cryptforge.Art
     }
 
     // What a fight's boss has said: its spawn line once, its telegraph line with the first mark of phase one and again with
-    // the first of phase two (at most once a phase), its death line once. A new boss is a new memory.
+    // the first of phase two (at most once a phase), its half-health line once (docs/71 A2), its death line once. A new boss
+    // is a new memory.
     public sealed class BossBarkMemory
     {
         private bool _spawned;
         private bool _toldPhaseOne;
         private bool _toldPhaseTwo;
         private bool _died;
+        private bool _phaseTwo;
 
         // How many telegraph lines this fight has said (0-2).
         public int TelegraphsSaid => (_toldPhaseOne ? 1 : 0) + (_toldPhaseTwo ? 1 : 0);
@@ -214,6 +234,7 @@ namespace Cryptforge.Art
             _toldPhaseOne = false;
             _toldPhaseTwo = false;
             _died = false;
+            _phaseTwo = false;
         }
 
         // Whether the boss speaks at this moment now; a line is said once (the telegraph's once a phase).
@@ -225,6 +246,8 @@ namespace Cryptforge.Art
                     return Spend(ref _spawned);
                 case BarkMoment.Telegraph:
                     return phaseTwo ? Spend(ref _toldPhaseTwo) : Spend(ref _toldPhaseOne);
+                case BarkMoment.PhaseTwo:
+                    return Spend(ref _phaseTwo);
                 default:
                     return Spend(ref _died);
             }

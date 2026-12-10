@@ -138,7 +138,8 @@ namespace Cryptforge.Tests
             Assert.That(new DescentSimulation.FoundryLevers().NineLevers, Is.Null, "the simulation's default is the rule's");
         }
 
-        // Only the placed Choir names him: the Observatory keeps the stand-in, and no shipped or development floor holds him.
+        // Only the placed Choir names him: the Observatory's gate holds its own boss (the Starved Astronomer since docs/71 A2),
+        // and no shipped or development floor holds him.
         [Test]
         public void OnlyTheChoirNamesNine()
         {
@@ -147,7 +148,7 @@ namespace Cryptforge.Tests
             for (int room = 0; room < observatory.RoomCount; room++)
                 if (observatory.RoomAt(room).Kind == RoomKind.Boss)
                     gate = room;
-            Assert.That(observatory.RoomAt(gate).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_forge_warden"), "the Observatory's stand-in");
+            Assert.That(observatory.RoomAt(gate).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_starved_astronomer"), "the Observatory's own boss");
             foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(FloorDefinition), new[] { "Assets/_Project" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);

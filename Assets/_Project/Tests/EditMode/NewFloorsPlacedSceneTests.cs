@@ -96,9 +96,10 @@ namespace Cryptforge.Tests
 
         // Each new floor against the simulation's placed floor: the Gardens' rooms, kinds, waves and horde (the floor's gate
         // boss in Myrr's place with her two Mites: Choirmaster Nine on the Choir since docs/71 N2, the simulation's
-        // FoundryLevers.NewFloorBoss; the Forge Warden standing in on the Observatory), the 3:00 hold, the gate's share and
-        // scales (Nine's 3.5 with his baton at 2.5, NineSceneTests; the stand-in's B0b 3.6 at the rule's own blow and
-        // hammer), its map, sites and rule, and its tier - B0b's x1.05 above floor 3 - through ClimbScaling's one body each,
+        // FoundryLevers.NewFloorBoss; the Starved Astronomer on the Observatory since docs/71 A2, FoundryLevers.
+        // NewFloorAstronomer), the 3:00 hold, the gate's share and scales (Nine's 3.5 with his baton at 2.5, NineSceneTests;
+        // the Astronomer's 3.4 at the rule's own blow and sextant, AstronomerSceneTests), its map, sites and rule, and its
+        // tier - B0b's x1.05 above floor 3 - through ClimbScaling's one body each,
         // to the bit; the boss's own growth ClimbScaling.Boss's at the floor's number.
         [TestCase(4, Choir, "Choir of Gears", NewFloorStart.Choir, "The Belfry")]
         [TestCase(5, Observatory, "Ashen Observatory", NewFloorStart.Observatory, "The Dome")]
@@ -106,8 +107,9 @@ namespace Cryptforge.Tests
         {
             FloorDefinition asset = Load(path);
             DescentSimulation.FoundryLevers levers = PlacedLevers();
-            // docs/71 N2: the scene plays the Choir's own boss (the simulation's lever on).
+            // docs/71 N2 and A2: the scene plays each floor's own boss (the simulation's levers on).
             levers.NewFloorBoss = DescentSimulation.NewFloorBoss.Own;
+            levers.NewFloorAstronomer = true;
             DescentSimulation.FoundryFloor floor = SimulationFloor(number, levers);
             FoundrySimulationSceneValueTests.AssertFloor(asset, floor, wraiths: true);
             Assert.That(asset.DisplayName, Is.EqualTo(name));
@@ -122,17 +124,18 @@ namespace Cryptforge.Tests
             Assert.That(NewFloorStart.Hazard(key), Is.EqualTo(key == NewFloorStart.Choir ? FloorHazard.Bell : FloorHazard.AshTide));
 
             // Its gate: the floor's boss out of G with two Cinder Mites - Nine on the Choir at his fitted share and baton
-            // (docs/71 11, 11.11), the Warden on the Observatory at B0b's share with the rule's own blow and hammer.
+            // (docs/71 11, 11.11), the Starved Astronomer on the Observatory at his fitted share (docs/71 12.5) with the rule's
+            // own blow and sextant.
             int boss = Array.IndexOf(floor.Kinds, RoomKind.Boss);
             Assert.That(asset.RoomAt(boss).DisplayName, Is.EqualTo(gate));
             bool nine = number == 4;
-            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_choirmaster_nine" : "enemy_forge_warden"),
-                nine ? "Choirmaster Nine at the Choir's gate" : "the Warden stands in");
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_choirmaster_nine" : "enemy_starved_astronomer"),
+                nine ? "Choirmaster Nine at the Choir's gate" : "the Starved Astronomer at the Observatory's");
             Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyCount, Is.EqualTo(3), "its two Cinder Mites kept");
-            Assert.That(floor.Rooms[boss][0][0], Is.SameAs(nine ? DescentSimulation.ChoirmasterNine : DescentSimulation.Warden));
-            float share = nine ? DescentSimulation.NineGateShare : DescentSimulation.TieredObservatoryWardenShare;
+            Assert.That(floor.Rooms[boss][0][0], Is.SameAs(nine ? DescentSimulation.ChoirmasterNine : DescentSimulation.StarvedAstronomer));
+            float share = nine ? DescentSimulation.NineGateShare : DescentSimulation.AstronomerGateShare;
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(share));
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(nine ? 3.5f : 3.6f), "docs/71 sections 11.4 and 10.4's shares");
+            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(nine ? 3.5f : 3.4f), "docs/71 sections 11.4 and 12.5's shares");
             Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(nine ? 2.5f : 0f), "his baton's scale (docs/71 11.11)");
             Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));

@@ -229,6 +229,41 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/71 15.8 (the review's fix 1): a hero the floor's bell fells in the open lane - the frame before the front
+        // reaches it, it is left a hundredth of a point. The toll's account (bell_toll, the hero struck) is logged before
+        // run_end, which names the bell; until the fix it waited for the bell's next frame, after the log had closed.
+        [UnityTest, Timeout(120000)] public IEnumerator TheBellsTollThatFellsTheHeroIsLoggedBeforeTheRunsEnd()
+        {
+            yield return Load("choir");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();
+            var arena=Object.FindFirstObjectByType<ArenaView>();
+            var movement=Object.FindFirstObjectByType<HeroMovementInput>();
+            Health hero=movement.GetComponent<Health>();
+            BellService bell=setup.Bell;
+            yield return Frames(setup,movement,10);
+            Assert.That(bell.IsRunning,Is.True);
+            NewFloorSpots.Exposed(arena.OpenMap,out float ex,out float ey);
+            movement.PlaceAt(ex,ey);
+            bell.SkipBell(BellRule.PeriodSeconds-bell.Clock.Seconds-.3f);
+            for(int i=0;i<360&&!setup.Run.HasEnded;i++)
+            {
+                movement.PlaceAt(ex,ey);
+                if(!NineFlowTests.FrontReachesNext(bell,ex,ey)){yield return Frame(setup,movement);continue;}
+                Answer(setup);
+                NineFlowTests.Wound(hero,.01f);
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded,hero.IsAlive),Is.EqualTo((true,false)),"The toll fells the hero.");
+            Assert.That(setup.KillerTelemetryId,Is.EqualTo(BellService.KillerId));
+            string log=TelemetryText();
+            int toll=log.LastIndexOf("\"event\":\"bell_toll\""),end=log.LastIndexOf("\"event\":\"run_end\"");
+            Assert.That(toll,Is.GreaterThanOrEqualTo(0),"The toll that felled the hero is logged.");
+            Assert.That(end,Is.GreaterThan(toll),"Before run_end, the run's last line.");
+            Assert.That(NineFlowTests.LineAt(log,toll),Does.Contain("\"hero\":\"struck\""));
+            Assert.That(NineFlowTests.LineAt(log,end),Does.Contain("killed_by:bell_toll"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // ---- The ash tide -------------------------------------------------------------------------------------------------
 
         // "observatory": floor 1 begins on the Ashen Observatory at E on its three terraces - the basin, the middle terrace

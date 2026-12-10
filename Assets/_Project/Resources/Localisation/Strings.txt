@@ -299,6 +299,7 @@ enemy_forge_warden.name	Forge Warden	Ocak Bekçisi	Gate boss.
 enemy_glass_regent.name	Glass Regent	Cam Naibi	Floor 2 boss (naip: regent).
 enemy_rootmother_myrr.name	Rootmother Myrr	Kök Ana Myrr	Floor 3 boss (docs/64). Myrr is her name and stays; Kök Ana: the root mother.
 enemy_choirmaster_nine.name	Choirmaster Nine	Koro Şefi Dokuz	The Choir of Gears' gate boss (docs/71 2, floor 4 with the new floors placed). Nine is his name and his count; Koro Şefi: the choir's conductor.
+enemy_starved_astronomer.name	Starved Astronomer	Aç Gökbilimci	The Ashen Observatory's gate boss (docs/71 3, floor 5 with the new floors placed). Gökbilimci: astronomer; aç: starved (he feeds on the last sunlight).
 enemy_mirror_sentry.name	Mirror Sentry	Ayna Nöbetçisi	Floor 2 elite.
 enemy_pollen_wraith.name	Pollen Wraith	Polen Hortlağı	Floor 3 enemy.
 
@@ -315,6 +316,10 @@ bark.rootmother_myrr.death	Something... is growing underneath.	Altta... bir şey
 bark.choirmaster_nine.spawn	We remember differently.	Biz farklı hatırlıyoruz.	Choirmaster Nine walks out of the Choir's gate, and again at half health. Nine witnesses of one night melted into one organ, still disagreeing (docs/71 2.1).
 bark.choirmaster_nine.telegraph	On the ninth beat—kneel.	Dokuzuncu vuruşta—diz çök.	Choirmaster Nine, the first breath of each phase (the bell tolls on his ninth beat; the hero kneels behind a pillar). Keep the dash.
 bark.choirmaster_nine.death	There were... ten of us.	Biz... on kişiydik.	Choirmaster Nine falls. The hero was the tenth witness.
+bark.starved_astronomer.spawn	Do not look at the sun.	Güneşe bakma.	The Starved Astronomer walks out of the Observatory's gate (docs/71 3.7). He proved the Engine's ash was darkening the sky.
+bark.starved_astronomer.telegraph	The lens has found you.	Mercek seni buldu.	The Starved Astronomer, the first sun spot of each phase (a gold ring at the hero's spot; walk out of it).
+bark.starved_astronomer.death	It was bright... before we fed it.	Parlaktı... biz onu beslemeden önce.	The Starved Astronomer falls; his called ash ebbs.
+bark.starved_astronomer.phase_two	Then let it be dark.	O hâlde karanlık olsun.	The Starved Astronomer at half health, as he calls the ash over the middle terrace (docs/71 section 8, the owner's answer 6).
 
 # ---- Hero weapons (<id>.description is the forge card) and their level-up lines
 weapon_sword.name	Sword	Kılıç	Weapon; HUD badge shows up to 5 letters, else 3.

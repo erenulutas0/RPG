@@ -66,7 +66,8 @@ namespace Cryptforge.UI
         private string _bossId;
         private EnemyLookView _look;
         private readonly BossBarkMemory _memory = new BossBarkMemory();
-        // Whether a boss that speaks again at half health (Choirmaster Nine) has done so in this fight.
+        // Whether a boss that speaks again at half health (Choirmaster Nine; the Starved Astronomer's own line, docs/71 A2) has
+        // done so in this fight.
         private bool _spokePhaseTwo;
         private System.Action _onDied;
 
@@ -103,6 +104,8 @@ namespace Cryptforge.UI
         public int SpawnsSaid { get; private set; }
         public int TelegraphBarks { get; private set; }
         public int DeathsSaid { get; private set; }
+        // docs/71 A2: the half-health lines said (the Starved Astronomer's "Then let it be dark.").
+        public int PhaseTwoSaid { get; private set; }
         // The plate's opacity now (0 while hidden by a mark it could not clear, or with no bark).
         public float ShownAlpha => _group != null && _plate.gameObject.activeSelf ? _group.alpha : 0f;
         // Whether this frame's plate found no place clear of the mark and hid.
@@ -324,6 +327,8 @@ namespace Cryptforge.UI
                 SpawnsSaid++;
             else if (moment == BarkMoment.Telegraph)
                 TelegraphBarks++;
+            else if (moment == BarkMoment.PhaseTwo)
+                PhaseTwoSaid++;
             else
                 DeathsSaid++;
             Show(line.Get());
@@ -408,12 +413,15 @@ namespace Cryptforge.UI
             float dt = Time.deltaTime;
             _elapsedClock += dt;
             Follow();
-            // docs/71 2.7: Choirmaster Nine says his spawn line again as he crosses half his health.
-            if (_boss != null && !_spokePhaseTwo && _service.KeepsCount && _service.IsEnraged)
+            // docs/71 2.7: Choirmaster Nine says his spawn line again as he crosses half his health; docs/71 A2: the Starved
+            // Astronomer his own half-health line as he calls the ash ("Then let it be dark.").
+            if (_boss != null && !_spokePhaseTwo && (_service.KeepsCount || _service.TurnsLens) && _service.IsEnraged)
             {
                 _spokePhaseTwo = true;
-                if (isActiveAndEnabled)
+                if (isActiveAndEnabled && _service.KeepsCount)
                     Say(BarkMoment.Spawn, _boss);
+                else if (isActiveAndEnabled && _memory.Says(BarkMoment.PhaseTwo, true))
+                    Say(BarkMoment.PhaseTwo, _boss);
             }
             if (!_barking)
                 return;

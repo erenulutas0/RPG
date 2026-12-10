@@ -2074,7 +2074,7 @@ stands in there (14.4).
 | The floor | `Floor_ChoirOfGears`: The Belfry's first enemy his definition (the two Mites kept), `_foundryGateHealthShare` **3.5** (`NineGateShare`), `_foundryGateWeaponScale` **2.5** (`NineGateWeaponScale`, N1b), blow scale 0 (the rule's own) - the simulation's floor 4 with `FoundryLevers.NewFloorBoss = Own` | `Data/Floors/` |
 | His count | `WardenSlamService` keeps his `NineCount` for a gate boss carrying `ChoirmasterNine` (Myrr's way: a branch, not a new service), stepped at the slam's point of the frame (order -40), frozen by the reveal and a choice: on `Marked` the ring at the hero's spot and his feet read (`MyrrRule.AtHerFeet`, `ChoirmasterRule.FeetReach` 1.8); on `Landed` `MyrrRule.InSnare` (r 2.0) and `ChoirmasterRule.DownbeatDamage` at the floor's blow scale, him the source; on `Breath` his feet read again (`Breathed`); on `Toll` `BellService.Ring` (`Tolled`). His baton: `MyrrRule.HoldsHook(count.HoldsBatonFor(RecoverySeconds), BatonAtHisFeet)` on his `AttackController` | `Scripts/Core/WardenSlamService.cs` |
 | The mark's readers | `WardenSlamService.IsMarked`, `TelegraphProgress`, `Telegraph`, `HoldsWeapon`, `MarkRadius`: his count's values for Nine, the slam clock's own (bit for bit) for every other gate boss; `WardenSlamView` (his ring at r 2.0: the Warden's mark scaled by `MarkRadius / SlamRadius`), `BossFeelView`, `BossBarkView` and the telemetry's dash hold read them | `WardenSlamView`, `BossFeelView`, `BossBarkView`, `RunTelemetryBridge` |
-| The conductor | `BellService.Conduct(count)` from the frame he is the gate boss (his walk-out, before the reveal, as the simulation's `NineTune`) to his fall (`Conduct(null)`: the floor's clock runs on from where it stood); `Ring()` on his toll (the hush his count holds read into the wave, `WaveHush`); his waves (`TollIsNine`: the tolls between his taking and giving back) read by `BellClock.ReadConducted` (`ChoirmasterRule.TollReach`, no shelter out of the hall): the hero pays `ChoirmasterRule.TollDamage(max, TollShare, the floor's blow scale)` (`IsTollingHero`: run_end's killer `bell_toll`), Nine `TollOnNine` (0.03) of his maximum, every other enemy `TollOnEnemies`; as each of his waves ends in phase two `ChoirmasterRule.HushedPillar(hall, hero)` into `NineCount.Hush` (`Hushed`) | `Scripts/Core/BellService.cs` |
+| The conductor | `BellService.Conduct(count)` from the frame he is the gate boss (his walk-out, before the reveal, as the simulation's `NineTune`) to his fall (`Conduct(null)`: the floor's clock runs on from where it stood); `Ring()` on his toll (the hush his count holds read into the wave, `WaveHush`); his waves (`TollIsNine`: the tolls between his taking and giving back) read by `BellClock.ReadConducted` (`ChoirmasterRule.TollReach`, no shelter out of the hall): the hero pays `ChoirmasterRule.TollDamage(max, TollShare, the floor's blow scale)` (`IsTollingHero`: run_end's killer `nine_toll` since 15.8, `bell_toll` before), Nine `TollOnNine` (0.03) of his maximum, every other enemy `TollOnEnemies`; as each of his waves ends in phase two `ChoirmasterRule.HushedPillar(hall, hero)` into `NineCount.Hush` (`Hushed`) | `Scripts/Core/BellService.cs` |
 | The views | `BellView`: nine ticks round the dais (r 6.0, from the top clockwise; `NineCount.BeatsLit`), the ninth swelling ember through the breath; his breath as the warning (the dais's glow and ring from `BreathProgress`); the hushed pillar's strip drawn hollow (grey) with a brass mute on the pillar from the moment it is chosen; his wave drawn across the hushed strip. `NineView` (new): nine dots over him, lit with the count | `Scripts/UI/BellView.cs`, `Scripts/UI/NineView.cs` |
 | His lines | `BossBark`: `bark.choirmaster_nine.spawn` / `.telegraph` / `.death` - section 2.7's English and Turkish drafts (Biz farklı hatırlıyoruz. / Dokuzuncu vuruşta—diz çök. / Biz... on kişiydik.) and his name (`enemy_choirmaster_nine.name`, Koro Şefi Dokuz) in `Strings.txt`; `BossBarkView` says his telegraph line with the first breath of each phase (not with a downbeat) and his spawn line again as he crosses half his health | `Scripts/Art/BossBark.cs`, `Scripts/UI/BossBarkView.cs`, `Resources/Localisation/Strings.txt` |
 | Telemetry | `nine_toll` as each of his waves ends (in place of `bell_toll` for his tolls): `toll` (his n-th this fight), `phase`, `hushed` (pillar, -1), `hero` (`struck` in the open / `hushed` / `outside` / `sheltered` / `none`), `hero_paid`, `boss_struck`, `boss_paid`, `enemies_struck`, `enemies_killed`, `downbeats` and `downbeat_hits` since his last toll, `floor_clock`, the hero's health | `RunTelemetry.RecordNineToll`, `RunTelemetryBridge.WatchNine`, `CombatSetup` |
@@ -2090,8 +2090,10 @@ frame runs its front from that frame's bell step on both sides. `NineSceneTests`
 (room for room through `FoundrySimulationSceneValueTests.AssertFloor`, the share and scales through `LaterFloorLevers`).
 
 Two differences, both the scene's existing rules: the scene's bell stops when the horde goes (M1, docs/66 9.4), so his last
-wave after his fall is cut where the simulation lets it run to the walls; and the toll on a hero is a hazard's blow with no
-attacker (the floor's `IsTollingHero`), so a hero it fells is logged as `bell_toll`, the simulation's `nine toll`.
+wave after his fall is cut where the simulation lets it run to the walls - the floor's own bell and ash stop the same way,
+and the lead accepts it (the review of 2026-12-10, 15.8); and the toll on a hero is a hazard's blow with no
+attacker (the floor's `IsTollingHero`), so a hero it fells was logged as `bell_toll`, the simulation's `nine toll` - since
+15.8 it is logged as `nine_toll` (`BellService.NineKillerId`).
 
 ### 14.4 Choices where the brief left room (each the lead's to overturn)
 
@@ -2161,6 +2163,222 @@ Unity's gates (the lead's; no Unity in the worktree):
   `_look` set to the appended value 6 and `_paintedArt` cleared; Unity has not imported it here.
 - The em dash in "On the ninth beat—kneel." is the first in the string table; the HUD font's glyph for it is not checked
   here (`BossBarkFlowTests.EveryLineFitsItsPlateInTurkish` lays every line, his included).
-- The scene's bell stops with the horde, so his last wave after his fall does not run on (14.3); the hero's toll death is
-  logged as `bell_toll`.
+- The scene's bell stops with the horde, so his last wave after his fall does not run on (14.3, accepted by the lead); the
+  hero's toll death was logged as `bell_toll` (`nine_toll` since 15.8).
 - The greybox's dots over him and on the dais are flat discs, not art; N3's model carries the chest lights.
+
+## 15. A2 as built (2026-12-10)
+
+Step A2 of section 3.8 on `lead-integrate-52` (`8945fde9`: N2 and A1b merged), after the owner's answers (section 8: every
+recommendation, the permanent squeeze, "Then let it be dark."): **the Starved Astronomer in the scene as a greybox**, at
+the placed Observatory's gate behind `development/floors-4-5.txt` (section 13), in the Warden stand-in's place at the
+simulation's share. His sun spot, his lens (its turn, the focus, the dwell, the walls' shadows, the spacing of his
+landings, phase two's flare and reversal), his sextant's hold and the called tide run through the bodies A1 and A1b built
+and the simulation calls. No setting, package or art-direction file changed; the simulation's sources are untouched
+(15.5). Data outside the repository: `E:/agent-a2/`.
+
+### 15.1 Turning it on
+
+As section 13.1 (a development APK, then `floors-4-5.txt` holding `on`): floors 1-3 as shipped, the Choir as floor 4, the
+Observatory as floor 5. A start on floor 5 (the map choice's fifth card, once floor 4 is cleared) reaches his gate in one
+floor. What the owner sees at the Observatory's gate (The Dome): a gaunt grey-robed figure with a brass telescope rising
+over his head to a great lens walks out of G with two Cinder Mites and says "Do not look at the sun."; from then a
+white-gold beam 6 long and 1.4 wide turns round him counter-clockwise (14 s a turn of turning time), a pale wedge with a
+bright leading edge a second ahead of it. Standing in the light, the hero sees the beam brighten and widen and a gold disc
+swell under its feet: 0.4 s after the light first rests on it, it burns (12 %); crossing it, the disc only flickers. Walls
+(the dome, the stairs' posts, the telescopes) cut the drawn beam short, and a hero behind them is not struck. Every 6 s
+(4 s in phase two) a gold ring (r 1.6) goes down where the hero stands and burns 1.2 s later (10 %); while it is down the
+beam is a dim grey outline, still (the focus), and his first ring of each phase says "The lens has found you.". His
+sextant (the Glass Rod's 5 every 1.8 s) is held from each ring to 1.5 s after its burn - never for a hero within 1.5 of him
+as the ring went down (the Regent's violet feet ring round him pulses then) - and never within a second of the beam or the
+ring landing. At half his health he says "Then let it be dark.", the floor's dashed line jumps to the called line at
+y 35 and beats ember for 3 s, then the ash rises from wherever the floor's front stands at 2.5 units a second over the
+middle terrace and holds: the hero below the line walks at 60 % and, once it holds, pays the floor's drain; the north
+terrace stays dry. In phase two the beam turns faster (11 s), flares at each full turn (a ring round his lens, 1 s) and
+turns back. As he falls ("It was bright... before we fed it.") the called line goes and the ash ebbs off the floor at
+4 units a second, slowing but never draining. `development/new-floor.txt` (M1's floor 1 on the Observatory) is unchanged:
+the Warden still stands in there (15.4).
+
+### 15.2 What and where
+
+| Piece | As built | Where |
+|---|---|---|
+| His definition | `Enemy_StarvedAstronomer` (`enemy_starved_astronomer`): 300, the Glass Rod (5 every 1.8 s, reach 1.7, initial delay 1 - the Glass Regent's weapon asset), walk 0.9, 50 gold / 10 experience - the simulation's `StarvedAstronomer` number for number | `Data/Enemies/` |
+| His prefab | `StarvedAstronomer.prefab`, a variant of `ForgeWarden.prefab` (Myrr's and Nine's route: the Warden's machinery and its 50 % `EnrageBehaviour`), with the new `StarvedAstronomer` component and the greybox look: `EnemyLook.Astronomer` (appended, 7; `EnemyArt.DrawAstronomer`, 27 x 62 texels: a narrow grey star-chart robe with a few white stars, an ash-grey eye cloth with the light leaking through, long thin arms, a brass telescope from his back to a great lens over his head; the attack frame raises his right hand to the lens and the glass blazes), no painted set | `Prefabs/Enemies/`, `Scripts/Combat/StarvedAstronomer.cs`, `Scripts/Art/EnemyArt.cs` |
+| The floor | `Floor_AshenObservatory`: The Dome's first enemy his definition (the two Mites kept), `_foundryGateHealthShare` **3.4** (`AstronomerGateShare`), blow and weapon scales 0 (the rule's own) - the simulation's floor 5 with `FoundryLevers.NewFloorAstronomer` | `Data/Floors/` |
+| His fight | `WardenSlamService` (made `partial`; `WardenSlamService.Astronomer.cs`) keeps his fight for a gate boss carrying `StarvedAstronomer` (a branch, as Myrr's and Nine's): the Warden's clock tuned to `SpotEvery` / `SpotEveryPhaseTwo` / `SpotTelegraph`; his lens made once (`new LensSweep()`) and started each fight at `AstronomerRule.BearingTenths(him - hero)`; each running frame (frozen by the reveal and a choice), the simulation's `AstronomerStep` in its order: on `Marked` the ring at the hero's spot and his feet read (`MyrrRule.AtHerFeet`, `FeetReach` 1.5: `SextantFree`); on `Slammed` `MyrrRule.InSnare` (r 1.6) and `AstronomerRule.SpotDamage` at the floor's blow scale, him the source, then `LensSweep.Burnt`; `LensSweep.Advance(dt, phase two, the clock marked)`; `LensSweep.Strikes(ref memory, ref dwell, dt, hero, him, the floor's OpenMap, seconds since his sextant landed)` -> `AstronomerRule.BeamDamage` with no attacker (`IsBeamingHero`); his sextant `AstronomerRule.SextantHeld(clock.HoldsWeapon, SextantFree, since the beam, in the marked ring, clock.BlowDueIn, since the spot, SpacingSeconds)` on his `AttackController`. His sextant's landings are read off the hero's `Damaged` (him the source, not the spot's blow). `MarkRadius` is the spot's 1.6 for every reader of the mark | `Scripts/Core/WardenSlamService.cs`, `WardenSlamService.Astronomer.cs` |
+| The called tide | `AshTideService`: as he walks out `PrepareCall` (a `CalledTide` on the floor's `AshTide`; the view builds then); at half his health `CallTide` at the floor's clock as the service last read it (the simulation's rule clock as `StepWarden` reads it); from the call the slow is `CalledTide.InAsh` and the drain `CalledTide.Drains` through the hero's one `AshExposure` (the floor's own ash always, the called ash only once it holds); at his fall (or the run's end) `ReleaseTide`: the called front ebbs on a clock of its own from the floor's last reading (the floor's horde and clock go with him), slowing, draining nothing. `CalledPhase`, `CalledFrontY`, `HeroInCalledAsh`, `IsCalledDrain` (run_end's `called_ash`) | `Scripts/Core/AshTideService.cs` |
+| The views | `LensSweepView` (new): the beam a strip in his lens's white-gold (`#FFE8A3`) along `LensSweep.UnitX` / `UnitY` to its reach, `HalfWidth` either side, each vertex at its ground's height, stopped at the first solid cell (`OpenMap.SolidBetween`; view only), a dim grey outline while dark; the dwell as the beam widening (up to x1.35) and brightening and a gold disc swelling under the hero (`HeroDwell / DwellSeconds`); the wedge (`WedgeTenths` in `NextDirection`, a fan from the table's units) with a bright leading edge; the flare ring round his lens (`Flaring`, `FlareProgress`). `AshTideView`: the called line (ember, beating through the call's warning, the floor's lines hidden) and the called ash's cells from the floor's farthest reach to y 35, drawn to `CalledFrontY` through the rise, the hold and the ebb. `WardenSlamView`: his ring at r 1.6 in white-gold; the Regent's feet ring round him, pulsing through a beat that found the hero at his feet (no windup raised then) | `Scripts/UI/LensSweepView.cs`, `AshTideView.cs`, `WardenSlamView.cs` |
+| His lines | `BossBark`: `bark.starved_astronomer.spawn` / `.telegraph` / `.death` / `.phase_two` - section 3.7's English and Turkish drafts (Güneşe bakma. / Mercek seni buldu. / Parlaktı... biz onu beslemeden önce.) and section 8's half-health line "Then let it be dark." (O hâlde karanlık olsun., a draft); his name (`enemy_starved_astronomer.name`, Aç Gökbilimci) in `Strings.txt`. `BarkMoment.PhaseTwo` appended (his alone; `BossBarkMemory` says it once); `BossBarkView` says it as he crosses half his health; the telegraph line rides the first spot of each phase as the Warden's does | `Scripts/Art/BossBark.cs`, `Scripts/UI/BossBarkView.cs`, `Resources/Localisation/Strings.txt` |
+| Telemetry | `lens_pass` as each pass of the lit beam over the hero closes: `pass` (its number in his fight), `phase`, `outcome` (`struck` / `escaped`: in the light, left before the dwell / `shaded`: every frame behind a wall / `spent`: its pass already spent), `dwell` (the longest), `in_ash`, `hero_paid`, `floor_clock`, the hero's health. `called_tide` as his fight ends with the tide called: `called_at`, `walk_north` (seconds from the call to the hero north of the line, -1 never), `hero_seconds` and `held_seconds` in the called ash alone, `ticks`, `drained`. `astronomer_fight` as his fight ends: `fell`, `seconds`, `phase_two_at`, `spots`, `spot_hits`, `feet_spots`, `passes`, `beam_hits`, `beam_escapes`, `beam_shaded`, `sextant_hits`, `sextant_feet_hits`, `reversals`, `called`. `run_end.killed_by`: `lens_beam` for the beam, `called_ash` for the called ash's drain (the floor's own stays `ash_tide`), his id for the spot and the sextant | `RunTelemetry.RecordLensPass` / `RecordCalledTide` / `RecordAstronomerFight`, `RunTelemetryBridge.WatchAstronomer`, `CombatSetup` |
+
+### 15.3 Parity with the simulation
+
+Every number is `AstronomerRule`'s at the default `AstronomerLevers` (the simulation's `FoundryLevers.AstronomerLevers`
+null), through the one never-inlined body each the simulation calls: `BearingTenths`, `TurnRate` / `StepTenths` (the
+angle in whole tenths, its remainder carried), the table's `BeamUnitX` / `BeamUnitY` (built once, its checksum
+`4c787dc5` asserted in EditMode by `AstronomerSceneTests` as well as `AstronomerRuleTests`), `InBeam` (`RegentRule.InLane`),
+`Shaded` (`OpenMap.SolidBetween`), `Spaced`, `SextantHeld`, `SpotDamage`, `BeamDamage`, `MyrrRule.InSnare` / `AtHerFeet`,
+`WardenRule.BlowShare`, and `CalledTide`'s `InAsh`, `Drains`, `CalledFrontY`, `Phase`. No float is rounded to an int in his
+fight but the beam's step inside `StepTenths` (`(int)(float)(want + .5f)`). The clock, the lens and the strike are stepped
+where the slam service steps (order -40, after the encounter, before every attacker), as `StepWarden` runs before the
+simulation's enemies; the call reads the floor's clock as the ash service last read it, as `AstronomerPhaseTwo` reads
+the rule clock before `StepNewFloor` adds the frame. `AstronomerSceneTests` holds the assets to the simulation (room for
+room through `FoundrySimulationSceneValueTests.AssertFloor`, the share and scales through `LaterFloorLevers`).
+
+Three differences, each the scene's: the dwell and the spacing are summed in scaled frame seconds (`Time.deltaTime`,
+`Time.time`) where the simulation sums its fixed step; the called ash's ebb after his fall runs on the service's own clock
+(the scene's floor clock stops with the horde at his fall, the simulation's rule clock runs on) - it drains nothing either
+way; and his sextant's landing was read off the hero's damage (him the source) where the simulation counts its
+`EnemyAttack` - since 15.8 it is read off his own attacker's `Struck`, every swing at the hero, as the simulation's.
+
+### 15.4 Choices where the brief left room (each the lead's to overturn)
+
+- *"Then let it be dark." is his half-health line*, said as he calls the ash (section 8's answer 6 and 12.8 item 3 say
+  half health; the brief named it his fall line). His fall keeps section 3.7's "It was bright... before we fed it.".
+  Moving it to his fall is one line in `BossBarkView` and the table's note.
+- *A branch of `WardenSlamService`* (in a partial file of its own), not an `AstronomerService` (section 3.5 allowed
+  either): every reader of a gate boss's mark already follows the service, as for Myrr and Nine.
+- *The dwell is drawn twice*: the beam brightening and widening, and a disc under the hero. Both are the greybox's; A3's
+  art may keep one.
+- *The beam's quad stops at the first solid cell* (12.11.6 item 3) by a bisection of `OpenMap.SolidBetween` from his lens
+  (six steps, a fiftieth of the reach): the view's, not the rule's.
+- *The called ash slows during its ebb* (the hall's full width under the ebbing front), drains nothing; the floor's own
+  tides stop with the horde at his fall as they do for the stand-in.
+- *Only `floors-4-5.txt` plays him.* Section 3.8's `new-floor.txt` `observatory` / `observatory warden` words (M1's floor-1
+  placement) are not built, as N2 did not build Nine's: floor 1's rooms come from the court's floor 1, so he would need
+  floor 1's own share (`AstronomerFloorOneShare` 9, unfitted).
+- *Telemetry*: `lens_pass`, `called_tide` and an `astronomer_fight` summary (the spots and the sextant), not section 4's
+  per-move `boss_move`.
+
+### 15.5 The gate: nothing changes without the switch
+
+Docs/65 2.5's gate as sections 9.8, 13.5, 13.7 and 14.5: docs/62 12.6's command on 2 and 4 floors and P0a's Outworks
+probe (the scripts `E:/agent-n2/gate/gate.sh` / `compare.sh` copied to `E:/agent-a2/gate/` with their paths), from a
+binary built at `lead-integrate-52` (`8945fde9`; its sources exported with `git archive` to `E:/agent-a2/before/`, removed
+after - the same sources a temporary worktree would hold, without its checkout) and one built at this step's code
+(`9b2d4ccc`): **15 of 17 files byte-identical** (2 floors: `foundry-batch.csv` 1,096,948 bytes, `foundry-batch-floor2.csv`
+137,739, `foundry-cohorts-floor2.csv` 533,288, `foundry-cohorts.md`, `foundry-gate.md`; 4 floors: the same five,
+`foundry-cohorts-floor3.csv` 501,424, `foundry-finale.csv` 361,145, `foundry-finale.md`; `outworks-p0a.csv` 111,946 and
+`outworks-p0a.md`), the two `foundry-batch.md` differing only in the date line and the `Wall s` column (2 lines each).
+The simulation's sources are untouched; the shared pure code this step changed (`EnemyArt`, `BossBark`, `RunTelemetry`)
+only gained a look, four lines, a bark moment and three events the simulation never reads. In the scene, without
+`floors-4-5.txt` the Observatory's asset is never played (the shipped chain does not reach it), `AshTideService` and
+`LensSweepView` are not added, and every other gate boss reads what it read: the service's new branch keys on the
+`StarvedAstronomer` component, the ash service's on a called tide only he makes ready, the killers' new ids on flags only
+his fight raises.
+
+### 15.6 Tests and checks
+
+- EditMode (new): `AstronomerSceneTests` (6): the Observatory's gate holds his definition at the simulation's share with the
+  rule's own blow and sextant (the whole floor through `AssertFloor`, `LaterFloorLevers`, the spot's and beam's pay); his
+  definition is the simulation's body; his prefab is a greybox variant of the Warden's carrying `StarvedAstronomer`, the
+  50 % enrage and `EnemyLook.Astronomer` (7), no painted set; the scene plays the rule's numbers, the simulation's
+  defaults, the beam's table to its checksum and the called tide's on the floor's ash; the view's beam stops at the
+  north-west telescope's face; only the Observatory names him.
+- PlayMode (new): `AstronomerFlowTests` (4): with `floors-4-5.txt` a run from floor 5 reaching the Observatory's gate meets
+  him (out of G with two Mites at 3.4; his clock the spot's, his lens pointing away from the hero and still through the
+  reveal, the called tide made ready; his spawn line; the first spot's ring at the hero's spot, the lens dark, his sextant
+  held, his telegraph line; out of the ring nothing burns and the lens relights where it stopped, its wedge shown); the
+  beam spares a hero crossing it back (0.29 s in the light, the pass logged `escaped`), never strikes a hero standing in
+  its lane behind a wall (40 frames, the dwell held at 0, the light drawn short of the hero), strikes a hero standing in it
+  once its light has rested 0.4 s, for 12 %; at half health his line, the called line ember through the warning (the
+  floor's lines hidden), the ash rising and holding at y 35 (drawn to it over the middle terrace), the hero there slowed
+  and drained, the north terrace dry; at his fall it ebbs off the floor draining nothing (`called_tide`,
+  `astronomer_fight` logged); a frame of his fight - the clock, the lens and its strike, the beam's view, the spot's ring,
+  the ash's frame and view - allocates nothing with the beam sweeping, its light resting on the hero, a spot down and the
+  called tide rising.
+- Changed: `NewFloorsPlacedSceneTests.ANewFloorIsTheSimulationsPlacedFloor` (the Observatory against the simulation with
+  the Astronomer), `NewFloorsPlacedFlowTests` (the climb meets him at the Observatory's gate at 3.4, his lens turning),
+  `NineSceneTests.OnlyTheChoirNamesNine` (the Observatory's gate names its own boss), `EnemyArtTests` (the eighth look's
+  size and materials) and `EnemySpriteCacheTests` (eight looks: 50 sprites), `BossBarkRuleTests` (his four lines, 16 in
+  all; `PhaseTwo` his alone and said once).
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,644 passed**, none failed (no new CombatChecks
+  test: `BossBarkRuleTests` and `EnemyArtTests`, both compiled there, gained his lines and look). `dotnet build
+  Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
+  0 warnings (and so on `lead-integrate-52` untouched, before this step). Seven new `.meta` files, fresh random GUIDs, each
+  found once.
+
+Unity's gates (the lead's; no Unity in the worktree):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "AstronomerSceneTests;AstronomerRuleTests;AstronomerSimulationTests;NineSceneTests;NewFloorsPlacedSceneTests;NewFloorsPlacedTests;EnemyArtTests;BossBarkRuleTests;LocalisationTableTests;LocalisationTests;RunTelemetryTests;FoundrySimulationSceneValueTests;AshTideRuleTests;AshenObservatoryTests;OpenMapTests;WardenRuleTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AbilityFlowTests;AstronomerFlowTests;NewFloorsPlacedFlowTests;NewFloorsFlowTests;NineFlowTests;EnemySpriteCacheTests;BossBarkFlowTests;BossFeelTests;WardenLookTests;GateBossFlowTests;GateHoldFlowTests;WardenFlowTests;MyrrFlowTests;GlassRegentFlowTests;RiftbladeFlowTests;TelemetryFlowTests;FoundryRunEndFlowTests"
+
+### 15.7 Doubts
+
+- *Not run here*: every Unity test above. The flows were written against the code, not watched. `AstronomerFlowTests`'
+  beam flow places the hero each frame relative to where he stands and where the beam points; its wall part searches each
+  frame for a point in the lit lane behind a solid cell within the reach, parking the hero in the centre stairway between
+  the stairs' posts (he follows it there) - it relies on him and the beam coming round to a post or the dome inside its
+  two minutes of real time.
+- The prefab variant was written by hand from Nine's (the same local file ids), with `_look` 7 and `_paintedArt` cleared;
+  Unity has not imported it here.
+- The called tide is called at the floor's clock as the ash service last read it (a frame behind the encounter's), as the
+  simulation reads its rule clock; a call refused because the floor's clock is not running that frame (no horde) would
+  leave him without a squeeze for the fight.
+- The felt row (12.11.5: first-card struck 0.40 a fight) is the lead's to read again on the phone with the beam and its
+  dwell drawn; the greybox's wedge (25 degrees, pale) and the dwell's disc are the levers the lead named, not a shorter
+  dwell.
+- The Turkish half-health line "O hâlde karanlık olsun." is a draft for the owner.
+
+### 15.8 The review's fixes (2026-12-10)
+
+A read-only review of N2 and A2 found five faults in the two gate bosses' scene code; each was checked against the code
+and fixed on `bd93422c` (A2 on N2). With the development switches off nothing of play changes: the new hook closes only
+accounts that the frame after would have closed, the sextant's branch keys on the Astronomer, the new killer id on his
+toll, and the views' new condition on a run already over.
+
+1. **A death to either boss lost his telemetry.** The hero's death ends the run inside the blow (`CombatSetup.OnHeroDied`,
+   `Run.End`), and `RunTelemetry` closes on `Run.Ended`; the Astronomer's fight (`lens_pass`, `called_tide`,
+   `astronomer_fight`), the running bell wave's account (`bell_toll`, `nine_toll`) and the open ash tide (`ash_tide`) were
+   closed on the next frame, after the log had stopped. Now `RunState.Ending` is raised once, before the outcome is set
+   and before `Ended` (an `End` called from inside it is ignored), and `CombatSetup.CloseRunningAccounts` closes, in this
+   order, the Astronomer's fight (`WardenSlamService.CloseOnRunEnding`: the open pass, the called tide's release, the
+   fight's account), the bell's running wave (`BellService.CloseOnRunEnding`: `Tolled`) and the ash's open tide
+   (`AshTideService.CloseOnRunEnding`: `TideEnded`) - each then finds nothing to close on the next frame, so nothing is
+   logged twice, and `run_end` stays the run's last line. So that the account a death closes is whole, the killing blow's
+   own share is written before it lands: the beam's pass (`WatchPass` before the strike, so a felling pass reads
+   `struck`), the toll's `HeroPaid` (both the floor's and his), the drain's tick into `TideDamage` / `CalledTicks` /
+   `CalledDrained`. Enemies a felling wave strikes later in the same frame are not in its account. A run that ends in
+   victory or extraction with a wave or a tide running now logs it too. The floor's own bell and ash gaining their last
+   record at a death is intended.
+2. **The sextant's spacing counted landed damage in the scene, every swing in the simulation.** The landing was heard on
+   the hero's `Health.Damaged`, which a hit turned by the Phase Dash guard or wholly absorbed by a ward never raises; the
+   simulation marks it on every swing of its `EnemyAttack`. Now `WardenSlamService` hears his own attacker's
+   `AttackController.Struck` (subscribed as he becomes the gate boss, given up as the gate boss changes and in
+   `OnDestroy`); `AstroSextantHits` (`astronomer_fight.sextant_hits`) counts his swings that reached the hero, turned or
+   warded ones included, as the simulation's count does. `SextantLandedAt` exposes the landing the beam's spacing reads.
+   A swing that fells the hero is heard after the run has ended (`Struck` follows the blow), so it is not in the fight's
+   count.
+3. **Nine's toll kills were logged as `bell_toll`.** `CombatSetup.OnHeroDamaged` names `BellService.NineKillerId`
+   (`nine_toll`) when the toll on the hero is his (`Bell.TollIsNine`), as `lens_beam` and `called_ash` name the
+   Astronomer's. The killer ids live on the services (`RunTelemetry` has no list of them; no test listed them).
+4. **The lens and Nine's count stayed drawn behind the result screen.** `LensSweepView` and `NineView` hide when the run
+   has ended (`WardenSlamService.RunEnded`), as the service withdraws the mark.
+5. **Nine's body raised its windup through a free beat.** `WardenSlamView.OnMarked` raises no windup for Nine when his
+   baton is free (`KeepsCount && BatonAtHisFeet`), as for the Astronomer's free sextant.
+
+Not fixed, by the lead's decision: Nine's last wave is cut short after his fall in the scene (14.3).
+
+Tests (written for the lead to run; no Unity in the worktree):
+
+- EditMode: `RunEndTests.EndingIsRaisedOnceBeforeTheOutcomeAndBeforeEnded` (also in CombatChecks).
+- PlayMode: `AstronomerFlowTests.TheBeamThatFellsTheHeroLogsHisFightBeforeTheRunsEnd` (in phase two, the hero left a
+  hundredth of a point the frame before the beam's dwell is full: `lens_pass` (struck), `called_tide`,
+  `astronomer_fight` (fell false), `run_end` (killed_by:lens_beam) in that order; the lens hidden behind the result);
+  `AstronomerFlowTests.ADashTurnedSextantSwingStillSpacesTheBeam` (guarded at his feet: his swings land nothing, each is
+  counted and `SextantLandedAt` is the swing's time); `NineFlowTests.HisTollThatFellsTheHeroIsLoggedAsHisBeforeTheRunsEnd`
+  (the frame before his wave's front reaches the hero in the open lane: `nine_toll` (struck) before `run_end`
+  (killed_by:nine_toll); his count hidden behind the result); `NewFloorsFlowTests.TheBellsTollThatFellsTheHeroIsLoggedBeforeTheRunsEnd`
+  (M1's Choir: `bell_toll` (struck) before `run_end` (killed_by:bell_toll)).
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,645 passed** (1,644 before; the new `RunEndTests` test is compiled there); `dotnet build
+  Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors,
+  0 warnings.
+
+Unity's gates:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "RunEndTests;RunTelemetryTests;AstronomerSceneTests;NineSceneTests;NewFloorsPlacedSceneTests;FoundrySimulationSceneValueTests;AstronomerSimulationTests;NineSimulationTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "AbilityFlowTests;AstronomerFlowTests;NineFlowTests;NewFloorsFlowTests;NewFloorsPlacedFlowTests;TelemetryFlowTests;FoundryRunEndFlowTests;RunResultTests;GateBossFlowTests;WardenFlowTests;MyrrFlowTests;GlassRegentFlowTests;RiftbladeFlowTests;BossFeelTests;WardenLookTests;PitEruptionFlowTests"
+
+Doubts: the three death flows lower the hero's health a frame or two before the blow (a sourceless wound, through its
+armour), so a horde enemy's bite in that window would name another killer; the Mites beside the boss are felled first.

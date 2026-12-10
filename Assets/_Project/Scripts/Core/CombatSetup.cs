@@ -180,8 +180,9 @@ namespace Cryptforge.Core
         // named that enemy (the run flow's review, 2026-11-11). An enemy's next hit clears it.
         public bool LastHurtByPit { get; private set; }
         // docs/66 M1: a new floor's rule hurt the hero after any enemy's hit - the bell's toll or the ash's drain, whose blows
-        // have no attacker either - its killer id (BellService.KillerId, AshTideService.KillerId); null otherwise, and always
-        // on every other run. An enemy's next hit clears it.
+        // have no attacker either - its killer id (BellService.KillerId or NineKillerId, AshTideService.KillerId or
+        // CalledKillerId, WardenSlamService.BeamKillerId); null otherwise, and always on every other run. An enemy's next hit
+        // clears it.
         public string LastHurtByHazard { get; private set; }
         // The killer telemetry writes into run_end's cause (killed_by:<id>): the pit's id, a floor rule's, the last
         // attacker's, or none.
@@ -498,12 +499,21 @@ namespace Cryptforge.Core
             }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
+            // docs/71 15.8: the fights and floor rules still running close their accounts as the run ends, before run_end.
+            Run.Ending += CloseRunningAccounts;
             // docs/71 N2: Choirmaster Nine, the placed Choir's gate boss, conducts its bell: his count drawn over him and his
             // tolls logged (nine_toll). Only on a run with the new floors' rules.
             if (Bell != null)
             {
                 gameObject.AddComponent<NineView>().Initialize(Warden);
                 telemetry.WatchNine(Bell, Warden);
+            }
+            // docs/71 A2: the Starved Astronomer, the placed Observatory's gate boss: his lens drawn and his fight logged
+            // (lens_pass, called_tide, astronomer_fight). Only on a run with the new floors' rules.
+            if (AshTide != null)
+            {
+                gameObject.AddComponent<LensSweepView>().Initialize(Warden);
+                telemetry.WatchAstronomer(Warden, AshTide);
             }
             // docs/69's unlock feats, counted only while a hero on the roster asks one (HeroUnlockFeat).
             WatchUnlockFeats();
@@ -922,9 +932,12 @@ namespace Cryptforge.Core
                 LastHurtByPit = true;
                 return;
             }
-            // docs/66 M1: the bell's toll or the ash's drain (never on any other run).
-            string hazard = Bell != null && Bell.IsTollingHero ? BellService.KillerId
-                : AshTide != null && AshTide.IsDrainingHero ? AshTideService.KillerId : null;
+            // docs/66 M1: the bell's toll or the ash's drain (never on any other run); docs/71 A2: the Astronomer's called ash
+            // and his beam, whose blows have no attacker either (never off his fight); docs/71 15.8: Nine's toll as his own.
+            string hazard = Bell != null && Bell.IsTollingHero ? Bell.TollIsNine ? BellService.NineKillerId : BellService.KillerId
+                : AshTide != null && AshTide.IsDrainingHero
+                    ? AshTide.IsCalledDrain ? AshTideService.CalledKillerId : AshTideService.KillerId
+                : Warden != null && Warden.IsBeamingHero ? WardenSlamService.BeamKillerId : null;
             if (hazard != null)
             {
                 LastHurtByHazard = hazard;
@@ -941,6 +954,22 @@ namespace Cryptforge.Core
         }
 
         private void OnHeroDied() => Run.End(RunOutcome.Defeat);
+
+        // docs/71 15.8 (the review's fix 1): the run is ending (RunState.Ending, raised before Ended and so before the
+        // telemetry's run_end). The Astronomer's fight closes (its open pass, the called tide, the fight's account), then the
+        // bell's running wave (bell_toll, or nine_toll for his), then the ash's open tide (ash_tide) - each, until now, closed
+        // the frame after the run had ended, when the telemetry had already stopped listening. Nothing of play changes: each
+        // closes only what it would have closed a frame later, and on a run without the new floors only the gate boss's
+        // service is here, closing nothing (its branch keys on the Astronomer's fight).
+        private void CloseRunningAccounts()
+        {
+            if (Warden != null)
+                Warden.CloseOnRunEnding();
+            if (Bell != null)
+                Bell.CloseOnRunEnding();
+            if (AshTide != null)
+                AshTide.CloseOnRunEnding();
+        }
 
         // The hero the run plays (docs/45): the one chosen on the map choice for this load, then development/hero.txt, then
         // the profile's choice, each only when it may be played; otherwise the default. A choice the roster no longer has

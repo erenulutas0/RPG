@@ -14,7 +14,9 @@ namespace Cryptforge.Art
         Mite,
         // docs/71 N2's greybox for Choirmaster Nine, the Choir of Gears' gate boss, until N3's model: appended, so every
         // serialized look keeps its number.
-        Choirmaster
+        Choirmaster,
+        // docs/71 A2's greybox for the Starved Astronomer, the Ashen Observatory's gate boss, until A3's model: appended.
+        Astronomer
     }
 
     // Two idle/walk frames and the attack frame. IdleB bobs the figure one texel up (the mite's flame flickers
@@ -50,6 +52,8 @@ namespace Cryptforge.Art
         public const int MiteHeight = 16;
         public const int ChoirmasterWidth = 31;
         public const int ChoirmasterHeight = 60;
+        public const int AstronomerWidth = 27;
+        public const int AstronomerHeight = 62;
         // The bar above an enemy's head: a dark backing with a one-texel outline and the red fill inside it.
         public const int HealthBarWidth = 26;
         public const int HealthBarHeight = 5;
@@ -145,6 +149,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Warden: return WardenWidth;
                 case EnemyLook.Mite: return MiteWidth;
                 case EnemyLook.Choirmaster: return ChoirmasterWidth;
+                case EnemyLook.Astronomer: return AstronomerWidth;
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -160,6 +165,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Warden: return WardenHeight;
                 case EnemyLook.Mite: return MiteHeight;
                 case EnemyLook.Choirmaster: return ChoirmasterHeight;
+                case EnemyLook.Astronomer: return AstronomerHeight;
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -176,6 +182,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Warden: return DrawWarden(pose);
                 case EnemyLook.Mite: return DrawMite(pose);
                 case EnemyLook.Choirmaster: return DrawChoirmaster(pose);
+                case EnemyLook.Astronomer: return DrawAstronomer(pose);
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -508,6 +515,49 @@ namespace Cryptforge.Art
             // A visor slit for a face.
             SeamPath(figure, brass.Seam, brass, cx - 2, 47 + lift, cx + 2, 47 + lift);
             return Finish(figure, cx, 9);
+        }
+
+        // The Starved Astronomer as a greybox (docs/71 A2; A3 builds his model): a gaunt, very tall figure in a long grey robe
+        // (a star chart, a few of its stars still white), his eyes bound in an ash-grey cloth with the white-gold light leaking
+        // through, and a great brass telescope grown out of his back, rising over his head to a lens facing forward. His arms
+        // hang long and thin; the attack frame (his focus) raises his right hand to the wheel at the lens and the lens blazes.
+        // Visual only: nothing reads it.
+        private static PixelCanvas DrawAstronomer(EnemyPose pose)
+        {
+            const int cx = 13;
+            var figure = new PixelCanvas(AstronomerWidth, AstronomerHeight);
+            int lift = Lift(pose);
+            bool attack = pose == EnemyPose.Attack;
+            Tones robe = StoneTones;
+            Tones brass = BrassTones;
+
+            // The telescope behind him first: its tube from his back up past his head, the lens's rim at its top.
+            Limb(figure, cx + 3, 30 + lift, cx + 6, 50 + lift, brass);
+            Limb(figure, cx + 4, 30 + lift, cx + 7, 50 + lift, brass);
+            // The robe to the floor, narrow, then the gaunt chest and the head on a thin neck.
+            Place(figure, Boulder(5, 13, robe, false), cx, 15 + lift, robe.Seam);
+            Place(figure, Boulder(4, 6, robe, false), cx, 34 + lift, robe.Seam);
+            Place(figure, Boulder(3, 3, robe, false), cx, 44 + lift, robe.Seam);
+            // The great lens over his head, facing forward: a polished brass ring round a pale glass.
+            Place(figure, Boulder(5, 5, brass, true), cx + 6, 54 + lift, brass.Seam);
+            int glass = attack ? 2 : 1;
+            figure.FillRect(cx + 6 - glass, 54 + lift - glass, glass * 2 + 1, glass * 2 + 1, PixelPalette.StarWhite);
+            // The arms: long and thin, hanging to his knees; in the focus his right hand turns the wheel at the lens.
+            Limb(figure, cx - 4, 38 + lift, cx - 7, 18 + lift, robe);
+            if (attack)
+                Limb(figure, cx + 4, 38, cx + 9, 48, robe);
+            else
+                Limb(figure, cx + 4, 38 + lift, cx + 7, 18 + lift, robe);
+            Grain(figure, robe, 13);
+
+            // The robe's burned-out star chart: a few stars left, white on the grey.
+            foreach ((int sx, int sy) in new[] { (-3, 8), (2, 13), (-1, 20), (3, 24), (-2, 29) })
+                InkOn(figure, cx + sx, sy + lift, PixelPalette.StarWhite, robe);
+            // The ash-grey cloth over his eyes and the light leaking through it.
+            figure.FillRect(cx - 3, 44 + lift, 7, 1, PixelPalette.SilverDark);
+            figure.Set(cx - 1, 44 + lift, PixelPalette.BrassLight);
+            figure.Set(cx + 1, 44 + lift, PixelPalette.BrassLight);
+            return Finish(figure, cx, 8);
         }
 
         // The cinder mite: a dark ember ball on four stubs with two bright eyes, a lava grin and a flame crown that

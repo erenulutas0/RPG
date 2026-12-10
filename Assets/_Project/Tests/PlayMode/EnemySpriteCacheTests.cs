@@ -51,7 +51,7 @@ namespace Cryptforge.Tests
             }
             sprites.Add(EnemySpriteCache.BarBack);
             sprites.Add(EnemySpriteCache.BarFill);
-            Assert.That(sprites.Count, Is.EqualTo(44), "All seven looks (docs/71 N2's Choirmaster greybox the seventh) and both bars have a bounded native resource cost.");
+            Assert.That(sprites.Count, Is.EqualTo(50), "All eight looks (docs/71 N2's Choirmaster greybox the seventh, A2's Astronomer the eighth) and both bars have a bounded native resource cost.");
             Assert.That(EnemySpriteCache.BarFill.pivot, Is.EqualTo(new Vector2(0f, 1.5f)));
             Assert.Throws<ArgumentOutOfRangeException>(() => EnemySpriteCache.Get((EnemyLook)99));
             yield return null;
