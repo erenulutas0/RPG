@@ -255,6 +255,8 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroesSimulationTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewHeroSkillsTests.cs" />
+    <!-- docs/70 section 17 (2026-12-10): the Beaconkeeper's gate fights with skills 2 and 3 - the research levers. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/SableGateFightTests.cs" />
     <Compile Include="NewHeroesResearch.cs" />
     <!-- docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its rule, the simulation's skill and their
          tests; built with Coil Anchor as skill 3 on 2026-12-09 (docs/69 section 14: AbilityKind.Barrage, CoilAnchor). -->
