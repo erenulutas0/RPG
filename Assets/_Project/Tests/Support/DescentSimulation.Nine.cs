@@ -41,6 +41,12 @@ namespace Cryptforge.Tests
         public const float NineGateShare = 3.5f;
         // ...and on M2's floor 1 (new-floor.txt's greybox placement: floor 1's tier, its blow and weapon at floor 1's 0.85).
         public const float NineFloorOneShare = 9f;
+        // His baton's scale at B0b's floor 4 (the floor's _foundryGateWeaponScale; FoundryLevers.NineWeaponScale 0 reads
+        // it): docs/71 N1b's fit with ChoirmasterRule.FeetReach 1.8, so his baton takes from each cohort about what the
+        // stand-in's hammer took (seeds 1-200: careful 4.3 / 5.1 %, standing 15.2 / 15.9 %, first-card 4.6 / 6.0 %, clumsy
+        // 5.6 / 5.1 % of the hero's maximum a fight). He swings rarely - held through most of his count, out of reach while
+        // the hero shelters - so each swing weighs more than the hammer's.
+        public const float NineGateWeaponScale = 2.5f;
 
         // Which boss a new floor's gate holds (docs/71 section 4).
         internal enum NewFloorBoss
@@ -78,8 +84,8 @@ namespace Cryptforge.Tests
         {
             // docs/71: the new floors' own gate bosses (off: the Warden stand-in). Read only on a floor that plays the Choir.
             public NewFloorBoss NewFloorBoss;
-            // Research only: Nine's numbers (null: ChoirmasterRule's), his share on B0's floor 4 (0: NineGateShare) and his
-            // blow and baton against the rule's (0: 1, today's frame; docs/63 17's cost-neutral fight).
+            // Research only: Nine's numbers (null: ChoirmasterRule's), his share on B0's floor 4 (0: NineGateShare), his blow
+            // against the rule's (0: 1, today's frame; docs/63 17's cost-neutral fight) and his baton's (0: NineGateWeaponScale).
             public ChoirmasterLevers NineLevers;
             public float NineHealthShare;
             public float NineBlowScale;
@@ -97,7 +103,7 @@ namespace Cryptforge.Tests
             SwapGateBoss(floor, levers);
             floor.GateHealthShare = levers.NineHealthShare > 0f ? levers.NineHealthShare : NineGateShare;
             floor.GateBlowScale = levers.NineBlowScale;
-            floor.GateWeaponScale = levers.NineWeaponScale;
+            floor.GateWeaponScale = levers.NineWeaponScale > 0f ? levers.NineWeaponScale : NineGateWeaponScale;
         }
 
         // M2's floor 1 on the Choir with Nine at its gate (NewFloorOf): only his body; floor 1's share and scales are the

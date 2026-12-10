@@ -20,7 +20,7 @@ namespace Cryptforge.Combat
     //   TollShare (at the floor's blow scale), every other enemy TollOnEnemies of its own maximum, Nine TollOnNine of his.
     // - THE HUSH (phase two): as each toll's wave ends, the pillar whose shadow is nearest the hero (HushedPillar) is hushed
     //   for the next toll (Hush pillars a toll; 0 turns it off).
-    // - HIS FEET (the Regent's lesson, built in from the start): his baton is held from each downbeat's mark to
+    // - HIS FEET (the Regent's lesson, built in from the start; docs/71 N1b's reach): his baton is held from each downbeat's mark to
     //   RecoverySeconds after its blow and from the breath to RecoverySeconds after the toll (NineCount.HoldsBatonFor),
     //   never for a hero within FeetReach of him as the mark or the breath begins (MyrrRule.HoldsHook, AtHerFeet).
     //
@@ -67,7 +67,13 @@ namespace Cryptforge.Combat
 
         // ---- His feet and his baton ----------------------------------------------------------------------------------
 
-        public const float FeetReach = RegentRule.FeetReach;
+        // His feet (docs/71 N1b, 2026-12-10): 1.8, a tenth past his baton's 1.7 (the Regent's 1.5 lies inside it). He walks up
+        // to a hero who stands and stops 1.6 from it, so at the Regent's 1.5 the standing hero was never at his feet and his
+        // baton, held through 81 % of his phase-one count and 94 % of phase two's, struck it 2.3 times a fight against about
+        // ten of the stand-in's hammer: the standing cohort's whole easing. At 1.8 a hero inside his reach as the mark or the
+        // breath begins is struck through it; the careful and first-card pilots kite him at 2.0 (FootworkRule.ThreatReach)
+        // and keep their hold (at 2.0 the first-card pilot paid for it).
+        public const float FeetReach = 1.8f; // (1.5-2.0)
         public const float RecoverySeconds = WardenRule.RecoverySeconds;
 
         // ---- The bodies ---------------------------------------------------------------------------------------------

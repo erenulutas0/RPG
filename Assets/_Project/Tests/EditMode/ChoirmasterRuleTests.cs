@@ -32,7 +32,7 @@ namespace Cryptforge.Tests
             Assert.That(ChoirmasterRule.TollOnNine, Is.EqualTo(.03f).And.LessThan(BellRule.BossShare));
             Assert.That(ChoirmasterRule.TollOnEnemies, Is.EqualTo(BellRule.EnemyShare));
             Assert.That(ChoirmasterRule.Hush, Is.EqualTo(1));
-            Assert.That(ChoirmasterRule.FeetReach, Is.EqualTo(RegentRule.FeetReach));
+            Assert.That(ChoirmasterRule.FeetReach, Is.EqualTo(1.8f).And.GreaterThan(DescentSimulation.ChoirmasterNine.Reach), "docs/71 N1b: past his baton's reach");
             Assert.That(ChoirmasterRule.PhaseTwoAt, Is.EqualTo(.5f));
 
             var levers = new ChoirmasterLevers();
