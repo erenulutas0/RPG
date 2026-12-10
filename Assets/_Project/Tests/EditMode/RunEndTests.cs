@@ -39,6 +39,27 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => run.AddExperience(-1));
         }
 
+        // docs/71 15.8: Ending is raised once, before the outcome is set and before Ended - so an account closed in it reaches
+        // the telemetry before run_end - and an End called from inside it is ignored.
+        [Test]
+        public void EndingIsRaisedOnceBeforeTheOutcomeAndBeforeEnded()
+        {
+            var run = new RunState(10);
+            var order = new System.Collections.Generic.List<string>();
+            run.Ending += () =>
+            {
+                order.Add(run.HasEnded ? "ending after the outcome" : "ending");
+                run.End(RunOutcome.Victory);
+            };
+            run.Ended += () => order.Add("ended");
+
+            run.End(RunOutcome.Defeat);
+            run.End(RunOutcome.Extracted);
+
+            Assert.That(order, Is.EqualTo(new[] { "ending", "ended" }));
+            Assert.That(run.Outcome, Is.EqualTo(RunOutcome.Defeat), "The End inside Ending changed nothing.");
+        }
+
         [Test]
         public void EndingTheRunWithdrawsAnOpenOfferAndRejectsItsSelection()
         {

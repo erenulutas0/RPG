@@ -47,7 +47,9 @@ namespace Cryptforge.Core
         private StarvedAstronomer _astronomer;
         private LensSweep _lens;
         private ArenaView _arena;
-        private Action<DamageContext> _onHeroDamaged;
+        // docs/71 15.8: the attacker whose swings are his sextant's (his, while he is the gate boss; null otherwise).
+        private AttackController _sextant;
+        private Action<Health> _onSextantStruck;
         // His fight is on (from his walk-out to his fall or the run's end), and its scaled seconds while it ran.
         private bool _astroFighting;
         // The hero's memory of the beam's pass (LensSweep.NoStrike before the first) and its dwell in the light this pass.
@@ -82,11 +84,16 @@ namespace Cryptforge.Core
         public bool HeroShaded { get; private set; }
         // Whether his sextant is free through this beat: the hero at his feet as the spot was marked.
         public bool SextantFree { get; private set; }
+        // When his sextant last swung at the hero, on scaled time (Time.time; -infinity before the first this fight): the
+        // beam's spacing reads it (LensSweep.Strikes).
+        public float SextantLandedAt => _sextantLandedAt;
         // True while the beam's strike lands on the hero: it has no attacker, so the hero's damage reads the beam as its cause
         // (CombatSetup.OnHeroDamaged, run_end's lens_beam).
         public bool IsBeamingHero { get; private set; }
         // His fight's readings in this scene: the spots marked, landed and at his feet; the beam's strikes and the passes
-        // escaped and shaded; his sextant's landings (at his feet); the reversals; whether he called the ash.
+        // escaped and shaded; his sextant's swings that struck at the hero (a swing the Phase Dash guard turned or a ward
+        // absorbed counted, as the simulation counts every swing of its EnemyAttack) and those at his feet; the reversals;
+        // whether he called the ash.
         public int AstroSpots { get; private set; }
         public int AstroSpotHits { get; private set; }
         public int AstroFeetSpots { get; private set; }
@@ -148,6 +155,11 @@ namespace Cryptforge.Core
             // The floor's ash makes ready for his call (its called line and ash drawn from here, nothing allocated at the call).
             _setup.AshTide?.PrepareCall();
         }
+
+        // docs/71 15.8 (the review's fix 1): the run is ending (CombatSetup's RunState.Ending, before the telemetry's run_end):
+        // his fight ends now - its open pass, the called tide and the fight's account logged - not on the next frame, when
+        // the telemetry has closed. Nothing for any other gate boss, or with none fought.
+        internal void CloseOnRunEnding() => EndAstronomer();
 
         // His fight ends (his fall, the run's end, another gate boss): the pass open closes, the called ash is released to
         // ebb, the fight's account is logged. Once.
@@ -241,6 +253,12 @@ namespace Cryptforge.Core
                 struck = true;
                 AstroBeamHits++;
                 paid = AstronomerRule.BeamDamage(_hero.Maximum, AstronomerRule.BeamShare, BlowScale);
+            }
+            // The pass's account before the strike lands (docs/71 15.8): a beam that fells the hero ends the run inside the
+            // blow, and the pass closes then (CloseOnRunEnding) as struck.
+            WatchPass(struck, paid);
+            if (struck)
+            {
                 IsBeamingHero = true;
                 try
                 {
@@ -253,7 +271,6 @@ namespace Cryptforge.Core
                 _beamLandedAt = now;
                 BeamStruck?.Invoke(paid);
             }
-            WatchPass(struck, paid);
 
             Hold(AstronomerRule.SextantHeld(_clock.HoldsWeapon, SextantFree, now - _beamLandedAt,
                 _clock.IsMarked && MyrrRule.InSnare(heroX, heroY, MarkX, MarkY, AstronomerRule.SpotRadius), _clock.BlowDueIn,
@@ -312,11 +329,25 @@ namespace Cryptforge.Core
             LensPassEnded?.Invoke();
         }
 
-        // The hero's damage: his sextant's landing (him the source, not his spot's blow) - the spacing reads it.
-        private void OnHeroDamaged(DamageContext context)
+        // docs/71 15.8 (the review's fix 2): his sextant heard off his own attacker (AttackController.Struck), a swing that
+        // reached the hero whatever became of it - landed, turned by the Phase Dash guard or absorbed by a ward, none of
+        // which the hero's Damaged hears - as the simulation marks the landing on every swing of its EnemyAttack. Subscribed
+        // as he becomes the gate boss, given up as the gate boss changes again and as the service goes.
+        private void WatchSextant(AttackController attack)
         {
-            if (!_astroFighting || IsLandingBlow || _astronomer == null || ReferenceEquals(_boss, null) ||
-                !ReferenceEquals(context.Source, _boss))
+            if (ReferenceEquals(attack, _sextant))
+                return;
+            if (!ReferenceEquals(_sextant, null))
+                _sextant.Struck -= _onSextantStruck;
+            _sextant = attack;
+            if (!ReferenceEquals(attack, null))
+                attack.Struck += _onSextantStruck ??= OnSextantStruck;
+        }
+
+        // His sextant swung at the hero: the spacing reads the landing.
+        private void OnSextantStruck(Health target)
+        {
+            if (!_astroFighting || _astronomer == null || !ReferenceEquals(target, _hero))
                 return;
             _sextantLandedAt = Time.time;
             AstroSextantHits++;
@@ -325,10 +356,6 @@ namespace Cryptforge.Core
                 AstroSextantFeetHits++;
         }
 
-        private void OnDestroy()
-        {
-            if (_hero != null && _onHeroDamaged != null)
-                _hero.Damaged -= _onHeroDamaged;
-        }
+        private void OnDestroy() => WatchSextant(null);
     }
 }

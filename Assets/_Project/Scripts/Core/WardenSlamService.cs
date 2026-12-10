@@ -171,10 +171,10 @@ namespace Cryptforge.Core
             _setup = setup;
             _hero = hero;
             _heroAttack = heroAttack;
-            // docs/71 A2: the Astronomer's sextant landings, for his spacing (AstronomerRule.SextantHeld, LensSweep.Strikes).
-            if (hero != null)
-                hero.Damaged += _onHeroDamaged ??= OnHeroDamaged;
         }
+
+        // Whether the run is over (the result screen up): the views of his fight hide with it, as the mark is withdrawn.
+        public bool RunEnded => _setup != null && _setup.Run != null && _setup.Run.HasEnded;
 
         // The hero the gate boss fights (the planted roots are drawn round its feet).
         public Health Hero => _hero;
@@ -199,6 +199,8 @@ namespace Cryptforge.Core
                 _myrr = gate != null ? gate.GetComponent<RootmotherMyrr>() : null;
                 _nine = gate != null ? gate.GetComponent<ChoirmasterNine>() : null;
                 _astronomer = gate != null ? gate.GetComponent<StarvedAstronomer>() : null;
+                // docs/71 15.8: his sextant's swings heard off his own attacker (none for any other gate boss).
+                WatchSextant(_astronomer != null ? _bossAttack : null);
                 if (_heroAttack != null)
                     _heroAttack.GateBoss = gate;
                 IsEnraged = false;

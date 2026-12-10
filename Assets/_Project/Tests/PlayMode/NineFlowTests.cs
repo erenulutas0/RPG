@@ -299,6 +299,82 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // ---- The review's fixes (docs/71 15.8) ----------------------------------------------------------------------------
+
+        // A hero his toll fells in the open lane: run_end names his toll (killed_by:nine_toll, not the floor's bell_toll), and
+        // that toll's account (nine_toll, the hero struck) is logged before it; behind the result screen his count is not
+        // drawn over him.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator HisTollThatFellsTheHeroIsLoggedAsHisBeforeTheRunsEnd()
+        {
+            yield return LoadOnTheChoir();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            BellService bell = setup.Bell;
+            var lights = setup.GetComponent<NineView>();
+            yield return ToTheGate(setup, hero);
+            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo(NineId));
+            Health nine = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            for (int i = 0; i < encounter.WaveEnemyCount; i++)
+            {
+                Health mite = encounter.WaveEnemyAt(i);
+                if (mite != null && mite.IsAlive && !ReferenceEquals(mite, nine))
+                    mite.ApplyDamage(new DamageContext(mite.Maximum * 10f));
+            }
+            OpenMap map = Object.FindFirstObjectByType<ArenaView>().OpenMap;
+            NewFloorSpots.Exposed(map, out float ox, out float oy);
+
+            // In the open lane; the frame before his wave's front reaches the hero it is left a hundredth of a point.
+            float deadline = Time.realtimeSinceStartup + 180f;
+            while (!setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Place(hero, ox, oy);
+                bool reaching = bell.TollIsNine && FrontReachesNext(bell, ox, oy);
+                FoundryRunDriver.Keep(setup, hero, !reaching);
+                if (reaching)
+                    Wound(hero, .01f);
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "His toll fells the hero.");
+            Assert.That(setup.KillerTelemetryId, Is.EqualTo(BellService.NineKillerId));
+
+            string log = TelemetryText();
+            int toll = log.LastIndexOf("\"event\":\"nine_toll\""), end = log.LastIndexOf("\"event\":\"run_end\"");
+            Assert.That(toll, Is.GreaterThanOrEqualTo(0), "The toll that felled the hero is logged.");
+            Assert.That(end, Is.GreaterThan(toll), "Before run_end, the run's last line.");
+            Assert.That(LineAt(log, toll), Does.Contain("\"hero\":\"struck\""));
+            Assert.That(LineAt(log, end), Does.Contain("killed_by:nine_toll"));
+            Assert.That(log, Does.Not.Contain("killed_by:bell_toll"));
+            yield return null;
+            Assert.That(lights.IsShown, Is.False, "No count over him behind the result screen.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Whether the running wave's front reaches the point within the next two frames, not yet this one.
+        internal static bool FrontReachesNext(BellService bell, float x, float y)
+        {
+            BellClock clock = bell.Clock;
+            return clock != null && clock.WaveRunning && BellRule.Reach(bell.Hall, clock.Front, x, y) == BellReach.Ahead &&
+                   BellRule.Reach(bell.Hall, clock.Front + 2f * BellRule.WaveSpeed * Step, x, y) != BellReach.Ahead;
+        }
+
+        // The hero's health taken down to left by a blow with no attacker (the killer telemetry names stays the last
+        // hazard's or enemy's), through its armour.
+        internal static void Wound(Health hero, float left)
+        {
+            if (hero.Current > left)
+                hero.ApplyDamage(new DamageContext((hero.Current - left) / (1f - hero.State.DamageReduction)));
+        }
+
+        // The log's line holding the character at index.
+        internal static string LineAt(string log, int index)
+        {
+            int start = log.LastIndexOf('\n', index) + 1, stop = log.IndexOf('\n', index);
+            return log.Substring(start, (stop < 0 ? log.Length : stop) - start);
+        }
+
         // ---- The frame ----------------------------------------------------------------------------------------------------
 
         // In his fight, with his downbeat's ring down, through his breath and while his wave runs: his count's frame, the

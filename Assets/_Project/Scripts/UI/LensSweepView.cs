@@ -71,7 +71,8 @@ namespace Cryptforge.UI
         {
             LensSweep lens = _service != null ? _service.Lens : null;
             OpenMap map = _service != null ? _service.LensMap : null;
-            if (!enabled || lens == null || map == null || !_service.TurnsLens)
+            // Hidden behind the result screen too (docs/71 15.8), as the service withdraws his mark at the run's end.
+            if (!enabled || lens == null || map == null || !_service.TurnsLens || _service.RunEnded)
             {
                 IsBeamLit = false;
                 ShownDwell = 0f;

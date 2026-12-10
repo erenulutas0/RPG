@@ -198,9 +198,10 @@ namespace Cryptforge.UI
             }
             Health boss = enabled ? _service.Boss : null;
             // A Regent that found the hero at its feet raises no windup: its rod keeps swinging through the cast. Nor does
-            // Myrr with the hero at her feet: her hook swings through the snare's telegraph.
+            // Myrr with the hero at her feet: her hook swings through the snare's telegraph; nor the Astronomer his sextant,
+            // nor Nine his baton (docs/71 15.8), through a beat that found the hero at his feet.
             if ((_service.MarksLanes && _service.RodAtItsFeet) || (_service.MarksSnare && _service.HookAtHerFeet) ||
-                (_service.TurnsLens && _service.SextantFree))
+                (_service.TurnsLens && _service.SextantFree) || (_service.KeepsCount && _service.BatonAtHisFeet))
                 boss = null;
             _windingUp = boss != null ? boss.GetComponent<EnemyLookView>() : null;
             if (_windingUp != null)

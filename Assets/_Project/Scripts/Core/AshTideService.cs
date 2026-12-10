@@ -233,6 +233,17 @@ namespace Cryptforge.Core
 
         private void Update() => StepFrame(Time.deltaTime);
 
+        // docs/71 15.8: the run is ending (CombatSetup's RunState.Ending, before the telemetry's run_end): a tide still on the
+        // floor has its account closed now (TideEnded: ash_tide), as the frame after would have closed it on the ash's stop -
+        // once, for the next frame finds none open. The called tide is the Astronomer's fight's to release
+        // (WardenSlamService.CloseOnRunEnding, before this). Nothing off the tide's floor or between tides.
+        internal void CloseOnRunEnding()
+        {
+            if (_tide == null || !_tideOpen)
+                return;
+            EndTide();
+        }
+
         // One frame (internal for the allocation test, NewFloorsFlowTests: it allocates nothing but a tide's account as it
         // closes): the floor's clock read, the tide on it, the hero in its ash or not, its exposure and the drain's ticks.
         internal void StepFrame(float deltaTime)
@@ -343,7 +354,7 @@ namespace Cryptforge.Core
             {
                 for (int i = 0; i < ticks && _hero.IsAlive; i++)
                 {
-                    _hero.ApplyDamage(new DamageContext(tick, null, false, true));
+                    // The accounts first: a tick that fells the hero closes them as the run ends (docs/71 15.8).
                     HeroDrained += tick;
                     if (_tideOpen)
                         TideDamage += tick;
@@ -352,6 +363,7 @@ namespace Cryptforge.Core
                         CalledTicks++;
                         CalledDrained += tick;
                     }
+                    _hero.ApplyDamage(new DamageContext(tick, null, false, true));
                     HeroDrainedTick?.Invoke(tick);
                 }
             }

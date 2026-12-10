@@ -35,6 +35,9 @@ namespace Cryptforge.Core
     {
         // The bell as the telemetry's killer (run_end's killed_by:bell_toll) when a toll fells the hero.
         public const string KillerId = "bell_toll";
+        // docs/71 15.8: Choirmaster Nine's toll as the killer (run_end's killed_by:nine_toll) when one of his waves fells the
+        // hero (TollIsNine), as the simulation names it.
+        public const string NineKillerId = "nine_toll";
         // The longest step the bell's clock takes at once: a frame's advance, or a test's skip, is stepped in pieces no
         // longer than this, so no step passes a period (BellClock refuses one).
         public const float MaxStepSeconds = .5f;
@@ -190,6 +193,18 @@ namespace Cryptforge.Core
 
         private void Update() => StepFrame();
 
+        // docs/71 15.8: the run is ending (CombatSetup's RunState.Ending, before the telemetry's run_end): a wave still running
+        // has its account closed now (Tolled: bell_toll, or nine_toll for his), as the frame after would have closed it on
+        // the bell's stop - once, for the next frame finds no wave running. Its enemies struck later in this frame are not in
+        // it. Nothing off the bell's floor or between waves.
+        internal void CloseOnRunEnding()
+        {
+            if (_clock == null || !_waveWasRunning)
+                return;
+            _waveWasRunning = false;
+            Tolled?.Invoke();
+        }
+
         // One frame: the floor's clock read, the bell stepped by its advance, every walker tracked and those the front
         // reaches this frame read. Internal for the allocation test (NewFloorsFlowTests): it allocates nothing.
         internal void StepFrame()
@@ -314,6 +329,8 @@ namespace Cryptforge.Core
             }
             HeroReach = BellReach.Struck;
             float pay = BellRule.Pay(_hero.Maximum, _levers.HeroShare);
+            // The account whole before the blow lands: a toll that fells the hero closes it as the run ends (docs/71 15.8).
+            HeroPaid = pay;
             IsTollingHero = true;
             try
             {
@@ -323,7 +340,6 @@ namespace Cryptforge.Core
             {
                 IsTollingHero = false;
             }
-            HeroPaid = pay;
             HeroStruck?.Invoke(pay);
         }
 
@@ -348,6 +364,7 @@ namespace Cryptforge.Core
             FloorDefinition definition = _setup.Encounters.Floor;
             float blowScale = WardenRule.GateBlowScaleOn(definition != null ? definition.FoundryGateBlowScale : 0f);
             float pay = ChoirmasterRule.TollDamage(_hero.Maximum, ChoirmasterRule.TollShare, blowScale);
+            HeroPaid = pay;
             IsTollingHero = true;
             try
             {
@@ -357,7 +374,6 @@ namespace Cryptforge.Core
             {
                 IsTollingHero = false;
             }
-            HeroPaid = pay;
             HeroStruck?.Invoke(pay);
         }
 

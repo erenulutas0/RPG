@@ -479,6 +479,133 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // ---- The review's fixes (docs/71 15.8) ----------------------------------------------------------------------------
+
+        // A hero his beam fells in phase two: the pass that struck it (lens_pass, struck), the called tide and his fight
+        // (fell false) are logged before run_end, in that order, and run_end names the beam (killed_by:lens_beam); behind the
+        // result screen the lens is not drawn.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheBeamThatFellsTheHeroLogsHisFightBeforeTheRunsEnd()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            AshTideService ash = setup.AshTide;
+            var view = setup.GetComponent<LensSweepView>();
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => ash.IsRunning, 10f);
+            boss.ApplyDamage(new DamageContext(boss.Current - boss.Maximum * .45f));
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => warden.IsEnraged, 5f);
+            Assert.That((warden.AstroCalled, ash.IsCalled), Is.EqualTo((true, true)), "He calls the tide.");
+            FellTheMites(encounter, boss);
+            OpenMap map = Object.FindFirstObjectByType<ArenaView>().OpenMap;
+            LensSweep lens = warden.Lens;
+
+            // Placed 3.5 out along the lit beam each frame; the frame before its light has rested its dwell (out of the ash,
+            // so the drain cannot take it first) the hero is left a hundredth of a point, and the beam's strike fells it.
+            float deadline = Time.realtimeSinceStartup + 240f;
+            while (!setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                BossAt(encounter, boss, out float bx, out float by);
+                if (!LitFor(warden, 1.5f) || !InTheLight(map, bx, by, lens.UnitX, lens.UnitY, 3.5f, out float px, out float py))
+                {
+                    FoundryRunDriver.Place(hero, bx - lens.UnitX * 4f, by - lens.UnitY * 4f);
+                    FoundryRunDriver.Keep(setup, hero);
+                    yield return null;
+                    continue;
+                }
+                FoundryRunDriver.Place(hero, px, py);
+                bool strikesNext = warden.HeroInLane && !warden.HeroShaded && !ash.HeroInAsh &&
+                                   warden.HeroDwell + 1.5f * Step >= AstronomerRule.DwellSeconds;
+                FoundryRunDriver.Keep(setup, hero, !strikesNext);
+                if (strikesNext)
+                    NineFlowTests.Wound(hero, .01f);
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "The beam fells the hero.");
+            Assert.That(setup.KillerTelemetryId, Is.EqualTo(WardenSlamService.BeamKillerId));
+
+            string log = TelemetryText();
+            int pass = log.LastIndexOf("\"event\":\"lens_pass\""), tide = log.LastIndexOf("\"event\":\"called_tide\"");
+            int fight = log.LastIndexOf("\"event\":\"astronomer_fight\""), end = log.LastIndexOf("\"event\":\"run_end\"");
+            Assert.That(pass, Is.GreaterThanOrEqualTo(0), "The pass that struck is logged.");
+            Assert.That(tide, Is.GreaterThan(pass), "Then the called tide...");
+            Assert.That(fight, Is.GreaterThan(tide), "...then his fight...");
+            Assert.That(end, Is.GreaterThan(fight), "...then run_end, the run's last line.");
+            Assert.That(NineFlowTests.LineAt(log, pass), Does.Contain("\"outcome\":\"struck\""));
+            Assert.That(NineFlowTests.LineAt(log, fight), Does.Contain("\"fell\":false"));
+            Assert.That(NineFlowTests.LineAt(log, end), Does.Contain("killed_by:lens_beam"));
+            yield return null;
+            Assert.That((view.IsBeamShown, view.IsWedgeShown, view.IsFocusShown, view.IsFlareShown),
+                Is.EqualTo((false, false, false, false)), "No lens behind the result screen.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A swing of his sextant that the Phase Dash guard turns away lands nothing on the hero (its Damaged never hears it),
+        // but it is his landing all the same, as the simulation marks every swing: counted, and the beam's spacing reads it.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ADashTurnedSextantSwingStillSpacesTheBeam()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            FellTheMites(encounter, boss);
+            int swings = 0, unguarded = 0, landed = 0;
+            boss.GetComponent<AttackController>().Struck += target =>
+            {
+                if (!ReferenceEquals(target, hero))
+                    return;
+                swings++;
+                if (!hero.State.Guarded)
+                    unguarded++;
+            };
+            hero.Damaged += context =>
+            {
+                if (ReferenceEquals(context.Source, boss))
+                    landed++;
+            };
+            int counted = warden.AstroSextantHits;
+
+            // Guarded, at his feet (his sextant free there) until he swings.
+            hero.State.SetGuarded(true);
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (swings == 0 && !setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                BossAt(encounter, boss, out float bx, out float by);
+                FoundryRunDriver.Place(hero, bx + .6f, by);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+            }
+            float now = Time.time;
+            hero.State.SetGuarded(false);
+            Assert.That(swings, Is.GreaterThanOrEqualTo(1), "His sextant swung at the hero.");
+            Assert.That((unguarded, landed), Is.EqualTo((0, 0)), "The guard turned every swing away: nothing landed.");
+            Assert.That(warden.AstroSextantHits, Is.EqualTo(counted + swings), "Each turned swing counted.");
+            Assert.That(warden.SextantLandedAt, Is.EqualTo(now).Within(1e-4f), "The landing the beam's spacing reads.");
+            Assert.That(AstronomerRule.SpacingSeconds, Is.GreaterThan(0f), "So the beam waits its spacing after it.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every Mite beside him felled, so nothing but his own moves reaches the hero.
+        private static void FellTheMites(EncounterController encounter, Health boss)
+        {
+            for (int i = 0; i < encounter.WaveEnemyCount; i++)
+            {
+                Health enemy = encounter.WaveEnemyAt(i);
+                if (enemy != null && enemy.IsAlive && !ReferenceEquals(enemy, boss))
+                    enemy.ApplyDamage(new DamageContext(enemy.Maximum * 10f));
+            }
+        }
+
         // ---- The frame ----------------------------------------------------------------------------------------------------
 
         // In his fight - the beam sweeping, the light resting on the hero, a spot marked, the called tide rising - his frame
