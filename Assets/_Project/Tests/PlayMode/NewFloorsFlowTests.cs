@@ -250,6 +250,7 @@ namespace Cryptforge.Tests
                 movement.PlaceAt(ex,ey);
                 if(!NineFlowTests.FrontReachesNext(bell,ex,ey)){yield return Frame(setup,movement);continue;}
                 Answer(setup);
+                NineFlowTests.ClearBiters(setup.Encounters,ex,ey,6f);
                 NineFlowTests.Wound(hero,.01f);
                 yield return null;
             }

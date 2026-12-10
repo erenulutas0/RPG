@@ -251,6 +251,16 @@ namespace Cryptforge.Tests
                 lastDwell = warden.PassDwell;
             };
             float deadline;
+            // The beam's travel when the hero's pass was last spent - by a spot's burn (LensSweep.Burnt) or a strike: until it
+            // has travelled PassTenths more the light holds no dwell on the hero (LensSweep.Strikes).
+            int spentAt = LensSweep.NoStrike;
+            warden.Slammed += hit =>
+            {
+                if (hit)
+                    spentAt = lens.Travelled;
+            };
+            warden.BeamStruck += _ => spentAt = lens.Travelled;
+            System.Func<bool> passOpen = () => spentAt == LensSweep.NoStrike || lens.Travelled - spentAt >= AstronomerRule.PassTenths;
 
             // 1. Across it: in the beam's own frame, from 1.2 ahead of its line to 1.2 behind at 4.8 a second (the hero's
             // 3.5 against the lane turning the other way), 3 units out - 0.29 s in its 1.4 width, under the dwell.
@@ -261,7 +271,7 @@ namespace Cryptforge.Tests
                 FoundryRunDriver.Keep(setup, hero);
                 BossAt(encounter, boss, out float bx, out float by);
                 float ux = lens.UnitX, uy = lens.UnitY, nx = -uy * lens.Direction, ny = ux * lens.Direction;
-                if (!LitFor(warden, 1f) || !InTheLight(map, bx, by, ux, uy, 3f, out _, out _) ||
+                if (!LitFor(warden, 1f) || !passOpen() || !InTheLight(map, bx, by, ux, uy, 3f, out _, out _) ||
                     !InTheLight(map, bx + nx * 1.2f, by + ny * 1.2f, ux, uy, 3f, out _, out _) ||
                     !InTheLight(map, bx - nx * 1.2f, by - ny * 1.2f, ux, uy, 3f, out _, out _))
                 {
@@ -523,7 +533,10 @@ namespace Cryptforge.Tests
                                    warden.HeroDwell + 1.5f * Step >= AstronomerRule.DwellSeconds;
                 FoundryRunDriver.Keep(setup, hero, !strikesNext);
                 if (strikesNext)
+                {
+                    NineFlowTests.ClearBiters(encounter, px, py, 6f);
                     NineFlowTests.Wound(hero, .01f);
+                }
                 yield return null;
             }
             Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "The beam fells the hero.");

@@ -337,7 +337,10 @@ namespace Cryptforge.Tests
                 bool reaching = bell.TollIsNine && FrontReachesNext(bell, ox, oy);
                 FoundryRunDriver.Keep(setup, hero, !reaching);
                 if (reaching)
+                {
+                    ClearBiters(encounter, ox, oy, 6f);
                     Wound(hero, .01f);
+                }
                 yield return null;
             }
             Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "His toll fells the hero.");
@@ -369,6 +372,20 @@ namespace Cryptforge.Tests
         {
             if (hero.Current > left)
                 hero.ApplyDamage(new DamageContext((hero.Current - left) / (1f - hero.State.DamageReduction)));
+        }
+
+        // The horde enemies within radius of a floor point felled (with no attacker), so none bites the hero in the frames
+        // a test leaves it a hundredth of a point before a hazard's blow - the killer the run names must be the hazard's.
+        internal static void ClearBiters(EncounterController encounter, float x, float y, float radius)
+        {
+            for (int i = 0; i < encounter.HordeEnemyCount; i++)
+            {
+                Health enemy = encounter.HordeEnemyAt(i);
+                if (enemy == null || !enemy.IsAlive || !encounter.TryFloorPositionOf(enemy, out float ex, out float ey))
+                    continue;
+                if ((ex - x) * (ex - x) + (ey - y) * (ey - y) < radius * radius)
+                    enemy.ApplyDamage(new DamageContext(enemy.Maximum * 10f));
+            }
         }
 
         // The log's line holding the character at index.
