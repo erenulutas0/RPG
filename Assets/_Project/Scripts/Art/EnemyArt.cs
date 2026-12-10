@@ -11,7 +11,10 @@ namespace Cryptforge.Art
         Tank,
         Captain,
         Warden,
-        Mite
+        Mite,
+        // docs/71 N2's greybox for Choirmaster Nine, the Choir of Gears' gate boss, until N3's model: appended, so every
+        // serialized look keeps its number.
+        Choirmaster
     }
 
     // Two idle/walk frames and the attack frame. IdleB bobs the figure one texel up (the mite's flame flickers
@@ -45,6 +48,8 @@ namespace Cryptforge.Art
         public const int WardenHeight = 56;
         public const int MiteWidth = 15;
         public const int MiteHeight = 16;
+        public const int ChoirmasterWidth = 31;
+        public const int ChoirmasterHeight = 60;
         // The bar above an enemy's head: a dark backing with a one-texel outline and the red fill inside it.
         public const int HealthBarWidth = 26;
         public const int HealthBarHeight = 5;
@@ -139,6 +144,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Captain: return CaptainWidth;
                 case EnemyLook.Warden: return WardenWidth;
                 case EnemyLook.Mite: return MiteWidth;
+                case EnemyLook.Choirmaster: return ChoirmasterWidth;
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -153,6 +159,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Captain: return CaptainHeight;
                 case EnemyLook.Warden: return WardenHeight;
                 case EnemyLook.Mite: return MiteHeight;
+                case EnemyLook.Choirmaster: return ChoirmasterHeight;
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -168,6 +175,7 @@ namespace Cryptforge.Art
                 case EnemyLook.Captain: return DrawCaptain(pose);
                 case EnemyLook.Warden: return DrawWarden(pose);
                 case EnemyLook.Mite: return DrawMite(pose);
+                case EnemyLook.Choirmaster: return DrawChoirmaster(pose);
                 default: throw new ArgumentOutOfRangeException(nameof(look));
             }
         }
@@ -453,6 +461,53 @@ namespace Cryptforge.Art
             foreach (int dx in new[] { -19, -17, -15, 15, 17, 19 })
                 InkOn(figure, cx + dx, fistY + 1, silver.Seam, silver);
             return Finish(figure, cx, 19);
+        }
+
+        // Choirmaster Nine as a greybox (docs/71 N2; N3 builds his model): a tall conductor - a long walnut robe, a brass
+        // chest with his nine lights (three rows of three ember dots), a brass head under a crown of three organ pipes - and
+        // a silver baton in his right hand, held low and out; the attack frame (his breath, both arms raised) lifts the baton
+        // over his head. Visual only: nothing reads it.
+        private static PixelCanvas DrawChoirmaster(EnemyPose pose)
+        {
+            const int cx = 15;
+            var figure = new PixelCanvas(ChoirmasterWidth, ChoirmasterHeight);
+            int lift = Lift(pose);
+            bool attack = pose == EnemyPose.Attack;
+            Tones walnut = SlagTones;
+            Tones brass = BrassTones;
+
+            // The robe to the floor, then the chest and the head.
+            Place(figure, Boulder(7, 12, walnut, false), cx, 14 + lift, walnut.Seam);
+            Place(figure, Boulder(6, 8, brass, true), cx, 33 + lift, brass.Seam);
+            Place(figure, Boulder(4, 4, brass, true), cx, 47 + lift, brass.Seam);
+            // The organ pipes over the head, the middle one tallest.
+            figure.FillRect(cx - 4, 51 + lift, 2, 4, brass.Dark);
+            figure.FillRect(cx - 1, 51 + lift, 3, 6, brass.Light);
+            figure.FillRect(cx + 3, 51 + lift, 2, 4, brass.Dark);
+            // The arms: hanging, the baton out and down at his right; raised over his head in the breath.
+            int handY = attack ? 46 : 22 + lift;
+            Limb(figure, cx - 6, 37 + lift, cx - 9, handY, walnut);
+            Limb(figure, cx + 6, 37 + lift, cx + 9, handY, walnut);
+            Place(figure, Boulder(1, 1, brass, false), cx - 9, handY, brass.Seam);
+            Place(figure, Boulder(1, 1, brass, false), cx + 9, handY, brass.Seam);
+            int tipX = cx + 12, tipY = attack ? 56 : 34 + lift;
+            figure.Line(cx + 10, handY + 1, tipX, tipY, PixelPalette.Silver);
+            figure.Line(cx + 11, handY + 1, tipX + 1, tipY, PixelPalette.SilverDark);
+            figure.Set(tipX, tipY, PixelPalette.StarWhite);
+            Grain(figure, walnut, 9);
+
+            // His nine lights: three rows of three on the chest, the ninth (lowest right) the hottest.
+            for (int row = 0; row < 3; row++)
+            {
+                for (int col = -1; col <= 1; col++)
+                {
+                    bool ninth = row == 2 && col == 1;
+                    InkOn(figure, cx + col * 3, 36 + lift - row * 3, ninth ? PixelPalette.EmberHot : PixelPalette.Ember, brass);
+                }
+            }
+            // A visor slit for a face.
+            SeamPath(figure, brass.Seam, brass, cx - 2, 47 + lift, cx + 2, 47 + lift);
+            return Finish(figure, cx, 9);
         }
 
         // The cinder mite: a dark ember ball on four stubs with two bright eyes, a lava grin and a flame crown that

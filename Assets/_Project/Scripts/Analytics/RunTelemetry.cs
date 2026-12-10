@@ -570,6 +570,40 @@ namespace Cryptforge.Analytics
                 .Add("room_index", _roomIndex));
         }
 
+        // nine_toll, Choirmaster Nine's toll (docs/71 N2; BellService's conductor mode, WardenSlamService's count): one of
+        // his waves has run to the walls (or the bell stopped under it) - his toll's number in his fight (1 the first), the
+        // phase it was rung in, the pillar it hushed (-1 none), what its front did to the hero (NineHeroStruck in the open,
+        // NineHeroHushed in the hushed pillar's shadow, NineHeroOutside out of the hall; BellHeroSheltered; BellHeroUnread)
+        // and what it paid, whether it struck him and what he paid, the enemies it struck and felled, and his count's
+        // downbeats since his last toll (marked, and those that struck the hero).
+        public const string NineHeroStruck = "struck";
+        public const string NineHeroHushed = "hushed";
+        public const string NineHeroOutside = "outside";
+
+        public void RecordNineToll(int toll, int phase, int hushed, string hero, float heroPaid, bool bossStruck, float bossPaid,
+            int enemiesStruck, int enemiesKilled, int downbeats, int downbeatHits, float floorClock)
+        {
+            if (!IsRecording || string.IsNullOrEmpty(hero))
+                return;
+
+            _session.Emit("nine_toll", new TelemetryFields()
+                .Add("toll", toll)
+                .Add("phase", phase)
+                .Add("hushed", hushed)
+                .Add("hero", hero)
+                .Add("hero_paid", (double)heroPaid)
+                .Add("boss_struck", bossStruck)
+                .Add("boss_paid", (double)bossPaid)
+                .Add("enemies_struck", enemiesStruck)
+                .Add("enemies_killed", enemiesKilled)
+                .Add("downbeats", downbeats)
+                .Add("downbeat_hits", downbeatHits)
+                .Add("floor_clock", (double)floorClock)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
         // ash_tide, the Ashen Observatory's ash tide (AshTideService): a tide has ebbed off the floor (or the floor's rule
         // stopped under it) - its number (0 the floor's first), the floor's clock it set out at, whether it was one of the
         // last minute's (the band), the seconds the hero stood in its ash, the health its drain took, and the floor's clock

@@ -1,6 +1,7 @@
 using System;
 using Cryptforge.Art;
 using Cryptforge.Combat;
+using Cryptforge.Content;
 using Cryptforge.UI;
 using UnityEngine;
 
@@ -21,6 +22,15 @@ namespace Cryptforge.Core
     // docs/71 M3: on a run with the new floors placed (development/floors-4-5.txt) the bell's floor is floor 4, whose map
     // comes into play by a descent (or a deeper start): the service binds to it - its clock fresh from the floor's start -
     // the first frame the floor in play is a bell's map it has not bound to (Bound), and the view builds then.
+    // docs/71 N2, the conductor mode: from the frame Choirmaster Nine walks out of the Choir's gate to his fall
+    // (WardenSlamService, Conduct) the bell's own clock stands (BellClock.Conduct) and it tolls only on his count (Ring).
+    // His waves run as the floor's - the same front, the same per-walker memory - but each walker is read by his rule
+    // (BellClock.ReadConducted, ChoirmasterRule.TollReach): out of the hall (a chapel, the gate's alcove, the entry passage)
+    // is struck once the front passes the octagon's corner, and in phase two the hushed pillar's shadow (WaveHush, the one
+    // chosen as his last wave ended) shelters nothing. The hero pays ChoirmasterRule.TollDamage (TollShare at the floor's
+    // blow scale), Nine TollOnNine of his maximum, every other enemy TollOnEnemies. As each of his waves ends in phase two
+    // the pillar whose shadow lies nearest the hero is hushed for the next toll (ChoirmasterRule.HushedPillar, NineCount.Hush;
+    // Hushed). The simulation reads his waves through the same bodies (DescentSimulation.Nine.cs).
     public sealed class BellService : MonoBehaviour
     {
         // The bell as the telemetry's killer (run_end's killed_by:bell_toll) when a toll fells the hero.
@@ -50,6 +60,13 @@ namespace Cryptforge.Core
         private readonly Health[] _hordeBodies = new Health[PackLayout.MaxPackSize];
         private readonly int[] _hordeTolls = new int[PackLayout.MaxPackSize];
         private readonly bool[] _hordeStood = new bool[PackLayout.MaxPackSize];
+        // docs/71 N2: the count conducting (null while the bell keeps its own clock), the tolls the bell had rung as he took
+        // it and as he gave it back (his waves lie between: -1 with no conductor on this floor, int.MaxValue while he holds
+        // it), and the hush of the wave running.
+        private NineCount _conductor;
+        private int _conductFrom = -1;
+        private int _conductTo = int.MaxValue;
+        private int _waveHush = -1;
 
         // The bell's clock (its hall: ChoirOfGearsLayout.Hall on the floor's map); null off the bell's floor.
         public BellClock Clock => _clock;
@@ -80,6 +97,25 @@ namespace Cryptforge.Core
         // floor 4's map is in play (docs/71 M3). A view built on the bell's hall waits for it.
         public event Action Bound;
 
+        // docs/71 N2, the conductor mode. The count holding the bell (null while it keeps its own clock).
+        public NineCount Conductor => _conductor;
+        public bool IsConducted => _conductor != null;
+        // Whether the toll of the last account (Toll) is one of his: rung on his count, read by his rule.
+        public bool TollIsNine { get; private set; }
+        // The pillar whose shadow his running (or last) wave did not shelter: -1 for none.
+        public int WaveHush => _waveHush;
+        // His toll's account beyond the floor's: the phase it was rung in, where the front struck the hero (HeroStruckAt:
+        // Struck in the open, Sheltered in the hushed pillar's shadow, Outside out of the hall; Ahead while unread or
+        // spared), and whether it struck him and what he paid.
+        public bool TollInPhaseTwo { get; private set; }
+        public BellReach HeroStruckAt { get; private set; }
+        public bool BossStruck { get; private set; }
+        public float BossPaid { get; private set; }
+        // As one of his waves ends in phase two: the pillar hushed for the next toll.
+        public event Action<int> Hushed;
+        // The bell's account of the hushes chosen in this scene.
+        public int Hushes { get; private set; }
+
         internal void Initialize(CombatSetup setup, Health hero)
         {
             _setup = setup;
@@ -104,8 +140,50 @@ namespace Cryptforge.Core
             _heroToll = 0;
             Array.Clear(_waveBodies, 0, _waveBodies.Length);
             Array.Clear(_hordeBodies, 0, _hordeBodies.Length);
+            _conductor = null;
+            _conductFrom = -1;
+            _conductTo = int.MaxValue;
+            _waveHush = -1;
             Bound?.Invoke();
         }
+
+        // docs/71 N2: Choirmaster Nine takes the bell (his count) or gives it back (null): its own clock stands from here
+        // and runs on from where it stood once he gives it back; a floor's wave running as he takes it runs on
+        // (BellClock.Conduct). The simulation's NineTune. Nothing off the bell's floor.
+        internal void Conduct(NineCount count)
+        {
+            if (_clock == null)
+                return;
+            if (count != null)
+            {
+                _clock.Conduct(true);
+                _conductor = count;
+                _conductFrom = _clock.Tolls;
+                _conductTo = int.MaxValue;
+                _waveHush = -1;
+                return;
+            }
+            if (_conductor == null)
+                return;
+            _clock.Conduct(false);
+            _conductor = null;
+            _conductTo = _clock.Tolls;
+        }
+
+        // docs/71 N2: his toll now (his count's ninth beat, WardenSlamService): a new toll of the bell, its wave from the next
+        // step, the hush it reads the one his count holds now. Nothing unless he holds the bell.
+        internal void Ring()
+        {
+            if (_conductor == null || _clock == null || !_clock.Conducted)
+                return;
+            _waveHush = _conductor.Hushed;
+            _clock.Ring();
+            BeginToll();
+            TollInPhaseTwo = _conductor.PhaseTwo;
+        }
+
+        // Whether the bell's running (or last) toll is one of his.
+        private bool NineWave => _conductFrom >= 0 && _clock.Tolls > _conductFrom && _clock.Tolls <= _conductTo;
 
         // Whether the floor in play rings the bell: its sites' hazard is the bell's (IFloorSites.Hazard).
         public static bool Rings(ArenaGeometry geometry) => geometry.Sites != null && geometry.Sites.Hazard == FloorHazard.Bell;
@@ -162,9 +240,29 @@ namespace Cryptforge.Core
                 if (_clock.Step(step))
                     BeginToll();
                 if (_waveWasRunning && !_clock.WaveRunning)
+                {
+                    // docs/71 N2: as one of his waves ends in phase two, the hush for his next toll (the simulation's
+                    // NineWaveEnds), before the toll's account closes.
+                    if (TollIsNine)
+                        HushAsTheWaveEnds();
                     Tolled?.Invoke();
+                }
                 _waveWasRunning = _clock.WaveRunning;
             }
+        }
+
+        // The pillar whose shadow lies nearest the hero, hushed for his next toll: in his phase two, the hero standing, while
+        // he holds the bell (ChoirmasterRule.HushedPillar; his last wave after his fall hushes nothing).
+        private void HushAsTheWaveEnds()
+        {
+            NineCount count = _conductor;
+            if (count == null || !count.PhaseTwo || count.Levers.Hush <= 0 || !_hero.IsAlive)
+                return;
+            int pillar = ChoirmasterRule.HushedPillar(_clock.Hall, _hero.transform.position.x,
+                ArenaFloor.FloorY(_hero.transform.position.y));
+            count.Hush(pillar);
+            Hushes++;
+            Hushed?.Invoke(pillar);
         }
 
         private void BeginToll()
@@ -175,6 +273,11 @@ namespace Cryptforge.Core
             HeroPaid = 0f;
             EnemiesStruck = 0;
             EnemiesKilled = 0;
+            TollIsNine = NineWave;
+            TollInPhaseTwo = false;
+            HeroStruckAt = BellReach.Ahead;
+            BossStruck = false;
+            BossPaid = 0f;
         }
 
         // Every walker tracked, and with strike, read by the running wave: the hero, the wave's places, the horde's. A toll
@@ -194,6 +297,11 @@ namespace Cryptforge.Core
 
         private void StrikeHero(float x, float y)
         {
+            if (NineWave)
+            {
+                StrikeHeroConducted(x, y);
+                return;
+            }
             int before = _heroToll;
             bool struck = _clock.Strikes(ref _heroToll, x, y);
             if (_heroToll == before)
@@ -206,6 +314,40 @@ namespace Cryptforge.Core
             }
             HeroReach = BellReach.Struck;
             float pay = BellRule.Pay(_hero.Maximum, _levers.HeroShare);
+            IsTollingHero = true;
+            try
+            {
+                _hero.ApplyDamage(new DamageContext(pay));
+            }
+            finally
+            {
+                IsTollingHero = false;
+            }
+            HeroPaid = pay;
+            HeroStruck?.Invoke(pay);
+        }
+
+        // docs/71 N2: the hero read by his rule (BellClock.ReadConducted): struck in the open, out of the hall once the front
+        // passes the octagon's corner and in the hushed pillar's shadow, for ChoirmasterRule.TollDamage at the floor's blow
+        // scale; sheltered in any other pillar's shadow.
+        private void StrikeHeroConducted(float x, float y)
+        {
+            BellReach reach = _clock.ReadConducted(ref _heroToll, x, y, _waveHush, false);
+            if (reach == BellReach.Ahead)
+                return;
+            if (reach != BellReach.Struck)
+            {
+                HeroReach = reach;
+                HeroSpared?.Invoke(reach);
+                return;
+            }
+            HeroReach = BellReach.Struck;
+            // Where it stood as the floor reads it: the open (Struck), the hushed shadow (Sheltered), out of the hall.
+            BellReach floor = BellRule.Reach(_clock.Hall, _clock.Front, x, y);
+            HeroStruckAt = floor == BellReach.Struck || floor == BellReach.Sheltered ? floor : BellReach.Outside;
+            FloorDefinition definition = _setup.Encounters.Floor;
+            float blowScale = WardenRule.GateBlowScaleOn(definition != null ? definition.FoundryGateBlowScale : 0f);
+            float pay = ChoirmasterRule.TollDamage(_hero.Maximum, ChoirmasterRule.TollShare, blowScale);
             IsTollingHero = true;
             try
             {
@@ -234,11 +376,30 @@ namespace Cryptforge.Core
             if (!alive || !strike)
                 return;
             Vector3 p = enemy.transform.position;
-            if (!_clock.Strikes(ref tolls[place], p.x, ArenaFloor.FloorY(p.y)))
-                return;
-            float share = ReferenceEquals(enemy, encounter.GateBoss) ? _levers.BossShare : _levers.EnemyShare;
+            bool boss = ReferenceEquals(enemy, encounter.GateBoss);
+            float share;
+            if (NineWave)
+            {
+                // docs/71 N2: his wave, read by his rule; Nine pays his own share (he is the gate boss while he stands), every
+                // other enemy the floor's.
+                if (_clock.ReadConducted(ref tolls[place], p.x, ArenaFloor.FloorY(p.y), _waveHush, false) != BellReach.Struck)
+                    return;
+                share = boss ? ChoirmasterRule.TollOnNine : ChoirmasterRule.TollOnEnemies;
+            }
+            else
+            {
+                if (!_clock.Strikes(ref tolls[place], p.x, ArenaFloor.FloorY(p.y)))
+                    return;
+                share = boss ? _levers.BossShare : _levers.EnemyShare;
+            }
+            float before = enemy.Current;
             enemy.ApplyDamage(new DamageContext(BellRule.Pay(enemy.Maximum, share)));
             EnemiesStruck++;
+            if (boss && TollIsNine)
+            {
+                BossStruck = true;
+                BossPaid += before - enemy.Current;
+            }
             if (!enemy.IsAlive)
                 EnemiesKilled++;
         }

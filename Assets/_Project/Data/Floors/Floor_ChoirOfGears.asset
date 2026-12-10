@@ -73,7 +73,7 @@ MonoBehaviour:
     _kind: 3
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000012, type: 2}
+      - {fileID: 11400000, guid: f870bf9290134f9eaf992351743a2413, type: 2}
       - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
       - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
     _forgeOptions: []
@@ -83,9 +83,9 @@ MonoBehaviour:
   _foundryHallSurges: 0
   _foundryGateNotBeforeSeconds: 180
   _foundryExtraElites: 0
-  _foundryGateHealthShare: 4.6
+  _foundryGateHealthShare: 3.5
   _foundryGateBlowScale: 0
-  _foundryGateWeaponScale: 0
+  _foundryGateWeaponScale: 2.5
   _foundryHorde:
   - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}

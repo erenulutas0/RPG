@@ -31,6 +31,7 @@ namespace Cryptforge.Art
         public const string WardenId = "enemy_forge_warden";
         public const string RegentId = "enemy_glass_regent";
         public const string MyrrId = "enemy_rootmother_myrr";
+        public const string NineId = "enemy_choirmaster_nine";
 
         // docs/44 section 1.8's lines in English, and their keys: bark.<boss>.<moment>.
         private static readonly LocText WardenSpawn = new LocText("bark.forge_warden.spawn", "Shift's not over.");
@@ -43,6 +44,11 @@ namespace Cryptforge.Art
         private static readonly LocText MyrrSpawn = new LocText("bark.rootmother_myrr.spawn", "Your tomorrow can still take root.");
         private static readonly LocText MyrrTelegraph = new LocText("bark.rootmother_myrr.telegraph", "Be still. Be planted.");
         private static readonly LocText MyrrDeath = new LocText("bark.rootmother_myrr.death", "Something... is growing underneath.");
+        // Choirmaster Nine's (docs/71 2.7; his scene build, docs/71 N2): the spawn line again at half health, the telegraph
+        // with the first breath of each phase (BossBarkView).
+        private static readonly LocText NineSpawn = new LocText("bark.choirmaster_nine.spawn", "We remember differently.");
+        private static readonly LocText NineTelegraph = new LocText("bark.choirmaster_nine.telegraph", "On the ninth beat\u2014kneel.");
+        private static readonly LocText NineDeath = new LocText("bark.choirmaster_nine.death", "There were... ten of us.");
 
         // The line a boss says at a moment; false for a boss with no lines (an enemy that is no gate boss, or one whose lines
         // are not written yet).
@@ -59,6 +65,9 @@ namespace Cryptforge.Art
                 case MyrrId:
                     line = moment == BarkMoment.Spawn ? MyrrSpawn : moment == BarkMoment.Telegraph ? MyrrTelegraph : MyrrDeath;
                     return true;
+                case NineId:
+                    line = moment == BarkMoment.Spawn ? NineSpawn : moment == BarkMoment.Telegraph ? NineTelegraph : NineDeath;
+                    return true;
                 default:
                     line = default;
                     return false;
@@ -69,7 +78,7 @@ namespace Cryptforge.Art
         public static readonly LocText[] Lines =
         {
             WardenSpawn, WardenTelegraph, WardenDeath, RegentSpawn, RegentTelegraph, RegentDeath, MyrrSpawn, MyrrTelegraph,
-            MyrrDeath
+            MyrrDeath, NineSpawn, NineTelegraph, NineDeath
         };
 
         // Whether a bark elapsed seconds old still shows.

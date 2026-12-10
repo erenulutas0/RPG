@@ -131,12 +131,57 @@ namespace Cryptforge.Analytics
         public void WatchFloorRules(Cryptforge.Core.BellService bell, Cryptforge.Core.AshTideService ash)
         {
             // Each rule's service, bound or not yet: docs/71 M3's placed floors bind theirs as each map comes into play.
+            // Choirmaster Nine's tolls are his fight's (nine_toll, WatchNine), not the floor's bell's.
             if (bell != null)
-                bell.Tolled += () => _telemetry.RecordBellToll(bell.Toll, bell.TolledAt, BellHeroName(bell.HeroReach),
-                    bell.EnemiesStruck, bell.EnemiesKilled);
+                bell.Tolled += () =>
+                {
+                    if (!bell.TollIsNine)
+                        _telemetry.RecordBellToll(bell.Toll, bell.TolledAt, BellHeroName(bell.HeroReach), bell.EnemiesStruck,
+                            bell.EnemiesKilled);
+                };
             if (ash != null)
                 ash.TideEnded += () => _telemetry.RecordAshTide(ash.TideIndex, ash.TideStart, ash.TideBand, ash.TideHeroSeconds,
                     ash.TideDamage, ash.FloorSeconds);
+        }
+
+        // docs/71 N2: Choirmaster Nine's fight on the placed Choir - each of his tolls as its wave ends (nine_toll: his toll's
+        // number in the fight, its phase and hush, the hero struck in the open, in the hushed shadow or out of the hall, or
+        // sheltered, what each side paid, and his downbeats since the toll before). A run without the bell writes nothing.
+        public void WatchNine(Cryptforge.Core.BellService bell, Cryptforge.Core.WardenSlamService warden)
+        {
+            if (bell == null || warden == null)
+                return;
+            int tolls = 0, downbeats = 0, hits = 0;
+            Health fought = null;
+            bell.Tolled += () =>
+            {
+                if (!bell.TollIsNine)
+                    return;
+                // A new fight counts from its start.
+                if (!ReferenceEquals(fought, warden.Boss) && warden.Boss != null)
+                {
+                    fought = warden.Boss;
+                    tolls = 0;
+                }
+                tolls++;
+                _telemetry.RecordNineToll(tolls, bell.TollInPhaseTwo ? 2 : 1, bell.WaveHush, NineHeroName(bell),
+                    bell.HeroPaid, bell.BossStruck, bell.BossPaid, bell.EnemiesStruck, bell.EnemiesKilled,
+                    warden.NineDownbeats - downbeats, warden.NineDownbeatHits - hits, bell.TolledAt);
+                downbeats = warden.NineDownbeats;
+                hits = warden.NineDownbeatHits;
+            };
+        }
+
+        private static string NineHeroName(Cryptforge.Core.BellService bell)
+        {
+            if (bell.HeroReach != BellReach.Struck)
+                return BellHeroName(bell.HeroReach);
+            switch (bell.HeroStruckAt)
+            {
+                case BellReach.Sheltered: return RunTelemetry.NineHeroHushed;
+                case BellReach.Outside: return RunTelemetry.NineHeroOutside;
+                default: return RunTelemetry.NineHeroStruck;
+            }
         }
 
         private static string BellHeroName(BellReach reach)
@@ -385,7 +430,7 @@ namespace Cryptforge.Analytics
         internal void ObserveDashHold(float deltaTime)
         {
             Cryptforge.Core.WardenSlamService warden = _riftWarden;
-            if (_telemetry == null || deltaTime <= 0f || warden == null || !warden.IsFighting || !warden.Clock.IsMarked ||
+            if (_telemetry == null || deltaTime <= 0f || warden == null || !warden.IsFighting || !warden.IsMarked ||
                 _ability == null || _ability.Ability == null || !_ability.Ability.IsReady || _riftHero == null ||
                 !_riftHero.IsAlive)
                 return;

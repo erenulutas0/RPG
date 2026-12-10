@@ -30,7 +30,12 @@ namespace Cryptforge.Tests
                 Is.True, "under bark.<boss>.<moment> (docs/60 section 11)");
             Assert.That(BossBark.TryLine("enemy_grunt", BarkMoment.Spawn, out _), Is.False, "Only the gate bosses speak.");
             Assert.That(BossBark.TryLine(null, BarkMoment.Death, out _), Is.False);
-            Assert.That(BossBark.Lines.Length, Is.EqualTo(9));
+            // Choirmaster Nine's (docs/71 2.7, his scene build N2): the em dash of docs/44's line kept.
+            Assert.That(Line(BossBark.NineId, BarkMoment.Spawn), Is.EqualTo("We remember differently."));
+            Assert.That(Line(BossBark.NineId, BarkMoment.Telegraph), Is.EqualTo("On the ninth beat—kneel."));
+            Assert.That(Line(BossBark.NineId, BarkMoment.Death), Is.EqualTo("There were... ten of us."));
+            Assert.That(BossBark.NineId, Is.EqualTo("enemy_choirmaster_nine"));
+            Assert.That(BossBark.Lines.Length, Is.EqualTo(12));
             foreach (LocText line in BossBark.Lines)
                 Assert.That(line.Key, Does.StartWith("bark."), line.English);
         }

@@ -498,6 +498,13 @@ namespace Cryptforge.Core
             }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
+            // docs/71 N2: Choirmaster Nine, the placed Choir's gate boss, conducts its bell: his count drawn over him and his
+            // tolls logged (nine_toll). Only on a run with the new floors' rules.
+            if (Bell != null)
+            {
+                gameObject.AddComponent<NineView>().Initialize(Warden);
+                telemetry.WatchNine(Bell, Warden);
+            }
             // docs/69's unlock feats, counted only while a hero on the roster asks one (HeroUnlockFeat).
             WatchUnlockFeats();
             // docs/46's Riftblade: its bleeds, the hits its dash turned and its hold at the gate boss's feet.

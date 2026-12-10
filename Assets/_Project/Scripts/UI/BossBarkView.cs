@@ -66,6 +66,8 @@ namespace Cryptforge.UI
         private string _bossId;
         private EnemyLookView _look;
         private readonly BossBarkMemory _memory = new BossBarkMemory();
+        // Whether a boss that speaks again at half health (Choirmaster Nine) has done so in this fight.
+        private bool _spokePhaseTwo;
         private System.Action _onDied;
 
         // The bark showing: its age, where it stands (the boss's feet and head height, or where it fell), on which floor.
@@ -121,6 +123,7 @@ namespace Cryptforge.UI
             Build();
             service.Marked += OnMarked;
             service.Slammed += OnSlammed;
+            service.Breathed += OnBreathed;
         }
 
         private void Build()
@@ -200,6 +203,7 @@ namespace Cryptforge.UI
             {
                 _service.Marked -= OnMarked;
                 _service.Slammed -= OnSlammed;
+                _service.Breathed -= OnBreathed;
             }
             Unbind();
         }
@@ -216,7 +220,16 @@ namespace Cryptforge.UI
         {
             Follow();
             CaptureMark();
-            if (_boss != null && isActiveAndEnabled && _memory.Says(BarkMoment.Telegraph, _service.IsEnraged))
+            if (_boss != null && isActiveAndEnabled && !_service.KeepsCount && _memory.Says(BarkMoment.Telegraph, _service.IsEnraged))
+                Say(BarkMoment.Telegraph, _boss);
+        }
+
+        // docs/71 N2: Choirmaster Nine says his telegraph line ("On the ninth beat - kneel.") with the first breath of each
+        // phase, not with a downbeat: the toll is his telegraphed attack (docs/71 2.7).
+        private void OnBreathed()
+        {
+            Follow();
+            if (_boss != null && isActiveAndEnabled && _service.KeepsCount && _memory.Says(BarkMoment.Telegraph, _service.IsEnraged))
                 Say(BarkMoment.Telegraph, _boss);
         }
 
@@ -230,7 +243,7 @@ namespace Cryptforge.UI
             _markLive = true;
             _markUntil = float.PositiveInfinity;
             _markSnare = _service.MarksSnare;
-            _markRadius = _markSnare ? MyrrRule.SnareRadius : WardenRule.SlamRadius;
+            _markRadius = _service.MarkRadius;
             ReadMark();
             RegentLanes lanes = _service.Lanes;
             _markLanes = _service.MarksLanes && lanes.Count > 0;
@@ -274,6 +287,7 @@ namespace Cryptforge.UI
             _boss.TryGetComponent(out _look);
             _memory.Reset();
             _markLive = false;
+            _spokePhaseTwo = false;
             _boss.Died += _onDied ??= OnBossDied;
             if (isActiveAndEnabled && _memory.Says(BarkMoment.Spawn, false))
                 Say(BarkMoment.Spawn, _boss);
@@ -394,6 +408,13 @@ namespace Cryptforge.UI
             float dt = Time.deltaTime;
             _elapsedClock += dt;
             Follow();
+            // docs/71 2.7: Choirmaster Nine says his spawn line again as he crosses half his health.
+            if (_boss != null && !_spokePhaseTwo && _service.KeepsCount && _service.IsEnraged)
+            {
+                _spokePhaseTwo = true;
+                if (isActiveAndEnabled)
+                    Say(BarkMoment.Spawn, _boss);
+            }
             if (!_barking)
                 return;
             _elapsed += dt;
@@ -413,7 +434,7 @@ namespace Cryptforge.UI
 
         // Whether a mark is down now, or its blow's flash still shows.
         private bool MarkShown =>
-            _markLive && (_service.IsFighting && _service.Clock.IsMarked || _elapsedClock < _markUntil);
+            _markLive && (_service.IsFighting && _service.IsMarked || _elapsedClock < _markUntil);
 
         // The first of the plate's places that keeps clear of the mark (any, with none down), inside the free band; false
         // with none clear.

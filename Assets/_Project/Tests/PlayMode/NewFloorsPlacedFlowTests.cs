@@ -18,7 +18,7 @@ namespace Cryptforge.Tests
 {
     // docs/71 M3 (docs/66 M3) behind development/floors-4-5.txt: the new floors placed as floors 4 and 5. A run descends
     // from the Gloam Gardens onto the Choir of Gears (its map, the hero at E, the bell ringing and striking at the Choir's
-    // tier), through its gate (the Warden out of G at B0b's share) onto the Ashen Observatory (the Choir's map dark, the
+    // tier), through its gate (Choirmaster Nine out of G, docs/71 N2) onto the Ashen Observatory (the Choir's map dark, the
     // Observatory's shown, the ash running against its 3:00), and through its gate back onto the court for the Final Swarm
     // at floor 6, raised x1.96, which it walks out of; the logs name the floors. A deeper start on floor 4 or 5 begins on
     // its map at its arrival level; the map choice offers five maps; floor 1 plays as shipped over new-floor.txt,
@@ -217,7 +217,7 @@ namespace Cryptforge.Tests
 
         // From the Gardens (a deeper start on floor 3) down the six stages' chain: the Gardens' checkpoint offers the Choir;
         // floor 4 is the Choir of Gears on its map at its tier, its bell ringing and striking the hero in the open; its gate
-        // sends the Forge Warden out of G with two Mites at B0b's share; floor 5 is the Ashen Observatory (the Choir's map
+        // sends Choirmaster Nine out of G with two Mites at his share; floor 5 is the Ashen Observatory (the Choir's map
         // dark), its ash against the floor's 3:00 draining the hero in the basin; its gate the same; floor 6 the Final Swarm on
         // the court at x1.96, walked out of: the Descent completed. The logs: floor_complete names floors 4 and 5 by id,
         // run_start says floors_placed, run_end names the finale.
@@ -284,14 +284,15 @@ namespace Cryptforge.Tests
             Assert.That(bell.Clock.Tolls, Is.EqualTo(tolls + 1), "The bell tolled.");
             Assert.That(paid.Count, Is.EqualTo(1), "Its front struck the hero in the open once.");
 
-            // Through the Choir to its gate: the Warden out of G, two Mites beside it, at B0b's 4.6.
+            // Through the Choir to its gate: Choirmaster Nine out of G (docs/71 N2), two Mites beside him, at his 3.5.
             yield return ToTheGate(setup, hero);
             Assert.That((encounter.FloorNumber, encounter.CurrentRoom.Kind), Is.EqualTo((4, RoomKind.Boss)));
-            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_forge_warden"), "The Warden stands in.");
-            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside it.");
+            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_choirmaster_nine"), "Nine at the Choir's gate.");
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(choir.ClimbHealthAt(4) * ClimbScaling.Boss(4), encounter.Tier), difficulty,
-                WardenRule.GateHealthShareOn(choir.FoundryGateHealthShare), "the Choir's Warden at 4.6");
+                WardenRule.GateHealthShareOn(choir.FoundryGateHealthShare), "the Choir's Nine at 3.5");
+            Assert.That(bell.IsConducted, Is.True, "He takes the bell as he walks out.");
             encounter.NewFloorSites.GateExitSpot(out float gx, out float gy);
             Assert.That(encounter.TryFloorPositionOf(encounter.GateBoss, out float bx, out float by), Is.True);
             Assert.That(Vector2.Distance(new Vector2(bx, by), new Vector2(gx, gy)), Is.LessThan(4f), "Out of G.");

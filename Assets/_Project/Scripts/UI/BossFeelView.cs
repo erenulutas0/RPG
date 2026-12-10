@@ -312,12 +312,12 @@ namespace Cryptforge.UI
             Follow();
             if (_boss == null)
                 return;
-            bool marked = _service.IsFighting && _service.Clock.IsMarked;
+            bool marked = _service.IsFighting && _service.IsMarked;
             // A mark withdrawn without a blow (the fight stopped): the tell lets go.
             if (_telling && !marked)
                 _telling = false;
             if (_telling)
-                TellProgress = _service.Clock.TelegraphProgress;
+                TellProgress = _service.TelegraphProgress;
             if (!_enraged && _service.IsEnraged)
                 PhaseTwo();
             if (dt <= 0f)
