@@ -64,7 +64,8 @@ namespace Cryptforge.Tests
             Assert.That(four.Rooms[Boss(four)][0][0], Is.SameAs(DescentSimulation.ChoirmasterNine), "Nine at the Choir's gate");
             Assert.That(four.Rooms[Boss(four)][0].Skip(1), Is.EqualTo(stand.Rooms[Boss(stand)][0].Skip(1)), "his escort the stand-in's");
             Assert.That(four.GateHealthShare, Is.EqualTo(DescentSimulation.NineGateShare));
-            Assert.That(four.GateBlowScale + four.GateWeaponScale, Is.Zero, "his own blow and baton (today's frame)");
+            Assert.That(four.GateBlowScale, Is.Zero, "his own blow (today's frame)");
+            Assert.That(four.GateWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale).And.EqualTo(2.5f), "his baton's scale (docs/71 N1b)");
             Assert.That(four.TierGrowth, Is.EqualTo(stand.TierGrowth));
             Assert.That(five.Rooms[Boss(five)][0][0], Is.SameAs(DescentSimulation.Warden), "the Observatory keeps the stand-in");
             Assert.That(five.GateHealthShare, Is.EqualTo(DescentSimulation.TieredObservatoryWardenShare));

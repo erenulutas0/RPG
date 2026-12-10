@@ -32,7 +32,7 @@ namespace Cryptforge.Tests
             Assert.That(ChoirmasterRule.TollOnNine, Is.EqualTo(.03f).And.LessThan(BellRule.BossShare));
             Assert.That(ChoirmasterRule.TollOnEnemies, Is.EqualTo(BellRule.EnemyShare));
             Assert.That(ChoirmasterRule.Hush, Is.EqualTo(1));
-            Assert.That(ChoirmasterRule.FeetReach, Is.EqualTo(RegentRule.FeetReach));
+            Assert.That(ChoirmasterRule.FeetReach, Is.EqualTo(1.8f).And.GreaterThan(DescentSimulation.ChoirmasterNine.Reach), "docs/71 N1b: past his baton's reach");
             Assert.That(ChoirmasterRule.PhaseTwoAt, Is.EqualTo(.5f));
 
             var levers = new ChoirmasterLevers();
@@ -152,6 +152,50 @@ namespace Cryptforge.Tests
                 Assert.That(free.Exists(h => Math.Abs(h - at) < Dt), Is.True, "free at " + at);
             // At his feet: free whatever the count (MyrrRule.HoldsHook).
             Assert.That(MyrrRule.HoldsHook(true, true), Is.False);
+        }
+
+        [Test]
+        public void HisBatonRecoveryIsALever()
+        {
+            // docs/71 N1b: the hold after each landing and each toll is ChoirmasterLevers.BatonRecovery; with none the baton
+            // is held only from each mark to its landing and through the breath.
+            Assert.That(new ChoirmasterLevers().BatonRecovery, Is.EqualTo(ChoirmasterRule.RecoverySeconds));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ChoirmasterLevers { BatonRecovery = -.1f }.Check());
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ChoirmasterLevers { BatonRecovery = float.PositiveInfinity }.Check());
+            var count = new NineCount(new ChoirmasterLevers { BatonRecovery = 0f });
+            float t = 0f;
+            var held = new List<float>();
+            var free = new List<float>();
+            for (int frame = 0; frame < (int)(12f / Dt); frame++)
+            {
+                t += Dt;
+                count.Advance(Dt, false);
+                (count.HoldsBatonFor(count.Levers.BatonRecovery) ? held : free).Add(t);
+            }
+            foreach (float at in new[] { 2.6f, 3.5f, 5.1f, 6f, 9f, 11f })
+                Assert.That(held.Exists(h => Math.Abs(h - at) < Dt), Is.True, "held at " + at);
+            foreach (float at in new[] { 1f, 2.4f, 3.8f, 4.9f, 6.3f, 8.6f, 11.5f })
+                Assert.That(free.Exists(h => Math.Abs(h - at) < Dt), Is.True, "free at " + at);
+
+            // What holds it (BatonHold): 2 the downbeats and the breath (the rule's), 1 the breath only, 0 nothing.
+            Assert.That(new ChoirmasterLevers().BatonHold, Is.EqualTo(2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ChoirmasterLevers { BatonHold = 3 }.Check());
+            foreach (int hold in new[] { 0, 1 })
+            {
+                var c = new NineCount(new ChoirmasterLevers { BatonHold = hold });
+                bool heldInMark = false, heldInBreath = false;
+                for (int frame = 0; frame < (int)(11f / Dt); frame++)
+                {
+                    c.Advance(Dt, false);
+                    if (c.HoldsBatonFor(c.Levers.BatonRecovery))
+                    {
+                        heldInMark |= c.IsMarked;
+                        heldInBreath |= c.IsBreathing;
+                    }
+                }
+                Assert.That(heldInMark, Is.False, "hold " + hold);
+                Assert.That(heldInBreath, Is.EqualTo(hold == 1), "hold " + hold);
+            }
         }
 
         [Test]
