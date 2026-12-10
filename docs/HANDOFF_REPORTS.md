@@ -309,3 +309,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2218/2218; PlayMode 672 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-60f74bea.apk`, 76,884,099 bytes, 3FB42DFA..., not installed.
 - docs/23 gained "Floors 4-5 and their gate bosses on the phone": the switch, how to get there, what to look at (the Astronomer's felt row first).
 - Waiting for the owner: Sable's gate-boss proposal (docs/70 17); the bell on Nine (kept at the fitted 3 %, not 5 %); the felt beam row (kept at 0.4 s dwell, read on the phone).
+
+---
+
+## 2026-12-10 12:20 - lead (Claude Opus 5.5), stopped at the weekly 80 %
+
+**Özet:** Haftalık kullanım %82'ye çıktı (bu oturum boştayken; başka bir oturumun kullanımı), kurala göre durdum. Gecenin bütün işleri main 7a41bb7d'de; çalışan ajan yok.
+
+- Usage at the stop: weekly (all models) 82 %, the 5-hour window 56 %, Fable 8 %; the weekly resets 2026-12-10 17:00 (Istanbul). This session had been idle since 11:50 at 77 %.
+- State: main 7a41bb7d = everything of the night (M3 floors 4-5 and follow-ups, Sable's levers, N1b, A1, A1b, N2, A2, the review's fixes); the last APK 3FB42DFA (76,884,099 bytes), not installed. No agents run; the night's worktrees are removed; the auto-resume check is deleted. The main checkout sits on lead-integrate-53 (= main).
+- Waiting for the owner: Sable's gate-boss proposal (docs/70 17); the bell on Nine (fitted 3 %, the answer's 5 %); the Astronomer's felt beam row (docs/23's new phone checklist, item 4).
+- Next work when the budget allows: floor-1 placements of Nine and the Astronomer under `new-floor.txt` (docs/71 2.8); per-move boss telemetry; the bosses' real art (the owner's look).
