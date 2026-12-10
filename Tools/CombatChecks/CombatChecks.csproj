@@ -231,6 +231,9 @@
          arrival levels and the map choice's rule for floors 4 and 5 against the simulation's placement (the assets' own
          tests, NewFloorsPlacedSceneTests, are EditMode's alone). -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedStartTests.cs" />
+    <!-- docs/71 13.7 (2026-12-10), M3's follow-ups: the climb completed by the chain's own finale (the profile's records
+         on both chains and saved from each) and the loot at floors 4-6. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorsPlacedProfileTests.cs" />
     <!-- docs/71's N1 (2026-12-09): Choirmaster Nine, the Choir's gate boss - his rule (ChoirmasterRule, NineCount; the bell's
          conductor mode in BellRule) and his fight in the simulation behind FoundryLevers.NewFloorBoss (off by default: the
          Warden stand-in); their tests and the probe (explicit). -->

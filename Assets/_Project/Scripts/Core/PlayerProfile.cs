@@ -315,14 +315,21 @@ namespace Cryptforge.Core
         public void RecordFloorCleared(int floorNumber) => RecordFloorCleared(floorNumber, DifficultyTier.Forged);
 
         // A floor cleared on a tier: the depth record and the tier's own, as one change.
-        public void RecordFloorCleared(int floorNumber, DifficultyTier tier)
+        public void RecordFloorCleared(int floorNumber, DifficultyTier tier) => RecordFloorCleared(floorNumber, tier, false);
+
+        // The same on the chain with the new floors placed (docs/71 M3's switch) or not: the depth record is the shipped
+        // chain's (DescentStart.ShippedRecordOf - the Choir of Gears and the Ashen Observatory write nothing into it, the
+        // placed finale the shipped one), so a development profile that clears the Choir never reads as having walked out of
+        // the Descent (docs/71 13.7); the tier keeps the placed chain's own record beside it (ProfileTiers).
+        public void RecordFloorCleared(int floorNumber, DifficultyTier tier, bool floorsPlaced)
         {
             if (floorNumber < 1)
                 throw new ArgumentOutOfRangeException(nameof(floorNumber));
-            bool changed = Tiers.RecordFloorCleared(tier, floorNumber);
-            if (floorNumber > DeepestFloorCleared)
+            bool changed = Tiers.RecordFloorCleared(tier, floorNumber, floorsPlaced);
+            int shipped = DescentStart.ShippedRecordOf(floorNumber, floorsPlaced);
+            if (shipped > DeepestFloorCleared)
             {
-                DeepestFloorCleared = floorNumber;
+                DeepestFloorCleared = shipped;
                 changed = true;
             }
             if (changed)
@@ -331,9 +338,12 @@ namespace Cryptforge.Core
 
         // A run walked out of the Descent's last floor on this tier: the tier is completed, which opens the next one.
         // False when it already was.
-        public bool RecordDescentCompleted(DifficultyTier tier)
+        public bool RecordDescentCompleted(DifficultyTier tier) => RecordDescentCompleted(tier, false);
+
+        // The same on the chain with the new floors placed (its finale floor 6) or not.
+        public bool RecordDescentCompleted(DifficultyTier tier, bool floorsPlaced)
         {
-            if (!Tiers.RecordCompleted(tier))
+            if (!Tiers.RecordCompleted(tier, floorsPlaced))
                 return false;
             if (DescentStart.FinaleFloor > DeepestFloorCleared)
                 DeepestFloorCleared = DescentStart.FinaleFloor;

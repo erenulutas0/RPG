@@ -5,6 +5,7 @@ using Cryptforge.Combat;
 using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Localisation;
+using Cryptforge.Progression;
 using Cryptforge.Save;
 using Cryptforge.UI;
 using NUnit.Framework;
@@ -265,6 +266,26 @@ namespace Cryptforge.Tests
                 if (Directory.Exists(folder))
                     Directory.Delete(folder, true);
             }
+        }
+
+        // docs/71 13.7: the floor-indexed unlocks hold at floors 4-6 - every hero the roster unlocks by a floor's clear
+        // (CombatSetup.UnlockHeroesForFloor, by floor number) names one of floors 1-3, the same floors on both chains, so the
+        // Choir of Gears, the Ashen Observatory and the placed finale unlock nothing, as the shipped finale does not; and
+        // the skills' floors (HeroSkillUnlock) are floors 2 and 3, read from the shipped depth record.
+        [Test]
+        public void NoUnlockNamesAFloorPastTheGardens()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:HeroDefinition", new[] { "Assets/_Project" });
+            Assert.That(guids, Is.Not.Empty);
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var hero = AssetDatabase.LoadAssetAtPath<HeroDefinition>(path);
+                Assert.That(hero, Is.Not.Null, path);
+                Assert.That(hero.UnlockFloor, Is.InRange(DescentStart.FirstFloor, DescentStart.DeepestStart), path);
+            }
+            for (int slot = HeroSkillUnlock.FirstSlot; slot <= HeroSkillUnlock.LastSlot; slot++)
+                Assert.That(HeroSkillUnlock.OpeningFloor(slot), Is.InRange(0, DescentStart.DeepestStart), $"skill {slot}");
         }
     }
 }

@@ -1522,16 +1522,17 @@ namespace Cryptforge.Core
             }
             else
                 Drops.CollectAll();
-            Profile.RecordFloorCleared(_encounters.FloorNumber, Tier);
+            Profile.RecordFloorCleared(_encounters.FloorNumber, Tier, PlacesNewFloors);
             Loot.FloorCleared(_encounters.FloorNumber);
             UnlockHeroesForFloor(_encounters.FloorNumber);
             if (!_encounters.HasNextFloor)
             {
                 Loot.WalkedOut(_encounters.FloorNumber);
-                // The Descent walked out of on this tier - its finale, not a development or proof floor that ends a run
-                // alone: the tier above it opens (ProfileTiers).
-                if (_encounters.FloorNumber >= DescentStart.FinaleFloor)
-                    Profile.RecordDescentCompleted(Tier);
+                // The Descent walked out of on this tier - its finale (floor 4, or floor 6 with the new floors placed,
+                // DescentStart.CompletesClimb), not a development or proof floor that ends a run alone: the tier above it
+                // opens (ProfileTiers).
+                if (DescentStart.CompletesClimb(_encounters.FloorNumber, PlacesNewFloors))
+                    Profile.RecordDescentCompleted(Tier, PlacesNewFloors);
                 Run.End(RunOutcome.Victory);
                 return;
             }

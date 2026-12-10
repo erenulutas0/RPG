@@ -59,7 +59,7 @@ namespace Cryptforge.Save
                             tier = DifficultyTiers.Id((DifficultyTier)i),
                             deepestFloorCleared = forged ? Math.Max(0, data.deepestFloorCleared) : 0,
                             completed = data.highestTierCompleted > i ||
-                                        (forged && data.deepestFloorCleared >= DescentStart.FinaleFloor)
+                                        (forged && DescentStart.CompletesClimb(data.deepestFloorCleared, false))
                         };
                     }
                     data.saveVersion = 5;

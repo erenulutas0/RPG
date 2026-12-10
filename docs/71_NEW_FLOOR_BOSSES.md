@@ -1304,7 +1304,7 @@ plugs into `BellService` (the bell's clock is per floor: `Bind` makes it fresh a
 - *The profile*: clearing the Choir records floor 4 cleared and the Observatory floor 5 (`RecordFloorCleared`), as any
   floor; the finale's walk-out completes the tier as before. Because the shipped climb reads "floor 4 cleared" as the
   Descent completed (`ProfileTiers.Reconcile` on the next load), **a development profile that clears the Choir is read as
-  having completed Forged** - harmless for a development switch, to be reworked when the climb ships.
+  having completed Forged** - harmless for a development switch, to be reworked when the climb ships. *Fixed in 13.7.*
 - *Not supported*: the development autopilot on floors 4-5 (it routes by the court's sites, as M1), `gate-arrival.txt`.
 
 ### 13.4 Parity with the simulation
@@ -1360,3 +1360,65 @@ Unity's gates are the lead's (no Unity in the worktree):
 long climb (three floors driven in one test, a 15-minute timeout) is the likeliest to need a frame count or a wait moved.
 *Not measured*: the frame on the S23 with a second greybox built mid-run (the first stays built, dark); the map choice's
 five cards scaled to about 0.73 on a 16:9 phone. *Not shaped*: the room names and the Turkish words are drafts for the owner.
+
+### 13.7 M3's follow-ups (2026-12-10)
+
+Two of 13.3's loose ends, on `lead-integrate-49` (`5fe68d46`).
+
+**1. The profile: the climb completed is the chain's own finale cleared.** With the switch, clearing the Choir recorded
+floor 4 cleared, and the shipped climb reads a floor-4 record as the Descent completed (`ProfileTiers.Reconcile` on every
+load, `ProfileMigration`'s step from version 4, the walk-out's `>= FinaleFloor`), so a development profile that cleared the
+Choir would have been read as having completed Forged (Tempered opened); the other way round, a profile that completed the
+shipped climb would have read as having cleared the Choir (the Observatory's card open). Now:
+
+- *One body:* `DescentStart.CompletesClimb(floorCleared, floorsPlaced)` - floor 4 as shipped, floor 6 with the new floors
+  placed (`FinaleFloorOf`). The walk-out (`CombatSetup.OnFloorCleared`), `ProfileTiers.Reconcile` and the migration ask it.
+- *The shipped depth record never holds the new floors:* a clear on the placed chain writes
+  `DescentStart.ShippedRecordOf(floor, true)` into `PlayerProfile.DeepestFloorCleared` and the tier's record - floors 1-3
+  themselves (the same floors on both chains), the Choir and the Observatory nothing, the placed finale the shipped finale
+  (4). So that record's floor 4 is always a finale, whichever chain wrote it, and every shipped reader of it (the tiers, the
+  skills' floors, the result screen, telemetry's depth) reads what it always read.
+- *The placed chain keeps its own record per tier* (`ProfileTiers.DeepestFloorCleared(tier, floorsPlaced)`: the placed
+  record, or the shipped record's floors 1-3 when deeper - never the shipped finale, which is no clear of the Choir); the
+  placed map choice reads it (`IsMapOpen(floor, tier, true)`). `RecordFloorCleared(floor, tier, floorsPlaced)` and
+  `RecordDescentCompleted(tier, floorsPlaced)` on `PlayerProfile` and `ProfileTiers`; the old signatures are the `false`
+  overloads, their behaviour unchanged.
+- *The save:* `TierProgressSaveData.placedDeepestFloorCleared` (within version 6, as the skills' toast flags: absent in every
+  earlier file it reads 0, which is right - nothing cleared on that chain). Every save now writes the key (0 on a shipped
+  profile); an older build ignores it. `Restore` zeroes a negative one and drops it on a tier that is not open, as it does
+  the shipped record.
+- *Not repaired:* a profile written by 13.2's code on the placed chain (its Choir clear stored as a shipped 4) - no such
+  profile left the Editor (the switch was never on a phone).
+- *A visible difference with the switch:* clearing the Choir or the Observatory no longer raises the profile's depth record,
+  so the result screen's depth line and telemetry's `deepest` stop at 3 until the placed finale (then 4).
+
+**2. Loot at floors 4, 5 and 6.** Nothing indexed out of range: `LootRule.RollItem` clamps the floor to 1-3
+(`DeepestItemFloor`, the item templates' own range), `GearCurrency.TryMaterialOfFloor` answers false past floor 3 (no
+material, as the shipped finale), the armour gift is floor 1's, the heroes' unlock floors are 1-3 (`UnlockHeroesForFloor`
+matches by number) and the skills' 2-3. So the Choir, the Observatory and the placed finale drop exactly what the shipped
+finale drops, word for word; no code changed, and tests now hold it. Whether the new floors should drop a material of their
+own is the owner's (an appended `MaterialKind`, docs/54 4.2) - not done here.
+
+**Tests.** `NewFloorsPlacedProfileTests` (EditMode and CombatChecks, 5): the one body and the mapping; without the switch
+every record and `Changed` as before (the old and the `false` overloads side by side); clearing the Choir and the
+Observatory is not completing the climb, on the run and after a reload, while the placed finale is; a saved profile from each
+chain (a shipped file without the new key, a shipped record through the finale not marked, one saved on the placed chain
+after the Choir, one after its finale, a hand-edited placed 6, damaged placed records); the loot at floors 5-7 against floor
+4's on Forged and Abyssal over 300 moments a source, and a placed run's `RunLoot` end to end. `NewFloorsPlacedStartTests`'s
+Observatory check now records the Choir with the switch (a shipped floor-4 clear is the finale).
+`NewFloorsPlacedSceneTests.NoUnlockNamesAFloorPastTheGardens` (EditMode only: every `HeroDefinition` asset's unlock floor
+1-3, the skills' floors).
+
+`dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,620 passed**, none failed (1,615 at 13.6; 5 new).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`:
+0 errors, 0 warnings. One new `.meta` (fresh GUID).
+
+**The gate** (13.5's: 2 floors, 4 floors and P0a's probe; `E:/agent-m3b/gate/`, "before" from `lead-integrate-49` in a
+temporary `git worktree add`, "after" from `2f76c4ad`): **15 of 17 files byte-identical** (the same sizes as 13.5's), the
+two `foundry-batch.md` differing only in the date line and the `Wall s` column (2 lines each). The simulation reads none of
+the changed code.
+
+Unity's gates (the lead's):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "NewFloorsPlacedProfileTests;NewFloorsPlacedStartTests;NewFloorsPlacedSceneTests;DifficultyTierTests;ProfileStoreTests;RunLootTests;DescentCatchUpTests;MapStartFloorTests;RunTelemetryTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewFloorsPlacedFlowTests;TierChoiceFlowTests;MapChoiceFlowTests;HeroAndMapChoiceFlowTests;FoundryRunEndFlowTests;DescentFlowTests"
