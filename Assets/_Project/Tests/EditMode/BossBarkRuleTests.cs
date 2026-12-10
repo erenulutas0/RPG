@@ -35,7 +35,18 @@ namespace Cryptforge.Tests
             Assert.That(Line(BossBark.NineId, BarkMoment.Telegraph), Is.EqualTo("On the ninth beat—kneel."));
             Assert.That(Line(BossBark.NineId, BarkMoment.Death), Is.EqualTo("There were... ten of us."));
             Assert.That(BossBark.NineId, Is.EqualTo("enemy_choirmaster_nine"));
-            Assert.That(BossBark.Lines.Length, Is.EqualTo(12));
+            // The Starved Astronomer's (docs/71 3.7, his scene build A2), and his half-health line - his alone (docs/71
+            // section 8's answer 6).
+            Assert.That(Line(BossBark.AstronomerId, BarkMoment.Spawn), Is.EqualTo("Do not look at the sun."));
+            Assert.That(Line(BossBark.AstronomerId, BarkMoment.Telegraph), Is.EqualTo("The lens has found you."));
+            Assert.That(Line(BossBark.AstronomerId, BarkMoment.Death), Is.EqualTo("It was bright... before we fed it."));
+            Assert.That(Line(BossBark.AstronomerId, BarkMoment.PhaseTwo), Is.EqualTo("Then let it be dark."));
+            Assert.That(BossBark.TryLine(BossBark.AstronomerId, BarkMoment.PhaseTwo, out LocText dark) &&
+                        dark.Key == "bark.starved_astronomer.phase_two", Is.True);
+            Assert.That(BossBark.AstronomerId, Is.EqualTo("enemy_starved_astronomer"));
+            foreach (string boss in new[] { BossBark.WardenId, BossBark.RegentId, BossBark.MyrrId, BossBark.NineId })
+                Assert.That(BossBark.TryLine(boss, BarkMoment.PhaseTwo, out _), Is.False, boss + " has no half-health line");
+            Assert.That(BossBark.Lines.Length, Is.EqualTo(16));
             foreach (LocText line in BossBark.Lines)
                 Assert.That(line.Key, Does.StartWith("bark."), line.English);
         }
@@ -77,6 +88,9 @@ namespace Cryptforge.Tests
             Assert.That(memory.TelegraphsSaid, Is.EqualTo(2));
             Assert.That(memory.Says(BarkMoment.Death, false), Is.True);
             Assert.That(memory.Says(BarkMoment.Death, false), Is.False, "It falls once.");
+            // docs/71 A2: the half-health line once, apart from the death line.
+            Assert.That(memory.Says(BarkMoment.PhaseTwo, true), Is.True);
+            Assert.That(memory.Says(BarkMoment.PhaseTwo, true), Is.False, "Said once.");
             memory.Reset();
             Assert.That(memory.TelegraphsSaid, Is.Zero, "A new boss, a new memory.");
             Assert.That(memory.Says(BarkMoment.Spawn, false), Is.True);

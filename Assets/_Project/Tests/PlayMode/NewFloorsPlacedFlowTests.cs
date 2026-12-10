@@ -19,10 +19,11 @@ namespace Cryptforge.Tests
     // docs/71 M3 (docs/66 M3) behind development/floors-4-5.txt: the new floors placed as floors 4 and 5. A run descends
     // from the Gloam Gardens onto the Choir of Gears (its map, the hero at E, the bell ringing and striking at the Choir's
     // tier), through its gate (Choirmaster Nine out of G, docs/71 N2) onto the Ashen Observatory (the Choir's map dark, the
-    // Observatory's shown, the ash running against its 3:00), and through its gate back onto the court for the Final Swarm
-    // at floor 6, raised x1.96, which it walks out of; the logs name the floors. A deeper start on floor 4 or 5 begins on
-    // its map at its arrival level; the map choice offers five maps; floor 1 plays as shipped over new-floor.txt,
-    // open-map.txt and outworks.txt; without the switch nothing changes; a frame on each new floor allocates nothing.
+    // Observatory's shown, the ash running against its 3:00), through its gate (the Starved Astronomer out of G, docs/71 A2)
+    // back onto the court for the Final Swarm at floor 6, raised x1.96, which it walks out of; the logs name the floors. A
+    // deeper start on floor 4 or 5 begins on its map at its arrival level; the map choice offers five maps; floor 1 plays as
+    // shipped over new-floor.txt, open-map.txt and outworks.txt; without the switch nothing changes; a frame on each new
+    // floor allocates nothing.
     //
     // As NewFloorsFlowTests: every frame a fixed 1/60 s (Time.captureDeltaTime), the hero held and carried
     // (FoundryRunDriver) or the stick the test's (HeroMovementInput.TestTouches); the floor's clock and the bell's moved on
@@ -218,9 +219,10 @@ namespace Cryptforge.Tests
         // From the Gardens (a deeper start on floor 3) down the six stages' chain: the Gardens' checkpoint offers the Choir;
         // floor 4 is the Choir of Gears on its map at its tier, its bell ringing and striking the hero in the open; its gate
         // sends Choirmaster Nine out of G with two Mites at his share; floor 5 is the Ashen Observatory (the Choir's map
-        // dark), its ash against the floor's 3:00 draining the hero in the basin; its gate the same; floor 6 the Final Swarm on
-        // the court at x1.96, walked out of: the Descent completed. The logs: floor_complete names floors 4 and 5 by id,
-        // run_start says floors_placed, run_end names the finale.
+        // dark), its ash against the floor's 3:00 draining the hero in the basin; its gate sends the Starved Astronomer out of
+        // G with two Mites at his share, his lens turning; floor 6 the Final Swarm on the court at x1.96, walked out of: the
+        // Descent completed. The logs: floor_complete names floors 4 and 5 by id, run_start says floors_placed, run_end
+        // names the finale.
         [UnityTest, Timeout(900000)]
         public IEnumerator WithTheSwitchARunDescendsFromTheGardensToTheChoirAndTheObservatoryThenTheFinale()
         {
@@ -333,12 +335,15 @@ namespace Cryptforge.Tests
             Assert.That(ash.HeroInAsh, Is.True);
             Assert.That(ash.Exposure.Ticks, Is.GreaterThan(ticks), "The drain's ticks paid in the ash.");
 
-            // Through the Observatory to its gate: the Warden at B0b's 3.6.
+            // Through the Observatory to its gate: the Starved Astronomer (docs/71 A2) at his 3.4, two Mites beside him.
             yield return ToTheGate(setup, hero);
-            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_forge_warden"));
+            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_starved_astronomer"), "The Astronomer at the Observatory's gate.");
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(observatory.ClimbHealthAt(5) * ClimbScaling.Boss(5), encounter.Tier), difficulty,
-                WardenRule.GateHealthShareOn(observatory.FoundryGateHealthShare), "the Observatory's Warden at 3.6");
+                WardenRule.GateHealthShareOn(observatory.FoundryGateHealthShare), "the Observatory's Astronomer at 3.4");
+            yield return null;
+            Assert.That(setup.Warden.TurnsLens, Is.True, "His lens turns.");
             yield return OutOfTheGateAndDown(setup, hero);
 
             // Floor 6, the Final Swarm on the court, raised x1.96.

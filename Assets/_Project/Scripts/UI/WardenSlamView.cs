@@ -31,6 +31,12 @@ namespace Cryptforge.UI
     // over a plum shade, pulsing through a beat whose snare went down with the hero at her feet
     // (WardenSlamService.HookAtHerFeet: her hook swings, no windup raised). And a hero her roots caught shows them round its
     // feet, orchid over bark, for the second it stands planted (WardenSlamService.IsHeroPlanted).
+    //
+    // The Starved Astronomer's sun spot (docs/71 A2, "The lens has found you."): the Warden's ring at AstronomerRule.SpotRadius
+    // in his lens's white-gold (#FFE8A3) - its edge pulsing faster as the burn nears, the fill growing out to it, the whole
+    // spot flashing white as it burns. His feet ring is the Regent's (his feet are the Regent's, AstronomerRule.FeetReach),
+    // pulsing through a beat whose spot went down with the hero at his feet (WardenSlamService.SextantFree: his sextant
+    // swings, no windup raised). His beam is LensSweepView's.
     [DefaultExecutionOrder(100)]
     public sealed class WardenSlamView : MonoBehaviour
     {
@@ -38,6 +44,9 @@ namespace Cryptforge.UI
         private const float FlashSeconds = .35f;
         private static readonly Color Ember = new Color(1f, .32f, .12f, 1f);
         private static readonly Color Hot = new Color(1f, .82f, .45f, 1f);
+        // docs/71 A2: the Astronomer's sun spot, his lens's white-gold (#FFE8A3), burning white.
+        internal static readonly Color Sun = new Color(1f, .91f, .64f, 1f);
+        private static readonly Color SunHot = new Color(1f, .98f, .9f, 1f);
         // The fill's narrowest, as a share of the lane's width, at the mark.
         private const float LaneFillFloor = .05f;
         // The Regent's feet ring: docs/49's aurora violet, quiet at rest and pulsing on a beat that found the hero inside.
@@ -173,8 +182,9 @@ namespace Cryptforge.UI
             var p = new Vector3(_service.MarkX, ArenaFloor.WorldY(_service.MarkY), 0);
             if (_arena != null && _arena.IsFoundryRegion) p.y += FoundrySurface.Lift(p, _arena.transform.position);
             _mark.position = p;
-            // The Warden's circle at its own radius; Choirmaster Nine's downbeat is the same ring at his (docs/71 N2).
-            float ring = _service.KeepsCount ? _service.MarkRadius / WardenRule.SlamRadius : 1f;
+            // The Warden's circle at its own radius; Choirmaster Nine's downbeat is the same ring at his (docs/71 N2), the
+            // Astronomer's sun spot at its (docs/71 A2).
+            float ring = _service.KeepsCount || _service.TurnsLens ? _service.MarkRadius / WardenRule.SlamRadius : 1f;
             _mark.localScale = new Vector3(ring, ring, 1f);
             _flash = 0f;
             LayLanes(p.y - ArenaFloor.WorldY(_service.MarkY));
@@ -189,7 +199,8 @@ namespace Cryptforge.UI
             Health boss = enabled ? _service.Boss : null;
             // A Regent that found the hero at its feet raises no windup: its rod keeps swinging through the cast. Nor does
             // Myrr with the hero at her feet: her hook swings through the snare's telegraph.
-            if ((_service.MarksLanes && _service.RodAtItsFeet) || (_service.MarksSnare && _service.HookAtHerFeet))
+            if ((_service.MarksLanes && _service.RodAtItsFeet) || (_service.MarksSnare && _service.HookAtHerFeet) ||
+                (_service.TurnsLens && _service.SextantFree))
                 boss = null;
             _windingUp = boss != null ? boss.GetComponent<EnemyLookView>() : null;
             if (_windingUp != null)
@@ -242,7 +253,9 @@ namespace Cryptforge.UI
             ShownFill = marked ? _service.TelegraphProgress : 1f;
             // The edge pulses faster as the blow nears; the fill grows out to it; the blow flashes the whole mark hot.
             float pulse = .6f + .4f * Mathf.Sin(Time.time * Mathf.Lerp(9f, 24f, ShownFill));
-            Color edge = flash > 0f ? Color.Lerp(Ember, Hot, flash) : Ember;
+            bool sun = _service.TurnsLens;
+            Color edge = sun ? (flash > 0f ? Color.Lerp(Sun, SunHot, flash) : Sun)
+                : flash > 0f ? Color.Lerp(Ember, Hot, flash) : Ember;
             edge.a = flash > 0f ? flash : pulse;
             float fillAlpha = flash > 0f ? flash : .4f + .6f * ShownFill;
             float scale = Mathf.Max(LaneFillFloor, ShownFill);
@@ -258,7 +271,7 @@ namespace Cryptforge.UI
                 }
                 return;
             }
-            Color fill = Hot;
+            Color fill = sun ? SunHot : Hot;
             fill.a = fillAlpha;
             if (_snareMark)
             {
@@ -365,7 +378,9 @@ namespace Cryptforge.UI
         private void ShowFeet()
         {
             bool myrr = _service.MarksSnare;
-            Health boss = enabled && (_service.MarksLanes || myrr) ? _service.Boss : null;
+            // docs/71 A2: the Starved Astronomer's feet are the Regent's too.
+            bool sun = _service.TurnsLens;
+            Health boss = enabled && (_service.MarksLanes || myrr || sun) ? _service.Boss : null;
             if (boss == null)
             {
                 IsFeetPulsing = false;
@@ -380,7 +395,8 @@ namespace Cryptforge.UI
             Vector3 p = boss.transform.position;
             if (_arena != null && _arena.IsFoundryRegion) p.y += FoundrySurface.Lift(p, _arena.transform.position);
             _feet.transform.position = new Vector3(p.x, p.y, 0f);
-            IsFeetPulsing = (myrr ? _service.HookAtHerFeet : _service.RodAtItsFeet) && _service.Clock.HoldsWeapon;
+            IsFeetPulsing = (myrr ? _service.HookAtHerFeet : sun ? _service.SextantFree : _service.RodAtItsFeet) &&
+                            _service.Clock.HoldsWeapon;
             float beat = IsFeetPulsing ? .5f + .5f * Mathf.Sin(Time.time * 18f) : 0f;
             Color ring = myrr ? Orchid : Violet;
             ring.a = IsFeetPulsing ? .8f + .2f * beat : FeetRest;

@@ -505,6 +505,13 @@ namespace Cryptforge.Core
                 gameObject.AddComponent<NineView>().Initialize(Warden);
                 telemetry.WatchNine(Bell, Warden);
             }
+            // docs/71 A2: the Starved Astronomer, the placed Observatory's gate boss: his lens drawn and his fight logged
+            // (lens_pass, called_tide, astronomer_fight). Only on a run with the new floors' rules.
+            if (AshTide != null)
+            {
+                gameObject.AddComponent<LensSweepView>().Initialize(Warden);
+                telemetry.WatchAstronomer(Warden, AshTide);
+            }
             // docs/69's unlock feats, counted only while a hero on the roster asks one (HeroUnlockFeat).
             WatchUnlockFeats();
             // docs/46's Riftblade: its bleeds, the hits its dash turned and its hold at the gate boss's feet.
@@ -922,9 +929,12 @@ namespace Cryptforge.Core
                 LastHurtByPit = true;
                 return;
             }
-            // docs/66 M1: the bell's toll or the ash's drain (never on any other run).
+            // docs/66 M1: the bell's toll or the ash's drain (never on any other run); docs/71 A2: the Astronomer's called ash
+            // and his beam, whose blows have no attacker either (never off his fight).
             string hazard = Bell != null && Bell.IsTollingHero ? BellService.KillerId
-                : AshTide != null && AshTide.IsDrainingHero ? AshTideService.KillerId : null;
+                : AshTide != null && AshTide.IsDrainingHero
+                    ? AshTide.IsCalledDrain ? AshTideService.CalledKillerId : AshTideService.KillerId
+                : Warden != null && Warden.IsBeamingHero ? WardenSlamService.BeamKillerId : null;
             if (hazard != null)
             {
                 LastHurtByHazard = hazard;

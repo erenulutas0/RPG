@@ -20,10 +20,22 @@ namespace Cryptforge.Core
     // docs/71 M3: on a run with the new floors placed (development/floors-4-5.txt) the tide's floor is floor 5, whose map
     // comes into play by a descent (or a deeper start): the service binds to it - the floor's length its own gate's 3:00 -
     // the first frame the floor in play is a tide's map it has not bound to (Bound), and the view builds then.
+    // docs/71 A2, the Starved Astronomer's called tide (the Starving Tide, the owner's permanent squeeze): as he walks out of
+    // the Observatory's gate the service makes ready a CalledTide on the floor's AshTide (PrepareCall: the view builds its
+    // called line and ash then); at half his health he calls it at the floor's clock (CallTide) - the line jumps to
+    // AstronomerRule.CallLineY and turns ember, then the ash rises from the floor's front to it and holds. From the call the
+    // ash is CalledTide's (the one body the simulation calls): the walk slowed wherever CalledTide.InAsh, the drain paid
+    // wherever CalledTide.Drains (the floor's own ash always, the called ash only while it holds) through the hero's one
+    // AshExposure. As he falls (ReleaseTide) the called front ebbs from where it stood at AstronomerRule.CallEbbUnitsPerSecond
+    // on a clock of its own from the floor's last reading - the floor's horde, and its clock, go with him - slowing the walk
+    // but draining nothing, until it is off the floor. Without his call nothing here differs from M1's tide.
     public sealed class AshTideService : MonoBehaviour
     {
         // The ash as the telemetry's killer (run_end's killed_by:ash_tide) when its drain fells the hero.
         public const string KillerId = "ash_tide";
+        // docs/71 A2: the called ash as the killer (run_end's killed_by:called_ash) when its drain, not the floor's own, fells
+        // the hero.
+        public const string CalledKillerId = "called_ash";
 
         private CombatSetup _setup;
         private Health _hero;
@@ -38,6 +50,10 @@ namespace Cryptforge.Core
         private bool _clockRead;
         private float _floorSeconds;
         private bool _tideOpen;
+        // docs/71 A2: the Astronomer's called tide (null until he walks out on this floor) and its clock: the floor's while
+        // he stands, its own from his fall (the ebb).
+        private CalledTide _called;
+        private float _calledClock;
 
         // The floor's tide (the Observatory's basin, AshTideRule's defaults); null off the tide's floor.
         public AshTide Tide => _tide;
@@ -72,6 +88,32 @@ namespace Cryptforge.Core
         // play (docs/71 M3). A view built on the tide waits for it.
         public event Action Bound;
 
+        // docs/71 A2, the called tide. The Astronomer's CalledTide on the floor's ash (null until he walks out here), whether
+        // he has called it, where it stands (Quiet before the call and once ebbed away) and its front as the floor shows it
+        // (NaN while there is none: before the call and once ebbed); whether the hero stands in its part of the ash (not the
+        // floor's own).
+        public CalledTide Called => _called;
+        public bool IsCalled => _called != null && _called.Called;
+        public CalledTidePhase CalledPhase { get; private set; }
+        public float CalledFrontY { get; private set; } = float.NaN;
+        public bool HeroInCalledAsh { get; private set; }
+        // True while a tick of the drain lands on the hero standing in the called ash alone (run_end's called_ash).
+        public bool IsCalledDrain { get; private set; }
+        // The call's account (called_tide): the floor's clock it was called at (-1 before); the seconds from the call to the
+        // hero standing north of the line (-1 before); the hero's seconds in the called ash alone, and while it held; its
+        // drain's ticks and their health.
+        public float CalledAt { get; private set; } = -1f;
+        public float CalledWalkNorth { get; private set; } = -1f;
+        public float CalledHeroSeconds { get; private set; }
+        public float CalledHoldSeconds { get; private set; }
+        public int CalledTicks { get; private set; }
+        public float CalledDrained { get; private set; }
+        // He walked out (the called line and ash may be built); he called the tide; he fell and it was released (its account
+        // whole).
+        public event Action CallPrepared;
+        public event Action TideCalled;
+        public event Action CalledTideEnded;
+
         internal void Initialize(CombatSetup setup, Health hero)
         {
             _setup = setup;
@@ -97,6 +139,10 @@ namespace Cryptforge.Core
             _tideOpen = false;
             TideIndex = -1;
             HeroDrained = 0f;
+            _called = null;
+            CalledPhase = CalledTidePhase.Quiet;
+            CalledFrontY = float.NaN;
+            HeroInCalledAsh = false;
             _movement = _hero != null ? _hero.GetComponent<HeroMovementInput>() : null;
             if (_movement != null)
                 _movement.FloorPace = _pace = Pace;
@@ -111,10 +157,78 @@ namespace Cryptforge.Core
         // stands on the floor's clock (AshTide.HeroPace, the slow's one body), whole on dry ground and off the tide's floor.
         private float Pace(float step)
         {
-            if (!IsRunning || _hero == null)
+            if (_hero == null || (!IsRunning && !IsEbbing))
                 return step;
             float x = _hero.transform.position.x, y = ArenaFloor.FloorY(_hero.transform.position.y);
-            return _tide.HeroPace(step, _tide.InAsh(_setup.Encounters.FloorClockSeconds, _length, x, y));
+            return _tide.HeroPace(step, IsRunning ? InAshAt(_setup.Encounters.FloorClockSeconds, x, y) : InEbb(y));
+        }
+
+        // docs/71 A2: whether the floor point is in the ash at the floor's clock - the called tide's while he stands
+        // (CalledTide.InAsh, the one body), the floor's own and the ebbing called front after his fall, the floor's own
+        // without his call (AshTide.InAsh).
+        private bool InAshAt(float now, float x, float y)
+        {
+            if (_called != null && _called.Called && !_called.Released)
+                return _called.InAsh(now, _length, x, y);
+            return _tide.InAsh(now, _length, x, y) || InEbb(y);
+        }
+
+        // Whether the floor point drains at the floor's clock: CalledTide.Drains while he stands, the floor's own ash else.
+        private bool DrainsAt(float now, float x, float y)
+        {
+            if (_called != null && _called.Called && !_called.Released)
+                return _called.Drains(now, _length, x, y);
+            return _tide.InAsh(now, _length, x, y);
+        }
+
+        // After his fall: whether a floor y lies under the ebbing called front (the hall's full width, as CalledTide.InAsh).
+        private bool InEbb(float y) => IsEbbing && y >= _tide.BasinSouthY && y < CalledFrontY;
+
+        // The called ash ebbs after his fall, still on the floor.
+        public bool IsEbbing => CalledPhase == CalledTidePhase.Ebbing && !float.IsNaN(CalledFrontY);
+
+        // docs/71 A2: the Astronomer walks out of the Observatory's gate - a called tide made ready on the floor's ash (the
+        // view builds its line and ash now, not at the call). Nothing off the tide's floor; one per fight.
+        internal void PrepareCall()
+        {
+            if (_tide == null)
+                return;
+            if (_called == null || _called.Released)
+            {
+                _called = new CalledTide(_tide);
+                CalledPhase = CalledTidePhase.Quiet;
+                CalledFrontY = float.NaN;
+                CalledAt = -1f;
+                CalledWalkNorth = -1f;
+                CalledHeroSeconds = CalledHoldSeconds = CalledDrained = 0f;
+                CalledTicks = 0;
+            }
+            CallPrepared?.Invoke();
+        }
+
+        // docs/71 A2: at half his health he calls the tide, at the floor's clock as this service last read it (the
+        // simulation's rule clock as its StepWarden reads it, before the frame's own step). False, and nothing called, with no
+        // tide made ready or the floor's clock not running.
+        internal bool CallTide()
+        {
+            if (_called == null || _called.Called || !IsRunning || !_clockRead)
+                return false;
+            _called.Call(_floorSeconds);
+            _calledClock = _floorSeconds;
+            CalledAt = _floorSeconds;
+            CalledPhase = _called.Phase(_floorSeconds, _length);
+            TideCalled?.Invoke();
+            return true;
+        }
+
+        // docs/71 A2: he falls (or his fight ends): the called front ebbs from where it stands on the floor's last clock, and
+        // the call's account is whole. Nothing before the call.
+        internal void ReleaseTide()
+        {
+            if (_called == null || !_called.Called || _called.Released)
+                return;
+            _called.Release(_calledClock);
+            CalledTideEnded?.Invoke();
         }
 
         private void Update() => StepFrame(Time.deltaTime);
@@ -136,6 +250,10 @@ namespace Cryptforge.Core
                 HeroInAsh = false;
                 if (_tideOpen)
                     EndTide();
+                // docs/71 A2: his called ash ebbs on after his fall, the floor's horde gone with him.
+                StepCalled(false, 0f, deltaTime, 0f, 0f, false);
+                if (IsEbbing)
+                    HeroInAsh = InEbb(ArenaFloor.FloorY(_hero.transform.position.y));
                 return;
             }
             float now = encounter.FloorClockSeconds;
@@ -145,7 +263,12 @@ namespace Cryptforge.Core
             AshTideReading reading = _tide.Read(now, _length);
             Reading = reading;
             float x = _hero.transform.position.x, y = ArenaFloor.FloorY(_hero.transform.position.y);
-            HeroInAsh = _tide.InAsh(now, _length, x, y);
+            StepCalled(true, now, deltaTime, x, y, advanced);
+            // The ash the walk is slowed in: the floor's own, or with his call CalledTide's (InAshAt); and the ash it drains
+            // in (DrainsAt) - both the floor's own without his call.
+            bool inFloorAsh = _tide.InAsh(now, _length, x, y);
+            HeroInAsh = _called == null ? inFloorAsh : InAshAt(now, x, y);
+            bool drains = _called == null ? inFloorAsh : DrainsAt(now, x, y);
             if (reading.AshOnFloor)
             {
                 if (!_tideOpen || reading.Tide != TideIndex)
@@ -159,17 +282,63 @@ namespace Cryptforge.Core
                 EndTide();
             if (!advanced || !(deltaTime > 0f))
                 return;
-            int ticks = _exposure.Step(HeroInAsh, deltaTime);
-            if (HeroInAsh && _tideOpen)
+            int ticks = _exposure.Step(drains, deltaTime);
+            if (inFloorAsh && _tideOpen)
                 TideHeroSeconds += deltaTime;
             if (ticks > 0)
-                Drain(ticks);
+                Drain(ticks, drains && !inFloorAsh);
         }
 
-        private void Drain(int ticks)
+        // docs/71 A2: the called tide on this frame - the floor's clock while he stands (its front, its phase, the hero's
+        // seconds in its part of the ash and the walk north of its line), its own clock from his fall (the ebb, while the
+        // tide's floor is in play and the run goes on). Nothing allocated.
+        private void StepCalled(bool running, float now, float deltaTime, float x, float y, bool advanced)
+        {
+            CalledTide called = _called;
+            if (called == null || !called.Called)
+            {
+                CalledPhase = CalledTidePhase.Quiet;
+                CalledFrontY = float.NaN;
+                HeroInCalledAsh = false;
+                return;
+            }
+            if (!called.Released)
+            {
+                if (running)
+                {
+                    _calledClock = now;
+                    HeroInCalledAsh = called.InCalledAshOnly(now, _length, x, y);
+                    if (advanced && deltaTime > 0f && HeroInCalledAsh)
+                    {
+                        CalledHeroSeconds += deltaTime;
+                        if (called.Holds(now, _length))
+                            CalledHoldSeconds += deltaTime;
+                    }
+                    if (CalledWalkNorth < 0f && y >= called.LineY)
+                        CalledWalkNorth = Mathf.Max(0f, now - called.CalledAt);
+                }
+                CalledPhase = called.Phase(_calledClock, _length);
+                CalledFrontY = CalledPhase == CalledTidePhase.Quiet ? float.NaN : called.CalledFrontY(_calledClock, _length);
+                return;
+            }
+            HeroInCalledAsh = false;
+            if (_setup.Run.HasEnded || _arena == null || !Floods(_arena.Geometry))
+            {
+                CalledPhase = CalledTidePhase.Quiet;
+                CalledFrontY = float.NaN;
+                return;
+            }
+            if (deltaTime > 0f)
+                _calledClock = (float)(_calledClock + deltaTime);
+            CalledPhase = called.Phase(_calledClock, _length);
+            CalledFrontY = CalledPhase == CalledTidePhase.Ebbing ? called.CalledFrontY(_calledClock, _length) : float.NaN;
+        }
+
+        private void Drain(int ticks, bool called)
         {
             float tick = _tide.HeroTickDamage(_hero.Maximum);
             IsDrainingHero = true;
+            IsCalledDrain = called;
             try
             {
                 for (int i = 0; i < ticks && _hero.IsAlive; i++)
@@ -178,12 +347,18 @@ namespace Cryptforge.Core
                     HeroDrained += tick;
                     if (_tideOpen)
                         TideDamage += tick;
+                    if (called)
+                    {
+                        CalledTicks++;
+                        CalledDrained += tick;
+                    }
                     HeroDrainedTick?.Invoke(tick);
                 }
             }
             finally
             {
                 IsDrainingHero = false;
+                IsCalledDrain = false;
             }
         }
 

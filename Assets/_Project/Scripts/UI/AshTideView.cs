@@ -17,6 +17,11 @@ namespace Cryptforge.UI
     //   tinted ember while that tide is still to come;
     // - the warning (AshTidePhase.Warning, WarningSeconds before a rise): the ash's edge swelling along the basin's south
     //   wall, and the dashed line beating.
+    // docs/71 A2, the Starved Astronomer's called tide (AshTideService.Called): from his call the floor's dashed line gives way
+    // to the called line at AstronomerRule.CallLineY, ember and beating through the call's warning, steady while the ash
+    // rises and holds; the ash is drawn to the called front over the middle terrace's cells too (the called ash, its own
+    // cells from the floor's farthest reach to the line), and after his fall it ebbs back off the floor with the called front.
+    // The called line and cells are built as he walks out (AshTideService.CallPrepared), never at the call.
     // Every shape is built once; a frame sets a few colours and scales and, while the front moves, the ash's vertices in
     // place (nothing allocated). Under the open map's view, so it goes dark with the greybox when the floor is left.
     [DefaultExecutionOrder(100)]
@@ -32,6 +37,8 @@ namespace Cryptforge.UI
         private static readonly Color BandColour = new Color(1f, .5f, .2f, .9f);
         private static readonly Color BandTint = new Color(1f, .45f, .18f, .16f);
         private static readonly Color SwellColour = new Color(.9f, .88f, .84f, .7f);
+        // docs/71 A2: the called line's ember (the floor's band line's colour, a little hotter).
+        private static readonly Color CalledLineColour = new Color(1f, .42f, .16f, .95f);
 
         private AshTideService _service;
         private ArenaView _arena;
@@ -47,6 +54,15 @@ namespace Cryptforge.UI
         private Mesh _ashMesh, _lineNormalMesh, _lineBandMesh, _bandTintMesh, _swellMesh;
         private float _shownFront = float.NaN;
         private float _warningSeconds;
+        // docs/71 A2: the called ash's cells (from the floor's farthest reach to the called line) and the called line, built as
+        // the Astronomer walks out.
+        private float[] _calledX0, _calledX1, _calledY0, _calledY1, _calledH;
+        private Vector3[] _calledVertices;
+        private MeshRenderer _calledAsh, _calledLine;
+        private Material _calledAshMaterial, _calledLineMaterial;
+        private Mesh _calledAshMesh, _calledLineMesh;
+        private float _calledShownFront = float.NaN;
+        private int _calledCovered;
 
         // For tests and captures: the ash's front as drawn (the basin's south wall when dry), the cells it covers, whether the
         // tide's line, the band's line and the warning show.
@@ -57,6 +73,9 @@ namespace Cryptforge.UI
         public bool IsLineShown => _lineNormal != null && _lineNormal.enabled;
         public bool IsBandLineShown => _lineBand != null && _lineBand.enabled;
         public bool IsWarningShown => _swell != null && _swell.enabled;
+        // docs/71 A2: whether the called line shows (from the call to his fall), and the called ash's cells covered now.
+        public bool IsCalledLineShown => _calledLine != null && _calledLine.enabled;
+        public int ShownCalledCells => _calledCovered;
 
         internal void Initialize(AshTideService service)
         {
@@ -64,6 +83,8 @@ namespace Cryptforge.UI
             if (service == null)
                 return;
             // docs/71 M3: a placed floor 5's tide binds as its map comes into play; the view is built then, on that map.
+            // docs/71 A2: the called line and ash, as the Astronomer walks out.
+            service.CallPrepared += BuildCalled;
             if (!service.IsActive)
             {
                 service.Bound += Build;
@@ -98,7 +119,52 @@ namespace Cryptforge.UI
             _swellMesh = BuildSwell();
             _swell = FloorRuleShapes.Renderer(_holder, "Ash Swell", _swellMesh, sprites, LineOrder, out _swellMaterial);
             _swell.transform.localPosition = FloorRuleShapes.Drawn(0f, _tide.BasinSouthY, _map.Height(0f, _tide.BasinSouthY + .01f));
+            if (service.Called != null)
+                BuildCalled();
             Refresh();
+        }
+
+        // docs/71 A2: the called line at the called tide's line and the called ash's cells above the floor's farthest reach,
+        // built once (the first fight on this map), hidden until the call.
+        private void BuildCalled()
+        {
+            if (_holder == null || _calledLine != null || _service == null || _service.Called == null)
+                return;
+            Material sprites = SharedSpriteMaterial.For(_arena);
+            float line = _service.Called.LineY;
+            var x0 = new List<float>();
+            var x1 = new List<float>();
+            var y0 = new List<float>();
+            var y1 = new List<float>();
+            var h = new List<float>();
+            Cells(_tide.FarthestY, line, x0, x1, y0, y1, h);
+            _calledX0 = x0.ToArray();
+            _calledX1 = x1.ToArray();
+            _calledY0 = y0.ToArray();
+            _calledY1 = y1.ToArray();
+            _calledH = h.ToArray();
+            int cells = _calledH.Length;
+            _calledVertices = new Vector3[cells * 4];
+            var colours = new Color32[_calledVertices.Length];
+            var triangles = new int[cells * 6];
+            for (int c = 0; c < cells; c++)
+            {
+                Vector3 south = FloorRuleShapes.Drawn(_calledX0[c], _calledY0[c], _calledH[c]);
+                for (int k = 0; k < 4; k++)
+                {
+                    _calledVertices[c * 4 + k] = south;
+                    colours[c * 4 + k] = new Color32(255, 255, 255, 255);
+                }
+                Quad(triangles, c);
+            }
+            _calledAshMesh = FloorRuleShapes.Mesh("Called Ash", _calledVertices, colours, triangles, MapBounds());
+            _calledAsh = FloorRuleShapes.Renderer(_holder, "Called Ash", _calledAshMesh, sprites, AshOrder, out _calledAshMaterial);
+            _calledAshMaterial.color = AshColour;
+            _calledAsh.enabled = false;
+            _calledLineMesh = BuildDashes("Called Line", line);
+            _calledLine = FloorRuleShapes.Renderer(_holder, "Called Tide Line", _calledLineMesh, sprites, LineOrder, out _calledLineMaterial);
+            _calledLineMaterial.color = CalledLineColour;
+            _calledLine.enabled = false;
         }
 
         // The ash's cells (every walkable cell whose row lies between the basin's south wall and the farthest reach), each
@@ -252,19 +318,39 @@ namespace Cryptforge.UI
             bool running = enabled && _service.IsRunning;
             AshTideReading reading = _service.Reading;
             float front = running && reading.AshOnFloor ? reading.FrontY : _tide.BasinSouthY;
+            // docs/71 A2: the called front where it lies farther north (CalledTide.FrontY's max), through his fall's ebb.
+            float called = enabled ? _service.CalledFrontY : float.NaN;
+            if (!float.IsNaN(called) && called > front)
+                front = called;
             DrawAsh(front);
+            DrawCalledAsh(front);
+            CalledTidePhase phase = enabled ? _service.CalledPhase : CalledTidePhase.Quiet;
+            bool calling = phase == CalledTidePhase.Warning || phase == CalledTidePhase.Rising || phase == CalledTidePhase.Holding;
             float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 12f);
             bool warning = running && reading.Phase == AshTidePhase.Warning;
             bool band = reading.ReachesBand;
-            _lineNormal.enabled = running && !band;
-            _lineBand.enabled = running && band;
+            // From his call the floor's line jumps to the called line (ember, beating through the call's warning).
+            _lineNormal.enabled = running && !band && !calling;
+            _lineBand.enabled = running && band && !calling;
+            if (_calledLine != null)
+            {
+                _calledLine.enabled = calling;
+                if (calling)
+                {
+                    Color ember = CalledLineColour;
+                    if (phase == CalledTidePhase.Warning)
+                        ember.a *= .45f + .55f * beat;
+                    _calledLineMaterial.color = ember;
+                }
+            }
             Color line = band ? BandColour : LineColour;
             if (warning)
                 line.a *= .55f + .45f * beat;
             (band ? _lineBandMaterial : _lineNormalMaterial).color = line;
-            _bandTint.enabled = running && band && !reading.AshOnFloor;
+            _bandTint.enabled = running && band && !reading.AshOnFloor && !calling;
             if (_bandTint.enabled)
                 _bandTintMaterial.color = new Color(BandTint.r, BandTint.g, BandTint.b, BandTint.a * (warning ? .6f + .8f * beat : 1f));
+            warning &= !calling;
             _swell.enabled = warning;
             if (warning)
             {
@@ -307,12 +393,49 @@ namespace Cryptforge.UI
             _ash.enabled = covered > 0;
         }
 
+        // docs/71 A2: the called ash's cells up to the front, as DrawAsh draws the floor's (only when the front has moved).
+        private void DrawCalledAsh(float front)
+        {
+            if (_calledAsh == null)
+                return;
+            if (front == _calledShownFront)
+            {
+                _calledAsh.enabled = _calledCovered > 0;
+                return;
+            }
+            _calledShownFront = front;
+            int covered = 0;
+            for (int c = 0; c < _calledH.Length; c++)
+            {
+                float top = Mathf.Min(_calledY1[c], front), h = _calledH[c];
+                int v = c * 4;
+                if (top <= _calledY0[c])
+                {
+                    Vector3 south = FloorRuleShapes.Drawn(_calledX0[c], _calledY0[c], h);
+                    _calledVertices[v] = _calledVertices[v + 1] = _calledVertices[v + 2] = _calledVertices[v + 3] = south;
+                    continue;
+                }
+                _calledVertices[v] = FloorRuleShapes.Drawn(_calledX0[c], _calledY0[c], h);
+                _calledVertices[v + 1] = FloorRuleShapes.Drawn(_calledX1[c], _calledY0[c], h);
+                _calledVertices[v + 2] = FloorRuleShapes.Drawn(_calledX0[c], top, h);
+                _calledVertices[v + 3] = FloorRuleShapes.Drawn(_calledX1[c], top, h);
+                covered++;
+            }
+            _calledCovered = covered;
+            _calledAshMesh.SetVertices(_calledVertices);
+            _calledAsh.enabled = covered > 0;
+        }
+
         private void OnDestroy()
         {
             if (_service != null)
+            {
                 _service.Bound -= Build;
+                _service.CallPrepared -= BuildCalled;
+            }
             Object[] owned = { _ashMesh, _lineNormalMesh, _lineBandMesh, _bandTintMesh, _swellMesh, _ashMaterial,
-                _lineNormalMaterial, _lineBandMaterial, _bandTintMaterial, _swellMaterial };
+                _lineNormalMaterial, _lineBandMaterial, _bandTintMaterial, _swellMaterial, _calledAshMesh, _calledLineMesh,
+                _calledAshMaterial, _calledLineMaterial };
             foreach (Object o in owned)
                 if (o != null)
                     Destroy(o);

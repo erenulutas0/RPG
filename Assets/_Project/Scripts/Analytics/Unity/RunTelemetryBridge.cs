@@ -172,6 +172,34 @@ namespace Cryptforge.Analytics
             };
         }
 
+        // docs/71 A2: the Starved Astronomer's fight on the placed Observatory - each pass of his lit beam over the hero as it
+        // closes (lens_pass), the called tide's account (called_tide) and the fight's as it ends (astronomer_fight). A run
+        // without the ash writes nothing.
+        public void WatchAstronomer(Cryptforge.Core.WardenSlamService warden, Cryptforge.Core.AshTideService ash)
+        {
+            if (warden == null || ash == null)
+                return;
+            warden.LensPassEnded += () => _telemetry.RecordLensPass(warden.AstroPasses, warden.IsEnraged ? 2 : 1,
+                LensPassName(warden.PassOutcome), warden.PassDwell, warden.PassInAsh, warden.PassPaid, ash.FloorSeconds);
+            ash.CalledTideEnded += () => _telemetry.RecordCalledTide(ash.CalledAt, ash.CalledWalkNorth, ash.CalledHeroSeconds,
+                ash.CalledHoldSeconds, ash.CalledTicks, ash.CalledDrained, ash.FloorSeconds);
+            warden.AstronomerFightEnded += () => _telemetry.RecordAstronomerFight(warden.AstroFell, warden.AstroFightSeconds,
+                warden.AstroPhaseTwoAt, warden.AstroSpots, warden.AstroSpotHits, warden.AstroFeetSpots, warden.AstroPasses,
+                warden.AstroBeamHits, warden.AstroBeamEscapes, warden.AstroBeamShaded, warden.AstroSextantHits,
+                warden.AstroSextantFeetHits, warden.AstroReversals, warden.AstroCalled);
+        }
+
+        private static string LensPassName(Cryptforge.Core.LensPassOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case Cryptforge.Core.LensPassOutcome.Struck: return RunTelemetry.LensPassStruck;
+                case Cryptforge.Core.LensPassOutcome.Escaped: return RunTelemetry.LensPassEscaped;
+                case Cryptforge.Core.LensPassOutcome.Shaded: return RunTelemetry.LensPassShaded;
+                default: return RunTelemetry.LensPassSpent;
+            }
+        }
+
         private static string NineHeroName(Cryptforge.Core.BellService bell)
         {
             if (bell.HeroReach != BellReach.Struck)

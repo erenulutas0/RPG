@@ -1,0 +1,574 @@
+using System.Collections;
+using System.IO;
+using Cryptforge.Analytics;
+using Cryptforge.Art;
+using Cryptforge.Combat;
+using Cryptforge.Core;
+using Cryptforge.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Cryptforge.Tests
+{
+    // docs/71 step A2 (2026-12-10): the Starved Astronomer in the scene, at the placed Observatory's gate behind
+    // development/floors-4-5.txt (docs/71 M3). A run on floor 5 reaching the Observatory's gate meets him - his definition out
+    // of G with two Mites at his fitted share, the clock tuned to his sun spot, his lens aimed away from the hero and frozen
+    // through the reveal, the called tide made ready; then the first spot's gold ring at the hero's spot with his sextant
+    // held and the lens dark, his lines. His beam strikes a hero who stands in its light past the dwell (0.4 s) for
+    // AstronomerRule.BeamDamage, spares one who crosses it back against its turn, and a wall's shadow keeps a hero in its
+    // lane unstruck (the light drawn short of it); each pass is logged (lens_pass). At half his health he calls the ash: the
+    // called line ember through the warning, the ash rising to y 35 and holding - slowing and draining a hero on the middle
+    // terrace, sparing one on the north terrace - and after his fall it ebbs off the floor, draining nothing (called_tide,
+    // astronomer_fight). A frame of his fight allocates nothing.
+    //
+    // As NineFlowTests: every frame a fixed 1/60 s (Time.captureDeltaTime), the hero held and carried (FoundryRunDriver), the
+    // floor driven to the gate by the test hooks (EncounterController.SkipFloorClock); his clock, lens and called tide run in
+    // real frames.
+    public sealed class AstronomerFlowTests
+    {
+        private const float Step = 1f / 60f;
+        private const string AstronomerId = "enemy_starved_astronomer";
+        // The north terrace east of the dome, north of the called line (dry in phase two), and the middle terrace's floor under
+        // the called ash (never under the floor's own: NewFloorSpots.Dry).
+        private const float NorthX = 10.5f, NorthY = 40.5f;
+
+        [UnitySetUp]
+        public IEnumerator Begin()
+        {
+            TestProfile.Begin();
+            Time.timeScale = 1;
+            Time.captureDeltaTime = Step;
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator End()
+        {
+            Time.captureDeltaTime = 0f;
+            Time.timeScale = 1;
+            RunStartRequest.Clear();
+            var old = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("Astronomer cleanup"));
+            yield return SceneManager.UnloadSceneAsync(old);
+            TestProfile.End();
+        }
+
+        // A deeper start on floor 5 with floors-4-5.txt "on" (the run's seed pinned), the hero held and carried.
+        private static IEnumerator LoadOnTheObservatory()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.FloorsFourFivePath));
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
+            File.WriteAllText(DevelopmentStart.RunSeedPath, FoundryRunDriver.Seed);
+            File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "on");
+            RunStartRequest.Set(5);
+            yield return SceneManager.LoadSceneAsync(FoundryRunDriver.ScenePath);
+            yield return null;
+            FoundryRunDriver.HoldHero();
+        }
+
+        // The Observatory driven to its gate with the hero held, as NineFlowTests drives the Choir.
+        private static IEnumerator ToTheGate(CombatSetup setup, Health hero)
+        {
+            EncounterController encounter = setup.Encounters;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsDescending && encounter.AliveEnemyCount > 0, 30f);
+            float deadline = Time.realtimeSinceStartup + 180f;
+            while (encounter.GateBoss == null && !setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Keep(setup, hero);
+                if (encounter.IsRoomSiteOpen)
+                    FoundryRunDriver.Place(hero, encounter.RoomSiteFloorX, encounter.RoomSiteFloorY);
+                else if (encounter.IsHoldingForGate)
+                    encounter.SkipFloorClock(encounter.GateOpensIn + .25f);
+                else if (!encounter.IsInSwarmRoom)
+                    PackTestUtility.KillWave(encounter);
+                yield return null;
+            }
+            Assert.That(setup.Run.HasEnded, Is.False);
+            Assert.That(encounter.GateBoss, Is.Not.Null, $"Floor {encounter.FloorNumber}'s gate boss walks out (room {encounter.RoomNumber}).");
+            Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo(AstronomerId), "The Starved Astronomer at the Observatory's gate.");
+        }
+
+        // Frames with the hero held at a spot (healed, every offer answered) until the condition holds; false on the deadline.
+        private static IEnumerator HoldAt(CombatSetup setup, Health hero, float x, float y, System.Func<bool> until, float seconds)
+        {
+            float deadline = Time.realtimeSinceStartup + seconds;
+            while (!until() && !setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Place(hero, x, y);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+            }
+            FoundryRunDriver.Place(hero, x, y);
+            FoundryRunDriver.Keep(setup, hero);
+        }
+
+        private static string TelemetryText()
+        {
+            TelemetryRuntime.SessionFor(TelemetryLocation.Resolve()).Flush();
+            var text = new System.Text.StringBuilder();
+            string folder = TelemetryLocation.Resolve();
+            if (Directory.Exists(folder))
+                foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+                    using (var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+                        text.Append(reader.ReadToEnd());
+            return text.ToString();
+        }
+
+        private static void BossAt(EncounterController encounter, Health boss, out float x, out float y) =>
+            Assert.That(encounter.TryFloorPositionOf(boss, out x, out y), Is.True, "Where he stands.");
+
+        // A point on the beam's line r from him that a hero can stand on, out of every wall's shadow.
+        private static bool InTheLight(OpenMap map, float bx, float by, float ux, float uy, float r, out float x, out float y)
+        {
+            x = bx + ux * r;
+            y = by + uy * r;
+            return map.Contains(x, y, 0f) && !map.SolidBetween(bx, by, x, y);
+        }
+
+        // Whether the clock leaves the lens lit for at least seconds more (no spot marked, the next mark that far off).
+        private static bool LitFor(WardenSlamService warden, float seconds)
+        {
+            WardenSlamClock clock = warden.Clock;
+            float every = warden.IsEnraged ? AstronomerRule.SpotEveryPhaseTwo : AstronomerRule.SpotEvery;
+            return warden.Lens.Lit && !warden.Lens.Flaring && !clock.IsMarked &&
+                   every - AstronomerRule.SpotTelegraph - clock.Seconds >= seconds;
+        }
+
+        // ---- His gate -----------------------------------------------------------------------------------------------------
+
+        // The Observatory's gate on floor 5: the Astronomer out of G with two Mites at his share, the clock his spot's, the
+        // lens aimed away from the hero and still through the reveal, the called tide made ready (not called); then his
+        // first spot's gold ring at the hero's spot, the lens dark and his sextant held (the hero far from his feet), his
+        // telegraph line; the hero steps out of the ring, the spot burns nothing and the lens lights again, its wedge ahead.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WithTheSwitchARunReachingTheObservatorysGateMeetsTheAstronomer()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            Assert.That((encounter.PlacesNewFloors, encounter.FloorNumber, encounter.Floor.Id), Is.EqualTo((true, 5, "floor_ashen_observatory")));
+            WardenSlamService warden = setup.Warden;
+            AshTideService ash = setup.AshTide;
+            Assert.That(ash.IsActive, Is.True);
+            Assert.That(ash.Called, Is.Null, "No call before he walks out.");
+
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            Assert.That(boss.GetComponent<StarvedAstronomer>(), Is.Not.Null);
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
+            float expected = FloorScaling.Health(encounter.GateBossDefinition.MaximumHealth,
+                FloorScaling.TierHealth(encounter.Floor.ClimbHealthAt(5) * ClimbScaling.Boss(5), encounter.Tier) *
+                encounter.RunDifficulty * WardenRule.GateHealthShareOn(encounter.Floor.FoundryGateHealthShare), 0f);
+            Assert.That(boss.Maximum, Is.EqualTo(expected).Within(.5f).Percent, "At his share, 3.4.");
+            yield return null;
+            Assert.That(warden.TurnsLens, Is.True, "His lens turns.");
+            Assert.That(warden.Clock.Telegraph, Is.EqualTo(AstronomerRule.SpotTelegraph), "The clock is his sun spot's.");
+            Assert.That(warden.MarkRadius, Is.EqualTo(AstronomerRule.SpotRadius));
+            Assert.That(ash.Called, Is.Not.Null, "The called tide made ready as he walks out.");
+            Assert.That(ash.IsCalled, Is.False);
+            LensSweep lens = warden.Lens;
+            BossAt(encounter, boss, out float bx, out float by);
+            float hx = hero.transform.position.x, hy = ArenaFloor.FloorY(hero.transform.position.y);
+            Assert.That(lens.UnitX * (bx - hx) + lens.UnitY * (by - hy), Is.GreaterThan(0f), "It starts pointing away from the hero.");
+            if (encounter.IsRevealHeld)
+            {
+                yield return null;
+                Assert.That(lens.Travelled, Is.Zero, "Still through the reveal.");
+            }
+            var barks = setup.GetComponent<BossBarkView>();
+            Assert.That(barks.SpawnsSaid, Is.GreaterThanOrEqualTo(1), "His spawn line.");
+            Assert.That(BossBark.TryLine(AstronomerId, BarkMoment.Spawn, out Cryptforge.Localisation.LocText sun), Is.True);
+            Assert.That(sun.English, Is.EqualTo("Do not look at the sun."));
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            yield return HoldAt(setup, hero, hx, hy, () => lens.Travelled > 0, 10f);
+            Assert.That(lens.Travelled, Is.GreaterThan(0), "It turns once the reveal lets go.");
+
+            // Far from his feet (at E, out of G), the hero meets his first spot: the gold ring at its spot, the lens dark.
+            encounter.NewFloorSites.Entry(out float ex, out float ey);
+            yield return HoldAt(setup, hero, ex, ey, () => warden.IsMarked, 60f);
+            Assert.That(warden.IsMarked, Is.True, "His first sun spot is marked.");
+            Assert.That(warden.MarkX, Is.EqualTo(ex).Within(1e-3f), "At the hero's spot.");
+            Assert.That(warden.MarkY, Is.EqualTo(ey).Within(1e-3f));
+            Assert.That(warden.SextantFree, Is.False);
+            Assert.That(boss.GetComponent<AttackController>().IsHeld, Is.True, "His sextant held through the mark.");
+            Assert.That((lens.Lit, lens.Focusing), Is.EqualTo((false, true)), "The lens holds one light at a time: the beam is dark.");
+            yield return null;
+            Assert.That(setup.GetComponent<WardenSlamView>().IsMarkShown, Is.True, "The spot's ring.");
+            var view = setup.GetComponent<LensSweepView>();
+            Assert.That((view.IsBeamShown, view.IsBeamLit, view.IsWedgeShown), Is.EqualTo((true, false, false)), "The dark beam.");
+            Assert.That(barks.TelegraphBarks, Is.EqualTo(1), "His telegraph line with the first spot.");
+            Assert.That(BossBark.TryLine(AstronomerId, BarkMoment.Telegraph, out Cryptforge.Localisation.LocText found), Is.True);
+            Assert.That(barks.LastLine, Is.EqualTo(found.Get()));
+            Assert.That(found.English, Is.EqualTo("The lens has found you."));
+
+            // Out of the ring (2.2 away): the spot burns nothing, the lens lights again where it stopped, its wedge ahead.
+            int tenths = lens.Tenths;
+            bool? hit = null;
+            warden.Slammed += h => hit = h;
+            float ox = ex + AstronomerRule.SpotRadius + .8f;
+            yield return HoldAt(setup, hero, ox, ey, () => hit.HasValue, 10f);
+            Assert.That(hit, Is.False, "Walked out of the spot.");
+            yield return HoldAt(setup, hero, ox, ey, () => lens.Lit, 2f);
+            Assert.That(lens.Lit, Is.True);
+            Assert.That(AstronomerRule.Wrap(lens.Tenths - tenths), Is.LessThan(20), "It resumes where it stopped.");
+            yield return null;
+            Assert.That((view.IsBeamLit, view.IsWedgeShown), Is.EqualTo((true, true)));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // ---- The beam -----------------------------------------------------------------------------------------------------
+
+        // The beam on the hero: crossing its lane back against its turn (0.29 s in the light) the hero is spared, the pass
+        // logged as escaped; standing in its lane behind a wall it is never struck, its dwell held at 0 and the light drawn
+        // short of it; standing in its light it is struck once the light has rested its dwell, for 12 % at the floor's blow.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheBeamStrikesAHeroWhoStandsInItSparesOneWhoCrossesAndAWallShadesIt()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            var view = setup.GetComponent<LensSweepView>();
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            OpenMap map = Object.FindFirstObjectByType<ArenaView>().OpenMap;
+            LensSweep lens = warden.Lens;
+            var strikes = new System.Collections.Generic.List<float>();
+            warden.BeamStruck += pay => strikes.Add(pay);
+            int passes = 0;
+            LensPassOutcome lastPass = LensPassOutcome.Spent;
+            float lastDwell = 0f;
+            warden.LensPassEnded += () =>
+            {
+                passes++;
+                lastPass = warden.PassOutcome;
+                lastDwell = warden.PassDwell;
+            };
+            float deadline;
+
+            // 1. Across it: in the beam's own frame, from 1.2 ahead of its line to 1.2 behind at 4.8 a second (the hero's
+            // 3.5 against the lane turning the other way), 3 units out - 0.29 s in its 1.4 width, under the dwell.
+            bool crossed = false;
+            deadline = Time.realtimeSinceStartup + 90f;
+            while (!crossed && Time.realtimeSinceStartup < deadline && !setup.Run.HasEnded)
+            {
+                FoundryRunDriver.Keep(setup, hero);
+                BossAt(encounter, boss, out float bx, out float by);
+                float ux = lens.UnitX, uy = lens.UnitY, nx = -uy * lens.Direction, ny = ux * lens.Direction;
+                if (!LitFor(warden, 1f) || !InTheLight(map, bx, by, ux, uy, 3f, out _, out _) ||
+                    !InTheLight(map, bx + nx * 1.2f, by + ny * 1.2f, ux, uy, 3f, out _, out _) ||
+                    !InTheLight(map, bx - nx * 1.2f, by - ny * 1.2f, ux, uy, 3f, out _, out _))
+                {
+                    FoundryRunDriver.Place(hero, bx - ux * 4f, by - uy * 4f);
+                    yield return null;
+                    continue;
+                }
+                int before = strikes.Count, passesBefore = passes;
+                float maxDwell = 0f;
+                for (float s = 1.2f; s >= -1.2f; s -= 4.8f * Step)
+                {
+                    BossAt(encounter, boss, out bx, out by);
+                    ux = lens.UnitX;
+                    uy = lens.UnitY;
+                    nx = -uy * lens.Direction;
+                    ny = ux * lens.Direction;
+                    FoundryRunDriver.Place(hero, bx + ux * 3f + nx * s, by + uy * 3f + ny * s);
+                    FoundryRunDriver.Keep(setup, hero);
+                    yield return null;
+                    maxDwell = Mathf.Max(maxDwell, warden.HeroDwell);
+                }
+                FoundryRunDriver.Place(hero, bx - ux * 4f, by - uy * 4f);
+                yield return null;
+                Assert.That(strikes.Count, Is.EqualTo(before), "Crossing back through the light, the hero is spared.");
+                Assert.That(maxDwell, Is.GreaterThan(0f).And.LessThan(AstronomerRule.DwellSeconds), "In the light, under its dwell.");
+                Assert.That(passes, Is.GreaterThan(passesBefore));
+                Assert.That(lastPass, Is.EqualTo(LensPassOutcome.Escaped), "The pass logged as escaped.");
+                Assert.That(lastDwell, Is.GreaterThan(0f).And.LessThan(AstronomerRule.DwellSeconds));
+                crossed = true;
+            }
+            Assert.That(crossed, Is.True, "A crossing was found.");
+
+            // 2. Behind a wall: in the lit lane past a solid cell (the dome, a stair's post, a telescope), never struck, the
+            // dwell held at 0, the light drawn short of the hero. Parked in the centre stairway (he follows it there, between
+            // the posts), the hero is placed wherever the lane lies behind a wall within its reach.
+            int shaded = 0, strikesBefore = strikes.Count;
+            deadline = Time.realtimeSinceStartup + 120f;
+            while (shaded < 40 && Time.realtimeSinceStartup < deadline && !setup.Run.HasEnded)
+            {
+                FoundryRunDriver.Keep(setup, hero);
+                BossAt(encounter, boss, out float bx, out float by);
+                float ux = lens.UnitX, uy = lens.UnitY;
+                bool found = false;
+                float px = 0f, py = 0f;
+                for (float r = 1.8f; r <= lens.Reach - .2f && !found; r += .2f)
+                {
+                    px = bx + ux * r;
+                    py = by + uy * r;
+                    found = lens.Lit && map.Contains(px, py, 0f) && map.SolidBetween(bx, by, px, py);
+                }
+                if (found)
+                    FoundryRunDriver.Place(hero, px, py);
+                else
+                    FoundryRunDriver.Place(hero, 0f, 37.5f);
+                yield return null;
+                if (found && warden.HeroInLane && warden.HeroShaded)
+                {
+                    shaded++;
+                    Assert.That(warden.HeroDwell, Is.Zero, "The light never rests on a hero in a wall's shadow.");
+                    yield return null;
+                    float hx = hero.transform.position.x, hy = ArenaFloor.FloorY(hero.transform.position.y);
+                    float d = Mathf.Sqrt((hx - warden.LensX) * (hx - warden.LensX) + (hy - warden.LensY) * (hy - warden.LensY));
+                    if (view.IsBeamShown && warden.HeroShaded)
+                        Assert.That(view.ShownLength, Is.LessThan(d), "The light drawn short of the hero, stopped at the wall.");
+                }
+            }
+            Assert.That(shaded, Is.GreaterThanOrEqualTo(40), "The hero stood in the lit lane behind a wall for longer than the dwell.");
+            Assert.That(strikes.Count, Is.EqualTo(strikesBefore), "No strike in a wall's shadow.");
+
+            // 3. In it: placed 3.5 out along the lit beam each frame (out of his sextant's reach), the hero is struck once the
+            // light has rested on it its dwell - not a frame sooner - for BeamDamage at the floor's blow (1).
+            bool struck = false;
+            deadline = Time.realtimeSinceStartup + 120f;
+            float dwellBefore = 0f;
+            while (!struck && Time.realtimeSinceStartup < deadline && !setup.Run.HasEnded)
+            {
+                FoundryRunDriver.Keep(setup, hero);
+                BossAt(encounter, boss, out float bx, out float by);
+                if (!LitFor(warden, 1.5f) || !InTheLight(map, bx, by, lens.UnitX, lens.UnitY, 3.5f, out float px, out float py))
+                {
+                    FoundryRunDriver.Place(hero, bx - lens.UnitX * 4f, by - lens.UnitY * 4f);
+                    yield return null;
+                    continue;
+                }
+                int before = strikes.Count;
+                for (int frame = 0; frame < 75 && strikes.Count == before; frame++)
+                {
+                    BossAt(encounter, boss, out bx, out by);
+                    if (!InTheLight(map, bx, by, lens.UnitX, lens.UnitY, 3.5f, out px, out py))
+                        break;
+                    dwellBefore = warden.HeroDwell;
+                    FoundryRunDriver.Place(hero, px, py);
+                    FoundryRunDriver.Keep(setup, hero);
+                    yield return null;
+                }
+                if (strikes.Count == before)
+                    continue;
+                struck = true;
+                Assert.That(strikes.Count, Is.EqualTo(before + 1), "Struck once.");
+                Assert.That(dwellBefore + Step, Is.GreaterThanOrEqualTo(AstronomerRule.DwellSeconds - 1e-4f),
+                    "Not before the light has rested its dwell.");
+                Assert.That(strikes[strikes.Count - 1],
+                    Is.EqualTo(AstronomerRule.BeamDamage(hero.Maximum, AstronomerRule.BeamShare, warden.BlowScale)).Within(1e-3f),
+                    "12 % of its maximum.");
+                Assert.That(warden.BlowScale, Is.EqualTo(1f));
+            }
+            Assert.That(struck, Is.True, "Standing in the light, the hero is struck.");
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => passes > 0 && lastPass == LensPassOutcome.Struck, 5f);
+            Assert.That(warden.AstroBeamHits, Is.GreaterThanOrEqualTo(1));
+
+            string log = TelemetryText();
+            Assert.That(log, Does.Contain("\"event\":\"lens_pass\""));
+            Assert.That(log, Does.Contain("\"outcome\":\"escaped\""));
+            Assert.That(log, Does.Contain("\"outcome\":\"shaded\"").Or.Contain("\"outcome\":\"struck\""));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // ---- The called tide ----------------------------------------------------------------------------------------------
+
+        // At half his health he calls the ash: his line, the called line ember through the warning (the floor's lines
+        // hidden), the ash rising from the floor's front to y 35 and holding; a hero on the middle terrace is in it (slowed,
+        // its ticks drained), one on the north terrace is dry. At his fall it ebbs off the floor, draining nothing; the call
+        // and the fight are logged.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheCalledTideRisesAtHalfHealthAndEbbsAfterHisFall()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            AshTideService ash = setup.AshTide;
+            var ashView = setup.GetComponent<AshTideView>();
+            var barks = setup.GetComponent<BossBarkView>();
+            var movement = hero.GetComponent<HeroMovementInput>();
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => ash.IsRunning, 10f);
+            Assert.That(ash.IsRunning, Is.True, "The floor's ash runs through his fight.");
+
+            // Half his health: the call.
+            boss.ApplyDamage(new DamageContext(boss.Current - boss.Maximum * .45f));
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => warden.IsEnraged, 5f);
+            Assert.That(warden.IsEnraged, Is.True);
+            Assert.That((warden.AstroCalled, ash.IsCalled), Is.EqualTo((true, true)), "He calls the tide.");
+            Assert.That(ash.CalledAt, Is.GreaterThan(0f));
+            yield return null;
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Warning));
+            Assert.That(ashView.IsCalledLineShown, Is.True, "The line jumps to the called line, ember.");
+            Assert.That((ashView.IsLineShown, ashView.IsBandLineShown), Is.EqualTo((false, false)), "The floor's own line gives way.");
+            // His half-health line, said once as he calls (his phase's first spot may say its telegraph line over it after).
+            Assert.That(barks.PhaseTwoSaid, Is.EqualTo(1), "Then let it be dark.");
+            Assert.That(BossBark.TryLine(AstronomerId, BarkMoment.PhaseTwo, out Cryptforge.Localisation.LocText dark), Is.True);
+            Assert.That(dark.English, Is.EqualTo("Then let it be dark."));
+
+            // It rises from the floor's front to the line and holds; the view draws it up the middle terrace.
+            float lastFront = float.NegativeInfinity;
+            bool rose = true;
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (ash.CalledPhase != CalledTidePhase.Holding && Time.realtimeSinceStartup < deadline && !setup.Run.HasEnded)
+            {
+                FoundryRunDriver.Place(hero, NorthX, NorthY);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+                if (ash.CalledPhase == CalledTidePhase.Rising)
+                {
+                    rose &= ash.CalledFrontY >= lastFront;
+                    lastFront = ash.CalledFrontY;
+                }
+            }
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Holding), "It holds at its line.");
+            Assert.That(rose, Is.True, "It rose, never fell back.");
+            Assert.That(ash.CalledFrontY, Is.EqualTo(AstronomerRule.CallLineY));
+            Assert.That(ash.HeroInAsh, Is.False, "The north terrace is dry.");
+            yield return null;
+            Assert.That(ashView.ShownFront, Is.EqualTo(AstronomerRule.CallLineY), "Drawn to the line.");
+            Assert.That(ashView.ShownCalledCells, Is.GreaterThan(0), "Over the middle terrace.");
+
+            // On the middle terrace it slows and drains (the floor's own ash never reaches there).
+            int ticks = ash.CalledTicks;
+            yield return HoldAt(setup, hero, NewFloorSpots.DryX, NewFloorSpots.DryY, () => ash.CalledTicks > ticks + 1, 10f);
+            Assert.That((ash.HeroInAsh, ash.HeroInCalledAsh), Is.EqualTo((true, true)));
+            Assert.That(ash.CalledTicks, Is.GreaterThan(ticks + 1), "Its drain's ticks while it holds.");
+            Assert.That(movement.FloorPace, Is.Not.Null);
+            Assert.That(movement.FloorPace(Step), Is.LessThan(Step), "The walk slowed in it.");
+            Assert.That(ash.CalledHoldSeconds, Is.GreaterThan(0f));
+
+            // His fall: it ebbs off the floor, draining nothing, the hero's walk slowed under it until it has gone.
+            boss.ApplyDamage(new DamageContext(boss.Maximum * 10f));
+            Assert.That(boss.IsAlive, Is.False, "He falls.");
+            yield return HoldAt(setup, hero, NewFloorSpots.DryX, NewFloorSpots.DryY, () => ash.CalledPhase == CalledTidePhase.Ebbing, 5f);
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Ebbing), "It ebbs after his fall.");
+            Assert.That(ash.Called.Released, Is.True);
+            Assert.That(warden.AstroFell, Is.True);
+            int drained = ash.CalledTicks;
+            float ebbing = ash.CalledFrontY;
+            for (int i = 0; i < 30; i++)
+            {
+                FoundryRunDriver.Place(hero, NewFloorSpots.DryX, NewFloorSpots.DryY);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+            }
+            Assert.That(ash.CalledFrontY, Is.LessThan(ebbing), "Walking back south.");
+            Assert.That(ashView.IsCalledLineShown, Is.False, "The called line gone with him.");
+            yield return HoldAt(setup, hero, NewFloorSpots.DryX, NewFloorSpots.DryY, () => ash.CalledPhase == CalledTidePhase.Quiet, 30f);
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Quiet), "Off the floor.");
+            Assert.That(float.IsNaN(ash.CalledFrontY), Is.True);
+            Assert.That(ash.CalledTicks, Is.EqualTo(drained), "The ebbing ash drains nothing.");
+
+            string log = TelemetryText();
+            Assert.That(log, Does.Contain("\"event\":\"called_tide\""));
+            Assert.That(log, Does.Contain("\"event\":\"astronomer_fight\""));
+            Assert.That(log, Does.Contain("\"fell\":true"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // ---- The frame ----------------------------------------------------------------------------------------------------
+
+        // In his fight - the beam sweeping, the light resting on the hero, a spot marked, the called tide rising - his frame
+        // (the clock, the lens and its strike), the beam's view, the spot's ring, the ash's frame and its view allocate nothing.
+        [UnityTest, Timeout(600000)]
+        public IEnumerator AFrameOfHisFightAllocatesNothing()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            AshTideService ash = setup.AshTide;
+            var lensView = setup.GetComponent<LensSweepView>();
+            var slamView = setup.GetComponent<WardenSlamView>();
+            var ashView = setup.GetComponent<AshTideView>();
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            OpenMap map = Object.FindFirstObjectByType<ArenaView>().OpenMap;
+            LensSweep lens = warden.Lens;
+
+            System.Action fight = () => warden.StepFrame();
+            System.Action beam = () => lensView.Refresh();
+            System.Action spot = () => slamView.LateTick();
+            System.Action tide = () => { encounter.SkipFloorClock(1e-4f); ash.StepFrame(1e-4f); };
+            System.Action floor = () => ashView.Refresh();
+            var report = new System.Text.StringBuilder();
+            int total = 0;
+
+            void Measure(string moment)
+            {
+                foreach (var (name, action) in new[] { ("fight", fight), ("beam", beam), ("spot", spot), ("tide", tide), ("ash", floor) })
+                {
+                    action();
+                    int allocations = Allocations(action);
+                    report.Append(moment).Append(' ').Append(name).Append(' ').Append(allocations).Append("; ");
+                    total += allocations;
+                }
+            }
+
+            // The beam sweeping, the hero dry on the north terrace behind it.
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => LitFor(warden, 1f), 30f);
+            BossAt(encounter, boss, out float bx, out float by);
+            FoundryRunDriver.Place(hero, bx - lens.UnitX * 4f, by - lens.UnitY * 4f);
+            Measure("sweep");
+
+            // The light resting on the hero (its dwell growing, short of the strike).
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => LitFor(warden, 1f) &&
+                InTheLight(map, LensAt(encounter, boss, true), LensAt(encounter, boss, false), lens.UnitX, lens.UnitY, 3.5f, out _, out _), 60f);
+            BossAt(encounter, boss, out bx, out by);
+            Assert.That(InTheLight(map, bx, by, lens.UnitX, lens.UnitY, 3.5f, out float px, out float py), Is.True);
+            FoundryRunDriver.Place(hero, px, py);
+            fight();
+            Assert.That(warden.HeroInLane, Is.True, "The light on the hero.");
+            Measure("light");
+            FoundryRunDriver.Place(hero, bx - lens.UnitX * 4f, by - lens.UnitY * 4f);
+
+            // A spot marked.
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => warden.IsMarked, 30f);
+            Assert.That(warden.IsMarked, Is.True);
+            Measure("spot");
+
+            // Phase two, the called tide rising.
+            boss.ApplyDamage(new DamageContext(boss.Current - boss.Maximum * .45f));
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => ash.CalledPhase == CalledTidePhase.Rising, 30f);
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Rising));
+            Measure("called");
+            TestContext.Out.WriteLine("GC.Alloc samples a call in the Astronomer's fight: " + report);
+            Assert.That(total, Is.Zero, report.ToString());
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private static float LensAt(EncounterController encounter, Health boss, bool x)
+        {
+            encounter.TryFloorPositionOf(boss, out float bx, out float by);
+            return x ? bx : by;
+        }
+
+        // GC.Alloc samples on this thread while the action runs, as NineFlowTests counts them.
+        private static int Allocations(System.Action action)
+        {
+            Recorder recorder = Recorder.Get("GC.Alloc");
+            recorder.enabled = false;
+            recorder.FilterToCurrentThread();
+            recorder.enabled = true;
+            action();
+            recorder.enabled = false;
+            recorder.CollectFromAllThreads();
+            return recorder.sampleBlockCount;
+        }
+    }
+}

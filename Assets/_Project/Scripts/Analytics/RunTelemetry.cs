@@ -604,6 +604,87 @@ namespace Cryptforge.Analytics
                 .Add("room_index", _roomIndex));
         }
 
+        // lens_pass, the Starved Astronomer's beam (docs/71 A2; WardenSlamService's lens): a pass of his lit beam over the hero
+        // has closed - its number in his fight (1 the first), the phase, how it ended (LensPassStruck: the light rested its
+        // dwell; LensPassEscaped: the hero left the light before it; LensPassShaded: a wall's shadow held it; LensPassSpent:
+        // its pass already spent), the hero's longest dwell in it (seconds), whether the hero stood in the ash under it, what
+        // it paid, and the floor's clock.
+        public const string LensPassStruck = "struck";
+        public const string LensPassEscaped = "escaped";
+        public const string LensPassShaded = "shaded";
+        public const string LensPassSpent = "spent";
+
+        public void RecordLensPass(int pass, int phase, string outcome, float dwell, bool inAsh, float heroPaid, float floorClock)
+        {
+            if (!IsRecording || string.IsNullOrEmpty(outcome))
+                return;
+
+            _session.Emit("lens_pass", new TelemetryFields()
+                .Add("pass", pass)
+                .Add("phase", phase)
+                .Add("outcome", outcome)
+                .Add("dwell", (double)dwell)
+                .Add("in_ash", inAsh)
+                .Add("hero_paid", (double)heroPaid)
+                .Add("floor_clock", (double)floorClock)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
+        // called_tide, the Starved Astronomer's Starving Tide (docs/71 A2; AshTideService's called tide): his fight has ended
+        // with the tide called - the floor's clock it was called at, the seconds from the call to the hero standing north of
+        // the called line (-1 never), the hero's seconds in the called ash alone and while it held, its drain's ticks and the
+        // health they took, and the floor's clock now.
+        public void RecordCalledTide(float calledAt, float walkNorth, float heroSeconds, float heldSeconds, int ticks,
+            float drained, float floorClock)
+        {
+            if (!IsRecording)
+                return;
+
+            _session.Emit("called_tide", new TelemetryFields()
+                .Add("called_at", (double)calledAt)
+                .Add("walk_north", (double)walkNorth)
+                .Add("hero_seconds", (double)heroSeconds)
+                .Add("held_seconds", (double)heldSeconds)
+                .Add("ticks", ticks)
+                .Add("drained", (double)drained)
+                .Add("floor_clock", (double)floorClock)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
+        // astronomer_fight, the Starved Astronomer's fight as it ends (docs/71 A2): whether he fell, its seconds (his reveal
+        // and choices not counted) and the second he crossed half health (-1 never), his sun spots marked, landed and at his
+        // feet, his beam's passes over the hero, its strikes, the passes escaped and shaded, his sextant's landings (at his
+        // feet), the beam's reversals and whether he called the ash.
+        public void RecordAstronomerFight(bool fell, float seconds, float phaseTwoAt, int spots, int spotHits, int feetSpots,
+            int passes, int beamHits, int escapes, int shaded, int sextantHits, int sextantFeetHits, int reversals, bool called)
+        {
+            if (!IsRecording)
+                return;
+
+            _session.Emit("astronomer_fight", new TelemetryFields()
+                .Add("fell", fell)
+                .Add("seconds", (double)seconds)
+                .Add("phase_two_at", (double)phaseTwoAt)
+                .Add("spots", spots)
+                .Add("spot_hits", spotHits)
+                .Add("feet_spots", feetSpots)
+                .Add("passes", passes)
+                .Add("beam_hits", beamHits)
+                .Add("beam_escapes", escapes)
+                .Add("beam_shaded", shaded)
+                .Add("sextant_hits", sextantHits)
+                .Add("sextant_feet_hits", sextantFeetHits)
+                .Add("reversals", reversals)
+                .Add("called", called)
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth())
+                .Add("floor_index", _roomFloor)
+                .Add("room_index", _roomIndex));
+        }
+
         // ash_tide, the Ashen Observatory's ash tide (AshTideService): a tide has ebbed off the floor (or the floor's rule
         // stopped under it) - its number (0 the floor's first), the floor's clock it set out at, whether it was one of the
         // last minute's (the band), the seconds the hero stood in its ash, the health its drain took, and the floor's clock
