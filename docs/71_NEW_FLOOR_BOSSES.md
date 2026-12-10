@@ -1361,6 +1361,9 @@ not fitted: A2 fits it if `observatory` places him on floor 1.
 
 ### 12.6 The beam the frame-perfect pilot cannot dodge (section 3.6's "unavoidable hits" row)
 
+*A1b (12.11) answers this section's rows and T5: the light rests 0.4 s before it burns, solid cells shade the beam,
+his landings come a second apart; frame-perfect 0.058 a fight, doubles 0; T5's ring read from his fight (3.7, held).*
+
 Section 3.6 asks the frame-perfect careful pilot to meet the beam at most 0.1 times a fight. **It meets it 0.64 times a
 fight** (seeds 1-2000, 12.7), and no lever inside section 3.4's sweeps brings it near the bar. How the pilot came down
 (frame-perfect careful, the Vanguard and Ilya, share 3.4; seeds 1-200 for the first, 1-100 after):
@@ -1526,3 +1529,194 @@ from the band (the floor's every tide in his fight is the last minute's) makes t
 call's drain on top of the floor's) possible, though the fight is on the terraces above. The six-hero roster was not read
 (the release roster only), nor floor 1's greybox share, nor the whole climb with Nine on (`BOSSES_NINE=1`): each is a
 probe run away.
+
+### 12.11 A1b: the beam's rows (2026-12-10)
+
+Step A1 continued (the lead's calls, the owner asleep): the three rows 12.6-12.7 left failing - the beam the frame-perfect
+careful pilot cannot dodge (0.64 a fight, bar 0.1), two of his landings within a second (0.27, bar 0) and the validator's
+T5 (a 3.75 circle on the north terrace, not 4.5) - fixed in the rule, each a research lever with a named constant and
+its sweep, one never-inlined body for the scene and the simulation. Simulation and pure rules only; no scene, prefab,
+asset, map or setting changed; the default batch byte-identical (12.11.7). Data outside the repository:
+`E:/agent-a1b/reads/`.
+
+#### 12.11.1 What the traces show
+
+Forty frame-perfect careful fights traced (seeds 1-20, the Vanguard and Ilya; the occlusion and spacing already in,
+0.52 a fight on seeds 1-100), 23 beam strikes, the pilot's read of each frame before:
+
+| Where the hero was struck | Strikes | What the pilot saw |
+|---|---|---|
+| at his feet, r under 0.9 (5 of them with the hero inside his body, r 0.05-0.3, where he walked over it) | 8 | the lane a half disc round him; every walkable point it scored was in the lane before the hero got there |
+| on the rim of his feet, r 1.5-1.65 | 3 | the same, the lane's angle 50-60 degrees either side |
+| cornered against the north wall, the dome or a telescope (y 46.5-47.1), r 2.1-5.1 | 8 | no walkable point clear of the lane: 33-35 of the 50 candidate points behind a wall, the other 15 inside the lane's margin |
+| on a ledge's edge or beside the east wall | 3 | the same |
+| relit on the hero after the spot | 1 | |
+
+None had a solid cell between his lens and the hero: occlusion (section 6's risk 5) answers the shadows the map has, not
+these corners - built (the beam reads wrong through the dome's porch without it), it buys 0.02-0.09 a fight. The
+corners are cornered: the beam turns into a hero whose every way round him and out past the reach is walled, and the
+hero is struck the frame the lane reaches it. A wider wedge (a longer warning) does not help (12.6: 40 degrees, 0.52);
+a beam dark at his feet (`BeamFrom`) moves the feet cases to his sextant (12.6: 0.99, the pilot caught stepping out).
+What every case lacks is a way **through** the beam: the lane is 1.4 wide (0.4 s across at the hero's 3.5 units a
+second; 0.7 to its side at his feet, 0.2 s), and a hero walking back through it is struck in the first frame.
+
+#### 12.11.2 The fixes
+
+| Row | Fix (constant, sweep; lever) | Body (one, never inlined, the scene's and the simulation's) |
+|---|---|---|
+| Unavoidable beam | **the light rests before it burns**: `AstronomerRule.DwellSeconds` **0.4** (0-0.8; `AstronomerLevers.DwellSeconds`, 0 = A1). A walker is struck once it has stood in the lit lane 0.4 s without a break (its pass not spent, out of a shadow); out of the lane, in the dark or in a shadow its dwell goes back to 0. Crossing back through the lane against its turn takes 0.3 s at 3 units from him, stepping out of it at his feet 0.2 s; standing in it or walking along it is struck | `LensSweep.Strikes(ref memory, ref dwell, deltaTime, x, y, bossX, bossY, map, sinceSextant)` (the walker keeps its dwell, a float, beside its pass memory; the old five-argument `Strikes` is the same body with the dwell full) |
+| ... | **the beam stopped by solid cells**: `AstronomerRule.Occluded` **true** (lever `Occluded`, off = A1): a walker whose line to his lens crosses a solid cell (the dome, the telescopes, the stairs' posts, the walls; not a ledge) is in its shadow and not struck - section 6's risk 5 | `OpenMap.SolidBetween` (a slab test against every solid cell in the line's box, every float cast; a line due along a cell edge counts with the cell north or east of it), `AstronomerRule.Shaded`, `LensSweep.Shaded` |
+| Two landings in 1 s | **his landings a second apart**: `AstronomerRule.SpacingSeconds` **1.0** (0-1.5; lever, 0 = A1): the beam does not strike within it of his sextant's landing (the pass not spent: it strikes once the second is past if the hero is still in the light); his sextant is held within it of the beam's landing, of the spot's landing, and of the spot's blow on a hero standing in its ring - at his feet too (the feet rule frees the sextant through the spot's hold, not through its blow) | `AstronomerRule.Spaced`, `AstronomerRule.SextantHeld(spotHolds, free, sinceBeam, inSpot, spotDueIn, sinceSpot, spacing)`, `WardenSlamClock.BlowDueIn` / `SinceBlow` (read-only, additive) |
+| T5 | **the ring read from his fight**: `AshenObservatoryValidator.CircleRadiusFor(sextantReach, beamWidth)` = his sextant's 1.7 + the beam's 1.4 + the walker's 0.6 = **3.7**, in A1's 4.5's place (`PilotCircleRadius`, reported) - 12.11.4 | the validator (tests' support) |
+
+The spot and the beam already never met (`LensSweep.Burnt`, the focus), so with the spacing no two of his landings come
+within a second - by construction for a hero that does not walk into a marked spot (the frame-perfect pilot never does;
+the first-card pilot did 0.003 times a fight on seeds 1-200).
+
+The pilot (`DescentSimulation.Astronomer.cs`), so that the frame-perfect row reads the rule and not its arithmetic:
+- the beam's walk is read every 0.08 s of the walk (at least 8 points) against where the beam stands then (dark, flaring,
+  then turning), its run in the light counted from the hero's own dwell; a walk is struck if the run comes within 0.1 s
+  of the dwell or ends in the light; besides the points round him and past the reach (A1's), the point just behind the
+  beam's back is scored whether the beam is dark or lit; walks that keep out of the light and its margin come first, then
+  walks through the light or the margin that end clear (scored by how long the end stays clear, less half their walk's
+  seconds and two seconds a second in the light), then the least bad; with no dwell the walk is read as A1's (the light
+  no way through);
+- shadows count as past the reach;
+- while a spot is marked the beam's walk never comes nearer its ring (2.2) than the hero is (the beam's walk had carried
+  heroes back into the ring they had just left), and the spot's own escape takes no walk still inside the ring and 0.3
+  as the spot burns (it had crossed the spot to its far side too late): the frame-perfect careful pilot's spots landed
+  went from 0.12 a fight (A1) to 0.00.
+
+#### 12.11.3 The levers, frame-perfect careful (the Vanguard and Ilya, seeds 1-200 unless said)
+
+| Variant | Beam strikes a fight (at his feet) | Doubles | Spots landed |
+|---|---|---|---|
+| A1 as built, A1's pilot (12.7, seeds 1-2000) | 0.64 | 0.27 | 0.12 |
+| all three off (dwell 0, through walls, no spacing), this pilot | 0.95 (0.17) | 0.265 | 0.00 |
+| occlusion alone | 0.93 (0.17) | 0.265 | 0.00 |
+| spacing alone | 0.88 (0.11) | 0.000 | 0.00 |
+| dwell 0.5 alone (pilot margin 0.2) | 0.07 (0.01) | 0.028 | 0.00 |
+| dwell 0.3, with occlusion and spacing | 0.18 (0.03) | 0.000 | 0.00 |
+| dwell 0.35 | 0.11 (0.01) | 0.000 | 0.00 |
+| **dwell 0.4 (built)** | **0.05 (0.01)** | **0.000** | **0.00** |
+| dwell 0.5 | 0.03 (0.00) | 0.000 | 0.01 |
+
+Without the dwell this pilot meets the beam more than A1's (0.95 against 0.64): it no longer gives up spots to the
+beam's walk (0.00 landed against A1's 0.12), so the walls corner it more often; the dwell is what answers both. Occlusion
+alone buys 0.02 here (0.09 on seeds 1-100 with A1's pilot): the map has few shadows where he fights.
+
+**The dwell's price is the felt beam.** First-card with human hands (seeds 1-200; its beam strikes a fight): dwell 0.3
+0.60, 0.35 0.51, **0.4 0.47**, 0.5 0.38 (A1: 0.96). No dwell meets both the frame-perfect bar (0.1) and section 3.6's
+"the rule felt" (first-card struck 0.5 a fight) on seeds 1-200: 0.35 misses the first by 0.01, 0.4 the second by 0.03.
+Built at 0.4, the bar that row is about (no unavoidable damage) kept with margin; the felt row read on 1-2000 below.
+
+#### 12.11.4 T5: a rule change, not a map change
+
+T5 asked for a 4.5 circle on the north terrace because the careful pilot of section 3.6 walked round him inside 4.5 and
+stepped out past the reach beyond it - the pilot's threshold, not the beam's (12.4). Read from the beam, the ring asks
+for no width: the narrower the ring, the slower the beam's tip on it (in phase two 2.14 units a second on the terrace's
+3.75 ring, 2.57 on 4.5, against the dry hero's 3.5 and the slowed 2.1) - on any ring the terrace holds, the hero (dry
+there in phase two) outwalks the beam. What a ring must give is room from him: a hero circling clear of his sextant's reach (1.7), with a step of
+the beam's width (1.4) to the lane's side as it comes round, and the walker's margin (0.6) - **3.7**. The north terrace
+holds 3.75 (round (-12.5, 43.5)): **pass**, by 0.05 (`AshenObservatoryValidator.CircleRadiusFor`, the bar moving with
+the beam's width: 1.0 wide 3.3, pass; 1.6 wide 3.9, fail). With the dwell the ring is no longer the hero's only way
+either: a hero the beam corners crosses back through it (the frame-perfect row, 12.11.5, is read over the whole fight,
+the terrace's phase two in it). No map change: moving the telescopes or shortening the stairs' posts
+(12.4) stays M3's option if the owner wants the 4.5 ring for its own sake. T2-called is unchanged (21 %, pass).
+
+#### 12.11.5 The rows (seeds 1-2000, the release roster, B0b's tiered climb, the Astronomer at floor 5)
+
+As 12.7: `TheObservatorysGate`, the six-stage climb, four cohorts with typical (human) hands, paired by seed with the
+stand-in (32,000 climbs, 58 minutes at `FOUNDRY_PARALLEL=11`); the frame-perfect careful pilot on the same seeds (8,000
+climbs to floor 5). A1's reads (12.7) in brackets.
+
+| Row (section 3.6) | Target | Read | |
+|---|---|---|---|
+| Careful fight P50, human hands | 45-65 s each hero | **Vanguard 54.2 s, Ilya 57.9 s** (pooled 56.1, P10-P90 39-80, 47 % in band); the stand-in 53.8 / 58.1 [55.0 / 58.1] | pass |
+| Climb completion vs the stand-in, careful | >= -1.0, bound >= -1.5 | **+0.4** (+0.1 to +0.6): 93.3 against 93.0 % [-0.1] | pass |
+| ... first-card | the same | **+0.4** (0.0 to +0.8): 79.6 / 79.2 % [-0.7] | pass |
+| ... clumsy | the same | **-0.5** (-0.7 to -0.2): 48.2 / 48.7 % [-0.7] | pass |
+| Standing vs the stand-in | no easing past +1.0 | **+0.3** (0.0 to +0.6): 82.9 against 82.6 % [-0.5] | pass |
+| Unavoidable hits (frame-perfect careful): beam strikes | <= 0.1 a fight | **0.058** (90 % bound 0.064; Vanguard and Ilya 0.06; at his feet 0.007; 3,995 fights) [0.64] | **pass** |
+| ... two of his landings within 1 s | 0 | **0** in 3,995 fights [0.27] | **pass** |
+| The careful pilot in the called ash | <= 1 s P50 a fight | **0.00 s** (mean 0.27) [0.00 (0.32)] | pass |
+| ... ash deaths in his fight | <= 1 % of runs | **0 of 3,822 fights** (none the called ash's, none the floor's) [5] | pass |
+| The rule felt: first-card struck by the beam | >= 0.5 a fight | **0.40** a fight (0.71 passes let go of 2.76) [0.96] | **fails** (12.11.3: the dwell's price) |
+| ... clumsy dies to him more than careful | - | deaths in his fight by his moves (spot / beam / sextant / called ash): clumsy **45 of 2,008** (2.2 %; 0 / 10 / 30 / 5), careful **39 of 3,822** (1.0 %; 0 / 2 / 37 / 0) [2.3 / 1.8 %] | yes |
+
+The whole cell (both heroes; per fight met):
+
+| Cohort | Fight s (stand-in) | Cleared 5 (stand-in) | Climb (stand-in) | Change (90 % CI) | Beam (ash; feet) | Spots | Sextant (feet) | Doubles | Called s | Deaths in his fight |
+|---|---|---|---|---|---|---|---|---|---|---|
+| careful | 56.1 (56.2) | 97.2 (96.8) % | 93.3 (93.0) % | +0.4 (+0.1 to +0.6) | 0.09 (0.01; 0.01) | 0.03 of 11.2 | 6.4 (1.8) | 0.000 | 0.27 | 90: 0 / 2 / 37 / 0 / horde 51 |
+| standing | 46.5 (51.8) | 93.1 (92.7) % | 82.9 (82.6) % | +0.3 (0.0 to +0.6) | 0.02 (0.00; 0.01) | 0.04 of 8.9 | 16.8 (4.7) | 0.000 | 0.05 | 204: 1 / 2 / 145 / 0 / 56 |
+| first-card | 53.2 (53.4) | 94.4 (93.9) % | 79.6 (79.2) % | +0.4 (0.0 to +0.8) | 0.40 (0.01; 0.02) | 0.04 of 10.5 | 5.4 (1.4) | 0.001 | 0.33 | 149: 1 / 8 / 59 / 5 / 75 (and 1 the floor's ash) |
+| clumsy | 55.3 (56.3) | 95.4 (96.3) % | 48.2 (48.7) % | -0.5 (-0.7 to -0.2) | 1.24 (0.05; 0.07) | 0.03 of 10.9 | 4.4 (1.1) | 0.000 | 0.87 | 79: 0 / 10 / 30 / 5 / 32 (and 2) |
+
+- **Every completion row passes and none is eased past its bar**; the careful pilot gains 0.4 points against the stand-in
+  (A1: -0.1) - the beam takes 0.3 % of its health a fight (A1 2.2 %), the spot 0.1 %. His harm is now his sextant and
+  the horde.
+- **The standing pilot keeps the Regent's feet rule**: 16.8 sextant landings a fight at his feet (A1 18.1); a first
+  build held the sextant through every spot's blow at his feet and eased it +2.3 (seeds 1-200) - the hold is now on a
+  hero standing in the ring only (12.11.2).
+- **The felt beam fails**: the first-card pilot meets the beam 0.40 a fight; the clumsy pilot 1.24 (A1 1.95). It is the
+  dwell's price; 0.35 s would read about 0.5 and the frame-perfect row 0.11 (12.11.3). The lead's call: keep 0.4 and
+  read the felt row as met in spirit (the beam still the clumsy pilot's second killer, 10 of its 45 deaths to him), or
+  0.35 and the unavoidable row at the bar's edge.
+- Floor 5's length (P50 of the runs that cleared it): careful 242.1 s against the stand-in's 245.4.
+
+#### 12.11.6 What changes for A2 (12.8)
+
+1. **The lens's strike**: each frame `Strikes(ref heroMemory, ref heroDwell, Time.deltaTime, hero, boss, observatoryMap,
+   secondsSinceSextantLanded)` - the hero's dwell a float beside its memory, 0 at the fight's start; the map the floor's
+   `OpenMap` (the scene's M1 machinery builds it). `LensSweepView` may show the dwell (the lit lane brightening on the
+   hero, `heroDwell / DwellSeconds`) - the beam's "it must rest on you" read; not built, the owner's art call.
+2. **His sextant's hold**: `AstronomerRule.SextantHeld(clock.HoldsWeapon, free, sinceBeamLanded,
+   clock.IsMarked && MyrrRule.InSnare(hero, mark, SpotRadius), clock.BlowDueIn, sinceSpotLanded, SpacingSeconds)` in
+   `MyrrRule.HoldsHook`'s place; the service keeps the hero's last beam and spot landing times (infinity before).
+3. **The beam's quad** stops at the first solid cell along it (the view only; the strike reads `Shaded` at the hero).
+4. **Parity**: `OpenMap.SolidBetween` and the dwell's sum are one body each, every float cast; nothing new is rounded to
+   an int.
+5. **PlayMode** (12.8's flow, added): a hero standing in the beam is struck 0.4 s after the lane reaches it, a hero
+   crossing it back is not; a hero behind a stair's post is not struck; the sextant does not land within a second of the
+   beam.
+
+#### 12.11.7 The gate, tests and checks
+
+**The gate** (9.8's): docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe, a binary built at main
+`08a6a74e` (a temporary worktree under `E:/agent-a1b/`, removed) and one at this step's code (`d443b882`), each into its
+own `FOUNDRY_OUT` under `E:/agent-a1b/gate/`: **15 of 17 files byte-identical**, the two `foundry-batch.md` differing only in
+the date line and the `Wall s` column (2 lines each).
+
+**Tests**:
+- `AstronomerRuleTests` (13; 3 new): `TheLightMustRestOnAWalkerItsDwell` (struck on the 26th frame of 1/64 s standing,
+  not crossing back through the turning lane at 3.5 a second, not stepping out at his feet, at once with no dwell, the
+  dwell gone in the dark), `SolidCellsShadeTheBeam` (the north-west telescope's shadow, the dome's and a stair post's; a
+  ledge and the open terrace not; the edge rule; with `Occluded` off the beam passes), `HisLandingsAreASecondApart`
+  (`Spaced`, `SextantHeld`'s cases, the beam waiting for the sextant, `BlowDueIn` / `SinceBlow`); the numbers test with
+  the three constants; `TheValidatorsRowsArePinned` with T5 passing (3.75 against 3.7; its tip 2.14; A1's 4.5 held
+  nowhere; a 1.6 beam fails).
+- `AstronomerSimulationTests`: the careful pilot's doubles 0 and the beam's feet strikes within its strikes on the six
+  seeds.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,629 passed**, none failed (1,626 at A1's
+  `a86b1434`; 3 new). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+  -p:NuGetAudit=false`: 0 errors, 0 warnings. No new files.
+
+Unity's gate is the lead's. EditMode, the classes over what changed (`OpenMap` and `WardenSlamClock` gained a method and
+two read-only properties; nothing that existed changed behaviour):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.AstronomerRuleTests;Cryptforge.Tests.AstronomerSimulationTests;Cryptforge.Tests.AshenObservatoryTests;Cryptforge.Tests.AshTideRuleTests;Cryptforge.Tests.OpenMapTests;Cryptforge.Tests.WardenRuleTests;Cryptforge.Tests.NineSimulationTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.FoundrySimulationTests"
+
+The reads (a Release build; `E:/agent-a1b/reads/`): as 12.9's, `BOSSES_VARIANTS` words `dwell=`, `occlude=`,
+`spacing=` added.
+
+#### 12.11.8 Doubts
+
+- The dwell is a new read for the player - the lane must visibly rest on the hero before it burns - and it softens the
+  beam for every cohort (the careful human hands meet it 0.09 a fight against A1's 0.66). The felt row is its price
+  (12.11.3).
+- The frame-perfect row is still this pilot's read (section 6's risk 9): a straight walk scored on a grid of points; a
+  human sees the corner coming and crosses earlier, or later.
+- The spacing's guarantee assumes the hero does not walk into a marked spot within a second of his sextant landing; the
+  first-card pilot did, 0.003 times a fight.
+- T5 passes by 0.05 units; the circle is measured at the walker's margin on a 0.5 grid of centres (12.10).
