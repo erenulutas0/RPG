@@ -286,3 +286,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2203/2203; PlayMode 661 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-ee8e6a63.apk`, 76,843,567 bytes, D2E17593..., not installed.
 - Next, li52 (built at 8945fde9, its Unity checks next): N2 (Nine in the scene, docs/71 14) and A1b (the beam's rows fixed, docs/71 12.11; the lead keeps the dwell at 0.4 though the felt row reads 0.40). Running: A2 (the Astronomer in the scene).
 - The owner left for work at 08:10 and will direct from there.
+
+---
+
+## 2026-12-10 09:55 - lead (Claude Opus 5.5), li52: Nine in the scene, the Astronomer's beam rows
+
+**Özet:** Koro Şefi Dokuz oyunda (kaba görünüm, floors-4-5.txt ile 4. katın sonunda); Gökbilimci'nin ışın sorunları simülasyonda çözüldü. Tam test geçti, gönderildi.
+
+- Merged N2 (docs/71 14: Nine's count in `WardenSlamService`, the bell conducted by him, `NineView`, `nine_toll` telemetry) and A1b (docs/71 12.11: the light dwells 0.4 s, solid cells shade it, his landings spaced 1 s, T5's bar 3.7). The lead's call: the dwell stays 0.4 though the felt row reads 0.40 (bar 0.5).
+- Lead's test fixes: Nine's chapel precondition (past the corner circle the reach reads Ahead); Unity's NUnit has no `Is.AnyOf`.
+- Full gate: EditMode 2211/2211; PlayMode 664 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-0a5bdd23.apk`, 76,856,479 bytes, EC1F512E..., not installed.
+- Next, li53: A2 (the Astronomer in the scene, docs/71 15) and a review's fixes (docs/71 15.8: a boss death's telemetry closed before `run_end`, the sextant spacing from `AttackController.Struck`, killer id `nine_toll`, the views hidden at run end).
