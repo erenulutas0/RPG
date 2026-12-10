@@ -1378,6 +1378,289 @@ The reads, for the record:
     FOUNDRY_REALISM=none BOSSES_COHORTS=careful FOUNDRY_SEEDS=2000 BOSSES_FLOORS=6 ...      (the unavoidable tolls)
     python E:/agent-nine-standing/ana.py <csv>                                             (the paired changes, the readings)
 
+## 12. A1 as built (2026-12-10)
+
+Step A1 of section 3.8 on `lead-integrate-48` / main `8dba3f7b` (the owner's answers in): the Starved Astronomer's rule and
+his fight in the **simulation only**, behind a research lever, his share fitted against the Warden stand-in at the same
+gate, the rows of section 3.6 read on docs/56's exploration seeds (fit on 1-200, read on 1-2000; no confirmation block
+spent). No scene, prefab, asset or setting changed; the default batch is byte-identical (12.9). The owner's answers are
+built: **phase two is the permanent squeeze** (at half his health the ash rises over the middle terrace to y 35 and holds
+until he falls) and his half-health line is "Then let it be dark." (A2's bark; nothing in the simulation says it). Data
+outside the repository: `E:/agent-a1/reads/`.
+
+### 12.1 What and where
+
+| File | What |
+|---|---|
+| `Scripts/Combat/AstronomerRule.cs` (new) | `AstronomerRule` (the numbers with their sweeps; the beam's table `BeamUnitX` / `BeamUnitY` and `TableChecksum`; `BearingTenths`, `TurnRate`, `StepTenths`, `WedgeTenths`, `InBeam`, `SpotDamage`, `BeamDamage` - one never-inlined body each), `AstronomerLevers` (every number, `Check`), `LensSweep` (the beam: `Start`, `Advance(dt, phaseTwo, focusing)` returning `Flare` / `Reversed`, `Strikes(ref memory, ...)`, `Burnt`), `CalledTide` (the Starving Tide on the floor's `AshTide`: `Call`, `Release`, `CalledFrontY`, `FrontY`, `InAsh`, `Drains`, `Holds`, `Phase`) |
+| `Tests/Support/DescentSimulation.Astronomer.cs` (new) | `StarvedAstronomer` (300, the Glass Rod's 5 every 1.8 s as his sextant, reach 1.7, walk 0.9), `FoundryLevers.NewFloorAstronomer` and his research levers, `AstronomerGateShare`, `AstronomerFloorOneShare`; `AstronomerAtGate` (B0's placed Observatory), `AstronomerAtFloorOne` (M2's floor 1); his fight, the called ash's drain and slow, the pilots' habits (`AstronomerHabits`) and footwork, the readings (`FoundryResult.Astro*`) |
+| `Tests/Support/DescentSimulation.Foundry.cs`, `.Vaults.cs`, `.HeroSkills.cs`, `.Nine.cs`, `.NewFloors.cs`, `.NewFloorsPlaced.cs` | hooks (shared files, each a line or a word): `StepWarden` tunes the slam clock to his spot and steps his lens (`AstronomerTune`, `AstronomerPhaseTwo`, `AstronomerStep`); the killing blow names his spot; `EnemyAttack` counts his sextant; `GateBossHeld` holds his sextant (free at his feet); `MarkEscapeReach` (Nine.cs) and the skills' `BlowComing` read his spot's radius; the pilot's mark escape asks `AstronomerEscapesSpot` first; `StepAsh` drains through `AshDrainsAt` and names the called ash, `NewFloorPace` and `NewFloorRefusesSpot` read `InAshNow`; `NewFloorShelterGoal` asks his beam, then his call, then the floor's ash; `BeginNewFloor` clears the called tide; the placements call `AstronomerAtGate` / `AstronomerAtFloorOne`. Every hook returns at once without him: the run is the run it was |
+| `Tests/Support/AshenObservatoryValidator.cs` | additive: `ValidateAstronomer(levers, ash)` - the rows T2-called and T5 (`AstronomerValidation`); O1's `Validate` untouched |
+| `Tools/CombatChecks/NewFloorBossesResearch.Astronomer.cs` (new; `NewFloorBossesResearch` made `partial`) | the probe: `TheObservatorysGate` (variants `stand-in`, `astro`, `astro:share=...` words), `TheObservatorysRowsForTheAstronomer` (the validator's rows at his levers and the line's sweep), `OneAstronomerFightTraced` |
+| `Tests/EditMode/AstronomerRuleTests.cs`, `AstronomerSimulationTests.cs` (new) | the tests (12.9) |
+
+**The lever: a sibling of Nine's.** `FoundryLevers.NewFloorAstronomer` (off: the stand-in), not `NewFloorBoss` extended: N1's
+reads (Nine on, the stand-in at floor 5) stay what they were, and the other agents' Nine work is untouched. The whole climb
+with both bosses sets both (`BOSSES_NINE=1` in the probe).
+
+### 12.2 The rule as built, and what moved
+
+Section 3.3-3.4's Astronomer at its starting numbers; nothing in the rule moved from section 3.4 but the share (12.5):
+
+| Number | Section 3.4 | Built | Note |
+|---|---|---|---|
+| Beam | reach 6.0, 1.4 wide; 14 s / 11 s a turn; wedge 25 / 35 degrees; 12 % once a pass; flare 1.0 s | the same (`BeamReach`, `BeamWidth`, `TurnSeconds`, `TurnSecondsPhaseTwo`, `WedgeDegrees`, `WedgeDegreesPhaseTwo`, `BeamShare`, `FlareSeconds`) | it turns counter-clockwise and starts pointing away from the hero (`BearingTenths` of him less the hero: the table's nearest, no trigonometry) |
+| The pass | "once a pass (the walker's memory of the pass)" | a walker struck is struck again only after the beam has travelled **half a turn** (`PassTenths` 1800, either direction) | so the swing back after a reversal does not strike twice, nor does a beam that goes dark over a walker and relights |
+| The focus | dark and still while the spot's telegraph runs | the same; it relights the frame the spot burns, and **the spot's burn is the pass's light for the walker it found** (`LensSweep.Burnt`) | docs/71 3.3's "two of his attacks never land together", by construction for the spot and the beam |
+| Sun spot | r 1.6, 1.2 s, 10 %, 6 / 4 s | the same (the Warden's clock tuned, `MyrrRule.InSnare`) | the pilots' escape reach `MyrrRule.EscapeReach(1.6)` = 2.2 |
+| Starving Tide | 3.0 s warning, 2.5 u/s from the floor's front, line y 35, drain on hold, ebb 4 u/s after his fall | the same (`CalledTide`) | the rise starts from wherever the floor's front stands as the warning ends; the floor's own tides run on under it (every one the last minute's band, the gate opening at 3:00) |
+| Sextant | 5 every 1.8 s, held from the spot's mark to 1.5 s after its burn, free at his feet (1.5) | the same | `MyrrRule.HoldsHook` on the slam clock's hold |
+| Body | 300, walk 0.9 | the same (`StarvedAstronomer`) | |
+| Share | 2.0 at x1.4 (today's frame) | **3.4** at B0b's floor 5 (x2.1609 health, x1.520875 boss: 300 x 3.4 x 3.286 = 3,352 against the stand-in's 3.6 = 3,549) | 12.5 |
+
+Research levers (each at the rule's value by default): `Reverses` and `Calls` (off: no reversal, no squeeze),
+`DrainsWhileRising` (on: section 3.3's draining rise), `BeamFrom` (0; the beam lit only past that far from him - 12.6 reads
+1.5 and rejects it).
+
+**Parity.** The beam's angle is an int of tenths stepped by `StepTenths` (`(int)(float)(want + .5f)` with its remainder carried
+as a float), its direction read from a table of 3,600 unit vectors built once by one never-inlined body from a Taylor series
+in plain double operations (each its own statement; no `Math.Cos` / `Sin`, whose last bit is the runtime's), with 0, 90,
+180 and 270 degrees exact by symmetry; its FNV-1a checksum `4c787dc5` is pinned in CombatChecks and EditMode. The hit is
+`RegentRule.InLane` (one body). Every product the scene will share is cast to float before use; no product is rounded to
+an int but the angle's step.
+
+### 12.3 The pilots
+
+Section 3.6's habits (`AstronomerHabits`, on the new floor's habit dice; nothing drawn without him): **careful and
+standing** read every pass of the beam, **first-card** 3 passes in 4 and the call at once, **clumsy** half the passes 0.5 s
+late and the call 1.0 s late (then out of the called ash a second after it stands in it, M2's), **the auto-farmer** neither.
+A pass is decided once - as the beam comes, until it crosses the hero's bearing - and seen a mark reaction after.
+
+The footwork is section 3.6's three moves - on round him in the beam's direction, out past its reach (6.6), behind its back
+while it is dark - but **chosen, not fixed**. The fixed version (round inside 4.5, out beyond) met the beam 1.6 times a fight
+with frame-perfect hands (seeds 1-200): the north terrace's ledge, the dome, the stairs' posts and the walls block one of
+the two ways at most moments, and he walks after the hero as it goes. As built (`BeamEscape`), a second before the wedge
+reaches the hero's bearing the pilot scores the points round him (its radius, a step in or out, past the reach; from 30
+degrees behind to half a turn ahead; behind the dark beam's back) that it can walk to in a straight line on its own level:
+each walk's slack is the least, at eight points along it and where it passes nearest him, of the seconds before the lane
+(with a 0.6 margin) reaches that point less the hero's seconds to get there - the dark or the flare first - and the point
+kept is the one that stays clear longest once reached (capped at 4 s) less half its walk's seconds, a point in the ash (or
+under the called line while the call runs) 3 s worse, last frame's way 0.5 s better. Its sun spot is left the same way
+(`AstronomerEscapesSpot`, the careful, standing and first-card pilots): round the mark to the point the relit beam reaches
+last, clear of his sextant - section 3.3's "step out of the spot across it to its safe side"; the clumsy pilot leaves it the
+nearest way. At the call's warning the pilot walks to the nearest stairway top north of the line (by its walk); the beam's
+read comes before the call's and the floor's ash in the shelter order (its walk already prefers dry floor).
+
+### 12.4 The validator's rows (`AshenObservatoryValidator.ValidateAstronomer`)
+
+**T2-called** - the walk out of the called ash (a field from every dry walker node north of the line, the lattice's moves)
+at the slowed 2.1 units a second, the drain off until the hold, for a hero caught at the front's edge as the rise sets out
+from where the floor's front stands:
+
+| The floor's front as the rise sets out | Rise to y 35 | Worst walk out at the edge | Drain (bar 50 %) | Anywhere in the floor's ash (reported) |
+|---|---|---|---|---|
+| the basin's wall (the floor dry) | 10.8 s | 27.0 units | 12 % | - |
+| a tide's line (y 16) | 7.6 s | 23.2 | **21 %** | 28.0 units, 34 % |
+| the last minute's band (y 23) | 4.8 s | 15.2 | 15 % | 28.0 units, **51 %** |
+
+**Pass** (worst 21 %; section 3.6 expected about 25 %). Beside it: a hero deep in the band's ash in the basin's south-west
+corner as the rise sets out pays 51 % of the call's drain on top of the floor's own (the floor's T2 bounds that one at 45 %).
+A line at y 33 / 31 reads 20 / 19 % (deep 50 / 49 %); a rise at 2.0 u/s 9 % (deep 44 %); a draining rise (section 3.3's
+85 %) fails at 77 % - draining on the hold is what bounds it.
+
+**T5 - fails as asked.** The widest circle a hero walks round a point on the north terrace in phase two - every point of the
+ring at the walker's margin (0.6) north of y 36, each step to the next on one level - is **3.75** (round (-12.5, 43.5); 327
+walker nodes north of the break); no point holds 4.5. The stairs' posts (three cells deep, y 36-39), the telescopes in the
+corners, the dome in the middle and the north wall bound it on both sides of the dome. What it means for the fight: at
+radius 3.75 the beam's tip moves 2.1 units a second in phase two (2.6 at 4.5), under the dry hero's 3.5, so the hero can
+still outwalk it round him on the terrace - the 4.5 was the pilot's threshold, not the beam's. If the owner wants the 4.5
+circle, M3 can move the telescopes to the north wall's corners or shorten the stairs' posts to two cells; the line's sweep
+(y 31-35) does not help (the ring cannot cross the ledge at y 36).
+
+### 12.5 The fit (seeds 1-200, careful, human hands, the release roster, B0b's floor 5)
+
+The stand-in at 3.6: **56.1 s** (Vanguard 52.8, Ilya 59.1; 47 % in 45-65 s). The Astronomer's careful fight (walk-out to
+fall, P50; Vanguard / Ilya / pooled, the share in the band), the climb to floor 5 against the stand-in, per fight the beam's
+strikes, the spots landed, the sextant's landings and two of his landings within a second:
+
+| Share | Fight s | In band | Climb change (90 % CI) | Beam | Spots | Sextant (feet) | Doubles |
+|---|---|---|---|---|---|---|---|
+| 3.0 | 48.7 / 51.4 / 49.9 | 45 % | +0.3 (-0.5 to +1.0) | 0.55 | 0.11 of 10.0 | 5.8 (1.6) | 0.21 |
+| **3.4 (built)** | **55.3 / 57.4 / 56.4** | **47 %** | **0.0 (-0.8 to +0.8)** | 0.59 | 0.07 of 11.2 | 6.6 (1.8) | 0.22 |
+| 3.8 | 58.9 / 64.5 / 62.7 | 42 % | -1.0 (-2.0 to 0.0) | 0.71 | 0.12 of 12.5 | 7.4 (2.2) | 0.31 |
+
+About +16 s a unit of share (the stand-in's 11-18 s at this tier, section 10.3). **Fitted: `AstronomerGateShare` 3.4** - the
+band's middle, the stand-in's own fight length. Floor 1's greybox share (`AstronomerFloorOneShare`) is Nine's 9 as a start,
+not fitted: A2 fits it if `observatory` places him on floor 1.
+
+### 12.6 The beam the frame-perfect pilot cannot dodge (section 3.6's "unavoidable hits" row)
+
+Section 3.6 asks the frame-perfect careful pilot to meet the beam at most 0.1 times a fight. **It meets it 0.64 times a
+fight** (seeds 1-2000, 12.7), and no lever inside section 3.4's sweeps brings it near the bar. How the pilot came down
+(frame-perfect careful, the Vanguard and Ilya, share 3.4; seeds 1-200 for the first, 1-100 after):
+
+| Pilot | Beam strikes a fight |
+|---|---|
+| section 3.6's fixed moves (round inside 4.5, out beyond), at the wedge | 1.61 |
+| a second before the wedge, the walkable escape with the most time (12.3) | 1.38 |
+| + the spot left to the dark beam's safe side | 0.96 |
+| + the ash's cost in the score (the call's walk and the beam's no longer undo each other) | 0.73 |
+| + the beam read first, last frame's way kept, the walk read at eight points and at his feet (built) | 0.63 |
+
+and the rule's levers at the built pilot (seeds 1-100, the same seeds):
+
+| Lever (section 3.4's sweep) | Beam strikes a fight |
+|---|---|
+| as built | 0.63 |
+| reach 5.0 | 0.77 |
+| turn 18 s / 14 s | 0.45 |
+| width 1.0 | 0.54 |
+| wedge 40 / 40 degrees | 0.52 |
+| reach 5.0, turn 18 / 14 | 0.47 |
+| the beam lit only past his feet (`BeamFrom` 1.5, outside the design) | 0.99 (the pilot stands at his feet and is caught stepping out; his sextant lands 10 times a fight) |
+
+What the traces show (twenty frame-perfect Vanguard fights, eight strikes): half are at his feet (the hero within 1.6 of
+him, where the lane is half a disc wide and his walk carries the lane over the hero), two where the hero was cornered
+against a wall, a stair's post or the north terrace's ledge with no walkable point clear of the lane, one where the beam
+relit on the hero the frame its spot burnt (the hero mid-way across the dark beam), one where the escape was read too late
+as he walked after it. **It is the fight's shape on this map more than the pilot's hands**: typical human hands meet the beam
+about as often (0.66 a fight careful). The harm is small - the careful pilot's beam takes 2.2 % of its
+health a fight (the floor-5 hero's armour halves 12 %) - but it is not section 3.6's "no unavoidable damage". The lead's
+choices: accept it (the row read as "the beam is the hero's to manage, not to avoid entirely"), or occlusion (risk 5: the
+beam stopped by walls, which would answer the corners) or a beam that does not strike for a moment as it relights - neither
+built.
+
+### 12.7 The rows (seeds 1-2000, the release roster, B0b's tiered climb, the Astronomer at floor 5)
+
+`NewFloorBossesResearch.TheObservatorysGate`, the six-stage climb (`NewFloorsTiered`, `BOSSES_FLOORS=6`; Nine off, the
+stand-in at floor 4), four cohorts, typical (human) hands, 32,000 climbs in 144 minutes at `FOUNDRY_PARALLEL=8`; paired by
+seed with the stand-in (floors 1-4 identical by construction; the change is the whole climb's); the frame-perfect careful
+pilot on the same seeds (8,000 climbs to floor 5):
+
+| Row (section 3.6) | Target | Read | |
+|---|---|---|---|
+| Careful fight P50, human hands | 45-65 s each hero | **Vanguard 55.0 s, Ilya 58.1 s** (pooled 56.7, P10-P90 39-82, 46 % in band); the stand-in 53.8 / 58.1 | pass |
+| Climb completion vs the stand-in, careful | >= -1.0, bound >= -1.5 | **-0.1** (-0.4 to +0.2): 92.9 against 93.0 % | pass |
+| ... first-card | the same | **-0.7** (-1.1 to -0.3): 78.5 / 79.2 % | pass |
+| ... clumsy | the same | **-0.7** (-1.0 to -0.5): 48.0 / 48.7 % | pass |
+| Standing vs the stand-in | no easing past +1.0 | **-0.5** (-0.8 to -0.2): 82.1 against 82.6 % - no easing (Nine's +3.4 has no echo here) | pass |
+| Unavoidable hits (frame-perfect careful): beam strikes | <= 0.1 a fight | **0.64** (Vanguard 0.63, Ilya 0.65; 3,995 fights) | **fails** (12.6) |
+| ... two of his landings within 1 s | 0 | **0.27** a fight (the beam and his sextant; the spot and the beam never, by `Burnt`) | **fails** |
+| The careful pilot in the called ash | <= 1 s P50 a fight | **0.00 s** (P90 0.00, mean 0.32; he calls it in 3,807 of 3,822 fights) | pass |
+| ... ash deaths in his fight | <= 1 % of runs | **5 of 3,822 fights met (0.1 %)**, all the called ash's; the stand-in's fight 20 (the floor's band) | pass |
+| The rule felt: first-card struck by the beam | >= 0.5 a fight | **0.96** a fight (0.68 passes let go of 2.68) | pass |
+| ... clumsy dies to him more than careful | - | deaths in his fight by his moves (spot / beam / sextant / called ash): clumsy **46 of 2,008** fights met (2.3 %), careful **68 of 3,822** (1.8 %) | yes, weakly |
+
+The whole cell (both heroes; P50 fight s; floor 5 cleared of the runs that reached it; per fight met: the beam's strikes (in
+the ash), the spots landed of marked, his sextant's landings (at his feet), two of his landings within a second, the
+seconds in the called ash (mean); the deaths in his fight by spot / beam / sextant / called ash / horde):
+
+| Cohort | Fight s (stand-in) | Cleared 5 (stand-in) | Climb (stand-in) | Change (90 % CI) | Beam (ash) | Spots | Sextant (feet) | Doubles | Called s | Deaths in his fight |
+|---|---|---|---|---|---|---|---|---|---|---|
+| careful | 56.7 (56.2) | 96.7 (96.8) % | 92.9 (93.0) % | -0.1 (-0.4 to +0.2) | 0.66 (0.02) | 0.11 of 11.3 | 6.7 (1.9) | 0.27 | 0.32 | 108: 3 / 13 / 47 / 5 / 40 |
+| standing | 46.9 (51.8) | 92.1 (92.7) % | 82.1 (82.6) % | -0.5 (-0.8 to -0.2) | 0.30 (0.01) | 0.09 of 9.0 | 18.1 (6.2) | 0.21 | 0.10 | 238: 3 / 11 / 160 / 0 / 64 |
+| first-card | 53.6 (53.4) | 93.1 (93.9) % | 78.5 (79.2) % | -0.7 (-1.1 to -0.3) | 0.96 (0.03) | 0.12 of 10.5 | 5.6 (1.5) | 0.32 | 0.41 | 191: 5 / 22 / 76 / 8 / 79 |
+| clumsy | 55.3 (56.3) | 94.9 (96.3) % | 48.0 (48.7) % | -0.7 (-1.0 to -0.5) | 1.95 (0.12) | 0.03 of 11.0 | 4.6 (1.2) | 0.50 | 0.95 | 90: 0 / 15 / 24 / 7 / 40 |
+
+The stand-in's deaths in its fight for comparison (its hammer and slam / the floor's ash / the horde): careful 104 (34 / 20 /
+50), standing 217 (171 / 2 / 44), first-card 162 (68 / 29 / 65), clumsy 59 (17 / 10 / 32).
+
+- **The Astronomer is a fair fight for the cohorts and a mild one.** Every completion row passes; no cohort pays a point
+  against the stand-in, none is eased. His harm is the sextant (the careful pilot's 47 of 108 deaths in his fight; the
+  standing pilot's 160 of 238, at his feet as at the Warden's), then the horde; his beam takes 2.2 % of the careful hero's
+  health a fight (1.0 % standing, 4.1 % first-card, 6.3 % clumsy) and the spot 0.3 %.
+- **The squeeze reads as designed for the careful pilot**: he calls the tide 31 s into the fight (P50), the hero is already
+  north of the line in most fights (the fight starts at the dome's door; the walk north P90 2.8 s), and the called ash holds
+  0.2 s of the careful fight on average (0.8 s clumsy). The ash kills in his fight 5 careful / 0 standing / 9 first-card / 11
+  clumsy runs, against the stand-in's 20 / 2 / 29 / 10 of the floor's own band (the pilot's beam read keeps it to dry floor).
+- **The standing pilot's fight is short** (46.9 s against the stand-in's 51.8): it stands at his feet and trades with the
+  sextant (18 landings a fight) - the Regent's feet rule doing its work - and pays 0.5 points for it.
+- **The rows that fail are the frame-perfect ones** (12.6): the beam 0.64 a fight and two of his landings within a second
+  0.27 (the beam and the sextant in the same second at his feet; the spot and the beam never meet, `LensSweep.Burnt`). The
+  frame-perfect careful pilot also stands in 0.12 of its 11 spots a fight - cornered, as with the beam.
+- **Floor 5's length** (P50 of the runs that cleared it): careful 242.7 s against the stand-in's 245.4 (the gate holds the
+  floor to 3:00; his fight is the rest).
+
+### 12.8 What A2 (the scene) will need
+
+1. **`AstronomerService`** (or a branch of `WardenSlamService`, Myrr's way): the slam clock tuned to `SpotEvery` /
+   `SpotEveryPhaseTwo` / `SpotTelegraph`; on its mark the gold ring at the hero's spot (`WardenSlamView`, `SpotRadius`) and the
+   feet flag (`MyrrRule.AtHerFeet`, `FeetReach`); on its blow `MyrrRule.InSnare` and `AstronomerRule.SpotDamage` through the
+   hero's `ApplyDamage`, then `LensSweep.Burnt(ref heroMemory)` if it landed; the sextant held by `MyrrRule.HoldsHook` on the
+   clock's hold.
+2. **The lens**: `new LensSweep()`, `Start(AstronomerRule.BearingTenths(boss - hero))` at his reveal's end, then each frame
+   (frozen by the reveal) `Advance(Time.deltaTime, enraged, clock.IsMarked)` after the slam clock, and
+   `Strikes(ref heroMemory, hero, boss)` -> `AstronomerRule.BeamDamage` (the beam hits the hero only). `LensSweepView`: a quad
+   from him along `UnitX` / `UnitY` to `Reach`, `HalfWidth` either side, gold `#FFE8A3`; the pale wedge `WedgeTenths` ahead in
+   `Direction`; dark while `!Lit`; the ring's flare while `Flaring` (`FlareProgress`). Allocate nothing a frame.
+3. **The called tide**: at phase two `new CalledTide(floorAsh)` and `Call(floorClock)`; `Release(floorClock)` at his fall;
+   `AshTideService` reads `InAsh` (slow), `Drains` (the hero's one `AshExposure`), the horde's spawn refusal `InAsh`;
+   `AshTideView` draws `FrontY` and, from the call, the ember line at `LineY` (`Phase` Warning onward). The bark "Then let it be
+   dark." on the call (docs/71 section 8).
+4. **The prefab**: a variant of the Warden's (Myrr's route), 300 health, walk 0.9, the Glass Rod's 5 / 1.8 s; the Observatory's
+   gate share 3.4 at B0b's tier (floor 1: fit it); `development/new-floor.txt` = `observatory` plays him, `observatory warden`
+   the stand-in.
+5. **Parity**: every product through the bodies above; the beam's angle is the table's, its step `StepTenths`; the checksum
+   test runs in EditMode. Nothing else is rounded to an int.
+6. **Telemetry** `lens_pass` (struck / dodged, in the ash), `called_tide` (the call's second, the hero's walk north, seconds in
+   the called ash, its drain), `boss_move`; `run_end.killed_by` the spot, the beam, the sextant or the called ash.
+7. **PlayMode**: a flow where the hero stands in the beam's path (struck 12 % once a pass), walks ahead of it (not struck),
+   stands in a spot (struck 10 %, not struck by the beam as it relights), and the ash rises to y 35 at half his health (slows,
+   drains only once it holds, ebbs after his fall).
+
+### 12.9 The gate, tests and checks
+
+**The gate** (9.8's): docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe, a binary built at main `8dba3f7b`
+(a temporary worktree) and one at this step's code (`ff36d9c8`), each into its own folder with its own `FOUNDRY_OUT` under
+`E:/agent-a1/gate/`: **15 of 17 files byte-identical**, the two `foundry-batch.md` differing only in the
+date line and the `Wall s` column (2 lines each).
+
+**Tests** (CombatChecks and EditMode):
+
+- `AstronomerRuleTests` (10): the numbers and the levers' refusals; the beam's table - its checksum pinned, the quarters
+  exact, every vector within a float of the true cosine and sine; the bearing the table's nearest; the sweep in whole tenths
+  (a turn in 14 s whatever the frame); the focus dark and still and striking nothing, resuming where it stopped; phase two's
+  flare at a full turn (11 s) and reversal, none without the lever; the lane (square ends, past the reach, behind his lens,
+  following him), a walker struck once a pass (three times in three turns), the spot's burn as the pass's light, no second
+  strike on the swing back; the called tide's warning, rise from the floor's front (the wall, a rising tide), hold, drain on
+  the hold only (a draining rise as research), release and ebb, the floor's own band draining on; the validator's rows pinned
+  (T2-called 21 %, the band's deep 51 %; T5's 3.75 short of 4.5).
+- `AstronomerSimulationTests` (5): without the lever the stand-in at both gates (the same objects; the lever alone changes
+  nothing); with it the Astronomer at the Observatory's gate only (his escort, share and scales; the Choir keeps the stand-in;
+  with Nine's lever both; M2's floor 1 too, not the Choir); on six careful Ilya seeds floors 1-4 exactly the stand-in's, his
+  spots, the beam's passes, the call as phase two begins and the walk north after it (asserted over the seeds); the cohorts'
+  habits (the careful pilot answers every pass, the auto-farmer none); floor 1's run repeats.
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,626 passed**, none failed (1,611 at `8dba3f7b`; 15
+  new). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:UnityLibrary=E:/MobileGame/Library
+  -p:NuGetAudit=false`: 0 errors, 0 warnings. Four new `.meta` files, fresh random GUIDs; the duplicate check prints nothing.
+
+Unity's gate is the lead's (no Unity in the worktree). EditMode, the new classes and those over what changed:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.AstronomerRuleTests;Cryptforge.Tests.AstronomerSimulationTests;Cryptforge.Tests.AshenObservatoryTests;Cryptforge.Tests.AshTideRuleTests;Cryptforge.Tests.NineSimulationTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests;Cryptforge.Tests.FoundrySimulationTests"
+
+`AstronomerRule.cs` is a scene file only in name (nothing in the scene reads it yet); every other change is the tests'
+support. No PlayMode test reads anything this step changed.
+
+The reads, for the record (from a Release build; `E:/agent-a1/reads/` holds them):
+
+    FOUNDRY_SEEDS=2000 FOUNDRY_PARALLEL=8 BOSSES_FLOORS=6 BOSSES_VARIANTS="stand-in,astro" \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorBossesResearch.TheObservatorysGate"
+    FOUNDRY_REALISM=none BOSSES_COHORTS=careful FOUNDRY_SEEDS=2000 ...                 (the unavoidable beam)
+    BOSSES_COHORTS=careful BOSSES_VARIANTS="stand-in,astro:share=3,astro:share=3.4,astro:share=3.8" FOUNDRY_SEEDS=200 ... (the fit)
+    --filter "FullyQualifiedName~NewFloorBossesResearch.TheObservatorysRowsForTheAstronomer"            (T2-called, T5)
+
+### 12.10 Doubts
+
+The pilots are not humans (section 6's risk 9): the beam's read is the pilot's arithmetic over the walls it knows (a
+straight walk on one level), a human reads the wedge and the corners by eye - better at seeing a corner coming, worse at
+the arithmetic; the frame-perfect row (12.6) is as much this pilot's limit as the fight's, though no lever inside the sweeps
+moves it. The fit was made on seeds 1-200 and read on 1-2000 with the same pilot. The north terrace's circle (T5) is
+measured at the walker's margin on a 0.5 grid of centres; a finer grid may find a quarter more. The called tide's rise
+from the band (the floor's every tide in his fight is the last minute's) makes the deep-in-the-basin case (51 % of the
+call's drain on top of the floor's) possible, though the fight is on the terraces above. The six-hero roster was not read
+(the release roster only), nor floor 1's greybox share, nor the whole climb with Nine on (`BOSSES_NINE=1`): each is a
+probe run away.
+
 ## 13. M3 as built (2026-12-10)
 
 Step M3 of section 5 (docs/66's M3) on `lead-integrate-48` / main `8dba3f7b`, after the owner's answers (section 8: the

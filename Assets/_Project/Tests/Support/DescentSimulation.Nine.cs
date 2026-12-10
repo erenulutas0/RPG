@@ -222,6 +222,7 @@ namespace Cryptforge.Tests
             private float MarkEscapeReach() =>
                 IsMyrr(_slamBoss) ? MyrrRule.EscapeReach(_levers.MyrrSnareRadius)
                 : _nine != null ? MyrrRule.EscapeReach(_nineLevers.DownbeatRadius)
+                : _lens != null ? MyrrRule.EscapeReach(_astroLevers.SpotRadius)
                 : WardenRule.SlamRadius + .6f;
 
             // ---- His fight --------------------------------------------------------------------------------------------

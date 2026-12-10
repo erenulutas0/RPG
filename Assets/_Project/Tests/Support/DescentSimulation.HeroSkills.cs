@@ -561,6 +561,7 @@ namespace Cryptforge.Tests
                 // Myrr's snare erupts over its own ring, not the Warden's circle (as the scene's autopilot reads it).
                 float radius = IsMyrr(boss) && _snare != null ? _snare.Radius
                     : _nine != null ? _nineLevers.DownbeatRadius
+                    : _lens != null ? _astroLevers.SpotRadius
                     : WardenRule.SlamRadius;
                 return SkillRule.Within(HeroX, HeroY, _markX, _markY, radius);
             }

@@ -766,6 +766,9 @@ namespace Cryptforge.Tests
                 // docs/71's Nine: his baton free for a hero at his feet (DescentSimulation.Nine.cs).
                 if (_nine != null)
                     return NineBatonHeld();
+                // docs/71's Astronomer: his sextant free for a hero at his feet (DescentSimulation.Astronomer.cs).
+                if (_lens != null)
+                    return AstronomerSextantHeld();
                 if (!IsRegent(foe))
                     return _slam.HoldsWeaponFor(_levers.WardenRecoverySeconds);
                 float recovery = _levers.RegentRodRecovery >= 0f ? _levers.RegentRodRecovery : _levers.WardenRecoverySeconds;

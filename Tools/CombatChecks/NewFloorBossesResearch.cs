@@ -41,7 +41,7 @@ namespace Cryptforge.Tests
     // BOSSES_FLOORS, BOSSES_VARIANTS (stand-in,nine), BOSSES_TAG. Writes <tag>new-floor-bosses.md and a row a run in
     // <tag>new-floor-bosses.csv.
     [Explicit("docs/71 N1's measurement: run it by name.")]
-    public sealed class NewFloorBossesResearch
+    public sealed partial class NewFloorBossesResearch
     {
         private sealed class Variant
         {
