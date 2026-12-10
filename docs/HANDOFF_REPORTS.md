@@ -297,3 +297,15 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Lead's test fixes: Nine's chapel precondition (past the corner circle the reach reads Ahead); Unity's NUnit has no `Is.AnyOf`.
 - Full gate: EditMode 2211/2211; PlayMode 664 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-0a5bdd23.apk`, 76,856,479 bytes, EC1F512E..., not installed.
 - Next, li53: A2 (the Astronomer in the scene, docs/71 15) and a review's fixes (docs/71 15.8: a boss death's telemetry closed before `run_end`, the sextant spacing from `AttackController.Struck`, killer id `nine_toll`, the views hidden at run end).
+
+---
+
+## 2026-12-10 11:50 - lead (Claude Opus 5.5), li53: the Starved Astronomer in the scene; the review's fixes
+
+**Özet:** Aç Gökbilimci oyunda (kaba görünüm, floors-4-5.txt ile 5. katın sonunda); bir kod incelemesinin bulduğu telemetri ve görüntü hataları düzeltildi. Tam test geçti, gönderildi. docs/23'ün sonunda telefon test listesi var.
+
+- Merged A2 (docs/71 15: `WardenSlamService.Astronomer.cs`, `LensSweepView`, the called tide in `AshTideService`, his lines and telemetry) and the fixes of a read-only review of N2 + A2 (docs/71 15.8): `RunState.Ending` closes the Astronomer's fight, the bell's wave and the ash tide before `run_end` (a boss death's records were lost); the sextant spacing from `AttackController.Struck`; killer id `nine_toll`; the lens and count hidden at run end; Nine's windup at his feet. Accepted: Nine's last wave is cut after his fall (as the floor's own bell).
+- Lead's test fixes: the death tests fell the horde enemies near the hero before the hazard's blow; the beam crossing retries a lane turned behind a post and asserts the drawn stop only where the wall is on the beam's centre line.
+- Full gate: EditMode 2218/2218; PlayMode 672 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-60f74bea.apk`, 76,884,099 bytes, 3FB42DFA..., not installed.
+- docs/23 gained "Floors 4-5 and their gate bosses on the phone": the switch, how to get there, what to look at (the Astronomer's felt row first).
+- Waiting for the owner: Sable's gate-boss proposal (docs/70 17); the bell on Nine (kept at the fitted 3 %, not 5 %); the felt beam row (kept at 0.4 s dwell, read on the phone).

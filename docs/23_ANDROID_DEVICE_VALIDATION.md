@@ -2405,6 +2405,9 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 60f74bea with the Starved Astronomer in the scene as a greybox at the Observatory's gate behind
+   development/floors-4-5.txt (docs/71 15) and the review's fixes (docs/71 15.8: a boss death's telemetry closed before
+   run_end) on top of
    main 0a5bdd23 with Choirmaster Nine in the scene as a greybox at the Choir's gate behind
    development/floors-4-5.txt (docs/71 14) and the Astronomer's beam rows fixed in the simulation (docs/71 12.11) on
    top of
@@ -2549,8 +2552,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # EC1F512E9B45459B... on 2026-12-10 09:52
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76856479
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 3FB42DFABE720F62... on 2026-12-10 11:43
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76884099
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
@@ -2640,3 +2643,37 @@ came out filled. Fixed in the parsers and covered by `DevicePullTests`: the pit'
 room, floor 2 beside the row, the whole Descent's time, the held telemetry file (read sharing writes), the ground
 projection's lines (left out at load, named at a ramp, paired with their long frame), long frames out of play counted
 apart, the finale's windows without an alive count, and several sessions, runs and heroes in one pull.
+
+## Floors 4-5 and their gate bosses on the phone (docs/71 13-15; 2026-12-10)
+
+A checklist for the owner's first play of the climb's new floors and its two new gate bosses, on a development APK from
+main 8603e64e or later (Choirmaster Nine) and main 60f74bea or later (the Starved Astronomer too). Nothing here has been
+played on a phone yet; every row is the owner's eye. The phone work (install, the switch, the pull) is the lead's only
+with the owner's OK, as in the runbook above.
+
+1. **The switch.** `development/floors-4-5.txt` with `on` (docs/71 13.1 has the two adb lines; `adb shell rm` it to take
+   it away). Read as a run begins; floors 1-3 play as shipped; a `start-floor.txt` turns it off.
+2. **Getting there.** Climb from floor 1 (the Gardens' checkpoint offers "Choir of Gears"), or, once a run has cleared
+   floor 3, pick the Choir's card on the map choice (a start at level 53; the Observatory's card opens once floor 4 is
+   cleared, level 60).
+3. **Choirmaster Nine (floor 4's gate, "The Belfry").** Look for:
+   - the count: nine lights over him and nine ticks round the dais, one lit a beat;
+   - his downbeats: a ring of 2.0 at the hero's spot on beats 2 and 4, his baton held while it is down (but not for a
+     hero at his feet);
+   - the ninth beat: the dais swells through his breath, then the bell's wave; a pillar's shadow spares the hero, the
+     chapels do not; the bell takes a little of him too (3 % of his health when he stands in the open);
+   - phase two (half his health): a pillar drawn hollow with a mute marker a whole count ahead - its shadow gives no
+     cover on the next toll;
+   - his lines (English; the Turkish drafts are in `Strings.txt`), the em dash in "On the ninth beat—kneel." drawn right.
+4. **The Starved Astronomer (floor 5's gate, "The Dome").** Look for:
+   - the lens beam turning round him: a white-gold light with a bright leading edge and a wedge ahead of it, stopped at
+     walls, posts and telescopes; dark while his sun spot (a gold ring at the hero's spot) is down;
+   - **the felt row** (the lead kept the dwell at 0.4 s although it reads under its bar): standing in the light the beam
+     widens and a gold disc swells under the hero for 0.4 s before it burns; crossing it quickly spares the hero. Does a
+     careless walk through the light still feel punished? If it feels toothless, say so: the lever is a brighter warning
+     or a wider beam (docs/71 12.11);
+   - phase two: the lens flares after each full turn and the beam turns back; "Then let it be dark." and the ash called
+     up the basin to the middle terrace (an ember line beating 3 s first), held until he falls, then ebbing;
+   - never two of his hits within a second (the beam waits for his sextant).
+5. **The pull.** As step 7 above; the telemetry carries `nine_toll`, `lens_pass`, `called_tide` and `astronomer_fight`,
+   and a death to either names him (`killed_by:nine_toll`, `lens_beam`, `called_ash`).
