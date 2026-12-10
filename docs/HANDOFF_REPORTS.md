@@ -264,3 +264,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Merged M3 (docs/71 13) as lead-integrate-49, with four test fixes of the lead (the Gardens' horde on the placed floors; the bell and the ash run once the horde is active; the ash view's phase; a frame for LateUpdate).
 - Full gate: EditMode 2176/2176; PlayMode 660 + the 6 known skips, one load flake (TheKeeperWalksOnAndItsFallOpensTheStair) passed 16/16 on rerun. APK `Builds/Android/Cryptforge-Prototype-5fe68d46.apk`, 76,835,535 bytes, F1DD0749..., not installed.
 - Done and waiting to merge into li50: Sable's gate-fight research (docs/70 17, a proposal, nothing applied), M3's follow-ups (the placed chain's own record; docs/71 13.7). Running: Nine's standing easing, A1 (the Astronomer).
+
+---
+
+## 2026-12-10 06:25 - lead (Claude Opus 5.5), li50: M3's follow-ups and Sable's levers
+
+**Özet:** M3'ün eksikleri (kayıt) ve Sable'ın boss ayarları (öneri, uygulanmadı) eklendi. Tam test geçti, gönderildi.
+
+- Merged M3's follow-ups (docs/71 13.7: `DescentStart.CompletesClimb`, the placed chain's own record) and Sable's gate-boss levers (docs/70 17, at today's values; the proposal - kindling 0 on gate bosses, Volley/Scatter 0.5 - waits for the owner).
+- Full gate: EditMode 2187/2187; PlayMode 661 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-de0b94fc.apk`, 76,834,931 bytes, 31F34DF3..., not installed.
+- Done, to merge next as li51: N1b (Nine's standing easing fixed: FeetReach 1.8, gate weapon scale 2.5; standing +0.23) and A1 (the Astronomer in the simulation; two frame-perfect rows and T5 open). Running: A1b on those rows.
+- Note for the owner: the bell's toll on Nine stays at the fitted 3 % (docs/71 11.2), not the 5 % in section 8's text.

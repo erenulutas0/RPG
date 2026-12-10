@@ -2405,6 +2405,8 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main de0b94fc with the placed chain's own profile record (docs/71 13.7) and Sable's gate-boss levers at
+   today's values (docs/70 17, a proposal) on top of
    main 5fe68d46 with the Choir of Gears and the Ashen Observatory as floors 4 and 5 in the scene behind
    development/floors-4-5.txt (docs/71 13: the Warden standing in at both gates, the finale raised at floor 6, the map
    choice to five) on top of
@@ -2542,8 +2544,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # F1DD0749708AA80D... on 2026-12-10 04:32
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76835535
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 31F34DF398765777... on 2026-12-10 06:22
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 76834931
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
