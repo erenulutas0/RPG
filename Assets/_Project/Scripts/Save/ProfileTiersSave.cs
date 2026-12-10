@@ -18,7 +18,8 @@ namespace Cryptforge.Save
                 TierProgressSaveData record = data.tierProgress[i];
                 snapshot.Records[i] = record == null ? null : new TierRecord
                 {
-                    Tier = record.tier, DeepestFloorCleared = record.deepestFloorCleared, Completed = record.completed
+                    Tier = record.tier, DeepestFloorCleared = record.deepestFloorCleared, Completed = record.completed,
+                    PlacedDeepestFloorCleared = record.placedDeepestFloorCleared
                 };
             }
             snapshot.SelectedTier = data.selectedTier;
@@ -34,7 +35,8 @@ namespace Cryptforge.Save
                 TierRecord record = snapshot.Records[i];
                 data.tierProgress[i] = new TierProgressSaveData
                 {
-                    tier = record.Tier, deepestFloorCleared = record.DeepestFloorCleared, completed = record.Completed
+                    tier = record.Tier, deepestFloorCleared = record.DeepestFloorCleared, completed = record.Completed,
+                    placedDeepestFloorCleared = record.PlacedDeepestFloorCleared
                 };
             }
             data.selectedTier = snapshot.SelectedTier;

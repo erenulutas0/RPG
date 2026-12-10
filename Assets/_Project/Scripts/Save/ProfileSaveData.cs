@@ -76,13 +76,18 @@ namespace Cryptforge.Save
     }
 
     // A difficulty tier's record: its id ("forged", "tempered", "inferno", "abyssal"), the deepest floor a run on it has
-    // cleared, and whether a run on it walked out of the Descent (which opens the tier above it).
+    // cleared, and whether a run on it walked out of the Descent (which opens the tier above it). placedDeepestFloorCleared
+    // (2026-12-10, within version 6, docs/71 13.7) is the deepest floor cleared on it with the new floors placed (the
+    // development switch floors-4-5.txt: the Choir of Gears 4, the Ashen Observatory 5, the finale 6); absent, as in every
+    // earlier file, it reads 0 - nothing cleared on that chain - and deepestFloorCleared never holds the new floors, so its
+    // floor 4 stays the finale.
     [Serializable]
     public sealed class TierProgressSaveData
     {
         public string tier;
         public int deepestFloorCleared;
         public bool completed;
+        public int placedDeepestFloorCleared;
     }
 
     [Serializable]

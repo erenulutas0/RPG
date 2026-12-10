@@ -51,6 +51,23 @@ namespace Cryptforge.Progression
         // The Descent's last floor: the finale at floor 4, or at floor 6 with the new floors placed.
         public static int FinaleFloorOf(bool floorsPlaced) => floorsPlaced ? PlacedFinaleFloor : FinaleFloor;
 
+        // Whether a floor cleared on the chain completes the climb: its finale cleared - floor 4 as shipped, floor 6 with
+        // the new floors placed (docs/71 13.7). The one body every reader of "the Descent completed" asks (the profile's
+        // records, the walk-out, the save's migration), so neither chain reads the other's floor 4 as its finale.
+        public static bool CompletesClimb(int floorCleared, bool floorsPlaced) => floorCleared >= FinaleFloorOf(floorsPlaced);
+
+        // The floor a clear on the chain writes into the shipped chain's depth record (PlayerProfile.DeepestFloorCleared,
+        // ProfileTiers.DeepestFloorCleared(tier)), which every shipped reader takes in the shipped numbering (floor 4 the
+        // finale): as shipped, the floor itself; with the new floors placed, floors 1-3 (the same floors on both chains)
+        // themselves, the finale the shipped finale, and the Choir of Gears and the Ashen Observatory nothing (0) - they are
+        // no floor of the shipped climb, and their clears are kept in the placed chain's own record.
+        public static int ShippedRecordOf(int floorCleared, bool floorsPlaced)
+        {
+            if (!floorsPlaced || floorCleared <= DeepestStart)
+                return floorCleared;
+            return CompletesClimb(floorCleared, true) ? FinaleFloor : 0;
+        }
+
         // The level a hero starting on this floor begins at: 0 (a fresh hero) on floor 1 or anything that is not a start.
         public static int CatchUpLevel(int startFloor)
         {

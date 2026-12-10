@@ -69,7 +69,7 @@ namespace Cryptforge.Tests
             Assert.That(profile.Tiers.IsMapOpen(5, DifficultyTier.Forged, true), Is.False);
             Assert.That(profile.Tiers.IsMapOpen(4, DifficultyTier.Forged), Is.False, "Not without the switch.");
             Assert.That(profile.Tiers.IsMapOpen(4, DifficultyTier.Tempered, true), Is.False, "Each tier its own record.");
-            profile.RecordFloorCleared(4, DifficultyTier.Forged);
+            profile.RecordFloorCleared(4, DifficultyTier.Forged, true);
             Assert.That(profile.Tiers.IsMapOpen(5, DifficultyTier.Forged, true), Is.True, "The Choir cleared: the Observatory opens.");
         }
     }

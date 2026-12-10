@@ -1304,7 +1304,7 @@ plugs into `BellService` (the bell's clock is per floor: `Bind` makes it fresh a
 - *The profile*: clearing the Choir records floor 4 cleared and the Observatory floor 5 (`RecordFloorCleared`), as any
   floor; the finale's walk-out completes the tier as before. Because the shipped climb reads "floor 4 cleared" as the
   Descent completed (`ProfileTiers.Reconcile` on the next load), **a development profile that clears the Choir is read as
-  having completed Forged** - harmless for a development switch, to be reworked when the climb ships.
+  having completed Forged** - harmless for a development switch, to be reworked when the climb ships. *Fixed in 13.7.*
 - *Not supported*: the development autopilot on floors 4-5 (it routes by the court's sites, as M1), `gate-arrival.txt`.
 
 ### 13.4 Parity with the simulation
