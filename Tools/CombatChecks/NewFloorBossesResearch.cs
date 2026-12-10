@@ -51,6 +51,7 @@ namespace Cryptforge.Tests
             public float Share;
             public float Blow;
             public float Weapon;
+            public float Walk;
             public ChoirmasterLevers Levers;
         }
 
@@ -82,6 +83,7 @@ namespace Cryptforge.Tests
                     case "share": v.Share = value; break;
                     case "blow": v.Blow = value; break;
                     case "weapon": v.Weapon = value; break;
+                    case "walk": v.Walk = value; break;
                     case "beat": v.Levers.BeatSeconds = value; break;
                     case "beat2": v.Levers.BeatSecondsPhaseTwo = value; break;
                     case "breath": v.Levers.BreathSeconds = value; break;
@@ -94,6 +96,8 @@ namespace Cryptforge.Tests
                     case "downbeats": v.Levers.Downbeats = (int)value; break;
                     case "tele": v.Levers.DownbeatTelegraph = value; break;
                     case "feet": v.Levers.FeetReach = value; break;
+                    case "recovery": v.Levers.BatonRecovery = value; break;
+                    case "hold": v.Levers.BatonHold = (int)value; break;
                     case "chapels": v.Levers.OutsideShelters = value > 0f; break;
                     default: throw new ArgumentException("Unknown word: " + part);
                 }
@@ -180,6 +184,7 @@ namespace Cryptforge.Tests
                     }
                     levers.NewFloorBoss = v.Nine ? DescentSimulation.NewFloorBoss.Own : DescentSimulation.NewFloorBoss.None;
                     levers.NineLevers = v.Levers;
+                    levers.NineWalk = v.Walk;
                     gateShares?.Invoke(levers);
                     rows.AddRange(Play(hero, cohort.Name, v.Key, levers, seedList, options, gateShares != null));
                 }
@@ -244,6 +249,7 @@ namespace Cryptforge.Tests
             levers.NineHealthShare = v.Share;
             levers.NineBlowScale = v.Blow;
             levers.NineWeaponScale = v.Weapon;
+            levers.NineWalk = v.Walk;
             levers.NewFloorBoss = v.Nine ? DescentSimulation.NewFloorBoss.Own : DescentSimulation.NewFloorBoss.None;
             levers.NineLevers = v.Levers;
             var lines = new List<string>();
@@ -470,7 +476,7 @@ namespace Cryptforge.Tests
         private static string Csv(List<Row> rows, int gate, int floors)
         {
             var text = new StringBuilder();
-            text.AppendLine("option,hero,cohort,seed,completed,gate_reached,gate_cleared,fight_s,health_at_gate,tolls,struck,struck_hushed,struck_outside,sheltered,unreachable,ignored,downbeats,downbeat_hits,boss_tolled,boss_toll_share,baton_hits,baton_feet,toll_taken_share,killer,death_phase");
+            text.AppendLine("option,hero,cohort,seed,completed,gate_reached,gate_cleared,fight_s,health_at_gate,tolls,struck,struck_hushed,struck_outside,sheltered,unreachable,ignored,downbeats,downbeat_hits,boss_tolled,boss_toll_share,baton_hits,baton_feet,toll_taken_share,killer,death_phase,taken_boss,taken_marks,fight_horde,fight_escort,health_after,floors_cleared");
             foreach (Row r in rows)
             {
                 var f = At(r, gate);
@@ -485,7 +491,16 @@ namespace Cryptforge.Tests
                     f != null && f.NineMaximum > 0f ? Num(f.NineBossTollTaken / f.NineMaximum) : "",
                     f?.NineBatonHits ?? 0, f?.NineBatonFeetHits ?? 0,
                     f != null && f.HeroMaximumAtGate > 0f ? Num(f.NineTollTaken / f.HeroMaximumAtGate) : "",
-                    ((f?.Killer) ?? string.Empty).Replace(',', ';'), f?.DeathPhase ?? string.Empty));
+                    ((f?.Killer) ?? string.Empty).Replace(',', ';'), f?.DeathPhase ?? string.Empty,
+                    // N1b's readings of the gate floor (shares of the hero's maximum at the gate): the boss's weapon, his
+                    // marks (the stand-in's slam, Nine's downbeat), the horde and the escort in his fight; the hero's
+                    // health as the floor ended; the floors cleared.
+                    f != null && f.HeroMaximumAtGate > 0f ? Num(f.TakenFromWarden / f.HeroMaximumAtGate) : "",
+                    f != null && f.HeroMaximumAtGate > 0f ? Num(f.TakenFromSlams / f.HeroMaximumAtGate) : "",
+                    f != null && f.HeroMaximumAtGate > 0f ? Num(f.FightTakenFromHorde / f.HeroMaximumAtGate) : "",
+                    f != null && f.HeroMaximumAtGate > 0f ? Num(f.FightTakenFromEscort / f.HeroMaximumAtGate) : "",
+                    f != null && Cleared(f) && f.HeroMaximum > 0f ? Num(f.HeroHealth / f.HeroMaximum) : "",
+                    r.Floors.Count(Cleared).ToString(CultureInfo.InvariantCulture)));
             }
             return text.ToString();
         }

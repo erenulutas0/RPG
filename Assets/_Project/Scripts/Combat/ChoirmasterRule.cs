@@ -151,6 +151,10 @@ namespace Cryptforge.Combat
         public float TollOnEnemies = ChoirmasterRule.TollOnEnemies;
         public int Hush = ChoirmasterRule.Hush;
         public float FeetReach = ChoirmasterRule.FeetReach;
+        // The seconds his baton stays held after each downbeat lands and after each toll (NineCount.HoldsBatonFor).
+        public float BatonRecovery = ChoirmasterRule.RecoverySeconds;
+        // What holds his baton: 2 each downbeat and each breath (the rule's), 1 the breath only, 0 nothing.
+        public int BatonHold = 2;
         // docs/71 section 8's question 2, the alternative: the chapels (out of the hall) shelter in his fight as on the floor.
         public bool OutsideShelters;
 
@@ -186,6 +190,10 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(Hush), "At most one pillar a toll is built (docs/71 2.4's 2 is read only).");
             if (!(FeetReach >= 0f) || float.IsInfinity(FeetReach))
                 throw new ArgumentOutOfRangeException(nameof(FeetReach));
+            if (!(BatonRecovery >= 0f) || float.IsInfinity(BatonRecovery))
+                throw new ArgumentOutOfRangeException(nameof(BatonRecovery));
+            if (BatonHold < 0 || BatonHold > 2)
+                throw new ArgumentOutOfRangeException(nameof(BatonHold));
         }
 
         private static void Positive(float value, string name)
@@ -265,9 +273,10 @@ namespace Cryptforge.Combat
         public int BeatsLit => Math.Min(ChoirmasterRule.CountBeats, 1 + (int)(Seconds / Beat));
 
         // Whether his baton is held now: from a downbeat's mark to recovery after its landing, and from the breath to
-        // recovery after the toll. Free before the first mark.
+        // recovery after the toll (ChoirmasterLevers.BatonHold drops the first, or both; research). Free before the first mark.
         public bool HoldsBatonFor(float recoverySeconds) =>
-            IsMarked || IsBreathing || (_blown && Seconds - _blowAt < recoverySeconds) || (Tolls > 0 && Seconds < recoverySeconds);
+            (_levers.BatonHold >= 2 && (IsMarked || (_blown && Seconds - _blowAt < recoverySeconds))) ||
+            (_levers.BatonHold >= 1 && (IsBreathing || (Tolls > 0 && Seconds < recoverySeconds)));
 
         // The pillar the next toll's hush silences (-1 lifts it).
         public void Hush(int pillar) => Hushed = pillar;

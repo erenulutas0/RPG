@@ -84,6 +84,8 @@ namespace Cryptforge.Tests
             public float NineHealthShare;
             public float NineBlowScale;
             public float NineWeaponScale;
+            // Research only (docs/71 N1b): his walk in floor units a second (0: his body's, ChoirmasterNine.Speed).
+            public float NineWalk;
         }
 
         // Nine at a placed floor's gate where the levers ask for him (NewFloorsPlacedOf): the Choir's gate boss replaced in
@@ -92,7 +94,7 @@ namespace Cryptforge.Tests
         {
             if (levers == null || levers.NewFloorBoss != NewFloorBoss.Own || floor == null || floor.Rule != NewFloor.Choir)
                 return;
-            SwapGateBoss(floor);
+            SwapGateBoss(floor, levers);
             floor.GateHealthShare = levers.NineHealthShare > 0f ? levers.NineHealthShare : NineGateShare;
             floor.GateBlowScale = levers.NineBlowScale;
             floor.GateWeaponScale = levers.NineWeaponScale;
@@ -104,11 +106,19 @@ namespace Cryptforge.Tests
         {
             if (levers == null || levers.NewFloorBoss != NewFloorBoss.Own || floor == null || floor.Rule != NewFloor.Choir)
                 return;
-            SwapGateBoss(floor);
+            SwapGateBoss(floor, levers);
         }
 
-        private static void SwapGateBoss(FoundryFloor floor)
+        private static void SwapGateBoss(FoundryFloor floor, FoundryLevers levers)
         {
+            Enemy nine = ChoirmasterNine;
+            if (levers.NineWalk > 0f)
+                nine = new Enemy
+                {
+                    Name = nine.Name, Health = nine.Health, Damage = nine.Damage, Interval = nine.Interval,
+                    InitialDelay = nine.InitialDelay, EnrageAt = nine.EnrageAt, Gold = nine.Gold, Experience = nine.Experience,
+                    Speed = levers.NineWalk, Reach = nine.Reach
+                };
             var rooms = new Enemy[floor.Rooms.Length][][];
             for (int r = 0; r < rooms.Length; r++)
             {
@@ -119,7 +129,7 @@ namespace Cryptforge.Tests
                 {
                     Enemy[] wave = (Enemy[])floor.Rooms[r][w].Clone();
                     if (floor.Kinds[r] == RoomKind.Boss && wave.Length > 0)
-                        wave[0] = ChoirmasterNine;
+                        wave[0] = nine;
                     rooms[r][w] = wave;
                 }
             }
@@ -200,7 +210,7 @@ namespace Cryptforge.Tests
             private float GateTelegraphProgress => _nine != null ? _nine.TelegraphProgress : _slam.TelegraphProgress;
             private float GateTelegraph => _nine != null ? _nine.Telegraph : _slam.Telegraph;
             private bool GateHoldsWeaponFor(float recoverySeconds) =>
-                _nine != null ? _nine.HoldsBatonFor(recoverySeconds) : _slam.HoldsWeaponFor(recoverySeconds);
+                _nine != null ? _nine.HoldsBatonFor(_nineLevers.BatonRecovery) : _slam.HoldsWeaponFor(recoverySeconds);
 
             // How far from the mark the pilots step: Myrr's snare, Nine's downbeat, the Warden's circle (its 0.6 margin).
             private float MarkEscapeReach() =>
@@ -290,7 +300,7 @@ namespace Cryptforge.Tests
                         if (_nineBatonFree)
                             _result.NineFeetBeats++;
                         if (_trace != null)
-                            Emit($"nine_downbeat_mark x={N(_markX)} y={N(_markY)} feet={_nineBatonFree} hp={N(_heroHealth.Current)}");
+                            Emit($"nine_downbeat_mark x={N(_markX)} y={N(_markY)} feet={_nineBatonFree} d={N((float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(_markX, _markY, boss.X, boss.Y)))} hp={N(_heroHealth.Current)}");
                         break;
                     case NineCount.Step.Landed:
                     {
@@ -319,7 +329,7 @@ namespace Cryptforge.Tests
                         if (_nineBatonFree)
                             _result.NineFeetBeats++;
                         if (_trace != null)
-                            Emit($"nine_breath hushed={_nine.Hushed} x={N(HeroX)} y={N(HeroY)} hp={N(_heroHealth.Current)}");
+                            Emit($"nine_breath hushed={_nine.Hushed} x={N(HeroX)} y={N(HeroY)} feet={_nineBatonFree} d={N((float)Math.Sqrt(ArenaFloor.FloorDistanceSquared(HeroX, HeroY, boss.X, boss.Y)))} hp={N(_heroHealth.Current)}");
                         break;
                     case NineCount.Step.Toll:
                         _result.NineTolls++;
@@ -336,7 +346,7 @@ namespace Cryptforge.Tests
 
             // Whether his baton is held now (GateBossHeld): his count's hold, but never when it is free.
             private bool NineBatonHeld() =>
-                MyrrRule.HoldsHook(_nine != null && _nine.HoldsBatonFor(_levers.WardenRecoverySeconds), _nineBatonFree);
+                MyrrRule.HoldsHook(_nine != null && _nine.HoldsBatonFor(_nineLevers.BatonRecovery), _nineBatonFree);
 
             // EnemyAttack's hook: his baton landed on the hero.
             private void NineBatonStruck(Foe boss)
