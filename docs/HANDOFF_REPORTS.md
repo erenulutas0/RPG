@@ -254,3 +254,13 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Plan: ask docs/71 section 8's questions (A1 waits on them); research without approval - Nine's standing easing
   (+3.4 -> at most +1.0) and Sable's gate-fight length with skills (docs/70 16); integrate with one full gate; if budget
   remains, M3 (floors 4-5 in the scene) behind a development switch.
+
+---
+
+## 2026-12-10 04:35 - lead (Claude Opus 5.5), M3: the new floors as floors 4-5 in the scene
+
+**Özet:** Yeni katlar 4. ve 5. kat olarak oyunda (floors-4-5.txt ile açılıyor; boss'lar şimdilik Warden). Tam test geçti, gönderildi.
+
+- Merged M3 (docs/71 13) as lead-integrate-49, with four test fixes of the lead (the Gardens' horde on the placed floors; the bell and the ash run once the horde is active; the ash view's phase; a frame for LateUpdate).
+- Full gate: EditMode 2176/2176; PlayMode 660 + the 6 known skips, one load flake (TheKeeperWalksOnAndItsFallOpensTheStair) passed 16/16 on rerun. APK `Builds/Android/Cryptforge-Prototype-5fe68d46.apk`, 76,835,535 bytes, F1DD0749..., not installed.
+- Done and waiting to merge into li50: Sable's gate-fight research (docs/70 17, a proposal, nothing applied), M3's follow-ups (the placed chain's own record; docs/71 13.7). Running: Nine's standing easing, A1 (the Astronomer).
