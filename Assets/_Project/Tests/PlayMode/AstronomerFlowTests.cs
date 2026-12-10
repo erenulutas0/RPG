@@ -281,6 +281,7 @@ namespace Cryptforge.Tests
                 }
                 int before = strikes.Count, passesBefore = passes;
                 float maxDwell = 0f;
+                bool reached = false;
                 for (float s = 1.2f; s >= -1.2f; s -= 4.8f * Step)
                 {
                     BossAt(encounter, boss, out bx, out by);
@@ -292,10 +293,16 @@ namespace Cryptforge.Tests
                     FoundryRunDriver.Keep(setup, hero);
                     yield return null;
                     maxDwell = Mathf.Max(maxDwell, warden.HeroDwell);
+                    if (warden.HeroInLane && !warden.HeroShaded)
+                        reached = true;
                 }
                 FoundryRunDriver.Place(hero, bx - ux * 4f, by - uy * 4f);
                 yield return null;
                 Assert.That(strikes.Count, Is.EqualTo(before), "Crossing back through the light, the hero is spared.");
+                // The lane checked as the crossing began can turn behind a solid cell (a post, a telescope) by the time the
+                // hero is in it: a crossing the light never reached is no crossing - try the next.
+                if (!reached)
+                    continue;
                 Assert.That(maxDwell, Is.GreaterThan(0f).And.LessThan(AstronomerRule.DwellSeconds), "In the light, under its dwell.");
                 Assert.That(passes, Is.GreaterThan(passesBefore));
                 Assert.That(lastPass, Is.EqualTo(LensPassOutcome.Escaped), "The pass logged as escaped.");
