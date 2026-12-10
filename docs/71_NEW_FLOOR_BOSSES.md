@@ -1839,3 +1839,128 @@ Unity's gates (the lead's):
 
     pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "NewFloorsPlacedProfileTests;NewFloorsPlacedStartTests;NewFloorsPlacedSceneTests;DifficultyTierTests;ProfileStoreTests;RunLootTests;DescentCatchUpTests;MapStartFloorTests;RunTelemetryTests"
     pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NewFloorsPlacedFlowTests;TierChoiceFlowTests;MapChoiceFlowTests;HeroAndMapChoiceFlowTests;FoundryRunEndFlowTests;DescentFlowTests"
+
+## 14. N2 as built (2026-12-10)
+
+Step N2 of section 2.8 on `lead-integrate-51` (`ee8e6a63`: N1, N1b, A1 and M3 merged), after the owner's answers (section
+8: every recommendation): **Choirmaster Nine in the scene as a greybox**, at the placed Choir's gate behind
+`development/floors-4-5.txt` (section 13), in the Warden stand-in's place at the simulation's share and baton. His count,
+his downbeat, his breath, his toll (the floor's bell, answered by a pillar's shadow; the chapels ring too), the hush in phase
+two and the bell striking him in the open all run through the bodies N1 built and the simulation calls. No setting,
+package or art-direction file changed; the simulation's sources are untouched (14.5). Data outside the repository:
+`E:/agent-n2/`.
+
+### 14.1 Turning it on
+
+As section 13.1 (a development APK, then `floors-4-5.txt` holding `on`): floors 1-3 as shipped, the Choir as floor 4. A
+start on floor 4 (the map choice's fourth card, once floor 3 is cleared) reaches his gate in one floor. What the owner sees
+at the Choir's gate (The Belfry): a tall walnut-and-brass figure with a silver baton and nine ember dots on his chest walks
+out of G with two Cinder Mites and says "We remember differently."; from then the floor's own 16 s bell stands and nine
+ticks round the bell's dais (and nine dots over him) light one a beat, 1.25 s each; on his second and fourth beats a
+red-orange ring (r 2.0, the Warden's circle a little smaller) goes down where the hero stands and lands 1.1 s later; at his
+seventh beat the dais glows, the ring round it swells and his ninth tick swells ember for 2.5 s ("On the ninth beat—kneel."
+with the first breath of each phase); on the ninth the bell's wave runs from the dais, broken only in the pillars' shadows
+(the chapels are not safe in his fight). Below half his health he says his spawn line again, his beat quickens to 1.0 s, and
+as each wave ends the pillar whose shadow lies nearest the hero turns hollow grey with a brass disc on it: it shelters
+nothing at his next toll, 9 s ahead. `development/new-floor.txt` (M1's floor 1 on the Choir) is unchanged: the Warden still
+stands in there (14.4).
+
+### 14.2 What and where
+
+| Piece | As built | Where |
+|---|---|---|
+| His definition | `Enemy_ChoirmasterNine` (`enemy_choirmaster_nine`): 300, the Grafting Hook (5.5 every 1.8 s, reach 1.7, Myrr's weapon asset), walk 0.8, 50 gold / 10 experience - the simulation's `ChoirmasterNine` number for number | `Data/Enemies/` |
+| His prefab | `ChoirmasterNine.prefab`, a variant of `ForgeWarden.prefab` (Myrr's route: the Warden's machinery and its 50 % `EnrageBehaviour`), with the new `ChoirmasterNine` component and the greybox look: `EnemyLook.Choirmaster` (appended; `EnemyArt.DrawChoirmaster`, 31 x 60 texels: a walnut robe, a brass chest with nine ember lights, a brass head under three organ pipes, a silver baton held low, raised over his head in the attack frame), no painted set | `Prefabs/Enemies/`, `Scripts/Combat/ChoirmasterNine.cs`, `Scripts/Art/EnemyArt.cs` |
+| The floor | `Floor_ChoirOfGears`: The Belfry's first enemy his definition (the two Mites kept), `_foundryGateHealthShare` **3.5** (`NineGateShare`), `_foundryGateWeaponScale` **2.5** (`NineGateWeaponScale`, N1b), blow scale 0 (the rule's own) - the simulation's floor 4 with `FoundryLevers.NewFloorBoss = Own` | `Data/Floors/` |
+| His count | `WardenSlamService` keeps his `NineCount` for a gate boss carrying `ChoirmasterNine` (Myrr's way: a branch, not a new service), stepped at the slam's point of the frame (order -40), frozen by the reveal and a choice: on `Marked` the ring at the hero's spot and his feet read (`MyrrRule.AtHerFeet`, `ChoirmasterRule.FeetReach` 1.8); on `Landed` `MyrrRule.InSnare` (r 2.0) and `ChoirmasterRule.DownbeatDamage` at the floor's blow scale, him the source; on `Breath` his feet read again (`Breathed`); on `Toll` `BellService.Ring` (`Tolled`). His baton: `MyrrRule.HoldsHook(count.HoldsBatonFor(RecoverySeconds), BatonAtHisFeet)` on his `AttackController` | `Scripts/Core/WardenSlamService.cs` |
+| The mark's readers | `WardenSlamService.IsMarked`, `TelegraphProgress`, `Telegraph`, `HoldsWeapon`, `MarkRadius`: his count's values for Nine, the slam clock's own (bit for bit) for every other gate boss; `WardenSlamView` (his ring at r 2.0: the Warden's mark scaled by `MarkRadius / SlamRadius`), `BossFeelView`, `BossBarkView` and the telemetry's dash hold read them | `WardenSlamView`, `BossFeelView`, `BossBarkView`, `RunTelemetryBridge` |
+| The conductor | `BellService.Conduct(count)` from the frame he is the gate boss (his walk-out, before the reveal, as the simulation's `NineTune`) to his fall (`Conduct(null)`: the floor's clock runs on from where it stood); `Ring()` on his toll (the hush his count holds read into the wave, `WaveHush`); his waves (`TollIsNine`: the tolls between his taking and giving back) read by `BellClock.ReadConducted` (`ChoirmasterRule.TollReach`, no shelter out of the hall): the hero pays `ChoirmasterRule.TollDamage(max, TollShare, the floor's blow scale)` (`IsTollingHero`: run_end's killer `bell_toll`), Nine `TollOnNine` (0.03) of his maximum, every other enemy `TollOnEnemies`; as each of his waves ends in phase two `ChoirmasterRule.HushedPillar(hall, hero)` into `NineCount.Hush` (`Hushed`) | `Scripts/Core/BellService.cs` |
+| The views | `BellView`: nine ticks round the dais (r 6.0, from the top clockwise; `NineCount.BeatsLit`), the ninth swelling ember through the breath; his breath as the warning (the dais's glow and ring from `BreathProgress`); the hushed pillar's strip drawn hollow (grey) with a brass mute on the pillar from the moment it is chosen; his wave drawn across the hushed strip. `NineView` (new): nine dots over him, lit with the count | `Scripts/UI/BellView.cs`, `Scripts/UI/NineView.cs` |
+| His lines | `BossBark`: `bark.choirmaster_nine.spawn` / `.telegraph` / `.death` - section 2.7's English and Turkish drafts (Biz farklı hatırlıyoruz. / Dokuzuncu vuruşta—diz çök. / Biz... on kişiydik.) and his name (`enemy_choirmaster_nine.name`, Koro Şefi Dokuz) in `Strings.txt`; `BossBarkView` says his telegraph line with the first breath of each phase (not with a downbeat) and his spawn line again as he crosses half his health | `Scripts/Art/BossBark.cs`, `Scripts/UI/BossBarkView.cs`, `Resources/Localisation/Strings.txt` |
+| Telemetry | `nine_toll` as each of his waves ends (in place of `bell_toll` for his tolls): `toll` (his n-th this fight), `phase`, `hushed` (pillar, -1), `hero` (`struck` in the open / `hushed` / `outside` / `sheltered` / `none`), `hero_paid`, `boss_struck`, `boss_paid`, `enemies_struck`, `enemies_killed`, `downbeats` and `downbeat_hits` since his last toll, `floor_clock`, the hero's health | `RunTelemetry.RecordNineToll`, `RunTelemetryBridge.WatchNine`, `CombatSetup` |
+
+### 14.3 Parity with the simulation
+
+Every product the scene and the simulation share goes through one never-inlined body: `ChoirmasterRule.DownbeatDamage`,
+`TollDamage`, `TollReach` (through `BellClock.ReadConducted`), `HushedPillar`, `BellRule.Pay`, `WardenRule.BlowShare` and
+`GateWeaponMultiplier`, `MyrrRule.InSnare` / `AtHerFeet` / `HoldsHook`; no float is rounded to an int anywhere in his
+fight. The count is the same `NineCount` at the rule's defaults (`ChoirmasterLevers`, the simulation's `NineLevers` null),
+stepped where the slam clock steps, before the bell's frame - as `StepWarden` runs before `StepNewFloor`: a toll rung on a
+frame runs its front from that frame's bell step on both sides. `NineSceneTests` holds the assets to the simulation
+(room for room through `FoundrySimulationSceneValueTests.AssertFloor`, the share and scales through `LaterFloorLevers`).
+
+Two differences, both the scene's existing rules: the scene's bell stops when the horde goes (M1, docs/66 9.4), so his last
+wave after his fall is cut where the simulation lets it run to the walls; and the toll on a hero is a hazard's blow with no
+attacker (the floor's `IsTollingHero`), so a hero it fells is logged as `bell_toll`, the simulation's `nine toll`.
+
+### 14.4 Choices where the brief left room (each the lead's to overturn)
+
+- *The greybox look is a procedural `EnemyLook`* (the placeholder pixel pipeline every enemy had before its painted set),
+  not a tinted Warden: it reads as a different, taller figure with a baton at phone size, flashes and bobs with the
+  existing machinery, and N3's painted set replaces it with one prefab field.
+- *A branch of `WardenSlamService`*, not a `NineService` (section 2.5 allowed either): every reader of a gate boss's mark
+  (the ring, the body's tell, the bark's placement, the dash hold) already follows the service.
+- *The count is shown twice in the world* (the dais and over him), not on the HUD.
+- *Only `floors-4-5.txt` plays him.* Section 2.8's `new-floor.txt` `choir` / `choir warden` words (M1's floor-1
+  placement) are not built: floor 1's rooms come from the court's floor 1 (`FoundryRooms`), so Nine there would need
+  floor 1's own share (`NineFloorOneShare` 9, blow 0.6, section 11.7); M1's greybox keeps the Warden.
+- *The telegraph line rides his breath*, the spawn line is said again at half health (section 2.7); his downbeats say
+  nothing.
+
+### 14.5 The gate: nothing changes without the switch
+
+Docs/65 2.5's gate as sections 9.8, 13.5 and 13.7: docs/62 12.6's command on 2 and 4 floors and P0a's Outworks probe
+(the scripts `E:/bossshares-71/gate/gate.sh` / `compare.sh` copied to `E:/agent-n2/gate/` with their paths), from a binary
+built at `lead-integrate-51` (`ee8e6a63`, a temporary `git worktree add` under `E:/agent-n2/`, removed after) and one built
+at this step's code (`86ea61e0`): **15 of 17 files byte-identical** (2 floors: `foundry-batch.csv` 1,096,948 bytes,
+`foundry-batch-floor2.csv` 137,739, `foundry-cohorts-floor2.csv` 533,288, `foundry-cohorts.md`, `foundry-gate.md`; 4
+floors: the same five, `foundry-cohorts-floor3.csv` 501,424, `foundry-finale.csv` 361,145, `foundry-finale.md`;
+`outworks-p0a.csv` 111,946 and `outworks-p0a.md`), the two `foundry-batch.md` differing only in the date line and the
+`Wall s` column (2 lines each). The simulation's sources are untouched; the shared pure code this step changed
+(`EnemyArt`, `BossBark`, `RunTelemetry`) only gained a look, three lines and an event the simulation never reads. In the
+scene, without `floors-4-5.txt` the Choir's asset is never played (the shipped chain does not reach it), `BellService` and
+`NineView` are not added, and every other gate boss reads the slam clock's own values through the service's new
+properties.
+
+### 14.6 Tests and checks
+
+- EditMode (new): `NineSceneTests` (5): the Choir's gate holds his definition at the simulation's share and baton (the
+  whole floor through `AssertFloor`); his definition is the simulation's body; his prefab is a greybox variant of the
+  Warden's carrying `ChoirmasterNine`, the 50 % enrage and `EnemyLook.Choirmaster`, no painted set; the scene plays the
+  rule's numbers, the simulation's defaults; only the Choir names him.
+- PlayMode (new): `NineFlowTests` (3): with `floors-4-5.txt` a run from floor 4 reaching the Choir's gate meets him (out of G
+  with two Mites at 3.5; the bell conducted from his walk-out, its own clock standing; his count frozen through the reveal;
+  his spawn line; the first downbeat's ring at the hero's spot on his second beat's end, his baton held; the count on the
+  dais and over him; his telegraph line with the first breath; the breath's glow); his tolls strike the hero in the open
+  lane for `TollDamage` (14 %), spare it in the first pillar's shadow, strike it in the east chapel, strike him in the open
+  for 0.03 of his maximum; in phase two the wave's end hushes the pillar the hero shelters behind (hollow, the mute shown,
+  more than 5 s ahead) and his next toll strikes it there; `nine_toll` logged with `hushed`, `outside` and `boss_struck`; a
+  frame of his fight - his count, the conducted bell, the dais, the ring, the lights over him - allocates nothing with a
+  mark down, through his breath and while his wave runs.
+- Changed: `NewFloorsPlacedSceneTests.ANewFloorIsTheSimulationsPlacedFloor` (the Choir against the simulation with Nine;
+  the Observatory's stand-in unchanged), `NewFloorsPlacedFlowTests` (the climb meets Nine at the Choir's gate at 3.5, the
+  bell conducted), `EnemyArtTests` and `EnemySpriteCacheTests` (the seventh look: 44 sprites), `BossBarkRuleTests` (his
+  three lines, 12 in all).
+- `dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,641 passed**, none failed (no new CombatChecks
+  test: `BossBarkRuleTests` gained his lines; the new tests are EditMode's and PlayMode's). `dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj
+  -p:UnityLibrary=E:/MobileGame/Library -p:NuGetAudit=false`: 0 errors, 0 warnings. `EnemyArtTests` (EditMode only) was
+  also run once through CombatChecks with a temporary compile line (its 7 passed, the seventh look among them), then the line taken out. Six new `.meta`
+  files, fresh random GUIDs.
+
+Unity's gates (the lead's; no Unity in the worktree):
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "NineSceneTests;NewFloorsPlacedSceneTests;NewFloorsPlacedTests;NineSimulationTests;ChoirmasterRuleTests;BellRuleTests;EnemyArtTests;BossBarkRuleTests;LocalisationTableTests;LocalisationTests;RunTelemetryTests;FoundrySimulationSceneValueTests;ClimbFloorContentTests;FloorThemeTests;WardenRuleTests"
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform PlayMode -SkipApk -Filter "NineFlowTests;NewFloorsPlacedFlowTests;NewFloorsFlowTests;EnemySpriteCacheTests;BossBarkFlowTests;BossFeelTests;WardenLookTests;GateBossFlowTests;GateHoldFlowTests;WardenFlowTests;MyrrFlowTests;GlassRegentFlowTests;RiftbladeFlowTests;TelemetryFlowTests;FoundryRunEndFlowTests"
+
+### 14.7 Doubts
+
+- *Not run here*: every Unity test above. The flows were written against the code, not watched; `NineFlowTests` drives
+  his count in real frames (a count is 675 frames), so the second flow (seven tolls) is long, and its tolls in the open lane
+  rely on him walking into the open lane after the hero (he is asserted struck at least once in up to four tolls there).
+- The prefab variant was written by hand from Myrr's (the same local file ids, which Unity derives from the base's), with
+  `_look` set to the appended value 6 and `_paintedArt` cleared; Unity has not imported it here.
+- The em dash in "On the ninth beat—kneel." is the first in the string table; the HUD font's glyph for it is not checked
+  here (`BossBarkFlowTests.EveryLineFitsItsPlateInTurkish` lays every line, his included).
+- The scene's bell stops with the horde, so his last wave after his fall does not run on (14.3); the hero's toll death is
+  logged as `bell_toll`.
+- The greybox's dots over him and on the dais are flat discs, not art; N3's model carries the chest lights.

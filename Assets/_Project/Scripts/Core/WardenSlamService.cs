@@ -38,6 +38,17 @@ namespace Cryptforge.Core
     // WardenRule.BlowShare, the one body the simulation's slam takes it through too (docs/63 section 17: a share raised
     // for a longer fight takes the blow down in proportion).
     //
+    // A gate boss that carries a ChoirmasterNine - the Choir of Gears' on a run with the new floors placed (docs/71 step N2,
+    // development/floors-4-5.txt) - keeps his count instead of the clock (NineCount, ChoirmasterRule): on beats 2 and 4 his
+    // downbeat's ring goes down at the hero's spot (MarkX, MarkY; ChoirmasterRule.DownbeatRadius) and lands a telegraph
+    // later for ChoirmasterRule.DownbeatDamage at the floor's blow scale; at the breath (Breathed) the toll is a breath
+    // away; on the ninth beat he rings the floor's bell (BellService.Ring), which he conducts from the frame he walks out of
+    // the gate to his fall (BellService.Conduct). His baton is held from each mark and each breath (NineCount.HoldsBatonFor)
+    // - never through a beat whose mark or breath found the hero at his feet (ChoirmasterRule.FeetReach, BatonAtHisFeet).
+    // The foundry simulation steps the same NineCount through the same bodies at the same point of its frame
+    // (DescentSimulation.Nine.cs), and its readers of the gate boss's mark read his downbeat as this service's readers do
+    // (IsMarked, TelegraphProgress, Telegraph, HoldsWeapon: the slam clock's own values for every other gate boss).
+    //
     // It runs after EncounterController (-50), which brings the gate boss out, and before every script of the default
     // order, every AttackController among them: the Warden's weapon is held from the very frame its mark goes down, not
     // one frame later as Unity happens to order the two, and the foundry simulation steps the clock at the same point of
@@ -57,6 +68,11 @@ namespace Cryptforge.Core
         private RootmotherMyrr _myrr;
         // When the hero her roots caught walks again, on scaled time (MyrrRule.PlantedUntil).
         private float _plantedUntil = float.NegativeInfinity;
+        // docs/71 N2: Choirmaster Nine while he is the gate boss, his count (made as he is first fought, reset each fight)
+        // and the bell he conducts (null off the Choir, or with no bell bound).
+        private ChoirmasterNine _nine;
+        private NineCount _count;
+        private BellService _conducted;
 
         public WardenSlamClock Clock => _clock;
         // The Glass Regent's lanes of the beat that is down (none between beats, or for the Warden).
@@ -67,6 +83,35 @@ namespace Cryptforge.Core
         // The gate boss's RootmotherMyrr while she is fought: her marks are root snares. Null for the Warden and the Regent.
         public RootmotherMyrr Myrr => Boss != null ? _myrr : null;
         public bool MarksSnare => Myrr != null;
+        // docs/71 N2: the gate boss's ChoirmasterNine while he is fought: his marks are downbeats on his count. Null otherwise.
+        public ChoirmasterNine Nine => Boss != null ? _nine : null;
+        public bool KeepsCount => Nine != null;
+        // His count (null before he is first fought in this scene; it stands still between his fights).
+        public NineCount Count => _count;
+        // Whether his baton is free through this beat: the hero at his feet as the beat's mark or breath began.
+        public bool BatonAtHisFeet { get; private set; }
+        // His fight's readings in this scene: downbeats marked, those that struck the hero, the beats whose mark or breath
+        // found it at his feet, his breaths and tolls.
+        public int NineDownbeats { get; private set; }
+        public int NineDownbeatHits { get; private set; }
+        public int NineFeetBeats { get; private set; }
+        public int NineBreaths { get; private set; }
+        public int NineTolls { get; private set; }
+        // The breath began: the toll is a breath away (Nine only).
+        public event Action Breathed;
+        // His count tolled: the bell is rung (Nine only).
+        public event Action Tolled;
+
+        // The gate boss's mark as every reader of one takes it - the views, the bark's placement, the telemetry's dash hold:
+        // Nine's downbeat, or the slam clock's own mark for every other gate boss (Clock's values, bit for bit).
+        public bool IsMarked => _nine != null ? _count.IsMarked : _clock.IsMarked;
+        public float TelegraphProgress => _nine != null ? _count.TelegraphProgress : _clock.TelegraphProgress;
+        public float Telegraph => _nine != null ? _count.Telegraph : _clock.Telegraph;
+        // Whether the gate boss's weapon is held by its beat now (before a free beat is taken out): Nine's count's hold, or
+        // the clock's.
+        public bool HoldsWeapon => _nine != null ? _count.HoldsBatonFor(ChoirmasterRule.RecoverySeconds) : _clock.HoldsWeapon;
+        // The radius of the gate boss's circle mark on the floor: Nine's downbeat, Myrr's snare, the Warden's slam.
+        public float MarkRadius => _nine != null ? ChoirmasterRule.DownbeatRadius : _myrr != null ? MyrrRule.SnareRadius : WardenRule.SlamRadius;
         // Her snare of the beat that is down (IsDown false between beats, or for any other gate boss).
         public RootSnare Snare => _snare;
         public Health Boss => _boss != null && _boss.IsAlive ? _boss : null;
@@ -123,7 +168,10 @@ namespace Cryptforge.Core
         // The hero the gate boss fights (the planted roots are drawn round its feet).
         public Health Hero => _hero;
 
-        private void Update()
+        private void Update() => StepFrame();
+
+        // One frame of the gate boss's fight (internal for the allocation test, docs/71 N2's NineFlowTests: it allocates nothing).
+        internal void StepFrame()
         {
             EncounterController encounter = _setup.Encounters;
             // The gate's boss is read, not waited for: on a floor that opens on its boss it walks out while the scene
@@ -136,14 +184,17 @@ namespace Cryptforge.Core
                 _bossAttack = gate != null ? gate.GetComponent<AttackController>() : null;
                 _regent = gate != null ? gate.GetComponent<GlassRegent>() : null;
                 _myrr = gate != null ? gate.GetComponent<RootmotherMyrr>() : null;
+                _nine = gate != null ? gate.GetComponent<ChoirmasterNine>() : null;
                 if (_heroAttack != null)
                     _heroAttack.GateBoss = gate;
                 IsEnraged = false;
                 RodAtItsFeet = false;
                 HookAtHerFeet = false;
                 HookFree = false;
+                BatonAtHisFeet = false;
                 encounter.SetBossEnraged(false);
                 _clock.Reset();
+                TuneNine();
                 _lanes.Clear();
                 _snare.Clear();
                 if (_regent != null)
@@ -161,9 +212,10 @@ namespace Cryptforge.Core
             // when the fight stops; held, it stood raised behind the result (the run flow's review, 2026-11-11).
             if (_setup.Run.HasEnded)
             {
-                if (_clock.HoldsWeapon)
+                if (HoldsWeapon)
                 {
                     _clock.Reset();
+                    _count?.Reset();
                     _lanes.Clear();
                     _snare.Clear();
                     Hold(false);
@@ -177,6 +229,13 @@ namespace Cryptforge.Core
             {
                 IsEnraged = true;
                 encounter.SetBossEnraged(true);
+            }
+            // docs/71 N2: Nine keeps his count, not the clock (the simulation's NineStep at the same point of its frame).
+            if (_nine != null)
+            {
+                StepNine(encounter, boss);
+                Hold(MyrrRule.HoldsHook(_count.HoldsBatonFor(ChoirmasterRule.RecoverySeconds), BatonAtHisFeet));
+                return;
             }
             // Myrr's snare creeps after the hero before the clock steps, as the simulation's MyrrCreep: the mark is its centre.
             if (_myrr != null && _snare.IsDown)
@@ -261,6 +320,86 @@ namespace Cryptforge.Core
             Hold(_regent != null ? RegentRule.HoldsRod(_clock.HoldsWeapon, RodAtItsFeet)
                 : _myrr != null ? MyrrRule.HoldsHook(_clock.HoldsWeapon, HookFree)
                 : _clock.HoldsWeapon);
+        }
+
+        // A new gate boss: Nine's count from its start and the floor's bell taken (BellService.Conduct), as the simulation's
+        // NineTune; any other gate boss (or none) gives back a bell he held first, where his last toll left it.
+        private void TuneNine()
+        {
+            if (_conducted != null)
+            {
+                _conducted.Conduct(null);
+                _conducted = null;
+            }
+            if (_nine == null)
+                return;
+            _count ??= new NineCount();
+            _count.Reset();
+            BellService bell = _setup.Bell;
+            if (bell != null && bell.IsActive)
+            {
+                bell.Conduct(_count);
+                _conducted = bell;
+            }
+        }
+
+        // One running frame of Nine's count (ChoirmasterRule; the simulation's NineStep): the downbeat's ring at the hero's spot
+        // and his feet read as it goes down, its blow a telegraph later, the breath (his feet read again) and the toll.
+        private void StepNine(EncounterController encounter, Health boss)
+        {
+            switch (_count.Advance(Time.deltaTime, IsEnraged))
+            {
+                case NineCount.Step.Marked:
+                {
+                    MarkX = _hero.transform.position.x;
+                    MarkY = ArenaFloor.FloorY(_hero.transform.position.y);
+                    BossFloor(encounter, boss, out float nineX, out float nineY);
+                    BatonAtHisFeet = ChoirmasterRule.FeetReach > 0f &&
+                                     MyrrRule.AtHerFeet(MarkX, MarkY, nineX, nineY, ChoirmasterRule.FeetReach);
+                    NineDownbeats++;
+                    if (BatonAtHisFeet)
+                        NineFeetBeats++;
+                    Marked?.Invoke();
+                    break;
+                }
+                case NineCount.Step.Landed:
+                {
+                    IsLandingBlow = true;
+                    float heroX = _hero.transform.position.x, heroY = ArenaFloor.FloorY(_hero.transform.position.y);
+                    LastSlamDistance = Mathf.Sqrt(ArenaFloor.FloorDistanceSquared(heroX, heroY, MarkX, MarkY));
+                    LastSlamHit = _hero.IsAlive && MyrrRule.InSnare(heroX, heroY, MarkX, MarkY, ChoirmasterRule.DownbeatRadius);
+                    if (LastSlamHit)
+                    {
+                        NineDownbeatHits++;
+                        if (_hero.State.Guarded)
+                            SlamTurned?.Invoke();
+                        // He is the source, so the result screen names him if the downbeat is the last.
+                        _hero.ApplyDamage(new DamageContext(
+                            ChoirmasterRule.DownbeatDamage(_hero.Maximum, ChoirmasterRule.DownbeatShare, BlowScale), boss));
+                    }
+                    IsLandingBlow = false;
+                    Slammed?.Invoke(LastSlamHit);
+                    break;
+                }
+                case NineCount.Step.Breath:
+                {
+                    BossFloor(encounter, boss, out float nineX, out float nineY);
+                    float heroX = _hero.transform.position.x, heroY = ArenaFloor.FloorY(_hero.transform.position.y);
+                    BatonAtHisFeet = ChoirmasterRule.FeetReach > 0f &&
+                                     MyrrRule.AtHerFeet(heroX, heroY, nineX, nineY, ChoirmasterRule.FeetReach);
+                    NineBreaths++;
+                    if (BatonAtHisFeet)
+                        NineFeetBeats++;
+                    Breathed?.Invoke();
+                    break;
+                }
+                case NineCount.Step.Toll:
+                    NineTolls++;
+                    if (_conducted != null)
+                        _conducted.Ring();
+                    Tolled?.Invoke();
+                    break;
+            }
         }
 
         // Where the gate boss stands on its pack's floor (the simulation's boss.X, Y), or under its body if the pack has

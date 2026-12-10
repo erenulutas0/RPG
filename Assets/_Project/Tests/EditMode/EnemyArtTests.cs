@@ -34,6 +34,7 @@ namespace Cryptforge.Tests
                 [EnemyLook.Captain] = (36, 42),
                 [EnemyLook.Warden] = (49, 56),
                 [EnemyLook.Mite] = (16, 18),
+                [EnemyLook.Choirmaster] = (31, 60),
             };
             foreach (EnemyLook look in Looks)
             {
@@ -69,6 +70,8 @@ namespace Cryptforge.Tests
                 [EnemyLook.Captain] = new[] { PixelPalette.Lava, EnemyArt.RedSlagDark, PixelPalette.BrassLight, PixelPalette.Brass, PixelPalette.SlagCrack },
                 [EnemyLook.Warden] = new[] { PixelPalette.SilverLight, PixelPalette.Silver, PixelPalette.SilverDark, PixelPalette.Visor },
                 [EnemyLook.Mite] = new[] { PixelPalette.SlagDark, PixelPalette.Ember, PixelPalette.EmberLight, PixelPalette.EmberHot },
+                // docs/71 N2's greybox for Choirmaster Nine: walnut robe, brass chest and head, nine ember lights, a silver baton.
+                [EnemyLook.Choirmaster] = new[] { PixelPalette.Slag, PixelPalette.Brass, PixelPalette.BrassLight, PixelPalette.Ember, PixelPalette.EmberHot, PixelPalette.Silver },
             };
             foreach (EnemyLook look in Looks)
             {

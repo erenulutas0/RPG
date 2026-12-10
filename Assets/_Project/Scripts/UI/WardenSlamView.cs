@@ -173,6 +173,9 @@ namespace Cryptforge.UI
             var p = new Vector3(_service.MarkX, ArenaFloor.WorldY(_service.MarkY), 0);
             if (_arena != null && _arena.IsFoundryRegion) p.y += FoundrySurface.Lift(p, _arena.transform.position);
             _mark.position = p;
+            // The Warden's circle at its own radius; Choirmaster Nine's downbeat is the same ring at his (docs/71 N2).
+            float ring = _service.KeepsCount ? _service.MarkRadius / WardenRule.SlamRadius : 1f;
+            _mark.localScale = new Vector3(ring, ring, 1f);
             _flash = 0f;
             LayLanes(p.y - ArenaFloor.WorldY(_service.MarkY));
             // Myrr's snare: laid where it went down, then each frame where it has crept (LateTick).
@@ -206,7 +209,8 @@ namespace Cryptforge.UI
                 LateTick();
         }
 
-        private void LateTick()
+        // Internal for the allocation test (docs/71 N2's NineFlowTests).
+        internal void LateTick()
         {
             if (_mark == null)
                 return;
@@ -214,7 +218,7 @@ namespace Cryptforge.UI
                 _flash -= Time.deltaTime;
             ShowFeet();
             ShowPlanted();
-            bool marked = enabled && _service.IsFighting && _service.Clock.IsMarked;
+            bool marked = enabled && _service.IsFighting && _service.IsMarked;
             // A mark withdrawn without a blow (the boss fell or changed, the fight stopped): the hammer comes down.
             if (!marked && _windingUp != null)
             {
@@ -235,7 +239,7 @@ namespace Cryptforge.UI
                 ShownFill = 0f;
                 return;
             }
-            ShownFill = marked ? _service.Clock.TelegraphProgress : 1f;
+            ShownFill = marked ? _service.TelegraphProgress : 1f;
             // The edge pulses faster as the blow nears; the fill grows out to it; the blow flashes the whole mark hot.
             float pulse = .6f + .4f * Mathf.Sin(Time.time * Mathf.Lerp(9f, 24f, ShownFill));
             Color edge = flash > 0f ? Color.Lerp(Ember, Hot, flash) : Ember;

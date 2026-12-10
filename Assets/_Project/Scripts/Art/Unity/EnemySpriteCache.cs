@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Cryptforge.Art
 {
-    // Session-owned, immutable artwork, bounded by EnemyLook (six looks / 38 sprites including the shared bars).
+    // Session-owned, immutable artwork, bounded by EnemyLook (seven looks / 44 sprites including the shared bars).
     // Unlike per-enemy state this deliberately survives scene reloads. Only this owner destroys the textures.
     // The subsystem reset also runs with domain reload disabled, so a new Play session never inherits stale sprites.
     internal static class EnemySpriteCache

@@ -17,6 +17,13 @@ namespace Cryptforge.UI
     //   pillar's shadow holds the floor (BellHall.Shadow), off the hall's octagon (the chapels, the gate's alcove, the entry
     //   passage: the walls stop it) and over solid ground (the dais, the pillars);
     // - the hit: a ring flashing out under the hero, ember when the toll struck it, indigo when its front passed it by.
+    // docs/71 N2, while Choirmaster Nine conducts the bell (BellService.Conductor):
+    // - his count on the dais: nine ticks round the bell's dais (CountRadius, from the top, clockwise), one lit a beat
+    //   (NineCount.BeatsLit), the ninth swelling through his breath;
+    // - his breath is the warning: the dais's glow and the swelling ring, from NineCount.BreathProgress (his breath is
+    //   the floor's swing, docs/71 2.3);
+    // - the hush (phase two): the hushed pillar's strip drawn hollow (grey, faint) and a brass mute on the pillar, from the
+    //   moment it is chosen - his whole next count ahead (NineCount.Hushed); his wave shows across the hushed strip too.
     // Every shape is built once; a frame sets a few colours and scales and, while a wave runs, the wave's vertices in place
     // (nothing allocated). Under the open map's view, so it goes dark with the greybox when the floor is left.
     [DefaultExecutionOrder(100)]
@@ -36,6 +43,20 @@ namespace Cryptforge.UI
         private static readonly Color WaveColour = new Color(1f, .93f, .74f, .9f);
         private static readonly Color StruckColour = new Color(1f, .36f, .2f, 1f);
         private static readonly Color SparedColour = new Color(.55f, .5f, 1f, 1f);
+        // docs/71 N2: his count's ticks (CountTicks round the dais at CountRadius, each TickRadius), unlit and lit, and the
+        // hollow strip and brass mute of the hushed pillar.
+        internal const int CountTicks = ChoirmasterRule.CountBeats;
+        internal const float CountRadius = 6f;
+        internal const float TickRadius = .32f;
+        internal const float MuteRadius = .9f;
+        private static readonly Color TickDim = new Color(.55f, .45f, .3f, .45f);
+        private static readonly Color TickLit = new Color(1f, .78f, .38f, .95f);
+        private static readonly Color TickNinth = new Color(1f, .45f, .2f, 1f);
+        private static readonly Color32 StripNear = new Color32(255, 255, 255, 255);
+        private static readonly Color32 StripFar = new Color32(255, 255, 255, 150);
+        private static readonly Color32 HollowNear = new Color32(90, 90, 90, 70);
+        private static readonly Color32 HollowFar = new Color32(90, 90, 90, 40);
+        private static readonly Color MuteColour = new Color(.78f, .6f, .28f, .95f);
 
         private BellService _service;
         private ArenaView _arena;
@@ -63,8 +84,24 @@ namespace Cryptforge.UI
         private float _flashAge = float.PositiveInfinity;
         private bool _flashStruck;
         private float _tollGlow;
+        // docs/71 N2: the strips' colours (so one strip can be drawn hollow), the first vertex of each pillar's strip, the
+        // hush drawn now (-1 none); the count's ticks and the mute, each its own renderer and material.
+        private Color32[] _stripColours;
+        private int[] _stripFirst;
+        private int _hollow = -1;
+        private Mesh _tickMesh;
+        private readonly MeshRenderer[] _ticks = new MeshRenderer[CountTicks];
+        private readonly Material[] _tickMaterials = new Material[CountTicks];
+        private MeshRenderer _mute;
+        private Material _muteMaterial;
 
         // For tests and captures: what is on show.
+        // docs/71 N2: his count's ticks lit on the dais (0 while he does not conduct), the pillar drawn hollow (-1 none),
+        // whether the mute shows, and whether the warning shows his breath.
+        public int ShownBeats { get; private set; }
+        public int ShownHush => _hollow;
+        public bool IsMuteShown => _mute != null && _mute.enabled;
+        public bool IsCountShown => ShownBeats > 0;
         public bool IsWarningShown => _warning != null && _warning.enabled;
         public bool IsWaveShown => _wave != null && _wave.enabled;
         public bool IsFlashShown => _flash != null && _flash.enabled;
@@ -122,6 +159,22 @@ namespace Cryptforge.UI
             _flashMesh = FloorRuleShapes.Ring("Bell Flash", 1f, .16f, 40);
             _flash = FloorRuleShapes.Renderer(_holder, "Bell Hit Flash", _flashMesh, sprites, FlashOrder, out _flashMaterial);
 
+            // docs/71 N2: his count's nine ticks round the dais, from the top clockwise, and the hushed pillar's mute.
+            _tickMesh = FloorRuleShapes.Disc("Nine Count Tick", TickRadius, 16, 255, 200);
+            for (int k = 0; k < CountTicks; k++)
+            {
+                float a = Mathf.PI * .5f - k * 2f * Mathf.PI / CountTicks;
+                _ticks[k] = FloorRuleShapes.Renderer(_holder, "Nine Count Tick " + (k + 1), _tickMesh, sprites, RingOrder,
+                    out _tickMaterials[k]);
+                _ticks[k].transform.localPosition = FloorRuleShapes.Drawn(_hall.CentreX + Mathf.Cos(a) * CountRadius,
+                    _hall.CentreY + Mathf.Sin(a) * CountRadius, OpenMapGreybox.BlockRaise);
+                _ticks[k].enabled = false;
+            }
+            _mute = FloorRuleShapes.Renderer(_holder, "Nine Hushed Mute", _tickMesh, sprites, RingOrder, out _muteMaterial);
+            _mute.transform.localScale = new Vector3(MuteRadius / TickRadius, MuteRadius / TickRadius, 1f);
+            _muteMaterial.color = MuteColour;
+            _mute.enabled = false;
+
             service.HeroStruck += OnHeroStruck;
             service.HeroSpared += OnHeroSpared;
             Refresh(0f);
@@ -143,6 +196,8 @@ namespace Cryptforge.UI
             StripCount = pillars;
             var vertices = new Vector3[pillars * (StripSteps + 1) * 2];
             var colours = new Color32[vertices.Length];
+            _stripColours = colours;
+            _stripFirst = new int[pillars];
             var triangles = new int[pillars * StripSteps * 6];
             double cx = _hall.CentreX, cy = _hall.CentreY;
             double half = ChoirOfGearsLayout.PillarSide * .5;
@@ -152,6 +207,7 @@ namespace Cryptforge.UI
                 double px = _hall.PillarX(k) - cx, py = _hall.PillarY(k) - cy, radius = _hall.PillarRadius(k);
                 double bearing = Math.Atan2(py, px), spread = Math.Atan2(_hall.ShadowHalfWidth, radius);
                 int first = v;
+                _stripFirst[k] = first;
                 for (int s = 0; s <= StripSteps; s++)
                 {
                     double a = bearing - spread + 2.0 * spread * s / StripSteps, cos = Math.Cos(a), sin = Math.Sin(a);
@@ -161,8 +217,8 @@ namespace Cryptforge.UI
                         near = far;
                     vertices[v] = FloorRuleShapes.Drawn((float)(cx + cos * near), (float)(cy + sin * near), 0f);
                     vertices[v + 1] = FloorRuleShapes.Drawn((float)(cx + cos * far), (float)(cy + sin * far), 0f);
-                    colours[v] = new Color32(255, 255, 255, 255);
-                    colours[v + 1] = new Color32(255, 255, 255, 150);
+                    colours[v] = StripNear;
+                    colours[v + 1] = StripFar;
                     v += 2;
                 }
                 for (int s = 0; s < StripSteps; s++)
@@ -228,8 +284,12 @@ namespace Cryptforge.UI
             bool running = enabled && _service.IsRunning;
             // The shadows stand on the bell's floor whatever its clock does (a forge's pick, the walk out of the gate).
             _strips.enabled = enabled && BellService.Rings(_arena.Geometry);
-            bool warning = running && clock.IsWarning;
-            float progress = warning ? clock.WarningProgress : 0f;
+            // docs/71 N2: while Nine conducts, his breath is the warning (the bell's own clock stands).
+            NineCount count = _service.Conductor;
+            bool warning = running && (count != null ? count.IsBreathing : clock.IsWarning);
+            float progress = warning ? count != null ? count.BreathProgress : clock.WarningProgress : 0f;
+            DrawCount(running ? count : null);
+            DrawHush(enabled && count != null ? count.Hushed : -1);
             float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 16f);
             if (running && clock.WaveRunning && _tollGlow <= 0f && clock.Front < .5f)
                 _tollGlow = 1f;
@@ -267,6 +327,8 @@ namespace Cryptforge.UI
             var hidden = new Color32(0, 0, 0, 0);
             int count = 0;
             float step = 2f * Mathf.PI / WaveSegments;
+            // docs/71 N2: his wave runs across the hushed pillar's strip (it shelters nothing).
+            int hushed = _service.TollIsNine ? _service.WaveHush : -1;
             for (int s = 0; s < WaveSegments; s++)
             {
                 float a0 = s * step, a1 = a0 + step, mid = a0 + step * .5f;
@@ -277,7 +339,8 @@ namespace Cryptforge.UI
                 _waveVertices[v + 2] = FloorRuleShapes.Drawn(cx + c0 * outer, cy + s0 * outer, 0f);
                 _waveVertices[v + 3] = FloorRuleShapes.Drawn(cx + c1 * outer, cy + s1 * outer, 0f);
                 float mx = cx + Mathf.Cos(mid) * front, my = cy + Mathf.Sin(mid) * front;
-                bool on = _hall.Contains(mx, my) && _hall.Shadow(mx, my) < 0 && _map.Contains(mx, my, 0f);
+                bool on = _hall.Contains(mx, my) && _map.Contains(mx, my, 0f) &&
+                          (hushed < 0 ? _hall.Shadow(mx, my) < 0 : BellRule.ShelteringPillar(_hall, mx, my, hushed) < 0);
                 Color32 colour = on ? shown : hidden;
                 _waveColours[v] = _waveColours[v + 1] = _waveColours[v + 2] = _waveColours[v + 3] = colour;
                 if (on)
@@ -287,6 +350,65 @@ namespace Cryptforge.UI
             _waveMesh.SetVertices(_waveVertices);
             _waveMesh.SetColors(_waveColours);
             _wave.enabled = count > 0;
+        }
+
+        // docs/71 N2: his count's ticks round the dais - the beats lit so far bright, the ninth swelling and hot through his
+        // breath - or none while he does not conduct.
+        private void DrawCount(NineCount count)
+        {
+            int lit = count != null ? count.BeatsLit : 0;
+            ShownBeats = lit;
+            float breath = count != null && count.IsBreathing ? count.BreathProgress : 0f;
+            float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 16f);
+            for (int k = 0; k < CountTicks; k++)
+            {
+                MeshRenderer tick = _ticks[k];
+                tick.enabled = count != null;
+                if (count == null)
+                    continue;
+                bool ninth = k == CountTicks - 1;
+                Color colour = k < lit ? TickLit : TickDim;
+                float scale = 1f;
+                if (ninth && breath > 0f)
+                {
+                    colour = Color.Lerp(TickLit, TickNinth, breath);
+                    colour.a = .7f + .3f * beat;
+                    scale = 1f + .8f * breath;
+                }
+                _tickMaterials[k].color = colour;
+                tick.transform.localScale = new Vector3(scale, scale, 1f);
+            }
+        }
+
+        // docs/71 N2: the hushed pillar's strip drawn hollow and a brass mute on the pillar (-1: every strip as the floor's,
+        // no mute). The strips' colours are set again only when the hush changes.
+        private void DrawHush(int pillar)
+        {
+            if (pillar >= _hall.PillarCount)
+                pillar = -1;
+            if (pillar != _hollow)
+            {
+                if (_hollow >= 0)
+                    PaintStrip(_hollow, StripNear, StripFar);
+                if (pillar >= 0)
+                    PaintStrip(pillar, HollowNear, HollowFar);
+                _hollow = pillar;
+                _stripMesh.SetColors(_stripColours);
+                if (pillar >= 0)
+                    _mute.transform.localPosition = FloorRuleShapes.Drawn(_hall.PillarX(pillar), _hall.PillarY(pillar),
+                        OpenMapGreybox.BlockRaise + .02f);
+            }
+            _mute.enabled = enabled && pillar >= 0;
+        }
+
+        private void PaintStrip(int pillar, Color32 near, Color32 far)
+        {
+            int first = _stripFirst[pillar];
+            for (int s = 0; s <= StripSteps; s++)
+            {
+                _stripColours[first + s * 2] = near;
+                _stripColours[first + s * 2 + 1] = far;
+            }
         }
 
         // The flash under the hero: a ring widening and fading over FlashSeconds.
@@ -322,8 +444,9 @@ namespace Cryptforge.UI
                 _service.HeroSpared -= OnHeroSpared;
                 _service.Bound -= Build;
             }
-            DestroyAll(_stripMesh, _glowMesh, _warningMesh, _waveMesh, _flashMesh);
-            DestroyAll(_stripMaterial, _glowMaterial, _warningMaterial, _waveMaterial, _flashMaterial);
+            DestroyAll(_stripMesh, _glowMesh, _warningMesh, _waveMesh, _flashMesh, _tickMesh);
+            DestroyAll(_stripMaterial, _glowMaterial, _warningMaterial, _waveMaterial, _flashMaterial, _muteMaterial);
+            DestroyAll(_tickMaterials);
         }
 
         private static void DestroyAll(params UnityEngine.Object[] objects)
