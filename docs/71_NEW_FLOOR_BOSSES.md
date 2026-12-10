@@ -1168,7 +1168,7 @@ Frame-perfect careful: 0.000 unavoidable tolls a fight. **On floor 1 Nine at flo
 1. **`NineService`** (or a branch of `WardenSlamService`, Myrr's way) stepping `NineCount.Advance(Time.deltaTime, enraged)` at the slam's point of the frame, frozen by the reveal: on `Marked` the ring at the hero's spot (`WardenSlamView`, radius `DownbeatRadius`), the feet flag (`MyrrRule.AtHerFeet` with `FeetReach`); on `Landed` `MyrrRule.InSnare` and `ChoirmasterRule.DownbeatDamage` through the hero's `ApplyDamage`; on `Breath` the feet flag again and the dais's swell; on `Toll` `BellClock.Ring()`. The baton's hold: `MyrrRule.HoldsHook(count.HoldsBatonFor(RecoverySeconds), free)` on his `WeaponRuntime`.
 2. **`BellService` in conductor mode**: `Conduct(true)` from his reveal to his fall; his waves read with `BellClock.ReadConducted(ref memory, x, y, hushedOfTheWave, false)` for the hero and every enemy - the hero pays `ChoirmasterRule.TollDamage(max, TollShare, blowScale)`, Nine `TollOnNine`, every other enemy `TollOnEnemies`; as each of his waves ends in phase two `count.Hush(ChoirmasterRule.HushedPillar(hall, heroX, heroY))`, the hush for the next toll (capture `count.Hushed` as the wave is rung: the wave reads that one). His last wave runs on after his fall.
 3. **`BellView`**: the count's ring of nine ticks round the dais (`NineCount.BeatsLit`), the breath from `BreathProgress`, the hushed pillar's shadow drawn hollow with the brass mute (`NineCount.Hushed`), and no lit chapel doors while he conducts (they shelter nothing).
-4. **The prefab and the numbers**: a variant of the Warden's (Myrr's route), 300 health, walk 0.8, the Grafting Hook's 5.5 / 1.8 s; `Floor_ChoirOfGears`' gate share 3.5 at B0b's tier (or 9 on floor 1 with blow 0.6, 11.7); `development/new-floor.txt` = `choir` plays Nine, `choir warden` the stand-in.
+4. **The prefab and the numbers**: a variant of the Warden's (Myrr's route), 300 health, walk 0.8, the Grafting Hook's 5.5 / 1.8 s; `Floor_ChoirOfGears`' gate share 3.5 and **gate weapon scale 2.5** at B0b's tier (N1b, 11.11; or 9 on floor 1 with blow 0.6, 11.7); his feet `ChoirmasterRule.FeetReach` **1.8** (N1b); `development/new-floor.txt` = `choir` plays Nine, `choir warden` the stand-in.
 5. **Parity**: every product goes through the bodies above (`TollReach`, `HushedPillar`, `ShelteringPillar`, `DownbeatDamage`, `TollDamage`, `WardenRule.BlowShare`, `BellRule.Pay`); the strip's distance has no trigonometry (doubles and `Math.Sqrt`); nothing is rounded to an int. `NineCount` drops nothing between frames but the toll's remainder (kept).
 6. **Telemetry** `nine_toll` (toll, hero struck / sheltered / hushed / outside, boss struck, health), `boss_move`; the barks (2.7).
 7. **PlayMode**: a flow where the hero stands in the open at a toll (struck 14 %), in a shadow (sheltered), in a chapel (struck), in the hushed shadow (struck), and Nine's bar drops 3 % a toll in the open.
@@ -1243,3 +1243,137 @@ phase-two count 9.0 s with a 2.5 s breath, so phase two is faster only in its do
    Immune (`onnine=0`) would lengthen his fight by about a tenth at the same share; the share that keeps it in the band would come down to about 3.1.
 5. **The climb (question 5)**: Nine at B0b's floor 4 leaves the climb's completion where the stand-in had it (93.6 % careful,
    79 % first-card, 49 % clumsy), so the climb's difficulty question stays B0b's.
+
+### 11.11 N1b: the standing easing (2026-12-10)
+
+Section 11.5 left one row failing: Nine eased the **standing** cohort by **+3.4** points (+2.9 to +3.9), against section
+2.6's "no easing past +1.0". This step found why and moved two of his numbers; the simulation only, on
+`lead-integrate-48` (`8dba3f7b`), docs/56's exploration seeds (picked on 1-200, read on 1-2000). Data outside the
+repository: `E:/agent-nine-standing/reads/`.
+
+**The cause: his baton almost never swings at the hero who stands.** Paired by seed on 1-2000, the eased standing climbs
+are the ones the stand-in's floor 4 sent on weakened: 137 that died on floor 5 or 6 behind the stand-in complete behind
+Nine (4 the other way), and 38 that fell at the stand-in's gate fall later. The probe's new reading columns (`taken_boss`,
+`taken_marks`, `fight_horde`, `health_after`) put it in the gate boss's weapon - seeds 1-200, a share of the hero's maximum
+a fight:
+
+| Cohort | Stand-in: hammer / slam / horde; health as floor 4 ends | Nine (N1): baton / downbeat / horde; health as floor 4 ends |
+|---|---|---|
+| careful | 5.1 / 1.2 / 3.2 %; 82.0 % | 1.4 / 0.6 / 2.8 %; 87.0 % |
+| standing | **15.9** / 1.5 / 2.3 %; **70.1 %** | **2.8** / 0.7 / 2.5 %; **83.8 %** |
+
+The marks are no cause (both pilots leave both bosses' circles; Nine's downbeats land 2 % of the time), nor is the horde.
+The standing pilot does not kite: the Warden's hammer, free 57 % of its 6 s beat, strikes it about ten times a fight.
+Nine's baton is held from each downbeat's mark to 1.5 s after its blow and from the breath to 1.5 s after the toll - **81 %
+of his 11.25 s phase-one count and 94 % of phase two's 9 s** - unless the hero stands at his feet as the mark or the breath
+begins. The standing hero never does: the traces (`d=` on `nine_downbeat_mark` and `nine_breath`) show him stopping
+**1.6** from it, inside his baton's 1.7 but just outside the Regent's 1.5 feet. Between tolls the standing hero also walks
+off to a shadow and Nine follows at 0.8, so he is in its reach far less than the Warden is. His baton struck the standing
+pilot 2.3 times a fight.
+
+**The levers tried** (seeds 1-200, the release roster, B0b's floor 4, typical hands; every variant paired by seed with the
+stand-in; the change in the climb's completion, points; the baton's take from the standing pilot and its health as floor 4
+ends; "-" a cohort not read):
+
+| Variant (the probe's words) | Careful | Standing | First-card | Clumsy | Standing: baton; health after |
+|---|---|---|---|---|---|
+| N1 as built (feet 1.5, weapon scale 1) | +0.75 | **+3.75** | 0.00 | +0.25 | 2.8 %; 83.8 % |
+| the feet rule: `feet=1.7` / `1.8` / `2` | +0.75 / +0.75 / +0.25 | +3.25 / +2.50 / +2.25 | 0.00 / 0.00 / -0.25 | 0.00 / 0.00 / 0.00 | 4.3 / 6.1 / 7.1 % |
+| the downbeat ring at the Warden's numbers: `db=0.2:r=2.2` | +0.25 | +3.00 | - | +0.25 | 2.9 % (the ring 1.8 %) |
+| the baton's recovery: `recovery=0.5` / `0` | +0.25 / +0.25 | +2.75 / +2.50 | -0.50 / -0.50 | 0.00 / 0.00 | 5.6 / 6.4 % |
+| the hold: the breath only `hold=1` / never `hold=0` | +0.50 / +0.25 | +3.25 / +1.75 | - | 0.00 / -0.75 | 4.1 / 10.1 % |
+| `feet=2:recovery=0`; `feet=1.7:recovery=0.5` | +0.25; +0.25 | +1.75; +2.25 | -; -0.50 | -0.25; 0.00 | 8.8; 6.5 % |
+| his walk 1.0: `feet=2:walk=1`; `feet=2:weapon=1.5:walk=1` | +0.50; 0.00 | +2.25; +0.75 | - | -0.25; -0.50 | careful fights 46.2 / 45.9 s |
+| the baton's weight: `weapon=2` (feet 1.5) | +0.50 | +2.75 | - | 0.00 | 5.6 % |
+| `feet=2:weapon=1.5` / `1.75` / `2` | 0.00 / 0.00 / 0.00 | +0.75 / +0.25 / +0.25 | - / -1.25 / **-2.00** | -0.25 / -0.25 / -0.25 | 10.7 / 12.4 / 14.2 % |
+| `feet=2:recovery=0:weapon=1.5` | 0.00 | 0.00 | - | **-1.00** | 13.2 % |
+| `feet=1.7:weapon=2.5` | +0.25 | +1.25 | -0.25 | -0.50 | 10.8 %; 75.9 % |
+| `feet=1.8:weapon=2` / `2.25` | +0.25 / +0.25 | +0.50 / +0.25 | 0.00 / -0.25 | -0.25 / -0.50 | 12.2 / 13.7 %; 74.7 / 73.4 % |
+| **`feet=1.8:weapon=2.5` (chosen)** | **+0.25** | **-0.50** | **-0.25** | **-0.50** | **15.2 %; 72.0 %** |
+
+- **The downbeat ring is not the lever**: the standing pilot leaves it as the careful one does, so at the Warden's 20 % and
+  r 2.2 it lands a little more on everyone and the standing easing stays (+3.0).
+- **No hold lever alone reaches it**: even a baton that is never held (`hold=0`) leaves +1.75, because Nine is in reach of
+  the sheltering, standing hero far less than the Warden; and it costs the clumsy pilot first (it kites at 1.6, inside his
+  reach).
+- **His walk** brings him into reach but shortens every fight by 7 s (the careful P50 to 46 s, out of the band's middle).
+- **The feet rule at 2.0 catches the first-card pilot**: it kites him at 2.0 (`FootworkRule.ThreatReach`: his 1.7 and the
+  gate margin 0.3) and slips inside it at a mark; at 1.8 the first-card pilot keeps its hold (0.99 baton landings a fight
+  against 2.03 at 2.0) and the standing one, stopped at 1.6, loses it.
+- **The baton then needs weight**: he swings rarely - held through most of his count, out of reach while the hero shelters
+  - so each swing weighs more than the hammer's. At 2.5 his baton takes from each cohort about what the stand-in's hammer
+  took (seeds 1-200: careful 4.3 / 5.1 %, standing 15.2 / 15.9 %, first-card 4.6 / 6.0 %, clumsy 5.6 / 5.1 %): the parity
+  the cause asks for. 2.25 left the standing pilot 3 points of health above the stand-in's and was not read further.
+
+**The choice.** Two numbers, both Nine's: **`ChoirmasterRule.FeetReach` 1.5 -> 1.8** (a tenth past his baton's 1.7: a
+hero inside his reach as a downbeat is marked or the breath begins is struck through it - the Regent's rule, sized to his
+reach) and **his gate weapon scale 2.5** (`DescentSimulation.NineGateWeaponScale`: the floor's `_foundryGateWeaponScale`
+for him at B0b's floor 4; `FoundryLevers.NineWeaponScale` 0 now reads it). His baton stays the Grafting Hook's 5.5 every
+1.8 s; scaled, a swing weighs about 2.3 of the Warden's hammer's. The research levers stay at the rule's values
+(`ChoirmasterLevers.BatonRecovery` 1.5 and `BatonHold` 2, `FoundryLevers.NineWalk` 0), with the probe's words `recovery=`,
+`hold=` and `walk=`.
+
+**The rows on seeds 1-2000** (`NewFloorBossesResearch.TheGateBosses`, `BOSSES_FLOORS=6`, the release roster, four
+cohorts, typical hands, every run paired by seed with the stand-in; the stand-in's runs are N1's byte for byte, and Nine's
+on 1-200 are the sweep's chosen row's):
+
+| Row (section 2.6) | Target | N1 (11.5) | **N1b** | |
+|---|---|---|---|---|
+| Careful fight P50, human hands | 45-65 s each hero; half of the Vanguard's and Ilya's inside | 53.5 / 53.7 s | **Vanguard 53.5 s (50.8 % in band), Ilya 53.7 s (52.2 %)**; pooled 53.5 (P10-P90 36-75) | pass |
+| Completion vs the stand-in, careful | >= -1.0, bound >= -1.5 | +0.7 (+0.4 to +1.0) | **+0.38 (+0.07 to +0.68)**: 93.3 against 93.0 % | pass |
+| ... first-card | the same | -0.0 (-0.5 to +0.4) | **-0.70 (-1.15 to -0.25)**: 78.5 / 79.2 % | pass |
+| ... clumsy | the same | 0.0 (-0.2 to +0.2) | **-0.53 (-0.80 to -0.25)**: 48.1 / 48.7 % | pass |
+| Standing vs the stand-in | no easing past +1.0 | +3.4 (+2.9 to +3.9) | **+0.23 (-0.17 to +0.62)**: 82.8 against 82.6 % | **pass** |
+| Unavoidable tolls (frame-perfect careful) | <= 0.05 a fight | 0.000 | **0.000** (none in 3,995 fights; the frame-perfect careful climb 99.9 % both) | pass |
+| Careful shelters | >= 90 % of tolls | 99.9 % | **99.9 %** | pass |
+| First-card struck | >= 1 a fight | 0.98 | **0.98** (0.82 open / 0.12 hushed / 0.04 out of the hall) | at the line, as before |
+| Clumsy dies to his moves more than careful | - | 5 of 2,029 / 1 of 3,847 | **17 of 2,029** (6 toll, 1 downbeat, 10 baton) / **1 of 3,847** (baton) | yes |
+| Tolls striking Nine | 2-3 | 3.9 careful | 3.9 careful (11.4 % of his health), 3.5 standing, 3.5 first-card, 2.6 clumsy | as before |
+| Floor 4's length vs the stand-in (P50) | reported | 4:06 / 4:07 careful | careful 4:06 / 4:07; standing 4:04 / 3:59; clumsy 3:49 / 4:01 | - |
+
+R4-breath and R4-hush are the validator's and do not read the baton: **0 / 0** cells past the races, **7** a hushed pillar
+(`TheChoirsRowsForNine`, as 11.3).
+
+The whole cell, seeds 1-2000 (P50 fight s; floor 4 cleared; the climb; the change; per fight met: the baton's take of the
+hero's maximum, its landings, the hero's health as floor 4 ends; the stand-in's in brackets):
+
+| Cohort | Fight s | Cleared floor 4 | Climb | Change (90 % CI) | Baton (hammer) | Baton landings | Health after floor 4 |
+|---|---|---|---|---|---|---|---|
+| careful | 53.5 (52.4) | 99.8 (99.7) % | 93.3 (93.0) % | +0.38 (+0.07 to +0.68) | 4.8 (5.2) % | 1.5 | 83.0 (80.9) % |
+| standing | 53.0 (48.6) | 98.5 (98.4) % | 82.8 (82.6) % | +0.23 (-0.17 to +0.62) | 15.3 (16.0) % | 5.0 | 71.7 (69.5) % |
+| first-card | 49.3 (49.6) | 99.4 (99.4) % | 78.5 (79.2) % | -0.70 (-1.15 to -0.25) | 4.6 (6.0) % | 1.0 | 75.3 (75.7) % |
+| clumsy | 40.9 (50.0) | 97.7 (98.4) % | 48.1 (48.7) % | -0.53 (-0.80 to -0.25) | 5.4 (4.9) % | 1.8 | 66.9 (71.0) % |
+
+- **The standing pilot now meets the stand-in's gate**: its floor 4 clears 98.5 % (98.4), floor 5 92.9 % (92.7), and it
+  dies in his fight 43 times in 3,608 (24 to the baton) against the stand-in's 45 (33 to the hammer and the slam).
+- **The clumsy pilot pays a little for it**: it kites at 1.6 (it does not kite each enemy at its own reach), inside his
+  feet, so the baton finds it at a mark too; its floor 4 clears 97.7 % against 98.4 % and its climb -0.5, inside docs/56's
+  bar.
+- **The first-card pilot's -0.7** is mostly floor 5 (93.0 % against 93.9 %), its health out of his fight about the
+  stand-in's; inside the bar. Per hero the Vanguard's first-card change is -0.9 (-1.6 to -0.3) - reported; the bar reads
+  the pooled cohort.
+- The probe's "Baton (feet)" column now equals the landings: it counts a landing within `ChoirmasterRule.FeetReach`,
+  which at 1.8 covers his whole reach.
+
+**Not re-read**: floor 1's greybox placement (11.7) - the feet move there too, its weapon scale stays floor 1's levers;
+the six-hero roster (11.5); g3h's frame, where his weapon scale would be read again with the floor's.
+
+**The gate** (`E:/agent-nine-standing/gate/`: section 11.9's command on 2 and 4 floors and P0a's Outworks probe; "before"
+a binary built at `lead-integrate-48` `8dba3f7b` in a temporary worktree, "after" at this step's code): **15 of 17 files
+byte-identical**, the two `foundry-batch.md` differing only in the date line and the `Wall s` column (2 lines each). Nine
+stays behind `FoundryLevers.NewFloorBoss`, off by default.
+
+**Tests.** `ChoirmasterRuleTests`: the feet's 1.8 (past his reach); a new `HisBatonRecoveryIsALever` (the recovery and
+the hold levers, their refusals, the count's hold with each). `NineSimulationTests`: his floor's weapon scale 2.5.
+CombatChecks: **1,612 passed**, none failed (1,611 at the start; 1 new). `UnityCompileCheck`: 0 errors, 0 warnings. Unity's filter for the lead:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.ChoirmasterRuleTests;Cryptforge.Tests.NineSimulationTests;Cryptforge.Tests.BellRuleTests;Cryptforge.Tests.ChoirOfGearsTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NewFloorsSimulationTests"
+
+The reads, for the record:
+
+    BOSSES_COHORTS=careful,standing,first-card,clumsy FOUNDRY_SEEDS=200 BOSSES_FLOORS=6 \
+      BOSSES_VARIANTS="stand-in,nine:feet=1.8:weapon=2.25,nine:feet=1.8:weapon=2.5,nine:feet=1.7:weapon=2.5" \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorBossesResearch.TheGateBosses"
+    FOUNDRY_SEEDS=2000 BOSSES_FLOORS=6 BOSSES_VARIANTS="stand-in,nine" ...                  (the rows)
+    FOUNDRY_REALISM=none BOSSES_COHORTS=careful FOUNDRY_SEEDS=2000 BOSSES_FLOORS=6 ...      (the unavoidable tolls)
+    python E:/agent-nine-standing/ana.py <csv>                                             (the paired changes, the readings)
