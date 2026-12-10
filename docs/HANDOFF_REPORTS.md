@@ -275,3 +275,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2187/2187; PlayMode 661 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-de0b94fc.apk`, 76,834,931 bytes, 31F34DF3..., not installed.
 - Done, to merge next as li51: N1b (Nine's standing easing fixed: FeetReach 1.8, gate weapon scale 2.5; standing +0.23) and A1 (the Astronomer in the simulation; two frame-perfect rows and T5 open). Running: A1b on those rows.
 - Note for the owner: the bell's toll on Nine stays at the fitted 3 % (docs/71 11.2), not the 5 % in section 8's text.
+
+---
+
+## 2026-12-10 08:20 - lead (Claude Opus 5.5), li51: Nine's standing easing and the Astronomer's simulation
+
+**Özet:** Dokuz'un ayakta duran oyuncuya kolaylığı düzeltildi; Gökbilimci simülasyonda. Tam test geçti, gönderildi.
+
+- Merged N1b (docs/71 11.11: `ChoirmasterRule.FeetReach` 1.8, his gate weapon scale 2.5; standing +0.23 on 1-2000) and A1 (docs/71 12: `AstronomerRule`, behind `FoundryLevers.NewFloorAstronomer`, share 3.4).
+- Full gate: EditMode 2203/2203; PlayMode 661 + the 6 known skips. APK `Builds/Android/Cryptforge-Prototype-ee8e6a63.apk`, 76,843,567 bytes, D2E17593..., not installed.
+- Next, li52 (built at 8945fde9, its Unity checks next): N2 (Nine in the scene, docs/71 14) and A1b (the beam's rows fixed, docs/71 12.11; the lead keeps the dwell at 0.4 though the felt row reads 0.40). Running: A2 (the Astronomer in the scene).
+- The owner left for work at 08:10 and will direct from there.
