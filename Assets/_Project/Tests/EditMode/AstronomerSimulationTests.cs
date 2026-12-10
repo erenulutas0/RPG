@@ -134,6 +134,9 @@ namespace Cryptforge.Tests
                 decided += five.AstroDecided;
                 Assert.That(five.AstroSpotHits, Is.LessThanOrEqualTo(five.AstroSpots), where);
                 Assert.That(five.AstroBeamHitsInAsh, Is.LessThanOrEqualTo(five.AstroBeamHits), where);
+                Assert.That(five.AstroBeamFeetHits, Is.LessThanOrEqualTo(five.AstroBeamHits), where);
+                // docs/71 A1b: no two of his landings within a second, by construction.
+                Assert.That(five.AstroDoubles, Is.Zero, where);
                 Assert.That(five.AstroAnswered + five.AstroIgnored, Is.EqualTo(five.AstroDecided), where);
                 Assert.That(five.AstroIgnored, Is.Zero, "the careful pilot answers every pass");
                 if (five.AstroCalledAt >= 0f)

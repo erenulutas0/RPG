@@ -450,6 +450,60 @@ namespace Cryptforge.Art
             return Track(fromX - OriginX, fromY - OriginY, toX - OriginX, toY - OriginY, from, to < from - LevelSlack);
         }
 
+        // ---- Sight ------------------------------------------------------------------------------------------------
+
+        // Whether the straight line from (x, y) to (tx, ty) passes through a solid cell (OpenMapCell.Solid): a wall or
+        // solid dress stops a light or a line of sight, a ledge, a gap and the map's edge do not (docs/71 A1b: the
+        // Astronomer's beam is stopped by the dome, the telescopes, the stairs' posts and the walls). A slanting line that
+        // only touches a solid cell's corner is not stopped; a line due east-west or north-south along a cell's edge counts
+        // with the cell north or east of it. One body, never inlined: the scene and the simulation ask it alike; every float
+        // operation is cast to float.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public bool SolidBetween(float x, float y, float tx, float ty)
+        {
+            if (float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(tx) || float.IsNaN(ty) || float.IsInfinity(x) ||
+                float.IsInfinity(y) || float.IsInfinity(tx) || float.IsInfinity(ty))
+                throw new ArgumentOutOfRangeException(nameof(x));
+            float gx0 = (float)(x - OriginX), gy0 = (float)(y - OriginY);
+            float gx1 = (float)(tx - OriginX), gy1 = (float)(ty - OriginY);
+            float dx = (float)(gx1 - gx0), dy = (float)(gy1 - gy0);
+            int columnLow = Math.Max(0, (int)Math.Floor(Math.Min(gx0, gx1)));
+            int columnHigh = Math.Min(Columns - 1, (int)Math.Floor(Math.Max(gx0, gx1)));
+            int rowLow = Math.Max(0, (int)Math.Floor(Math.Min(gy0, gy1)));
+            int rowHigh = Math.Min(Rows - 1, (int)Math.Floor(Math.Max(gy0, gy1)));
+            for (int row = rowLow; row <= rowHigh; row++)
+                for (int column = columnLow; column <= columnHigh; column++)
+                {
+                    if (KindOf(_cells[row * Columns + column]) != OpenMapCell.Solid)
+                        continue;
+                    float enter = 0f, leave = 1f;
+                    if (SightSlab(gx0, dx, column, ref enter, ref leave) && SightSlab(gy0, dy, row, ref enter, ref leave))
+                        return true;
+                }
+            return false;
+        }
+
+        // The line p + t d (t in [enter, leave]) narrowed to the slab (low, low + 1): true while some length of it is left
+        // inside; a line along the axis (d 0) is inside from the low edge up, short of the high.
+        private static bool SightSlab(float p, float d, int low, ref float enter, ref float leave)
+        {
+            float high = (float)(low + 1);
+            if (d == 0f)
+                return p >= low && p < high;
+            float a = (float)((float)(low - p) / d), b = (float)((float)(high - p) / d);
+            if (a > b)
+            {
+                float swap = a;
+                a = b;
+                b = swap;
+            }
+            if (a > enter)
+                enter = a;
+            if (b < leave)
+                leave = b;
+            return enter < leave;
+        }
+
         // ---- The walkers' lattice ----------------------------------------------------------------------------------
 
         // The lattice node nearest a floor point - the cell corner it rounds to - or -1 off the lattice. One body, never

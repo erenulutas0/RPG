@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using Cryptforge.Art;
 
 namespace Cryptforge.Combat
 {
@@ -27,6 +28,11 @@ namespace Cryptforge.Combat
     //   once it holds: it pushes, and its bite is bounded (AshenObservatoryValidator's T2-called).
     // - HIS FEET (the Regent's lesson, built in from the start): his sextant is held from the spot's mark until
     //   RecoverySeconds after it burns, never for a hero within FeetReach of him as the mark goes down (MyrrRule.HoldsHook).
+    // - docs/71 A1b (2026-12-10), so the frame-perfect hero meets no beam it cannot dodge and no two of his landings in a
+    //   second: the light RESTS before it burns (DwellSeconds - a walker crosses the beam, at his feet or cornered against a
+    //   wall, it does not stand in it), the beam is STOPPED BY SOLID CELLS (Occluded: OpenMap.SolidBetween, section 6's
+    //   risk 5), and his landings are SPACED (SpacingSeconds: the beam waits for his sextant; his sextant for the beam and,
+    //   at his feet too, for the spot's blow - SextantHeld).
     //
     // docs/71 step A1 (2026-12-10): the rule and the simulation only (DescentSimulation.Astronomer.cs, behind
     // FoundryLevers.NewFloorAstronomer); the scene (A2's AstronomerService, LensSweepView, the called line in AshTideView) is
@@ -62,6 +68,21 @@ namespace Cryptforge.Combat
         // direction): once a pass - half a turn, so a beam that reverses just past a walker does not strike it twice in its
         // swing back, and a walker standing in the beam while it is dark meets one strike, not two.
         public const int PassTenths = 1800; // (900-3600)
+        // docs/71 A1b: the beam is stopped by solid cells (OpenMap.SolidBetween from his lens to the walker: the dome, the
+        // telescopes, the stairs' posts, the walls) - a walker in a solid cell's shadow is not struck (section 6's risk 5).
+        // Off: the beam passes through walls (A1 as built).
+        public const bool Occluded = true;
+        // docs/71 A1b: the beam strikes a walker once it has stood in the lit lane this many seconds without a break (its
+        // pass not spent): the light must rest on it. A walker crosses the beam back against its turn (its 1.4 at the hero's
+        // 3.5 a second and the lane's own turning) or steps out of it at his feet (0.7 to its side, 0.2 s) in less, so a
+        // walker the beam has cornered against a wall or caught at his feet always has a way out; one that stands in it, or
+        // walks along it, is struck. 0: struck the frame the lane reaches it (A1 as built). Swept 0.3-0.5 (docs/71 12.11).
+        public const float DwellSeconds = .4f; // (0-0.8)
+        // docs/71 A1b: two of his landings never come within this many seconds of each other: the beam does not strike a
+        // walker his sextant struck this recently, and his sextant is held this long after the beam struck and through the
+        // spot's landing and through its blow on a walker in its ring, at his feet too (Spaced, SextantHeld; the spot and the
+        // beam never meet, LensSweep.Burnt and the focus). 0: no spacing (A1 as built).
+        public const float SpacingSeconds = 1f; // (0-1.5)
 
         // ---- The sun spot ("The lens has found you.") -------------------------------------------------------------------
 
@@ -254,6 +275,30 @@ namespace Cryptforge.Combat
             return RegentRule.InLane(px, py, ax, ay, (float)(ax + ux), (float)(ay + uy), (float)(reach - from), halfWidth);
         }
 
+        // Whether the beam's light from his lens at (bossX, bossY) to (px, py) is stopped by a solid cell of the map (docs/71
+        // A1b): the walker stands in its shadow. False without a map. One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool Shaded(OpenMap map, float px, float py, float bossX, float bossY) =>
+            map != null && map.SolidBetween(bossX, bossY, px, py);
+
+        // Whether one of his landings is too soon after another (docs/71 A1b): sinceOther seconds since the other landed (the
+        // beam for his sextant, his sextant for the beam), within spacing of it; never with spacing 0. One body, never
+        // inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool Spaced(float sinceOther, float spacing) =>
+            spacing > 0f && !float.IsNaN(sinceOther) && sinceOther <= spacing;
+
+        // His sextant held (docs/71 A1b): the spot's hold (MyrrRule.HoldsHook: from the mark until the recovery after the burn,
+        // never for a hero at his feet as the mark went down); and, his feet or not, within spacing of the beam's landing
+        // (sinceBeam, seconds since it struck the walker), of the spot's landing (sinceSpot, seconds since it burnt the
+        // walker), and of the spot's blow on a walker standing in its ring (inSpot, spotDueIn: WardenSlamClock.BlowDueIn) -
+        // so neither the beam nor the spot lands within spacing of his sextant. Infinity for none. One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool SextantHeld(bool spotHolds, bool free, float sinceBeam, bool inSpot, float spotDueIn,
+            float sinceSpot, float spacing) =>
+            MyrrRule.HoldsHook(spotHolds, free) || Spaced(sinceBeam, spacing) || (inSpot && Spaced(spotDueIn, spacing)) ||
+            Spaced(sinceSpot, spacing);
+
         // The sun spot's damage: share at the floor's blow scale (WardenRule.BlowShare) of the hero's maximum
         // (MyrrRule.SnareDamage). One body, never inlined.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -281,6 +326,10 @@ namespace Cryptforge.Combat
         // Phase two's reversal at each full turn (off: the beam keeps turning one way, faster).
         public bool Reverses = true;
         public int PassTenths = AstronomerRule.PassTenths;
+        // docs/71 A1b: the beam stopped by solid cells (off: through walls, A1 as built), and his landings' spacing (0: none).
+        public bool Occluded = AstronomerRule.Occluded;
+        public float SpacingSeconds = AstronomerRule.SpacingSeconds;
+        public float DwellSeconds = AstronomerRule.DwellSeconds;
         // Research (docs/71 section 12): the beam lit on the floor only from this far out along it (0: from his lens, as
         // docs/71 3.3 has it); 1.5, his feet, leaves a hero at his feet to his sextant alone.
         public float BeamFrom;
@@ -333,6 +382,10 @@ namespace Cryptforge.Combat
                 throw new ArgumentOutOfRangeException(nameof(CallLineY));
             if (!(FeetReach >= 0f) || float.IsInfinity(FeetReach))
                 throw new ArgumentOutOfRangeException(nameof(FeetReach));
+            if (!(SpacingSeconds >= 0f) || float.IsInfinity(SpacingSeconds))
+                throw new ArgumentOutOfRangeException(nameof(SpacingSeconds));
+            if (!(DwellSeconds >= 0f) || float.IsInfinity(DwellSeconds))
+                throw new ArgumentOutOfRangeException(nameof(DwellSeconds));
         }
 
         private static void Positive(float value, string name)
@@ -475,16 +528,43 @@ namespace Cryptforge.Combat
         // Research: how far out along the beam it is lit (0 from his lens).
         public float From => _levers.BeamFrom;
 
-        // Whether the lit beam strikes a walker at (x, y) now - once a pass: memory is the walker's (NoStrike before the
-        // first strike), set to the beam's travel as it strikes; struck again only PassTenths of travel later.
-        public bool Strikes(ref int memory, float x, float y, float bossX, float bossY)
+        // Whether (x, y) stands in the shadow of a solid cell of map from his lens (docs/71 A1b; never with Occluded off or
+        // without a map).
+        public bool Shaded(OpenMap map, float x, float y, float bossX, float bossY) =>
+            _levers.Occluded && AstronomerRule.Shaded(map, x, y, bossX, bossY);
+
+        // Whether the lit beam strikes a walker at (x, y) on this frame of deltaTime - once a pass: memory is the walker's
+        // (NoStrike before the first strike), set to the beam's travel as it strikes; struck again only PassTenths of travel
+        // later. dwell is the walker's seconds in the light this pass (0 to begin with): it grows by deltaTime each frame the
+        // walker stands in the lit lane, out of a solid cell's shadow on map (Occluded), its pass not spent, and goes back
+        // to 0 the frame it does not; the beam strikes once it reaches DwellSeconds (docs/71 A1b) - but not within
+        // SpacingSeconds of his sextant's landing on the walker (sinceSextant, seconds; infinity for none): it strikes once
+        // the spacing is past if the walker is still in the light. One body.
+        public bool Strikes(ref int memory, ref float dwell, float deltaTime, float x, float y, float bossX, float bossY,
+            OpenMap map = null, float sinceSextant = float.PositiveInfinity)
         {
-            if (!Lit || !InBeam(x, y, bossX, bossY))
+            if (float.IsNaN(deltaTime) || float.IsInfinity(deltaTime) || deltaTime < 0f)
+                throw new ArgumentOutOfRangeException(nameof(deltaTime));
+            if (!Lit || !InBeam(x, y, bossX, bossY) || (memory != NoStrike && Travelled - memory < _levers.PassTenths) ||
+                Shaded(map, x, y, bossX, bossY))
+            {
+                dwell = 0f;
                 return false;
-            if (memory != NoStrike && Travelled - memory < _levers.PassTenths)
+            }
+            dwell = (float)(dwell + deltaTime);
+            if (dwell < _levers.DwellSeconds || AstronomerRule.Spaced(sinceSextant, _levers.SpacingSeconds))
                 return false;
             memory = Travelled;
+            dwell = 0f;
             return true;
+        }
+
+        // Strikes for a walker the light has already rested on (its dwell full): struck now if it stands in the lit lane, its
+        // pass not spent (the tests' and the validator's read of the lane).
+        public bool Strikes(ref int memory, float x, float y, float bossX, float bossY)
+        {
+            float dwell = _levers.DwellSeconds;
+            return Strikes(ref memory, ref dwell, 0f, x, y, bossX, bossY);
         }
 
         // The rule of the two (docs/71 3.3, "the lens holds one light at a time"): a walker the sun spot burnt has had this
