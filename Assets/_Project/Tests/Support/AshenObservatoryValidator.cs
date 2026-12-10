@@ -702,8 +702,18 @@ namespace Cryptforge.Tests
 
         // T2-called's bar (docs/71 3.6): the called ash's drain over the worst walk out at most half the hero's health.
         public const float MaxCalledDrain = .5f;
-        // T5's circle (docs/71 3.6): a hero circles him on the north terrace inside this radius (the careful pilot's 4.5).
-        public const float CircleRadius = 4.5f;
+        // T5's circle. docs/71 3.6 asked for 4.5 - the careful pilot's threshold between walking round him and stepping out
+        // past the beam's reach, not the beam's own (A1, docs/71 12.4) - kept here as A1's bar, reported. docs/71 A1b reads
+        // the circle from his fight instead (CircleRadiusFor). Its tip asks for no wider ring: the narrower the ring the
+        // slower the beam's tip on it (2.14 units a second on a 3.75 ring in phase two, 2.57 on 4.5, against the dry hero's
+        // 3.5 and the slowed 2.1), so any ring a hero walks outwalks it. What a ring must give is room from him: a hero
+        // circling clear of his sextant's reach, with a step of the beam's width to the side of the lane as it comes round
+        // and the walker's margin - the sextant's 1.7 + the beam's 1.4 + 0.6 = 3.7.
+        public const float PilotCircleRadius = 4.5f;
+
+        // T5's circle for his sextant's reach and the beam's width: reach + width + the walker's margin (HeroMotion.EdgeMargin).
+        public static float CircleRadiusFor(float sextantReach, float beamWidth) =>
+            (float)((float)(sextantReach + beamWidth) + HeroMotion.EdgeMargin);
 
         // The rows for his called tide (docs/71 3.6) on the layout at his levers (null: AstronomerRule's) and the floor's
         // (null: AshTideRule's):
@@ -714,7 +724,9 @@ namespace Cryptforge.Tests
         //               the rise begins (the floor's own drain is its T2's; this is the call's on top).
         //   T5        - the north terrace's dry floor in phase two (walker nodes north of the line and of the north break,
         //               the dome and the telescopes solid) and the widest circle it holds round any point: one of
-        //               CircleRadius, so a hero can circle him there.
+        //               CircleRadiusFor (clear of his sextant by the beam's width and the walker's margin; docs/71 A1b, in
+        //               A1's 4.5's place - PilotCircleRadius, reported), so a hero can circle him there; the beam's tip on
+        //               the widest ring in phase two reported against the hero's pace, dry and slowed.
         public static AstronomerValidation ValidateAstronomer(AstronomerLevers levers = null, AshTideLevers ash = null)
         {
             AstronomerLevers l = (levers ?? new AstronomerLevers()).Copy();
@@ -724,6 +736,7 @@ namespace Cryptforge.Tests
             var v = new AstronomerValidation { Map = map, Tide = tide, LineY = l.CallLineY };
             float slowed = HeroPace * tide.HeroPaceShare;
             v.SlowedPace = slowed;
+            v.CircleRadius = CircleRadiusFor(DescentSimulation.StarvedAstronomer.Reach, l.BeamWidth);
             int n = map.NodeCount;
             // The walk out of the called ash: a field from every dry walker node at once (north of the line).
             var cost = new int[n];
@@ -833,8 +846,10 @@ namespace Cryptforge.Tests
                         widest = radius;
                         break;
                     }
-                if (widest >= CircleRadius - 1e-3f)
+                if (widest >= v.CircleRadius - 1e-3f)
                     v.CircleCentres++;
+                if (widest >= PilotCircleRadius - 1e-3f)
+                    v.PilotCircleCentres++;
                 if (widest > v.WidestCircle)
                 {
                     v.WidestCircle = widest;
@@ -842,8 +857,9 @@ namespace Cryptforge.Tests
                     v.WidestY = cy;
                 }
             }
-            AddTo(v, "T5", "the north terrace holds a circle round him in phase two (a hero circles him there)", v.WidestCircle >= CircleRadius - 1e-3f,
-                $"{v.NorthNodes} walker nodes north of y {F(floorY)} (the dome, the telescopes and the stairs' posts solid); the widest circle a hero walks round a point {F(v.WidestCircle)} (round ({F(v.WidestX)}, {F(v.WidestY)}), at the walker's margin, no ledge crossed); {v.CircleCentres} points hold one of {F(CircleRadius)} (centres every {F(RingCentreStep)}, radii {F(RingSmallest)}-{F(RingLargest)} by {F(RingStep)})");
+            v.WidestTip = (float)(2.0 * Math.PI * v.WidestCircle / l.TurnSecondsPhaseTwo);
+            AddTo(v, "T5", "the north terrace holds a circle round him in phase two, clear of his sextant by the beam's width (a hero circles him there)", v.WidestCircle >= v.CircleRadius - 1e-3f,
+                $"{v.NorthNodes} walker nodes north of y {F(floorY)} (the dome, the telescopes and the stairs' posts solid); the widest circle a hero walks round a point {F(v.WidestCircle)} (round ({F(v.WidestX)}, {F(v.WidestY)}), at the walker's margin, no ledge crossed), its phase-two tip {F(v.WidestTip)} units a second against the hero's {F(HeroPace)} ({F(slowed)} slowed); {v.CircleCentres} points hold one of {F(v.CircleRadius)} (his sextant's {F(DescentSimulation.StarvedAstronomer.Reach)} + the beam's {F(l.BeamWidth)} + the walker's {F(HeroMotion.EdgeMargin)}), {v.PilotCircleCentres} A1's {F(PilotCircleRadius)} (centres every {F(RingCentreStep)}, radii {F(RingSmallest)}-{F(RingLargest)} by {F(RingStep)})");
             return v;
         }
 
@@ -902,12 +918,16 @@ namespace Cryptforge.Tests
         public float[] DeepDrain;
         public float WorstEdgeDrain;
         public float WorstEdgeFront;
-        // T5: the north terrace's dry walker nodes, the widest clear circle and where, the points that hold CircleRadius.
+        // T5: the north terrace's dry walker nodes, the widest clear circle and where, the circle the row asks for
+        // (AshenObservatoryValidator.CircleRadiusFor) and the points that hold it, and those that hold A1's 4.5.
         public int NorthNodes;
         public float WidestCircle;
         public float WidestX;
         public float WidestY;
+        public float CircleRadius;
+        public float WidestTip;
         public int CircleCentres;
+        public int PilotCircleCentres;
 
         public bool Passed => Rules.TrueForAll(r => r.Passed);
 

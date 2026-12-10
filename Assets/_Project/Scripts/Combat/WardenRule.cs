@@ -162,6 +162,11 @@ namespace Cryptforge.Combat
         // HoldsWeapon with another recovery, for a measurement that sweeps it (the Descent simulation's foundry levers).
         public bool HoldsWeaponFor(float recoverySeconds) => IsMarked || (_struck && Seconds < recoverySeconds);
 
+        // Seconds until the mark that is down lands (infinity with no mark down), and since the last blow (infinity before
+        // the first): docs/71 A1b's spacing of the Astronomer's landings reads them (AstronomerRule.SextantHeld).
+        public float BlowDueIn => IsMarked ? (float)(_blowAt - Seconds) : float.PositiveInfinity;
+        public float SinceBlow => _struck ? Seconds : float.PositiveInfinity;
+
         // The beat to keep from the next fight on: a mark every seconds after the last blow, everyEnraged below the
         // phase-two line, the blow a telegraph after its mark. Call it with Reset, between fights.
         public void Tune(float every, float everyEnraged, float telegraph)

@@ -7,7 +7,8 @@ namespace Cryptforge.Tests
     // docs/71 step A1: the Starved Astronomer's rule (AstronomerRule, LensSweep, CalledTide) - the numbers, the beam's table
     // and its checksum (the same in CombatChecks and EditMode, or the build fails), the bearing, the sweep in whole tenths,
     // the focus, phase two's reversal, the pass memory, the called tide's rise, hold, drain-on-hold and ebb, and the
-    // validator's rows (T2-called, T5). CombatChecks and EditMode alike.
+    // validator's rows (T2-called, T5); docs/71 A1b's beam - its dwell, the solid cells' shadow, his landings' spacing - and
+    // T5's circle read from the beam. CombatChecks and EditMode alike.
     public sealed class AstronomerRuleTests
     {
         private const float Dt = 1f / 64f;
@@ -342,6 +343,149 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentNullException>(() => new CalledTide(null));
         }
 
+        // ---- docs/71 A1b: the beam's rows -------------------------------------------------------------------------------
+
+        [Test]
+        public void TheLightMustRestOnAWalkerItsDwell()
+        {
+            Assert.That(AstronomerRule.DwellSeconds, Is.EqualTo(.4f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AstronomerLevers { DwellSeconds = -.1f }.Check());
+            // A walker standing in the still beam (a flare's, here the beam aimed and not advanced) is struck once the light
+            // has rested on it 0.4 s: the 26th frame of 1/64 s.
+            var sweep = new LensSweep();
+            sweep.Start(0);
+            int memory = LensSweep.NoStrike;
+            float dwell = 0f;
+            int frame = 0;
+            while (!sweep.Strikes(ref memory, ref dwell, Dt, 3f, 0f, 0f, 0f))
+            {
+                frame++;
+                Assert.That(frame, Is.LessThan(64));
+            }
+            Assert.That(frame + 1, Is.EqualTo(26));
+            Assert.That(dwell, Is.Zero, "spent with the strike");
+            Assert.That(sweep.Strikes(ref memory, ref dwell, Dt, 3f, 0f, 0f, 0f), Is.False, "once a pass");
+            // A walker 3 from him crossing back through the turning lane at the hero's 3.5 units a second (1.4 wide, the lane
+            // coming at 1.3 a second: 0.29 s in it) is not struck, and its dwell goes back to 0 as it leaves.
+            sweep.Start(0);
+            memory = LensSweep.NoStrike;
+            dwell = 0f;
+            bool struck = false;
+            for (float y = 1f; y >= -1f; y -= 3.5f * Dt)
+            {
+                sweep.Advance(Dt, false, false);
+                struck |= sweep.Strikes(ref memory, ref dwell, Dt, 3f, y, 0f, 0f);
+            }
+            Assert.That(struck, Is.False);
+            Assert.That(dwell, Is.Zero);
+            // ...nor one walking out of it at his feet (from his lens, 0.7 to the lane's side).
+            sweep.Start(900);
+            dwell = 0f;
+            for (float x = 0f; x <= 1f; x += 3.5f * Dt)
+                struck |= sweep.Strikes(ref memory, ref dwell, Dt, x, .5f, 0f, 0f);
+            Assert.That(struck, Is.False);
+            // With no dwell (A1 as built) the lane strikes the frame it reaches the walker.
+            var a1 = new LensSweep(new AstronomerLevers { DwellSeconds = 0f });
+            a1.Start(0);
+            memory = LensSweep.NoStrike;
+            dwell = 0f;
+            Assert.That(a1.Strikes(ref memory, ref dwell, Dt, 3f, .6f, 0f, 0f), Is.True);
+            // The dark beam lets the dwell go too.
+            sweep.Start(0);
+            memory = LensSweep.NoStrike;
+            dwell = .4f;
+            sweep.Advance(Dt, false, true);
+            Assert.That(sweep.Strikes(ref memory, ref dwell, Dt, 3f, 0f, 0f, 0f), Is.False);
+            Assert.That(dwell, Is.Zero);
+            Assert.Throws<ArgumentOutOfRangeException>(() => sweep.Strikes(ref memory, ref dwell, -Dt, 3f, 0f, 0f, 0f));
+        }
+
+        [Test]
+        public void SolidCellsShadeTheBeam()
+        {
+            Assert.That(AstronomerRule.Occluded, Is.True);
+            Cryptforge.Art.OpenMap map = Cryptforge.Art.AshenObservatoryLayout.Layout.Build();
+            // The north-west telescope (floor x -19..-17, y 44..46) between his lens at (-15, 45.5) and a walker against the
+            // west wall at (-20.2, 45.5): the beam aimed west reaches the walker, and the telescope's shadow keeps it.
+            Assert.That(map.SolidBetween(-15f, 45.5f, -20.2f, 45.5f), Is.True);
+            Assert.That(AstronomerRule.Shaded(map, -20.2f, 45.5f, -15f, 45.5f), Is.True);
+            Assert.That(AstronomerRule.Shaded(null, -20.2f, 45.5f, -15f, 45.5f), Is.False, "no map, no shadow");
+            // A line along a cell's edge counts with the cell north of it: along the telescope's north edge it passes, along
+            // its south edge (or between its two rows) it is stopped. A ledge does not stop the light (the middle terrace's
+            // north break at y 36, between the stairs' posts); the open north terrace neither.
+            Assert.That(map.SolidBetween(-15f, 46f, -20.2f, 46f), Is.False);
+            Assert.That(map.SolidBetween(-15f, 45f, -20.2f, 45f), Is.True);
+            Assert.That(map.SolidBetween(-15f, 44f, -20.2f, 44f), Is.True);
+            Assert.That(map.SolidBetween(8f, 38f, 8f, 33f), Is.False);
+            Assert.That(map.SolidBetween(8f, 40f, 14f, 42f), Is.False);
+            // The dome (floor x -6..6, y 44..48) shades its far side, the stairs' posts theirs.
+            Assert.That(map.SolidBetween(-8f, 46f, 8f, 46f), Is.True);
+            Assert.That(map.SolidBetween(3.5f, 33f, 3.5f, 38f), Is.True, "a stair's post, floor x 3..4, y 36..39");
+            var sweep = new LensSweep();
+            sweep.Start(1800);
+            int memory = LensSweep.NoStrike;
+            float dwell = AstronomerRule.DwellSeconds;
+            Assert.That(sweep.InBeam(-20.2f, 45.5f, -15f, 45.5f), Is.True);
+            Assert.That(sweep.Strikes(ref memory, ref dwell, 0f, -20.2f, 45.5f, -15f, 45.5f, map), Is.False, "in the shadow");
+            Assert.That(dwell, Is.Zero);
+            dwell = AstronomerRule.DwellSeconds;
+            Assert.That(sweep.Strikes(ref memory, ref dwell, 0f, -20.2f, 45.5f, -15f, 45.5f), Is.True, "without the map");
+            var through = new LensSweep(new AstronomerLevers { Occluded = false });
+            through.Start(1800);
+            memory = LensSweep.NoStrike;
+            dwell = AstronomerRule.DwellSeconds;
+            Assert.That(through.Strikes(ref memory, ref dwell, 0f, -20.2f, 45.5f, -15f, 45.5f, map), Is.True, "A1's beam, through walls");
+            Assert.Throws<ArgumentOutOfRangeException>(() => map.SolidBetween(float.NaN, 0f, 1f, 1f));
+        }
+
+        [Test]
+        public void HisLandingsAreASecondApart()
+        {
+            Assert.That(AstronomerRule.SpacingSeconds, Is.EqualTo(1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AstronomerLevers { SpacingSeconds = -1f }.Check());
+            Assert.That(AstronomerRule.Spaced(.5f, 1f), Is.True);
+            Assert.That(AstronomerRule.Spaced(1f, 1f), Is.True);
+            Assert.That(AstronomerRule.Spaced(1.01f, 1f), Is.False);
+            Assert.That(AstronomerRule.Spaced(.5f, 0f), Is.False, "no spacing");
+            Assert.That(AstronomerRule.Spaced(float.PositiveInfinity, 1f), Is.False);
+            // His sextant: the spot's hold, never at his feet (A1's) - and, at his feet too, a second after the beam struck
+            // and a second either side of the spot's blow.
+            float none = float.PositiveInfinity;
+            Assert.That(AstronomerRule.SextantHeld(true, false, none, false, none, none, 1f), Is.True);
+            Assert.That(AstronomerRule.SextantHeld(true, true, none, false, none, none, 1f), Is.False, "free at his feet");
+            Assert.That(AstronomerRule.SextantHeld(false, false, .5f, false, none, none, 1f), Is.True, "the beam struck");
+            Assert.That(AstronomerRule.SextantHeld(true, true, none, true, .9f, none, 1f), Is.True, "the spot's blow is due");
+            Assert.That(AstronomerRule.SextantHeld(true, true, none, false, .9f, none, 1f), Is.False, "...on a hero out of it");
+            Assert.That(AstronomerRule.SextantHeld(false, true, none, false, none, .5f, 1f), Is.True, "the spot burnt the hero");
+            Assert.That(AstronomerRule.SextantHeld(true, true, .5f, true, .9f, .5f, 0f), Is.False, "no spacing: A1's");
+            // The beam waits for his sextant: no strike within the spacing of its landing, struck once it is past if the
+            // walker is still in the light.
+            var sweep = new LensSweep();
+            sweep.Start(0);
+            int memory = LensSweep.NoStrike;
+            float dwell = AstronomerRule.DwellSeconds;
+            Assert.That(sweep.Strikes(ref memory, ref dwell, 0f, 3f, 0f, 0f, 0f, null, .5f), Is.False);
+            Assert.That(memory, Is.EqualTo(LensSweep.NoStrike), "the pass is not spent");
+            Assert.That(sweep.Strikes(ref memory, ref dwell, Dt, 3f, 0f, 0f, 0f, null, 1.02f), Is.True);
+            // The slam clock tells the sextant when the spot's blow is due and since it fell.
+            var clock = new WardenSlamClock();
+            clock.Tune(AstronomerRule.SpotEvery, AstronomerRule.SpotEveryPhaseTwo, AstronomerRule.SpotTelegraph);
+            clock.Reset();
+            Assert.That(clock.BlowDueIn, Is.EqualTo(float.PositiveInfinity));
+            Assert.That(clock.SinceBlow, Is.EqualTo(float.PositiveInfinity), "before the first blow");
+            while (clock.Advance(Dt, false) != WardenSlamClock.Step.Marked)
+            {
+            }
+            Assert.That(clock.BlowDueIn, Is.EqualTo(AstronomerRule.SpotTelegraph).Within(1e-4f));
+            while (clock.Advance(Dt, false) != WardenSlamClock.Step.Slammed)
+            {
+            }
+            Assert.That(clock.BlowDueIn, Is.EqualTo(float.PositiveInfinity));
+            Assert.That(clock.SinceBlow, Is.Zero);
+            clock.Advance(.5f, false);
+            Assert.That(clock.SinceBlow, Is.EqualTo(.5f));
+        }
+
         [Test]
         public void TheValidatorsRowsArePinned()
         {
@@ -354,11 +498,19 @@ namespace Cryptforge.Tests
             Assert.That(v.WorstEdgeDrain, Is.EqualTo(.21f).Within(.01f));
             Assert.That(v.WorstEdgeFront, Is.EqualTo(16f));
             Assert.That(v.DeepDrain[2], Is.EqualTo(.51f).Within(.01f));
-            // T5 does not hold docs/71's 4.5: the widest circle a hero walks on the north terrace (at the walker's margin, no
-            // ledge crossed) is 3.75 - the stairs' posts, the telescopes, the dome and the north wall bound it (docs/71 12.4).
-            Assert.That(v["T5"].Passed, Is.False);
+            // T5 (docs/71 A1b): the widest circle a hero walks on the north terrace (at the walker's margin, no ledge crossed)
+            // is 3.75 - the stairs' posts, the telescopes, the dome and the north wall bound it (docs/71 12.4) - against a ring
+            // clear of his sextant (1.7) by the beam's width (1.4) and the walker's margin (0.6): 3.7, it holds. Its phase-two
+            // tip 2.14 units a second, under the dry hero's 3.5. A1's 4.5 (the pilot's threshold) is held nowhere; a wider beam
+            // asks for a wider ring.
+            Assert.That(v["T5"].Passed, Is.True, v.Report());
             Assert.That(v.WidestCircle, Is.EqualTo(3.75f));
-            Assert.That(v.CircleCentres, Is.Zero);
+            Assert.That(v.CircleRadius, Is.EqualTo(3.7f).Within(1e-5f));
+            Assert.That(v.WidestTip, Is.EqualTo(2.142f).Within(.001f));
+            Assert.That(v.CircleCentres, Is.GreaterThan(0));
+            Assert.That(v.PilotCircleCentres, Is.Zero);
+            Assert.That(AshenObservatoryValidator.ValidateAstronomer(new AstronomerLevers { BeamWidth = 1.6f })["T5"].Passed,
+                Is.False, "a 1.6 beam: a ring of 3.9");
             // A draining rise breaks the bar (docs/71 3.3's 85 %): the drain on the hold is what bounds it.
             Assert.That(AshenObservatoryValidator.ValidateAstronomer(new AstronomerLevers { DrainsWhileRising = true })["T2-called"].Passed, Is.False);
         }

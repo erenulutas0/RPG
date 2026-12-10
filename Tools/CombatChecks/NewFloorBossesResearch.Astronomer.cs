@@ -24,7 +24,8 @@ namespace Cryptforge.Tests
     // Variants (BOSSES_VARIANTS, comma separated): "stand-in", "astro" (his constants), and words off "astro":
     // "astro:share=3.1:blow=0.45:weapon=0.45:reach=6:width=1.4:turn=14:turn2=11:wedge=25:wedge2=35:beam=0.12:flare=1:
     // reverse=1:pass=1800:spot=0.1:r=1.6:tele=1.2:every=6:every2=4:call=1:warn=3:rise=2.5:line=35:ebb=4:drainrise=0:feet=1.5:
-    // from=0" (from: the beam lit only past that far from him, research).
+    // from=0:occlude=1:spacing=1" (from: the beam lit only past that far from him, research; occlude: solid cells shade the beam,
+    // spacing: his beam and sextant never land within that many seconds - docs/71 A1b).
     // Every variant is read against "stand-in" on the same seeds.
     //
     // Explicit:
@@ -88,6 +89,9 @@ namespace Cryptforge.Tests
                     case "drainrise": v.Levers.DrainsWhileRising = value > 0f; break;
                     case "feet": v.Levers.FeetReach = value; break;
                     case "from": v.Levers.BeamFrom = value; break;
+                    case "occlude": v.Levers.Occluded = value > 0f; break;
+                    case "spacing": v.Levers.SpacingSeconds = value; break;
+                    case "dwell": v.Levers.DwellSeconds = value; break;
                     default: throw new ArgumentException("Unknown word: " + part);
                 }
             }
@@ -212,7 +216,9 @@ namespace Cryptforge.Tests
                          ("the line at y 33", new AstronomerLevers { CallLineY = 33f }),
                          ("the line at y 31", new AstronomerLevers { CallLineY = 31f }),
                          ("the rise at 2 u/s", new AstronomerLevers { CallRiseUnitsPerSecond = 2f }),
-                         ("a draining rise (docs/71 3.3's 85 %)", new AstronomerLevers { DrainsWhileRising = true })
+                         ("a draining rise (docs/71 3.3's 85 %)", new AstronomerLevers { DrainsWhileRising = true }),
+                         ("the beam 1.0 wide (T5's ring follows the beam's width, docs/71 A1b)", new AstronomerLevers { BeamWidth = 1f }),
+                         ("the beam 1.6 wide", new AstronomerLevers { BeamWidth = 1.6f })
                      })
             {
                 AstronomerValidation v = AshenObservatoryValidator.ValidateAstronomer(levers);
@@ -243,16 +249,24 @@ namespace Cryptforge.Tests
             DescentSimulation.FoundryLevers levers = AstroLevers(cohort, f1 ? 1 : DescentSimulation.PlacedObservatoryFloor, realism, v,
                 f1, Setting("BOSSES_NINE", 0) > 0);
             var lines = new List<string>();
-            bool five = false;
-            DescentSimulation.FoundryHero hero = (Environment.GetEnvironmentVariable("BOSSES_HERO") ?? "vanguard") == "ilya"
-                ? DescentSimulation.CinderArcanist() : DescentSimulation.Vanguard();
-            DescentSimulation.RunFoundry(hero, seed, levers, trace: line =>
+            // BOSSES_TRACE_SEEDS (1): that many seeds from FOUNDRY_FIRST_SEED, one after the other, each under a "# seed" line.
+            int count = Setting("BOSSES_TRACE_SEEDS", 1);
+            Assert.That(count >= 1 && seed + count - 1 <= 2000, Is.True);
+            for (int s = seed; s < seed + count; s++)
             {
-                if (f1 || line.Contains(" floor_descend floor=5 "))
-                    five = true;
-                if (five)
-                    lines.Add(line);
-            });
+                bool five = false;
+                DescentSimulation.FoundryHero hero = (Environment.GetEnvironmentVariable("BOSSES_HERO") ?? "vanguard") == "ilya"
+                    ? DescentSimulation.CinderArcanist() : DescentSimulation.Vanguard();
+                if (count > 1)
+                    lines.Add("# seed " + s.ToString(CultureInfo.InvariantCulture));
+                DescentSimulation.RunFoundry(hero, s, levers, trace: line =>
+                {
+                    if (f1 || line.Contains(" floor_descend floor=5 "))
+                        five = true;
+                    if (five)
+                        lines.Add(line);
+                });
+            }
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(RepositoryRoot(), "TestResults");
             Directory.CreateDirectory(output);
             File.WriteAllLines(Path.Combine(output, (Environment.GetEnvironmentVariable("BOSSES_TAG") ?? string.Empty) + "astronomer-trace.txt"), lines);
@@ -306,8 +320,8 @@ namespace Cryptforge.Tests
                 groups.Add(("pooled", heroIds.ToArray()));
 
             md.AppendLine("## The rows (docs/71 3.6), each variant against `stand-in`").AppendLine();
-            md.AppendLine($"The gate fight on floor {gate} (walk-out to fall, P50 (P10-P90; share in 45-65 s)); floor {gate} cleared of the runs that reached it; the climb to floor {floors} completed, and its change against the stand-in in points of all runs (paired by seed, 90 % interval); per fight met: the beam's passes of the hero's bearing in its reach, its strikes (in the ash), the spots landed of marked, his sextant's landings (at his feet), two of his landings within 1 s; the seconds in the called ash (P50 of the fights he called it in; the mean); his moves' deaths (spot / beam / sextant / called ash) and the ash's (the floor's and the called) of the fights met.").AppendLine();
-            md.AppendLine("| Variant | Hero | Cohort | Fight s | Cleared floor | Completed | Change (90 % CI) | Passes | Beam (ash) | Spots | Sextant (feet) | Doubles | Called ash s P50 (mean) | His deaths | Ash deaths |");
+            md.AppendLine($"The gate fight on floor {gate} (walk-out to fall, P50 (P10-P90; share in 45-65 s)); floor {gate} cleared of the runs that reached it; the climb to floor {floors} completed, and its change against the stand-in in points of all runs (paired by seed, 90 % interval); per fight met: the beam's passes of the hero's bearing in its reach, its strikes (in the ash; at his feet, within his spot's radius), the spots landed of marked, his sextant's landings (at his feet), two of his landings within 1 s; the seconds in the called ash (P50 of the fights he called it in; the mean); his moves' deaths (spot / beam / sextant / called ash) and the ash's (the floor's and the called) of the fights met.").AppendLine();
+            md.AppendLine("| Variant | Hero | Cohort | Fight s | Cleared floor | Completed | Change (90 % CI) | Passes | Beam (ash; feet) | Spots | Sextant (feet) | Doubles | Called ash s P50 (mean) | His deaths | Ash deaths |");
             md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (AstroVariant v in variants)
             foreach (var g in groups)
@@ -322,7 +336,7 @@ namespace Cryptforge.Tests
                 var met = Met(rs, gate);
                 var died = met.Where(f => f.DiedAtWarden).Select(AstroKiller).ToList();
                 string his = v.Astro && met.Count > 0
-                    ? $"{F(Mean(met, f => f.AstroPasses), "0.00")} | {F(Mean(met, f => f.AstroBeamHits), "0.00")} ({F(Mean(met, f => f.AstroBeamHitsInAsh), "0.00")}) | " +
+                    ? $"{F(Mean(met, f => f.AstroPasses), "0.00")} | {F(Mean(met, f => f.AstroBeamHits), "0.00")} ({F(Mean(met, f => f.AstroBeamHitsInAsh), "0.00")}; {F(Mean(met, f => f.AstroBeamFeetHits), "0.00")}) | " +
                       $"{F(Mean(met, f => f.AstroSpotHits), "0.00")} of {F(Mean(met, f => f.AstroSpots), "0.0")} | " +
                       $"{F(Mean(met, f => f.AstroSextantHits), "0.0")} ({F(Mean(met, f => f.AstroSextantFeetHits), "0.0")}) | {F(Mean(met, f => f.AstroDoubles), "0.000")} | " +
                       $"{CalledSeconds(met)}"
@@ -394,7 +408,7 @@ namespace Cryptforge.Tests
         private static string AstroCsv(List<Row> rows, int gate, int floors)
         {
             var text = new StringBuilder();
-            text.AppendLine("option,hero,cohort,seed,completed,gate_reached,gate_cleared,fight_s,health_at_gate,spots,spot_hits,feet_spots,passes,beam_hits,beam_hits_ash,decided,answered,ignored,crossed,reversals,sextant_hits,sextant_feet,doubles,called_at,call_walk,called_s,called_hold_s,called_ticks,beam_taken_share,spot_taken_share,called_taken_share,floor_tides,killer,died_in_fight");
+            text.AppendLine("option,hero,cohort,seed,completed,gate_reached,gate_cleared,fight_s,health_at_gate,spots,spot_hits,feet_spots,passes,beam_hits,beam_hits_ash,beam_hits_feet,decided,answered,ignored,crossed,reversals,sextant_hits,sextant_feet,doubles,called_at,call_walk,called_s,called_hold_s,called_ticks,beam_taken_share,spot_taken_share,called_taken_share,floor_tides,killer,died_in_fight");
             foreach (Row r in rows)
             {
                 var f = At(r, gate);
@@ -406,7 +420,7 @@ namespace Cryptforge.Tests
                     f != null ? Num(f.WardenSeconds, "0.00") : "",
                     f != null && f.HeroMaximumAtGate > 0f ? Num(f.HeroHealthAtGate / f.HeroMaximumAtGate) : "",
                     f?.AstroSpots ?? 0, f?.AstroSpotHits ?? 0, f?.AstroFeetSpots ?? 0, f?.AstroPasses ?? 0, f?.AstroBeamHits ?? 0,
-                    f?.AstroBeamHitsInAsh ?? 0, f?.AstroDecided ?? 0, f?.AstroAnswered ?? 0, f?.AstroIgnored ?? 0, f?.AstroCrossed ?? 0,
+                    f?.AstroBeamHitsInAsh ?? 0, f?.AstroBeamFeetHits ?? 0, f?.AstroDecided ?? 0, f?.AstroAnswered ?? 0, f?.AstroIgnored ?? 0, f?.AstroCrossed ?? 0,
                     f?.AstroReversals ?? 0, f?.AstroSextantHits ?? 0, f?.AstroSextantFeetHits ?? 0, f?.AstroDoubles ?? 0,
                     f != null ? Num(f.AstroCalledAt, "0.00") : "", f != null ? Num(f.AstroCallWalk, "0.00") : "",
                     f != null ? Num(f.AstroCalledSeconds, "0.00") : "", f != null ? Num(f.AstroCalledHoldSeconds, "0.00") : "",
