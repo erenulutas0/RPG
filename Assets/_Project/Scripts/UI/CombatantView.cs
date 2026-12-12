@@ -131,6 +131,19 @@ namespace Cryptforge.UI
             _feedbackRemaining = _feedbackDuration;
         }
 
+        // The look may swap the body's frame mid-flash; keep the overlay the silhouette of what is shown. A view that lays its
+        // own drawing over the look's (docs/72's EnemyActView, VoidMothView) asks again once it has.
+        internal void MatchFlash()
+        {
+            if (_flash == null || !_flash.enabled || _body.sprite == _flashSource)
+                return;
+            Sprite silhouette = _look.SilhouetteOf(_body.sprite);
+            if (silhouette == null)
+                return;
+            _flash.sprite = silhouette;
+            _flashSource = _body.sprite;
+        }
+
         private void OnAttacked()
         {
             _body.transform.localPosition = _basePosition + Vector3.up * (_attackNudge + _lift);
@@ -149,16 +162,7 @@ namespace Cryptforge.UI
             if (_feedbackRemaining <= 0f)
                 return;
 
-            // The look may swap the body's frame mid-flash; keep the overlay the silhouette of what is shown.
-            if (_flash != null && _flash.enabled && _body.sprite != _flashSource)
-            {
-                Sprite silhouette = _look.SilhouetteOf(_body.sprite);
-                if (silhouette != null)
-                {
-                    _flash.sprite = silhouette;
-                    _flashSource = _body.sprite;
-                }
-            }
+            MatchFlash();
 
             // Unscaled so a hit flash or nudge still settles while an upgrade choice pauses combat.
             _feedbackRemaining -= Time.unscaledDeltaTime;

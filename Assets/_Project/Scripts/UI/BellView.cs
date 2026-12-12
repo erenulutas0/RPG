@@ -58,6 +58,8 @@ namespace Cryptforge.UI
         private static readonly Color32 HollowNear = new Color32(90, 90, 90, 70);
         private static readonly Color32 HollowFar = new Color32(90, 90, 90, 40);
         private static readonly Color MuteColour = new Color(.78f, .6f, .28f, .95f);
+        // docs/72: the Husher's hush on the pillar, his mist's indigo.
+        private static readonly Color MistColour = new Color(.3f, .32f, .62f, .9f);
 
         private BellService _service;
         private ArenaView _arena;
@@ -302,7 +304,9 @@ namespace Cryptforge.UI
             bool warning = running && (count != null ? count.IsBreathing : clock.IsWarning);
             float progress = warning ? count != null ? count.BreathProgress : clock.WarningProgress : 0f;
             DrawCount(running ? count : null);
-            DrawHush(enabled && count != null ? count.Hushed : -1);
+            // docs/72: or the Husher's, while the bell keeps its own clock.
+            _muteMaterial.color = count != null ? MuteColour : MistColour;
+            DrawHush(!enabled ? -1 : count != null ? count.Hushed : _service.HushedPillar);
             float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 16f);
             if (running && clock.WaveRunning && _tollGlow <= 0f && clock.Front < .5f)
                 _tollGlow = 1f;
@@ -341,7 +345,7 @@ namespace Cryptforge.UI
             int count = 0;
             float step = 2f * Mathf.PI / WaveSegments;
             // docs/71 N2: his wave runs across the hushed pillar's strip (it shelters nothing).
-            int hushed = _service.TollIsNine ? _service.WaveHush : -1;
+            int hushed = _service.TollIsNine ? _service.WaveHush : _service.HushedPillar;
             for (int s = 0; s < WaveSegments; s++)
             {
                 float a0 = s * step, a1 = a0 + step, mid = a0 + step * .5f;

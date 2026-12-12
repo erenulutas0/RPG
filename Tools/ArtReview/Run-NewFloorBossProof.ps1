@@ -1,6 +1,6 @@
 #requires -Version 7
-# Stills of the new floors' gate bosses in the scene: -Boss Nine | Astronomer; of the floors: ChoirHall | ObservatoryHall. PNGs in TestResults/new-floor-boss.
-param([ValidateSet('Nine','Astronomer','ChoirHall','ObservatoryHall')][string]$Boss='Nine',[string]$UnityEditor='E:/Unity/Editors/6000.0.65f1/Editor/Unity.exe')
+# Stills of the new floors' gate bosses in the scene: -Boss Nine | Astronomer; of the floors: ChoirHall | ObservatoryHall; of their enemies (docs/72): ChoirEnemies | ObservatoryEnemies. PNGs in TestResults/new-floor-boss.
+param([ValidateSet('Nine','Astronomer','ChoirHall','ObservatoryHall','ChoirEnemies','ObservatoryEnemies')][string]$Boss='Nine',[string]$UnityEditor='E:/Unity/Editors/6000.0.65f1/Editor/Unity.exe')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $target=Join-Path $root 'Assets/_Project/Tests/PlayMode/NewFloorBossCapture.cs'

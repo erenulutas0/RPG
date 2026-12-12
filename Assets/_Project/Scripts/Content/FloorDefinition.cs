@@ -67,6 +67,8 @@ namespace Cryptforge.Content
         // at floor 6 with the new floors placed (x1.96), the simulation's FoundryLevers.NewFloorsFinaleRaised. Zero, or the
         // floor played at or below it, keeps them as authored.
         [SerializeField, Min(0)] private int _authoredAtFloor;
+        // docs/72: the Choir's Husher, who now and then walks in in the next Grunt's place (HusherRule.IsDue); none elsewhere.
+        [SerializeField] private EnemyDefinition _hordeHusher;
 
         public string Id => _id;
         // Localisation key <id>.name (ContentKeys); the field is the English.
@@ -84,6 +86,8 @@ namespace Cryptforge.Content
         public float FoundryGateWeaponScale => _foundryGateWeaponScale;
         public int HordeRoleCount => _foundryHorde?.Length ?? 0;
         public EnemyDefinition HordeRoleAt(int index) => _foundryHorde[index];
+        // docs/72: the enemy that now and then walks in in the horde's Grunt's place (the Choir's Husher), null for none.
+        public EnemyDefinition HordeHusher => _hordeHusher;
         public FloorModifierDefinition Modifier => _modifier;
         public FloorDefinition NextFloor => _nextFloor;
         public FloorTheme Theme => _theme;

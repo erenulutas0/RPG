@@ -302,6 +302,10 @@ enemy_choirmaster_nine.name	Choirmaster Nine	Koro Şefi Dokuz	The Choir of Gears
 enemy_starved_astronomer.name	Starved Astronomer	Aç Gökbilimci	The Ashen Observatory's gate boss (docs/71 3, floor 5 with the new floors placed). Gökbilimci: astronomer; aç: starved (he feeds on the last sunlight).
 enemy_mirror_sentry.name	Mirror Sentry	Ayna Nöbetçisi	Floor 2 elite.
 enemy_pollen_wraith.name	Pollen Wraith	Polen Hortlağı	Floor 3 enemy.
+enemy_husher.name	Husher	Susturucu	Floor 4 enemy (docs/72): a hooded monk who puts out a pillar's shelter. Susturucu: the one who silences.
+enemy_bell_thrall.name	Bell Thrall	Çan Kölesi	Floor 4 elite (docs/72), chained to his hand bell.
+enemy_void_moth.name	Void Moth	Boşluk Güvesi	Floor 5 enemy (docs/72), flies over ledges.
+enemy_lens_stalker.name	Lens Stalker	Mercek Avcısı	Floor 5 elite (docs/72), burns the hero's spot from afar.
 
 # ---- Boss barks (BossBark, BossBarkView; docs/44 section 1.8, docs/64 stage 1): a gate boss's short line on a plate over it for 1.8 s - as it walks out of the gate (spawn), with the first mark of each phase (telegraph) and as it falls (death). Plate at most 640 wide, the line at 34 fitting down to 24, one or two lines
 bark.forge_warden.spawn	Shift's not over.	Vardiya bitmedi.	Forge Warden walks out of the gate. Vardiya: a work shift; the Warden sealed the workers in (docs/44 1.8).

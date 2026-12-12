@@ -150,6 +150,8 @@ namespace Cryptforge.Core
         public MirrorGuardService Mirrors { get; private set; }
         // The Gloam Gardens' own enemies (docs/52): the Cinder Bloom's cycle, its rooting and its held maul.
         public GloamService Gloam { get; private set; }
+        // docs/72: floors 4 and 5's own enemies' acts; null on a run that plays neither.
+        public NewFloorEnemyService FloorEnemies { get; private set; }
         public ForgeService Forge { get; private set; }
         public CheckpointService Checkpoint { get; private set; }
         public RunChoices Choices { get; private set; }
@@ -496,6 +498,9 @@ namespace Cryptforge.Core
                 AshTide.Initialize(this, _hero);
                 gameObject.AddComponent<AshTideView>().Initialize(AshTide);
                 telemetry.WatchFloorRules(Bell, AshTide);
+                FloorEnemies = gameObject.AddComponent<NewFloorEnemyService>();
+                FloorEnemies.Initialize(this, _hero);
+                gameObject.AddComponent<NewFloorEnemyView>().Initialize(FloorEnemies);
             }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);

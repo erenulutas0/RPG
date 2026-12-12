@@ -477,7 +477,7 @@ namespace Cryptforge.Combat
 
         // A node wave's enemy walks at its definition's speed times walkShare from its pack's next step: 0 roots it where it
         // stands, 1 walks it as authored (GloamService: the open Cinder Bloom, BloomRule.SpeedOf). False for an enemy that is
-        // not of the standing wave.
+        // not of the standing wave. (docs/72's horde Husher: SetHordeWalkShare, EncounterController.NewFloor.cs.)
         public bool SetWalkShare(Health enemy, float walkShare)
         {
             if (enemy == null || _motion == null)
@@ -1232,7 +1232,8 @@ namespace Cryptforge.Combat
         }
 
         // Whether a prefab carries nothing but the five behaviours ReuseBody resets - Health, Targeting, AttackController,
-        // CombatantView and EnemyLookView - on its root or below. Anything more keeps state of a life the pool would carry
+        // CombatantView and EnemyLookView - on its root or below, or the moth's wings (docs/72's VoidMothView, which starts
+        // again as it is enabled). Anything more keeps state of a life the pool would carry
         // into the next: the Forge Warden's EnrageBehaviour stays enraged from its last life (its EnrageRule never re-arms)
         // and keeps its Enraged listeners, so the Warden is instantiated and destroyed, in the swarm as at the gate. A
         // missing script is something more too.
@@ -1248,7 +1249,7 @@ namespace Cryptforge.Combat
                     return false;
                 Type type = behaviour.GetType();
                 if (type != typeof(Health) && type != typeof(Targeting) && type != typeof(AttackController) &&
-                    type != typeof(CombatantView) && type != typeof(EnemyLookView))
+                    type != typeof(CombatantView) && type != typeof(EnemyLookView) && type != typeof(VoidMothView))
                     return false;
             }
             return true;
@@ -1661,6 +1662,8 @@ namespace Cryptforge.Combat
                     floorHealth * scale * (atGate && i == 0 ? gateShare : 1f),
                     healthPercent, atGate && i == 0 ? gateDamageBonus : damageBonus, goldPercent, out float reach);
                 int slot = _motion.Add(spawn.Health, _placements[i], definition.MoveSpeed, reach);
+                if (definition.Flies)
+                    _motion.SetFlying(slot, true);
                 if (atGate)
                     _motion.SetMarch(slot, GateMarchFactor, GateMarchRange);
                 spawn.Slot = slot;
@@ -2029,6 +2032,8 @@ namespace Cryptforge.Combat
             _hordeFloor = FloorNumber;
             _hordeSeconds = 0f;
             _bossEnraged = false;
+            _husher = null;
+            _husherGoneAt = float.NaN;
             int roles = _currentFloor.HordeRoleCount;
             // Clocked: the floor's clock grows the horde and overruns the floor after HordeClock.TargetSeconds - or, under
             // docs/67's lever, by its danger curve (FloorDanger, the simulation's same director).
@@ -2066,7 +2071,9 @@ namespace Cryptforge.Combat
             if (slot < 0 && _hordeMotion.Count >= PackLayout.MaxPackSize)
                 return false;
 
-            EnemyDefinition definition = _currentFloor.HordeRoleAt(spawn.Role);
+            // docs/72: now and then the Choir's next Grunt walks in as the Husher.
+            bool husher = HusherWalksIn(spawn.Role);
+            EnemyDefinition definition = husher ? _currentFloor.HordeHusher : _currentFloor.HordeRoleAt(spawn.Role);
             FloorModifierDefinition modifier = _currentFloor.Modifier;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
@@ -2105,6 +2112,10 @@ namespace Cryptforge.Combat
                 _hordeEnemies.Add(enemy);
             }
             enemy.Slot = slot;
+            if (definition.Flies)
+                _hordeMotion.SetFlying(slot, true);
+            if (husher)
+                _husher = enemy;
             enemy.Health.transform.position = WorldPosition(x, y);
             HordeAliveCount++;
             HordeEnemySpawned?.Invoke(slot);
@@ -2147,6 +2158,7 @@ namespace Cryptforge.Combat
             enemy.Defeated = true;
             enemy.FellAt = _hordeSeconds;
             HordeAliveCount--;
+            NoteHusherGone(enemy);
             _horde?.Fell();
             EnemyDefeated?.Invoke(enemy.Health);
         }
@@ -2238,6 +2250,7 @@ namespace Cryptforge.Combat
         // director, if one stands, stays - docs/65 B4b's swap carries it into the boss room (EncounterController.OpenMap.cs).
         private void ReleaseHordeBodies(bool destroy)
         {
+            _husher = null;
             for (int i = 0; i < _hordeEnemies.Count; i++)
             {
                 SpawnedEnemy enemy = _hordeEnemies[i];

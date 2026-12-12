@@ -20,6 +20,8 @@ namespace Cryptforge.Content
         [SerializeField, Min(0)] private int _experienceReward;
         // Floor units per second while walking in; the weapon's range is how close it gets before it stops to attack.
         [SerializeField, Min(0f)] private float _moveSpeed;
+        // docs/72's Void Moth: it flies straight at the hero, over every ledge, stair and solid cell (PackMotion.SetFlying).
+        [SerializeField] private bool _flies;
 
         public string Id => _id;
         // Localisation key <id>.name (ContentKeys); the field is the English.
@@ -31,5 +33,6 @@ namespace Cryptforge.Content
         public int GoldReward => _goldReward;
         public int ExperienceReward => _experienceReward;
         public float MoveSpeed => _moveSpeed;
+        public bool Flies => _flies;
     }
 }

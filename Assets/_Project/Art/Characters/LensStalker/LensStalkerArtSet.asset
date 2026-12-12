@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec76f54135d844f881ee6222cf455ad2, type: 3}
+  m_Name: LensStalkerArtSet
+  m_EditorClassIdentifier: 
+  _front:
+  - Body: {fileID: 21300000, guid: 47d29303647f430fa7d98d52947c75d9, type: 3}
+    Flash: {fileID: 21300000, guid: 7579120275984a5da3f9948f0de6e39c, type: 3}
+  - Body: {fileID: 21300000, guid: 26adbf77d46d4a1d8d604ecc8e746b74, type: 3}
+    Flash: {fileID: 21300000, guid: 65b4378a1c9542c3b4b2438efbdf8571, type: 3}
+  - Body: {fileID: 21300000, guid: 948e14d48f3143c1811cf32c88020f13, type: 3}
+    Flash: {fileID: 21300000, guid: 60b28c2cb31e4767bd58c9b05748ec39, type: 3}
+  - Body: {fileID: 21300000, guid: 773a3f4e791a4960b64a67f0fb29d84e, type: 3}
+    Flash: {fileID: 21300000, guid: 56bbf1f7866f4cee943a38587dcf12e1, type: 3}
+  - Body: {fileID: 21300000, guid: 4367a0c6243a4a45a3df2a2a9a8b6478, type: 3}
+    Flash: {fileID: 21300000, guid: 48a9eeba01734574abe8c042b36de2a0, type: 3}
+  - Body: {fileID: 21300000, guid: 4b48c020f72d45af8f16dd8b1f1db1ce, type: 3}
+    Flash: {fileID: 21300000, guid: 9711c8ecd0cc468f99c3df509a98ff25, type: 3}
+  _rear:
+  - Body: {fileID: 21300000, guid: 1aeffa24bc3a43d89fe4eef6960e0a61, type: 3}
+    Flash: {fileID: 21300000, guid: 8713398734074cdfa922f82b9039635b, type: 3}
+  - Body: {fileID: 21300000, guid: 68e9d17850d941b1ae4e44a2c719b7ed, type: 3}
+    Flash: {fileID: 21300000, guid: 44e41e1066d64dee8438355809eeab59, type: 3}
+  - Body: {fileID: 21300000, guid: 2aba1f75756d43fbaa990e7ce7fa56bb, type: 3}
+    Flash: {fileID: 21300000, guid: 7521ddf446ff42909d5defb2bbe44abd, type: 3}
+  - Body: {fileID: 21300000, guid: fa50cb4b33404afeb6b23a24151bf37e, type: 3}
+    Flash: {fileID: 21300000, guid: 049c46ab68f94feb9bf19d943542b9f9, type: 3}
+  - Body: {fileID: 21300000, guid: 2a9a312f823a471c977897088c76f75b, type: 3}
+    Flash: {fileID: 21300000, guid: a24bfa11013b4e4ba18ed5602461b4a7, type: 3}
+  - Body: {fileID: 21300000, guid: 9bfbae0db24141e7abbcca434f704f90, type: 3}
+    Flash: {fileID: 21300000, guid: e4a781b1d0754523b987928517c0506d, type: 3}
+  _death:
+  - {fileID: 21300000, guid: 7a39026f51f745758333a272d6d394d7, type: 3}
+  - {fileID: 21300000, guid: bd987521fb21495a9049e2c604099a1c, type: 3}
+  _visualTop: 1.775
+  _shadowWidth: 0.9
+  _walkCycleDistance: 0.84
+  _strikeWindup:
+  - Body: {fileID: 21300000, guid: 9d6f9cabc54941fcaa3737f1aff50c4d, type: 3}
+    Flash: {fileID: 21300000, guid: 5b8a97e6bf724d67bc2d8d36b0265ace, type: 3}
+  - Body: {fileID: 21300000, guid: 29f69f8bf67d4e2db153515071bec495, type: 3}
+    Flash: {fileID: 21300000, guid: f805c907ec8f42d39447e42f6c4c6612, type: 3}
+  _strikeWindupSeconds: 0.22
+  _deathFront:
+  - {fileID: 21300000, guid: c0dc0198ce8d4d2e970ee2db7062b097, type: 3}
+  - {fileID: 21300000, guid: d4d83cfe93ed4d9ca4f22af9991a4702, type: 3}
+  - {fileID: 21300000, guid: 483cd2a87e714272ae146a46ae1b7596, type: 3}
+  - {fileID: 21300000, guid: faa11ebbc62f4fea8c9817f22d481680, type: 3}
+  - {fileID: 21300000, guid: 893920fdcfe045eca1628736f5ba1feb, type: 3}
+  - {fileID: 21300000, guid: 893920fdcfe045eca1628736f5ba1feb, type: 3}
+  - {fileID: 21300000, guid: 893920fdcfe045eca1628736f5ba1feb, type: 3}
+  - {fileID: 21300000, guid: bd987521fb21495a9049e2c604099a1c, type: 3}
+  - {fileID: 21300000, guid: bd987521fb21495a9049e2c604099a1c, type: 3}
+  - {fileID: 21300000, guid: bd987521fb21495a9049e2c604099a1c, type: 3}
+  _deathRear:
+  - {fileID: 21300000, guid: f97f9a9bb8754cdca4462e17c56000ab, type: 3}
+  - {fileID: 21300000, guid: 009c9c6d615843deb7b84aba7aa2ea0f, type: 3}
+  - {fileID: 21300000, guid: 863f7169de8d416b8001ac2fbb56e426, type: 3}
+  - {fileID: 21300000, guid: 3b59557ad46b4c46ad56666a313de255, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  - {fileID: 21300000, guid: f0921e3eab6e43c79cf2135c3aeec57c, type: 3}
+  _deathStep: 0.06
+  _frost: {fileID: 0}
+  _gloam: {fileID: 0}

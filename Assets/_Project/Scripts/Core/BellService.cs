@@ -70,6 +70,13 @@ namespace Cryptforge.Core
         private int _conductFrom = -1;
         private int _conductTo = int.MaxValue;
         private int _waveHush = -1;
+        // docs/72: the standing Husher's pillar, as the great bell reads it (TollHush: put out during the swing, it counts
+        // only from the next toll).
+        private readonly TollHush _tollHush = new TollHush();
+
+        // The pillar that shelters nobody from the floor's own toll - the next one's, or the one now ringing - because the
+        // Husher holds its shadow out; -1 for none. Nine's hush is his own (WaveHush, NineCount.Hushed).
+        public int HushedPillar => _clock != null && !_clock.Conducted ? _tollHush.Pillar : -1;
 
         // The bell's clock (its hall: ChoirOfGearsLayout.Hall on the floor's map); null off the bell's floor.
         public BellClock Clock => _clock;
@@ -147,6 +154,7 @@ namespace Cryptforge.Core
             _conductFrom = -1;
             _conductTo = int.MaxValue;
             _waveHush = -1;
+            _tollHush.Reset();
             Bound?.Invoke();
         }
 
@@ -254,6 +262,7 @@ namespace Cryptforge.Core
                 seconds -= step;
                 if (_clock.Step(step))
                     BeginToll();
+                _tollHush.Read(_clock, _setup.FloorEnemies != null ? _setup.FloorEnemies.HushedPillar : -1);
                 if (_waveWasRunning && !_clock.WaveRunning)
                 {
                     // docs/71 N2: as one of his waves ends in phase two, the hush for his next toll (the simulation's
@@ -318,7 +327,7 @@ namespace Cryptforge.Core
                 return;
             }
             int before = _heroToll;
-            bool struck = _clock.Strikes(ref _heroToll, x, y);
+            bool struck = _clock.Strikes(ref _heroToll, x, y, _tollHush.Pillar);
             if (_heroToll == before)
                 return;
             if (!struck)
@@ -404,7 +413,7 @@ namespace Cryptforge.Core
             }
             else
             {
-                if (!_clock.Strikes(ref tolls[place], p.x, ArenaFloor.FloorY(p.y)))
+                if (!_clock.Strikes(ref tolls[place], p.x, ArenaFloor.FloorY(p.y), _tollHush.Pillar))
                     return;
                 share = boss ? _levers.BossShare : _levers.EnemyShare;
             }

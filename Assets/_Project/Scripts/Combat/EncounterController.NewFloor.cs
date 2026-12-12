@@ -172,6 +172,68 @@ namespace Cryptforge.Combat
             NewFloorLeft?.Invoke(x, y);
         }
 
+        // ---- docs/72, the floors' own enemies ---------------------------------------------------------------------------
+
+        // The horde's role whose next enemy walks in as the Husher: the Grunt.
+        private const int HusherRole = 1;
+        // The Husher standing (his record, null for none), and the floor's clock as the last one fell or left (NaN: none yet).
+        private SpawnedEnemy _husher;
+        private float _husherGoneAt = float.NaN;
+
+        // The Husher standing on the floor, null for none.
+        public Health Husher => _husher != null ? _husher.Health : null;
+
+        // Whether the horde's next enemy, of this role, walks in as the floor's Husher (HusherRule.IsDue on the floor's clock).
+        private bool HusherWalksIn(int role) =>
+            role == HusherRole && _currentFloor.HordeHusher != null && IsOnNewFloor &&
+            HusherRule.IsDue(FloorClockSeconds, _husher != null, _rooms[_floorProgress.RoomIndex].Kind == RoomKind.Boss, _husherGoneAt);
+
+        // A horde enemy fell or left the floor standing: the Husher's going starts the next one's wait.
+        private void NoteHusherGone(SpawnedEnemy enemy)
+        {
+            if (!ReferenceEquals(enemy, _husher))
+                return;
+            _husher = null;
+            _husherGoneAt = FloorClockSeconds;
+        }
+
+        // SetWalkShare for a standing horde enemy (the Husher by his pillar). False for any other.
+        public bool SetHordeWalkShare(Health enemy, float walkShare)
+        {
+            if (enemy == null || _hordeMotion == null)
+                return false;
+            for (int i = 0; i < _hordeEnemies.Count; i++)
+            {
+                SpawnedEnemy spawned = _hordeEnemies[i];
+                if (spawned.Defeated || !ReferenceEquals(spawned.Health, enemy) || spawned.Slot >= _hordeMotion.Count)
+                    continue;
+                _hordeMotion.SetSpeed(spawned.Slot, spawned.Definition.MoveSpeed * walkShare);
+                return true;
+            }
+            return false;
+        }
+
+        // A node wave's enemy stood at a floor point (the Lens Stalker's leap, LensStalkerClock), flying there or not: in the
+        // air it passes over anything; back on its feet the map must hold it (PackMotion.Place). False, the enemy where it
+        // stood, for a point that does not, and for an enemy not of the standing wave.
+        public bool PlaceWaveEnemy(Health enemy, float floorX, float floorY, bool flying)
+        {
+            if (enemy == null || _motion == null)
+                return false;
+            for (int i = 0; i < _wave.Count; i++)
+            {
+                SpawnedEnemy spawned = _wave[i];
+                if (spawned == null || !ReferenceEquals(spawned.Health, enemy) || spawned.Slot >= _motion.Count)
+                    continue;
+                _motion.SetFlying(spawned.Slot, flying || spawned.Definition.Flies);
+                if (!_motion.Place(spawned.Slot, floorX, floorY))
+                    return false;
+                enemy.transform.position = WorldPosition(floorX, floorY);
+                return true;
+            }
+            return false;
+        }
+
         // For tests and captures: the floor's clock (the horde's) moved on by seconds in one step, as a development
         // floor-clock.txt starts it on - the gate's hold, the ash tide's cycle. Nothing where no horde runs.
         internal void SkipFloorClock(float seconds)

@@ -230,7 +230,8 @@ namespace Cryptforge.Combat
             for (int i = 0; i < _hordeEnemies.Count; i++)
             {
                 SpawnedEnemy enemy = _hordeEnemies[i];
-                if (enemy.Defeated || enemy.Health == null || enemy.Slot >= _hordeMotion.Count)
+                // docs/72: nothing on the floor cuts a flying enemy off.
+                if (enemy.Defeated || enemy.Health == null || enemy.Slot >= _hordeMotion.Count || enemy.Definition.Flies)
                 {
                     _leashBodies[i] = null;
                     continue;
@@ -260,6 +261,7 @@ namespace Cryptforge.Combat
             enemy.Defeated = true;
             enemy.FellAt = _hordeSeconds;
             HordeAliveCount--;
+            NoteHusherGone(enemy);
             RetireHordeBody(enemy);
             LeashedCount++;
         }

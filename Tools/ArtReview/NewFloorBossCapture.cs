@@ -51,6 +51,122 @@ namespace Cryptforge.Tests
             yield return Tour(5, "observatory", new[] { (0f, 10f), (0f, 17f), (-14f, 25f), (9f, 30f), (0f, 40f), (16f, 42f), (-18f, 46.6f), (9f, 34.5f) });
         }
 
+        // docs/72: the floors' own enemies - the crowd, the Husher's hush, then the elite post's Thrall or Stalker in his acts.
+        [UnityTest, Timeout(900000)] public IEnumerator ChoirEnemies() { yield return Enemies(4, "choir-enemies"); }
+        [UnityTest, Timeout(900000)] public IEnumerator ObservatoryEnemies() { yield return Enemies(5, "observatory-enemies"); }
+
+        private static IEnumerator Enemies(int floor, string name)
+        {
+            yield return Begin(floor);
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsDescending && encounter.AliveEnemyCount > 0, 30f);
+            encounter.SkipFloorClock(32f);
+            float x = encounter.HeroFloorX, y = encounter.HeroFloorY;
+            if (setup.Bell != null && setup.Bell.Hall != null)
+            {
+                BellHall hall = setup.Bell.Hall;
+                int near = 0;
+                for (int k = 1; k < hall.PillarCount; k++)
+                    if (ArenaFloor.FloorDistanceSquared(x, y, hall.PillarX(k), hall.PillarY(k)) < ArenaFloor.FloorDistanceSquared(x, y, hall.PillarX(near), hall.PillarY(near)))
+                        near = k;
+                x = hall.PillarX(near);
+                y = hall.PillarY(near) - 3.4f;
+            }
+            bool rising = false, hushed = false;
+            for (int i = 0; i < 2400 && !hushed; i++)
+            {
+                FoundryRunDriver.Place(hero, x, y);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+                if (i == 420) Capture(name + "-1-crowd");
+                if (floor != 4) { if (i > 700) break; continue; }
+                Health body = encounter.Husher;
+                var husher = body != null ? body.GetComponent<Husher>() : null;
+                if (husher == null) continue;
+                if (!rising && husher.Clock.IsRising && husher.Clock.HushProgress > .5f) { rising = true; Capture(name + "-2-hush-rises"); }
+                if (husher.HushedPillar >= 0) { hushed = true; }
+            }
+            if (hushed)
+            {
+                yield return Stand(setup, hero, x, y, 20);
+                Capture(name + "-3-hushed");
+            }
+            if (floor == 4) Assert.That(hushed, Is.True, "The Husher puts a pillar out.");
+            float deadline = Time.realtimeSinceStartup + 180f;
+            while (encounter.EliteLeader == null && !setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Keep(setup, hero);
+                if (encounter.IsRoomSiteOpen)
+                    FoundryRunDriver.Place(hero, encounter.RoomSiteFloorX, encounter.RoomSiteFloorY);
+                else if (encounter.RoomNumber < 5)
+                    PackTestUtility.KillWave(encounter);
+                yield return null;
+            }
+            Health elite = encounter.EliteLeader;
+            Assert.That(elite, Is.Not.Null);
+            x = encounter.HeroFloorX;
+            y = encounter.HeroFloorY;
+            if (floor == 4)
+            {
+                BellThrallClock clock = elite.GetComponent<BellThrall>().Clock;
+                yield return Until(setup, hero, x, y, () => clock.IsWarning && clock.WarningProgress > .7f);
+                Capture(name + "-4-warning");
+                yield return Until(setup, hero, x, y, () => clock.Front > 2.6f);
+                Capture(name + "-5-ring");
+                yield return Until(setup, hero, x, y, () => clock.Rings >= 2 && clock.Front > 4f);
+                Capture(name + "-6-ring-wide");
+            }
+            else
+            {
+                LensStalkerClock clock = elite.GetComponent<LensStalker>().Clock;
+                yield return Until(setup, hero, x, y, () => clock.IsFocusing && clock.SpotProgress > .25f);
+                Capture(name + "-4-focus");
+                yield return Until(setup, hero, x, y, () => clock.IsFocusing && clock.SpotProgress > .8f);
+                Capture(name + "-5-blaze");
+                yield return Until(setup, hero, x, y, () => !clock.IsFocusing);
+                encounter.TryFloorPositionOf(elite, out float ex, out float ey);
+                x = ex - 1f;
+                y = ey - 1.5f;
+                yield return Until(setup, hero, x, y, () => clock.Leap == LensStalkerLeap.Crouch);
+                Capture(name + "-6-crouch");
+                yield return Until(setup, hero, x, y, () => clock.Leap == LensStalkerLeap.Air && clock.LeapProgress > .45f);
+                Capture(name + "-7-leap");
+                yield return Until(setup, hero, x, y, () => clock.Leap == LensStalkerLeap.None);
+                yield return Stand(setup, hero, x, y, 12);
+                Capture(name + "-8-landed");
+            }
+            elite.ApplyDamage(new DamageContext(elite.Maximum * 10f));
+            for (int i = 0; i < 24; i++)
+            {
+                yield return null;
+                if (i == 8) Capture(name + "-9-dying");
+            }
+            Capture(name + "-9-remains");
+        }
+
+        private static IEnumerator Stand(CombatSetup setup, Health hero, float x, float y, int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                FoundryRunDriver.Place(hero, x, y);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+            }
+        }
+
+        private static IEnumerator Until(CombatSetup setup, Health hero, float x, float y, System.Func<bool> done)
+        {
+            for (int i = 0; i < 1800 && !done(); i++)
+            {
+                FoundryRunDriver.Place(hero, x, y);
+                FoundryRunDriver.Keep(setup, hero);
+                yield return null;
+            }
+            Assert.That(done(), Is.True, "The act comes.");
+        }
+
         private static IEnumerator Tour(int floor, string name, (float x, float y)[] stops)
         {
             yield return Begin(floor);
@@ -155,6 +271,10 @@ namespace Cryptforge.Tests
         private static void Capture(string name)
         {
             const int width = 1080, height = 2340;
+            // The test runs between the frame's Update and its LateUpdate: the views that draw over the look draw now.
+            foreach (var act in Object.FindObjectsByType<EnemyActView>(FindObjectsSortMode.None)) act.SendMessage("LateUpdate");
+            foreach (var moth in Object.FindObjectsByType<VoidMothView>(FindObjectsSortMode.None)) moth.SendMessage("LateUpdate");
+            foreach (var view in Object.FindObjectsByType<NewFloorEnemyView>(FindObjectsSortMode.None)) view.SendMessage("LateUpdate");
             Camera c = Camera.main;
             c.aspect = (float)width / height;
             // The phone's zoom: the test runner's own window would frame it closer. The band is the HUD's free rows, about.
