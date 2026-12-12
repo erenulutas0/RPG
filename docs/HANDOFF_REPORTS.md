@@ -332,3 +332,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2223/2223; PlayMode 672 + the 6 known skips. CombatChecks: 1645/1645. APK `Builds/Android/Cryptforge-Prototype-2ae5ccb3.apk`, 79,459,357 bytes (+2.6 MB), 2CE9F21B..., not installed.
 - The masters stay untracked in `ArtDirection/2026-12-12/`. Next: the Starved Astronomer's set from the same pipeline (`starved-astronomer-blender-01`, rendered; integration under way); then floors 4-5's ground, still the greybox grid.
 - Waiting for the owner: as in the last report (Sable's gate-boss proposal, the bell on Nine, the felt beam row).
+
+---
+
+## 2026-12-12 16:50 - lead (Claude Opus 5.5), li55: the Starved Astronomer's painted set
+
+**Özet:** Aç Gökbilimci gerçek görünümüyle oyunda; o ve Dokuz artık Muhafız'ın turuncusuyla değil kendi ışıklarıyla parlıyor. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/71 17: the Astronomer's 66 sprites (the owner's ChatGPT model, 46 frames checked by the lead), `_paintedArt` on his prefab, `BossFeelView.LightOf` (both new bosses wore the Warden's ember through every tell), the boss stills framed at about the phone's zoom.
+- Full gate: EditMode 2229/2229; PlayMode 672 + the 6 known skips. CombatChecks last ran on li54 (1645/1645); li55 changes only presentation, art and comments, so it was not rerun. APK `Builds/Android/Cryptforge-Prototype-0bbb2ccb.apk`, 81,591,879 bytes (+2.1 MB), 550AA1B4..., not installed.
+- Both new bosses are painted; floors 4-5 are still greybox grids (ground, walls, backdrops: 6 images, a ChatGPT brief offered to the owner).
+- Waiting for the owner: Sable's gate-boss proposal, the bell on Nine, the felt beam row.
