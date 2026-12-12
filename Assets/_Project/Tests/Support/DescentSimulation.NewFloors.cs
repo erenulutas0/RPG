@@ -262,6 +262,8 @@ namespace Cryptforge.Tests
                 // docs/71 A1: no called tide on a floor yet (DescentSimulation.Astronomer.cs).
                 _called = null;
                 _newFloor = rule;
+                // docs/72: no Husher, no ring and no spot on a floor yet (DescentSimulation.NewFloorEnemies.cs).
+                BeginNewFloorEnemies();
                 _habits = NewFloorHabits.Of(_levers.Cohort);
                 // The habit dice a floor (floor 1's stream 0, as M2 drew it).
                 _newFloorDice = RunRandom.Stream(_run.Seed, NewFloorPurpose, _floor.FloorNumber - 1);
@@ -373,7 +375,10 @@ namespace Cryptforge.Tests
             private void StepBell()
             {
                 bool warning = _choirBell.IsWarning;
-                if (_choirBell.Step(Step))
+                bool tolled = _choirBell.Step(Step);
+                // docs/72's Husher: the pillar this toll skips (nothing without his lever).
+                ReadHush(tolled);
+                if (tolled)
                 {
                     _result.BellTolls++;
                     if (_trace != null)
@@ -406,9 +411,11 @@ namespace Cryptforge.Tests
                 }
                 // The hero first, then every enemy, as the pit's spill reads them.
                 int before = _heroToll;
-                if (_choirBell.Strikes(ref _heroToll, HeroX, HeroY))
+                int hushed = HushedPillar;
+                if (_choirBell.Strikes(ref _heroToll, HeroX, HeroY, hushed))
                 {
                     _result.BellStruck++;
+                    BellStruckWithTheHush();
                     float lost = _heroHealth.Current;
                     _hazardHarm = BellHarm;
                     _harmIsSlam = false;
@@ -431,7 +438,7 @@ namespace Cryptforge.Tests
                     Foe foe = TargetAt(i);
                     if (!IsValid(foe) || !foe.BellSeen)
                         continue;
-                    if (!_choirBell.Strikes(ref foe.BellToll, foe.X, foe.Y))
+                    if (!_choirBell.Strikes(ref foe.BellToll, foe.X, foe.Y, hushed))
                         continue;
                     bool boss = ReferenceEquals(foe, gate);
                     _result.BellEnemiesStruck++;
@@ -536,6 +543,7 @@ namespace Cryptforge.Tests
                 {
                     _bellDecidedFor = toll;
                     _bellTarget = -1;
+                    _bellFoundHollow = false;
                     _bellAnswers = TakesOnNewFloor(_habits.BellShare);
                     if (!_bellAnswers)
                         _result.BellIgnored++;
@@ -553,14 +561,19 @@ namespace Cryptforge.Tests
                 // the hall by its wall, it holds still until the front has passed.
                 if (Around(hall, x, y, PlaysOnOutside, false))
                     return false;
-                if (!hall.Contains(x, y) || hall.Shadow(x, y) >= 0)
+                // docs/72's Husher: the pillar the pilot does not count on (-1 without his lever).
+                int avoid = BellAvoids(x, y);
+                if (!hall.Contains(x, y) || (hall.Shadow(x, y) >= 0 && !Hollow(x, y, avoid)))
                 {
                     stop = 0f;
                     return true;
                 }
+                if (_bellTarget >= 0 && avoid >= 0 &&
+                    Hollow(((OpenMap)Ground).NodeX(_bellTarget), ((OpenMap)Ground).NodeY(_bellTarget), avoid))
+                    _bellTarget = -1;
                 if (_bellTarget == -1)
                 {
-                    _bellTarget = NearestShelter(x, y);
+                    _bellTarget = NearestShelter(x, y, avoid);
                     if (_bellTarget < 0)
                     {
                         _bellTarget = -2;
@@ -584,7 +597,7 @@ namespace Cryptforge.Tests
 
             // The shelter node the hero walks to soonest among those it reaches before the front (the walk by the hero's
             // field at its pace against the swing's seconds left and the front's run to the node); -1 for none.
-            private int NearestShelter(float x, float y)
+            private int NearestShelter(float x, float y, int avoid)
             {
                 var map = (OpenMap)Ground;
                 OpenMapNav nav = map.Nav;
@@ -608,6 +621,8 @@ namespace Cryptforge.Tests
                         continue;
                     float available = toToll + Math.Max(0f, _shelterRadius[i] - front) / speed;
                     if (walk > available)
+                        continue;
+                    if (avoid >= 0 && Hollow(map.NodeX(_shelterNodes[i]), map.NodeY(_shelterNodes[i]), avoid))
                         continue;
                     best = _shelterNodes[i];
                     bestWalk = walk;

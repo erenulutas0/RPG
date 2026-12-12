@@ -143,6 +143,9 @@ namespace Cryptforge.Tests
             // (DescentSimulation.Astronomer.cs).
             AstronomerAtGate(choir, levers);
             AstronomerAtGate(observatory, levers);
+            // docs/72: the two floors' own enemies where the levers ask for them (DescentSimulation.NewFloorEnemies.cs).
+            NewFloorEnemiesOn(choir, levers);
+            NewFloorEnemiesOn(observatory, levers);
             // B0b (docs/71 section 10): the new floors' tiers and the horde's clock, research only.
             foreach (FoundryFloor placed in new[] { choir, observatory })
             {

@@ -448,6 +448,9 @@ namespace Cryptforge.Tests
                     Foe foe = _hordeFoes[i];
                     if (foe.Defeated || foe.Released || !foe.IsAlive)
                         continue;
+                    // docs/72's Void Moth flies: nothing cuts it off.
+                    if (_hordeMotion.IsFlying(foe.Slot))
+                        continue;
                     if (!nav.StepLeash(ref foe.LeashSeconds, foe.X, foe.Y, heroX, heroY, Step))
                         continue;
                     foe.Released = true;
