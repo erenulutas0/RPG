@@ -69,6 +69,13 @@ namespace Cryptforge.Tests
             public LensStalkerLevers StalkerLevers;
             public float StalkerHealth;
             public float MothSpeed;
+            // ...the moth's health and reach (0: the rule's), and a moth that walks as the Wraith does: what the wings do on their own.
+            public float MothHealth;
+            public float MothReach;
+            public bool MothWalks;
+            // Every n-th small one of the Observatory's horde is a moth, the rest stay Wraiths (1: every one, docs/72 section
+            // 4's; 0: none - the halls' alone).
+            public int MothEvery = 1;
             // The Thrall begins no warning while the great bell swings or its wave runs (docs/72 section 2's fallback).
             public bool ThrallWaitsForTheBell;
 
@@ -78,11 +85,11 @@ namespace Cryptforge.Tests
             public bool PlaysStalker => NewFloorEnemies || NewFloorStalker;
         }
 
-        private static Enemy Tuned(Enemy body, float health, float speed) => new Enemy
+        private static Enemy Tuned(Enemy body, float health, float speed, float reach = 0f) => new Enemy
         {
             Name = body.Name, Health = health > 0f ? health : body.Health, Damage = body.Damage, Interval = body.Interval,
             InitialDelay = body.InitialDelay, Gold = body.Gold, Experience = body.Experience,
-            Speed = speed > 0f ? speed : body.Speed, Reach = body.Reach
+            Speed = speed > 0f ? speed : body.Speed, Reach = reach > 0f ? reach : body.Reach
         };
 
         // A placed floor's rooms and horde with the enemies the levers ask for (NewFloorsPlacedOf): the Choir's elite the
@@ -99,7 +106,9 @@ namespace Cryptforge.Tests
                     ? levers.StalkerHealth > 0f ? Tuned(LensStalker, levers.StalkerHealth, 0f) : LensStalker
                     : null;
             Enemy moth = observatory && levers.PlaysMoths
-                ? levers.MothSpeed > 0f ? Tuned(VoidMoth, 0f, levers.MothSpeed) : VoidMoth
+                ? levers.MothHealth > 0f || levers.MothSpeed > 0f || levers.MothReach > 0f
+                    ? Tuned(VoidMoth, levers.MothHealth, levers.MothSpeed, levers.MothReach)
+                    : VoidMoth
                 : null;
             if (elite == null && moth == null)
                 return;
@@ -124,11 +133,21 @@ namespace Cryptforge.Tests
             floor.Rooms = rooms;
             if (moth == null)
                 return;
+            floor.Moth = moth;
+            if (levers.MothEvery != 1)
+                return;
             var roles = (Enemy[])floor.HordeRoles.Clone();
             for (int i = 0; i < roles.Length; i++)
                 if (roles[i] == PollenWraith)
                     roles[i] = moth;
             floor.HordeRoles = roles;
+        }
+
+        internal sealed partial class FoundryFloor
+        {
+            // docs/72's moth as this floor plays it (null on every other), for a horde where only every n-th small one is one
+            // (FoundryLevers.MothEvery).
+            public Enemy Moth;
         }
 
         internal sealed partial class FoundryResult
@@ -190,6 +209,8 @@ namespace Cryptforge.Tests
             // toll's pillar on the Choir (null off it, or without his lever); the hero's harm named for the ring or the spot.
             private Foe _husher;
             private float _husherGoneAt = float.NaN;
+            // The horde's small ones spawned on the floor (FoundryLevers.MothEvery).
+            private int _smallSpawned;
             private TollHush _tollHush;
             private string _newFloorHarm;
             // When the great bell and the ring last struck the hero, for the reading of both within a second.
@@ -219,6 +240,7 @@ namespace Cryptforge.Tests
             {
                 _husher = null;
                 _husherGoneAt = float.NaN;
+                _smallSpawned = 0;
                 _tollHush = _newFloor == NewFloor.Choir && _floor.FloorNumber >= PlacedChoirFloor && _levers.PlaysHusher
                     ? new TollHush()
                     : null;
@@ -231,9 +253,12 @@ namespace Cryptforge.Tests
             // ---- The spawns -------------------------------------------------------------------------------------------
 
             // SpawnHordeFoe's hook: the horde's next Grunt as the Husher when he is due (HusherRule.IsDue on the floor's clock,
-            // the gate as the boss has walked out of it); the role's own body otherwise.
+            // the gate as the boss has walked out of it), its small one a moth by FoundryLevers.MothEvery; the role's own body
+            // otherwise.
             private Enemy HordeBody(Enemy definition)
             {
+                if (_floor.Moth != null && definition == PollenWraith)
+                    return _levers.MothEvery > 0 && _smallSpawned++ % _levers.MothEvery == 0 ? _floor.Moth : definition;
                 if (_tollHush == null || definition != Grunt)
                     return definition;
                 NoteHusherGone();
@@ -255,7 +280,7 @@ namespace Cryptforge.Tests
             // Every spawn's hook once the body has its place in its pack: a moth flies, the Husher is the floor's one.
             private void NewFloorSpawned(Foe foe)
             {
-                if (IsMoth(foe.Definition))
+                if (IsMoth(foe.Definition) && !_levers.MothWalks)
                     foe.Motion.SetFlying(foe.Slot, true);
                 if (_tollHush == null || foe.Definition.Name != HusherName)
                     return;

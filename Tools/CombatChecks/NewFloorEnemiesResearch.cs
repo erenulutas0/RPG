@@ -20,7 +20,7 @@ namespace Cryptforge.Tests
     // the four), then docs/72's sweeps as words: "thrall:tperiod=6:tshare=0.1:thp=350", "all:mesc=1".
     //   Thrall   tfirst tperiod twarn touter tshare thp (health) twait=1 (no warning while the great bell swings)
     //   Husher   hfirst hnext hpillar hhp (x the Grunt's)
-    //   Moth     mspeed mesc=1 (the elite post's and the gate's small ones too)
+    //   Moth     mspeed mhp mreach mwalk=1 (it walks: no wings) mevery (the horde's small ones) mesc=1 (the elite post's and the gate's small ones too)
     //   Stalker  sstand severy swarn sshare sleap (distance) sleaps=0 (never) shp (health)
     //
     // Explicit:
@@ -43,7 +43,8 @@ namespace Cryptforge.Tests
             "warnings", "rings", "ring_struck", "ring_inside", "ring_in", "ring_out", "ring_ignored", "ring_bell", "mauls", "ring_taken",
             "spots", "spot_struck", "spot_ignored", "leaps", "leaps_spent", "leaps_up", "kicks", "spot_taken",
             "hushers", "hushes", "hush_s", "husher_fell", "husher_fell_hushing", "husher_left", "husher_on", "hushed_tolls",
-            "small_taken", "small_kills", "grunt_taken", "fight_s", "horde_taken", "ash_s", "leashed"
+            "small_taken", "small_kills", "grunt_taken", "fight_s", "horde_taken", "ash_s", "leashed",
+            "horde_alive", "horde_grunts", "grunt_life", "grunt_fire", "horde_runners", "runner_life", "runner_fire", "small_life", "small_fire"
         };
 
         private sealed class Row
@@ -98,6 +99,10 @@ namespace Cryptforge.Tests
                     case "hpillar": husher.PillarRange = value; break;
                     case "hhp": husher.HealthScale = value; break;
                     case "mspeed": levers.MothSpeed = value; break;
+                    case "mevery": levers.MothEvery = (int)value; break;
+                    case "mhp": levers.MothHealth = value; break;
+                    case "mreach": levers.MothReach = value; break;
+                    case "mwalk": levers.MothWalks = value > 0f; break;
                     case "mesc": levers.NewFloorMothEscorts = value > 0f; break;
                     case "sstand": stalker.StandRange = value; stalker.WalkRange = value + 2f; break;
                     case "severy": stalker.SpotEvery = value; break;
@@ -244,11 +249,23 @@ namespace Cryptforge.Tests
                     f.StalkerSpotTaken / max,
                     f.Hushers, f.HusherHushes, f.HushSeconds, f.HusherFell, f.HusherFellHushing, f.HusherLeft, f.HusherWalkedOn, f.HushedTolls,
                     f.TakenFromSmall / max, f.SmallKills, f.TakenFromGrunts / max, Math.Max(0f, f.WardenSeconds), f.TakenFromHorde / max,
-                    f.AshSeconds, f.OpenLeashed
+                    f.AshSeconds, f.OpenLeashed,
+                    f.HordeMeanAlive, Count(f, "Grunt"), Life(f, "Grunt", false), Life(f, "Grunt", true), Count(f, "Runner"),
+                    Life(f, "Runner", false), Life(f, "Runner", true),
+                    Math.Max(Life(f, "Cinder Mite", false), Life(f, "Void Moth", false)), Math.Max(Life(f, "Cinder Mite", true), Life(f, "Void Moth", true))
                 };
             }
             row.Completed = all && n == floors;
             return row;
+        }
+
+        // The horde's bodies of a kind felled on the floor, and their mean life or their mean seconds under fire.
+        private static int Count(DescentSimulation.FoundryResult f, string kind) => f.Kills.Count(k => k.Horde && k.Kind == kind);
+
+        private static float Life(DescentSimulation.FoundryResult f, string kind, bool underFire)
+        {
+            var of = f.Kills.Where(k => k.Horde && k.Kind == kind).ToList();
+            return of.Count == 0 ? 0f : of.Average(k => underFire ? k.UnderFire : k.Lifetime);
         }
 
         // ---- The tables ----------------------------------------------------------------------------------------------
@@ -343,6 +360,17 @@ namespace Cryptforge.Tests
                 var b = Cell(v, c);
                 string M(string column, string format = "0.0", float by = 1f) => Mean(b, 5, column, "reached", format, by);
                 md.AppendLine($"| {v} | {c} | {M("small_kills")} | {M("small_taken", "0.0", 100f)} | {M("horde_taken", "0.0", 100f)} | {M("leashed")} | {M("taken", "0.0", 100f)} |");
+            }
+
+            md.AppendLine("\n## Floor 5's horde (a floor 5 reached: the living at once; felled, life s, under fire s)\n");
+            md.AppendLine("| Variant | Cohort | Alive | Grunts | Runners | Small ones | Grunts' harm % |");
+            md.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (string v in variants)
+            foreach (string c in cohorts)
+            {
+                var b = Cell(v, c);
+                string M(string column, string format = "0.0", float by = 1f) => Mean(b, 5, column, "reached", format, by);
+                md.AppendLine($"| {v} | {c} | {M("horde_alive")} | {M("horde_grunts")}, {M("grunt_life")}, {M("grunt_fire", "0.00")} | {M("horde_runners")}, {M("runner_life")}, {M("runner_fire", "0.00")} | {M("small_kills")}, {M("small_life")}, {M("small_fire", "0.00")} | {M("grunt_taken", "0.0", 100f)} |");
             }
 
             md.AppendLine("\n## Deaths on floors 4 and 5 by the killing blow\n");
