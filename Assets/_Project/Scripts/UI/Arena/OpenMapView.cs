@@ -12,8 +12,9 @@ namespace Cryptforge.UI
     // for the faces, edges, blocks and marks), the lava under a tiling ember texture whose tint pulses (one colour set a
     // frame, nothing allocated). Each marker's label is a TextMesh beside it. Flat colours, not art: the owner judges the
     // shapes and the walk on the phone, the art is P1's.
-    // An enclosed floor with its painted stone (PlatformMaterialSet.HallFor) is drawn by HallSurface instead: seven meshes over
-    // the whole map, each with its own material, and of the greybox only the marks no other view draws.
+    // An enclosed floor with its painted stone (PlatformMaterialSet.HallFor) is drawn by HallSurface instead: a few meshes over
+    // the whole map, each with its own material, and its objects by HallPropsView (without them, plain blocks and the
+    // greybox's marks for the Forge and the gate).
     public sealed class OpenMapView : MonoBehaviour
     {
         // Sorting orders: the lava under all terrain, the terrain (the court's paving rank and below it), the marks and their
@@ -46,6 +47,8 @@ namespace Cryptforge.UI
         // For tests and captures: the plan drawn, its renderers, the vertices they hold, the labels, the lava's tint now.
         public OpenMapGreybox Plan => _plan;
         public bool IsPainted => _stone.Count > 0;
+        // The floor's painted objects; null where it has none.
+        public HallPropsView Props { get; private set; }
         public int RendererCount => _renderers.Count;
         public int VertexCount { get; private set; }
         public int LabelCount => _labels.Count;
@@ -64,16 +67,30 @@ namespace Cryptforge.UI
             return new ArenaGeometry(middle - halfDepth, middle + halfDepth, map.Columns * 2.5f, map, sites);
         }
 
-        internal void Build(OpenMap map, Material sprites, PlatformMaterialSet.HallStone stone = default)
+        internal void Build(OpenMap map, Material sprites, PlatformMaterialSet.HallStone stone = default,
+            string hall = null)
         {
-            _plan = OpenMapGreybox.Build(map, stone.IsComplete);
+            IReadOnlyList<HallProp> props = HallProps.For(hall, map);
+            bool objects = stone.IsComplete && HallPropsView.Covers(stone.Props, props);
+            _plan = OpenMapGreybox.Build(map, stone.IsComplete, !objects);
             Material source = sprites != null ? sprites : new Material(Shader.Find("Sprites/Default"));
             _tile = PavingTile();
             _lavaTexture = LavaTexture();
             _terrain = new Material(source) { name = "Open map greybox (scene)", mainTexture = _tile };
             _lava = new Material(source) { name = "Open map lava (scene)", mainTexture = _lavaTexture };
             if (stone.IsComplete)
-                BuildStone(HallSurface.Build(map), source, stone);
+            {
+                HallSurface surface = HallSurface.Build(map, objects ? HallProps.CoveredLevels(map, props) : null);
+                if (objects && stone.Props.Inlay != null)
+                    surface.LayInlay(HallProps.InlayOf(hall, map));
+                BuildStone(surface, source, stone);
+            }
+            if (objects)
+            {
+                Props = new GameObject("Hall props").AddComponent<HallPropsView>();
+                Props.transform.SetParent(transform, false);
+                Props.Build(props, stone.Props, sprites != null ? sprites : SharedSpriteMaterial.For(null));
+            }
             if (sprites == null)
                 Destroy(source);
             foreach (OpenMapGreyboxChunk chunk in _plan.Chunks)
@@ -94,6 +111,8 @@ namespace Cryptforge.UI
         {
             AddStone("Stone under", surface.Under, source, null, TerrainOrder);
             AddStone("Stone floor", surface.Floor, source, stone.Floor, TerrainOrder);
+            if (!surface.Inlay.IsEmpty)
+                AddStone("Stone inlay", surface.Inlay, source, stone.Props.Inlay, TerrainOrder);
             AddStone("Stone shade", surface.Ink, source, null, TerrainOrder);
             AddStone("Stone steps", surface.Step, source, stone.Wall, TerrainOrder);
             AddStone("Stone lips", surface.Lip, source, stone.Trim, TerrainOrder);

@@ -1161,3 +1161,27 @@ so there is no backdrop plate: past the walls is ink.
 - **Open.** The objects (the bell, the pillars, the dome, the telescopes, the forges, the gates, two floor inlays) are briefed
   in `ArtDirection/2026-12-12/new-floor-props-01/TASK.md`; until then the dais, the pillars and the dome are plain blocks. Not
   seen on a phone.
+
+## 11. The objects as built (2026-12-12)
+
+What stands on the two floors, modelled in Blender by the owner's ChatGPT to the lead's brief and accepted in one round (17
+pictures; `ArtDirection/2026-12-12/new-floor-props-01`, untracked: `TASK.md`, `REPORT.md`). One was changed: the delivered
+pillar, a small dark box on a wide tray, read as an open chest in play, so the lead gave it a pillar's proportions and a pale
+stone top in the same script (`new-floor-props-02`; the script also at `Tools/ArtReview/BuildBlenderFloorProps.py`).
+
+- **The layout.** `HallProps` (`Scripts/Art`, pure): the bell, eight pillars, the forge and the gate on the Choir; the dome, two
+  telescopes, two armillaries and the hearth on the Observatory, each on the solid cells the map already has for it. Under
+  them `HallSurface` draws floor, not a block. No cell or rule changed.
+- **The pictures.** `Art/Environment/Halls/Props`, packed by `Tools/ArtReview/PackHallProps.py`: 128 texels a unit, ASTC 6x6,
+  about 4.1 MiB on Android; a `HallPropSet` a floor. The bell is one still picture and five windows of its swing.
+- **The view.** `HallPropsView`: each object sorts as an actor does, by its footprint's centre on the actors' order, so whoever
+  stands south of it is drawn over it and whoever stands north behind it. The brief's height rule keeps the helmet of
+  anybody behind one in sight; an object the hero stands behind also thins.
+- **The bell swings.** `BellSwing`: through the toll's warning (or Nine's breath) it rocks wider and wider, meets the toll at
+  its full swing and dies away in about three seconds. It reads the clock and changes nothing of it.
+- **The doors.** The Choir's gate and the dome's door stand shut until the floor's way out opens.
+- **The inlays.** Two brass rings round the bell; a silver star chart on the Observatory's middle terrace.
+- **The mute** on the pillar Nine hushes (docs/71 N2) stands on the painted pillar's top.
+- **Checks.** `HallPropsTests`, `FloorThemeTests`, `NewFloorsFlowTests`. Nothing of the greybox is left on these two floors.
+- **Open.** Not seen on a phone. An enemy behind an object shows its head alone and the object does not thin for it. The
+  altars are still the rings every floor has.

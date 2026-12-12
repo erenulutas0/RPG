@@ -150,6 +150,19 @@ namespace Cryptforge.Tests
                     queue=renderer.sharedMaterial.renderQueue;
                 }
             Assert.That(queue,Is.GreaterThan(3000));
+            HallPropsView props=view.Props;
+            Assert.That(props,Is.Not.Null,"Its objects stand on it (docs/66 section 11)...");
+            Assert.That(props.Count,Is.EqualTo(3+ChoirOfGearsLayout.PillarCount),"...the bell, the forge, the gate and the pillars.");
+            foreach(OpenMapGreyboxChunk chunk in view.Plan.Chunks)
+                Assert.That(chunk.Markers.IsEmpty,Is.True,"No greybox mark is left.");
+            for(int i=0;i<props.Count;i++)
+            {
+                HallProp prop=props.PropOf(i);
+                Transform stand=props.PictureOf(i).transform.parent;
+                Assert.That(stand.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder,Is.EqualTo(GroundedSorting.ActorOrder),prop.Name);
+                Assert.That(stand.position.y,Is.EqualTo(ArenaFloor.WorldY(prop.Y)).Within(1e-4f),prop.Name+" sorts by its footprint's centre, as actors by their feet.");
+            }
+            Assert.That((props.BellFrame,props.IsDoorOpen),Is.EqualTo((0,false)),"The bell at rest, the gate shut.");
 
             yield return Frames(setup,movement,30);
             Assert.That(encounter.RoomNumber,Is.EqualTo(1),"The first hall...");
@@ -202,12 +215,17 @@ namespace Cryptforge.Tests
             Assert.That(bell.Clock.IsWarning,Is.True,"The swing before the toll.");
             Assert.That(view.IsWarningShown,Is.True,"A ring swells round the dais...");
             Assert.That(view.ShownGlow,Is.GreaterThan(0f),"...and the dais glows.");
+            HallPropsView props=arena.OpenMapView.Props;
             bool waveSeen=false;
+            int west=0,east=0;
             for(int i=0;i<240&&paid.Count==0;i++)
             {
                 yield return Frame(setup,movement);
                 waveSeen|=view.IsWaveShown;
+                west=Mathf.Min(west,props.BellFrame);
+                east=Mathf.Max(east,props.BellFrame);
             }
+            Assert.That((west,east),Is.EqualTo((-BellSwing.Full,BellSwing.Full)),"The painted bell swings full both ways with its toll.");
             Assert.That(bell.Clock.Tolls,Is.EqualTo(tolls+1),"One toll.");
             Assert.That(paid.Count,Is.EqualTo(1),"Its front strikes the hero in the open lane once.");
             Assert.That(paid[0],Is.EqualTo(BellRule.Pay(hero.Maximum,BellRule.HeroShare)).Within(1e-4f),"A tenth of its maximum.");
@@ -293,6 +311,25 @@ namespace Cryptforge.Tests
             OpenMapSites sites=encounter.NewFloorSites;
             Assert.That(sites.Hazard,Is.EqualTo(FloorHazard.AshTide));
             Assert.That(arena.IsCourtShown,Is.False);
+            HallPropsView props=arena.OpenMapView.Props;
+            Assert.That(props,Is.Not.Null);
+            Assert.That((props.Count,props.IsDoorOpen),Is.EqualTo((6,false)),"The dome shut, two telescopes, two armillaries, the hearth.");
+            for(int i=0;i<props.Count;i++)
+                Assert.That(props.PictureOf(i).transform.localPosition.y,Is.EqualTo(props.PropOf(i).Level*OpenMap.LevelLift).Within(1e-4f),
+                    props.PropOf(i).Name+" lifted onto its terrace.");
+            // Behind the hearth the hero shows through it.
+            int hearth=-1;
+            for(int i=0;i<props.Count;i++)if(props.PropOf(i).Name==HallProps.Hearth)hearth=i;
+            Assert.That(props.AlphaOf(hearth),Is.EqualTo(1f));
+            movement.PlaceAt(props.PropOf(hearth).X,props.PropOf(hearth).Y+4f);
+            for(int i=0;i<30;i++)yield return Frame(setup,movement);
+            Assert.That(props.AlphaOf(hearth),Is.EqualTo(HallPropsView.ThinAlpha),"It thins while he stands behind it...");
+            movement.PlaceAt(props.PropOf(hearth).X+4f,props.PropOf(hearth).Y);
+            for(int i=0;i<30;i++)yield return Frame(setup,movement);
+            Assert.That(props.AlphaOf(hearth),Is.EqualTo(1f),"...and stands whole again.");
+            sites.Entry(out float startX,out float startY);
+            movement.PlaceAt(startX,startY);
+            yield return Frame(setup,movement);
             sites.Entry(out float ex,out float ey);
             sites.RoomSite(0,1,out float dx,out float dy);
             sites.GateExitSpot(out float gx,out float gy);
@@ -432,6 +469,7 @@ namespace Cryptforge.Tests
             FoundryRunDriver.Keep(setup,hero);
             Assert.That(encounter.IsGateExitOpen,Is.True,"The Warden's fall opens the gate.");
             Assert.That((encounter.ExitFloorX,encounter.ExitFloorY),Is.EqualTo((gx,gy)),"At G's landing.");
+            Assert.That(arena.OpenMapView.Props.IsDoorOpen,Is.True,"Its painted door stands open.");
             FoundryRunDriver.Place(hero,gx,gy);
             yield return FoundryRunDriver.Until(setup,hero,()=>!encounter.IsGateExitOpen,20f);
             Assert.That(encounter.IsGateExitOpen,Is.False,"Held, the gate is walked out of.");
@@ -509,10 +547,11 @@ namespace Cryptforge.Tests
             System.Action warning=()=>view.Refresh(Step);
             System.Action leash=()=>encounter.TickNewFloor(1e-4f);
             System.Action walk=()=>{movement.Motion.Move(0f,1f,Step,geometry);movement.Motion.Move(0f,-1f,Step,geometry);};
-            bellFrame();warning();leash();walk();
+            System.Action swing=()=>arena.OpenMapView.Props.Tick(Step);
+            bellFrame();warning();leash();walk();swing();
             int total=0;
             var report=new System.Text.StringBuilder();
-            foreach(var (name,action) in new[]{("bell",bellFrame),("warning",warning),("leash",leash),("walk",walk)})
+            foreach(var (name,action) in new[]{("bell",bellFrame),("warning",warning),("leash",leash),("walk",walk),("swing",swing)})
             {
                 int count=Allocations(action);
                 report.Append(name).Append(' ').Append(count).Append("; ");

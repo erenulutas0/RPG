@@ -261,9 +261,10 @@ namespace Cryptforge.Art
         }
 
         // The whole map's greybox, planned once a run. Under painted stone (HallSurface) it is only the marks nothing else
-        // draws yet, the Forge's and the gate's, with no letter: the terrain is the stone's, a hall's district is marked by
-        // its seal (ExitSealView) and an altar by its own view.
-        public static OpenMapGreybox Build(OpenMap map, bool painted = false)
+        // draws, the Forge's and the gate's, with no letter: the terrain is the stone's, a hall's district is marked by its
+        // seal (ExitSealView) and an altar by its own view. Where the floor's objects have their pictures too (HallProps: the
+        // forge, the gate), marked is false and nothing is left.
+        public static OpenMapGreybox Build(OpenMap map, bool painted = false, bool marked = true)
         {
             if (map == null)
                 throw new ArgumentNullException(nameof(map));
@@ -274,7 +275,8 @@ namespace Cryptforge.Art
                     greybox.PlanTerrain(chunk);
                     greybox.PlanLava(chunk);
                 }
-            greybox.PlanMarkers(painted);
+            if (marked)
+                greybox.PlanMarkers(painted);
             return greybox;
         }
 

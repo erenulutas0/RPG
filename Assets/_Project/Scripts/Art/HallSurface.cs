@@ -18,8 +18,11 @@ namespace Cryptforge.Art
     // as floor and its wall along the diagonal, so the eye sees a straight wall. The cell stays solid: the hero stops up to
     // half a cell before it.
     //
-    // Seven meshes in drawing order. On the ground, under whatever the floor's rule paints there (the bell's strips, the ash):
-    // Under (ink behind everything, past the screen's reach), Floor, Ink (wall tops, and the shade at a wall's foot), Step and
+    // Under an object with a picture of its own (HallProps: the bell, a pillar, the dome) the solid cells are drawn as floor.
+    //
+    // Eight meshes in drawing order. On the ground, under whatever the floor's rule paints there (the bell's strips, the ash):
+    // Under (ink behind everything, past the screen's reach), Floor, Inlay (the flat metal let into it), Ink (wall tops, and
+    // the shade at a wall's foot), Step and
     // Lip (a terrace's masonry and capping stones). Over it: Wall and Trim, the walls and the blocks that stand on the floor.
     // No two of one column's walls overlap, so the order between columns does not matter.
     public sealed class HallSurface
@@ -54,17 +57,20 @@ namespace Cryptforge.Art
         private static readonly Rgba CapTint = White.Scale(.82f);
 
         private readonly OpenMap _map;
+        // For each cell the level of floor it draws as under an object's picture, or -1; null without any.
+        private readonly int[] _covered;
         private readonly bool[] _island;
         private readonly Run[] _runAt;
 
         public OpenMapGreyboxMesh Under { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Floor { get; } = new OpenMapGreyboxMesh();
+        public OpenMapGreyboxMesh Inlay { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Ink { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Step { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Lip { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Wall { get; } = new OpenMapGreyboxMesh();
         public OpenMapGreyboxMesh Trim { get; } = new OpenMapGreyboxMesh();
-        public int VertexCount => Under.VertexCount + Floor.VertexCount + Ink.VertexCount + Step.VertexCount + Lip.VertexCount + Wall.VertexCount + Trim.VertexCount;
+        public int VertexCount => Under.VertexCount + Floor.VertexCount + Inlay.VertexCount + Ink.VertexCount + Step.VertexCount + Lip.VertexCount + Wall.VertexCount + Trim.VertexCount;
 
         // A column's run of solid cells. Its foot is the line the floor before it ends on and its back the line the floor
         // behind it begins on, each as grid rows at the column's west and east edge (they differ on a diagonal); both drawn
@@ -96,18 +102,22 @@ namespace Cryptforge.Art
             }
         }
 
-        private HallSurface(OpenMap map)
+        private HallSurface(OpenMap map, int[] covered)
         {
             _map = map;
-            _island = Islands(map);
+            _covered = covered;
+            _island = Islands();
             _runAt = new Run[(map.Columns + 2 * Rim) * (map.Rows + 2 * Rim)];
         }
 
-        public static HallSurface Build(OpenMap map)
+        // covered: HallProps.CoveredLevels, or null for a floor whose blocks have no pictures.
+        public static HallSurface Build(OpenMap map, int[] covered = null)
         {
             if (map == null)
                 throw new ArgumentNullException(nameof(map));
-            var surface = new HallSurface(map);
+            if (covered != null && covered.Length != map.Columns * map.Rows)
+                throw new ArgumentException("One level a cell of the map.", nameof(covered));
+            var surface = new HallSurface(map, covered);
             surface.PlanUnder();
             surface.PlanFloors();
             surface.PlanWalls();
@@ -118,14 +128,22 @@ namespace Cryptforge.Art
 
         // ---- Cells -------------------------------------------------------------------------------------------------
 
-        private bool Walkable(int c, int r) => OpenMap.IsWalkable(_map.Cell(c, r));
+        // A cell as it is drawn: the map's, or floor under an object's picture.
+        private byte Cell(int c, int r)
+        {
+            if (_covered == null || c < 0 || r < 0 || c >= _map.Columns || r >= _map.Rows || _covered[r * _map.Columns + c] < 0)
+                return _map.Cell(c, r);
+            return OpenMap.Pack(OpenMapCell.Floor, _covered[r * _map.Columns + c]);
+        }
+
+        private bool Walkable(int c, int r) => OpenMap.IsWalkable(Cell(c, r));
         private bool Solid(int c, int r) => !Walkable(c, r);
-        private bool Level(int c, int r) => OpenMap.KindOf(_map.Cell(c, r)) == OpenMapCell.Floor;
+        private bool Level(int c, int r) => OpenMap.KindOf(Cell(c, r)) == OpenMapCell.Floor;
 
         // The ground's height on a walkable cell at a grid row line of it (a ramp's slope).
         private float Ground(int c, int r, float row)
         {
-            byte cell = _map.Cell(c, r);
+            byte cell = Cell(c, r);
             if (OpenMap.KindOf(cell) == OpenMapCell.Floor)
                 return OpenMap.LevelOf(cell) * OpenMap.LevelLift;
             float inside = Math.Min(r + .999f, Math.Max(r + .001f, row));
@@ -133,9 +151,9 @@ namespace Cryptforge.Art
         }
 
         // The solid cells that stand on the floor: their cells joined side by side never reach the map's rim, or are few.
-        private static bool[] Islands(OpenMap map)
+        private bool[] Islands()
         {
-            int columns = map.Columns, rows = map.Rows;
+            int columns = _map.Columns, rows = _map.Rows;
             var seen = new bool[columns * rows];
             var island = new bool[columns * rows];
             var cells = new List<int>();
@@ -151,12 +169,12 @@ namespace Cryptforge.Art
                         return;
                     }
                     int i = r * columns + c;
-                    if (seen[i] || OpenMap.IsWalkable(map.Cell(c, r)))
+                    if (seen[i] || Walkable(c, r))
                         return;
                     seen[i] = true;
                     cells.Add(i);
                 }
-                if (seen[first] || OpenMap.IsWalkable(map.Cell(first % columns, first / columns)))
+                if (seen[first] || Walkable(first % columns, first / columns))
                     continue;
                 Visit(first % columns, first / columns);
                 for (int k = 0; k < cells.Count; k++)
@@ -203,7 +221,7 @@ namespace Cryptforge.Art
             for (int r = 0; r < _map.Rows; r++)
                 for (int c = 0; c < _map.Columns; )
                 {
-                    byte cell = _map.Cell(c, r);
+                    byte cell = Cell(c, r);
                     OpenMapCell kind = OpenMap.KindOf(cell);
                     if (kind == OpenMapCell.Floor || Solid(c, r) && IsDiagonal(c, r))
                     {
@@ -227,13 +245,23 @@ namespace Cryptforge.Art
         private int FloorLevel(int c, int r)
         {
             if (Level(c, r))
-                return OpenMap.LevelOf(_map.Cell(c, r));
+                return OpenMap.LevelOf(Cell(c, r));
             if (!Solid(c, r) || !IsDiagonal(c, r))
                 return -1;
             for (int dy = -1; dy <= 1; dy += 2)
                 if (Level(c, r + dy))
-                    return OpenMap.LevelOf(_map.Cell(c, r + dy));
+                    return OpenMap.LevelOf(Cell(c, r + dy));
             return -1;
+        }
+
+        // The flat metal let into the floor: one texture over the footprint, its top the north.
+        public void LayInlay(HallProp inlay)
+        {
+            float x0 = inlay.X - inlay.Width * .5f, x1 = x0 + inlay.Width, h = inlay.Level * OpenMap.LevelLift;
+            float y0 = OpenMapGreybox.DrawnY(inlay.Y - inlay.Depth * .5f, h), y1 = OpenMapGreybox.DrawnY(inlay.Y + inlay.Depth * .5f, h);
+            int a = Inlay.Vertex(x0, y0, 0f, 0f, White), b = Inlay.Vertex(x1, y0, 1f, 0f, White);
+            int t = Inlay.Vertex(x1, y1, 1f, 1f, White), d = Inlay.Vertex(x0, y1, 0f, 1f, White);
+            Inlay.Quad(a, b, t, d);
         }
 
         private void Steps(int c, int r)

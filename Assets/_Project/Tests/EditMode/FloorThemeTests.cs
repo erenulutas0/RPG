@@ -165,6 +165,29 @@ namespace Cryptforge.Tests
                 Assert.That((stone.Floor.wrapMode, stone.Wall.wrapMode, stone.Trim.wrapModeU, stone.Trim.wrapModeV),
                     Is.EqualTo((TextureWrapMode.Repeat, TextureWrapMode.Repeat, TextureWrapMode.Repeat, TextureWrapMode.Clamp)));
             }
+            // docs/66 section 11: every object HallProps places has its picture, and each floor its inlay.
+            foreach (string key in new[] { Cryptforge.Art.NewFloorStart.Choir, Cryptforge.Art.NewFloorStart.Observatory })
+            {
+                Cryptforge.Art.HallPropSet props = set.HallFor(key).Props;
+                Assert.That(props, Is.Not.Null, key);
+                Assert.That(props.Inlay, Is.Not.Null, key);
+                foreach (Cryptforge.Art.HallProp prop in Cryptforge.Art.HallProps.For(key, Cryptforge.Art.NewFloorStart.Build(key)))
+                {
+                    Assert.That(props.TryFind(prop.Name, out Cryptforge.Art.HallPropSet.Entry entry), Is.True, prop.Name);
+                    bool bell = prop.Name == Cryptforge.Art.HallProps.Bell;
+                    bool door = prop.Name == Cryptforge.Art.HallProps.ChoirGate || prop.Name == Cryptforge.Art.HallProps.Dome;
+                    Assert.That(entry.Frames.Length, Is.EqualTo(bell ? 2 * Cryptforge.Art.BellSwing.Full + 1 : door ? 2 : 1), prop.Name);
+                    Assert.That(entry.Still != null, Is.EqualTo(bell), prop.Name);
+                    foreach (Sprite frame in entry.Frames)
+                    {
+                        Assert.That(frame, Is.Not.Null, prop.Name);
+                        Assert.That(frame.pixelsPerUnit, Is.EqualTo(128f), frame.name);
+                        // Nobody it stands before is hidden past the helmet: the brief's height rule, thin parts included.
+                        if (prop.Thins)
+                            Assert.That(frame.bounds.max.y - prop.Depth * .25f, Is.LessThan(1.25f), frame.name);
+                    }
+                }
+            }
             Assert.That(set.HallFor(null).IsComplete, Is.False);
             Assert.That(set.HallFor("court").IsComplete, Is.False);
         }

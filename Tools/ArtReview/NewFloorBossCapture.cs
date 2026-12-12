@@ -43,12 +43,12 @@ namespace Cryptforge.Tests
 
         [UnityTest, Timeout(900000)] public IEnumerator ChoirHall()
         {
-            yield return Tour(4, "choir", new[] { (0f, 11f), (0f, 22f), (12f, 22f), (-19f, 30f), (-17f, 47f), (0f, 51f), (-9f, 16f), (12f, 40f) });
+            yield return Tour(4, "choir", new[] { (0f, 11f), (0f, 22f), (12f, 22f), (-19f, 30f), (-17f, 47f), (0f, 51f), (-11f, 18f), (12f, 27.6f) });
         }
 
         [UnityTest, Timeout(900000)] public IEnumerator ObservatoryHall()
         {
-            yield return Tour(5, "observatory", new[] { (0f, 10f), (0f, 17f), (-14f, 25f), (9f, 30f), (0f, 40f), (16f, 42f), (-18f, 39f) });
+            yield return Tour(5, "observatory", new[] { (0f, 10f), (0f, 17f), (-14f, 25f), (9f, 30f), (0f, 40f), (16f, 42f), (-18f, 46.6f), (9f, 34.5f) });
         }
 
         private static IEnumerator Tour(int floor, string name, (float x, float y)[] stops)

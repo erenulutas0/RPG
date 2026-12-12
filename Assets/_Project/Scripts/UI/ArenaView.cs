@@ -72,7 +72,7 @@ namespace Cryptforge.UI
             _openGeometry = OpenMapView.Framing(map, sites ?? FoundryMap.Court);
             FoundrySurface.ShowOpenMap(map, this);
             OpenMapView = Child<OpenMapView>("Open Map");
-            OpenMapView.Build(map, _material, _platformMaterials != null ? _platformMaterials.HallFor(hall) : default);
+            OpenMapView.Build(map, _material, _platformMaterials != null ? _platformMaterials.HallFor(hall) : default, hall);
             SetCourtShown(false);
         }
 

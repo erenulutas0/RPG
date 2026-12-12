@@ -48,6 +48,8 @@ namespace Cryptforge.Art
             public Texture2D Floor;
             public Texture2D Wall;
             public Texture2D Trim;
+            // The floor's objects and its inlay; without them its blocks are plain stone.
+            public HallPropSet Props;
             public bool IsComplete => Floor != null && Wall != null && Trim != null;
         }
         [SerializeField] private HallStone _choirStone;

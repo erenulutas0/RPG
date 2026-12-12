@@ -35,7 +35,9 @@ MonoBehaviour:
     Floor: {fileID: 2800000, guid: 9bb4e6bc284f40bea9b15aa8d0bb8adc, type: 3}
     Wall: {fileID: 2800000, guid: 9321b97094af4495a4a97a107138afeb, type: 3}
     Trim: {fileID: 2800000, guid: 0a628f4373cc4021880eb762179e65f6, type: 3}
+    Props: {fileID: 11400000, guid: b922ac39d53b40dd81bbd5481ea52a9b, type: 2}
   _observatoryStone:
     Floor: {fileID: 2800000, guid: 5fd6237f8cbe4b87af4223d5b45f3a28, type: 3}
     Wall: {fileID: 2800000, guid: 25db276cafd0469d9da3f3e6c9c9e507, type: 3}
     Trim: {fileID: 2800000, guid: a81f51cc3aa24e76803b550a8df03f7e, type: 3}
+    Props: {fileID: 11400000, guid: 80657693666c41a2976693fce7a486d9, type: 2}

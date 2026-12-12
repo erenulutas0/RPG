@@ -3,6 +3,7 @@ using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Cryptforge.UI
 {
@@ -94,6 +95,9 @@ namespace Cryptforge.UI
         private readonly Material[] _tickMaterials = new Material[CountTicks];
         private MeshRenderer _mute;
         private Material _muteMaterial;
+        private Transform _muteStand;
+        // The painted pillar's top, over its footprint's centre.
+        private const float MuteLift = 1.35f;
 
         // For tests and captures: what is on show.
         // docs/71 N2: his count's ticks lit on the dais (0 while he does not conduct), the pillar drawn hollow (-1 none),
@@ -172,6 +176,15 @@ namespace Cryptforge.UI
             }
             _mute = FloorRuleShapes.Renderer(_holder, "Nine Hushed Mute", _tickMesh, sprites, RingOrder, out _muteMaterial);
             _mute.transform.localScale = new Vector3(MuteRadius / TickRadius, MuteRadius / TickRadius, 1f);
+            // On a painted pillar the mute stands as the pillar does (HallPropsView), a hair nearer the camera.
+            if (_arena.OpenMapView != null && _arena.OpenMapView.Props != null)
+            {
+                _muteStand = new GameObject("Nine Hushed Mute Stand").transform;
+                _muteStand.SetParent(_holder, false);
+                _muteStand.gameObject.AddComponent<SortingGroup>().sortingOrder = GroundedSorting.ActorOrder;
+                _mute.transform.SetParent(_muteStand, false);
+                _mute.transform.localPosition = new Vector3(0f, MuteLift + .01f, 0f);
+            }
             _muteMaterial.color = MuteColour;
             _mute.enabled = false;
 
@@ -394,7 +407,9 @@ namespace Cryptforge.UI
                     PaintStrip(pillar, HollowNear, HollowFar);
                 _hollow = pillar;
                 _stripMesh.SetColors(_stripColours);
-                if (pillar >= 0)
+                if (pillar >= 0 && _muteStand != null)
+                    _muteStand.localPosition = FloorRuleShapes.Drawn(_hall.PillarX(pillar), _hall.PillarY(pillar), -.01f);
+                else if (pillar >= 0)
                     _mute.transform.localPosition = FloorRuleShapes.Drawn(_hall.PillarX(pillar), _hall.PillarY(pillar),
                         OpenMapGreybox.BlockRaise + .02f);
             }
