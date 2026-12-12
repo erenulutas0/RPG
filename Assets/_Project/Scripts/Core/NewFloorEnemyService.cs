@@ -156,6 +156,9 @@ namespace Cryptforge.Core
             BellHall hall = bell != null ? bell.Hall : null;
             if (hall == null)
                 return false;
+            // The forge holds the horde frozen, and him in it.
+            if (encounter.IsInNonCombatRoom)
+                return husher.Clock.HoldsWeapon;
             clock.Advance(Time.deltaTime, hall, x, y, encounter.HeroFloorX, encounter.HeroFloorY, bell.IsConducted);
             encounter.SetHordeWalkShare(husher.Body, clock.Speed(1f));
             husher.ActFrame = clock.IsHushing ? 1 : clock.IsRising ? 0 : -1;

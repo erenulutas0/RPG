@@ -110,6 +110,8 @@ namespace Cryptforge.Tests
             // docs/71 N2 and A2: the scene plays each floor's own boss (the simulation's levers on).
             levers.NewFloorBoss = DescentSimulation.NewFloorBoss.Own;
             levers.NewFloorAstronomer = true;
+            // docs/72: ...and its own enemies.
+            levers.NewFloorEnemies = true;
             DescentSimulation.FoundryFloor floor = SimulationFloor(number, levers);
             FoundrySimulationSceneValueTests.AssertFloor(asset, floor, wraiths: true);
             Assert.That(asset.DisplayName, Is.EqualTo(name));
@@ -145,7 +147,9 @@ namespace Cryptforge.Tests
                 Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(DescentSimulation.FloorThreeGateSeconds), "the Gardens' 3:00");
             int elite = Array.IndexOf(floor.Kinds, RoomKind.Elite);
-            Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_cinder_bloom"), "Thorn Post's elite");
+            Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_bell_thrall" : "enemy_lens_stalker"), "its elite post's own (docs/72)");
+            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_pollen_wraith" : "enemy_void_moth"));
+            AssertHusher(asset, nine);
 
             // Its tier: the growth above a floor the simulation's floor carries, read by the same never-inlined bodies.
             Assert.That((asset.TierGrowth, asset.TierFromFloor), Is.EqualTo((floor.TierGrowth, floor.TierFromFloor)));
@@ -158,6 +162,25 @@ namespace Cryptforge.Tests
             Assert.That(asset.EnemyHealthMultiplier, Is.EqualTo(floor.ClimbHealth).Within(1e-5f), "the authored copy of the tier");
             Assert.That(asset.EnemyDamageMultiplier, Is.EqualTo(floor.ClimbDamage).Within(1e-5f));
             Assert.That(asset.AuthoredHealthAt(number), Is.EqualTo(asset.EnemyHealthMultiplier), "not raised: it is climb-scaled");
+        }
+
+        // docs/72 section 3: the Choir's horde has its Husher, the Grunt's body at HusherRule's scales as the simulation reads
+        // them (HordeBody); no other floor has one.
+        private static void AssertHusher(FloorDefinition asset, bool choir)
+        {
+            if (!choir)
+            {
+                Assert.That(asset.HordeHusher, Is.Null);
+                return;
+            }
+            EnemyDefinition husher = asset.HordeHusher, grunt = asset.HordeRoleAt(1);
+            Assert.That((husher.Id, grunt.Id), Is.EqualTo(("enemy_husher", "enemy_grunt")));
+            Assert.That(husher.MaximumHealth, Is.EqualTo(HusherRule.Scaled(grunt.MaximumHealth, HusherRule.HealthScale)));
+            Assert.That(husher.Weapon.Damage, Is.EqualTo(HusherRule.Scaled(grunt.Weapon.Damage, HusherRule.DamageScale)));
+            Assert.That((husher.Weapon.Interval, husher.Weapon.Range, husher.Weapon.InitialDelay),
+                Is.EqualTo((grunt.Weapon.Interval, grunt.Weapon.Range, grunt.Weapon.InitialDelay)));
+            Assert.That((husher.MoveSpeed, husher.GoldReward, husher.ExperienceReward),
+                Is.EqualTo((grunt.MoveSpeed, grunt.GoldReward, grunt.ExperienceReward)));
         }
 
         // Every shipped floor's tier reads exactly what it read before (ClimbScaling.Health / Damage by its number, or its

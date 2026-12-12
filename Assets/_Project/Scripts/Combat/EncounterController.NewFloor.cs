@@ -186,7 +186,7 @@ namespace Cryptforge.Combat
         // Whether the horde's next enemy, of this role, walks in as the floor's Husher (HusherRule.IsDue on the floor's clock).
         private bool HusherWalksIn(int role) =>
             role == HusherRole && _currentFloor.HordeHusher != null && IsOnNewFloor &&
-            HusherRule.IsDue(FloorClockSeconds, _husher != null, _rooms[_floorProgress.RoomIndex].Kind == RoomKind.Boss, _husherGoneAt);
+            HusherRule.IsDue(FloorClockSeconds, _husher != null, _gateBossWave || _gateExitOpen, _husherGoneAt);
 
         // A horde enemy fell or left the floor standing: the Husher's going starts the next one's wait.
         private void NoteHusherGone(SpawnedEnemy enemy)
