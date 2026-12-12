@@ -272,6 +272,18 @@ namespace Cryptforge.Tests
                 Is.EqualTo(new[] { false }));
         }
 
+        [Test]
+        public void TheChoirsRowsForTheHusher()
+        {
+            // Nine's R4-hush at the floor's own 2.0 s swing, the floor's shelters out of the hall counted (docs/71 11.3's rows
+            // prove it at his 2.5 s breath only: at 2.0 s by the strips alone thirty cells a pillar are out of the race).
+            NineValidation v = ChoirOfGearsValidator.ValidateHusher();
+            Assert.That(v.BreathTwo, Is.EqualTo(BellRule.WarningSeconds));
+            Assert.That(v.BreathTwoPast.Count, Is.EqualTo(4), "C1's four on the dais's rim, whatever is hushed");
+            Assert.That(v["R4-hush"].Passed, Is.True, v.Report());
+            Assert.That(v.HushPast, Is.EqualTo(new[] { 7, 7, 7, 7, 9, 8, 8, 9 }));
+        }
+
         // ---- The Void Moth ------------------------------------------------------------------------------------------
 
         // A wall of solid cells across the map at rows 10 and 11.
