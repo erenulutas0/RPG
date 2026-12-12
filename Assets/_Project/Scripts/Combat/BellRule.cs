@@ -442,5 +442,21 @@ namespace Cryptforge.Combat
             lastToll = Tolls;
             return reach == BellReach.Struck;
         }
+
+        // docs/72's Husher: Strikes with one pillar's shadow out (hushed, TollHush.Pillar; -1 for none, then it is Strikes):
+        // a walker the front finds only in that pillar's shadow is struck, one another pillar covers too is not.
+        public bool Strikes(ref int lastToll, float x, float y, int hushed)
+        {
+            if (hushed < 0)
+                return Strikes(ref lastToll, x, y);
+            if (Front < 0f || lastToll == Tolls)
+                return false;
+            BellReach reach = BellRule.Reach(Hall, Front, x, y);
+            if (reach == BellReach.Ahead)
+                return false;
+            lastToll = Tolls;
+            return reach == BellReach.Struck ||
+                   (reach == BellReach.Sheltered && BellRule.ShelteringPillar(Hall, x, y, hushed) < 0);
+        }
     }
 }

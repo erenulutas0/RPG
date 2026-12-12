@@ -72,6 +72,8 @@ namespace Cryptforge.Combat
         // none. A slow never moves an enemy anywhere it would not walk - it only shortens the step toward the same point -
         // so the spacing invariant above holds as it stands (lead decision 4: slow, never knockback).
         private readonly float[] _slow = new float[PackLayout.MaxPackSize];
+        // docs/72's Void Moth and the Lens Stalker's leap (SetFlying): the enemy's step skips the map's pursuit and its walls.
+        private readonly bool[] _flying = new bool[PackLayout.MaxPackSize];
         private readonly int[] _order = new int[PackLayout.MaxPackSize];
         private readonly bool[] _stalled = new bool[PackLayout.MaxPackSize];
 
@@ -188,6 +190,34 @@ namespace Cryptforge.Combat
         // The share of enemy index's step its slow takes away (SetSlow), for tests and the simulation's report.
         public float SlowOf(int index) => _slow[index];
 
+        // Enemy index flies (docs/72 section 4, VoidMothRule): from its next step it heads straight at its point round the
+        // hero - no pursuit round the map's walls, and no ledge, stair or solid cell stops the step - and comes to rest only
+        // over ground a walker could stand on. It still keeps the pack's spacing. A fresh enemy in the place (Replace) walks.
+        public void SetFlying(int index, bool flying)
+        {
+            if (index < 0 || index >= Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            _flying[index] = flying;
+        }
+
+        public bool IsFlying(int index) => _flying[index];
+
+        // Stands enemy index at (x, y), whatever lies between (docs/72 section 5, the Lens Stalker's leap: LensStalkerClock's
+        // AirX, AirY). Refused - false, the enemy where it stood - on a spot the platform or its map does not let it stand on,
+        // unless it flies: a flying one passes over anything. The spacing is the caller's: a step may always widen a gap.
+        public bool Place(int index, float x, float y)
+        {
+            if (index < 0 || index >= Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y))
+                throw new ArgumentOutOfRangeException(nameof(x));
+            if (!_flying[index] && _bounded && !_platform.IsOnPlatform(x, y, HeroMotion.EdgeMargin))
+                return false;
+            _x[index] = x;
+            _y[index] = y;
+            return true;
+        }
+
         public void Replace(int index, IDamageable body, EntryPlacement placement, float speed, float reach)
         {
             if (index < 0 || index >= Count)
@@ -235,6 +265,7 @@ namespace Cryptforge.Combat
             _march[index] = 1f;
             _marchRange[index] = 0f;
             _slow[index] = 0f;
+            _flying[index] = false;
         }
 
         // The body the place holds, null once vacated: for tests.
@@ -322,7 +353,10 @@ namespace Cryptforge.Combat
         // the way, else none.
         private Walk WalkOne(int i, int living, float deltaTime, float heroX, float heroY)
         {
-            if (HasArrived(i) || (Held != null && Held(_x[i], _y[i])))
+            bool flying = _flying[i];
+            // A flying enemy over a wall or a ledge is not there yet, however near the hero: it goes on to its point.
+            if ((HasArrived(i) && (!flying || !_bounded || _platform.IsOnPlatform(_x[i], _y[i], HeroMotion.EdgeMargin))) ||
+                (Held != null && Held(_x[i], _y[i])))
                 return Walk.Stood;
 
             // The enemy's own point on the arc round the hero: its corner's direction turned by its approach angle.
@@ -330,9 +364,10 @@ namespace Cryptforge.Combat
             float directionY = -_outwardX[i] * _approachSin[i] + _outwardY[i] * _approachCos[i];
             float targetX = heroX + directionX * _stop[i];
             float targetY = heroY + directionY * _stop[i];
-            if (_bounded && !_platform.IsStoppingPoint(targetX, targetY, heroX, heroY, HeroMotion.EdgeMargin))
+            if (_bounded && !StopsAt(flying, targetX, targetY, heroX, heroY))
                 TurnOntoPlatform(i, heroX, heroY, ref targetX, ref targetY);
-            _pursuit?.Target(_x[i],_y[i],heroX,heroY,ref targetX,ref targetY);
+            if (!flying)
+                _pursuit?.Target(_x[i],_y[i],heroX,heroY,ref targetX,ref targetY);
             float dx = targetX - _x[i];
             float dy = targetY - _y[i];
             float remainingSquared = dx * dx + dy * dy;
@@ -347,7 +382,7 @@ namespace Cryptforge.Combat
 
             float nextX = stride >= remaining ? targetX : _x[i] + dx / remaining * stride;
             float nextY = stride >= remaining ? targetY : _y[i] + dy / remaining * stride;
-            if(_map!=null&&!_map.Segment(_x[i],_y[i],nextX,nextY,HeroMotion.EdgeMargin))return Walk.Waited;
+            if(_map!=null&&!flying&&!_map.Segment(_x[i],_y[i],nextX,nextY,HeroMotion.EdgeMargin))return Walk.Waited;
             int blocker = Blocker(i, living, nextX, nextY);
             if (blocker == NoEnemy)
             {
@@ -396,12 +431,12 @@ namespace Cryptforge.Combat
 
             float slidX = _x[i] + slideX;
             float slidY = _y[i] + slideY;
-            if(_map!=null&&!_map.Segment(_x[i],_y[i],slidX,slidY,HeroMotion.EdgeMargin))return Walk.Waited;
+            if(_map!=null&&!flying&&!_map.Segment(_x[i],_y[i],slidX,slidY,HeroMotion.EdgeMargin))return Walk.Waited;
             float leftX = targetX - slidX;
             float leftY = targetY - slidY;
             if (leftX * leftX + leftY * leftY >= remainingSquared)
                 return Walk.Waited;
-            if (_bounded && !_platform.IsOnPlatform(slidX, slidY, HeroMotion.EdgeMargin))
+            if (_bounded && !flying && !_platform.IsOnPlatform(slidX, slidY, HeroMotion.EdgeMargin))
                 return Walk.Waited;
             if (Blocker(i, living, slidX, slidY) != NoEnemy)
                 return Walk.Waited;
@@ -410,6 +445,12 @@ namespace Cryptforge.Combat
             _y[i] = slidY;
             return Walk.Walked;
         }
+
+        // Whether an enemy may stop at (x, y) round the hero: a walker by the map's stopping point (nothing between it and the
+        // hero), a flying one over any ground that would hold it.
+        private bool StopsAt(bool flying, float x, float y, float heroX, float heroY) => flying
+            ? _platform.IsOnPlatform(x, y, HeroMotion.EdgeMargin)
+            : _platform.IsStoppingPoint(x, y, heroX, heroY, HeroMotion.EdgeMargin);
 
         // Turns the target round the hero, step by step both ways, to the first point that lies on the platform - on a
         // map, the first the map lets an enemy stop at to strike the hero (ArenaGeometry.IsStoppingPoint). When both
@@ -427,9 +468,8 @@ namespace Cryptforge.Combat
                 float anticlockwiseY = heroY + offsetX * sin + offsetY * cos;
                 float clockwiseX = heroX + offsetX * cos + offsetY * sin;
                 float clockwiseY = heroY - offsetX * sin + offsetY * cos;
-                bool anticlockwise =
-                    _platform.IsStoppingPoint(anticlockwiseX, anticlockwiseY, heroX, heroY, HeroMotion.EdgeMargin);
-                bool clockwise = _platform.IsStoppingPoint(clockwiseX, clockwiseY, heroX, heroY, HeroMotion.EdgeMargin);
+                bool anticlockwise = StopsAt(_flying[i], anticlockwiseX, anticlockwiseY, heroX, heroY);
+                bool clockwise = StopsAt(_flying[i], clockwiseX, clockwiseY, heroX, heroY);
                 if (!anticlockwise && !clockwise)
                     continue;
 

@@ -250,6 +250,13 @@
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Astronomer.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/AstronomerSimulationTests.cs" />
     <Compile Include="NewFloorBossesResearch.Astronomer.cs" />
+    <!-- docs/72's E1 (2026-12-13): the four enemies of floors 4 and 5 - their rules (BellThrallRule, HusherRule, VoidMothRule,
+         LensStalkerRule; PackMotion.SetFlying and Place) and their tests. -->
+    <Compile Include="../../Assets/_Project/Scripts/Combat/BellThrallRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/HusherRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/VoidMothRule.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/LensStalkerRule.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NewFloorEnemyRuleTests.cs" />
     <!-- docs/67 (2026-12-06): progression and time pressure - the danger curve, the horde's pay past the clock, the
          overlevel and the sweep's share (FoundryLevers.Progression), the farmer, the no-pickup and the slow human
          (FoundryLevers.ProgressionPilot), each off by default; its tests and its probe (explicit). -->
