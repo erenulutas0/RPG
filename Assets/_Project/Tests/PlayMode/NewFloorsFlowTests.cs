@@ -136,12 +136,20 @@ namespace Cryptforge.Tests
 
             OpenMapView view=arena.OpenMapView;
             Assert.That(view,Is.Not.Null);
-            Assert.That(view.VertexCount,Is.InRange(1000,20000),"A greybox of a few thousand vertices.");
-            Assert.That(view.LabelCount,Is.EqualTo(view.Plan.Labels.Count));
-            var labels=new HashSet<string>();
-            for(int i=0;i<view.LabelCount;i++)labels.Add(view.LabelText(i));
-            foreach(string name in new[]{"E","D1","D2","D3","D4","F","G","Y1","Y2","H1","H8"})
-                Assert.That(labels.Contains(name),Is.True,name+" is marked.");
+            Assert.That(view.IsPainted,Is.True,"The Choir wears its painted stone (docs/66 section 10)...");
+            Assert.That(view.VertexCount,Is.InRange(1000,20000),"...of a few thousand vertices...");
+            Assert.That(view.LabelCount,Is.Zero,"...and no greybox letters.");
+            int queue=0;
+            foreach(MeshRenderer renderer in view.Renderers)
+                if(renderer.name.StartsWith("Stone"))
+                {
+                    bool wall=renderer.name=="Stone walls"||renderer.name=="Stone caps";
+                    Assert.That(renderer.sortingOrder,Is.EqualTo(wall?OpenMapView.StoneWallOrder:OpenMapView.TerrainOrder),renderer.name);
+                    Assert.That(renderer.sortingOrder,wall?Is.GreaterThanOrEqualTo(BellView.RingOrder):Is.LessThan(BellView.StripOrder));
+                    Assert.That(renderer.sharedMaterial.renderQueue,Is.GreaterThan(queue),"Drawn in the plan's order.");
+                    queue=renderer.sharedMaterial.renderQueue;
+                }
+            Assert.That(queue,Is.GreaterThan(3000));
 
             yield return Frames(setup,movement,30);
             Assert.That(encounter.RoomNumber,Is.EqualTo(1),"The first hall...");

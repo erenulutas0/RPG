@@ -260,18 +260,21 @@ namespace Cryptforge.Art
                 }
         }
 
-        // The whole map's greybox, planned once a run.
-        public static OpenMapGreybox Build(OpenMap map)
+        // The whole map's greybox, planned once a run. Under painted stone (HallSurface) it is only the marks nothing else
+        // draws yet, the Forge's and the gate's, with no letter: the terrain is the stone's, a hall's district is marked by
+        // its seal (ExitSealView) and an altar by its own view.
+        public static OpenMapGreybox Build(OpenMap map, bool painted = false)
         {
             if (map == null)
                 throw new ArgumentNullException(nameof(map));
             var greybox = new OpenMapGreybox(map);
-            foreach (OpenMapGreyboxChunk chunk in greybox._chunks)
-            {
-                greybox.PlanTerrain(chunk);
-                greybox.PlanLava(chunk);
-            }
-            greybox.PlanMarkers();
+            if (!painted)
+                foreach (OpenMapGreyboxChunk chunk in greybox._chunks)
+                {
+                    greybox.PlanTerrain(chunk);
+                    greybox.PlanLava(chunk);
+                }
+            greybox.PlanMarkers(painted);
             return greybox;
         }
 
@@ -730,12 +733,13 @@ namespace Cryptforge.Art
         // docs/66 M1's floor sites: a hall's district (D) its reach's ring (FoundryMap.RoomSiteRadius) round a smaller one,
         // the Forge (F) an anvil in that ring, the gate (G) a portcullis in its hold ring (ExitRule.GateRadius), an altar (Y)
         // its ring (AltarRule.Radius) round a diamond.
-        private void PlanMarkers()
+        private void PlanMarkers(bool painted)
         {
             for (int s = 0; s < _map.Sites.Count; s++)
             {
                 OpenMapSite site = _map.Sites[s];
-                if (site.Kind == OpenMapSiteKind.KeeperStop)
+                if (site.Kind == OpenMapSiteKind.KeeperStop ||
+                    painted && site.Kind != OpenMapSiteKind.Forge && site.Kind != OpenMapSiteKind.Gate)
                     continue;
                 float x = _map.CentreX(site.Column), y = _map.CentreY(site.Row);
                 float h = site.Level >= 0 ? site.Level * OpenMap.LevelLift : SurfaceAt(site.Column, site.Row, site.Row + .5f);
@@ -816,7 +820,8 @@ namespace Cryptforge.Art
                         FloorDiamond(mesh, x, y, .28f, h, AltarColour);
                         break;
                 }
-                _labels.Add(new OpenMapGreyboxLabel(LabelOf(site), s, site.Kind, x, DrawnY(y, h) + labelLift));
+                if (!painted)
+                    _labels.Add(new OpenMapGreyboxLabel(LabelOf(site), s, site.Kind, x, DrawnY(y, h) + labelLift));
             }
         }
 

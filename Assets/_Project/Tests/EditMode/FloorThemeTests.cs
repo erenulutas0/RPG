@@ -150,6 +150,25 @@ namespace Cryptforge.Tests
             Assert.That(set.FoundryPitLining.mainTexture.name, Is.EqualTo("FoundryPitLining"));
         }
 
+        // docs/66 section 10: the two enclosed floors' painted stone, floor, wall and caps each its own; no other floor has any.
+        [Test]
+        public void ThePlatformSetCarriesTheEnclosedFloorsStone()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<Cryptforge.Art.PlatformMaterialSet>(
+                "Assets/_Project/Art/Environment/Platform/PlatformMaterials.asset");
+            foreach ((string key, string name) in new[] { (Cryptforge.Art.NewFloorStart.Choir, "Choir"), (Cryptforge.Art.NewFloorStart.Observatory, "Observatory") })
+            {
+                Cryptforge.Art.PlatformMaterialSet.HallStone stone = set.HallFor(key);
+                Assert.That(stone.IsComplete, Is.True, name);
+                Assert.That((stone.Floor.name, stone.Wall.name, stone.Trim.name),
+                    Is.EqualTo((name + "PavingV1", name + "MasonryV1", name + "CopingV1")));
+                Assert.That((stone.Floor.wrapMode, stone.Wall.wrapMode, stone.Trim.wrapModeU, stone.Trim.wrapModeV),
+                    Is.EqualTo((TextureWrapMode.Repeat, TextureWrapMode.Repeat, TextureWrapMode.Repeat, TextureWrapMode.Clamp)));
+            }
+            Assert.That(set.HallFor(null).IsComplete, Is.False);
+            Assert.That(set.HallFor("court").IsComplete, Is.False);
+        }
+
         // Floor 3's (docs/51): its paving and masonry in the set, by theme; its variants of every glowing texture the ice
         // pass made, of the same size and import, under Resources/Gloam; no painted plate yet (pass 2), so the cavern is
         // tinted.

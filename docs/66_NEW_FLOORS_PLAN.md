@@ -1138,3 +1138,26 @@ first run may need small fixes (a flow's frame counts, the boss's reveal's wait)
 (the greybox a few thousand vertices a map; the ash's cells moved only while the front moves; the wave's 144 segments only
 while it runs), the build's cost at the run's start. *Not shaped*: the rules' numbers are BellRule's and AshTideRule's
 defaults, which M2 is fitting; the views are greybox, not the drawings' art.
+
+## 10. The painted stone as built (2026-12-12)
+
+The two floors' ground, walls and capping stones, painted by the owner's ChatGPT to the lead's brief and accepted in one round
+(`ArtDirection/2026-12-12/new-floor-surfaces-01`, untracked: `TASK.md`, its `check.py`, `REPORT.md`). Both halls are enclosed,
+so there is no backdrop plate: past the walls is ink.
+
+- **The textures.** `Art/Environment/Halls`, six, tiling, ASTC 6x6: paving (8 x 8 units, 1024), masonry (4 x 4, five courses
+  of 0.8, a terrace's step; 512) and coping (4 x 1, a metal rail along its edge; 1024 x 256). `PlatformMaterialSet.HallFor`
+  gives a floor's three by `NewFloorStart`'s key; a floor without all three keeps the greybox, as docs/65's open maps do.
+- **The plan.** `HallSurface` (`Scripts/Art`, pure, in CombatChecks) draws the map's cells in `OpenMapGreybox`'s place: north
+  walls three courses high where only stone lies behind, every other wall and block no higher than 0.2 over the ground behind
+  it (the greybox's own rule, so nobody is hidden), a capped rail along every edge of the floor, the Choir's slanted walls cut
+  straight across their stairs of cells. No rule, cell or number of the walk changed; a slant's cell stays solid, so the hero
+  stops up to half a cell before it.
+- **The view.** `OpenMapView` holds seven meshes of one material each for the whole hall. The ground lies under the bell's
+  strips and the ash; the walls and blocks over them (`StoneWallOrder`). Of the greybox only the Forge's and the gate's marks
+  stay, until those objects are painted; its letters are gone.
+- **Checks.** `HallSurfaceTests` (no stone over any walkable cell's centre, the walls' heights, the slants), `FloorThemeTests`,
+  `NewFloorsFlowTests`. Stills: `Run-NewFloorBossProof.ps1 -Boss ChoirHall | ObservatoryHall`.
+- **Open.** The objects (the bell, the pillars, the dome, the telescopes, the forges, the gates, two floor inlays) are briefed
+  in `ArtDirection/2026-12-12/new-floor-props-01/TASK.md`; until then the dais, the pillars and the dome are plain blocks. Not
+  seen on a phone.

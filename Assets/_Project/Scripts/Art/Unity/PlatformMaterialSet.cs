@@ -40,6 +40,19 @@ namespace Cryptforge.Art
         public Texture2D PavingFor(FloorTheme theme) => theme == FloorTheme.Ice ? _icePaving : theme == FloorTheme.Gloam ? _gloamPaving : null;
         public Texture2D MasonryFor(FloorTheme theme) => theme == FloorTheme.Ice ? _iceMasonry : theme == FloorTheme.Gloam ? _gloamMasonry : null;
         public Sprite BackdropFor(FloorTheme theme) => theme == FloorTheme.Ice ? _iceBackdrop : theme == FloorTheme.Gloam ? _gloamBackdrop : null;
+        // The painted stone of the enclosed floors (docs/66; HallSurface draws it), by NewFloorStart's key; a floor without all
+        // three textures keeps the greybox.
+        [System.Serializable]
+        public struct HallStone
+        {
+            public Texture2D Floor;
+            public Texture2D Wall;
+            public Texture2D Trim;
+            public bool IsComplete => Floor != null && Wall != null && Trim != null;
+        }
+        [SerializeField] private HallStone _choirStone;
+        [SerializeField] private HallStone _observatoryStone;
+        public HallStone HallFor(string key) => key == NewFloorStart.Choir ? _choirStone : key == NewFloorStart.Observatory ? _observatoryStone : default;
         public Material ForgeKeeper => _forgeKeeper;
         public Material Floor => _floor;
         public Material Coping => _coping;

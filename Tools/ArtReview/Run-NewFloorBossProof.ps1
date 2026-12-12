@@ -1,6 +1,6 @@
 #requires -Version 7
-# Stills of the new floors' gate bosses in the scene: -Boss Nine | Astronomer. PNGs in TestResults/new-floor-boss.
-param([ValidateSet('Nine','Astronomer')][string]$Boss='Nine',[string]$UnityEditor='E:/Unity/Editors/6000.0.65f1/Editor/Unity.exe')
+# Stills of the new floors' gate bosses in the scene: -Boss Nine | Astronomer; of the floors: ChoirHall | ObservatoryHall. PNGs in TestResults/new-floor-boss.
+param([ValidateSet('Nine','Astronomer','ChoirHall','ObservatoryHall')][string]$Boss='Nine',[string]$UnityEditor='E:/Unity/Editors/6000.0.65f1/Editor/Unity.exe')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $target=Join-Path $root 'Assets/_Project/Tests/PlayMode/NewFloorBossCapture.cs'
@@ -17,7 +17,7 @@ try {
     $run=([xml](Get-Content -LiteralPath $results)).'test-run'
     python -I -c "import glob,os,sys; from PIL import Image
 for f in glob.glob(sys.argv[1]+'/*.rgb'):
-    Image.frombytes('RGB',(1080,2340),open(f,'rb').read()).transpose(Image.FLIP_TOP_BOTTOM).save(f[:-3]+'png'); os.remove(f)" "$root/TestResults/new-floor-boss"
+    Image.frombytes('RGB',(2160 if '-whole' in f else 1080,2340),open(f,'rb').read()).transpose(Image.FLIP_TOP_BOTTOM).save(f[:-3]+'png'); os.remove(f)" "$root/TestResults/new-floor-boss"
     Write-Output "Capture ${Boss}: $($run.result), $($run.passed) passed."
 } finally {
     Remove-Item -LiteralPath $target,"$target.meta" -ErrorAction SilentlyContinue

@@ -12,6 +12,8 @@ namespace Cryptforge.UI
     // for the faces, edges, blocks and marks), the lava under a tiling ember texture whose tint pulses (one colour set a
     // frame, nothing allocated). Each marker's label is a TextMesh beside it. Flat colours, not art: the owner judges the
     // shapes and the walk on the phone, the art is P1's.
+    // An enclosed floor with its painted stone (PlatformMaterialSet.HallFor) is drawn by HallSurface instead: seven meshes over
+    // the whole map, each with its own material, and of the greybox only the marks no other view draws.
     public sealed class OpenMapView : MonoBehaviour
     {
         // Sorting orders: the lava under all terrain, the terrain (the court's paving rank and below it), the marks and their
@@ -20,6 +22,9 @@ namespace Cryptforge.UI
         internal const int TerrainOrder = -18;
         internal const int MarkerOrder = -17;
         internal const int LabelOrder = -16;
+        // The painted walls and blocks stand over what a floor's rule paints on the ground (BellView's strips and ring, -15 and
+        // -14, AshTideView's ash and line): on the last of those orders, after them by the render queue.
+        internal const int StoneWallOrder = -14;
         // The lava's glow: its tint between these, one breath every GlowSeconds, on unscaled time.
         internal const float GlowLow = .84f;
         internal const float GlowHigh = 1.12f;
@@ -31,6 +36,7 @@ namespace Cryptforge.UI
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<MeshRenderer> _renderers = new List<MeshRenderer>();
         private readonly List<TextMesh> _labels = new List<TextMesh>();
+        private readonly List<Material> _stone = new List<Material>();
         private OpenMapGreybox _plan;
         private Material _terrain;
         private Material _lava;
@@ -39,6 +45,7 @@ namespace Cryptforge.UI
 
         // For tests and captures: the plan drawn, its renderers, the vertices they hold, the labels, the lava's tint now.
         public OpenMapGreybox Plan => _plan;
+        public bool IsPainted => _stone.Count > 0;
         public int RendererCount => _renderers.Count;
         public int VertexCount { get; private set; }
         public int LabelCount => _labels.Count;
@@ -57,14 +64,16 @@ namespace Cryptforge.UI
             return new ArenaGeometry(middle - halfDepth, middle + halfDepth, map.Columns * 2.5f, map, sites);
         }
 
-        internal void Build(OpenMap map, Material sprites)
+        internal void Build(OpenMap map, Material sprites, PlatformMaterialSet.HallStone stone = default)
         {
-            _plan = OpenMapGreybox.Build(map);
+            _plan = OpenMapGreybox.Build(map, stone.IsComplete);
             Material source = sprites != null ? sprites : new Material(Shader.Find("Sprites/Default"));
             _tile = PavingTile();
             _lavaTexture = LavaTexture();
             _terrain = new Material(source) { name = "Open map greybox (scene)", mainTexture = _tile };
             _lava = new Material(source) { name = "Open map lava (scene)", mainTexture = _lavaTexture };
+            if (stone.IsComplete)
+                BuildStone(HallSurface.Build(map), source, stone);
             if (sprites == null)
                 Destroy(source);
             foreach (OpenMapGreyboxChunk chunk in _plan.Chunks)
@@ -78,6 +87,29 @@ namespace Cryptforge.UI
             foreach (OpenMapGreyboxLabel label in _plan.Labels)
                 Label(label, font);
             Tick(0f);
+        }
+
+        // The meshes on the ground's order and the walls', their place in the drawing kept by the render queue.
+        private void BuildStone(HallSurface surface, Material source, PlatformMaterialSet.HallStone stone)
+        {
+            AddStone("Stone under", surface.Under, source, null, TerrainOrder);
+            AddStone("Stone floor", surface.Floor, source, stone.Floor, TerrainOrder);
+            AddStone("Stone shade", surface.Ink, source, null, TerrainOrder);
+            AddStone("Stone steps", surface.Step, source, stone.Wall, TerrainOrder);
+            AddStone("Stone lips", surface.Lip, source, stone.Trim, TerrainOrder);
+            AddStone("Stone walls", surface.Wall, source, stone.Wall, StoneWallOrder);
+            AddStone("Stone caps", surface.Trim, source, stone.Trim, StoneWallOrder);
+        }
+
+        private void AddStone(string name, OpenMapGreyboxMesh plan, Material source, Texture2D texture, int order)
+        {
+            var material = new Material(source)
+            {
+                name = name + " (scene)", mainTexture = texture != null ? texture : Texture2D.whiteTexture,
+                renderQueue = (int)RenderQueue.Transparent + 1 + _stone.Count
+            };
+            _stone.Add(material);
+            AddRenderer(name, plan, material, order);
         }
 
         private void LateUpdate() => Tick(Time.unscaledTime);
@@ -237,6 +269,10 @@ namespace Cryptforge.UI
                 if (mesh != null)
                     Destroy(mesh);
             _meshes.Clear();
+            foreach (Material material in _stone)
+                if (material != null)
+                    Destroy(material);
+            _stone.Clear();
             if (_terrain != null)
                 Destroy(_terrain);
             if (_lava != null)

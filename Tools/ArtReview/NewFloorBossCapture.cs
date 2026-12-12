@@ -11,7 +11,8 @@ using UnityEngine.TestTools;
 namespace Cryptforge.Tests
 {
     // Stills of a new floor's gate boss in the scene at the phone's view, for review: copied into the PlayMode tests by
-    // Run-NewFloorBossProof.ps1 for one run (Choirmaster Nine on floor 4, the Starved Astronomer on floor 5).
+    // Run-NewFloorBossProof.ps1 for one run (Choirmaster Nine on floor 4, the Starved Astronomer on floor 5); and of the two
+    // floors themselves (ChoirHall, ObservatoryHall): the whole hall from above, then the phone's view at a few places.
     public sealed class NewFloorBossCapture
     {
         private const string Root = "TestResults/new-floor-boss/";
@@ -40,7 +41,49 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(900000)] public IEnumerator Nine() { yield return Shoot(4, "nine"); }
         [UnityTest, Timeout(900000)] public IEnumerator Astronomer() { yield return Shoot(5, "astronomer"); }
 
+        [UnityTest, Timeout(900000)] public IEnumerator ChoirHall()
+        {
+            yield return Tour(4, "choir", new[] { (0f, 11f), (0f, 22f), (12f, 22f), (-19f, 30f), (-17f, 47f), (0f, 51f), (-9f, 16f), (12f, 40f) });
+        }
+
+        [UnityTest, Timeout(900000)] public IEnumerator ObservatoryHall()
+        {
+            yield return Tour(5, "observatory", new[] { (0f, 10f), (0f, 17f), (-14f, 25f), (9f, 30f), (0f, 40f), (16f, 42f), (-18f, 39f) });
+        }
+
+        private static IEnumerator Tour(int floor, string name, (float x, float y)[] stops)
+        {
+            yield return Begin(floor);
+            CombatSetup setup = FoundryRunDriver.Setup;
+            Health hero = FoundryRunDriver.Hero;
+            yield return FoundryRunDriver.Until(setup, hero, () => !setup.Encounters.IsDescending && setup.Encounters.AliveEnemyCount > 0, 30f);
+            for (int i = 0; i < stops.Length; i++)
+            {
+                for (int frame = 0; frame < 75; frame++)
+                {
+                    FoundryRunDriver.Place(hero, stops[i].x, stops[i].y);
+                    FoundryRunDriver.Keep(setup, hero);
+                    yield return null;
+                }
+                Capture(name + "-hall-" + (i + 1));
+            }
+            Camera c = Camera.main;
+            c.GetComponent<ArenaCameraFollow>().enabled = false;
+            c.transform.position = new Vector3(0f, 14.5f, c.transform.position.z);
+            c.orthographicSize = 33f;
+            Render(name + "-hall-whole", 2160, 2340);
+        }
+
         private static IEnumerator Shoot(int floor, string name)
+        {
+            yield return Begin(floor);
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            yield return Gate(setup, encounter, hero, name);
+        }
+
+        private static IEnumerator Begin(int floor)
         {
             Directory.CreateDirectory(Root);
             Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.FloorsFourFivePath));
@@ -51,9 +94,10 @@ namespace Cryptforge.Tests
             yield return SceneManager.LoadSceneAsync(FoundryRunDriver.ScenePath);
             yield return null;
             FoundryRunDriver.HoldHero();
-            CombatSetup setup = FoundryRunDriver.Setup;
-            EncounterController encounter = setup.Encounters;
-            Health hero = FoundryRunDriver.Hero;
+        }
+
+        private static IEnumerator Gate(CombatSetup setup, EncounterController encounter, Health hero, string name)
+        {
             yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsDescending && encounter.AliveEnemyCount > 0, 30f);
             float deadline = Time.realtimeSinceStartup + 180f;
             while (encounter.GateBoss == null && !setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
@@ -116,6 +160,13 @@ namespace Cryptforge.Tests
             // The phone's zoom: the test runner's own window would frame it closer. The band is the HUD's free rows, about.
             c.GetComponent<ArenaCameraFollow>().Frame(width, height, 560f, 2020f);
             Object.FindFirstObjectByType<ArenaView>().Backdrop.FrameCavern();
+            Render(name, width, height);
+        }
+
+        private static void Render(string name, int width, int height)
+        {
+            Camera c = Camera.main;
+            c.aspect = (float)width / height;
             var rt = RenderTexture.GetTemporary(width, height, 24);
             var previous = RenderTexture.active;
             c.targetTexture = rt;

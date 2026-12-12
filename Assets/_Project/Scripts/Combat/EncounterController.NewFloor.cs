@@ -139,7 +139,7 @@ namespace Cryptforge.Combat
             OpenMap map = NewFloorStart.Build(key);
             _newFloorSites = NewFloorStart.Sites(map, key);
             _floorMapKey = key;
-            _arena.ShowOpenMap(map, _newFloorSites);
+            _arena.ShowOpenMap(map, _newFloorSites, key);
             _newFloorSites.Entry(out float x, out float y);
             _hero.transform.position = new Vector3(x, ArenaFloor.WorldY(y), _hero.transform.position.z);
         }

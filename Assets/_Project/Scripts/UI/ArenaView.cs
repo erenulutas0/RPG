@@ -61,7 +61,8 @@ namespace Cryptforge.UI
         // first), when the court is hidden as soon as it is built. sites are the floor's rooms on it (docs/66 M0,
         // IFloorSites: an OpenMapSites from the map's layout), carried by Geometry with the map; null keeps the court's -
         // docs/65's open phase, a phase on the court's floor 1 whose rooms the court plays after the stair.
-        public void ShowOpenMap(OpenMap map, IFloorSites sites = null)
+        // hall: the enclosed floor's key (NewFloorStart), whose painted stone it wears; null, or a floor without any, the greybox.
+        public void ShowOpenMap(OpenMap map, IFloorSites sites = null, string hall = null)
         {
             if (map == null)
                 throw new System.ArgumentNullException(nameof(map));
@@ -71,7 +72,7 @@ namespace Cryptforge.UI
             _openGeometry = OpenMapView.Framing(map, sites ?? FoundryMap.Court);
             FoundrySurface.ShowOpenMap(map, this);
             OpenMapView = Child<OpenMapView>("Open Map");
-            OpenMapView.Build(map, _material);
+            OpenMapView.Build(map, _material, _platformMaterials != null ? _platformMaterials.HallFor(hall) : default);
             SetCourtShown(false);
         }
 

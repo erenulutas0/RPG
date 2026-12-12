@@ -31,3 +31,11 @@ MonoBehaviour:
   _gloamPaving: {fileID: 2800000, guid: 39602f1c44bd450586e24b3443d47e75, type: 3}
   _gloamMasonry: {fileID: 2800000, guid: 04e40019b4a4444c871ce4d896a13591, type: 3}
   _gloamBackdrop: {fileID: 21300000, guid: da270a5c077d452ab03112a30456e313, type: 3}
+  _choirStone:
+    Floor: {fileID: 2800000, guid: 9bb4e6bc284f40bea9b15aa8d0bb8adc, type: 3}
+    Wall: {fileID: 2800000, guid: 9321b97094af4495a4a97a107138afeb, type: 3}
+    Trim: {fileID: 2800000, guid: 0a628f4373cc4021880eb762179e65f6, type: 3}
+  _observatoryStone:
+    Floor: {fileID: 2800000, guid: 5fd6237f8cbe4b87af4223d5b45f3a28, type: 3}
+    Wall: {fileID: 2800000, guid: 25db276cafd0469d9da3f3e6c9c9e507, type: 3}
+    Trim: {fileID: 2800000, guid: a81f51cc3aa24e76803b550a8df03f7e, type: 3}
