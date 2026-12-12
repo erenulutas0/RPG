@@ -21,5 +21,5 @@ MonoBehaviour:
   _kind: 12
   _duration: 2
   _amount: 0.5
-  _icon: {fileID: 21300000, guid: 14b02b3df5cf4b41bcc8fc1cfe7f1255, type: 3}
+  _icon: {fileID: 21300000, guid: a9ed7cd778fd39197420b6c708c95868, type: 3}
   _tapHint: 'tap when the crowd closes in'

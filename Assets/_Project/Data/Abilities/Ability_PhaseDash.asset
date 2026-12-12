@@ -21,5 +21,5 @@ MonoBehaviour:
   _kind: 6
   _duration: 0.2
   _amount: 3
-  _icon: {fileID: 21300000, guid: a1e35fc467924e828f91a6faa837d1c4, type: 3}
+  _icon: {fileID: 21300000, guid: 5b96542a988a13db91184dbb3edbbd68, type: 3}
   _tapHint:

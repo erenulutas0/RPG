@@ -21,5 +21,5 @@ MonoBehaviour:
   _kind: 11
   _duration: 0
   _amount: 7
-  _icon: {fileID: 21300000, guid: a1e35fc467924e828f91a6faa837d1c4, type: 3}
+  _icon: {fileID: 21300000, guid: 45e1f2b7ba7727f1d183b94b7aaf086f, type: 3}
   _tapHint: 'tap when an elite or the boss is in sight'

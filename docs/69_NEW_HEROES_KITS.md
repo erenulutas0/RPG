@@ -1449,3 +1449,10 @@ On the phone (docs/23's development APK): the two files of 14.1, then the Barrag
   size to show three); if it reads as one, the spread is the lever to try (13.4).
 - **The unlock's timing**: the simulation plays the skills from the run's start as if forged, as docs/57 phase 2 and 5.8
   did.
+
+## The painted skill icons (2026-12-12)
+
+The twelve skills of Nix, the Bastion, the Voltwright and the Beaconkeeper show icons of their own
+(`Art/UI/UI_Icon_<Skill>_v1.png`), from the owner's masters in `ArtDirection/2026-12-12` (untracked), placed by
+`Tools/ArtReview/import_painted_skill_icons.py`: each glyph centred on its enclosing circle and scaled into the button's
+round well. The stand-ins named above are gone; `ItemIconTests.EveryHeroSkillShowsItsOwnIcon` keeps it so.

@@ -15,6 +15,9 @@ the top corners, the dark lower band, frost motes.
 
 Usage: python Tools/ArtReview/GenerateIceBackdrop.py [preview.png]
 See docs/49_ICE_MAP_ART_DIRECTION.md section 6.
+
+SUPERSEDED 2026-12-12: the project's ENV_Ice_Vault_v1.png is the owner's painted plate (docs/49 section 6); running this
+overwrites it.
 """
 import math
 import os

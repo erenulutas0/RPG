@@ -28,6 +28,9 @@ plate's import settings - Sprite, 64 ppu, no mips, Android ASTC 6x6 - under its 
 also saves a preview copy there.
 Usage: python -I Tools/ArtReview/GenerateGloamBackdrop.py [preview.png]
 See docs/51_GLOAM_GARDENS_ART_DIRECTION.md section 6.
+
+SUPERSEDED 2026-12-12: the project's ENV_Gloam_Garden_v1.png is the owner's painted plate (docs/51); running this
+overwrites it.
 """
 import math
 import os

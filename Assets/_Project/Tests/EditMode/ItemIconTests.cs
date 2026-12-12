@@ -91,6 +91,22 @@ namespace Cryptforge.Tests
             }
         }
 
+        // The owner's painted set (2026-12-12): every hero skill in the project shows an icon of its own, none borrowed.
+        [Test]
+        public void EveryHeroSkillShowsItsOwnIcon()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:AbilityDefinition", new[] { "Assets/_Project/Data/Abilities" });
+            Assert.That(guids.Length, Is.GreaterThanOrEqualTo(18), "Six heroes' three skills.");
+            var seen = new HashSet<Sprite>();
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var skill = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(path);
+                Assert.That(skill.Icon, Is.Not.Null, path);
+                Assert.That(seen.Add(skill.Icon), Is.True, $"{path}: no other skill shows {skill.Icon.name}.");
+            }
+        }
+
         [Test]
         public void TheSheetImportsAsTheCardsSheetDoesWithinBudget()
         {

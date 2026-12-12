@@ -255,3 +255,9 @@ In Assets, waiting for its Unity run (the plate was wired and seen by the lead, 
   screen's edges over the first 45 % of 0.7 s while 32 ash flakes and gloamlight motes (one in four lit) drift in and
   fade; on the camera, never the region, allocation-free, no input.
 - **Check.** Run-GloamMapProof.ps1 adds rim-1..3 per floor (the growth and the rims it replaces) and the melt frames.
+
+## The painted plate (2026-12-12)
+
+ENV_Gloam_Garden_v1.png is now the owner's painted plate (ChatGPT, matched to the foundry's; master
+`ArtDirection/2026-12-12/gloam-gardens-01/gloam-gardens.png`, untracked): same name, size and import.
+`GenerateGloamBackdrop.py` made the plate before it and would overwrite it.

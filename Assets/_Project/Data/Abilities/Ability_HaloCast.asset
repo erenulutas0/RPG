@@ -21,5 +21,5 @@ MonoBehaviour:
   _kind: 10
   _duration: 0
   _amount: 5
-  _icon: {fileID: 21300000, guid: a1e35fc467924e828f91a6faa837d1c4, type: 3}
+  _icon: {fileID: 21300000, guid: 2c73dafaf6e38daf515e2badb4f4948d, type: 3}
   _tapHint: 'tap when an elite stands out of reach'

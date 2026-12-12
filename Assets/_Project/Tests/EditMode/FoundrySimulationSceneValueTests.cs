@@ -874,7 +874,7 @@ namespace Cryptforge.Tests
                 PhaseDashRule.CooldownSeconds)), "PhaseDashRule's restated numbers are the asset's");
             Assert.That(dash.CreateRuntime().Kind, Is.EqualTo(AbilityKind.Dash));
             Assert.That(dash.Description, Does.Not.Contain("{"));
-            Assert.That(dash.Icon, Is.Not.Null, "a placeholder icon: the Shield Rush's");
+            Assert.That(dash.Icon, Is.Not.Null, "its painted icon");
             // docs/46 section 9 (2026-12-09): Quicksilver Flurry and Mirror Riposte built as skills 2 and 3 - each asset the
             // simulation's copy (SkillsOf) and RiftbladeSkillRule's restated numbers, as the new heroes' are.
             DescentSimulation.HeroAbility[] own = DescentSimulation.SkillsOf(hero);
@@ -888,7 +888,7 @@ namespace Cryptforge.Tests
                     Is.EqualTo((copy.Kind, copy.Damage, copy.Radius, copy.Cooldown, copy.Duration, copy.Amount)), names[slot - 2]);
                 Assert.That(built.CreateRuntime().Kind, Is.EqualTo(copy.Kind));
                 Assert.That(built.Description, Does.Not.Contain("{"), names[slot - 2]);
-                Assert.That(built.Icon, Is.Not.Null, "a stand-in icon");
+                Assert.That(built.Icon, Is.Not.Null, "its painted icon");
                 Assert.That(built.TapHint, Is.Not.Empty, "the forged skill's toast");
             }
             Assert.That((asset.SkillAt(2).Duration, asset.SkillAt(2).Cooldown, asset.SkillAt(3).Duration, asset.SkillAt(3).Cooldown,
@@ -955,7 +955,7 @@ namespace Cryptforge.Tests
                         hero.Ability.Amount)), c.Ability);
                 Assert.That(skill.CreateRuntime().Kind, Is.EqualTo(hero.Ability.Kind));
                 Assert.That(skill.Description, Does.Not.Contain("{"), c.Ability);
-                Assert.That(skill.Icon, Is.Not.Null, "a stand-in icon");
+                Assert.That(skill.Icon, Is.Not.Null, "its painted icon");
                 // docs/69 section 12 (2026-12-08): the Bastion's and the Beaconkeeper's skills 2 and 3 are built - each asset
                 // the simulation's copy (SkillsOf), as docs/57's four are; the Voltwright's since docs/69 section 14
                 // (2026-12-09): the Barrage and Coil Anchor.
@@ -973,7 +973,7 @@ namespace Cryptforge.Tests
                             Is.EqualTo((copy.Kind, copy.Damage, copy.Radius, copy.Cooldown, copy.Duration, copy.Amount)), names[slot - 2]);
                         Assert.That(built.CreateRuntime().Kind, Is.EqualTo(copy.Kind));
                         Assert.That(built.Description, Does.Not.Contain("{"), names[slot - 2]);
-                        Assert.That(built.Icon, Is.Not.Null, "a stand-in icon");
+                        Assert.That(built.Icon, Is.Not.Null, "its painted icon");
                         Assert.That(built.TapHint, Is.Not.Empty, "the forged skill's toast");
                     }
                 }

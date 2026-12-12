@@ -67,6 +67,10 @@ New:
 
 Two flat layers of frozen spires (near `#111722`, far `#2A3850`) under an aurora band fading teal to violet across the width, over a `#0D1424` sky. Painted once as a texture at the current backdrop's size; the aurora may get a slow UV scroll (one material, no extra renderer).
 
+**The painted plate (2026-12-12).** ENV_Ice_Vault_v1.png is now the owner's painted plate (ChatGPT, matched to the
+foundry's; master `ArtDirection/2026-12-12/quicksilver-vaults-01/quicksilver-vaults-v2.png`, untracked): same name, size
+and import, so nothing else changed. `GenerateIceBackdrop.py` made the plate before it and would overwrite it.
+
 ## 7. Readability rules
 
 1. **Hero first.** The Vanguard's blue is saturated but dark (sampled `#234097`). The floor stays desaturated cool grey with mean luminance about 35-45%, and its saturation stays below 0.2 so the hero's hue pops. On the mood board the hero loses value contrast on the light slate and the frost tone: give the Vanguard a thin ice-edge (`#BFE6F2`) rim or a slightly stronger contact shadow on this floor. Owner decision (Q3).
