@@ -98,7 +98,7 @@ namespace Cryptforge.Tests
         }
 
         [Test]
-        public void NinesPrefabIsAGreyboxVariantOfTheWardensWithHisRule()
+        public void NinesPrefabIsAVariantOfTheWardensWithHisRuleAndHisPaintedSet()
         {
             EnemyDefinition nine = Load<EnemyDefinition>(Definition);
             Health prefab = nine.Prefab;
@@ -117,9 +117,10 @@ namespace Cryptforge.Tests
                 "the Warden's machinery (Myrr's route)");
             var look = prefab.GetComponent<EnemyLookView>();
             Assert.That(look, Is.Not.Null);
-            Assert.That(look.Look, Is.EqualTo(EnemyLook.Choirmaster), "the greybox: a tall conductor with a baton");
-            Assert.That(new SerializedObject(look).FindProperty("_paintedArt").objectReferenceValue, Is.Null,
-                "no painted set until N3's model");
+            Assert.That(look.Look, Is.EqualTo(EnemyLook.Choirmaster), "the greybox under his painted set");
+            Assert.That(new SerializedObject(look).FindProperty("_paintedArt").objectReferenceValue, Is.SameAs(
+                AssetDatabase.LoadAssetAtPath<Cryptforge.Art.EnemyArtSet>("Assets/_Project/Art/Characters/ChoirmasterNine/ChoirmasterNineArtSet.asset"))
+                .And.Not.Null, "N3's painted set (DeliveredBossArtSetTests)");
         }
 
         // The scene plays the rule's numbers (WardenSlamService, BellService) - the simulation's default levers.

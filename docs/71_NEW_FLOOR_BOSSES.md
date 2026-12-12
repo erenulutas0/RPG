@@ -2382,3 +2382,20 @@ Unity's gates:
 
 Doubts: the three death flows lower the hero's health a frame or two before the blow (a sourceless wound, through its
 armour), so a horde enemy's bite in that window would name another killer; the Mites beside the boss are felled first.
+
+## 16. N3 as built: Choirmaster Nine's painted set (2026-12-12)
+
+The owner's design sheets (ChatGPT, `ArtDirection/2026-12-12/choirmaster-nine-01` and `scatter-and-turnarounds-01`) became
+a script-built, rigged toon model, made by the owner's ChatGPT in two rounds to the lead's briefs (`TASK.md`, `TASK-2.md` in
+`ArtDirection/2026-12-12/choirmaster-nine-blender-01`, untracked; the script also at `Tools/ArtReview/BuildBlenderChoirmaster.py`).
+
+- **The set.** `Art/Characters/ChoirmasterNine`, 66 sprites on the Warden's contract: ten poses in both facings and both
+  phases, 20 flashes, a fall of four beats (struck, knee, topple, down). Phase two lights the pipes, the nine mouths and the
+  board seams; the silhouette does not move. Packed by `Tools/ArtReview/PackBossSprites.py --boss nine`, which takes finished
+  sprites and adds the rects, the fall's contact shadows, the .metas and the `EnemyArtSet`. Android 5.33 MiB (he is the
+  widest boss: the pipes, both arms, the baton).
+- **The prefab.** One field: `ChoirmasterNine.prefab`'s `_paintedArt`. `EnemyLook.Choirmaster` stays under it.
+- **The count over him** (`NineView`) stands `Clearance` past the set's `VisualTop`, over the taller figure's bar.
+- **Checks.** `DeliveredBossArtSetTests` (the contract, the scale, no #FF5A3C, the import and the budget); `NineFlowTests`.
+  Stills: `Run-NewFloorBossProof.ps1 -Boss Nine` (TestResults/new-floor-boss).
+- **Open.** Not played on a phone. The Choir itself is still the greybox floor, so he stands on a grid.

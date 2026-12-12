@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec76f54135d844f881ee6222cf455ad2, type: 3}
+  m_Name: ChoirmasterNineArtSet
+  m_EditorClassIdentifier: 
+  _front:
+  - Body: {fileID: 21300000, guid: 7f72d205fd964f889f4f8b5559355eb6, type: 3}
+    Flash: {fileID: 21300000, guid: 39b3d0c1fc2a4f38920f74a5b8d0f94a, type: 3}
+  - Body: {fileID: 21300000, guid: 8e9d1c1069f54b67aad408a6a11e1d7d, type: 3}
+    Flash: {fileID: 21300000, guid: 82f7e0c92be7444b96e589b8d5526e85, type: 3}
+  - Body: {fileID: 21300000, guid: 54f6a8bf0a254e09b63829190a80d6af, type: 3}
+    Flash: {fileID: 21300000, guid: 50e9667575eb44c88e736a3ea3a57478, type: 3}
+  - Body: {fileID: 21300000, guid: 1844f5e7e99c46dba00ce6c128629b75, type: 3}
+    Flash: {fileID: 21300000, guid: 084dbf2002b84dffba9bad0559617ac9, type: 3}
+  - Body: {fileID: 21300000, guid: 1f39259545494427aee4c748c14a5726, type: 3}
+    Flash: {fileID: 21300000, guid: 23388ff22592492f8d34336df15c9b19, type: 3}
+  - Body: {fileID: 21300000, guid: 5a1ab76f74374384871d5307e3febb33, type: 3}
+    Flash: {fileID: 21300000, guid: 2e01dbbdd28c4a56832d2ac1f24e7aa7, type: 3}
+  _rear:
+  - Body: {fileID: 21300000, guid: 744e21b841754a259442438e33ea32d1, type: 3}
+    Flash: {fileID: 21300000, guid: 11afa4bd43294586b3c321b45345b14c, type: 3}
+  - Body: {fileID: 21300000, guid: 96de2be527324db585160a3d0e083d82, type: 3}
+    Flash: {fileID: 21300000, guid: 69c0d5650b154e7eaad5d033d28c0fd0, type: 3}
+  - Body: {fileID: 21300000, guid: 6fdcaac945894e5d8319f90960425fd9, type: 3}
+    Flash: {fileID: 21300000, guid: f49e27ebbd0e4f669190c14ef8a2e986, type: 3}
+  - Body: {fileID: 21300000, guid: 3f34cb94cfd44327b8a0f4665321a197, type: 3}
+    Flash: {fileID: 21300000, guid: ab397b84d3564f248c83d202e2779d4f, type: 3}
+  - Body: {fileID: 21300000, guid: 77837298acb3462b815c67d05593b2be, type: 3}
+    Flash: {fileID: 21300000, guid: 172cf3a5d65a49eebee4332bd41a14d2, type: 3}
+  - Body: {fileID: 21300000, guid: 3a3d2a76ee67498ca83e1026a06837e8, type: 3}
+    Flash: {fileID: 21300000, guid: 3bc439ed33ea495ca63c208ecac51250, type: 3}
+  _death:
+  - {fileID: 21300000, guid: a2e6293ce2b248418d5ffc35bf144c0a, type: 3}
+  - {fileID: 21300000, guid: 947156eb6fe949dab0008c585d9e3fc2, type: 3}
+  _visualTop: 2.346
+  _shadowWidth: 1.15
+  _walkCycleDistance: 0.72428
+  _windup:
+  - Body: {fileID: 21300000, guid: bfe9ccb4a941459bb17842b9bec58f0e, type: 3}
+    Flash: {fileID: 21300000, guid: be3ba33de739450e9a8f329483496dfb, type: 3}
+  - Body: {fileID: 21300000, guid: b499afebce624e9a982536efd3148006, type: 3}
+    Flash: {fileID: 21300000, guid: e9c5b20ea1584c3ca78f1614d44e63d7, type: 3}
+  _enragedFront:
+  - Body: {fileID: 21300000, guid: 5025eeebd54949a6afb98a5a41119f07, type: 3}
+    Flash: {fileID: 21300000, guid: 39b3d0c1fc2a4f38920f74a5b8d0f94a, type: 3}
+  - Body: {fileID: 21300000, guid: deb3e1f549ea47d49b8c5e93b05f1f92, type: 3}
+    Flash: {fileID: 21300000, guid: 82f7e0c92be7444b96e589b8d5526e85, type: 3}
+  - Body: {fileID: 21300000, guid: 42cd6e2a7e644055b6bff0cb3f6c555c, type: 3}
+    Flash: {fileID: 21300000, guid: 50e9667575eb44c88e736a3ea3a57478, type: 3}
+  - Body: {fileID: 21300000, guid: 9153504365074da182737922019dc69d, type: 3}
+    Flash: {fileID: 21300000, guid: 084dbf2002b84dffba9bad0559617ac9, type: 3}
+  - Body: {fileID: 21300000, guid: 869b598d8e734ab68abfdaf4003df130, type: 3}
+    Flash: {fileID: 21300000, guid: 23388ff22592492f8d34336df15c9b19, type: 3}
+  - Body: {fileID: 21300000, guid: 9aebcc30d81e423082e51184c62e7a44, type: 3}
+    Flash: {fileID: 21300000, guid: 2e01dbbdd28c4a56832d2ac1f24e7aa7, type: 3}
+  _enragedRear:
+  - Body: {fileID: 21300000, guid: 2965614954a444998460c120852a6f3e, type: 3}
+    Flash: {fileID: 21300000, guid: 11afa4bd43294586b3c321b45345b14c, type: 3}
+  - Body: {fileID: 21300000, guid: 0e455339a6664b84a853cca5b2180ca7, type: 3}
+    Flash: {fileID: 21300000, guid: 69c0d5650b154e7eaad5d033d28c0fd0, type: 3}
+  - Body: {fileID: 21300000, guid: c1c73629338d41ecbace0c385a8f259a, type: 3}
+    Flash: {fileID: 21300000, guid: f49e27ebbd0e4f669190c14ef8a2e986, type: 3}
+  - Body: {fileID: 21300000, guid: 1f9dee9f53e9415082b5eca522966f56, type: 3}
+    Flash: {fileID: 21300000, guid: ab397b84d3564f248c83d202e2779d4f, type: 3}
+  - Body: {fileID: 21300000, guid: 5d0d473f8e16448d8219f152cfd72a98, type: 3}
+    Flash: {fileID: 21300000, guid: 172cf3a5d65a49eebee4332bd41a14d2, type: 3}
+  - Body: {fileID: 21300000, guid: 60f7a330ba0a4ed18df4f63a56d5df3d, type: 3}
+    Flash: {fileID: 21300000, guid: 3bc439ed33ea495ca63c208ecac51250, type: 3}
+  _enragedWindup:
+  - Body: {fileID: 21300000, guid: b0da5f0d825f4f539c3683683f08abc4, type: 3}
+    Flash: {fileID: 21300000, guid: be3ba33de739450e9a8f329483496dfb, type: 3}
+  - Body: {fileID: 21300000, guid: 95ab136a861743edb454316193cec7e2, type: 3}
+    Flash: {fileID: 21300000, guid: e9c5b20ea1584c3ca78f1614d44e63d7, type: 3}
+  _windupWalk:
+  - Body: {fileID: 21300000, guid: d439ee2ef4e74d74884a4940e345c03b, type: 3}
+    Flash: {fileID: 21300000, guid: f7a63e389f724e71b8603715f4fb1c08, type: 3}
+  - Body: {fileID: 21300000, guid: 60a2bfacfc734b5d9f3ebbaea2308ed2, type: 3}
+    Flash: {fileID: 21300000, guid: f4c4241dc21c4f91a39ad8072c6ceffd, type: 3}
+  - Body: {fileID: 21300000, guid: bfe9ccb4a941459bb17842b9bec58f0e, type: 3}
+    Flash: {fileID: 21300000, guid: be3ba33de739450e9a8f329483496dfb, type: 3}
+  - Body: {fileID: 21300000, guid: e6232ceef4114a74b497598dcc9da187, type: 3}
+    Flash: {fileID: 21300000, guid: 1a79d06c834f446b87602e2f1446345f, type: 3}
+  - Body: {fileID: 21300000, guid: 52ba22901b2749ffb71948d0e429a70d, type: 3}
+    Flash: {fileID: 21300000, guid: 75f545d6970242bc9ee6846bb01141dc, type: 3}
+  - Body: {fileID: 21300000, guid: 6182a31fc8e74b9e942220479687102d, type: 3}
+    Flash: {fileID: 21300000, guid: 20bc6e1d836e4f619ae21559e2daa831, type: 3}
+  - Body: {fileID: 21300000, guid: b499afebce624e9a982536efd3148006, type: 3}
+    Flash: {fileID: 21300000, guid: e9c5b20ea1584c3ca78f1614d44e63d7, type: 3}
+  - Body: {fileID: 21300000, guid: 68fc95f1120040f28d6dbfffefef8a01, type: 3}
+    Flash: {fileID: 21300000, guid: 28bd4b09333d4238a414ca6f4f4e03c6, type: 3}
+  _enragedWindupWalk:
+  - Body: {fileID: 21300000, guid: 99b7f1b8682d4af4b345fb3138298c2e, type: 3}
+    Flash: {fileID: 21300000, guid: f7a63e389f724e71b8603715f4fb1c08, type: 3}
+  - Body: {fileID: 21300000, guid: f0ee9193429d4c1198fb75b8bf5c40b9, type: 3}
+    Flash: {fileID: 21300000, guid: f4c4241dc21c4f91a39ad8072c6ceffd, type: 3}
+  - Body: {fileID: 21300000, guid: b0da5f0d825f4f539c3683683f08abc4, type: 3}
+    Flash: {fileID: 21300000, guid: be3ba33de739450e9a8f329483496dfb, type: 3}
+  - Body: {fileID: 21300000, guid: 1bbca3278c574b97a597130ea8652ab9, type: 3}
+    Flash: {fileID: 21300000, guid: 1a79d06c834f446b87602e2f1446345f, type: 3}
+  - Body: {fileID: 21300000, guid: 8bac82db2ff748938304ec51087b8500, type: 3}
+    Flash: {fileID: 21300000, guid: 75f545d6970242bc9ee6846bb01141dc, type: 3}
+  - Body: {fileID: 21300000, guid: 64e4698902674beebdfc0886a2536688, type: 3}
+    Flash: {fileID: 21300000, guid: 20bc6e1d836e4f619ae21559e2daa831, type: 3}
+  - Body: {fileID: 21300000, guid: 95ab136a861743edb454316193cec7e2, type: 3}
+    Flash: {fileID: 21300000, guid: e9c5b20ea1584c3ca78f1614d44e63d7, type: 3}
+  - Body: {fileID: 21300000, guid: b40f79b192cd44e6af3b389f90a98db5, type: 3}
+    Flash: {fileID: 21300000, guid: 28bd4b09333d4238a414ca6f4f4e03c6, type: 3}
+  _fallFront:
+  - {fileID: 21300000, guid: a5332e4be7264bef9de5e609667160da, type: 3}
+  - {fileID: 21300000, guid: a2e6293ce2b248418d5ffc35bf144c0a, type: 3}
+  - {fileID: 21300000, guid: 2f8ec323745f44d6a6343acdb474e930, type: 3}
+  - {fileID: 21300000, guid: 947156eb6fe949dab0008c585d9e3fc2, type: 3}
+  _fallRear:
+  - {fileID: 21300000, guid: ecd8e9e12f5649afa45ff5298ea404e7, type: 3}
+  - {fileID: 21300000, guid: 07ccb0fb03fb4547a979541cd83633f5, type: 3}
+  - {fileID: 21300000, guid: 2f8ec323745f44d6a6343acdb474e930, type: 3}
+  - {fileID: 21300000, guid: 947156eb6fe949dab0008c585d9e3fc2, type: 3}
+  _fallSeconds:
+  - 0.16
+  - 0.44
+  - 0.16
+  - 0.56
+  _frost: {fileID: 0}
+  _gloam: {fileID: 0}

@@ -123,7 +123,7 @@ namespace Cryptforge.Tests
             Assert.That((ability.SkillAt(2), ability.SkillAt(3)), Is.EqualTo(((AbilityRuntime)null, (AbilityRuntime)null)),
                 "skill 1 alone without skills.txt (its skills 2 and 3: RiftbladeSkillsFlowTests)");
             Assert.That(setup.BleedMarks, Is.Not.Null, "the bleed's placeholder marks");
-            Assert.That(AbilityIcon(), Does.Contain("ShieldRush"), "a placeholder icon");
+            Assert.That(AbilityIcon(), Does.Contain("PhaseDash"), "its own painted icon");
             Assert.That(GameObject.Find("Hero Label").GetComponent<Text>().text, Does.Contain("Riftblade"));
             var drawn = hero.GetComponent<RenderedCharacterAnimator>();
             Assert.That(drawn, Is.Not.Null, "drawn from a rendered set");

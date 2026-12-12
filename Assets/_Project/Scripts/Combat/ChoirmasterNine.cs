@@ -7,7 +7,7 @@ namespace Cryptforge.Combat
     // spot on beats 2 and 4, the breath, the toll on the ninth beat - and conducts the floor's bell (BellService's conductor
     // mode: the bell's own clock held from his reveal to his fall, the bell rung on his count, his waves read by
     // ChoirmasterRule.TollReach, the hush in phase two). His baton is held through his marks and breaths, never for a hero at
-    // his feet (ChoirmasterRule.FeetReach). His look is the greybox's (EnemyLook.Choirmaster, until N3's model), his count
+    // his feet (ChoirmasterRule.FeetReach). His look is his painted set's (N3; EnemyLook.Choirmaster the greybox under it), his count
     // drawn on the dais (BellView) and over him (NineView). Off the Choir's gate - the hall arena, a swarm's ladder - nothing
     // reads it and he fights as authored.
     [RequireComponent(typeof(Health))]
