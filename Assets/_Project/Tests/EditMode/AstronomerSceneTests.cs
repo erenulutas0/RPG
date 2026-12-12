@@ -123,10 +123,11 @@ namespace Cryptforge.Tests
                 "the Warden's machinery (Myrr's and Nine's route)");
             var look = prefab.GetComponent<EnemyLookView>();
             Assert.That(look, Is.Not.Null);
-            Assert.That(look.Look, Is.EqualTo(EnemyLook.Astronomer), "the greybox: a gaunt robed figure with a great brass lens");
+            Assert.That(look.Look, Is.EqualTo(EnemyLook.Astronomer), "the greybox under his painted set");
             Assert.That((int)EnemyLook.Astronomer, Is.EqualTo(7), "appended: every serialized look keeps its number");
-            Assert.That(new SerializedObject(look).FindProperty("_paintedArt").objectReferenceValue, Is.Null,
-                "no painted set until A3's model");
+            Assert.That(new SerializedObject(look).FindProperty("_paintedArt").objectReferenceValue, Is.SameAs(
+                AssetDatabase.LoadAssetAtPath<Cryptforge.Art.EnemyArtSet>("Assets/_Project/Art/Characters/StarvedAstronomer/StarvedAstronomerArtSet.asset"))
+                .And.Not.Null, "A3's painted set (DeliveredBossArtSetTests)");
         }
 
         // The scene plays the rule's numbers (WardenSlamService's lens and clock, AshTideService's called tide) - the

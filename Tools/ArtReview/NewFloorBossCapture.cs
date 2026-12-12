@@ -113,6 +113,8 @@ namespace Cryptforge.Tests
             const int width = 1080, height = 2340;
             Camera c = Camera.main;
             c.aspect = (float)width / height;
+            // The phone's zoom: the test runner's own window would frame it closer. The band is the HUD's free rows, about.
+            c.GetComponent<ArenaCameraFollow>().Frame(width, height, 560f, 2020f);
             Object.FindFirstObjectByType<ArenaView>().Backdrop.FrameCavern();
             var rt = RenderTexture.GetTemporary(width, height, 24);
             var previous = RenderTexture.active;

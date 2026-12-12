@@ -19,7 +19,7 @@ PrefabInstance:
     - target: {fileID: 2726180956799292811, guid: 57e246664eba26a48af19cbf575888b8, type: 3}
       propertyPath: _paintedArt
       value:
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 11400000, guid: 5a1183970a5947b1a76802ca07bd5e9a, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

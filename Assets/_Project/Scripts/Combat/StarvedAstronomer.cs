@@ -9,7 +9,7 @@ namespace Cryptforge.Combat
     // his health he calls the Observatory's ash to the called line (AshTideService's called tide, CalledTide), held until he
     // falls. His sextant is held from each spot's mark to the recovery after its burn - never for a hero at his feet as the
     // mark went down - and a second either side of his other landings (AstronomerRule.SextantHeld). His look is the
-    // greybox's (EnemyLook.Astronomer, until A3's model), his beam drawn by LensSweepView. Off the Observatory's gate - the
+    // painted set over the greybox's (EnemyLook.Astronomer, docs/71 17), his beam drawn by LensSweepView. Off the Observatory's gate - the
     // hall arena, a swarm's ladder - nothing reads it and he fights as authored.
     [RequireComponent(typeof(Health))]
     [DisallowMultipleComponent]

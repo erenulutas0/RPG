@@ -9,15 +9,17 @@ using UnityEngine;
 
 namespace Cryptforge.Tests
 {
-    // The painted sets of the new floors' gate bosses (docs/71 N3), rendered from their own Blender scripts and packed by
+    // The painted sets of the new floors' gate bosses (docs/71 N3 and A3), rendered from their own Blender scripts and packed by
     // Tools/ArtReview/PackBossSprites.py onto the contract of the Forge Warden, the Glass Regent and Rootmother Myrr: every
     // row in both facings and both phases, each body sharing its flash's rect and a pivot at the feet on its middle, a fall
     // of four beats whose knee and last drawing are the remains, nothing near the telegraphs' red-orange, the textures
     // imported as the Regent's.
     [TestFixture("ChoirmasterNine", "CHR_Nine_")]
+    [TestFixture("StarvedAstronomer", "CHR_Astronomer_")]
     public sealed class DeliveredBossArtSetTests
     {
-        // Choirmaster Nine is the widest boss (the pipes, both arms and the baton): packed at 5.33 MiB.
+        // Choirmaster Nine is the widest boss (the pipes, both arms and the baton): packed at 5.33 MiB; the Astronomer
+        // at 4.71.
         private const long BudgetBytes = (long)(5.6 * 1024 * 1024);
         private readonly string _name, _folder, _prefix;
 
@@ -128,6 +130,19 @@ namespace Cryptforge.Tests
                     count++;
                 }
             Assert.That(sum / count, Is.InRange(.28, .38), "The idle stands out of the dark floor, no brighter than the Regent.");
+        }
+
+        // BossFeelView lays its light over the whole body through a tell: the Warden's ember turned these bosses' own colours
+        // (the Astronomer's indigo robe above all) into the telegraph's.
+        [Test]
+        public void HisTellGlowsInHisOwnLightNotTheWardensEmber()
+        {
+            GameObject boss = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/" + _name + ".prefab");
+            GameObject warden = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/ForgeWarden.prefab");
+            BossFeelView.Palette light = BossFeelView.LightOf(boss.transform), ember = BossFeelView.LightOf(warden.transform);
+            Assert.That(light.Tell, Is.Not.EqualTo(ember.Tell));
+            foreach (Color colour in new[] { light.Tell, light.Hot, light.Spark })
+                Assert.That(colour.g, Is.GreaterThanOrEqualTo(.7f), "no red-orange: that is the telegraphs' and the Warden's furnace");
         }
 
         [Test]

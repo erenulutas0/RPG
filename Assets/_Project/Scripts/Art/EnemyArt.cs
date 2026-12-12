@@ -15,7 +15,7 @@ namespace Cryptforge.Art
         // docs/71 N2's greybox for Choirmaster Nine, the Choir of Gears' gate boss, until N3's model: appended, so every
         // serialized look keeps its number.
         Choirmaster,
-        // docs/71 A2's greybox for the Starved Astronomer, the Ashen Observatory's gate boss, until A3's model: appended.
+        // docs/71 A2's greybox for the Starved Astronomer, the Ashen Observatory's gate boss, under his painted set (docs/71 17): appended.
         Astronomer
     }
 

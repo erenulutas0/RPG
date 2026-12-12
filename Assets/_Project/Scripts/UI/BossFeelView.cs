@@ -11,7 +11,8 @@ namespace Cryptforge.UI
     // painted fall) and WardenSlamView's mark:
     // - the tell: from the moment a mark goes down to the blow the body rises onto its toes, leans back away from the mark
     //   and glows - a silhouette of its own frame in its colour (ember for the Warden, glass violet for the Regent, her
-    //   orchid buds for Myrr, docs/64 section 7) gathering to the blow and beating with the mark's own edge, the tremble
+    //   orchid buds for Myrr, docs/64 section 7, lamplight brass for Nine, starlight for the Astronomer, docs/71 17)
+    //   gathering to the blow and beating with the mark's own edge, the tremble
     //   of the last quarter before it lands. It is the clock's own progress (WardenSlamClock.TelegraphProgress), read in
     //   the same frame as the mark, so it begins on the mark's frame and ends on the blow's. The blow kicks the body
     //   forward and down and the glow flashes once. A Regent keeping its rod at its feet (WardenSlamService.RodAtItsFeet)
@@ -79,6 +80,33 @@ namespace Cryptforge.UI
         private static readonly Color Plum = new Color(.353f, .122f, .4f, .9f);
         private static readonly Color Husk = new Color(.29f, .231f, .2f, .85f);
 
+        // The new floors' bosses keep the Warden's motions in their own light (docs/71 17): Nine's the brass of his pipes and
+        // lit mouths, his fall's dust brass; the Starved Astronomer's a pale starlight, which leaves his robe its indigo and his
+        // lens the white-gold thing on him. The ember's red-orange is the Warden's furnace and the telegraphs' alone.
+        private static readonly Palette WardenLight = new Palette(WardenGlow, WardenHot, Ember, Ash);
+        private static readonly Palette NineLight = new Palette(new Color(1f, .8f, .42f, 1f), new Color(1f, .88f, .58f, 1f),
+            new Color(1f, .84f, .48f, .95f), new Color(.46f, .4f, .32f, .85f));
+        private static readonly Palette AstronomerLight = new Palette(new Color(.74f, .76f, 1f, 1f), new Color(.88f, .88f, 1f, 1f),
+            new Color(1f, .93f, .7f, .95f), new Color(.45f, .44f, .5f, .85f));
+
+        // A boss's light: its tell's glow, phase two's, its sparks and rings, the dust its remains end in.
+        internal readonly struct Palette
+        {
+            public readonly Color Tell, Hot, Spark, Dust;
+
+            public Palette(Color tell, Color hot, Color spark, Color dust)
+            {
+                Tell = tell;
+                Hot = hot;
+                Spark = spark;
+                Dust = dust;
+            }
+        }
+
+        // The Warden's light unless the boss is one of the new floors' (the Regent and Myrr draw their own rows).
+        internal static Palette LightOf(Component boss) => boss.TryGetComponent(out ChoirmasterNine _) ? NineLight
+            : boss.TryGetComponent(out StarvedAstronomer _) ? AstronomerLight : WardenLight;
+
         private sealed class Particle
         {
             public SpriteRenderer Renderer;
@@ -128,6 +156,9 @@ namespace Cryptforge.UI
         private EnemyLookView _look;
         private bool _regent;
         private bool _myrr;
+        // The followed boss's light, and the fallen one's, kept to the end of its fall.
+        private Palette _light = WardenLight;
+        private Palette _deathLight = WardenLight;
         private SpriteRenderer _glow;
         private Sprite _glowSource;
         private System.Action _onDied;
@@ -346,6 +377,7 @@ namespace Cryptforge.UI
             _boss.TryGetComponent(out _look);
             _regent = _boss.TryGetComponent(out GlassRegent _);
             _myrr = _boss.TryGetComponent(out RootmotherMyrr _);
+            _light = LightOf(_boss);
             _enraged = false;
             _telling = false;
             _kicking = false;
@@ -465,8 +497,8 @@ namespace Cryptforge.UI
             shown &= _glow.sprite != null;
             if (shown)
             {
-                Color colour = _enraged ? (_regent ? RegentHot : _myrr ? MyrrHot : WardenHot)
-                    : (_regent ? RegentGlow : _myrr ? MyrrGlow : WardenGlow);
+                Color colour = _enraged ? (_regent ? RegentHot : _myrr ? MyrrHot : _light.Hot)
+                    : (_regent ? RegentGlow : _myrr ? MyrrGlow : _light.Tell);
                 colour.a = Mathf.Min(GameFeel.TellGlowPeak + .2f, strength);
                 _glow.color = colour;
                 // The silhouette mirrors with the body it lies on (the body's own scale carries the mirror).
@@ -484,9 +516,9 @@ namespace Cryptforge.UI
             _burstFlash = BurstFlashSeconds;
             Vector3 feet = Feet(_boss.transform.position);
             float top = _look != null && _look.PaintedArt != null ? _look.PaintedArt.VisualTop : 1.6f;
-            Color hot = _regent ? RegentHot : _myrr ? MyrrHot : WardenHot;
+            Color hot = _regent ? RegentHot : _myrr ? MyrrHot : _light.Hot;
             ArmRing(feet, 0f, .5f, .3f, 2.4f, .16f, .02f, Fade(hot, .9f));
-            ArmRing(feet, .08f, .45f, .2f, 1.6f, .12f, .02f, Fade(_regent ? Glass : _myrr ? Petal : Ember, .8f));
+            ArmRing(feet, .08f, .45f, .2f, 1.6f, .12f, .02f, Fade(_regent ? Glass : _myrr ? Petal : _light.Spark, .8f));
             _seed++;
             for (int i = 0; i < 12; i++)
             {
@@ -503,7 +535,7 @@ namespace Cryptforge.UI
                 }
                 Vector3 from = feet + new Vector3(Mathf.Cos(a) * .3f, top * (.35f + .3f * n), 0f);
                 var velocity = new Vector3(Mathf.Cos(a) * (1.2f + n), 1.4f + 1.2f * n, 0f);
-                ArmParticle(from, velocity, 4f, .55f + .25f * n, .05f, .05f, false, 0f, _regent ? GlassViolet : Ember, 0f);
+                ArmParticle(from, velocity, 4f, .55f + .25f * n, .05f, .05f, false, 0f, _regent ? GlassViolet : _light.Spark, 0f);
             }
         }
 
@@ -517,6 +549,7 @@ namespace Cryptforge.UI
             float top = art != null ? art.VisualTop : 1.6f;
             _deathRegent = _regent;
             _deathMyrr = _myrr;
+            _deathLight = _light;
             LastDeathShattered = _regent;
             LastDeathWithered = _myrr;
             _deathFeet = feet;
@@ -560,7 +593,7 @@ namespace Cryptforge.UI
             else
             {
                 // The Warden's fall opens with a ring and a spray of embers off its body.
-                ArmRing(feet, 0f, .6f, .4f, 3f, .18f, .02f, Fade(WardenHot, .9f));
+                ArmRing(feet, 0f, .6f, .4f, 3f, .18f, .02f, Fade(_light.Hot, .9f));
                 for (int i = 0; i < 18; i++)
                 {
                     float n = PixelNoise.Value(i, _seed, 101);
@@ -569,7 +602,7 @@ namespace Cryptforge.UI
                     Vector3 from = feet + new Vector3((n - .5f) * .7f, top * (.2f + .6f * m), 0f);
                     var velocity = new Vector3(Mathf.Cos(a) * (1f + 1.2f * n), .9f + 1.6f * Mathf.Sin(a) * (.6f + .4f * m), 0f);
                     ArmParticle(from, velocity, 4.5f, .5f + .4f * m, .045f + .03f * n, .045f + .03f * n, false, 0f,
-                        i % 2 == 0 ? Ember : Fade(WardenHot, .9f), 0f);
+                        i % 2 == 0 ? _light.Spark : Fade(_light.Hot, .9f), 0f);
                 }
             }
             Unbind();
@@ -603,12 +636,12 @@ namespace Cryptforge.UI
                         i % 3 == 0 ? Plum : Husk, (i % 4) * .05f);
                 else
                     ArmParticle(from, velocity, -.2f, .7f + .4f * m, .045f + .03f * n, .045f + .03f * n, false, 0f,
-                        i % 3 == 0 ? Ember : Ash, (i % 4) * .04f);
+                        i % 3 == 0 ? _deathLight.Spark : _deathLight.Dust, (i % 4) * .04f);
             }
             if (_deathMyrr)
                 ArmRing(_deathFeet, 0f, .5f, .5f, 1.4f, .1f, .02f, Fade(Plum, .5f));
             else if (!_deathRegent)
-                ArmRing(_deathFeet, 0f, .5f, .5f, 1.4f, .1f, .02f, Fade(Ember, .5f));
+                ArmRing(_deathFeet, 0f, .5f, .5f, 1.4f, .1f, .02f, Fade(_deathLight.Spark, .5f));
         }
 
         private Vector3 Feet(Vector3 p)

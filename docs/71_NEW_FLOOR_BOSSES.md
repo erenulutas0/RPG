@@ -2399,3 +2399,23 @@ a script-built, rigged toon model, made by the owner's ChatGPT in two rounds to 
 - **Checks.** `DeliveredBossArtSetTests` (the contract, the scale, no #FF5A3C, the import and the budget); `NineFlowTests`.
   Stills: `Run-NewFloorBossProof.ps1 -Boss Nine` (TestResults/new-floor-boss).
 - **Open.** Not played on a phone. The Choir itself is still the greybox floor, so he stands on a grid.
+
+## 17. A3 as built: the Starved Astronomer's painted set; both bosses' own light (2026-12-12)
+
+Made as Nine's (section 16), in one round to the lead's brief (`TASK.md` in
+`ArtDirection/2026-12-12/starved-astronomer-blender-01`, untracked; the script also at
+`Tools/ArtReview/BuildBlenderAstronomer.py`). The folder came without its REPORT.md, so the lead measured the delivery: 46
+frames, nothing cut off (24 px to the nearest edge), phase two on the same silhouette, no #FF5A3C, the front idle's mean
+luminance 0.365 (asked 0.30-0.36; the test's ceiling is 0.38).
+
+- **The set.** `Art/Characters/StarvedAstronomer`, 66 sprites on the Warden's contract, packed by
+  `Tools/ArtReview/PackBossSprites.py --boss astronomer`; Android 4.71 MiB, `VisualTop` 2.471. The robe is layered panels on
+  their own bones. Phase two lights the lens, the joints and the robe's stars.
+- **The prefab.** One field: `StarvedAstronomer.prefab`'s `_paintedArt`. `EnemyLook.Astronomer` stays under it.
+- **Their own light.** `BossFeelView` laid the Warden's ember over both new bosses through every tell, phase two and the fall:
+  it turned the indigo robe brown-orange, next to the telegraph's colour (on Nine's brass it passed unseen). `LightOf` gives
+  Nine lamplight brass and the Astronomer a pale starlight with white-gold sparks; the Warden, the Regent and Myrr keep theirs.
+- **Stills.** `NewFloorBossCapture` now frames the phone's zoom; before, it kept the test window's, which cut the bosses off.
+- **Checks.** `DeliveredBossArtSetTests` (both bosses, and `HisTellGlowsInHisOwnLightNotTheWardensEmber`), `AstronomerSceneTests`.
+- **Open.** Not played on a phone. The Observatory is still the greybox floor. The beam is drawn on the floor from his feet,
+  not from the painted lens.
