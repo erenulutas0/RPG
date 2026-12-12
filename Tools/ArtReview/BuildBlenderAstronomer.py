@@ -667,17 +667,26 @@ for mat in ('cloth','fold','stole','flesh','hair','linen','copper','gold','glass
                            rim=.46 if metal else .27,spec_color='#FFEBBD',ember=.09)
 for key,pal,cold,warm,color in [
  ('stars','gold',0,.50,'#FFDB83'),('seam','edge',0,1.28,'#FFDF77'),
- ('eyes','lining',1.65,3.3,'#FFF1B6'),('lens','glass',0,1.15,'#FFCD62'),
+ ('eyes','lining',1.65,3.3,'#FFF1B6'),('lens','glass',0,.87,'#FFCD62'),
  ('core','glass',0,1.54,'#FFF2B8'),('shine','ivory',.08,1.8,'#FFFEFC')]:
     s=Shading(key)
     heat=s.state('Heat')
     amt=s.math('MULTIPLY_ADD',heat,warm-cold,cold)
     if key in ['lens','core','shine']:
         flare=s.math('SUBTRACT',s.state('Flare'),1)
-        amt=s.math('ADD',amt,s.math('MULTIPLY',flare,.317 if key=='lens' else .705))
+        amt=s.math('ADD',amt,s.math('MULTIPLY',flare,.192 if key=='lens' else .56))
     amt=s.math('MULTIPLY',amt,s.state('Life'))
     glow=s.scale(s.rgb(color),amt)
     base=s.toon(pal,rim=.12,ember=0,spec=.035)
+    if key in ('lens','core'):
+        # One continuous blue glass surface with a lighter lower rim.
+        n=s.nodes.new('ShaderNodeNewGeometry')
+        d=s.nodes.new('ShaderNodeVectorMath')
+        d.operation='DOT_PRODUCT'
+        s.links.new(n.outputs['Normal'],d.inputs[0])
+        d.inputs[1].default_value=(.26,-.67,-.695)
+        fac=s.math('MULTIPLY_ADD',d.outputs['Value'],1.9,-.72,clamp=True)
+        base=s.mix(fac,s.rgb('#131127'),s.rgb('#54507C'))
     if key=='shine':base=s.mix(s.state('Life'),s.rgb('#201831'),s.rgb('#B7C9F4'))
     s.finish(s.mix(s.math('MULTIPLY',amt,1.45,clamp=True),base,glow),glow)
     MATERIALS[key]=s.mat
@@ -1318,10 +1327,10 @@ def solve(name):
                 handrot=rot('X',2)@rot('Y',-92)
                 sr=rot('Z',6)@rot('Y',-47)
             if lunge:
-                grip=V((-.019,-1.344,1.075))
+                grip=V((.124,-1.37,1.062))
                 handrot=rot('X',-66)
                 pole=V((1,.05,.4))
-                sr=rot('Z',6)@rot('X',-56)
+                sr=rot('Z',-23)@rot('X',-21)@rot('Y',3)
             if hit:
                 grip=V((1.14,.136,1.366))
                 handrot=rot('Y',-62)

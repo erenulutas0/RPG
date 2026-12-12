@@ -2417,5 +2417,9 @@ luminance 0.365 (asked 0.30-0.36; the test's ceiling is 0.38).
   Nine lamplight brass and the Astronomer a pale starlight with white-gold sparks; the Warden, the Regent and Myrr keep theirs.
 - **Stills.** `NewFloorBossCapture` now frames the phone's zoom; before, it kept the test window's, which cut the bosses off.
 - **Checks.** `DeliveredBossArtSetTests` (both bosses, and `HisTellGlowsInHisOwnLightNotTheWardensEmber`), `AstronomerSceneTests`.
+- **The second delivery, the same evening.** The set above was packed from a build ChatGPT had not finished. The final one came
+  with its REPORT.md and replaces it: the dark lens has a glass highlight, the lit one blooms a little less, and the sextant is
+  turned in the strike so its arc shows from behind (it was edge-on). 28 of the 66 sprites changed; `VisualTop` and the walk did
+  not. Android 4.68 MiB, the front idle 0.355.
 - **Open.** Not played on a phone. The Observatory is still the greybox floor. The beam is drawn on the floor from his feet,
   not from the painted lens.
