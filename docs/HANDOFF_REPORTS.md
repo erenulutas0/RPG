@@ -365,3 +365,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2238/2238; PlayMode 672 + the 6 known skips. CombatChecks 1653/1653. APK `Builds/Android/Cryptforge-Prototype-22f81258.apk`, 83,214,927 bytes (+1.6 MB), 9407747B..., not installed.
 - Next: the two floors' objects (the bell, the pillars, the dome, the telescopes, the forges, the gate, two inlays: 17 pictures delivered and accepted), written on branch `li58-props`.
 - Waiting for the owner: as in the last report.
+
+---
+
+## 2026-12-12 22:45 - lead (Claude Opus 5.5), li58: floors 4 and 5's objects
+
+**Özet:** Çan, sütunlar, kapı, kubbe, teleskoplar, ocaklar ve zemin süsleri iki salonda yerinde; çan her çalışta sallanıyor. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/66 11: 17 pictures from the owner's ChatGPT (Blender), accepted; the pillar reshaped by the lead (it read as an open chest). `HallProps` (the layout on the maps' own solid cells), `HallPropSet`, `HallPropsView` (sorted as actors, thin over the hero behind them, doors that open with the way out), `BellSwing`. No rule or cell changed; no greybox is left on the two floors.
+- Full gate: EditMode 2245/2245; PlayMode 672 + the 6 known skips. CombatChecks 1660/1660. APK `Builds/Android/Cryptforge-Prototype-d8e76c26.apk`, 85,284,331 bytes (+2.1 MB), C26534E4..., not installed.
+- Next: the four new enemies (Husher, Bell Thrall, Void Moth, Lens Stalker): the design sheets are delivered and accepted with the lead's changes (`ArtDirection/2026-12-12/new-floor-enemies-01`, `TASK-2.md`); Blender part 2 waits for the owner. Their rules are not written: design, simulation and fit first, offered to the owner.
+- Waiting for the owner: as in the last report; a phone test of floors 4-5 and both bosses.
