@@ -2652,6 +2652,8 @@ namespace Cryptforge.Tests
                     foe.Experience = definition.Experience;
                     foe.Motion = _waveMotion;
                     foe.Slot = _waveMotion.Add(foe, _placements[i], definition.Speed, foe.Weapon.Range);
+                    // docs/72: a moth flies (DescentSimulation.NewFloorEnemies.cs); nothing without its lever.
+                    NewFloorSpawned(foe);
                     if (atGate)
                     {
                         _waveMotion.SetMarch(foe.Slot, GateMarchFactor, GateMarchRange);
@@ -2917,7 +2919,8 @@ namespace Cryptforge.Tests
                     return;
                 }
 
-                Enemy definition = _floor.HordeRoles[spawn.Role];
+                // docs/72: the role's body, or the Husher in the Grunt's place when he is due (nothing without his lever).
+                Enemy definition = HordeBody(_floor.HordeRoles[spawn.Role]);
                 float scale = _heroStats.Difficulty;
                 // The horde's growth and clock as the director reads them (HordeHealthNow, HordeDamageNow, HordeClockNow:
                 // the director's own at the default levers; FoundryLevers.LaterHordeClockCap, research only, caps them). A
@@ -2956,6 +2959,7 @@ namespace Cryptforge.Tests
                     _hordeFoes.Add(foe);
                 }
                 foe.Slot = slot;
+                NewFloorSpawned(foe);
                 _hordeAlive++;
                 _result.HordeSpawned++;
             }
@@ -3389,6 +3393,7 @@ namespace Cryptforge.Tests
                     return;
                 if (foe.EliteLeader)
                     EliteLeaderFell(foe);
+                NewFloorFell(foe);
                 // docs/52's research pollen clouds (DescentSimulation.Gloam.cs), off by default.
                 if (_clouds != null)
                     WraithFell(foe);
@@ -3508,6 +3513,7 @@ namespace Cryptforge.Tests
                 if (VaultsOn || _sentryFloor)
                     VaultsTaken(context, taken);
                 EliteTaken(context, taken);
+                NewFloorTaken(context, taken);
                 if (_garden != null)
                     MyrrTaken(context, taken);
                 if (context.Source is Foe foe)
@@ -3534,6 +3540,8 @@ namespace Cryptforge.Tests
                         _result.TakenFromWave += taken;
                     if (_harmIsSlam)
                         _lastHarm = _nine != null ? NineDownbeatHarm : _lens != null ? AstronomerSpotHarm : "Warden slam";
+                    if (_newFloorHarm != null)
+                        _lastHarm = _newFloorHarm;
                 }
                 else if (_hazardHarm != null)
                 {
@@ -3853,6 +3861,9 @@ namespace Cryptforge.Tests
                 // docs/52's open Cinder Bloom holds its maul (DescentSimulation.Gloam.cs).
                 if (Rooted(foe))
                     return;
+                // docs/72's Thrall at his bell, Stalker at his lens or leap, Husher at his pillar (nothing without them).
+                if (NewFloorHolds(foe))
+                    return;
                 // docs/52's Thornling under the ash or stuck neither ticks nor strikes (DescentSimulation.Gloam.cs).
                 if (foe.Thorn != null && !foe.Thorn.IsFree)
                     return;
@@ -3886,6 +3897,8 @@ namespace Cryptforge.Tests
                     NineBatonStruck(foe);
                 if (struck && _lens != null && ReferenceEquals(foe, _slamBoss))
                     AstronomerSextantStruck(foe);
+                if (struck)
+                    NewFloorStruck(foe);
             }
 
             // BurnStatus.Update on every burning enemy, in the order the statuses were added; a status added this frame
@@ -4473,6 +4486,17 @@ namespace Cryptforge.Tests
                     _doing = PilotDoing.Walk;
                     return true;
                 }
+                // docs/72: out of the Bell Thrall's ring (in or away) or the Lens Stalker's spot (nothing without them).
+                if (NewFloorEnemyGoal(cohort, x, y, out float rx, out float ry, out float rstop))
+                {
+                    gx = rx;
+                    gy = ry;
+                    stop = rstop;
+                    _bandGuard = false;
+                    _result.EscapeSeconds += Step;
+                    _doing = PilotDoing.Walk;
+                    return true;
+                }
                 // docs/66 M2: the new floor's shelter - from the Choir's bell, out of the Observatory's ash - where the court's
                 // pilot shelters from the pit (nothing without the lever).
                 if (NewFloorShelterGoal(cohort, x, y, out float nx, out float ny, out float nstop))
@@ -4578,6 +4602,12 @@ namespace Cryptforge.Tests
                 if (fighting)
                 {
                     _doing = PilotDoing.Fight;
+                    // docs/72: to the Lens Stalker, who stands off (nothing without him).
+                    if (StalkerReachGoal(x, y, out gx, out gy, out float lensStop))
+                    {
+                        stop = lensStop;
+                        return true;
+                    }
                     // docs/57's glyph, held across while it lives (no glyph at the default levers).
                     if (_sigil != null && !guarded && SigilLure(cohort, x, y, out gx, out gy))
                         return true;
@@ -4644,7 +4674,7 @@ namespace Cryptforge.Tests
                     target = _wave[0];
                 if (target == null || !target.IsAlive)
                     return false;
-                bool marked = (_slamBoss != null && _slamBoss.IsAlive && GateMarked) || _marks.Count > 0;
+                bool marked = (_slamBoss != null && _slamBoss.IsAlive && GateMarked) || _marks.Count > 0 || EliteMarks();
                 bool stepped = FootworkRule.StepIn(Ground, x, y, target.X, target.Y, FootworkRule.BestSingleTargetReach(_loadout, boss, !boss),
                     marked, glowing, _heroHealth.Current, _heroHealth.Maximum, out gx, out gy);
                 // The flank (FootworkRule.Flank): round the Mirror Sentry toward its rear.

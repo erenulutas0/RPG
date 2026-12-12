@@ -282,6 +282,8 @@ namespace Cryptforge.Tests
             private void StepGloam()
             {
                 StepBlooms();
+                // docs/72's Thrall, Stalker and Husher (DescentSimulation.NewFloorEnemies.cs): nothing without the levers.
+                StepNewFloorEnemies();
                 // docs/64's Myrr's garden (DescentSimulation.Myrr.cs): nothing unless she is fought.
                 StepGarden();
                 if (!ReferenceEquals(_floor, _gloamFloor))
