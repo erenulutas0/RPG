@@ -354,3 +354,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2229/2229; PlayMode 672 + the 6 known skips; art only, so CombatChecks was not rerun. APK `Builds/Android/Cryptforge-Prototype-4639e05d.apk`, 81,591,407 bytes, 7E71AC50..., not installed.
 - Next: floors 4-5's painted stone (six surfaces delivered and accepted, `ArtDirection/2026-12-12/new-floor-surfaces-01`), in work; their objects are briefed (`new-floor-props-01/TASK.md`).
 - Waiting for the owner: as in the last report.
+
+---
+
+## 2026-12-12 21:10 - lead (Claude Opus 5.5), li57: floors 4 and 5 in painted stone
+
+**Özet:** 4. ve 5. kat artık gri kutu değil: ChatGPT'nin zemin, duvar ve kenar taşı dokuları iki salona döşendi. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/66 10: six tiling textures (`Art/Environment/Halls`), `HallSurface` (the pure plan: full north walls, low walls elsewhere, capped rails, the Choir's slanted walls cut straight), `OpenMapView`'s stone meshes, `PlatformMaterialSet.HallFor`. No rule or cell changed. Stills: `Run-NewFloorBossProof.ps1 -Boss ChoirHall | ObservatoryHall`.
+- Full gate: EditMode 2238/2238; PlayMode 672 + the 6 known skips. CombatChecks 1653/1653. APK `Builds/Android/Cryptforge-Prototype-22f81258.apk`, 83,214,927 bytes (+1.6 MB), 9407747B..., not installed.
+- Next: the two floors' objects (the bell, the pillars, the dome, the telescopes, the forges, the gate, two inlays: 17 pictures delivered and accepted), written on branch `li58-props`.
+- Waiting for the owner: as in the last report.
