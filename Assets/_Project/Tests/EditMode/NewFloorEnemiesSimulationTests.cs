@@ -126,6 +126,38 @@ namespace Cryptforge.Tests
             Assert.That(Bodies(Chain(thrall)[4], RoomKind.Elite).First(), Is.SameAs(DescentSimulation.CinderBloom));
         }
 
+        // The moths of the horde felled on the floors of several runs, and the Wraiths.
+        private static (int Moths, int Wraiths) HordeSmall(int every)
+        {
+            int moths = 0, wraiths = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                DescentSimulation.FoundryLevers levers = Placed();
+                levers.NewFloorMoths = true;
+                levers.MothEvery = every;
+                foreach (DescentSimulation.FoundryResult floor in Floors(DescentSimulation.RunFoundry(DescentSimulation.CinderArcanist(), seed, levers)).Skip(4))
+                {
+                    moths += floor.Kills.Count(k => k.Horde && k.Kind == DescentSimulation.VoidMoth.Name);
+                    wraiths += floor.Kills.Count(k => k.Horde && k.Kind == DescentSimulation.PollenWraith.Name);
+                }
+            }
+            return (moths, wraiths);
+        }
+
+        [Test]
+        public void EveryNthSmallOneOfTheHordeIsAMoth()
+        {
+            (int moths, int wraiths) = HordeSmall(1);
+            Assert.That(moths, Is.GreaterThan(100));
+            Assert.That(wraiths, Is.Zero);
+            (moths, wraiths) = HordeSmall(2);
+            Assert.That(moths, Is.GreaterThan(50).And.LessThan(2 * wraiths));
+            Assert.That(wraiths, Is.LessThan(2 * moths));
+            (moths, wraiths) = HordeSmall(0);
+            Assert.That(moths, Is.Zero);
+            Assert.That(wraiths, Is.GreaterThan(100));
+        }
+
         [Test]
         public void TheyFightOnTheirFloorsAndChangeNothingBefore()
         {
