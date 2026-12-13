@@ -105,6 +105,36 @@ internal sealed class SqliteSession : IStoreSession
         return saves;
     }
 
+    public void SetDefence(DefenceRecord defence) =>
+        Execute("INSERT INTO defences (player_id, build_json, build_hash, rules_version, updated_at) VALUES ($p, $b, $h, $v, $at) " +
+                "ON CONFLICT (player_id) DO UPDATE SET build_json = $b, build_hash = $h, rules_version = $v, updated_at = $at;",
+            ("$p", defence.PlayerId), ("$b", defence.BuildJson), ("$h", defence.BuildHash), ("$v", defence.RulesVersion),
+            ("$at", Time(defence.UpdatedAt)));
+
+    public DefenceRecord? FindDefence(string playerId)
+    {
+        using SqliteCommand command = Command(
+            "SELECT player_id, build_json, build_hash, rules_version, updated_at FROM defences WHERE player_id = $p;", ("$p", playerId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new DefenceRecord(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), ParseTime(reader.GetString(4)))
+            : null;
+    }
+
+    public int TicketsUsed(string playerId, string day)
+    {
+        using SqliteCommand command = Command("SELECT used FROM tickets WHERE player_id = $p AND day = $d;", ("$p", playerId), ("$d", day));
+        return command.ExecuteScalar() is long used ? (int)used : 0;
+    }
+
+    public int UseTicket(string playerId, string day)
+    {
+        using SqliteCommand command = Command(
+            "INSERT INTO tickets (player_id, day, used) VALUES ($p, $d, 1) " +
+            "ON CONFLICT (player_id, day) DO UPDATE SET used = used + 1 RETURNING used;", ("$p", playerId), ("$d", day));
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
     public void InsertFight(FightRecord fight) =>
         Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at) " +
                 "VALUES ($id, $a, $d, $rival, $winner, $at);",

@@ -40,6 +40,15 @@ public interface IStoreSession
     // Deletes all but the newest `keep` revisions of the player's save.
     void PruneSaves(string playerId, int keep);
 
+    // The ranked defence (task 07): one per player, stored as ids, re-resolved at every fight.
+    void SetDefence(DefenceRecord defence);
+    DefenceRecord? FindDefence(string playerId);
+
+    // Ranked tickets used on a UTC day ("yyyy-MM-dd").
+    int TicketsUsed(string playerId, string day);
+    // Uses one more ticket on the day and returns how many are now used.
+    int UseTicket(string playerId, string day);
+
     void InsertFight(FightRecord fight);
     void InsertFightSide(FightSideRecord side);
     FightRecord? FindFight(string fightId);
@@ -82,3 +91,7 @@ public sealed record FightSideRecord(string FightId, int Side, string BuildJson)
 // One revision of a player's save. Data is the save's bytes (empty when a listing leaves them out); Sha256 is its hash
 // in 64 lower-case hex digits.
 public sealed record SaveRecord(string PlayerId, long Revision, int Size, string Sha256, DateTimeOffset UploadedAt, byte[] Data);
+
+// A player's ranked defence: the BuildData as JSON, its content hash (16 hex digits), the rules version it was set
+// under (kept for audits; the fight re-resolves it under its own rules) and when.
+public sealed record DefenceRecord(string PlayerId, string BuildJson, string BuildHash, int RulesVersion, DateTimeOffset UpdatedAt);

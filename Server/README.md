@@ -56,10 +56,13 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
 | `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
 | `DELETE /v1/account` | deletes every row of the player -> 204 | 05 |
-| `GET /v1/account/export` | -> `AccountExport` (account, saves, fights; the defence as task 07 adds it) | 05 |
+| `GET /v1/account/export` | -> `AccountExport` (account, saves, defence, fights) | 05 |
 | `PUT /v1/save` | `SaveUploadRequest` -> `SaveUploadReply`, or 409 `SaveConflictReply` with both headers | 06 |
 | `GET /v1/save`, `GET /v1/save/{revision}` | -> `SaveDownloadReply`, or 404 | 06 |
 | `GET /v1/save/history` | -> `SaveHistoryReply` (the newest five, newest first) | 06 |
+| `PUT /v1/arena/defence` | `DefenceRequest` -> `DefenceReply`, or 422 `invalid_build` | 07a |
+| `GET /v1/arena/defence` | -> `DefenceReply`, or 422 `no_defence` | 07a |
+| `GET /v1/arena/tickets` | -> `TicketsReply` (five a UTC day) | 07a |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -122,3 +125,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   The same bytes on the previous revision are a retry whose answer was lost and answer 200 without a new revision.
   Only the newest five revisions are kept (pruned in the upload's transaction); saves cascade with the account and
   are in the export (headers only).
+- **07a.** `RankedBuilds.Check` refuses what the game's resolver would repair: an unknown hero, weapon, skill or line;
+  a weapon the hero cannot carry; a skill not the hero's; other than exactly three skills or `RankedLines` line types;
+  a duplicate; a line outside the hero's ranked pool (the burn line only for a hero that burns); a policy other than
+  `careful`/`bold`; line types are read by exact enum name only. A handicap has no field on the wire. After the check,
+  the resolver must take the build as it is (no repair happened); every one of 300 generated rivals passes, so the
+  check is strict without being wrong. The defence is stored as `BuildData` ids with the core's build hash and the
+  rules version it was set under. Tickets: five per UTC day, keyed by `yyyy-MM-dd`; `UseTicket` is one upsert.

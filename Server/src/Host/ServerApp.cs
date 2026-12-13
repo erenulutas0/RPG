@@ -100,6 +100,7 @@ public static class ServerApp
         app.MapAccounts();
         app.MapAccountData();
         app.MapSaves();
+        app.MapArenaDefence();
 
         if (app.Environment.IsDevelopment())
         {

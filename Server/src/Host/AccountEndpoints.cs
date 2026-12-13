@@ -134,8 +134,9 @@ public static class AccountEndpoints
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves) = store.Read(s =>
-                (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId), s.ListSaves(caller.PlayerId)));
+            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves, DefenceRecord? defence) =
+                store.Read(s => (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId), s.ListSaves(caller.PlayerId),
+                    s.FindDefence(caller.PlayerId)));
             if (player is null)
                 return Auth.Refused();
             return Results.Json(new AccountExport
@@ -143,6 +144,8 @@ public static class AccountEndpoints
                 exportedAt = WireTime.Format(clock.GetUtcNow()),
                 account = View(player),
                 saves = saves.Select(SaveEndpoints.Header).ToArray(),
+                hasDefence = defence is not null,
+                defence = defence is null ? new BuildData() : RankedBuilds.FromJson(defence.BuildJson),
                 fights = fights.Select(Summary).ToArray(),
             });
         });

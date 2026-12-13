@@ -76,6 +76,21 @@ public static class Migrations
                 PRIMARY KEY (player_id, revision)
             ) STRICT;
             """),
+        new Migration(6, "ranked defences and tickets", """
+            CREATE TABLE defences (
+                player_id     TEXT PRIMARY KEY NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                build_json    TEXT NOT NULL,
+                build_hash    TEXT NOT NULL,
+                rules_version INTEGER NOT NULL,
+                updated_at    TEXT NOT NULL
+            ) STRICT;
+            CREATE TABLE tickets (
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                day           TEXT NOT NULL,
+                used          INTEGER NOT NULL CHECK (used >= 0),
+                PRIMARY KEY (player_id, day)
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;
