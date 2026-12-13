@@ -134,6 +134,10 @@ public sealed class FightService
 
     // The player's offer (task 09): the current one while it is today's and has an opponent left, else a new one - three
     // near the player's hidden rating, never a foe already offered today, rivals filling. refresh draws a new one now.
+    // How many foes a player is offered in a UTC day at most: twenty offers of three. Past it a refresh answers with
+    // the current offer and writes nothing (task 16, finding 2: unbounded refreshes grew and rewrote the offer row).
+    public const int MaxOfferedPerDay = 60;
+
     public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh)
     {
         // Most asks find today's offer with someone left in it: a read, not a write (task 14 found every ask taking the
@@ -166,12 +170,14 @@ public sealed class FightService
         if (!refresh && current is not null && current.Day == day && current.Opponents.Except(current.Fought).Any())
             return (current, null);
         IReadOnlyList<string> today = current is not null && current.Day == day ? current.OfferedToday : Array.Empty<string>();
+        if (refresh && today.Count >= MaxOfferedPerDay && current!.Opponents.Except(current.Fought).Any())
+            return (current, null);
         var excluded = new HashSet<string>(today) { playerId };
         double rating = s.FindRating(playerId)!.Glicko.Rating;
         IReadOnlyList<string> ids = Matchmaking.Offer(rating, s.NearbyRatings(rating, playerId, 20), excluded,
             RandomNumberGenerator.GetInt32, RivalCount);
         var made = new OfferRecord(playerId, "o" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)), day, now, ids.ToArray(),
-            Array.Empty<string>(), today.Concat(ids).ToArray());
+            Array.Empty<string>(), today.Concat(ids).TakeLast(MaxOfferedPerDay).ToArray());
         s.SetOffer(made);
         return (made, null);
     });

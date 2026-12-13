@@ -84,7 +84,20 @@ public static class Limits
     };
 
     // The caller's address, as the connection gives it (behind a proxy this is the proxy's: see THREATS.md).
-    private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    private static string Address(HttpContext context) => AddressKey(context.Connection.RemoteIpAddress);
+
+    // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
+    // the network one machine or household is normally given, so rotating addresses inside it gains nothing.
+    public static string AddressKey(System.Net.IPAddress? address)
+    {
+        if (address is null)
+            return "unknown";
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+            return address.ToString();
+        return Convert.ToHexStringLower(address.GetAddressBytes().AsSpan(0, 8)) + "/64";
+    }
 
     // A short hash of the bearer token, so the limiter never holds the token itself.
     private static string? TokenKey(HttpContext context)
