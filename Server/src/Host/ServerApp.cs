@@ -51,8 +51,18 @@ public static class ServerApp
             builder.Services.AddHostedService<LeagueCloser>();
         // Rate, size and time limits (task 12).
         builder.AddArenaLimits();
-        // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
+        // Retention (task 13): the daily job, off with "Server:RetentionJob" false; "admin retention" runs it by hand.
+        builder.Services.AddSingleton<Retention>();
+        if (!string.Equals(builder.Configuration["Server:RetentionJob"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<RetentionJob>();
+        // Logging: none by default; "Server:Logging" = "json" writes one JSON line per request to the console (task 13:
+        // the route's template, status and time - nothing personal) and the framework's warnings.
         builder.Logging.ClearProviders();
+        // The framework's own request lines carry raw paths (with ids in them): only its warnings pass, for any provider.
+        builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
+        builder.Logging.AddFilter("System", LogLevel.Warning);
+        if (string.Equals(builder.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase))
+            builder.Logging.AddJsonConsole();
         configure?.Invoke(builder);
 
         WebApplication app = builder.Build();
@@ -77,6 +87,7 @@ public static class ServerApp
             }
         });
 
+        app.UseRequestLog();
         app.UseArenaLimits();
 
         string minAppVersion = app.Configuration["Server:MinAppVersion"] ?? DefaultMinAppVersion;
@@ -110,6 +121,7 @@ public static class ServerApp
             });
         });
 
+        app.MapMetrics();
         app.MapAccounts();
         app.MapAccountData();
         app.MapSaves();

@@ -19,6 +19,7 @@ public static class AccountEndpoints
                 s.InsertPlayer(new PlayerRecord(playerId, name, clock.GetUtcNow(), Credentials.Hash(secret)));
                 return 0;
             });
+            Operations.CountAccount();
             return Results.Json(new CreateAccountReply { playerId = playerId, secret = secret, displayName = name },
                 statusCode: StatusCodes.Status201Created);
         }).RequireRateLimiting(Limits.Accounts);

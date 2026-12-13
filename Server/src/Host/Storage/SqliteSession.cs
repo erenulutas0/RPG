@@ -411,6 +411,28 @@ internal sealed class SqliteSession : IStoreSession
         Execute("INSERT INTO fight_keys (player_id, idem_key, request_hash, fight_id, created_at) VALUES ($p, $k, $h, $f, $at);",
             ("$p", key.PlayerId), ("$k", key.Key), ("$h", key.RequestHash), ("$f", key.FightId), ("$at", Time(key.CreatedAt)));
 
+    public int DeleteFightsBefore(DateTimeOffset before)
+    {
+        using SqliteCommand command = Command("DELETE FROM fights WHERE fought_at < $b;", ("$b", Time(before)));
+        return command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore)
+    {
+        using SqliteCommand command = Command(
+            "SELECT p.player_id FROM players p WHERE " +
+            "(p.created_at < $unused AND NOT EXISTS (SELECT 1 FROM defences d WHERE d.player_id = p.player_id) " +
+            " AND NOT EXISTS (SELECT 1 FROM saves s WHERE s.player_id = p.player_id) " +
+            " AND NOT EXISTS (SELECT 1 FROM fights f WHERE f.attacker_id = p.player_id OR f.defender_id = p.player_id)) " +
+            "OR COALESCE((SELECT MAX(created_at) FROM sessions x WHERE x.player_id = p.player_id), p.created_at) < $idle " +
+            "ORDER BY p.player_id;", ("$unused", Time(unusedBefore)), ("$idle", Time(idleBefore)));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var ids = new List<string>();
+        while (reader.Read())
+            ids.Add(reader.GetString(0));
+        return ids;
+    }
+
     public IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since)
     {
         using SqliteCommand command = Command(

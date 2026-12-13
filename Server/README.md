@@ -101,6 +101,25 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
 `SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). The threat model, with the test that
 covers each attack, is `Server/THREATS.md`.
 
+## Runbook
+
+Every command runs against the database without starting the server (`--db <path>`, or `Server__Database`, or
+`.data/arena.db` in the current folder). Stop the server before a restore; everything else can run beside it.
+
+    dotnet run --project Server/src/Host -- admin backup backups/arena-2026-12-14.db   # online, consistent, checked
+    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore
+    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, idle > 400 days
+    dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
+    dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
+    dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
+    dotnet run --project Server/src/Host -- admin season                               # the season and week; closes ended weeks
+    dotnet run --project Server/src/Host -- admin stats                                # schema, players, fights, size
+
+The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
+nothing personal) to the console; `GET /metricz` (loopback only) gives the counters and the last 1,024 requests' P50
+and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
+`OperationsTests.EveryAdminCommandRuns` runs each command above.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
@@ -213,3 +232,10 @@ covers each attack, is `Server/THREATS.md`.
   `payload_too_large`, also for chunked bodies), headers at 16 KB and 10 s; a request times out after 15 s. Collusion
   and win-trading are a report (`AbuseSignals`: repeat pairs, one-way wins, feeders), never an automatic action.
   `THREATS.md` lists 26 attacks; a test checks that every test it names exists.
+- **13.** Logs: no provider by default; the framework's own categories pass only warnings for any provider (its
+  request lines carry raw paths with ids); our request line carries the endpoint's route template, so
+  `/v1/arena/fights/{fightId}` and never the id. Metrics: `System.Diagnostics.Metrics` counters (meter
+  `Cryptforge.Server`) and a loopback-only `/metricz`. Backup is SQLite's online backup, checked with
+  `integrity_check`; restore refuses a broken file and keeps the replaced database beside it. Retention deletes
+  fights after 90 days (their matches, sides and keys cascade), accounts that never played after 30 days, and
+  accounts with no sign-in for 400 days, through `DeletePlayer`.

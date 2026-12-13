@@ -30,6 +30,7 @@ public sealed class TestHost : IAsyncDisposable
             builder.Environment.EnvironmentName = environment;
             builder.Configuration["Server:Database"] = database.Path;
             builder.Configuration["Server:StorePatienceMs"] = "300";
+            builder.Configuration["Server:RetentionJob"] = "false";
             // Every test talks from 127.0.0.1: rate limits high unless a test sets its own.
             foreach (string limit in new[] { "PerAddress", "PerToken", "AccountsPerAddressPerHour", "SessionsPerAddress" })
                 builder.Configuration["Server:Limits:" + limit] = "1000000";

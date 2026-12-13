@@ -90,6 +90,11 @@ public interface IStoreSession
     long CountFights();
     // The player's fights, newest first, from the player's side.
     IReadOnlyList<FightListItem> ListFights(string playerId);
+    // Retention (task 13): deletes fights fought before a moment, with their matches, sides and keys; how many.
+    int DeleteFightsBefore(DateTimeOffset before);
+    // Accounts to remove: created before `unusedBefore` with no defence, save or fight; or whose last sign-in (or
+    // creation, when none) is before `idleBefore`.
+    IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore);
     // Every fight between two players (no rival, no deleted side) since a moment: the abuse report's input (task 12).
     IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since);
 

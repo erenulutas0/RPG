@@ -112,6 +112,7 @@ public sealed class FightService
             beforeCommit?.Invoke();
             FightReply reply = Reply(s, fightId, attackerId)!;
             reply.ticketsLeft = Tickets.Left(used);
+            Operations.CountFight();
             return new Outcome(reply, null, null);
         });
     }
