@@ -102,6 +102,19 @@ public sealed class LeagueService
                 }
             }
         }
+        if (endsSeason)
+        {
+            // Everyone who played in the season gets its reward, at the league it ended in - also a player who rested
+            // in the last week (task 16: the reward went only to the last week's groups).
+            string firstWeek = Leagues.WeekKey(week.AddDays(-7 * (Leagues.WeekOfSeason(week) - 1)));
+            var rewarded = new HashSet<string>(s.PlayersOfWeeks(weekKey, weekKey));
+            string period = "season-" + season.ToString(CultureInfo.InvariantCulture);
+            foreach (string playerId in s.PlayersOfWeeks(firstWeek, weekKey).Where(p => !rewarded.Contains(p)))
+            {
+                s.InsertClaim(new ClaimRecord(NewClaimId(), playerId, "season", period,
+                    Leagues.Items(Leagues.SeasonReward(season, LeagueFor(s, playerId, week))), now, null));
+            }
+        }
         s.CloseWeek(weekKey, now);
     }
 

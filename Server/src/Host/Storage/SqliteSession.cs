@@ -237,6 +237,17 @@ internal sealed class SqliteSession : IStoreSession
                 "WHERE player_id = $p AND week = $wk;",
             ("$p", playerId), ("$wk", week), ("$pt", points), ("$w", wins), ("$l", losses), ("$d", draws));
 
+    public IReadOnlyList<string> PlayersOfWeeks(string firstWeek, string lastWeek)
+    {
+        using SqliteCommand command = Command("SELECT DISTINCT player_id FROM league_members WHERE week >= $a AND week <= $b ORDER BY player_id;",
+            ("$a", firstWeek), ("$b", lastWeek));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var ids = new List<string>();
+        while (reader.Read())
+            ids.Add(reader.GetString(0));
+        return ids;
+    }
+
     public IReadOnlyList<LeagueMemberRecord> PlayerWeeks(string playerId) =>
         Members("SELECT player_id, week, league, group_id, points, wins, losses, draws FROM league_members WHERE player_id = $p " +
                 "ORDER BY week;", ("$p", playerId));

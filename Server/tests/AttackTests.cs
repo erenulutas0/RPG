@@ -241,4 +241,22 @@ public sealed class AttackTests
         Assert.That(export.claims.Length, Is.EqualTo(store.Read(s => s.ListClaims(account.playerId, uncollectedOnly: false)).Count));
         Assert.That(export.claims, Is.Not.Empty);
     }
+
+    // Finding 10 (review): the season's reward was issued only to the players of its last week's groups, so a player who
+    // played weeks 1 to 3 of a season and rested in week 4 got no season frame.
+    [Test]
+    public async Task EveryoneWhoPlayedInASeasonGetsItsReward()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        List<string> early = LeagueTests.Players(host, 3, "e");
+        List<string> late = LeagueTests.Players(host, 3, "l");
+        LeagueTests.PlayADay(host, early.Concat(late));
+        host.Clock.Set(new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        LeagueTests.PlayADay(host, late);
+        host.Clock.Set(new DateTimeOffset(2027, 1, 11, 0, 5, 0, TimeSpan.Zero));
+        host.App.Services.GetRequiredService<LeagueService>().CloseDue();
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        foreach (string id in early.Concat(late))
+            Assert.That(store.Read(s => s.ListClaims(id, uncollectedOnly: false)).Count(c => c.Kind == "season"), Is.EqualTo(1), id);
+    }
 }

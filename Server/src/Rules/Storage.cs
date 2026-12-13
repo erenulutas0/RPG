@@ -71,6 +71,9 @@ public interface IStoreSession
     void AddResult(string playerId, string week, int points, int wins, int losses, int draws);
     IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId);
 
+    // Everyone who played in a league in any week from `firstWeek` to `lastWeek` (week keys, inclusive).
+    IReadOnlyList<string> PlayersOfWeeks(string firstWeek, string lastWeek);
+
     // Every week the player played in a league, oldest first (for the export).
     IReadOnlyList<LeagueMemberRecord> PlayerWeeks(string playerId);
     // The week's groups and their leagues, in group order.

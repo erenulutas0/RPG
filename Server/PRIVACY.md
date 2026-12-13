@@ -30,7 +30,7 @@ Operators with access to the machine can read everything; that access is the own
 | players.created_at | When the account was made | Retention of unused accounts | As the account | Yes | The player (export) |
 | players.secret_hash | SHA-256 of the account's secret | Sign-in | As the account | Yes (credential) | Nobody |
 | players.play_games_hash | SHA-256 of the linked Play Games id | Sign-in with Play Games | As the account | Yes (links to a Google account) | Nobody |
-| sessions.token_hash | SHA-256 of a sign-in token | Checking requests | 24 hours of use; the row until the account goes | Yes | Nobody |
+| sessions.token_hash | SHA-256 of a sign-in token | Checking requests | 24 hours of use; the row until retention after it expires or is signed out (each player's newest stays) | Yes | Nobody |
 | sessions.player_id | Whose session | Checking requests | As above | Yes | Nobody |
 | sessions.created_at | When the session began | Expiry; retention of idle accounts | As above | Yes (activity time) | Nobody |
 | sessions.expires_at | When the token stops working | Expiry | As above | Yes | Nobody |
@@ -115,10 +115,10 @@ Operators with access to the machine can read everything; that access is the own
 ## 3. The player's rights, as built
 
 - **Access and portability:** `GET /v1/account/export` returns the account, the save headers, the defence and the fight
-  history (task 05). Not in it yet: the rating (hidden, question 4), league rows and claims (question 5).
+  history (task 05), the league weeks and the reward claims (task 16). Not in it: the rating (hidden, question 4).
 - **Erasure:** `DELETE /v1/account` removes every row that carries the player's id in one transaction; a fight shared
   with another player stays in that player's history with this side nameless (task 05, tested by scanning every
-  column of every table). Backups made before the deletion still hold the account until they rotate (question 3).
+  column of every table, and from other players' offers since task 16). Backups made before the deletion still hold the account until they rotate (question 3).
 - **Rectification:** the only free-form field, the display name, is redrawn on request; nothing else is entered by the
   player.
 
@@ -155,7 +155,7 @@ Today's store documents say the game has no account and sends no gameplay to a s
 3. Backups: how long may a backup keep a deleted account, and must deletion reach backups or may they rotate out?
 4. Must the export include the hidden rating, or can a hidden matchmaking number be kept out as a trade secret / to
    protect the game's integrity?
-5. Must the export include league rows, claims and abuse-report signals about the player?
+5. Must the export include abuse-report signals about the player (computed on demand, never stored)?
 6. League tables: when a player deletes the account, its past weeks' rows go; is it fine that other players' past
    tables then show one entry fewer, or must they keep a nameless row?
 7. The save backup: does Google's Data safety form count an app's own opaque save file as "Files and docs" collected?

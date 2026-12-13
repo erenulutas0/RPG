@@ -280,3 +280,23 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
 - **15.** `Server/PRIVACY.md` lists every column (what, why, how long, personal or not, who sees it), what must change
   in `docs/store/` the day the arena goes online, and ten questions for a lawyer. `PrivacyTests` keeps its rows and the
   migrated schema equal in both directions, so a new column fails the build until it has a row.
+- **16.** Attacked by its author and by an independent read-only review. Fixed, each with a test that failed first
+  (`AttackTests`, two in `ClientTests`):
+  1. IPv6 callers rotated addresses inside their /64 past every limit; the limits now key a /64, and IPv4-mapped as IPv4.
+  2. Free refreshes were unbounded and each rewrote a growing offer row; sixty foes a day at most.
+  3. A fight at Monday 00:00 joined the new week at the old league (weeks closed only on the minute tick), dodging a
+     demotion; the first fight of a week now closes ended weeks in its own transaction. That fight's transaction is
+     larger once a week (it closes every group).
+  4. A deleted player's id stayed in other players' offers; `DeletePlayer` now takes it out.
+  5. Session rows were never deleted; retention removes spent ones, keeping each player's newest (the idle clock).
+  6. The client timed its token by the server's clock read against the phone's; a phone a day ahead signed in on
+     every call. Sessions now carry `expiresInSeconds`.
+  7. The client forgot a pending fight on a busy server or a failed sign-in (a made fight never shown), and a new
+     fight overwrote a pending key; now kept until an answer about it, and a new fight is refused while one waits.
+  8. Linking Play Games replaced an existing link (a stolen token became a permanent sign-in); now refused.
+  9. The export left out league weeks and claims; now in it (the rating waits on PRIVACY.md question 4).
+  10. The season reward went only to the last week's players; now to everyone who played in the season.
+  Open, for the lead (THREATS.md T34-T38): rival wins pay full league points; a thin group is won by one win; no total
+  save quota; no "sign out everywhere" or secret rotation; `/metricz` behind a same-machine proxy; the client does not
+  read `Retry-After` (the transport has no headers) and backs off 0.5-4 s against minute windows.
+

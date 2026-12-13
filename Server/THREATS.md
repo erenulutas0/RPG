@@ -35,6 +35,18 @@ Every entry names the test that covers it, or says plainly why there is none. Te
 | T24 | Deserialization tricks (type names, polymorphism) | System.Text.Json into sealed field-only classes, no type handling | `ContractShapeTests.*` |
 | T25 | Play with an old client after a balance patch | The handshake and every fight carry the rules version and hash; a mismatch is 426 | `HandshakeTests.TheEndpointAnswersTheReplyOr426`, `FightTests.BadFightRequestsAreRefused` |
 | T26 | Get rewards by deleting and recreating accounts | A new account starts in league 0 with a new rating; account creation is rate-limited | `LimitTests.AccountCreationIsLimitedPerAddress`; league start: `LeagueTests.TheLeaguePageShowsTheGroupWithRivalsMarked` |
+| T27 | Rotate IPv6 addresses inside one network to dodge the limits (task 16) | Limits key an IPv6 caller by its /64, an IPv4-mapped address as IPv4 | `AttackTests.OneIPv6NetworkIsOneCallerToTheLimits` |
+| T28 | Refresh offers all day to grow and rewrite the offer row, or to scan the pool (task 16) | Sixty foes a day at most; past it a refresh answers the current offer and writes nothing | `AttackTests.RefreshingAllDayKeepsTheOfferRowSmall` |
+| T29 | Fight at Monday 00:00 before the week closes, to dodge a demotion (task 16) | The first fight of a week closes every ended week in its own transaction before joining | `AttackTests.TheFirstFightOfAWeekJoinsAtTheLeagueTheLastWeekEarned` |
+| T30 | Fill the sessions table by signing in again and again (task 16) | Retention deletes expired and signed-out sessions, keeping each player's newest | `AttackTests.RetentionRemovesSpentSessionsButKeepsTheIdleClock` |
+| T31 | Take an account for good with a stolen token, by linking one's own Play Games (task 16) | A link is never replaced | `AttackTests.ALinkedAccountCannotBeRelinkedToAnotherPlayGamesAccount` |
+| T32 | Set the phone's clock to make the client sign in on every call (task 16) | The client times the token from the server's `expiresInSeconds` on its own clock | `ClientTests.APhoneClockDaysOffSignsInOnce` |
+| T33 | Send malformed bodies, ids and headers to every route for a 500 (task 16) | Every route answers 4xx | `AttackTests.NoMalformedRequestGetsA500` |
+| T34 | Farm generated rivals for league points (task 16, open) | Partly: refreshes are bounded (T28), but a win against a rival still pays full points and its build is on the card. A game rule for the lead: fewer points for rival wins, or rivals only when no player is near | None yet |
+| T35 | Win a thin group with one win (task 16, open) | Not yet: in a group of fewer than 20 players, rivals' points are drawn no higher than the best player's and ties go to the player. A game rule for the lead | None yet |
+| T36 | Fill the disk with saves from many accounts (task 16, open) | Partly: 10 accounts an hour per address (per /64 now), five 512 KB saves each, kept 400 days. No total quota; the operator watches `admin stats` | None |
+| T37 | Keep using a stolen secret or token (task 16, open) | Not yet: no "sign out everywhere" and no secret rotation (`RevokeSessions` exists in the store, no endpoint) | None |
+| T38 | Read `/metricz` through a reverse proxy on the same machine (task 16, open) | Loopback only - which a proxy on the same machine is. The deployment must not proxy `/metricz`, or serve it on another port | None: deployment |
 
 ## What a person does with the abuse report
 
