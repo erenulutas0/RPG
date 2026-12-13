@@ -134,7 +134,28 @@ public sealed class FightService
 
     // The player's offer (task 09): the current one while it is today's and has an opponent left, else a new one - three
     // near the player's hidden rating, never a foe already offered today, rivals filling. refresh draws a new one now.
-    public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh) => _store.Write(s =>
+    public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh)
+    {
+        // Most asks find today's offer with someone left in it: a read, not a write (task 14 found every ask taking the
+        // single write lock, half of all write transactions).
+        if (!refresh)
+        {
+            string today = Tickets.Day(_clock.GetUtcNow());
+            OfferRecord? usable = _store.Read(s =>
+            {
+                OfferRecord? current = s.FindOffer(playerId);
+                return current is not null && current.Day == today && current.Opponents.Except(current.Fought).Any() &&
+                       s.FindDefence(playerId) is not null
+                    ? current
+                    : null;
+            });
+            if (usable is not null)
+                return (usable, null);
+        }
+        return NewOffer(playerId, refresh);
+    }
+
+    private (OfferRecord? offer, string? errorCode) NewOffer(string playerId, bool refresh) => _store.Write(s =>
     {
         if (s.FindDefence(playerId) is null)
             return ((OfferRecord?)null, (string?)ErrorCodes.NoDefence);

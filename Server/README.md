@@ -120,6 +120,41 @@ nothing personal) to the console; `GET /metricz` (loopback only) gives the count
 and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
 `OperationsTests.EveryAdminCommandRuns` runs each command above.
 
+## Load (task 14)
+
+`Server/tools/Load` runs the real host in-process on a loopback port, on a clock it moves a day at a time, with
+every simulated player an `ArenaClient` (the game's own client) over HTTP. Each day each player asks for an offer
+before each of its five fights, a fifth upload a 2 KB save, and once a week each reads its league.
+
+    dotnet run --project Server/tools/Load -c Release -- 2000 7 1,8,32    # players, days, concurrent players
+
+Measured on the development machine (12 logical cores, NVMe, Windows, .NET 9 Release; client and server share the
+machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight call as the client sees it:
+
+| Concurrent | Fights/s | P50 ms | P95 ms | P99 ms | Failed |
+|---|---|---|---|---|---|
+| 1 | 607 | 0.9 | 1.5 | 11.7 | 0 |
+| 8 | 730 | 5.6 | 17.3 | 20.7 | 0 |
+| 32 | 700 | 22.2 | 37.9 | 43.9 | 0 |
+
+- **Database growth:** 189.6 MB for 70,000 fights, 2,000 players, their 2,800 saves (5.7 MB) and a week of leagues:
+  about **2.6 KB a fight** (event log 0.9 KB compressed, two build sides 0.4 KB, the rest rows and indexes). The WAL
+  stays near 4 MB (SQLite's automatic checkpoints keep up). With the 90-day retention, 10,000 players fighting five
+  times a day would hold about 4.5 million fights, about 12 GB.
+- **The first bottleneck is the single writer.** Every fight is one write transaction, and SQLite allows one writer at
+  a time: throughput stays at 600-730 fights a second from 1 to 32 concurrent players, and only latency grows. One
+  fight holds the lock for about 1.4 ms, of which 0.23 ms is the simulation and the log's encoding
+  (`LoadRun.CoreCost`: 0.13 ms and 0.10 ms) and the rest is SQL and the commit.
+- **Fixed along the way.** The first runs had 591 fights a second and a P99 of 588 ms at 32 concurrent: waiting writers
+  met at SQLite's lock, where the driver polls with sleeps. Writers of one process now queue on a gate in
+  `SqliteStore.Write`, which brought P99 to 44 ms. Asking for an existing offer was a write; it is now a read
+  (half of all write transactions before).
+- **What 700 fights a second means:** a day of five fights for 10,000 players is 50,000 fights, about 70 seconds of
+  writer time. If it ever matters, the next steps are to simulate outside the lock (re-checking the ticket and the
+  offer inside it) and to batch several fights into one transaction.
+- **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
+  2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
@@ -239,3 +274,6 @@ and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off)
   `integrity_check`; restore refuses a broken file and keeps the replaced database beside it. Retention deletes
   fights after 90 days (their matches, sides and keys cascade), accounts that never played after 30 days, and
   accounts with no sign-in for 400 days, through `DeletePlayer`.
+- **14.** The load generator is a tool project, so it does not rot: a smoke test runs 30 players over 8 days through
+  it. In-process writers queue on a `SemaphoreSlim` before SQLite's lock (same patience, the same `StoreBusyException`
+  when it runs out). An existing offer is served by a read transaction.

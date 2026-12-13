@@ -14,6 +14,10 @@ public sealed class SqliteStore : IStore
 {
     private readonly string _connectionString;
     private readonly TimeSpan _patience;
+    // This process's writers queue here, in order, instead of meeting at SQLite's lock: there a waiting writer polls
+    // (the driver sleeps between tries), which task 14 measured as a P99 of 0.6-0.7 s at 32 concurrent players.
+    // Another process (the admin commands) still meets them at the lock itself.
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     public string Path { get; }
 
@@ -101,7 +105,19 @@ public sealed class SqliteStore : IStore
 
     public T Read<T>(Func<IStoreSession, T> work) => Run(work, write: false);
 
-    public T Write<T>(Func<IStoreSession, T> work) => Run(work, write: true);
+    public T Write<T>(Func<IStoreSession, T> work)
+    {
+        if (!_writeGate.Wait(_patience))
+            throw new StoreBusyException(new TimeoutException("This process's writers did not get a turn within the patience."));
+        try
+        {
+            return Run(work, write: true);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
 
     private T Run<T>(Func<IStoreSession, T> work, bool write)
     {
