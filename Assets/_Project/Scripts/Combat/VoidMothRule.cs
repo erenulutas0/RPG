@@ -1,6 +1,8 @@
 namespace Cryptforge.Combat
 {
-    // The Void Moth, the Ashen Observatory's horde's and halls' own (docs/72 section 4): the Pollen Wraith's body with wings. It
+    // The Void Moth, the Ashen Observatory's own (docs/72 section 4): the Pollen Wraith's body with wings, in the Wraith's place
+    // in the three halls, at the elite post and at the gate. Not in the horde as measured (docs/72 section 8): flying, the small
+    // ones no longer walk in front of the Grunts and take the hero's shots for them, and floor 5 eases. It
     // flies straight at its point round the hero - no pathfinding, no ledge, stair or solid cell stops it
     // (PackMotion.SetFlying) - keeps the pack's spacing, stops over ground a walker could stand on, and skips the horde's leash
     // (nothing cuts it off). Its numbers are the Wraith's but for the reach and the walk. The player does not count on a ledge.

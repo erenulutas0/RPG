@@ -8,8 +8,9 @@ namespace Cryptforge.Tests
     // docs/72 (E1, 2026-12-13): floors 4 and 5's own enemies in the simulation, behind research levers (off by default), on
     // the placed floors only (FoundryLevers.NewFloorsPlaced, NewFloorsPlacedOf) - the Bell Thrall at the Choir's elite post and
     // the Lens Stalker at the Observatory's, each in the Cinder Bloom's place; the Husher, now and then the Choir's horde's next
-    // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's horde and halls, and behind a lever of its own as
-    // the elite post's two small ones and the gate boss's escort.
+    // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's halls, as the elite post's two small ones and as the
+    // gate boss's escort (NewFloorMothEscorts) - and in its horde by FoundryLevers.MothEvery, none as fitted: a horde of moths
+    // eases the standing cohort past docs/72's bar (section 8).
     //
     // Their rules are the pure ones the scene plays (BellThrallRule, HusherRule, VoidMothRule, LensStalkerRule, PackMotion.
     // SetFlying and Place), their clocks stepped where the Bloom's is (StepGloam, GloamService's point of the frame), never on
@@ -23,9 +24,10 @@ namespace Cryptforge.Tests
     // answered first. Every pilot walks up to a Lens Stalker (he stands off; nobody else would end the fight). Nothing here runs without a lever: the run is the run it was.
     internal static partial class DescentSimulation
     {
-        // Their bodies: the Bloom's walk, pay and maul (docs/72 section 2 and 5), the healths E1's fit (docs/72 section 8).
-        public const float BellThrallHealth = 330f;
-        public const float LensStalkerHealth = 250f;
+        // Their bodies: the Bloom's walk, pay and maul (docs/72 section 2 and 5); the healths E1's fit on seeds 1-200 (docs/72
+        // section 8): the elite fight's P50 the Bloom's on that floor, careful and standing.
+        public const float BellThrallHealth = 370f;
+        public const float LensStalkerHealth = 360f;
 
         public static readonly Enemy BellThrall = new Enemy
         {
@@ -55,13 +57,14 @@ namespace Cryptforge.Tests
 
         internal sealed partial class FoundryLevers
         {
-            // docs/72's four, each alone, all of them, and the moths as escorts too (read only with the moths).
+            // docs/72's four, each alone or all of them; and the moths as the elite post's small ones and the gate's escort too
+            // (read only with the moths; on, as measured).
             public bool NewFloorEnemies;
             public bool NewFloorThrall;
             public bool NewFloorHusher;
             public bool NewFloorMoths;
             public bool NewFloorStalker;
-            public bool NewFloorMothEscorts;
+            public bool NewFloorMothEscorts = true;
             // Research only: their numbers (null: the rules'), the elites' healths and the moth's walk (0: the constants').
             public BellThrallLevers ThrallLevers;
             public float ThrallHealth;
@@ -74,8 +77,8 @@ namespace Cryptforge.Tests
             public float MothReach;
             public bool MothWalks;
             // Every n-th small one of the Observatory's horde is a moth, the rest stay Wraiths (1: every one, docs/72 section
-            // 4's; 0: none - the halls' alone).
-            public int MothEvery = 1;
+            // 4's design; 0: none, as chosen - section 8).
+            public int MothEvery;
             // The Thrall begins no warning while the great bell swings or its wave runs (docs/72 section 2's fallback).
             public bool ThrallWaitsForTheBell;
 
@@ -93,8 +96,8 @@ namespace Cryptforge.Tests
         };
 
         // A placed floor's rooms and horde with the enemies the levers ask for (NewFloorsPlacedOf): the Choir's elite the
-        // Thrall, the Observatory's the Stalker, and its halls' and horde's Wraiths moths (with NewFloorMothEscorts the elite
-        // post's and the gate's small ones too). Nothing without a lever, or on another floor.
+        // Thrall, the Observatory's the Stalker, and its halls' Wraiths moths (with NewFloorMothEscorts the elite post's and the
+        // gate's small ones too, with MothEvery the horde's). Nothing without a lever, or on another floor.
         internal static void NewFloorEnemiesOn(FoundryFloor floor, FoundryLevers levers)
         {
             if (levers == null || floor == null)
