@@ -171,3 +171,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   In the fight's transaction both players' ratings move (idle days first grow each deviation); a fight against a
   generated rival is unrated, so rivals never give or take a rating. The rating is on no answer, the export included
   (see "For the lead" in the PR: GDPR export vs a hidden number).
+- **10a.** League rules (`src/Rules/Leagues.cs`): five tiers `league_0`..`league_4`; weeks turn on Monday 00:00 UTC;
+  seasons are four weeks counted from the epoch Monday 2026-12-14. A group holds up to 50 real players; below 20 it
+  is filled with generated rivals whose points come from the group's own seed (the same group always shows the same
+  rivals, never above the best real score). Points: an attack won 2, drawn 1; a defence won 1. After a week the top
+  fifth of the table (at least one) goes up, the bottom fifth down; rivals never move and a player with no points
+  never goes up. The season's soft reset is one league down. Weekly rewards are Forge Seals and Efsun Scrolls only,
+  at most 2 and 3 (docs/55 3.5's top group), nothing for no points; the season's reward is a cosmetic frame.
