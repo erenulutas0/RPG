@@ -277,3 +277,6 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
 - **14.** The load generator is a tool project, so it does not rot: a smoke test runs 30 players over 8 days through
   it. In-process writers queue on a `SemaphoreSlim` before SQLite's lock (same patience, the same `StoreBusyException`
   when it runs out). An existing offer is served by a read transaction.
+- **15.** `Server/PRIVACY.md` lists every column (what, why, how long, personal or not, who sees it), what must change
+  in `docs/store/` the day the arena goes online, and ten questions for a lawyer. `PrivacyTests` keeps its rows and the
+  migrated schema equal in both directions, so a new column fails the build until it has a row.
