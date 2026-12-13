@@ -29,8 +29,33 @@ public sealed class FightTests
         return new Fighter(account, session);
     }
 
-    private static FightRequest Request(string opponentId, BuildData? build = null) => new()
+    internal static async Task<OpponentsReply> Offer(TestHost host, string token, bool refresh = false)
     {
+        HttpResponseMessage response = await host.Client.SendAsync(refresh
+            ? AccountTests.Authorized(HttpMethod.Post, "/v1/arena/opponents/refresh", token)
+            : AccountTests.Authorized(HttpMethod.Get, "/v1/arena/opponents", token));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        return (await response.Content.ReadFromJsonAsync<OpponentsReply>(Json))!;
+    }
+
+    // The first card of the current offer that matches (refreshing until one does), as a fight request.
+    private static async Task<FightRequest> Offered(TestHost host, string token, Func<OpponentCard, bool>? which = null, BuildData? build = null)
+    {
+        OpponentsReply offer = await Offer(host, token);
+        for (int i = 0; i < 20; i++)
+        {
+            OpponentCard? card = offer.opponents.FirstOrDefault(which ?? (_ => true));
+            if (card is not null)
+                return Request(card.opponentId, build, offer.offerId);
+            offer = await Offer(host, token, refresh: true);
+        }
+        Assert.Fail("no offered opponent matched");
+        return null!;
+    }
+
+    private static FightRequest Request(string opponentId, BuildData? build = null, string offerId = "") => new()
+    {
+        offerId = offerId,
         opponentId = opponentId,
         build = build ?? DefenceTicketTests.Vanguard(),
         rulesVersion = CoreIdentity.RulesVersion,
@@ -54,7 +79,8 @@ public sealed class FightTests
         await using TestHost host = await TestHost.Start();
         Fighter a = await WithDefence(host, DefenceTicketTests.Vanguard());
         Fighter b = await WithDefence(host, DefenceTicketTests.Ilya());
-        HttpResponseMessage response = await Fight(host, a.Session.token, Request(b.Account.playerId), "k1");
+        HttpResponseMessage response = await Fight(host, a.Session.token,
+            await Offered(host, a.Session.token, c => c.opponentId == b.Account.playerId), "k1");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         FightReply reply = (await response.Content.ReadFromJsonAsync<FightReply>(Json))!;
         Assert.That(reply.winner, Is.AnyOf("attacker", "defender", "draw"));
@@ -96,19 +122,26 @@ public sealed class FightTests
     {
         await using TestHost host = await TestHost.Start();
         Fighter a = await WithDefence(host, DefenceTicketTests.Vanguard());
-        HttpResponseMessage response = await Fight(host, a.Session.token, Request("rival-7"), "r7");
+        // Alone on the server, A's offer is all rivals, marked as such, with their names and builds.
+        OpponentsReply offer = await Offer(host, a.Session.token);
+        Assert.That(offer.opponents, Has.Length.EqualTo(3).And.All.Matches<OpponentCard>(c => c.isRival));
+        OpponentCard card = offer.opponents[0];
+        Assert.That(FightService.TryRival(card.opponentId, out int index), Is.True);
+        Assert.That(card.displayName, Is.EqualTo(ArenaRivals.Name(index)));
+        HttpResponseMessage response = await Fight(host, a.Session.token, Request(card.opponentId, null, offer.offerId), "r7");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         FightReply reply = (await response.Content.ReadFromJsonAsync<FightReply>(Json))!;
         Assert.That(reply.defender.isRival, Is.True);
         Assert.That(reply.defender.playerId, Is.Empty);
-        Assert.That(reply.defender.displayName, Is.EqualTo(ArenaRivals.Name(7)));
-        Assert.That(RankedBuilds.ToJson(reply.defender.build), Is.EqualTo(RankedBuilds.ToJson(RankedBuilds.Data(ArenaRivals.Ranked(2026, 7)))));
+        Assert.That(reply.defender.displayName, Is.EqualTo(ArenaRivals.Name(index)));
+        Assert.That(RankedBuilds.ToJson(reply.defender.build), Is.EqualTo(RankedBuilds.ToJson(RankedBuilds.Data(ArenaRivals.Ranked(2026, index)))));
+        Assert.That(RankedBuilds.ToJson(card.build), Is.EqualTo(RankedBuilds.ToJson(reply.defender.build)), "the card showed the build fought");
         HttpResponseMessage history = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/arena/fights", a.Session.token));
         FightSummary summary = (await history.Content.ReadFromJsonAsync<FightHistoryReply>(Json))!.fights.Single();
-        Assert.That((summary.opponentIsRival, summary.opponentName), Is.EqualTo((true, ArenaRivals.Name(7))));
-        foreach (string bad in new[] { "rival-1000", "rival--1", "rival-07", "rival-", "rival-x" })
+        Assert.That((summary.opponentIsRival, summary.opponentName), Is.EqualTo((true, ArenaRivals.Name(index))));
+        foreach (string bad in new[] { "rival-1000", "rival--1", "rival-07", "rival-", "rival-x", offer.opponents[1].opponentId + "0" })
         {
-            HttpResponseMessage refused = await Fight(host, a.Session.token, Request(bad), "bad-" + bad.Length);
+            HttpResponseMessage refused = await Fight(host, a.Session.token, Request(bad, null, offer.offerId), "bad-" + bad.Length);
             Assert.That(await Code(refused), Is.EqualTo(ErrorCodes.OpponentNotOffered), bad);
         }
     }
@@ -120,14 +153,14 @@ public sealed class FightTests
         Fighter a = await WithDefence(host, DefenceTicketTests.Vanguard());
         for (int i = 0; i < Tickets.PerDay; i++)
         {
-            HttpResponseMessage ok = await Fight(host, a.Session.token, Request("rival-" + i), "k" + i);
+            HttpResponseMessage ok = await Fight(host, a.Session.token, await Offered(host, a.Session.token), "k" + i);
             Assert.That((await ok.Content.ReadFromJsonAsync<FightReply>(Json))!.ticketsLeft, Is.EqualTo(Tickets.PerDay - 1 - i));
         }
-        HttpResponseMessage empty = await Fight(host, a.Session.token, Request("rival-9"), "k9");
+        HttpResponseMessage empty = await Fight(host, a.Session.token, await Offered(host, a.Session.token), "k9");
         Assert.That(empty.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(await Code(empty), Is.EqualTo(ErrorCodes.TicketEmpty));
         host.Clock.Advance(TimeSpan.FromHours(15)); // past 00:00 UTC, inside the token's 24 hours
-        HttpResponseMessage next = await Fight(host, a.Session.token, Request("rival-9"), "k10");
+        HttpResponseMessage next = await Fight(host, a.Session.token, await Offered(host, a.Session.token), "k10");
         Assert.That(next.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
@@ -136,12 +169,14 @@ public sealed class FightTests
     {
         await using TestHost host = await TestHost.Start();
         Fighter a = await WithDefence(host, DefenceTicketTests.Vanguard());
-        FightReply first = (await (await Fight(host, a.Session.token, Request("rival-3"), "same")).Content.ReadFromJsonAsync<FightReply>(Json))!;
-        FightReply again = (await (await Fight(host, a.Session.token, Request("rival-3"), "same")).Content.ReadFromJsonAsync<FightReply>(Json))!;
+        OpponentsReply offer = await Offer(host, a.Session.token);
+        FightRequest request = Request(offer.opponents[0].opponentId, null, offer.offerId);
+        FightReply first = (await (await Fight(host, a.Session.token, request, "same")).Content.ReadFromJsonAsync<FightReply>(Json))!;
+        FightReply again = (await (await Fight(host, a.Session.token, request, "same")).Content.ReadFromJsonAsync<FightReply>(Json))!;
         Assert.That(again.fightId, Is.EqualTo(first.fightId));
         Assert.That(again.seed, Is.EqualTo(first.seed));
         Assert.That(again.ticketsLeft, Is.EqualTo(4), "one ticket");
-        HttpResponseMessage other = await Fight(host, a.Session.token, Request("rival-4"), "same");
+        HttpResponseMessage other = await Fight(host, a.Session.token, Request(offer.opponents[1].opponentId, null, offer.offerId), "same");
         Assert.That(other.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(await Code(other), Is.EqualTo(ErrorCodes.IdempotencyConflict));
     }
@@ -151,8 +186,9 @@ public sealed class FightTests
     {
         await using TestHost host = await TestHost.Start();
         Fighter a = await WithDefence(host, DefenceTicketTests.Vanguard());
+        FightRequest request = await Offered(host, a.Session.token);
         HttpResponseMessage[] responses = await Task.WhenAll(Enumerable.Range(0, 16)
-            .Select(_ => Fight(host, a.Session.token, Request("rival-5"), "parallel")));
+            .Select(_ => Fight(host, a.Session.token, request, "parallel")));
         string[] ids = await Task.WhenAll(responses.Select(async r =>
         {
             Assert.That(r.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -176,7 +212,8 @@ public sealed class FightTests
         Assert.That(store.Read(s => s.CountFights()), Is.EqualTo(0));
         Assert.That(store.Read(s => s.TicketsUsed("crash-attacker", day)), Is.EqualTo(0));
         var fights = new FightService(store, TimeProvider.System, 2026);
-        FightRequest request = Request("crash-defender");
+        // The offer was made and committed before the fight's transaction began; the retry carries it.
+        FightRequest request = Request("crash-defender", null, store.Read(s => s.FindOffer("crash-attacker"))!.OfferId);
         FightService.Outcome retried = fights.Fight("crash-attacker", request, "k1");
         Assert.That(retried.Reply, Is.Not.Null);
         Assert.That(fights.Fight("crash-attacker", request, "k1").Reply!.fightId, Is.EqualTo(retried.Reply!.fightId));
@@ -187,7 +224,8 @@ public sealed class FightTests
         string fightId = ready["ready ".Length..];
         SqliteStore after = SqliteStore.OpenAndMigrate(committed.Path);
         var again = new FightService(after, TimeProvider.System, 2026);
-        Assert.That(again.Fight("crash-attacker", request, "k1").Reply!.fightId, Is.EqualTo(fightId));
+        FightRequest same = Request("crash-defender", null, after.Read(s => s.FindOffer("crash-attacker"))!.OfferId);
+        Assert.That(again.Fight("crash-attacker", same, "k1").Reply!.fightId, Is.EqualTo(fightId));
         Assert.That(after.Read(s => (s.CountFights(), s.TicketsUsed("crash-attacker", day))), Is.EqualTo((1L, 1)));
     }
 
@@ -200,19 +238,26 @@ public sealed class FightTests
         CreateAccountReply bare = await AccountTests.CreateAccount(host.Client);
         SessionReply bareSession = await AccountTests.SignIn(host.Client, bare);
 
+        OpponentsReply offer = await Offer(host, a.Session.token);
+        FightRequest Offered(string opponent, BuildData? build = null) => Request(opponent, build, offer.offerId);
         Assert.That((await Fight(host, a.Session.token, Request(b.Account.playerId), null)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "no key");
         Assert.That((await Fight(host, a.Session.token, Request(b.Account.playerId), "has space")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That((await Fight(host, a.Session.token, Request(b.Account.playerId), new string('k', 65))).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         FightRequest stale = Request(b.Account.playerId);
         stale.rulesHash = "0000000000000000";
+        stale.offerId = offer.offerId;
         Assert.That(await Code(await Fight(host, a.Session.token, stale, "s1")), Is.EqualTo(ErrorCodes.UpdateRequired));
         BuildData repaired = DefenceTicketTests.Vanguard();
         repaired.weaponId = "weapon_nothing";
-        Assert.That(await Code(await Fight(host, a.Session.token, Request(b.Account.playerId, repaired), "s2")), Is.EqualTo(ErrorCodes.InvalidBuild));
-        Assert.That(await Code(await Fight(host, a.Session.token, Request(a.Account.playerId), "s3")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "self");
-        Assert.That(await Code(await Fight(host, a.Session.token, Request(Credentials.NewPlayerId()), "s4")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "unknown");
-        Assert.That(await Code(await Fight(host, a.Session.token, Request(bare.playerId), "s5")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "no defence");
-        Assert.That(await Code(await Fight(host, bareSession.token, Request(a.Account.playerId), "s6")), Is.EqualTo(ErrorCodes.NoDefence));
+        Assert.That(await Code(await Fight(host, a.Session.token, Offered(b.Account.playerId, repaired), "s2")), Is.EqualTo(ErrorCodes.InvalidBuild));
+        Assert.That(await Code(await Fight(host, a.Session.token, Offered(a.Account.playerId), "s3")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "self");
+        Assert.That(await Code(await Fight(host, a.Session.token, Offered(Credentials.NewPlayerId()), "s4")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "unknown");
+        Assert.That(await Code(await Fight(host, a.Session.token, Offered(bare.playerId), "s5")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "no defence");
+        Assert.That(await Code(await Fight(host, bareSession.token, Offered(a.Account.playerId), "s6")), Is.EqualTo(ErrorCodes.NoDefence));
+        string offered = offer.opponents[0].opponentId;
+        Assert.That(await Code(await Fight(host, a.Session.token, Request(offered, null, "o0000000000000000"), "s7")),
+            Is.EqualTo(ErrorCodes.OpponentNotOffered), "another offer's id");
+        Assert.That(await Code(await Fight(host, a.Session.token, Request(offered), "s8")), Is.EqualTo(ErrorCodes.OpponentNotOffered), "no offer id");
         IStore store = host.App.Services.GetRequiredService<IStore>();
         Assert.That(store.Read(s => s.TicketsUsed(a.Account.playerId, Tickets.Day(host.Clock.GetUtcNow()))), Is.EqualTo(0),
             "no refused request spends a ticket");
@@ -241,17 +286,17 @@ public sealed class FightTests
             return 0;
         });
         var made = new List<string>();
-        var random = new Random(73);
         for (int day = 0; day < 2; day++)
         {
             for (int p = 0; p < players; p++)
             {
                 for (int t = 0; t < Tickets.PerDay; t++)
                 {
-                    int other = (p + 1 + random.Next(players - 1)) % players;
-                    string opponent = random.Next(4) == 0 ? "rival-" + random.Next(FightService.RivalCount) : "p" + other.ToString("D32");
+                    string id = "p" + p.ToString("D32");
+                    OfferRecord offer = fights.Offer(id, refresh: false).offer!;
+                    string opponent = offer.Opponents.Except(offer.Fought).First();
                     BuildData attack = RankedBuilds.Data(ArenaRivals.Ranked(11, p * 10 + t));
-                    FightService.Outcome outcome = fights.Fight("p" + p.ToString("D32"), Request(opponent, attack), $"d{day}-{t}");
+                    FightService.Outcome outcome = fights.Fight(id, Request(opponent, attack, offer.OfferId), $"d{day}-{t}");
                     Assert.That(outcome.Reply, Is.Not.Null, outcome.Message);
                     made.Add(outcome.Reply!.fightId);
                 }

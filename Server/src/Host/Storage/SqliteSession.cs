@@ -105,11 +105,15 @@ internal sealed class SqliteSession : IStoreSession
         return saves;
     }
 
-    public void SetDefence(DefenceRecord defence) =>
+    // A player with a defence can be offered, so it always has a rating: the store keeps that true on every path.
+    public void SetDefence(DefenceRecord defence)
+    {
         Execute("INSERT INTO defences (player_id, build_json, build_hash, rules_version, updated_at) VALUES ($p, $b, $h, $v, $at) " +
                 "ON CONFLICT (player_id) DO UPDATE SET build_json = $b, build_hash = $h, rules_version = $v, updated_at = $at;",
             ("$p", defence.PlayerId), ("$b", defence.BuildJson), ("$h", defence.BuildHash), ("$v", defence.RulesVersion),
             ("$at", Time(defence.UpdatedAt)));
+        EnsureRating(defence.PlayerId);
+    }
 
     public DefenceRecord? FindDefence(string playerId)
     {
@@ -134,6 +138,67 @@ internal sealed class SqliteSession : IStoreSession
             "ON CONFLICT (player_id, day) DO UPDATE SET used = used + 1 RETURNING used;", ("$p", playerId), ("$d", day));
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
+
+    public RatingRecord? FindRating(string playerId)
+    {
+        using SqliteCommand command = Command(
+            "SELECT player_id, rating, deviation, volatility, games, last_day FROM ratings WHERE player_id = $p;", ("$p", playerId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new RatingRecord(reader.GetString(0), new Glicko(reader.GetDouble(1), reader.GetDouble(2), reader.GetDouble(3)),
+                reader.GetInt32(4), reader.IsDBNull(5) ? null : reader.GetString(5))
+            : null;
+    }
+
+    public void SetRating(RatingRecord rating) =>
+        Execute("INSERT INTO ratings (player_id, rating, deviation, volatility, games, last_day) VALUES ($p, $r, $d, $v, $g, $day) " +
+                "ON CONFLICT (player_id) DO UPDATE SET rating = $r, deviation = $d, volatility = $v, games = $g, last_day = $day;",
+            ("$p", rating.PlayerId), ("$r", rating.Glicko.Rating), ("$d", rating.Glicko.Deviation), ("$v", rating.Glicko.Volatility),
+            ("$g", rating.Games), ("$day", rating.LastDay));
+
+    public void EnsureRating(string playerId) =>
+        Execute("INSERT INTO ratings (player_id, rating, deviation, volatility, games, last_day) VALUES ($p, $r, $d, $v, 0, NULL) " +
+                "ON CONFLICT (player_id) DO NOTHING;",
+            ("$p", playerId), ("$r", Glicko.New.Rating), ("$d", Glicko.New.Deviation), ("$v", Glicko.New.Volatility));
+
+    public IReadOnlyList<Matchmaking.Candidate> NearbyRatings(double rating, string excludeId, int perSide)
+    {
+        var found = new List<Matchmaking.Candidate>(2 * perSide);
+        foreach (string sql in new[]
+                 {
+                     "SELECT r.player_id, r.rating FROM ratings r JOIN defences d ON d.player_id = r.player_id " +
+                     "WHERE r.rating >= $r AND r.player_id <> $x ORDER BY r.rating LIMIT $n;",
+                     "SELECT r.player_id, r.rating FROM ratings r JOIN defences d ON d.player_id = r.player_id " +
+                     "WHERE r.rating < $r AND r.player_id <> $x ORDER BY r.rating DESC LIMIT $n;",
+                 })
+        {
+            using SqliteCommand command = Command(sql, ("$r", rating), ("$x", excludeId), ("$n", perSide));
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+                found.Add(new Matchmaking.Candidate(reader.GetString(0), reader.GetDouble(1)));
+        }
+        return found;
+    }
+
+    public OfferRecord? FindOffer(string playerId)
+    {
+        using SqliteCommand command = Command(
+            "SELECT player_id, offer_id, day, offered_at, opponents, fought, offered_today FROM offers WHERE player_id = $p;", ("$p", playerId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new OfferRecord(reader.GetString(0), reader.GetString(1), reader.GetString(2), ParseTime(reader.GetString(3)),
+                List(reader.GetString(4)), List(reader.GetString(5)), List(reader.GetString(6)))
+            : null;
+    }
+
+    public void SetOffer(OfferRecord offer) =>
+        Execute("INSERT INTO offers (player_id, offer_id, day, offered_at, opponents, fought, offered_today) " +
+                "VALUES ($p, $o, $day, $at, $opp, $f, $t) ON CONFLICT (player_id) DO UPDATE SET offer_id = $o, day = $day, " +
+                "offered_at = $at, opponents = $opp, fought = $f, offered_today = $t;",
+            ("$p", offer.PlayerId), ("$o", offer.OfferId), ("$day", offer.Day), ("$at", Time(offer.OfferedAt)),
+            ("$opp", string.Join(",", offer.Opponents)), ("$f", string.Join(",", offer.Fought)), ("$t", string.Join(",", offer.OfferedToday)));
+
+    private static IReadOnlyList<string> List(string text) => text.Length == 0 ? Array.Empty<string>() : text.Split(',');
 
     public void InsertFight(FightRecord fight) =>
         Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at) " +

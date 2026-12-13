@@ -68,9 +68,10 @@ switch (args[1])
                 s.SetDefence(new DefenceRecord(id, RankedBuilds.ToJson(vanguard), "0", 2, at));
             return 0;
         });
+        string offerId = fights.Offer("crash-attacker", refresh: false).offer!.OfferId;
         var request = new FightRequest
         {
-            opponentId = "crash-defender", build = vanguard, rulesVersion = CoreIdentity.RulesVersion,
+            offerId = offerId, opponentId = "crash-defender", build = vanguard, rulesVersion = CoreIdentity.RulesVersion,
             rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
         };
         bool open = args[1] == "fight-open";

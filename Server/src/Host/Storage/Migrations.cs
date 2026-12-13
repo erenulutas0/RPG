@@ -129,6 +129,26 @@ public static class Migrations
                 PRIMARY KEY (player_id, idem_key)
             ) STRICT;
             """, RebuildsTables: true),
+        new Migration(8, "hidden ratings and offers", """
+            CREATE TABLE ratings (
+                player_id     TEXT PRIMARY KEY NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                rating        REAL NOT NULL,
+                deviation     REAL NOT NULL,
+                volatility    REAL NOT NULL,
+                games         INTEGER NOT NULL,
+                last_day      TEXT
+            ) STRICT;
+            CREATE INDEX ratings_rating ON ratings(rating);
+            CREATE TABLE offers (
+                player_id     TEXT PRIMARY KEY NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                offer_id      TEXT NOT NULL,
+                day           TEXT NOT NULL,
+                offered_at    TEXT NOT NULL,
+                opponents     TEXT NOT NULL,
+                fought        TEXT NOT NULL,
+                offered_today TEXT NOT NULL
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;

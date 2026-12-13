@@ -40,7 +40,8 @@ public interface IStoreSession
     // Deletes all but the newest `keep` revisions of the player's save.
     void PruneSaves(string playerId, int keep);
 
-    // The ranked defence (task 07): one per player, stored as ids, re-resolved at every fight.
+    // The ranked defence (task 07): one per player, stored as ids, re-resolved at every fight. Setting one also gives
+    // the player a rating if it has none (task 09).
     void SetDefence(DefenceRecord defence);
     DefenceRecord? FindDefence(string playerId);
 
@@ -48,6 +49,18 @@ public interface IStoreSession
     int TicketsUsed(string playerId, string day);
     // Uses one more ticket on the day and returns how many are now used.
     int UseTicket(string playerId, string day);
+
+    // The hidden rating (task 09). Every player with a defence has one.
+    RatingRecord? FindRating(string playerId);
+    void SetRating(RatingRecord rating);
+    // Creates a new player's rating when it has none.
+    void EnsureRating(string playerId);
+    // Players with a defence whose rating is near: up to `perSide` at or above and `perSide` below, never `excludeId`.
+    IReadOnlyList<Matchmaking.Candidate> NearbyRatings(double rating, string excludeId, int perSide);
+
+    // The player's current offer (task 09), or null.
+    OfferRecord? FindOffer(string playerId);
+    void SetOffer(OfferRecord offer);
 
     void InsertFight(FightRecord fight);
     void InsertFightSide(FightSideRecord side);
@@ -112,3 +125,11 @@ public sealed record SaveRecord(string PlayerId, long Revision, int Size, string
 // A player's ranked defence: the BuildData as JSON, its content hash (16 hex digits), the rules version it was set
 // under (kept for audits; the fight re-resolves it under its own rules) and when.
 public sealed record DefenceRecord(string PlayerId, string BuildJson, string BuildHash, int RulesVersion, DateTimeOffset UpdatedAt);
+
+// A hidden Glicko-2 rating, how many rated fights it has had and the UTC day of the last.
+public sealed record RatingRecord(string PlayerId, Glicko Glicko, int Games, string? LastDay);
+
+// A player's offer: its id, the UTC day and time it was made, the offered ids in order, those already fought, and every
+// id offered to the player on that day (so a refresh never brings one back).
+public sealed record OfferRecord(string PlayerId, string OfferId, string Day, DateTimeOffset OfferedAt, IReadOnlyList<string> Opponents,
+    IReadOnlyList<string> Fought, IReadOnlyList<string> OfferedToday);

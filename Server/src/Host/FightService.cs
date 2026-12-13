@@ -56,30 +56,36 @@ public sealed class FightService
             }
             if (s.FindDefence(attackerId) is null)
                 return Refuse(ErrorCodes.NoDefence, "Set a defence before fighting.");
+            DateTimeOffset now = _clock.GetUtcNow();
+            string day = Tickets.Day(now);
+            // Only an opponent of the player's current offer, made today and not yet fought, can be fought.
+            OfferRecord? offer = s.FindOffer(attackerId);
+            string opponentId = request.opponentId ?? "";
+            if (offer is null || offer.OfferId != request.offerId || offer.Day != day || !offer.Opponents.Contains(opponentId) ||
+                offer.Fought.Contains(opponentId))
+                return Refuse(ErrorCodes.OpponentNotOffered, "That opponent is not in the current offer.");
 
             // The opponent: a generated rival by its index, or another player with a defence.
             ArenaBuild defence;
             string? defenderId = null;
             string? rivalName = null;
-            if (TryRival(request.opponentId, out int rivalIndex))
+            if (TryRival(opponentId, out int rivalIndex))
             {
                 defence = ArenaRivals.Ranked(_rivalSeed, rivalIndex, ArenaRules.Current);
                 rivalName = ArenaRivals.Name(rivalIndex);
             }
             else
             {
-                DefenceRecord? theirs = request.opponentId == attackerId ? null : s.FindDefence(request.opponentId ?? "");
+                DefenceRecord? theirs = opponentId == attackerId ? null : s.FindDefence(opponentId);
                 if (theirs is null)
                     return Refuse(ErrorCodes.OpponentNotOffered, "That opponent cannot be fought.");
                 (ArenaBuild? resolved, _) = RankedBuilds.Check(RankedBuilds.FromJson(theirs.BuildJson), ArenaRules.Current);
                 if (resolved is null)
                     return Refuse(ErrorCodes.OpponentNotOffered, "That opponent's defence is not valid under the current rules.");
                 defence = resolved;
-                defenderId = request.opponentId;
+                defenderId = opponentId;
             }
 
-            DateTimeOffset now = _clock.GetUtcNow();
-            string day = Tickets.Day(now);
             if (s.TicketsUsed(attackerId, day) >= Tickets.PerDay)
                 return Refuse(ErrorCodes.TicketEmpty, "Today's tickets are spent.");
             int used = s.UseTicket(attackerId, day);
@@ -97,12 +103,79 @@ public sealed class FightService
             s.InsertMatch(new MatchRecord(fightId, seed, match.RulesVersion, CoreIdentity.Hex(match.RulesHash), CoreIdentity.Hex(match.Fingerprint),
                 match.WinsA, match.WinsB, string.Join(",", Why(match)), EventLogCodec.Current, EventLogCodec.Encode(log), rivalName));
             s.InsertFightKey(new FightKeyRecord(attackerId, key, requestHash, fightId, now));
+            s.SetOffer(offer with { Fought = offer.Fought.Append(opponentId).ToArray() });
+            // Both sides' hidden ratings move; a generated rival is unrated and moves no one (it never gives or takes a
+            // rating from nowhere).
+            if (defenderId is not null)
+                Rate(s, attackerId, defenderId, match.Winner, day);
             beforeCommit?.Invoke();
             FightReply reply = Reply(s, fightId, attackerId)!;
             reply.ticketsLeft = Tickets.Left(used);
             return new Outcome(reply, null, null);
         });
     }
+
+    private static void Rate(IStoreSession s, string attackerId, string defenderId, int winner, string day)
+    {
+        RatingRecord a = s.FindRating(attackerId) ?? new RatingRecord(attackerId, Glicko.New, 0, null);
+        RatingRecord b = s.FindRating(defenderId) ?? new RatingRecord(defenderId, Glicko.New, 0, null);
+        Glicko ga = a.Glicko.Idle(IdleDays(a.LastDay, day)), gb = b.Glicko.Idle(IdleDays(b.LastDay, day));
+        double scoreA = winner switch { 0 => 1, 1 => 0, _ => 0.5 };
+        s.SetRating(new RatingRecord(attackerId, ga.After(gb, scoreA), a.Games + 1, day));
+        s.SetRating(new RatingRecord(defenderId, gb.After(ga, 1 - scoreA), b.Games + 1, day));
+    }
+
+    // Whole UTC days between two "yyyy-MM-dd" days; 0 for a first fight.
+    private static int IdleDays(string? last, string today) =>
+        last is null ? 0 : Math.Max(0, DateOnly.ParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture).DayNumber -
+                                       DateOnly.ParseExact(last, "yyyy-MM-dd", CultureInfo.InvariantCulture).DayNumber - 1);
+
+    // The player's offer (task 09): the current one while it is today's and has an opponent left, else a new one - three
+    // near the player's hidden rating, never a foe already offered today, rivals filling. refresh draws a new one now.
+    public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh) => _store.Write(s =>
+    {
+        if (s.FindDefence(playerId) is null)
+            return ((OfferRecord?)null, (string?)ErrorCodes.NoDefence);
+        s.EnsureRating(playerId);
+        DateTimeOffset now = _clock.GetUtcNow();
+        string day = Tickets.Day(now);
+        OfferRecord? current = s.FindOffer(playerId);
+        if (!refresh && current is not null && current.Day == day && current.Opponents.Except(current.Fought).Any())
+            return (current, null);
+        IReadOnlyList<string> today = current is not null && current.Day == day ? current.OfferedToday : Array.Empty<string>();
+        var excluded = new HashSet<string>(today) { playerId };
+        double rating = s.FindRating(playerId)!.Glicko.Rating;
+        IReadOnlyList<string> ids = Matchmaking.Offer(rating, s.NearbyRatings(rating, playerId, 20), excluded,
+            RandomNumberGenerator.GetInt32, RivalCount);
+        var made = new OfferRecord(playerId, "o" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)), day, now, ids.ToArray(),
+            Array.Empty<string>(), today.Concat(ids).ToArray());
+        s.SetOffer(made);
+        return (made, null);
+    });
+
+    // The cards of an offer's opponents not yet fought.
+    public OpponentsReply Cards(OfferRecord offer) => _store.Read(s => new OpponentsReply
+    {
+        offerId = offer.OfferId,
+        offeredAt = WireTime.Format(offer.OfferedAt),
+        opponents = offer.Opponents.Except(offer.Fought).Select(id =>
+        {
+            if (TryRival(id, out int index))
+            {
+                return new OpponentCard
+                {
+                    opponentId = id, displayName = ArenaRivals.Name(index), isRival = true,
+                    build = RankedBuilds.Data(ArenaRivals.Ranked(_rivalSeed, index, ArenaRules.Current)),
+                };
+            }
+            DefenceRecord? defence = s.FindDefence(id);
+            return new OpponentCard
+            {
+                opponentId = id, displayName = s.FindPlayer(id)?.DisplayName ?? "", isRival = false,
+                build = defence is null ? new BuildData() : RankedBuilds.FromJson(defence.BuildJson),
+            };
+        }).ToArray(),
+    });
 
     // The fight as one of its players sees it; null when the caller was in neither side.
     public FightReply? Read(string playerId, string fightId) => _store.Read(s => Reply(s, fightId, playerId));

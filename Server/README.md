@@ -63,6 +63,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `PUT /v1/arena/defence` | `DefenceRequest` -> `DefenceReply`, or 422 `invalid_build` | 07a |
 | `GET /v1/arena/defence` | -> `DefenceReply`, or 422 `no_defence` | 07a |
 | `GET /v1/arena/tickets` | -> `TicketsReply` (five a UTC day) | 07a |
+| `GET /v1/arena/opponents` | -> `OpponentsReply` (the current offer's unfought cards), or 422 `no_defence` | 09b |
+| `POST /v1/arena/opponents/refresh` | -> a new `OpponentsReply` | 09b |
 | `POST /v1/arena/fights` | `FightRequest` + `Idempotency-Key` header -> `FightReply` | 07b |
 | `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
 | `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
@@ -161,3 +163,11 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   **Simulated season** (2,000 players with known strengths, 20 days, five fights a day, offers from each player's 41
   neighbours by rating): Spearman 0.990 between final rating and true strength, mean rating 1497.8, 240,000 offered
   foes, none repeated within a day.
+- **09b.** Every player with a defence has a hidden rating row (the store's `SetDefence` keeps that true). An offer is
+  stored per player with its id, UTC day, the offered ids, those fought and every id offered that day: `GET` returns
+  it while it is today's and has an opponent left, else draws a new one (`RandomNumberGenerator`); `refresh` draws one
+  now. Candidates are the 20 nearest by rating on each side (two indexed range queries). A fight must name the
+  current offer's id and one of its unfought opponents (else 422 `opponent_not_offered`); yesterday's offer is dead.
+  In the fight's transaction both players' ratings move (idle days first grow each deviation); a fight against a
+  generated rival is unrated, so rivals never give or take a rating. The rating is on no answer, the export included
+  (see "For the lead" in the PR: GDPR export vs a hidden number).

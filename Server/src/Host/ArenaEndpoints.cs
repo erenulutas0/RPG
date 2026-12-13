@@ -58,6 +58,14 @@ public static class ArenaEndpoints
 
     public static void MapArenaFights(this WebApplication app)
     {
+        // The current offer: three opponents near the player (task 09). A defence is needed to be offered.
+        app.MapGet("/v1/arena/opponents", (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
+            Opponents(context, store, clock, fights, refresh: false));
+
+        // A free refresh: a new offer now, never repeating a foe offered today.
+        app.MapPost("/v1/arena/opponents/refresh", (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
+            Opponents(context, store, clock, fights, refresh: true));
+
         app.MapPost("/v1/arena/fights", async (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
@@ -90,6 +98,15 @@ public static class ArenaEndpoints
             IReadOnlyList<FightListItem> list = store.Read(s => s.ListFights(caller!.PlayerId));
             return Results.Json(new FightHistoryReply { fights = list.Select(AccountEndpoints.Summary).ToArray() });
         });
+    }
+
+    private static IResult Opponents(HttpContext context, IStore store, TimeProvider clock, FightService fights, bool refresh)
+    {
+        (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+        if (error is not null)
+            return error;
+        (OfferRecord? offer, string? code) = fights.Offer(caller!.PlayerId, refresh);
+        return offer is null ? ApiErrors.Reply(code!, "Set a defence before asking for opponents.") : Results.Json(fights.Cards(offer));
     }
 
     internal static DefenceReply View(DefenceRecord defence) => new()
