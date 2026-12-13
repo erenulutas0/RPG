@@ -36,7 +36,7 @@ public static class Leagues
         return new DateTimeOffset(day.AddDays(-sinceMonday), TimeSpan.Zero);
     }
 
-    // Weeks are numbered from the epoch's (0); a week before the epoch belongs to season 0.
+    // Weeks are numbered from the epoch's (0). A week before the epoch counts as the first week of season 1.
     public static int WeekNumber(DateTimeOffset weekStart) => (int)Math.Floor((weekStart - Epoch).TotalDays / 7);
 
     public static int SeasonOf(DateTimeOffset weekStart) => Math.Max(0, WeekNumber(weekStart)) / WeeksPerSeason + 1;
