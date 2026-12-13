@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The wire objects (docs/73 section 2): plain classes with public camelCase fields, so Unity's JsonUtility reads them
+       on the phone. netstandard2.1 and C# 9, no nullable annotations, no implicit usings: Unity compiles this as is. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Cryptforge.Server.Contracts</AssemblyName>
+    <RootNamespace>Cryptforge.Server.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project>
+  <!-- Every project of the arena server (docs/73): warnings are errors, no NuGet audit (the packages come from this
+       machine's cache), deterministic builds. The two netstandard2.1 projects (Contracts, Client) set C# 9 themselves so
+       Unity can compile them. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <Deterministic>true</Deterministic>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

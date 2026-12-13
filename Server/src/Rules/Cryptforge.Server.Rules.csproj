@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The server's rules (docs/73 section 2): accounts, ladder, seasons, matchmaking. No ASP.NET, no SQL. The duel is the
+       game's own core, referenced, never copied. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Cryptforge.Server.Rules</AssemblyName>
+    <RootNamespace>Cryptforge.Server.Rules</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj" />
+    <ProjectReference Include="../Contracts/Cryptforge.Server.Contracts.csproj" />
+  </ItemGroup>
+</Project>

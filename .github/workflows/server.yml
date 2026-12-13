@@ -1,0 +1,50 @@
+# The arena server (docs/73): build and test Server/ against the game's own arena core.
+# Read-only token, no secrets, and a sparse, blobless, depth-1 checkout (the repository is about 14 GB).
+name: server
+
+on:
+  pull_request:
+    paths:
+      - "Server/**"
+      - "Assets/_Project/Scripts/Arena/**"
+      - "Tools/UnityCompileCheck/Arena/**"
+      - ".github/workflows/server.yml"
+  push:
+    paths:
+      - "Server/**"
+      - "Assets/_Project/Scripts/Arena/**"
+      - "Tools/UnityCompileCheck/Arena/**"
+      - ".github/workflows/server.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            Server
+            Assets/_Project/Scripts/Arena
+            Tools/UnityCompileCheck/Arena
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Test
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: dotnet test Server -c Release -p:NuGetAudit=false --logger "console;verbosity=normal"
