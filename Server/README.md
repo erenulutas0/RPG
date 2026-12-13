@@ -95,6 +95,12 @@ the game's fixed batch of 50 best-of-three duels (`0E7077FD7DB78B0E`), the same 
 `DuelCoreTests` pin. A change to the core moves the game's pins first; this test then fails until the server's pins
 in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can never drift silently.
 
+## Limits
+
+`Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressPerHour` (10),
+`SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). The threat model, with the test that
+covers each attack, is `Server/THREATS.md`.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
@@ -201,3 +207,9 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   A fight's key and request are stored before it leaves and cleared only by an answer, so a fight sent before the app
   closed is resent with the same key (`ResumePendingFight`). The token is renewed five minutes before it expires and
   once more on a 401.
+- **12.** ASP.NET Core's built-in rate limiter (in the shared framework, nothing downloaded): fixed windows per address
+  and per token chained globally, stricter windows on account creation and sign-in; keys live in memory only, the
+  token as a short hash. A rejection is 429 `rate_limited` with Retry-After. Kestrel caps every body at 1 MB (413
+  `payload_too_large`, also for chunked bodies), headers at 16 KB and 10 s; a request times out after 15 s. Collusion
+  and win-trading are a report (`AbuseSignals`: repeat pairs, one-way wins, feeders), never an automatic action.
+  `THREATS.md` lists 26 attacks; a test checks that every test it names exists.

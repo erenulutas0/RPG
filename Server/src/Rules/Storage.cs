@@ -90,6 +90,8 @@ public interface IStoreSession
     long CountFights();
     // The player's fights, newest first, from the player's side.
     IReadOnlyList<FightListItem> ListFights(string playerId);
+    // Every fight between two players (no rival, no deleted side) since a moment: the abuse report's input (task 12).
+    IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since);
 
     // A fight's match (task 07): what replays it and what the phone plays.
     void InsertMatch(MatchRecord match);

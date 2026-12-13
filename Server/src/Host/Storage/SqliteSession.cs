@@ -411,6 +411,18 @@ internal sealed class SqliteSession : IStoreSession
         Execute("INSERT INTO fight_keys (player_id, idem_key, request_hash, fight_id, created_at) VALUES ($p, $k, $h, $f, $at);",
             ("$p", key.PlayerId), ("$k", key.Key), ("$h", key.RequestHash), ("$f", key.FightId), ("$at", Time(key.CreatedAt)));
 
+    public IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since)
+    {
+        using SqliteCommand command = Command(
+            "SELECT attacker_id, defender_id, winner, fought_at FROM fights WHERE attacker_id IS NOT NULL AND defender_id IS NOT NULL " +
+            "AND fought_at >= $since ORDER BY fought_at;", ("$since", Time(since)));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var fights = new List<AbuseSignals.Fight>();
+        while (reader.Read())
+            fights.Add(new AbuseSignals.Fight(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), ParseTime(reader.GetString(3))));
+        return fights;
+    }
+
     public bool DeletePlayer(string playerId)
     {
         // Fights only this player had a person in - against a rival, or against a player already deleted - go with it.

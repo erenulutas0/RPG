@@ -21,7 +21,7 @@ public static class AccountEndpoints
             });
             return Results.Json(new CreateAccountReply { playerId = playerId, secret = secret, displayName = name },
                 statusCode: StatusCodes.Status201Created);
-        });
+        }).RequireRateLimiting(Limits.Accounts);
 
         // The secret for a 24-hour token. An unknown player and a wrong secret are the same 401, after the same work.
         app.MapPost("/v1/sessions", async (HttpContext context, IStore store, TimeProvider clock) =>
@@ -37,7 +37,7 @@ public static class AccountEndpoints
             if (player is null || !matches || player.SecretHash.Length == 0)
                 return Auth.Refused();
             return Results.Json(Issue(store, clock, player.PlayerId));
-        });
+        }).RequireRateLimiting(Limits.Sessions);
 
         // Signs a Play Games-linked account in.
         app.MapPost("/v1/sessions/play-games", async (HttpContext context, IStore store, TimeProvider clock, IPlayGamesVerifier verifier) =>
@@ -48,7 +48,7 @@ public static class AccountEndpoints
             string? playGamesId = verifier.Verify(request!.authCode ?? "");
             string? playerId = playGamesId is null ? null : store.Read(s => s.FindPlayerByPlayGames(Credentials.Hash(playGamesId)));
             return playerId is null ? Auth.Refused() : Results.Json(Issue(store, clock, playerId));
-        });
+        }).RequireRateLimiting(Limits.Sessions);
 
         // Signs out: this token is revoked.
         app.MapDelete("/v1/sessions", (HttpContext context, IStore store, TimeProvider clock) =>

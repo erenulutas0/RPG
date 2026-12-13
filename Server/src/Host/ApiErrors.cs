@@ -52,11 +52,19 @@ public static class JsonBody
         using var buffer = new MemoryStream();
         byte[] chunk = new byte[16 * 1024];
         int read;
-        while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+        try
         {
-            if (buffer.Length + read > limit)
-                return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, $"The body is over {limit} bytes."));
-            buffer.Write(chunk, 0, read);
+            while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+            {
+                if (buffer.Length + read > limit)
+                    return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, $"The body is over {limit} bytes."));
+                buffer.Write(chunk, 0, read);
+            }
+        }
+        catch (BadHttpRequestException e) when (e.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            // Kestrel's own limit on any body (Server:Limits:MaxBodyBytes).
+            return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, "The body is over the server's limit."));
         }
         JsonSerializerOptions options = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
         try

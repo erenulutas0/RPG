@@ -49,6 +49,8 @@ public static class ServerApp
         builder.Services.AddSingleton<LeagueService>();
         if (!string.Equals(builder.Configuration["Server:LeagueCloser"], "false", StringComparison.OrdinalIgnoreCase))
             builder.Services.AddHostedService<LeagueCloser>();
+        // Rate, size and time limits (task 12).
+        builder.AddArenaLimits();
         // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
         builder.Logging.ClearProviders();
         configure?.Invoke(builder);
@@ -74,6 +76,8 @@ public static class ServerApp
                 await ApiErrors.Write(context, ErrorCodes.Internal, "The server failed to answer this request.");
             }
         });
+
+        app.UseArenaLimits();
 
         string minAppVersion = app.Configuration["Server:MinAppVersion"] ?? DefaultMinAppVersion;
         if (!VersionGate.TryParseAppVersion(minAppVersion, out _))
