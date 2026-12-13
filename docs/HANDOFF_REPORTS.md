@@ -389,3 +389,16 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate on d42b39ea: EditMode 2284/2284; PlayMode 675 + the 6 known skips. CombatChecks 1687/1687. APK `Builds/Android/Cryptforge-Prototype-d42b39ea.apk`, 87,745,955 bytes (+2.5 MB), 52D4D540..., not installed. Floors 4-5 stay behind `development/floors-4-5.txt` and have not been played on a phone.
 - Delivered by the owner's ChatGPT, not yet judged: the design sheets of seven creatures that replace the floors' lava horde (`ArtDirection/2026-12-13/new-floor-crowd-01`), three weapon icons, Nix's bleed mark and store pictures (`ArtDirection/2026-12-13/icons-and-store-01`).
 - Waiting for the owner: Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5.
+
+---
+
+## 2026-12-13 14:25 - lead (Claude Opus 5.5), li60: painted weapon icons and Nix's bleed mark
+
+**Özet:** Yerçekimi Örsü, Kor Mayınları ve Yakıcı Mızrak ile dokuz geliştirmesinin artık kendi ikonları var; Nix'in kanaması boyalı kesik ve damlayla görünüyor. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/70 13.2 and 13.5, docs/46 (last section). Art from the owner's ChatGPT (`ArtDirection/2026-12-13/icons-and-store-01`), cut by `Tools/ArtReview/build_upgrade_icons.py` and `build_bleed_marks.py`.
+- The icon sheet is 1020x1312 (1.28 MiB ASTC); the earlier 60 sprites keep their ids and pixels. The borrowed, tinted icons (`PlaceholderWeaponIcons`) and the code-drawn rift are deleted.
+- The bleed mark: one to three cuts by the wounds pooled on the enemy, a droplet at each tick. 16 KiB.
+- Full gate on 1aa79ee1: EditMode 2284/2284; PlayMode 675 + the 6 known skips. CombatChecks: only the SharedWeapon filter was run, 18/18 (no rule changed). APK `Builds/Android/Cryptforge-Prototype-1aa79ee1.apk`, 87,957,565 bytes (+0.2 MB), CD78EF9B..., not installed.
+- With the owner's ChatGPT: floor 4's four horde creatures in Blender (`ArtDirection/2026-12-13/new-floor-crowd-01/TASK-2.md`).
+- Waiting for the owner: the store picture (A, B or C; the lead recommends B), Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.

@@ -2405,6 +2405,7 @@ report (steps 7-8) only read, so they need no focus check.
    ```
    The folder holds no `pull.txt`, so the batch report never reads it.
 4. **Install the APK and check its hash.** The APK is `Builds/Android/Cryptforge-Prototype.apk`, the clean build of
+   main 1aa79ee1 with the three shared weapons' painted icons and Nix's bleed mark on top of
    main d42b39ea with the four new enemies (docs/72) and the Observatory's horde of moths on top of
    main d8e76c26 with their objects standing on them, the bell swinging with its toll (docs/66 11), on top of
    main 22f81258 with floors 4 and 5 in their painted stone (docs/66 10) on top of
@@ -2559,8 +2560,8 @@ report (steps 7-8) only read, so they need no focus check.
    with a point on every locale; Gradle's 10 MB of holes gone; 36,819,361 bytes). Check the file
    itself, never a hash written down earlier:
    ```
-   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # 52D4D540556A023C... on 2026-12-13 12:54
-   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 87745955
+   (Get-FileHash Builds/Android/Cryptforge-Prototype.apk -Algorithm SHA256).Hash   # CD78EF9B67BB37AA... on 2026-12-13 14:15
+   (Get-Item Builds/Android/Cryptforge-Prototype.apk).Length                        # 87957565
    adb install -r Builds/Android/Cryptforge-Prototype.apk
    ```
    `install -r` keeps the profile and the telemetry. `Cryptforge-Prototype-679df68d.apk` (47 MB, DA3D13FD...) and the
