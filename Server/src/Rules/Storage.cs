@@ -92,6 +92,10 @@ public interface IStoreSession
     IReadOnlyList<FightListItem> ListFights(string playerId);
     // Retention (task 13): deletes fights fought before a moment, with their matches, sides and keys; how many.
     int DeleteFightsBefore(DateTimeOffset before);
+
+    // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
+    // sign-in for the idle-account retention.
+    int DeleteSpentSessions(DateTimeOffset now);
     // Accounts to remove: created before `unusedBefore` with no defence, save or fight; or whose last sign-in (or
     // creation, when none) is before `idleBefore`.
     IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore);

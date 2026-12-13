@@ -115,6 +115,7 @@ public sealed class Retention
     {
         DateTimeOffset now = _clock.GetUtcNow();
         int fights = _store.Write(s => s.DeleteFightsBefore(now - FightsKept));
+        _store.Write(s => s.DeleteSpentSessions(now));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - IdleAccountKept));
         foreach (string playerId in dead)
             _store.Write(s => s.DeletePlayer(playerId));

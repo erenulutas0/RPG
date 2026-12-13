@@ -106,4 +106,86 @@ public sealed class AttackTests
         host.Clock.Advance(TimeSpan.FromHours(15));
         Assert.That((await FightTests.Offer(host, session.token, refresh: true)).offerId, Is.Not.EqualTo(offer.OfferId));
     }
+
+    // Finding 3 (review): a player's first fight of a week joined that week's group at the league stored before the
+    // previous week was closed - weeks closed only on the minute tick or a league read - so fighting at Monday 00:00
+    // dodged a demotion (and an honest early fighter lost a promotion).
+    [Test]
+    public async Task TheFirstFightOfAWeekJoinsAtTheLeagueTheLastWeekEarned()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        List<string> players = LeagueTests.Players(host, 30, "w");
+        LeagueTests.PlayADay(host, players);
+        host.Clock.Set(new DateTimeOffset(2026, 12, 21, 0, 0, 1, TimeSpan.Zero));
+        LeagueTests.PlayADay(host, players);
+        host.App.Services.GetRequiredService<LeagueService>().CloseDue();
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        var wrong = players.Where(p => store.Read(s => s.FindMember(p, "2026-12-21"))!.League != LeagueTests.Stored(host, p)!.Value.league).ToList();
+        Assert.That(wrong, Is.Empty);
+    }
+
+    // Finding 4 (review): deleting a player left its id in other players' offers (opponents, fought, offered today),
+    // where it stayed until their offer was replaced - and as an unfought card it kept a stuck offer that could not be
+    // fought or replaced.
+    [Test]
+    public async Task ADeletedPlayerLeavesNoOneElsesOffer()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        List<string> ids = LeagueTests.Players(host, 2, "d");
+        string gone = ids[0], stays = ids[1];
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        store.Write(s =>
+        {
+            s.SetOffer(new OfferRecord(stays, "o0000000000000001", Tickets.Day(host.Clock.GetUtcNow()), host.Clock.GetUtcNow(),
+                new[] { gone, "rival-1", "rival-2" }, new[] { "rival-1" }, new[] { "rival-7", gone, "rival-1", "rival-2" }));
+            return s.DeletePlayer(gone);
+        });
+        OfferRecord after = store.Read(s => s.FindOffer(stays))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.Opponents, Is.EqualTo(new[] { "rival-1", "rival-2" }));
+            Assert.That(after.Fought, Is.EqualTo(new[] { "rival-1" }));
+            Assert.That(after.OfferedToday, Is.EqualTo(new[] { "rival-7", "rival-1", "rival-2" }));
+        });
+    }
+
+    // Finding 5 (review): every sign-in left a session row for the life of the account (retention removed only fights
+    // and accounts) - a script signing in 20 times a minute added ~28,800 rows a day from one address.
+    [Test]
+    public async Task RetentionRemovesSpentSessionsButKeepsTheIdleClock()
+    {
+        await using TestHost host = await TestHost.Start();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply first = await AccountTests.SignIn(host.Client, account);
+        // A defence, so the account is not an unused one that retention removes after 30 days.
+        HttpResponseMessage set = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Put, "/v1/arena/defence", first.token,
+            new DefenceRequest { build = DefenceTicketTests.Vanguard() }));
+        Assert.That(set.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        for (int day = 0; day < 40; day++)
+        {
+            await AccountTests.SignIn(host.Client, account);
+            host.Clock.Advance(TimeSpan.FromDays(1));
+        }
+        SessionReply live = await AccountTests.SignIn(host.Client, account);
+        host.App.Services.GetRequiredService<Retention>().Run();
+        long rows = CountSessions(host);
+        // Left: the live session, and yesterday's, whose 24 hours end exactly now - nothing older.
+        Assert.That(rows, Is.EqualTo(2), "only sessions still usable stay (the newest also dates the last sign-in)");
+        HttpResponseMessage me = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account", live.token));
+        Assert.That(me.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        // The idle clock still counts from that sign-in: 399 days later the account stays, 401 days later it goes.
+        host.Clock.Advance(TimeSpan.FromDays(399));
+        Assert.That(host.App.Services.GetRequiredService<Retention>().Run().Accounts, Is.EqualTo(0));
+        host.Clock.Advance(TimeSpan.FromDays(2));
+        Assert.That(host.App.Services.GetRequiredService<Retention>().Run().Accounts, Is.EqualTo(1));
+    }
+
+    private static long CountSessions(TestHost host)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={host.Database.Path};Pooling=False");
+        connection.Open();
+        using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sessions";
+        return (long)command.ExecuteScalar()!;
+    }
 }

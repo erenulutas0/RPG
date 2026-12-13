@@ -40,7 +40,16 @@ public sealed class LeagueService
         DateTimeOffset week = Leagues.WeekStart(at);
         string key = Leagues.WeekKey(week);
         if (s.FindMember(attackerId, key) is null)
+        {
+            // Joining a new week: every ended week is closed first, in this transaction, so the league joined is the
+            // one the last week earned (task 16: a fight at Monday 00:00 came before the minute tick and dodged it).
+            foreach (string ended in s.OpenWeeks(key))
+            {
+                if (!s.IsWeekClosed(ended))
+                    Close(s, ended, at);
+            }
             s.JoinGroup(attackerId, key, LeagueFor(s, attackerId, week), Leagues.GroupSize);
+        }
         int attackPoints = winner switch { 0 => Leagues.AttackWin, -1 => Leagues.AttackDraw, _ => 0 };
         s.AddResult(attackerId, key, attackPoints, winner == 0 ? 1 : 0, winner == 1 ? 1 : 0, winner == -1 ? 1 : 0);
         if (defenderId is not null && s.FindMember(defenderId, key) is not null)

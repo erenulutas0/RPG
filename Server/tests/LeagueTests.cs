@@ -14,11 +14,11 @@ public sealed class LeagueTests
 {
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
 
-    private static Task<TestHost> Host() =>
+    internal static Task<TestHost> Host() =>
         TestHost.Start("Production", builder => builder.Configuration["Server:LeagueCloser"] = "false");
 
     // Players made through the store, each with a defence (and so a rating).
-    private static List<string> Players(TestHost host, int count, string prefix = "p")
+    internal static List<string> Players(TestHost host, int count, string prefix = "p")
     {
         IStore store = host.App.Services.GetRequiredService<IStore>();
         List<string> ids = Enumerable.Range(0, count).Select(i => "p" + (prefix + i).PadLeft(32, '0')).ToList();
@@ -38,7 +38,7 @@ public sealed class LeagueTests
     private static int _key;
 
     // Five fights for each player against its offered opponents, through the fight service.
-    private static void PlayADay(TestHost host, IEnumerable<string> players)
+    internal static void PlayADay(TestHost host, IEnumerable<string> players)
     {
         FightService fights = host.App.Services.GetRequiredService<FightService>();
         foreach (string id in players)
@@ -57,7 +57,7 @@ public sealed class LeagueTests
         }
     }
 
-    private static (int league, int season)? Stored(TestHost host, string id) =>
+    internal static (int league, int season)? Stored(TestHost host, string id) =>
         host.App.Services.GetRequiredService<IStore>().Read(s => s.FindLeague(id));
 
     private static int LeagueNow(TestHost host, string id) =>

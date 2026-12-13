@@ -417,6 +417,14 @@ internal sealed class SqliteSession : IStoreSession
         return command.ExecuteNonQuery();
     }
 
+    public int DeleteSpentSessions(DateTimeOffset now)
+    {
+        using SqliteCommand command = Command(
+            "DELETE FROM sessions WHERE (expires_at < $now OR revoked_at IS NOT NULL) " +
+            "AND created_at < (SELECT MAX(x.created_at) FROM sessions x WHERE x.player_id = sessions.player_id);", ("$now", Time(now)));
+        return command.ExecuteNonQuery();
+    }
+
     public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore)
     {
         using SqliteCommand command = Command(
@@ -453,6 +461,26 @@ internal sealed class SqliteSession : IStoreSession
         // Fights shared with another player stay in that player's history; this side becomes nameless.
         Execute("UPDATE fights SET attacker_id = NULL WHERE attacker_id = $p;", ("$p", playerId));
         Execute("UPDATE fights SET defender_id = NULL WHERE defender_id = $p;", ("$p", playerId));
+        // Other players' offers name it in comma lists, which no key cascades: take it out of each (task 16).
+        var holders = new List<string>();
+        using (SqliteCommand offers = Command(
+                   "SELECT player_id FROM offers WHERE player_id <> $p AND instr(',' || opponents || ',' || fought || ',' || " +
+                   "offered_today || ',', ',' || $p || ',') > 0;", ("$p", playerId)))
+        using (SqliteDataReader reader = offers.ExecuteReader())
+        {
+            while (reader.Read())
+                holders.Add(reader.GetString(0));
+        }
+        foreach (string holder in holders)
+        {
+            OfferRecord offer = FindOffer(holder)!;
+            SetOffer(offer with
+            {
+                Opponents = offer.Opponents.Where(id => id != playerId).ToArray(),
+                Fought = offer.Fought.Where(id => id != playerId).ToArray(),
+                OfferedToday = offer.OfferedToday.Where(id => id != playerId).ToArray(),
+            });
+        }
         // The player's own rows; tables that hang off the player cascade (sessions, and later tables by their own key).
         using SqliteCommand command = Command("DELETE FROM players WHERE player_id = $p;", ("$p", playerId));
         return command.ExecuteNonQuery() == 1;
