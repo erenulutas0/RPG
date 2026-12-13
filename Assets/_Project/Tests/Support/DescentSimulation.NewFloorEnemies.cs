@@ -8,8 +8,9 @@ namespace Cryptforge.Tests
     // docs/72 (E1, 2026-12-13): floors 4 and 5's own enemies in the simulation, behind research levers (off by default), on
     // the placed floors only (FoundryLevers.NewFloorsPlaced, NewFloorsPlacedOf) - the Bell Thrall at the Choir's elite post and
     // the Lens Stalker at the Observatory's, each in the Cinder Bloom's place; the Husher, now and then the Choir's horde's next
-    // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's horde and halls, and behind a lever of its own as
-    // the elite post's two small ones and the gate boss's escort.
+    // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's halls, as the elite post's two small ones and as the
+    // gate boss's escort (NewFloorMothEscorts) - and in its horde by FoundryLevers.MothEvery, none as fitted: a horde of moths
+    // eases the standing cohort past docs/72's bar (section 8).
     //
     // Their rules are the pure ones the scene plays (BellThrallRule, HusherRule, VoidMothRule, LensStalkerRule, PackMotion.
     // SetFlying and Place), their clocks stepped where the Bloom's is (StepGloam, GloamService's point of the frame), never on
@@ -23,9 +24,10 @@ namespace Cryptforge.Tests
     // answered first. Every pilot walks up to a Lens Stalker (he stands off; nobody else would end the fight). Nothing here runs without a lever: the run is the run it was.
     internal static partial class DescentSimulation
     {
-        // Their bodies: the Bloom's walk, pay and maul (docs/72 section 2 and 5), the healths E1's fit (docs/72 section 8).
-        public const float BellThrallHealth = 330f;
-        public const float LensStalkerHealth = 250f;
+        // Their bodies: the Bloom's walk, pay and maul (docs/72 section 2 and 5); the healths E1's fit on seeds 1-200 (docs/72
+        // section 8): the elite fight's P50 the Bloom's on that floor, careful and standing.
+        public const float BellThrallHealth = 370f;
+        public const float LensStalkerHealth = 360f;
 
         public static readonly Enemy BellThrall = new Enemy
         {
@@ -55,13 +57,14 @@ namespace Cryptforge.Tests
 
         internal sealed partial class FoundryLevers
         {
-            // docs/72's four, each alone, all of them, and the moths as escorts too (read only with the moths).
+            // docs/72's four, each alone or all of them; and the moths as the elite post's small ones and the gate's escort too
+            // (read only with the moths; on, as measured).
             public bool NewFloorEnemies;
             public bool NewFloorThrall;
             public bool NewFloorHusher;
             public bool NewFloorMoths;
             public bool NewFloorStalker;
-            public bool NewFloorMothEscorts;
+            public bool NewFloorMothEscorts = true;
             // Research only: their numbers (null: the rules'), the elites' healths and the moth's walk (0: the constants').
             public BellThrallLevers ThrallLevers;
             public float ThrallHealth;
@@ -69,6 +72,13 @@ namespace Cryptforge.Tests
             public LensStalkerLevers StalkerLevers;
             public float StalkerHealth;
             public float MothSpeed;
+            // ...the moth's health and reach (0: the rule's), and a moth that walks as the Wraith does: what the wings do on their own.
+            public float MothHealth;
+            public float MothReach;
+            public bool MothWalks;
+            // Every n-th small one of the Observatory's horde is a moth, the rest stay Wraiths (1: every one, docs/72 section
+            // 4's design; 0: none, as chosen - section 8).
+            public int MothEvery;
             // The Thrall begins no warning while the great bell swings or its wave runs (docs/72 section 2's fallback).
             public bool ThrallWaitsForTheBell;
 
@@ -78,16 +88,16 @@ namespace Cryptforge.Tests
             public bool PlaysStalker => NewFloorEnemies || NewFloorStalker;
         }
 
-        private static Enemy Tuned(Enemy body, float health, float speed) => new Enemy
+        private static Enemy Tuned(Enemy body, float health, float speed, float reach = 0f) => new Enemy
         {
             Name = body.Name, Health = health > 0f ? health : body.Health, Damage = body.Damage, Interval = body.Interval,
             InitialDelay = body.InitialDelay, Gold = body.Gold, Experience = body.Experience,
-            Speed = speed > 0f ? speed : body.Speed, Reach = body.Reach
+            Speed = speed > 0f ? speed : body.Speed, Reach = reach > 0f ? reach : body.Reach
         };
 
         // A placed floor's rooms and horde with the enemies the levers ask for (NewFloorsPlacedOf): the Choir's elite the
-        // Thrall, the Observatory's the Stalker, and its halls' and horde's Wraiths moths (with NewFloorMothEscorts the elite
-        // post's and the gate's small ones too). Nothing without a lever, or on another floor.
+        // Thrall, the Observatory's the Stalker, and its halls' Wraiths moths (with NewFloorMothEscorts the elite post's and the
+        // gate's small ones too, with MothEvery the horde's). Nothing without a lever, or on another floor.
         internal static void NewFloorEnemiesOn(FoundryFloor floor, FoundryLevers levers)
         {
             if (levers == null || floor == null)
@@ -99,7 +109,9 @@ namespace Cryptforge.Tests
                     ? levers.StalkerHealth > 0f ? Tuned(LensStalker, levers.StalkerHealth, 0f) : LensStalker
                     : null;
             Enemy moth = observatory && levers.PlaysMoths
-                ? levers.MothSpeed > 0f ? Tuned(VoidMoth, 0f, levers.MothSpeed) : VoidMoth
+                ? levers.MothHealth > 0f || levers.MothSpeed > 0f || levers.MothReach > 0f
+                    ? Tuned(VoidMoth, levers.MothHealth, levers.MothSpeed, levers.MothReach)
+                    : VoidMoth
                 : null;
             if (elite == null && moth == null)
                 return;
@@ -124,11 +136,21 @@ namespace Cryptforge.Tests
             floor.Rooms = rooms;
             if (moth == null)
                 return;
+            floor.Moth = moth;
+            if (levers.MothEvery != 1)
+                return;
             var roles = (Enemy[])floor.HordeRoles.Clone();
             for (int i = 0; i < roles.Length; i++)
                 if (roles[i] == PollenWraith)
                     roles[i] = moth;
             floor.HordeRoles = roles;
+        }
+
+        internal sealed partial class FoundryFloor
+        {
+            // docs/72's moth as this floor plays it (null on every other), for a horde where only every n-th small one is one
+            // (FoundryLevers.MothEvery).
+            public Enemy Moth;
         }
 
         internal sealed partial class FoundryResult
@@ -190,6 +212,8 @@ namespace Cryptforge.Tests
             // toll's pillar on the Choir (null off it, or without his lever); the hero's harm named for the ring or the spot.
             private Foe _husher;
             private float _husherGoneAt = float.NaN;
+            // The horde's small ones spawned on the floor (FoundryLevers.MothEvery).
+            private int _smallSpawned;
             private TollHush _tollHush;
             private string _newFloorHarm;
             // When the great bell and the ring last struck the hero, for the reading of both within a second.
@@ -219,6 +243,7 @@ namespace Cryptforge.Tests
             {
                 _husher = null;
                 _husherGoneAt = float.NaN;
+                _smallSpawned = 0;
                 _tollHush = _newFloor == NewFloor.Choir && _floor.FloorNumber >= PlacedChoirFloor && _levers.PlaysHusher
                     ? new TollHush()
                     : null;
@@ -231,9 +256,12 @@ namespace Cryptforge.Tests
             // ---- The spawns -------------------------------------------------------------------------------------------
 
             // SpawnHordeFoe's hook: the horde's next Grunt as the Husher when he is due (HusherRule.IsDue on the floor's clock,
-            // the gate as the boss has walked out of it); the role's own body otherwise.
+            // the gate as the boss has walked out of it), its small one a moth by FoundryLevers.MothEvery; the role's own body
+            // otherwise.
             private Enemy HordeBody(Enemy definition)
             {
+                if (_floor.Moth != null && definition == PollenWraith)
+                    return _levers.MothEvery > 0 && _smallSpawned++ % _levers.MothEvery == 0 ? _floor.Moth : definition;
                 if (_tollHush == null || definition != Grunt)
                     return definition;
                 NoteHusherGone();
@@ -255,7 +283,7 @@ namespace Cryptforge.Tests
             // Every spawn's hook once the body has its place in its pack: a moth flies, the Husher is the floor's one.
             private void NewFloorSpawned(Foe foe)
             {
-                if (IsMoth(foe.Definition))
+                if (IsMoth(foe.Definition) && !_levers.MothWalks)
                     foe.Motion.SetFlying(foe.Slot, true);
                 if (_tollHush == null || foe.Definition.Name != HusherName)
                     return;

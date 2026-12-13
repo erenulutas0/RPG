@@ -419,7 +419,15 @@ namespace Cryptforge.Tests
         // it, docs/71's fallback is the 2.5 s breath in phase two).
         public const int HushCellsMost = 20;
 
-        public static NineValidation ValidateNine(BellLevers levers = null, ChoirmasterLevers nine = null)
+        public static NineValidation ValidateNine(BellLevers levers = null, ChoirmasterLevers nine = null) =>
+            ValidateHush(levers, nine, false);
+
+        // docs/72's Husher: R4-hush read at the floor's own swing (BellRule.WarningSeconds in his phase-two breath's place) with
+        // the floor's other shelters too - out of the hall by a chapel's door, the gate's alcove or the entry.
+        public static NineValidation ValidateHusher(BellLevers levers = null) =>
+            ValidateHush(levers, new ChoirmasterLevers { BreathSecondsPhaseTwo = (levers ?? new BellLevers()).WarningSeconds }, true);
+
+        private static NineValidation ValidateHush(BellLevers levers, ChoirmasterLevers nine, bool outside)
         {
             levers = levers ?? new BellLevers();
             levers.Check();
@@ -432,8 +440,10 @@ namespace Cryptforge.Tests
             int entry = map.SiteIndex(OpenMapSiteKind.Entry, 1);
             OpenMapField fromEntry = map.Nav.SiteField(entry);
             // Each pillar's strip's walk from every node: OpenMapNav's field from each of its nodes (R4's), the least.
-            var toStrip = new int[pillars][];
-            for (int k = 0; k < pillars; k++)
+            // With outside, one more place to walk to past the pillars': out of the hall.
+            int places = outside ? pillars + 1 : pillars;
+            var toStrip = new int[places][];
+            for (int k = 0; k < places; k++)
             {
                 toStrip[k] = new int[map.NodeCount];
                 for (int i = 0; i < map.NodeCount; i++)
@@ -445,7 +455,7 @@ namespace Cryptforge.Tests
                 if (!map.Clear(node) || fromEntry[node] == OpenMapField.Unreached)
                     continue;
                 float x = map.NodeX(node), y = map.NodeY(node);
-                int k = hall.Contains(x, y) ? hall.Shadow(x, y) : -1;
+                int k = hall.Contains(x, y) ? hall.Shadow(x, y) : outside ? pillars : -1;
                 if (k < 0)
                     continue;
                 map.Nav.Build(field, node);
@@ -468,8 +478,8 @@ namespace Cryptforge.Tests
                 if (!OpenMap.IsWalkable(map.Cell(column, row)) || !hall.Contains(x, y))
                     continue;
                 // The cell's least walk to each strip by its clear corners (R4's way).
-                var best = new int[pillars];
-                for (int k = 0; k < pillars; k++)
+                var best = new int[places];
+                for (int k = 0; k < places; k++)
                     best[k] = OpenMapField.Unreached;
                 bool stands = false;
                 for (int q = 0; q < 4; q++)
@@ -478,7 +488,7 @@ namespace Cryptforge.Tests
                     if (!map.Clear(node))
                         continue;
                     stands = true;
-                    for (int k = 0; k < pillars; k++)
+                    for (int k = 0; k < places; k++)
                         best[k] = Math.Min(best[k], toStrip[k][node]);
                 }
                 if (!stands)

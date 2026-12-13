@@ -132,3 +132,243 @@ the nearer way out, in or away, the spot by a side step, a hushed pillar by neve
 Definitions, prefabs on the Mirror Sentry's and the Pollen Wraith's pattern, the painted sets, `NewFloorEnemyService` stepping
 the clocks at the point of the frame `GloamService` steps the Bloom's, the ring's, the spot's and the hushed pillar's views, the
 two floor assets. Section 9 will say what was built.
+
+## 8. E1 as built (2026-12-13)
+
+Sections 2-6 on `new-floor-enemies-sim` (from `110b9e33`): the four rules, pure, and the four in the **simulation only**,
+behind research levers that are off by default. No scene, prefab, asset or setting changed. Explored on docs/56's seeds
+1-200, two candidates read once each on 1-2000; no confirmation block spent. Data outside the repository: `E:/agent-e1/out/`.
+
+**In short.** The chosen set **passes every row of the bar**: careful -0.23, first-card -0.25, clumsy -0.38, standing +0.18
+points. It is the design with **one change: the Observatory's horde keeps its Pollen Wraiths**; the Void Moths fly in the
+three halls, at the elite post and at the gate. The design's own horde of moths **fails one row**: it eases the standing
+cohort past +1.0 (8.5). 8.6 has a way to have that horde, explored on 1-200 only.
+
+### 8.1 What and where
+
+| File | What |
+|---|---|
+| `Scripts/Combat/BellThrallRule.cs` (new) | `BellThrallRule`, `BellThrallLevers`, `BellThrallClock` (`Advance(dt, heroDistanceSquared, heldBack)`: `Warned` / `Rang` / `Struck` / `Ended`) |
+| `Scripts/Combat/HusherRule.cs` (new) | `HusherRule` (`IsDue`, `PillarNear`, `Scaled`), `HusherLevers`, `HusherClock` (`Stopped` / `Hushed` / `Left`), `TollHush` (which pillar this toll skips) |
+| `Scripts/Combat/VoidMothRule.cs` (new) | the moth's numbers |
+| `Scripts/Combat/LensStalkerRule.cs` (new) | `LensStalkerRule` (`LeapTarget`, `InSpot`, `Along`), `LensStalkerLevers`, `LensStalkerClock` (`Focused` / `Burnt` / `Struck` / `Crouched` / `TookOff` / `Landed` / `LeapSpent`) |
+| `Scripts/Combat/PackMotion.cs` | additive: `SetFlying`, `IsFlying`, `Place` |
+| `Scripts/Combat/BellRule.cs` | additive: `BellClock.Strikes(ref lastToll, x, y, hushed)` |
+| `Tests/Support/DescentSimulation.NewFloorEnemies.cs` (new) | the bodies, the levers (`NewFloorEnemies` for all; `NewFloorThrall`, `NewFloorHusher`, `NewFloorMoths`, `NewFloorStalker`; `NewFloorMothEscorts`, `MothEvery`), the clocks on the frame, the pilots, the counters |
+| `Tests/Support/DescentSimulation.*.cs` | one-line hooks, each nothing without a lever |
+| `Tests/Support/ChoirOfGearsValidator.cs` | `ValidateHusher`: Nine's R4-hush row at the floor's own swing |
+| `Tools/CombatChecks/NewFloorEnemiesResearch.cs` (new, explicit) | `TheFourEnemies`, `TheTablesFromRows`, `OneClimbTraced` |
+| `Tests/EditMode/NewFloorEnemyRuleTests.cs`, `NewFloorEnemiesSimulationTests.cs` (new) | the tests (8.8) |
+
+### 8.2 The numbers chosen
+
+Every number of sections 2-5 is its **starting value**. Those the design left open, or that moved:
+
+| | Design | Chosen |
+|---|---|---|
+| Thrall's health | fitted | **370** before the floor's tier (the Bloom's is 196, behind its bark) |
+| Stalker's health | 0.75 of the Thrall's to start | **360** |
+| Void Moth | the horde's role 0 and the halls; escorts as an option | **the halls, the elite post's two small ones and the gate boss's escort; not the horde** |
+| The Thrall waits for the great bell | if both strike within 1 s over 0.1 a fight | **no**: 0.000 a fight, every cohort |
+
+### 8.3 Choices where the design left room
+
+- **The leap's "farthest from the hero".** All sixteen points lie at the same 6 units, so it is read as the longest **walk** for
+  the hero (the map's field), after the highest level and before the lowest bearing. A point cut off from the hero is never
+  taken.
+- **`Place` and the flight.** A walker is refused on a spot the map does not let it stand on; a flying body is not, or the leap
+  would stop short of every wall it crosses. The leap flies (`SetFlying`) from its take-off to its landing.
+- **A moth at rest.** It stops only over ground a walker could stand on. It may wait over a wall behind a neighbour.
+- **"Never at the gate"** is from the moment the gate boss walks out. Through the wait for the gate (the clock to 3:00) the
+  Husher still comes. If he stands as Nine takes the bell he lets his pillar go.
+- **A hush that ends during the swing** gives the shadow back at once, for that toll too.
+- **A death ends everything**: the Thrall's ring, the Stalker's spot and the Husher's pillar go with the body.
+- **The pilots.** The ring and the spot are answered with `NewFloorHabits`' share and lateness (careful and standing all, first-card
+  3 in 4, clumsy half and 0.5 s late), a mark's reaction after the warning; the hushed pillar is read as Nine's (`NineHushOf`).
+  Every pilot walks up to the Stalker, to 2 units: he stands off, every weapon takes the nearest enemy, and with the horde
+  between them one careful fight lasted 329 s before this.
+
+### 8.4 The fit (seeds 1-200, human hands)
+
+The elite fight's P50 in seconds, careful / standing. The Bloom: **7.6 / 7.2** on floor 4, **9.7 / 9.5** on floor 5.
+
+| Thrall's health | 330 | **370** | 420 | 520 | 620 |
+|---|---|---|---|---|---|
+| Fight | 6.6 / 6.8 | **7.4 / 7.6** | 8.4 / 8.4 | 10.5 / 10.2 | 12.3 / 12.1 |
+
+| Stalker's health | 250 | 330 | **360** | 420 | 520 |
+|---|---|---|---|---|---|
+| Fight | 6.8 / 6.5 | 9.0 / 8.7 | **9.5 / 9.3** | 11.0 / 10.5 | 13.6 / 13.2 |
+
+### 8.5 The bar (seeds 1-2000, four cohorts, the Vanguard and Ilya, human hands; 16,000 climbs a variant)
+
+Completion change against today's floors 4-5 on the same seeds, in points, with the seed-level 90 % interval (10,000 resamples).
+
+| Cohort | Today | **Chosen** (horde of Wraiths) | | A horde of moths, at 30 health | |
+|---|---|---|---|---|---|
+| careful | 93.7 % | **-0.23** (-0.48 to +0.05) | pass | +0.18 (-0.10 to +0.45) | pass |
+| first-card | 79.6 % | **-0.25** (-0.60 to +0.10) | pass | +0.55 (+0.18 to +0.95) | pass |
+| clumsy | 47.8 % | **-0.38** (-0.70 to -0.05) | pass | +0.30 (0.00 to +0.60) | pass |
+| standing (at most +1.0) | 83.2 % | **+0.18** (-0.23 to +0.58) | pass | **+1.23** (+0.80 to +1.65) | **fail** |
+
+**Why a horde of moths eases floor 5.** The wings do it, not the numbers. On seeds 1-100 a moth that walks changed nothing
+(standing -0.5), while a flying one with the Wraith's own reach and walk eased as much as the rule's (+3.0 against +3.5).
+With moths the Grunts live longer under fire and still take less from the hero: 11.0 % of its maximum over the floor
+against 17.5 % (standing). The reading that fits: a Wraith walks the Grunts' road in front of them and takes the shots for
+them; a moth comes by its own way and leaves them bare. It is not the pack's spacing: a moth that blocks no walker eased
+just as much (a scratch build, seeds 1-60).
+
+**The levers tried** (standing, all four enemies, seeds 1-200; the fit's healths): every small one a moth +2.25, every second +1.75,
+every third +1.75, none in the horde +0.75. The moth's health 22 / 30 / 35 / 40: +2.00 / +1.25 / +1.50 / +0.25, and at 35 and 40 the
+careful row fails there (-1.00, -0.75 with its bound at -1.75). The walk at 2.2 (moths alone, 1-100): +2.5 against +3.5.
+
+### 8.6 If the owner is to see moths in the horde
+
+Of floor 5's 290 small ones the halls, the post and the gate hold 21; the horde is the rest, so the chosen set shows
+little of the moth. What the horde eases can be given back at the gate, as N1b did for Nine: the Astronomer's sextant
+(`Floor_AshenObservatory`'s gate weapon scale, 1 today). All four enemies with the moths in the horde, seeds 1-200:
+
+| Moth's health, sextant | careful | standing | first-card | clumsy |
+|---|---|---|---|---|
+| 30, x1.25 | -0.50 | +0.25 | -0.50 | -0.25 |
+| **15 (the design's), x1.5** | **+0.25** | **+0.50** | **+1.25** | **-0.25** |
+| 30, x1.5 | -0.50 | -1.50 | -1.00 (fails) | -0.25 |
+
+**Recommendation**: ship the chosen set, or open a second round for one candidate, the design's own moth with the sextant at
+x1.5. It is the gentler moth and no pilot pays for it here. It moves a shipped boss and has not been read on 1-2000, so it
+is the lead's call, not this step's.
+
+### 8.7 The rows (seeds 1-2000, the chosen set; a fight met, or a floor reached)
+
+**The Bell Thrall** (floor 4)
+
+| Cohort | Fight P50 (x the Bloom's) | Rings | Struck | Inside as it starts | Went in / away | Mauls | Health lost, % (the Bloom's post) |
+|---|---|---|---|---|---|---|---|
+| careful | 7.4 s (0.97) | 1.32 | **0.007** | 1.29 | 1.42 / 0.03 | 0.71 | 1.0 (1.0) |
+| standing | 7.6 s (1.04) | 1.35 | 0.007 | 1.34 | 1.48 / 0.00 | 2.36 | 1.7 (1.5) |
+| first-card | 5.8 s (1.05) | 1.08 | 0.261 | 0.80 | 0.87 / 0.02 | 0.43 | 1.6 (0.8) |
+| clumsy | 7.5 s (1.03) | 1.34 | **0.612** | 0.73 | 0.64 / 0.01 | 0.85 | 2.9 (0.8) |
+
+**The Lens Stalker** (floor 5)
+
+| Cohort | Fight P50 (x the Bloom's) | Spots | Struck | Leaps | Kicks | Health lost, % (the Bloom's post) |
+|---|---|---|---|---|---|---|
+| careful | 9.7 s (0.99) | 2.16 | **0.026** | 1.00 | 0.15 | 0.9 (1.5) |
+| standing | 9.3 s (0.98) | 2.04 | 0.044 | 1.00 | 0.08 | 0.9 (2.5) |
+| first-card | 9.1 s (0.95) | 2.03 | 0.357 | 1.00 | 0.15 | 2.2 (1.9) |
+| clumsy | 8.3 s (0.88) | 1.88 | **0.884** | 1.00 | 0.69 | 3.2 (1.4) |
+
+**The Husher and the great bell** (floor 4; the bell's tolls before Nine takes it)
+
+| Cohort | Hushers | Hushes | A pillar out | Fell (hushing) / leashed / walked on | Tolls with a pillar out | Bell strikes (today) | ...in the hollow shadow |
+|---|---|---|---|---|---|---|---|
+| careful | 5.85 | 2.79 | 11.7 s | 5.34 (1.80) / 0.51 / 1.18 | 0.43 of 6.6 | 0.24 (0.24) | 0.000 |
+| standing | 5.82 | 2.80 | 11.7 s | 5.33 (1.81) / 0.50 / 1.16 | 0.44 of 6.7 | 0.24 (0.24) | 0.000 |
+| first-card | 6.03 | 2.49 | 9.4 s | 5.72 (1.64) / 0.30 / 1.06 | 0.34 of 7.1 | 1.89 (1.86) | 0.006 |
+| clumsy | 5.93 | 2.56 | 10.1 s | 5.63 (1.68) / 0.29 / 1.05 | 0.38 of 7.5 | 4.22 (4.20) | 0.059 |
+
+"Walked on" counts hushes let go as the hero passed 12 units; the Husher may hush again.
+
+**The small ones and the floors' times**
+
+| Cohort | Small ones felled, floor 5 (today) | They took, % of maximum (today) | Floor 4 P50 (today) | Floor 5 P50 (today) |
+|---|---|---|---|---|
+| careful | 293.9 (293.9) | 0.7 (0.9) | 246.7 s (246.4) | 242.7 s (242.7) |
+| standing | 280.4 (281.0) | 0.6 (0.7) | 243.9 s (244.0) | 233.2 s (232.9) |
+| first-card | 290.1 (290.5) | 0.7 (0.9) | 241.0 s (241.1) | 239.5 s (239.7) |
+| clumsy | 290.7 (292.2) | 0.5 (0.6) | 229.1 s (229.2) | 241.0 s (241.4) |
+
+With the horde of moths (30 health) they are 298.7 felled and 2.2 % taken, careful.
+
+**Section 6's other targets**
+
+| Row | Target | Read | |
+|---|---|---|---|
+| Frame-perfect careful struck by ring and spot | at most 0.1 a fight | **0.000 and 0.000** (none in 1,000 fights of each; seeds 1-500) | pass |
+| The elite fights beside the Bloom's, careful and standing | within 15 % | 0.97-1.04 | pass |
+| Clumsy struck by the ring, by the spot | at least 0.5 a fight each | **0.61, 0.88** | pass |
+| The ring and the great bell within 1 s, careful | at most 0.1 a fight | **0.000** | pass |
+| With any one pillar out, the walk to the next inside the swing | Nine's row: at most 20 hall cells past the race | **7-9 of 1,358** | pass |
+
+The last row was re-run. Nine's own rows (docs/71 11.3) prove it at his 2.5 s breath, **not** at the floor's 2.0 s swing: there, by
+the pillars alone, 30 cells a pillar are out of the race. On the floor the chapels and the passages shelter too, and with
+them it is 7-9 cells, four of which are C1's on the dais's rim with nothing hushed.
+
+### 8.8 The gate, tests and checks
+
+**The gate** (docs/71 9.8's way): a binary built at `110b9e33` and one at `838b24ea`, each into its own folder.
+
+| Report | Before / after |
+|---|---|
+| The default batch on 2 and on 4 floors (seeds 1-200, the cohorts, human hands): 13 csv and md files | byte-identical |
+| `foundry-batch.md` on 2 and on 4 floors | identical but the date line and the `Wall s` column |
+| The placed climb to the finale without the new levers (seeds 1-100, four cohorts): `TheObservatorysGate` with Nine on, the stand-in and the Astronomer; `TheGateBosses`, the stand-in and Nine: 4 files | byte-identical |
+
+**Tests** (CombatChecks and EditMode): `NewFloorEnemyRuleTests` (22) - the Thrall's clock, the range and the hold, inside 1.5
+never struck wherever the hero then walks, struck once where the front meets it, the outer radius reached and outrun; the
+Husher's due time, the nearest face and its ties, the stop and the walk-on at 12, a hushed pillar sheltering nobody, a hush
+during the swing counting only from the next toll, the Choir's row; the moth over a solid cell, at rest, in its spacing, a
+fresh enemy walking; `Place` refused on a solid cell and off the map; the spot, the stand-off, the leap once and its target
+by level, walk and bearing, the leap spent; null and NaN. `NewFloorEnemiesSimulationTests` (5) - without the levers the same
+bodies and the same runs, each enemy where it belongs, floors 1-3 unchanged, the habits, a run that repeats.
+
+`dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false`: **1,687 passed**, none failed (27 new).
+`dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj`: 0 errors, 0 warnings. Seven new `.meta` files, no GUID twice.
+
+Unity's gate is the lead's:
+
+    pwsh -File Tools/Run-UnityTests.ps1 -Platform EditMode -SkipApk -Filter "Cryptforge.Tests.NewFloorEnemyRuleTests;Cryptforge.Tests.NewFloorEnemiesSimulationTests;Cryptforge.Tests.PackMotionTests;Cryptforge.Tests.BellRuleTests;Cryptforge.Tests.ChoirmasterRuleTests;Cryptforge.Tests.NewFloorsPlacedTests;Cryptforge.Tests.NineSimulationTests;Cryptforge.Tests.AstronomerSimulationTests"
+
+The reads, for the record:
+
+    FOUNDRY_SEEDS=2000 FOUNDRY_PARALLEL=8 ENEMIES_VARIANTS="base,all" \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorEnemiesResearch.TheFourEnemies"
+    ENEMIES_VARIANTS="base,all:mevery=1:mhp=30" ...                        (the horde of moths)
+    ENEMIES_VARIANTS="base,all:mevery=1:aweapon=1.5" FOUNDRY_SEEDS=200 ...   (8.6)
+    FOUNDRY_REALISM=none ENEMIES_COHORTS=careful FOUNDRY_SEEDS=500 ...       (the frame-perfect row)
+
+The two candidates were run with their numbers spelled out, before the constants took them, and in four blocks of 500 seeds joined
+by `TheTablesFromRows`. `all` on the constants gives the same rows (200 runs on seeds 1-25, no field differs).
+
+### 8.9 What the scene needs
+
+**The order of a frame**, the simulation's:
+
+1. The packs step and the waves and the horde spawn (`EncounterController`). At the horde's spawn of a Grunt, `HusherRule.IsDue`
+   on the **floor's clock, the bell's** (held by a choice and by the reveal).
+2. At `GloamService`'s point, after the Blooms: the Thrall's, the Stalker's and the Husher's clocks. Not on the frame a body
+   walks in, and never while a choice is open or the reveal holds. Their walk shares and holds are read from here on.
+3. The hero's attacks, then the enemies' (a held weapon neither ticks nor strikes).
+4. The bell: `BellClock.Step`, then `TollHush.Read(bell, the living Husher's HushedPillar or -1)`, then `Strikes` with
+   `TollHush.Pillar` for the hero and for every enemy.
+
+**Edge cases**
+
+- **The forge** freezes the horde: hold the Husher's clock there too. The bell runs on and his pillar stays out.
+- **The Husher's end** is his fall **or** the horde's leash. Note the floor's clock at either for the next one's 20 s, and read his
+  pillar as -1 from that frame, before the bell is asked.
+- **Nine**: pass `quiet = bell.Conducted`. His waves go through `ReadConducted`, never through `TollHush`.
+- **A moth**: `SetFlying(slot, true)` after every `Add` and every `Replace` (a pooled body too); `Replace` clears it.
+- **The leap**: `SetFlying(true)` on `TookOff`, `Place(AirX, AirY)` each frame in the air, `SetFlying(false)` then `Place(ToX, ToY)` on `Landed`.
+  `PackMotion` must not walk him meanwhile: `Speed` gives 0.
+- **The blows** carry his body as their source, so the elite's accounts and the killing blow name him. They are shares of the
+  hero's maximum, not scaled by the floor's tier; the maul and the kick are ordinary weapons at the tier.
+- **`DevelopmentAutopilot`** needs the walk up to the Stalker (`StalkerReachGoal`, to 2 units) and the ring's and the spot's
+  answers, or its run stalls at the Telescope Post.
+- **Floor assets**: the Observatory's halls, its elite post's two small ones and its gate's escort take the moth; `_foundryHorde`
+  keeps the Wraith.
+
+### 8.10 Doubts
+
+- **The leap never climbs.** The Telescope Post stands on the top terrace, so no landing is higher: 0 in every fight. "Climb to
+  it" is not in the fight as placed; he leaps across the terrace.
+- **The fights are short**: about 1.3 rings and 2.1 spots. A player may meet the Thrall and hear him once. Longer fights cost little
+  (8.4) but leave section 6's 15 %.
+- **The Husher is hardly felt.** He lives a few seconds, a pillar is out about 12 s a floor, and 0.4 of 6.6 tolls meet one. More health
+  (x1.5) or a longer pillar reach (5) add 2-4 s and change no strike that matters.
+- **The careful pilot steps in 98 % of the time**, because the Thrall walks up to it. A player who keeps away will use the outer edge more.
+- **The Stalker's post is easier than the Bloom's** for careful and standing (0.9 % of health lost against 1.5 and 2.5 %) and harder
+  for the clumsy.
+- **Seeds 1-200 are a lucky block for the careful pilot**: there even the Husher alone, who changes no strike on it, read -0.75. The
+  small differences in 8.5's levers and in 8.6 are inside that noise.
+- **Not read**: the six-hero roster, slow hands, floor 1's greybox, a phone.
