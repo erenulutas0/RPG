@@ -91,6 +91,44 @@ public static class Migrations
                 PRIMARY KEY (player_id, day)
             ) STRICT;
             """),
+        // A best of three can end level after five rounds (the core's draw), so the winner may be -1; each fight gets
+        // its match and the Idempotency-Keys that made it.
+        new Migration(7, "fights may be drawn; matches; idempotency keys", """
+            CREATE TABLE fights_rebuilt (
+                fight_id            TEXT PRIMARY KEY NOT NULL,
+                attacker_id         TEXT REFERENCES players(player_id),
+                defender_id         TEXT REFERENCES players(player_id),
+                defender_is_rival   INTEGER NOT NULL DEFAULT 0 CHECK (defender_is_rival IN (0, 1)),
+                winner              INTEGER NOT NULL DEFAULT 0 CHECK (winner IN (-1, 0, 1)),
+                fought_at           TEXT NOT NULL
+            ) STRICT;
+            INSERT INTO fights_rebuilt SELECT fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at FROM fights;
+            DROP TABLE fights;
+            ALTER TABLE fights_rebuilt RENAME TO fights;
+            CREATE INDEX fights_attacker ON fights(attacker_id, fought_at);
+            CREATE INDEX fights_defender ON fights(defender_id, fought_at);
+            CREATE TABLE matches (
+                fight_id            TEXT PRIMARY KEY NOT NULL REFERENCES fights(fight_id) ON DELETE CASCADE,
+                seed                INTEGER NOT NULL,
+                rules_version       INTEGER NOT NULL,
+                rules_hash          TEXT NOT NULL,
+                fingerprint         TEXT NOT NULL,
+                attacker_rounds     INTEGER NOT NULL,
+                defender_rounds     INTEGER NOT NULL,
+                why                 TEXT NOT NULL,
+                log_version         INTEGER NOT NULL,
+                event_log           BLOB NOT NULL,
+                rival_name          TEXT
+            ) STRICT;
+            CREATE TABLE fight_keys (
+                player_id           TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                idem_key            TEXT NOT NULL,
+                request_hash        TEXT NOT NULL,
+                fight_id            TEXT NOT NULL REFERENCES fights(fight_id) ON DELETE CASCADE,
+                created_at          TEXT NOT NULL,
+                PRIMARY KEY (player_id, idem_key)
+            ) STRICT;
+            """, RebuildsTables: true),
     };
 
     public static int Latest => All[^1].Version;

@@ -175,20 +175,57 @@ internal sealed class SqliteSession : IStoreSession
     {
         using SqliteCommand command = Command(
             "SELECT f.fight_id, f.fought_at, CASE WHEN f.attacker_id = $p THEN 0 ELSE 1 END AS side, f.winner, " +
-            "CASE WHEN f.attacker_id = $p THEN d.display_name ELSE a.display_name END, " +
+            "CASE WHEN f.attacker_id = $p THEN COALESCE(d.display_name, m.rival_name) ELSE a.display_name END, " +
             "CASE WHEN f.attacker_id = $p THEN f.defender_is_rival ELSE 0 END " +
             "FROM fights f LEFT JOIN players a ON a.player_id = f.attacker_id LEFT JOIN players d ON d.player_id = f.defender_id " +
+            "LEFT JOIN matches m ON m.fight_id = f.fight_id " +
             "WHERE f.attacker_id = $p OR f.defender_id = $p ORDER BY f.fought_at DESC, f.fight_id;", ("$p", playerId));
         using SqliteDataReader reader = command.ExecuteReader();
         var items = new List<FightListItem>();
         while (reader.Read())
         {
             int side = reader.GetInt32(2);
-            items.Add(new FightListItem(reader.GetString(0), ParseTime(reader.GetString(1)), side, reader.GetInt32(3) == side,
-                reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetInt32(5) == 1));
+            int winner = reader.GetInt32(3);
+            items.Add(new FightListItem(reader.GetString(0), ParseTime(reader.GetString(1)), side, winner == side,
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetInt32(5) == 1, winner == -1));
         }
         return items;
     }
+
+    public void InsertMatch(MatchRecord match) =>
+        Execute("INSERT INTO matches (fight_id, seed, rules_version, rules_hash, fingerprint, attacker_rounds, defender_rounds, why, " +
+                "log_version, event_log, rival_name) VALUES ($f, $seed, $v, $h, $fp, $ar, $dr, $why, $lv, $log, $rival);",
+            ("$f", match.FightId), ("$seed", match.Seed), ("$v", match.RulesVersion), ("$h", match.RulesHash), ("$fp", match.Fingerprint),
+            ("$ar", match.AttackerRounds), ("$dr", match.DefenderRounds), ("$why", match.Why), ("$lv", match.LogVersion),
+            ("$log", match.EventLog), ("$rival", match.RivalName));
+
+    public MatchRecord? FindMatch(string fightId)
+    {
+        using SqliteCommand command = Command(
+            "SELECT fight_id, seed, rules_version, rules_hash, fingerprint, attacker_rounds, defender_rounds, why, log_version, " +
+            "event_log, rival_name FROM matches WHERE fight_id = $f;", ("$f", fightId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new MatchRecord(reader.GetString(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetString(3), reader.GetString(4),
+                reader.GetInt32(5), reader.GetInt32(6), reader.GetString(7), reader.GetInt32(8), (byte[])reader.GetValue(9),
+                reader.IsDBNull(10) ? null : reader.GetString(10))
+            : null;
+    }
+
+    public FightKeyRecord? FindFightKey(string playerId, string key)
+    {
+        using SqliteCommand command = Command(
+            "SELECT player_id, idem_key, request_hash, fight_id, created_at FROM fight_keys WHERE player_id = $p AND idem_key = $k;",
+            ("$p", playerId), ("$k", key));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new FightKeyRecord(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), ParseTime(reader.GetString(4)))
+            : null;
+    }
+
+    public void InsertFightKey(FightKeyRecord key) =>
+        Execute("INSERT INTO fight_keys (player_id, idem_key, request_hash, fight_id, created_at) VALUES ($p, $k, $h, $f, $at);",
+            ("$p", key.PlayerId), ("$k", key.Key), ("$h", key.RequestHash), ("$f", key.FightId), ("$at", Time(key.CreatedAt)));
 
     public bool DeletePlayer(string playerId)
     {

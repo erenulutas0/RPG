@@ -10,5 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Host/Cryptforge.Server.Host.csproj" />
+    <ProjectReference Include="../../src/Rules/Cryptforge.Server.Rules.csproj" />
+    <ProjectReference Include="../../src/Contracts/Cryptforge.Server.Contracts.csproj" />
   </ItemGroup>
 </Project>

@@ -156,7 +156,7 @@ public static class AccountEndpoints
         fightId = fight.FightId,
         foughtAt = WireTime.Format(fight.FoughtAt),
         side = fight.Side == 0 ? "attacker" : "defender",
-        result = fight.Won ? "win" : "loss",
+        result = fight.Draw ? "draw" : fight.Won ? "win" : "loss",
         opponentName = fight.OpponentName ?? "",
         opponentIsRival = fight.OpponentIsRival,
     };

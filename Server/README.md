@@ -63,6 +63,9 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `PUT /v1/arena/defence` | `DefenceRequest` -> `DefenceReply`, or 422 `invalid_build` | 07a |
 | `GET /v1/arena/defence` | -> `DefenceReply`, or 422 `no_defence` | 07a |
 | `GET /v1/arena/tickets` | -> `TicketsReply` (five a UTC day) | 07a |
+| `POST /v1/arena/fights` | `FightRequest` + `Idempotency-Key` header -> `FightReply` | 07b |
+| `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
+| `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -132,3 +135,12 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   the resolver must take the build as it is (no repair happened); every one of 300 generated rivals passes, so the
   check is strict without being wrong. The defence is stored as `BuildData` ids with the core's build hash and the
   rules version it was set under. Tickets: five per UTC day, keyed by `yyyy-MM-dd`; `UseTicket` is one upsert.
+- **07b.** `FightService.Fight` is one transaction: the Idempotency-Key (the same request again returns the fight it
+  made; another request with the key is 409), the attacker's own defence, the opponent (another player's defence,
+  re-checked under the current rules, or a generated rival `rival-0`..`rival-999` from `Server:RivalSeed`), a ticket,
+  and only then the seed from `RandomNumberGenerator`; the core plays the best of three with its log; the fight, its
+  two sides (ids), its match (seed, rules version and hash, fingerprint, rounds, the why, the log) and the key are
+  stored together. A drawn match (level after five rounds) is `winner: "draw"` (migration 7 allows it). The request's
+  hash for the key is over its fields, each length-prefixed. Until task 09's offers, any player with a defence or any
+  rival can be fought; `offerId` is carried but not checked yet. The event log is stored in `EventLogCodec`'s plain
+  version 1; task 08 adds the compact compressed form.

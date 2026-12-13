@@ -86,7 +86,7 @@ namespace Cryptforge.Server.Contracts
         public int seed;
         // The match's fingerprint, 16 hex digits: a replay of the log must give it.
         public string fingerprint = "";
-        // "attacker" or "defender".
+        // "attacker", "defender", or "draw" (still level after five rounds).
         public string winner = "";
         public int attackerRounds;
         public int defenderRounds;
@@ -118,7 +118,7 @@ namespace Cryptforge.Server.Contracts
         public string foughtAt = "";
         // "attacker" or "defender": the player's side in it.
         public string side = "";
-        // "win" or "loss", the player's.
+        // "win", "loss" or "draw", the player's.
         public string result = "";
         public string opponentName = "";
         public bool opponentIsRival;

@@ -56,6 +56,14 @@ public interface IStoreSession
     long CountFights();
     // The player's fights, newest first, from the player's side.
     IReadOnlyList<FightListItem> ListFights(string playerId);
+
+    // A fight's match (task 07): what replays it and what the phone plays.
+    void InsertMatch(MatchRecord match);
+    MatchRecord? FindMatch(string fightId);
+
+    // The Idempotency-Key of a fight request (task 07): the same key twice is one fight and one ticket.
+    FightKeyRecord? FindFightKey(string playerId, string key);
+    void InsertFightKey(FightKeyRecord key);
 }
 
 // The store gave up waiting for a lock. Safe to retry with backoff.
@@ -77,13 +85,22 @@ public sealed record SessionRecord(string TokenHash, string PlayerId, DateTimeOf
 
 // A fight row; its two sides are FightSideRecords written in the same transaction. AttackerId or DefenderId is null
 // when that player deleted their account, or (DefenderIsRival) when the defender was a generated rival. Winner is the
-// winning side, 0 the attacker and 1 the defender.
+// winning side, 0 the attacker and 1 the defender, or -1 for a draw (still level after five rounds).
 public sealed record FightRecord(string FightId, string? AttackerId, string? DefenderId, DateTimeOffset FoughtAt,
     bool DefenderIsRival = false, int Winner = 0);
 
-// One fight as a player's history lists it. OpponentName is null for a rival or a deleted player.
+// One fight as a player's history lists it. OpponentName is the rival's name for a rival, null for a deleted player.
 public sealed record FightListItem(string FightId, DateTimeOffset FoughtAt, int Side, bool Won, string? OpponentName,
-    bool OpponentIsRival);
+    bool OpponentIsRival, bool Draw = false);
+
+// A fight's match: the seed the server drew, the rules it was fought under (version and content hash, 16 hex digits),
+// the match's fingerprint (16 hex digits), the rounds each side won, the "why" (comma-separated stable ids), the event
+// log (EventLogCodec, LogVersion) and a rival's display name (null for a player).
+public sealed record MatchRecord(string FightId, int Seed, int RulesVersion, string RulesHash, string Fingerprint,
+    int AttackerRounds, int DefenderRounds, string Why, int LogVersion, byte[] EventLog, string? RivalName);
+
+// An Idempotency-Key: whose, the key, the SHA-256 of the request it came with, and the fight it made.
+public sealed record FightKeyRecord(string PlayerId, string Key, string RequestHash, string FightId, DateTimeOffset CreatedAt);
 
 // Side 0 is the attacker, 1 the defender. BuildJson is the side's build as ids (a BuildData).
 public sealed record FightSideRecord(string FightId, int Side, string BuildJson);

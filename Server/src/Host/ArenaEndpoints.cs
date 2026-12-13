@@ -56,6 +56,42 @@ public static class ArenaEndpoints
         });
     }
 
+    public static void MapArenaFights(this WebApplication app)
+    {
+        app.MapPost("/v1/arena/fights", async (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            string? key = context.Request.Headers["Idempotency-Key"];
+            if (!FightService.IsKey(key))
+                return ApiErrors.Reply(ErrorCodes.BadRequest, "An Idempotency-Key header of 1-64 letters, digits, '-' or '_' is required.");
+            (FightRequest? request, IResult? bodyError) = await JsonBody.Read<FightRequest>(context);
+            if (bodyError is not null)
+                return bodyError;
+            FightService.Outcome outcome = fights.Fight(caller!.PlayerId, request!, key!);
+            return outcome.Reply is not null ? Results.Json(outcome.Reply) : ApiErrors.Reply(outcome.ErrorCode!, outcome.Message!);
+        });
+
+        app.MapGet("/v1/arena/fights/{fightId}", (string fightId, HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            FightReply? reply = fights.Read(caller!.PlayerId, fightId);
+            return reply is null ? ApiErrors.Reply(ErrorCodes.NotFound, "No such fight.") : Results.Json(reply);
+        });
+
+        app.MapGet("/v1/arena/fights", (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            IReadOnlyList<FightListItem> list = store.Read(s => s.ListFights(caller!.PlayerId));
+            return Results.Json(new FightHistoryReply { fights = list.Select(AccountEndpoints.Summary).ToArray() });
+        });
+    }
+
     internal static DefenceReply View(DefenceRecord defence) => new()
     {
         build = RankedBuilds.FromJson(defence.BuildJson),

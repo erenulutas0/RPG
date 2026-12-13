@@ -40,6 +40,10 @@ public static class ServerApp
                         string.Equals(services.GetRequiredService<IConfiguration>()["Server:FakePlayGames"], "true", StringComparison.OrdinalIgnoreCase);
             return fake ? new FakePlayGamesVerifier() : new DisabledPlayGamesVerifier();
         });
+        // Ranked fights; generated rivals are drawn from "Server:RivalSeed" (2026 by default).
+        builder.Services.AddSingleton(services => new FightService(services.GetRequiredService<IStore>(),
+            services.GetRequiredService<TimeProvider>(),
+            int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026));
         // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
         builder.Logging.ClearProviders();
         configure?.Invoke(builder);
@@ -101,6 +105,7 @@ public static class ServerApp
         app.MapAccountData();
         app.MapSaves();
         app.MapArenaDefence();
+        app.MapArenaFights();
 
         if (app.Environment.IsDevelopment())
         {
