@@ -414,3 +414,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate on 335b1e85: EditMode 2297/2297; PlayMode 675 + the 6 known skips. CombatChecks not run (no rule changed). APK `Builds/Android/Cryptforge-Prototype-335b1e85.apk`, 89,134,593 bytes (+1.2 MB), 0722692A..., not installed. Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ChoirEnemies`.
 - With the owner's ChatGPT: `TASK-3.md` in the same folder, the Drudge's back board (it reads as a black slot from behind), then floor 5's Ash Scribe, Arc Hound and Fallen Star.
 - Waiting for the owner: the store picture (A, B or C; the lead recommends B), the four Turkish names, Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.
+
+---
+
+## 2026-12-13 20:31 - lead (Claude Opus 5.5), li62: the Observatory's own crowd
+
+**Özet:** 5. katın da kendi yaratıkları var: Kül Kâtibi, Yay Tazısı ve Düşen Yıldız. Can, hasar ve hızları yerlerine geçtikleriyle aynı. 4. kattaki Körük Irgatı'nın sırtı düzeltildi. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/72 section 11. They replace the Grunt, the Runner and the Tank on floor 5 only. No balance change: the simulation plays the same bodies, so no climbs were read. No creature of floors 1-3 is left on floors 4 and 5.
+- Art from the owner's ChatGPT (`ArtDirection/2026-12-13/new-floor-crowd-01/observatory` and `choir-fix-01`), 120 new sprites and the Drudge's 40 again by `Tools/ArtReview/PackNewFloorEnemies.py`, 2.2 MiB more on Android. `TASK-3.md` is done; ChatGPT has no open task.
+- Full gate on 4d497b25: EditMode 2306/2306; PlayMode 675 + the 6 known skips. CombatChecks not run (no rule changed). APK `Builds/Android/Cryptforge-Prototype-4d497b25.apk`, 90,282,003 bytes (+1.1 MB), C6CEB720..., not installed. Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ObservatoryEnemies|ChoirEnemies`; the Fallen Star is in none of them yet.
+- Waiting for the owner: the store picture (A, B or C; the lead recommends B), the seven Turkish names, Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.
