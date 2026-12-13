@@ -108,6 +108,7 @@ public sealed class FightService
             // rating from nowhere).
             if (defenderId is not null)
                 Rate(s, attackerId, defenderId, match.Winner, day);
+            LeagueService.Record(s, attackerId, defenderId, match.Winner, now);
             beforeCommit?.Invoke();
             FightReply reply = Reply(s, fightId, attackerId)!;
             reply.ticketsLeft = Tickets.Left(used);

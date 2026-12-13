@@ -149,6 +149,47 @@ public static class Migrations
                 offered_today TEXT NOT NULL
             ) STRICT;
             """),
+        new Migration(9, "leagues, seasons and the rewards ledger", """
+            CREATE TABLE player_leagues (
+                player_id     TEXT PRIMARY KEY NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                league        INTEGER NOT NULL,
+                season        INTEGER NOT NULL
+            ) STRICT;
+            CREATE TABLE league_groups (
+                group_id      TEXT PRIMARY KEY NOT NULL,
+                week          TEXT NOT NULL,
+                league        INTEGER NOT NULL,
+                members       INTEGER NOT NULL
+            ) STRICT;
+            CREATE INDEX league_groups_week ON league_groups(week, league);
+            CREATE TABLE league_members (
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                week          TEXT NOT NULL,
+                league        INTEGER NOT NULL,
+                group_id      TEXT NOT NULL REFERENCES league_groups(group_id),
+                points        INTEGER NOT NULL,
+                wins          INTEGER NOT NULL,
+                losses        INTEGER NOT NULL,
+                draws         INTEGER NOT NULL,
+                PRIMARY KEY (player_id, week)
+            ) STRICT;
+            CREATE INDEX league_members_group ON league_members(group_id);
+            CREATE INDEX league_members_week ON league_members(week);
+            CREATE TABLE weeks_closed (
+                week          TEXT PRIMARY KEY NOT NULL,
+                closed_at     TEXT NOT NULL
+            ) STRICT;
+            CREATE TABLE claims (
+                claim_id      TEXT PRIMARY KEY NOT NULL,
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                kind          TEXT NOT NULL,
+                period        TEXT NOT NULL,
+                items         TEXT NOT NULL,
+                created_at    TEXT NOT NULL,
+                collected_at  TEXT,
+                UNIQUE (player_id, kind, period)
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;

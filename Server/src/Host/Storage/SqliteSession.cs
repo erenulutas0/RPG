@@ -198,6 +198,125 @@ internal sealed class SqliteSession : IStoreSession
             ("$p", offer.PlayerId), ("$o", offer.OfferId), ("$day", offer.Day), ("$at", Time(offer.OfferedAt)),
             ("$opp", string.Join(",", offer.Opponents)), ("$f", string.Join(",", offer.Fought)), ("$t", string.Join(",", offer.OfferedToday)));
 
+    public (int league, int season)? FindLeague(string playerId)
+    {
+        using SqliteCommand command = Command("SELECT league, season FROM player_leagues WHERE player_id = $p;", ("$p", playerId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() ? (reader.GetInt32(0), reader.GetInt32(1)) : null;
+    }
+
+    public void SetLeague(string playerId, int league, int season) =>
+        Execute("INSERT INTO player_leagues (player_id, league, season) VALUES ($p, $l, $s) " +
+                "ON CONFLICT (player_id) DO UPDATE SET league = $l, season = $s;", ("$p", playerId), ("$l", league), ("$s", season));
+
+    public LeagueMemberRecord? FindMember(string playerId, string week) =>
+        Members("SELECT player_id, week, league, group_id, points, wins, losses, draws FROM league_members " +
+                "WHERE player_id = $p AND week = $w;", ("$p", playerId), ("$w", week)).FirstOrDefault();
+
+    public LeagueMemberRecord JoinGroup(string playerId, string week, int league, int groupSize)
+    {
+        string? group;
+        using (SqliteCommand open = Command("SELECT group_id FROM league_groups WHERE week = $w AND league = $l AND members < $n " +
+                                            "ORDER BY group_id LIMIT 1;", ("$w", week), ("$l", league), ("$n", groupSize)))
+            group = open.ExecuteScalar() as string;
+        if (group is null)
+        {
+            long existing = Count2("SELECT COUNT(*) FROM league_groups WHERE week = $w AND league = $l;", ("$w", week), ("$l", league));
+            group = $"g{week}-{league}-{existing:D4}";
+            Execute("INSERT INTO league_groups (group_id, week, league, members) VALUES ($g, $w, $l, 0);",
+                ("$g", group), ("$w", week), ("$l", league));
+        }
+        Execute("UPDATE league_groups SET members = members + 1 WHERE group_id = $g;", ("$g", group));
+        Execute("INSERT INTO league_members (player_id, week, league, group_id, points, wins, losses, draws) " +
+                "VALUES ($p, $w, $l, $g, 0, 0, 0, 0);", ("$p", playerId), ("$w", week), ("$l", league), ("$g", group));
+        return new LeagueMemberRecord(playerId, week, league, group, 0, 0, 0, 0);
+    }
+
+    public void AddResult(string playerId, string week, int points, int wins, int losses, int draws) =>
+        Execute("UPDATE league_members SET points = points + $pt, wins = wins + $w, losses = losses + $l, draws = draws + $d " +
+                "WHERE player_id = $p AND week = $wk;",
+            ("$p", playerId), ("$wk", week), ("$pt", points), ("$w", wins), ("$l", losses), ("$d", draws));
+
+    public IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId) =>
+        Members("SELECT player_id, week, league, group_id, points, wins, losses, draws FROM league_members WHERE group_id = $g " +
+                "ORDER BY player_id;", ("$g", groupId));
+
+    public IReadOnlyList<(string groupId, int league)> Groups(string week)
+    {
+        using SqliteCommand command = Command("SELECT group_id, league FROM league_groups WHERE week = $w ORDER BY group_id;", ("$w", week));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var groups = new List<(string, int)>();
+        while (reader.Read())
+            groups.Add((reader.GetString(0), reader.GetInt32(1)));
+        return groups;
+    }
+
+    public IReadOnlyList<string> OpenWeeks(string before)
+    {
+        using SqliteCommand command = Command(
+            "SELECT DISTINCT week FROM league_groups WHERE week < $b AND week NOT IN (SELECT week FROM weeks_closed) ORDER BY week;",
+            ("$b", before));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var weeks = new List<string>();
+        while (reader.Read())
+            weeks.Add(reader.GetString(0));
+        return weeks;
+    }
+
+    public bool IsWeekClosed(string week) => Count2("SELECT COUNT(*) FROM weeks_closed WHERE week = $w;", ("$w", week)) > 0;
+
+    public void CloseWeek(string week, DateTimeOffset at) =>
+        Execute("INSERT INTO weeks_closed (week, closed_at) VALUES ($w, $at);", ("$w", week), ("$at", Time(at)));
+
+    public void InsertClaim(ClaimRecord claim) =>
+        Execute("INSERT INTO claims (claim_id, player_id, kind, period, items, created_at, collected_at) " +
+                "VALUES ($c, $p, $k, $per, $i, $at, NULL) ON CONFLICT (player_id, kind, period) DO NOTHING;",
+            ("$c", claim.ClaimId), ("$p", claim.PlayerId), ("$k", claim.Kind), ("$per", claim.Period), ("$i", claim.Items),
+            ("$at", Time(claim.CreatedAt)));
+
+    public IReadOnlyList<ClaimRecord> ListClaims(string playerId, bool uncollectedOnly) =>
+        Claims("SELECT claim_id, player_id, kind, period, items, created_at, collected_at FROM claims WHERE player_id = $p" +
+               (uncollectedOnly ? " AND collected_at IS NULL" : "") + " ORDER BY created_at, claim_id;", ("$p", playerId));
+
+    public ClaimRecord? FindClaim(string playerId, string claimId) =>
+        Claims("SELECT claim_id, player_id, kind, period, items, created_at, collected_at FROM claims " +
+               "WHERE player_id = $p AND claim_id = $c;", ("$p", playerId), ("$c", claimId)).FirstOrDefault();
+
+    public void MarkCollected(string claimId, DateTimeOffset at) =>
+        Execute("UPDATE claims SET collected_at = $at WHERE claim_id = $c AND collected_at IS NULL;", ("$c", claimId), ("$at", Time(at)));
+
+    private List<LeagueMemberRecord> Members(string sql, params (string name, object? value)[] parameters)
+    {
+        using SqliteCommand command = Command(sql, parameters);
+        using SqliteDataReader reader = command.ExecuteReader();
+        var members = new List<LeagueMemberRecord>();
+        while (reader.Read())
+        {
+            members.Add(new LeagueMemberRecord(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3),
+                reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7)));
+        }
+        return members;
+    }
+
+    private List<ClaimRecord> Claims(string sql, params (string name, object? value)[] parameters)
+    {
+        using SqliteCommand command = Command(sql, parameters);
+        using SqliteDataReader reader = command.ExecuteReader();
+        var claims = new List<ClaimRecord>();
+        while (reader.Read())
+        {
+            claims.Add(new ClaimRecord(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+                ParseTime(reader.GetString(5)), reader.IsDBNull(6) ? null : ParseTime(reader.GetString(6))));
+        }
+        return claims;
+    }
+
+    private long Count2(string sql, params (string name, object? value)[] parameters)
+    {
+        using SqliteCommand command = Command(sql, parameters);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
     private static IReadOnlyList<string> List(string text) => text.Length == 0 ? Array.Empty<string>() : text.Split(',');
 
     public void InsertFight(FightRecord fight) =>

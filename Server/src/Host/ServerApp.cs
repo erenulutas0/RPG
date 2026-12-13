@@ -44,6 +44,11 @@ public static class ServerApp
         builder.Services.AddSingleton(services => new FightService(services.GetRequiredService<IStore>(),
             services.GetRequiredService<TimeProvider>(),
             int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026));
+        // Leagues and seasons: the service, and the minute tick that closes ended weeks ("Server:LeagueCloser" false
+        // turns the tick off; requests still close weeks).
+        builder.Services.AddSingleton<LeagueService>();
+        if (!string.Equals(builder.Configuration["Server:LeagueCloser"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<LeagueCloser>();
         // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
         builder.Logging.ClearProviders();
         configure?.Invoke(builder);
@@ -106,6 +111,7 @@ public static class ServerApp
         app.MapSaves();
         app.MapArenaDefence();
         app.MapArenaFights();
+        app.MapLeagues();
 
         if (app.Environment.IsDevelopment())
         {

@@ -100,6 +100,45 @@ public static class ArenaEndpoints
         });
     }
 
+    public static void MapLeagues(this WebApplication app)
+    {
+        app.MapGet("/v1/arena/league", (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            leagues.CloseDue();
+            return Results.Json(leagues.View(caller!.PlayerId));
+        });
+
+        app.MapGet("/v1/arena/claims", (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            leagues.CloseDue();
+            IReadOnlyList<ClaimRecord> claims = store.Read(s => s.ListClaims(caller!.PlayerId, uncollectedOnly: true));
+            return Results.Json(new ClaimsReply { claims = claims.Select(LeagueService.ClaimView).ToArray() });
+        });
+
+        // Collecting is idempotent: the first call marks the claim collected; every call answers the same claim.
+        app.MapPost("/v1/arena/claims/{claimId}/collect", (string claimId, HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            ClaimRecord? claim = store.Write(s =>
+            {
+                ClaimRecord? found = s.FindClaim(caller!.PlayerId, claimId);
+                if (found is null)
+                    return null;
+                s.MarkCollected(claimId, clock.GetUtcNow());
+                return s.FindClaim(caller.PlayerId, claimId);
+            });
+            return claim is null ? ApiErrors.Reply(ErrorCodes.NotFound, "No such claim.") : Results.Json(LeagueService.ClaimView(claim));
+        });
+    }
+
     private static IResult Opponents(HttpContext context, IStore store, TimeProvider clock, FightService fights, bool refresh)
     {
         (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);

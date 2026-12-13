@@ -62,6 +62,27 @@ public interface IStoreSession
     OfferRecord? FindOffer(string playerId);
     void SetOffer(OfferRecord offer);
 
+    // Leagues (task 10). A player's tier and the season it was set in (null when it never played a week).
+    (int league, int season)? FindLeague(string playerId);
+    void SetLeague(string playerId, int league, int season);
+    LeagueMemberRecord? FindMember(string playerId, string week);
+    // Joins the week's first group of the league with room (up to `groupSize`), opening a new group when all are full.
+    LeagueMemberRecord JoinGroup(string playerId, string week, int league, int groupSize);
+    void AddResult(string playerId, string week, int points, int wins, int losses, int draws);
+    IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId);
+    // The week's groups and their leagues, in group order.
+    IReadOnlyList<(string groupId, int league)> Groups(string week);
+    // Weeks before `before` that have members and are not closed yet, oldest first.
+    IReadOnlyList<string> OpenWeeks(string before);
+    bool IsWeekClosed(string week);
+    void CloseWeek(string week, DateTimeOffset at);
+
+    // The rewards ledger (task 10): one claim per player, kind and period; collected once.
+    void InsertClaim(ClaimRecord claim);
+    IReadOnlyList<ClaimRecord> ListClaims(string playerId, bool uncollectedOnly);
+    ClaimRecord? FindClaim(string playerId, string claimId);
+    void MarkCollected(string claimId, DateTimeOffset at);
+
     void InsertFight(FightRecord fight);
     void InsertFightSide(FightSideRecord side);
     FightRecord? FindFight(string fightId);
@@ -133,3 +154,11 @@ public sealed record RatingRecord(string PlayerId, Glicko Glicko, int Games, str
 // id offered to the player on that day (so a refresh never brings one back).
 public sealed record OfferRecord(string PlayerId, string OfferId, string Day, DateTimeOffset OfferedAt, IReadOnlyList<string> Opponents,
     IReadOnlyList<string> Fought, IReadOnlyList<string> OfferedToday);
+
+// A player's membership in a week's group, and its results that week.
+public sealed record LeagueMemberRecord(string PlayerId, string Week, int League, string GroupId, int Points, int Wins, int Losses, int Draws);
+
+// A reward claim: kind "week" or "season", the period ("2026-12-14" or "season-1"), the items ("forge_seal:2,..."),
+// when it was made and when the phone collected it.
+public sealed record ClaimRecord(string ClaimId, string PlayerId, string Kind, string Period, string Items, DateTimeOffset CreatedAt,
+    DateTimeOffset? CollectedAt);

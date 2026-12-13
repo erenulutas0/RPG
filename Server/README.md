@@ -66,6 +66,9 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `GET /v1/arena/opponents` | -> `OpponentsReply` (the current offer's unfought cards), or 422 `no_defence` | 09b |
 | `POST /v1/arena/opponents/refresh` | -> a new `OpponentsReply` | 09b |
 | `POST /v1/arena/fights` | `FightRequest` + `Idempotency-Key` header -> `FightReply` | 07b |
+| `GET /v1/arena/league` | -> `LeagueReply` (season, week, league, the group's table with rivals marked) | 10b |
+| `GET /v1/arena/claims` | -> `ClaimsReply` (rewards not collected yet) | 10b |
+| `POST /v1/arena/claims/{claimId}/collect` | -> `ClaimView` (idempotent: marked once, answered every time) | 10b |
 | `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
 | `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
@@ -178,3 +181,12 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   fifth of the table (at least one) goes up, the bottom fifth down; rivals never move and a player with no points
   never goes up. The season's soft reset is one league down. Weekly rewards are Forge Seals and Efsun Scrolls only,
   at most 2 and 3 (docs/55 3.5's top group), nothing for no points; the season's reward is a cosmetic frame.
+- **10b.** A fight records league points in its own transaction: the attacker joins the week's first group of its
+  league with room (up to 50) on its first fight of the week; the defender scores only if it is playing that week.
+  A week that has ended is closed - tables, next week's leagues, the week's claims and, after a season's fourth week,
+  the season's frame - by a background tick every minute (`Server:LeagueCloser=false` turns it off) and by every
+  league or claims request; weeks close oldest first, one transaction each, and a closed week never closes again, so a
+  server that was off over a turn catches up exactly. A player's league is stored with the season it was set in, and
+  the soft reset is applied when it is read in a later season, however many seasons passed. Claims are unique per
+  player, kind and period; collecting marks the claim once and always answers it, and the phone grants a claim's
+  items once per `claimId` (it keeps the ids it granted), so a lost answer is safe to retry.
