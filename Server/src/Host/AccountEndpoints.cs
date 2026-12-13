@@ -134,14 +134,15 @@ public static class AccountEndpoints
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            (PlayerRecord? player, IReadOnlyList<FightListItem> fights) = store.Read(s =>
-                (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId)));
+            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves) = store.Read(s =>
+                (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId), s.ListSaves(caller.PlayerId)));
             if (player is null)
                 return Auth.Refused();
             return Results.Json(new AccountExport
             {
                 exportedAt = WireTime.Format(clock.GetUtcNow()),
                 account = View(player),
+                saves = saves.Select(SaveEndpoints.Header).ToArray(),
                 fights = fights.Select(Summary).ToArray(),
             });
         });

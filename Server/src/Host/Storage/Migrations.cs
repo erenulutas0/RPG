@@ -65,6 +65,17 @@ public static class Migrations
             CREATE INDEX fights_attacker ON fights(attacker_id, fought_at);
             CREATE INDEX fights_defender ON fights(defender_id, fought_at);
             """, RebuildsTables: true),
+        new Migration(5, "the save backup", """
+            CREATE TABLE saves (
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                revision      INTEGER NOT NULL CHECK (revision >= 1),
+                size          INTEGER NOT NULL,
+                sha256        TEXT NOT NULL,
+                uploaded_at   TEXT NOT NULL,
+                data          BLOB NOT NULL,
+                PRIMARY KEY (player_id, revision)
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;

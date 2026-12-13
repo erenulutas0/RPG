@@ -70,6 +70,41 @@ internal sealed class SqliteSession : IStoreSession
     public void RevokeSessions(string playerId, DateTimeOffset at) =>
         Execute("UPDATE sessions SET revoked_at = $at WHERE player_id = $p AND revoked_at IS NULL;", ("$p", playerId), ("$at", Time(at)));
 
+    public SaveRecord? NewestSave(string playerId) =>
+        ReadSaves("SELECT player_id, revision, size, sha256, uploaded_at, x'' FROM saves WHERE player_id = $p " +
+                  "ORDER BY revision DESC LIMIT 1;", ("$p", playerId)).FirstOrDefault();
+
+    public SaveRecord? FindSave(string playerId, long revision, bool withData) =>
+        ReadSaves($"SELECT player_id, revision, size, sha256, uploaded_at, {(withData ? "data" : "x''")} FROM saves " +
+                  "WHERE player_id = $p AND revision = $r;", ("$p", playerId), ("$r", revision)).FirstOrDefault();
+
+    public IReadOnlyList<SaveRecord> ListSaves(string playerId) =>
+        ReadSaves("SELECT player_id, revision, size, sha256, uploaded_at, x'' FROM saves WHERE player_id = $p " +
+                  "ORDER BY revision DESC;", ("$p", playerId));
+
+    public void InsertSave(SaveRecord save) =>
+        Execute("INSERT INTO saves (player_id, revision, size, sha256, uploaded_at, data) VALUES ($p, $r, $size, $sha, $at, $data);",
+            ("$p", save.PlayerId), ("$r", save.Revision), ("$size", save.Size), ("$sha", save.Sha256),
+            ("$at", Time(save.UploadedAt)), ("$data", save.Data));
+
+    public void PruneSaves(string playerId, int keep) =>
+        Execute("DELETE FROM saves WHERE player_id = $p AND revision NOT IN " +
+                "(SELECT revision FROM saves WHERE player_id = $p ORDER BY revision DESC LIMIT $keep);",
+            ("$p", playerId), ("$keep", keep));
+
+    private List<SaveRecord> ReadSaves(string sql, params (string name, object? value)[] parameters)
+    {
+        using SqliteCommand command = Command(sql, parameters);
+        using SqliteDataReader reader = command.ExecuteReader();
+        var saves = new List<SaveRecord>();
+        while (reader.Read())
+        {
+            saves.Add(new SaveRecord(reader.GetString(0), reader.GetInt64(1), reader.GetInt32(2), reader.GetString(3),
+                ParseTime(reader.GetString(4)), (byte[])reader.GetValue(5)));
+        }
+        return saves;
+    }
+
     public void InsertFight(FightRecord fight) =>
         Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at) " +
                 "VALUES ($id, $a, $d, $rival, $winner, $at);",

@@ -32,6 +32,14 @@ public interface IStoreSession
     void RevokeSession(string tokenHash, DateTimeOffset at);
     void RevokeSessions(string playerId, DateTimeOffset at);
 
+    // The save backup (task 06): revisions of the game's save, newest last; only the newest few are kept.
+    SaveRecord? NewestSave(string playerId);
+    SaveRecord? FindSave(string playerId, long revision, bool withData);
+    IReadOnlyList<SaveRecord> ListSaves(string playerId);
+    void InsertSave(SaveRecord save);
+    // Deletes all but the newest `keep` revisions of the player's save.
+    void PruneSaves(string playerId, int keep);
+
     void InsertFight(FightRecord fight);
     void InsertFightSide(FightSideRecord side);
     FightRecord? FindFight(string fightId);
@@ -70,3 +78,7 @@ public sealed record FightListItem(string FightId, DateTimeOffset FoughtAt, int 
 
 // Side 0 is the attacker, 1 the defender. BuildJson is the side's build as ids (a BuildData).
 public sealed record FightSideRecord(string FightId, int Side, string BuildJson);
+
+// One revision of a player's save. Data is the save's bytes (empty when a listing leaves them out); Sha256 is its hash
+// in 64 lower-case hex digits.
+public sealed record SaveRecord(string PlayerId, long Revision, int Size, string Sha256, DateTimeOffset UploadedAt, byte[] Data);

@@ -99,6 +99,7 @@ public static class ServerApp
 
         app.MapAccounts();
         app.MapAccountData();
+        app.MapSaves();
 
         if (app.Environment.IsDevelopment())
         {
