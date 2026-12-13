@@ -10,8 +10,8 @@ namespace Cryptforge.Tests
 {
     // docs/72: the painted sets of the Husher, the Bell Thrall, the Void Moth and the Lens Stalker (the owner's Blender
     // delivery, packed by Tools/ArtReview/PackNewFloorEnemies.py) keep the horde's and the elites' contract; their prefabs
-    // wear them, carry their act and its drawings; and the textures import as the bosses' do. The Choir's crowd (docs/72 10)
-    // keeps the same contract without an act, each the body and the numbers of the creature it stands in for.
+    // wear them, carry their act and its drawings; and the textures import as the bosses' do. The two floors' crowds (docs/72 10-11)
+    // keep the same contract without an act, each the body and the numbers of the creature it stands in for.
     public sealed class NewFloorEnemyArtSetTests
     {
         private const string Characters = "Assets/_Project/Art/Characters/";
@@ -30,6 +30,9 @@ namespace Cryptforge.Tests
         [TestCase("BellowsDrudge", 6, .95f, 1.1f)]
         [TestCase("Ticker", 6, 1.05f, 1.25f)]
         [TestCase("CogPenitent", 6, 1.2f, 1.35f)]
+        [TestCase("AshScribe", 6, .95f, 1.1f)]
+        [TestCase("ArcHound", 6, .75f, .9f)]
+        [TestCase("FallenStar", 6, 1.2f, 1.35f)]
         public void TheSetKeepsTheContract(string name, int frames, float low, float high)
         {
             EnemyArtSet set = Set(name);
@@ -103,7 +106,10 @@ namespace Cryptforge.Tests
         [TestCase("BellowsDrudge", "Grunt", .7f)]
         [TestCase("Ticker", "Runner", 1f)]
         [TestCase("CogPenitent", "Tank", .6f)]
-        public void TheChoirsCrowdIsWhatItReplacesInItsOwnLook(string name, string replaced, float cycle)
+        [TestCase("AshScribe", "Grunt", .7f)]
+        [TestCase("ArcHound", "Runner", 1f)]
+        [TestCase("FallenStar", "Tank", .6f)]
+        public void TheNewFloorsCrowdIsWhatItReplacesInItsOwnLook(string name, string replaced, float cycle)
         {
             EnemyDefinition own = Definition(name), old = Definition(replaced);
             Assert.That(own, Is.Not.Null);
@@ -134,6 +140,9 @@ namespace Cryptforge.Tests
         [TestCase("BellowsDrudge", 40)]
         [TestCase("Ticker", 40)]
         [TestCase("CogPenitent", 40)]
+        [TestCase("AshScribe", 40)]
+        [TestCase("ArcHound", 40)]
+        [TestCase("FallenStar", 40)]
         public void TheTexturesImportAsThePhoneReadsThem(string name, int count)
         {
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { Characters + name });

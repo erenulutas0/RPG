@@ -309,6 +309,9 @@ enemy_bellows_drudge.name	Bellows Drudge	Körük Irgatı	Floor 4's medium one (d
 enemy_ticker.name	Ticker	Tiktak	Floor 4's fast one (docs/72 10): a metronome that ran away; the sound it makes.
 enemy_cog_penitent.name	Cog Penitent	Çark Çilekeşi	Floor 4's heavy one (docs/72 10): carries a clock's wheel as its penance.
 enemy_void_moth.name	Void Moth	Boşluk Güvesi	Floor 5 enemy (docs/72), flies over ledges.
+enemy_ash_scribe.name	Ash Scribe	Kül Kâtibi	Floor 5's medium one (docs/72 11): an open book for a head, burned with it. Kâtip: a scribe.
+enemy_arc_hound.name	Arc Hound	Yay Tazısı	Floor 5's fast one (docs/72 11): a brass arc that hunts. Tazı: a hound that runs its prey down.
+enemy_fallen_star.name	Fallen Star	Düşen Yıldız	Floor 5's heavy one (docs/72 11): a meteorite in the rings of an orrery.
 enemy_lens_stalker.name	Lens Stalker	Mercek Avcısı	Floor 5 elite (docs/72), burns the hero's spot from afar.
 
 # ---- Boss barks (BossBark, BossBarkView; docs/44 section 1.8, docs/64 stage 1): a gate boss's short line on a plate over it for 1.8 s - as it walks out of the gate (spawn), with the first mark of each phase (telegraph) and as it falls (death). Plate at most 640 wide, the line at 34 fitting down to 24, one or two lines

@@ -152,8 +152,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_tin_chorister" : "enemy_void_moth"));
             Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(1).Id, Is.EqualTo(nine ? "enemy_tin_chorister" : "enemy_void_moth"),
                 "the moths escort the Observatory's boss, two Choristers the Choir's");
-            if (nine)
-                AssertTheChoirsCrowd(asset);
+            AssertItsOwnCrowd(asset, nine);
             AssertHusher(asset, nine);
 
             // Its tier: the growth above a floor the simulation's floor carries, read by the same never-inlined bodies.
@@ -169,19 +168,24 @@ namespace Cryptforge.Tests
             Assert.That(asset.AuthoredHealthAt(number), Is.EqualTo(asset.EnemyHealthMultiplier), "not raised: it is climb-scaled");
         }
 
-        // docs/72 section 10: every body on the Choir is its own - none of floor 1's lava creatures or floor 3's Wraith is left
-        // in a wave or in the horde, and each of the four stands somewhere on it.
-        private static void AssertTheChoirsCrowd(FloorDefinition asset)
+        // docs/72 sections 10-11: every body on the two floors is their own - none of floor 1's lava creatures or floor 3's Wraith
+        // is left in a wave or in the horde, and each of a floor's creatures stands somewhere on it.
+        private static void AssertItsOwnCrowd(FloorDefinition asset, bool choir)
         {
             var seen = new System.Collections.Generic.HashSet<string>();
             for (int room = 0; room < asset.RoomCount; room++)
                 for (int wave = 0; wave < asset.RoomAt(room).WaveCount; wave++)
                     for (int e = 0; e < asset.RoomAt(room).WaveAt(wave).EnemyCount; e++)
                         seen.Add(asset.RoomAt(room).WaveAt(wave).EnemyAt(e).Id);
-            Assert.That(seen, Is.EquivalentTo(new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker",
-                "enemy_cog_penitent", "enemy_bell_thrall", "enemy_choirmaster_nine" }));
+            Assert.That(seen, Is.EquivalentTo(choir
+                ? new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker", "enemy_cog_penitent", "enemy_bell_thrall",
+                    "enemy_choirmaster_nine" }
+                : new[] { "enemy_void_moth", "enemy_ash_scribe", "enemy_arc_hound", "enemy_fallen_star", "enemy_lens_stalker",
+                    "enemy_starved_astronomer" }));
             Assert.That(new[] { asset.HordeRoleAt(0).Id, asset.HordeRoleAt(1).Id, asset.HordeRoleAt(2).Id },
-                Is.EqualTo(new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker" }));
+                Is.EqualTo(choir
+                    ? new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker" }
+                    : new[] { "enemy_void_moth", "enemy_ash_scribe", "enemy_arc_hound" }));
         }
 
         // docs/72 section 3: the Choir's horde has its Husher, the Grunt's body at HusherRule's scales as the simulation reads

@@ -438,6 +438,23 @@ the simulation plays the same bodies under their old names and nothing had to be
 - The Husher is still the Grunt's body at `HusherRule`'s scales; it now walks in as the next Drudge.
 - Art: the owner's Blender delivery (`ArtDirection/2026-12-13/new-floor-crowd-01/choir`), 104 drawings packed to 160 sprites by
   `Tools/ArtReview/PackNewFloorEnemies.py`, 2.4 MiB on Android. Walk cycles .9, .7, 1.0 and .6 units, the strike's beat the old one's.
-- Floors 1-3 keep their creatures, and the Observatory its stand-ins until its own three come (Ash Scribe, Arc Hound, Fallen Star).
-- Held by `NewFloorEnemyArtSetTests.TheChoirsCrowdIsWhatItReplacesInItsOwnLook`, `NewFloorsPlacedSceneTests` (no other creature is
-  left on the floor) and `FoundrySimulationSceneValueTests.ChoirCrowd`. The Turkish names are drafts for the owner.
+- Floors 1-3 keep their creatures, and the Observatory has its own three since (section 11).
+- Held by `NewFloorEnemyArtSetTests.TheNewFloorsCrowdIsWhatItReplacesInItsOwnLook`, `NewFloorsPlacedSceneTests` (no other creature is
+  left on the floor) and `FoundrySimulationSceneValueTests.NewFloorCrowd`. The Turkish names are drafts for the owner.
+
+## 11. The Observatory's own crowd (2026-12-13)
+
+The same for floor 5, whose tiny one, the Void Moth, was already its own. **A new look, no new rule**, as in section 10.
+
+| Creature | In place of | Where |
+|---|---|---|
+| Ash Scribe (Kül Kâtibi), an open book for a head | Grunt | the halls, the horde's role 1, the post |
+| Arc Hound (Yay Tazısı), a brass arc that hunts | Runner | a hall, the horde's role 2 |
+| Fallen Star (Düşen Yıldız), a meteorite in the rings of an orrery | Tank | one hall |
+
+- Art: `ArtDirection/2026-12-13/new-floor-crowd-01/observatory`, 78 drawings packed to 120 sprites, 2.2 MiB on Android. Walk cycles
+  .7, 1.0 and .6 units, the strike's beat the old one's.
+- **The Bellows Drudge again** (`choir-fix-01`): its back board read as a black slot from behind, and thirty of them show it all the
+  time. It is a broad walnut board now; the canvas, the pivot and the poses are the old ones.
+- No floor 1-3 creature is left on floors 4 and 5. Held by the tests of section 10, which now cover both floors. The Turkish names
+  are drafts for the owner.

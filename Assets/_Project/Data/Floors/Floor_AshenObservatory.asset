@@ -19,12 +19,12 @@ MonoBehaviour:
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
+      - {fileID: 11400000, guid: 9ebc743617c64e1ea7e0003d08ddef9d, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
+      - {fileID: 11400000, guid: ffbf5d3e363647d0a8e20405742dace4, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
@@ -33,7 +33,7 @@ MonoBehaviour:
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 1000000000000000000000000000000a, type: 2}
+      - {fileID: 11400000, guid: d36ca753ed8b4e9cba372cc75fff4dbe, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
@@ -48,8 +48,8 @@ MonoBehaviour:
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
+      - {fileID: 11400000, guid: 9ebc743617c64e1ea7e0003d08ddef9d, type: 2}
+      - {fileID: 11400000, guid: 9ebc743617c64e1ea7e0003d08ddef9d, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
@@ -65,7 +65,7 @@ MonoBehaviour:
     _waves:
     - _enemies:
       - {fileID: 11400000, guid: fa124cedc47b44199d12ca22ba94b30d, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
+      - {fileID: 11400000, guid: 9ebc743617c64e1ea7e0003d08ddef9d, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
       - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
     _forgeOptions: []
@@ -88,8 +88,8 @@ MonoBehaviour:
   _foundryGateWeaponScale: 1.5
   _foundryHorde:
   - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
-  - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-  - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
+  - {fileID: 11400000, guid: 9ebc743617c64e1ea7e0003d08ddef9d, type: 2}
+  - {fileID: 11400000, guid: ffbf5d3e363647d0a8e20405742dace4, type: 2}
   _modifier: {fileID: 0}
   _nextFloor: {fileID: 11400000, guid: b42e426407044031a82a854340dfd6f5, type: 2}
   _theme: 0

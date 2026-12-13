@@ -822,14 +822,18 @@ namespace Cryptforge.Tests
         // An enemy of the simulation against its asset. The Pollen Wraith is the Cinder Mite reskinned (the lead's decision
         // 2026-11-17): where wraiths are allowed (floor 3), a Wraith of the asset stands where the simulation has its Mite
         // (DescentSimulation.PollenWraith, the Mite itself under the Mite's name), its own name and every number the Mite's.
-        // Elsewhere a Wraith fails on its name. The Choir's own crowd (docs/72 10) is the same: ChoirCrowd's four bodies stand
-        // where the simulation has the creature each replaces, every number its.
-        internal static readonly (string Id, string Name, DescentSimulation.Enemy Played)[] ChoirCrowd =
+        // Elsewhere a Wraith fails on its name. The Choir's and the Observatory's own crowds (docs/72 10-11) are the same:
+        // NewFloorCrowd's seven bodies stand, each on its own floor, where the simulation has the creature each replaces, every
+        // number its.
+        private static readonly (string Floor, string Id, string Name, DescentSimulation.Enemy Played)[] NewFloorCrowd =
         {
-            ("enemy_tin_chorister", "Tin Chorister", DescentSimulation.Mite),
-            ("enemy_bellows_drudge", "Bellows Drudge", DescentSimulation.Grunt),
-            ("enemy_ticker", "Ticker", DescentSimulation.Runner),
-            ("enemy_cog_penitent", "Cog Penitent", DescentSimulation.Tank)
+            ("floor_choir_of_gears", "enemy_tin_chorister", "Tin Chorister", DescentSimulation.Mite),
+            ("floor_choir_of_gears", "enemy_bellows_drudge", "Bellows Drudge", DescentSimulation.Grunt),
+            ("floor_choir_of_gears", "enemy_ticker", "Ticker", DescentSimulation.Runner),
+            ("floor_choir_of_gears", "enemy_cog_penitent", "Cog Penitent", DescentSimulation.Tank),
+            ("floor_ashen_observatory", "enemy_ash_scribe", "Ash Scribe", DescentSimulation.Grunt),
+            ("floor_ashen_observatory", "enemy_arc_hound", "Arc Hound", DescentSimulation.Runner),
+            ("floor_ashen_observatory", "enemy_fallen_star", "Fallen Star", DescentSimulation.Tank)
         };
 
         private static void AssertEnemy(EnemyDefinition definition, DescentSimulation.Enemy enemy, string where, bool wraiths = false)
@@ -838,9 +842,9 @@ namespace Cryptforge.Tests
             if (wraith)
                 Assert.That(enemy, Is.SameAs(DescentSimulation.PollenWraith), where + ": the simulation plays the Wraith as its Mite");
             string name = wraith ? "Pollen Wraith" : enemy.Name;
-            foreach ((string id, string shown, DescentSimulation.Enemy played) in ChoirCrowd)
+            foreach ((string floor, string id, string shown, DescentSimulation.Enemy played) in NewFloorCrowd)
             {
-                if (!where.StartsWith("floor_choir_of_gears") || definition.Id != id)
+                if (!where.StartsWith(floor) || definition.Id != id)
                     continue;
                 Assert.That(enemy, Is.SameAs(played), where + ": the simulation plays the creature it replaces");
                 name = shown;
