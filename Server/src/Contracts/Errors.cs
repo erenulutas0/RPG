@@ -24,6 +24,8 @@ namespace Cryptforge.Server.Contracts
         public const string IdempotencyConflict = "idempotency_conflict";
         // 409: a save uploaded on a revision that is no longer the newest; the reply carries both headers.
         public const string SaveConflict = "save_conflict";
+        // 409: the Play Games account is already linked to another player.
+        public const string PlayGamesTaken = "play_games_taken";
         // 413: a body over the endpoint's limit (a save over 512 KB).
         public const string PayloadTooLarge = "payload_too_large";
         // 422: a ranked build the rules refuse: an unknown id, a weapon the hero cannot carry, wrong skills or lines, a
@@ -47,7 +49,7 @@ namespace Cryptforge.Server.Contracts
         // Every code above, for tests and for the phone's translation table.
         public static readonly string[] All =
         {
-            BadRequest, Unauthorized, NotFound, IdempotencyConflict, SaveConflict, PayloadTooLarge, InvalidBuild,
+            BadRequest, Unauthorized, NotFound, IdempotencyConflict, SaveConflict, PlayGamesTaken, PayloadTooLarge, InvalidBuild,
             OpponentNotOffered, NoDefence, UpdateRequired, TicketEmpty, RateLimited, Busy, Internal,
         };
     }

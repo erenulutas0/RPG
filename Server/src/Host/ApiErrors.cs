@@ -17,7 +17,7 @@ public static class ApiErrors
         ErrorCodes.BadRequest => StatusCodes.Status400BadRequest,
         ErrorCodes.Unauthorized => StatusCodes.Status401Unauthorized,
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
-        ErrorCodes.IdempotencyConflict or ErrorCodes.SaveConflict => StatusCodes.Status409Conflict,
+        ErrorCodes.IdempotencyConflict or ErrorCodes.SaveConflict or ErrorCodes.PlayGamesTaken => StatusCodes.Status409Conflict,
         ErrorCodes.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
         ErrorCodes.InvalidBuild or ErrorCodes.OpponentNotOffered or ErrorCodes.NoDefence => StatusCodes.Status422UnprocessableEntity,
         ErrorCodes.UpdateRequired => StatusCodes.Status426UpgradeRequired,
