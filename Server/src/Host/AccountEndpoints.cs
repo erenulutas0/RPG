@@ -115,6 +115,48 @@ public static class AccountEndpoints
         });
     }
 
+    // Deleting and exporting (docs/73 task 05).
+    public static void MapAccountData(this WebApplication app)
+    {
+        // Everything of the player goes, in one transaction; the token dies with the account.
+        app.MapDelete("/v1/account", (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            bool deleted = store.Write(s => s.DeletePlayer(caller!.PlayerId));
+            return deleted ? Results.NoContent() : Auth.Refused();
+        });
+
+        // Everything the server holds about the player, in one document.
+        app.MapGet("/v1/account/export", (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            (PlayerRecord? player, IReadOnlyList<FightListItem> fights) = store.Read(s =>
+                (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId)));
+            if (player is null)
+                return Auth.Refused();
+            return Results.Json(new AccountExport
+            {
+                exportedAt = WireTime.Format(clock.GetUtcNow()),
+                account = View(player),
+                fights = fights.Select(Summary).ToArray(),
+            });
+        });
+    }
+
+    internal static FightSummary Summary(FightListItem fight) => new()
+    {
+        fightId = fight.FightId,
+        foughtAt = WireTime.Format(fight.FoughtAt),
+        side = fight.Side == 0 ? "attacker" : "defender",
+        result = fight.Won ? "win" : "loss",
+        opponentName = fight.OpponentName ?? "",
+        opponentIsRival = fight.OpponentIsRival,
+    };
+
     private static readonly string DummyHash = Credentials.Hash("no player has this secret");
 
     private static SessionReply Issue(IStore store, TimeProvider clock, string playerId)

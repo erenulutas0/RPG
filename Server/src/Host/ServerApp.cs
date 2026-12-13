@@ -98,6 +98,7 @@ public static class ServerApp
         });
 
         app.MapAccounts();
+        app.MapAccountData();
 
         if (app.Environment.IsDevelopment())
         {

@@ -36,6 +36,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 - **Migrations** are numbered in `src/Host/Storage/Migrations.cs`; the database's `PRAGMA user_version` is the last one
   applied, each migration runs in its own transaction with the bump, and the host migrates at start. Never edit a
   shipped migration: add the next one. A database newer than the server is refused.
+- A migration that rebuilds a table is marked `RebuildsTables`: it runs with foreign keys off (SQLite's own procedure;
+  the pragma cannot change inside a transaction) and runs `PRAGMA foreign_key_check` before it commits.
 - **WAL**, `synchronous=NORMAL`, foreign keys on every connection, `STRICT` tables.
 - **Writes** begin `IMMEDIATE`; a request waits for the write lock up to `Server:StorePatienceMs` (default 10 s), then
   the host answers 503 `busy`. Reads run on a WAL snapshot and are not blocked by a writer.
@@ -53,6 +55,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `GET /v1/account` | -> `AccountReply` | 04 |
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
 | `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
+| `DELETE /v1/account` | deletes every row of the player -> 204 | 05 |
+| `GET /v1/account/export` | -> `AccountExport` (account, fights; saves and defence as later tasks add them) | 05 |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -103,3 +107,9 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   fake (`fake-play-games:<id>`) only in Development or with `Server:FakePlayGames=true`, otherwise a verifier that
   accepts nothing - a real one needs a Google project, the owner's decision. Tests prove no secret, token or Play Games
   id appears in any stored column or in any log line at any level.
+- **05.** Deleting is one transaction: the player's sessions cascade; a fight only it had a person in (against a rival,
+  or against a player already deleted) is removed with its sides; a fight shared with another player stays in that
+  player's history with this side's id set to NULL (migration 4 rebuilt `fights` so the side columns are nullable, and
+  added the winner and the rival flag). Builds in `fight_sides` are ids only, no name. **Rule for every later table:**
+  a row that carries a player's id hangs off `players` with `ON DELETE CASCADE`, or `DeletePlayer` handles it; the
+  delete test scans every column of every table at run time, so a table added later is checked without editing it.

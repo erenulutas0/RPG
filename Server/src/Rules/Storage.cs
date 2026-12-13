@@ -23,6 +23,9 @@ public interface IStoreSession
     // The player linked to a Play Games id's hash, or null.
     string? FindPlayerByPlayGames(string playGamesIdHash);
     void SetPlayGames(string playerId, string playGamesIdHash);
+    // Removes every row of the player (task 05): its sessions and its own fights go; a fight it shared with another
+    // player stays in that player's history with this side nameless. False when there was no such player.
+    bool DeletePlayer(string playerId);
 
     void InsertSession(SessionRecord session);
     SessionRecord? FindSession(string tokenHash);
@@ -34,6 +37,8 @@ public interface IStoreSession
     FightRecord? FindFight(string fightId);
     IReadOnlyList<FightSideRecord> FightSides(string fightId);
     long CountFights();
+    // The player's fights, newest first, from the player's side.
+    IReadOnlyList<FightListItem> ListFights(string playerId);
 }
 
 // The store gave up waiting for a lock. Safe to retry with backoff.
@@ -53,8 +58,15 @@ public sealed record PlayerRecord(string PlayerId, string DisplayName, DateTimeO
 public sealed record SessionRecord(string TokenHash, string PlayerId, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt,
     DateTimeOffset? RevokedAt = null);
 
-// A fight row; its two sides are FightSideRecords written in the same transaction.
-public sealed record FightRecord(string FightId, string AttackerId, string? DefenderId, DateTimeOffset FoughtAt);
+// A fight row; its two sides are FightSideRecords written in the same transaction. AttackerId or DefenderId is null
+// when that player deleted their account, or (DefenderIsRival) when the defender was a generated rival. Winner is the
+// winning side, 0 the attacker and 1 the defender.
+public sealed record FightRecord(string FightId, string? AttackerId, string? DefenderId, DateTimeOffset FoughtAt,
+    bool DefenderIsRival = false, int Winner = 0);
+
+// One fight as a player's history lists it. OpponentName is null for a rival or a deleted player.
+public sealed record FightListItem(string FightId, DateTimeOffset FoughtAt, int Side, bool Won, string? OpponentName,
+    bool OpponentIsRival);
 
 // Side 0 is the attacker, 1 the defender. BuildJson is the side's build as ids (a BuildData).
 public sealed record FightSideRecord(string FightId, int Side, string BuildJson);
