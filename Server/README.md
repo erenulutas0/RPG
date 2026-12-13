@@ -153,3 +153,11 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   or rounds going backwards, unknown kinds, effects or sides, and any log whose events do not match its fingerprint,
   always as `InvalidDataException`; inflation stops at the count's bound (a 64 MB deflate bomb allocates under 8 MB).
   Version 1 stays readable but has no checksum and is no longer written.
+- **09a.** The hidden rating is Glicko-2 exactly as Glickman's 2012 example paper (tau 0.5; the paper's worked example
+  is a test: 1464.06 / 151.52 / 0.05999). The arena is asynchronous, so a rating period is one fight, both sides
+  updated against the other's pre-fight rating; an idle day grows the deviation as the paper's step 6, never past a
+  new player's 350. An offer is three ids drawn at random from the 12 nearest eligible players by rating - never the
+  player, never a foe already offered to it that day - and generated rivals fill it when players run short.
+  **Simulated season** (2,000 players with known strengths, 20 days, five fights a day, offers from each player's 41
+  neighbours by rating): Spearman 0.990 between final rating and true strength, mean rating 1497.8, 240,000 offered
+  foes, none repeated within a day.
