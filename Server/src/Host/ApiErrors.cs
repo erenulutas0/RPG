@@ -1,0 +1,72 @@
+using System.Text.Json;
+using Cryptforge.Server.Contracts;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.Options;
+
+namespace Cryptforge.Server.Host;
+
+// Every error the host answers is an ErrorReply with a stable code (docs/73 section 2).
+public static class ApiErrors
+{
+    public static IResult Reply(int status, string code, string message) =>
+        Results.Json(new ErrorReply { code = code, message = message }, statusCode: status);
+
+    // The HTTP status of each code.
+    public static int StatusOf(string code) => code switch
+    {
+        ErrorCodes.BadRequest => StatusCodes.Status400BadRequest,
+        ErrorCodes.Unauthorized => StatusCodes.Status401Unauthorized,
+        ErrorCodes.NotFound => StatusCodes.Status404NotFound,
+        ErrorCodes.IdempotencyConflict or ErrorCodes.SaveConflict => StatusCodes.Status409Conflict,
+        ErrorCodes.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
+        ErrorCodes.InvalidBuild or ErrorCodes.OpponentNotOffered or ErrorCodes.NoDefence => StatusCodes.Status422UnprocessableEntity,
+        ErrorCodes.UpdateRequired => StatusCodes.Status426UpgradeRequired,
+        ErrorCodes.TicketEmpty or ErrorCodes.RateLimited => StatusCodes.Status429TooManyRequests,
+        ErrorCodes.Busy => StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status500InternalServerError,
+    };
+
+    public static IResult Reply(string code, string message) => Reply(StatusOf(code), code, message);
+
+    // Writes an error straight to the response (middleware, where no IResult runs).
+    public static async Task Write(HttpContext context, string code, string message)
+    {
+        context.Response.StatusCode = StatusOf(code);
+        JsonSerializerOptions options = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        await context.Response.WriteAsJsonAsync(new ErrorReply { code = code, message = message }, options);
+    }
+}
+
+// A request body read as a contract: malformed JSON, a wrong content type or a body over the limit become ErrorReplies,
+// never an exception page.
+public static class JsonBody
+{
+    public const int DefaultLimit = 64 * 1024;
+
+    public static async Task<(T? body, IResult? error)> Read<T>(HttpContext context, int limit = DefaultLimit) where T : class
+    {
+        if (context.Request.ContentLength is long length && length > limit)
+            return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, $"The body is over {limit} bytes."));
+        if (!context.Request.HasJsonContentType())
+            return (null, ApiErrors.Reply(ErrorCodes.BadRequest, "The body must be application/json."));
+        using var buffer = new MemoryStream();
+        byte[] chunk = new byte[16 * 1024];
+        int read;
+        while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+        {
+            if (buffer.Length + read > limit)
+                return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, $"The body is over {limit} bytes."));
+            buffer.Write(chunk, 0, read);
+        }
+        JsonSerializerOptions options = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        try
+        {
+            T? body = JsonSerializer.Deserialize<T>(buffer.ToArray(), options);
+            return body is null ? (null, ApiErrors.Reply(ErrorCodes.BadRequest, "The body is empty.")) : (body, null);
+        }
+        catch (JsonException)
+        {
+            return (null, ApiErrors.Reply(ErrorCodes.BadRequest, "The body is not valid JSON for this request."));
+        }
+    }
+}
