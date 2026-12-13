@@ -93,12 +93,24 @@ public sealed class LimitTests
         await using TestHost host = await WithLimits(("MaxBodyBytes", "65536"));
         CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
         SessionReply session = await AccountTests.SignIn(host.Client, account);
-        // Chunked, so no Content-Length warns the endpoint first: Kestrel's own limit stops the read.
-        var request = AccountTests.Authorized(HttpMethod.Put, "/v1/save", session.token);
-        request.Content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes("{\"baseRevision\":0,\"data\":\"" + new string('A', 200_000) + "\"}")));
-        request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
-        request.Headers.TransferEncodingChunked = true;
-        HttpResponseMessage response = await host.Client.SendAsync(request);
+        // Chunked, so no Content-Length warns the endpoint first: Kestrel's own limit stops the read. The server answers
+        // and closes while the client may still be sending, which can reset the connection before the client reads the
+        // answer: a reset is retried (the race is the socket's, not the server's).
+        HttpResponseMessage? response = null;
+        for (int attempt = 0; response is null; attempt++)
+        {
+            var request = AccountTests.Authorized(HttpMethod.Put, "/v1/save", session.token);
+            request.Content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes("{\"baseRevision\":0,\"data\":\"" + new string('A', 200_000) + "\"}")));
+            request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            request.Headers.TransferEncodingChunked = true;
+            try
+            {
+                response = await host.Client.SendAsync(request);
+            }
+            catch (HttpRequestException) when (attempt < 5)
+            {
+            }
+        }
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge));
         Assert.That(await Code(response), Is.EqualTo(ErrorCodes.PayloadTooLarge));
     }
