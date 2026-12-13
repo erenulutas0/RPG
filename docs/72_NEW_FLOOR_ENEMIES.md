@@ -372,3 +372,31 @@ by `TheTablesFromRows`. `all` on the constants gives the same rows (200 runs on 
 - **Seeds 1-200 are a lucky block for the careful pilot**: there even the Husher alone, who changes no strike on it, read -0.75. The
   small differences in 8.5's levers and in 8.6 are inside that noise.
 - **Not read**: the six-hero roster, slow hands, floor 1's greybox, a phone.
+
+## 9. E2 as built: the scene (2026-12-13)
+
+Behind `development/floors-4-5.txt`, as everything on floors 4 and 5.
+
+**The acts.** `NewFloorEnemyService` (execution order -37: after `GloamService`, before every weapon and the bell) steps one clock a
+standing body - `BellThrall`, `LensStalker`, `Husher`, each an `ActingEnemy` on its prefab - roots it, holds its weapon, pays the
+hero's blow with the body as its source and leaves the drawing the body shows. It follows section 8.9's order and edge cases: not on
+the frame a body walks in, nothing while a choice is open or the reveal holds, the Husher's clock also held in the forge.
+
+**The encounter.** A body whose definition `Flies` is set flying wherever it takes a slot; the horde's leash skips it. The Husher
+walks in as the horde's next Grunt (`FloorDefinition.HordeHusher`, `HusherRule.IsDue`), one at a time. `BellService` reads
+`TollHush` right after its clock.
+
+**What is drawn.** `EnemyActView` lays the act's frame over the walk's, `VoidMothView` the wings' two frames and the hover,
+`NewFloorEnemyView` the ring on the floor, the spot and the light from the lens, `BellView` the hushed pillar (its shadow gone, an
+indigo mute). The hit flash takes the act's silhouette (`CombatantView.MatchFlash`), and the leap's arc lifts the body and its
+health bar over the map's own height.
+
+**The art.** 114 drawings of the owner's delivery packed to 182 sprites by `Tools/ArtReview/PackNewFloorEnemies.py`, about 5.9 MiB on
+Android. The names are in `Strings.txt`: Susturucu, Çan Kölesi, Boşluk Güvesi, Mercek Avcısı.
+
+**The development autopilot** walks up to the Stalker to 2 units and answers the ring and the spot as marks. It still does not read
+the great bell or the ash tide, so its runs on floors 4 and 5 measure nothing yet.
+
+**Held to the simulation** by `NewFloorsPlacedSceneTests` (every wave, horde role and number of both floors, the Husher against the
+Grunt), `NineSceneTests` and `AstronomerSceneTests`; played by `NewFloorEnemiesFlowTests`; the drawings by `NewFloorEnemyArtSetTests`.
+Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ChoirEnemies|ObservatoryEnemies`. No phone has played it.

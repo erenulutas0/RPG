@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _id: enemy_lens_stalker
   _displayName: Lens Stalker
-  _maximumHealth: 147
+  _maximumHealth: 360
   _weapon: {fileID: 11400000, guid: 8e9b208ae0964d48ad871e6a35851ae9, type: 2}
   _prefab: {fileID: 7291413936723126340, guid: 0424bed5c38d48938603884a466d5185, type: 3}
   _goldReward: 20

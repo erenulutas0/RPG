@@ -133,7 +133,7 @@ namespace Cryptforge.Tests
             bool nine = number == 4;
             Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_choirmaster_nine" : "enemy_starved_astronomer"),
                 nine ? "Choirmaster Nine at the Choir's gate" : "the Starved Astronomer at the Observatory's");
-            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyCount, Is.EqualTo(3), "its two Cinder Mites kept");
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyCount, Is.EqualTo(3), "its escort of two");
             Assert.That(floor.Rooms[boss][0][0], Is.SameAs(nine ? DescentSimulation.ChoirmasterNine : DescentSimulation.StarvedAstronomer));
             float share = nine ? DescentSimulation.NineGateShare : DescentSimulation.AstronomerGateShare;
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(share));
@@ -148,7 +148,10 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(DescentSimulation.FloorThreeGateSeconds), "the Gardens' 3:00");
             int elite = Array.IndexOf(floor.Kinds, RoomKind.Elite);
             Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_bell_thrall" : "enemy_lens_stalker"), "its elite post's own (docs/72)");
-            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_pollen_wraith" : "enemy_void_moth"));
+            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo("enemy_pollen_wraith"),
+                "both hordes keep their Wraiths (docs/72 section 8)");
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(1).Id, Is.EqualTo(nine ? "enemy_cinder_mite" : "enemy_void_moth"),
+                "the moths escort the Observatory's boss");
             AssertHusher(asset, nine);
 
             // Its tier: the growth above a floor the simulation's floor carries, read by the same never-inlined bodies.

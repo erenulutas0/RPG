@@ -66,16 +66,16 @@ MonoBehaviour:
     - _enemies:
       - {fileID: 11400000, guid: fa124cedc47b44199d12ca22ba94b30d, type: 2}
       - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
+      - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
+      - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
     _forgeOptions: []
   - _displayName: The Dome
     _kind: 3
     _waves:
     - _enemies:
       - {fileID: 11400000, guid: 828999e2b2c24a868f49563c3ebf75fc, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
+      - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
+      - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
     _forgeOptions: []
   _enemyHealthMultiplier: 2.1609
   _enemyDamageMultiplier: 1.988028
@@ -87,7 +87,7 @@ MonoBehaviour:
   _foundryGateBlowScale: 0
   _foundryGateWeaponScale: 0
   _foundryHorde:
-  - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
+  - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
   _modifier: {fileID: 0}

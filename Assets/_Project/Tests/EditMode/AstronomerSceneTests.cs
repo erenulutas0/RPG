@@ -36,7 +36,7 @@ namespace Cryptforge.Tests
         private static DescentSimulation.FoundryLevers Levers() => new DescentSimulation.FoundryLevers
         {
             Floors = DescentSimulation.PlacedFinaleFloor, NewFloorsPlaced = true, NewFloorsTiered = true, NewFloorsFinaleRaised = true,
-            NewFloorBoss = DescentSimulation.NewFloorBoss.Own, NewFloorAstronomer = true
+            NewFloorBoss = DescentSimulation.NewFloorBoss.Own, NewFloorAstronomer = true, NewFloorEnemies = true
         };
 
         private static DescentSimulation.FoundryFloor SimulationFloor(int number, DescentSimulation.FoundryLevers levers)
@@ -64,8 +64,8 @@ namespace Cryptforge.Tests
             Assert.That(gate.WaveAt(0).EnemyAt(0), Is.SameAs(Load<EnemyDefinition>(Definition)), "the Astronomer at the Observatory's gate");
             Assert.That(floor.Rooms[boss][0][0], Is.SameAs(DescentSimulation.StarvedAstronomer));
             Assert.That(gate.WaveAt(0).EnemyCount, Is.EqualTo(3));
-            Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_cinder_mite"), "the stand-in's escort kept");
-            Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_cinder_mite"));
+            Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_void_moth"), "his escort the Void Moths (docs/72 section 8)");
+            Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_void_moth"));
 
             // His share and the rule's own blow and sextant, as the simulation's floor carries them and its levers read them.
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.AstronomerGateShare).And.EqualTo(3.4f));

@@ -35,7 +35,7 @@ namespace Cryptforge.Tests
         private static DescentSimulation.FoundryLevers Levers() => new DescentSimulation.FoundryLevers
         {
             Floors = DescentSimulation.PlacedFinaleFloor, NewFloorsPlaced = true, NewFloorsTiered = true, NewFloorsFinaleRaised = true,
-            NewFloorBoss = DescentSimulation.NewFloorBoss.Own
+            NewFloorBoss = DescentSimulation.NewFloorBoss.Own, NewFloorEnemies = true
         };
 
         private static DescentSimulation.FoundryFloor SimulationFloor(int number, DescentSimulation.FoundryLevers levers)

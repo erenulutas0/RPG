@@ -721,6 +721,12 @@ namespace Cryptforge.Core
                     return true;
                 }
             }
+            // docs/72: out of the Bell Thrall's ring (in to him or away) and the Lens Stalker's spot, as out of any mark.
+            if (_cohort.EscapesMarks && EliteActGoal(x, y, out gx, out gy))
+            {
+                stop = 0f;
+                return true;
+            }
             // A spill coming and the hero on the rim: shelter first, whatever is chasing (FootworkRule.Shelter; the rim
             // spot, wherever it lies, for a cohort that does not keep out of the glow).
             if (_cohort.Shelters && glowing && PitEruptionRule.InBand(x, y))
@@ -744,6 +750,9 @@ namespace Cryptforge.Core
                 stop = 0f;
                 return true;
             }
+            // docs/72: up to the Lens Stalker, who stands off while the horde walks between (the simulation's StalkerReachGoal).
+            if (StalkerReachGoal(out gx, out gy, out stop))
+                return true;
             // docs/62 P0a: the Outworks' Keeper or nearest anvil after the kite (the simulation's OutworksObjectiveGoal).
             if (OutworksObjectiveGoal(x, y, out gx, out gy, out stop))
                 return true;
@@ -904,6 +913,60 @@ namespace Cryptforge.Core
             if (stepped && !boss && target.TryGetComponent(out MirrorGuard mirror) && mirror.State.IsGuarding)
                 FootworkRule.Flank(Ground, x, y, tx, ty, mirror.State.Facing, ref gx, ref gy);
             return stepped;
+        }
+
+        // docs/72 sections 2 and 5, the simulation's RingGoal and SpotGoal without their habits: the ring from inside its inner
+        // circle where that is the nearer way and the warning leaves the walk, past its outer one otherwise; the spot by the
+        // step out of any mark.
+        private const float RingInside = .6f;
+        private const float RingOutside = .5f;
+
+        private bool EliteActGoal(float x, float y, out float gx, out float gy)
+        {
+            gx = x; gy = y;
+            EncounterController encounter = _setup.Encounters;
+            Health leader = encounter.EliteLeader;
+            if (leader == null || !leader.IsAlive || !encounter.TryFloorPositionOf(leader, out float ex, out float ey) ||
+                !leader.TryGetComponent(out ActingEnemy act) || !act.IsActing)
+                return false;
+            if (act is LensStalker stalker)
+            {
+                LensStalkerClock focus = stalker.Clock;
+                float radius = focus.Levers.SpotRadius, near = radius + .6f;
+                return focus.IsFocusing && ArenaFloor.FloorDistanceSquared(x, y, focus.SpotX, focus.SpotY) < near * near &&
+                       _cohort.EscapeMark(Ground, x, y, focus.SpotX, focus.SpotY, radius + 1f, ex, ey, false, out gx, out gy);
+            }
+            if (!(act is BellThrall thrall) || !thrall.Clock.IsRooted || (thrall.Clock.IsRinging && thrall.Clock.RingSpent))
+                return false;
+            BellThrallClock clock = thrall.Clock;
+            float inner = clock.Levers.InnerRadius, outer = clock.Levers.OuterRadius, stand = inner - RingInside;
+            float d = Mathf.Sqrt(ArenaFloor.FloorDistanceSquared(x, y, ex, ey));
+            if (d > outer + .1f)
+                return false;
+            if (d <= stand)
+                return true;
+            float inX = ex + (x - ex) / d * stand, inY = ey + (y - ey) / d * stand;
+            if (d <= inner || (clock.IsWarning && d - inner <= outer - d && Ground.Segment(x, y, inX, inY, HeroMotion.EdgeMargin)))
+            {
+                gx = inX; gy = inY;
+                return true;
+            }
+            return _cohort.EscapeMark(Ground, x, y, ex, ey, outer + RingOutside, ex, ey, false, out gx, out gy);
+        }
+
+        private const float StalkerClose = 2f;
+
+        private bool StalkerReachGoal(out float gx, out float gy, out float stop)
+        {
+            gx = gy = 0f;
+            stop = Arrived;
+            EncounterController encounter = _setup.Encounters;
+            Health leader = encounter.EliteLeader;
+            if (leader == null || !leader.IsAlive || !leader.TryGetComponent(out LensStalker stalker) || !stalker.IsActing ||
+                !encounter.TryFloorPositionOf(leader, out gx, out gy))
+                return false;
+            stop = Mathf.Min(StalkerClose, Mathf.Max(1f, FootworkRule.BestSingleTargetReach(_setup.Upgrades.Loadout, false, true) - .4f));
+            return true;
         }
 
         private bool NearestAltar(float x, float y, out float gx, out float gy)

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _id: enemy_bell_thrall
   _displayName: Bell Thrall
-  _maximumHealth: 196
+  _maximumHealth: 370
   _weapon: {fileID: 11400000, guid: b3216830ce92446c96c77838ed79d5b2, type: 2}
   _prefab: {fileID: 5092520020045320838, guid: cb27d6569d274e2dac050aa87723949c, type: 3}
   _goldReward: 20
