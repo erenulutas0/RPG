@@ -374,6 +374,59 @@ namespace Cryptforge.Tests
             }
         }
 
+        // Nix's bleed (docs/46 P5, Tools/ArtReview/build_bleed_marks.py): one, two and three cuts countable at phone size and
+        // each mark larger than the last, the droplet falling from one line, on a small sheet that imports as the others do.
+        [Test]
+        public void TheBleedsMarksCountTheirCutsAndItsDropletFalls()
+        {
+            Assert.That(_set.HasBleed, Is.True, "The bleed's strips.");
+            string path = AssetDatabase.GetAssetPath(_set.BleedMarks.Sheet);
+            Assert.That(ImportSettings(path), Is.EqualTo(ImportSettings(AssetDatabase.GetAssetPath(_set.VentColumn.Sheet))));
+            Assert.That(_set.BleedDrop.Sheet, Is.SameAs(_set.BleedMarks.Sheet), "One sheet, so they batch.");
+            Assert.That(_set.BleedMarks.SheetWidth * _set.BleedMarks.SheetHeight, Is.LessThanOrEqualTo(32 * 1024));
+            Assert.That((_set.BleedMarks.Length, _set.BleedDrop.Length), Is.EqualTo((3, 4)));
+            int taller = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                Color32[] mark = Frame(_set.BleedMarks, i, out int w, out int h);
+                int cuts = 0, rows = 0;
+                for (int y = 0; y < h; y++)
+                {
+                    int runs = 0;
+                    bool inside = false;
+                    for (int x = 0; x < w; x++)
+                    {
+                        bool solid = mark[y * w + x].a > 128;
+                        if (solid && !inside)
+                            runs++;
+                        inside = solid;
+                    }
+                    if (runs > 0)
+                        rows++;
+                    cuts = Mathf.Max(cuts, runs);
+                }
+                Assert.That(cuts, Is.EqualTo(i + 1), $"mark {i + 1}: its cuts stand apart.");
+                Assert.That(rows, Is.GreaterThan(taller), $"mark {i + 1}: larger than the one before.");
+                taller = rows;
+            }
+            float above = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                Color32[] drop = Frame(_set.BleedDrop, i, out int w, out int h);
+                float sumY = 0f;
+                int solid = 0;
+                for (int k = 0; k < drop.Length; k++)
+                    if (drop[k].a > 128)
+                    {
+                        sumY += k / w;
+                        solid++;
+                    }
+                Assert.That(solid, Is.GreaterThan(0), $"droplet {i}");
+                Assert.That(sumY / solid, Is.LessThan(above), $"droplet {i}: lower than the one before.");
+                above = sumY / solid;
+            }
+        }
+
         // The texels of one frame, row 0 at the bottom, from the sheet as painted.
         private Color32[] Frame(SkillEffectArtSet.Strip strip, int index, out int width, out int height)
         {

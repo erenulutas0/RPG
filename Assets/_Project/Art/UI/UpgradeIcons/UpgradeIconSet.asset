@@ -151,3 +151,39 @@ MonoBehaviour:
   - _id: line_cinder_saw_attack_speed
     _card: {fileID: 4631688857287686951, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
     _slot: {fileID: 0}
+  - _id: weapon_gravity_anvil
+    _card: {fileID: -1566175594435160204, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 5278478551225313343, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+  - _id: line_gravity_anvil_damage
+    _card: {fileID: 166232739766832746, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_gravity_anvil_area
+    _card: {fileID: 4198285129003289125, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_gravity_anvil_attack_speed
+    _card: {fileID: 2974854393588079404, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: weapon_ember_mines
+    _card: {fileID: 8019632361123580277, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 6361894014389798156, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+  - _id: line_ember_mines_damage
+    _card: {fileID: -7687769216186266785, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_ember_mines_area
+    _card: {fileID: -7908157947092047795, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_ember_mines_attack_speed
+    _card: {fileID: -8769807514830047357, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: weapon_searing_lance
+    _card: {fileID: 5137222095708614549, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 5928296439150917464, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+  - _id: line_searing_lance_damage
+    _card: {fileID: 3981443683639300886, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_searing_lance_range
+    _card: {fileID: 7228020775536379570, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}
+  - _id: line_searing_lance_attack_speed
+    _card: {fileID: -9204773739362891552, guid: 52bf72cc1a77477c9cad1d80dbd7d630, type: 3}
+    _slot: {fileID: 0}

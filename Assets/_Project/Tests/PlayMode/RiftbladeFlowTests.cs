@@ -122,7 +122,7 @@ namespace Cryptforge.Tests
                 "its Daggers reach 2.2 (docs/70 section 15)");
             Assert.That((ability.SkillAt(2), ability.SkillAt(3)), Is.EqualTo(((AbilityRuntime)null, (AbilityRuntime)null)),
                 "skill 1 alone without skills.txt (its skills 2 and 3: RiftbladeSkillsFlowTests)");
-            Assert.That(setup.BleedMarks, Is.Not.Null, "the bleed's placeholder marks");
+            Assert.That(setup.BleedMarks, Is.Not.Null, "the bleed's marks");
             Assert.That(AbilityIcon(), Does.Contain("PhaseDash"), "its own painted icon");
             Assert.That(GameObject.Find("Hero Label").GetComponent<Text>().text, Does.Contain("Riftblade"));
             var drawn = hero.GetComponent<RenderedCharacterAnimator>();
@@ -292,13 +292,29 @@ namespace Cryptforge.Tests
             float wound = BleedRule.WoundOf(setup.Weapon.LastLanding, BleedRule.WoundShare);
             Assert.That(bleed.State.Pool, Is.EqualTo(wound).Within(1e-4f), "60 % of the crit as it landed");
             yield return null;
-            Assert.That(setup.BleedMarks.On(dummies[0]), Is.Not.Null, "the placeholder mark over it");
+            Assert.That(setup.BleedMarks.On(dummies[0]), Is.Not.Null, "the mark over it");
+            Assert.That(setup.BleedMarks.On(dummies[0]).sprite.name, Is.EqualTo("VFX Bleed Mark 0"), "one wound, one cut");
             float before = dummies[0].Current;
+            bool shed = false;
             for (int i = 0; i < 200; i++)
+            {
                 yield return null;
+                shed |= setup.BleedMarks.SheddingOn(dummies[0]);
+            }
+            Assert.That(shed, Is.True, "a tick sheds a droplet");
+            Assert.That(setup.BleedMarks.SheddingOn(dummies[0]), Is.False, "and it is gone with the bleed");
             Assert.That(before - dummies[0].Current, Is.EqualTo(wound).Within(1e-3f), "the wound paid in full over 3 s");
             Assert.That(bleed.IsBleeding, Is.False);
             Assert.That(setup.BleedMarks.On(dummies[0]), Is.Null, "the mark goes with the bleed");
+
+            // Each further wound on a bleeding enemy adds a cut, three at most.
+            for (int cut = 0; cut < 4; cut++)
+            {
+                BleedStatus.On(dummies[0]).Wound(1f, hero, setup.Encounters.FightHold);
+                yield return null;
+                Assert.That(setup.BleedMarks.On(dummies[0]).sprite.name, Is.EqualTo("VFX Bleed Mark " + Mathf.Min(cut, 2)),
+                    $"{cut + 1} wounds");
+            }
 
             // A pool the enemy cannot outlast: the bleed's tick fells it.
             Health frail = Dummies(3f, 2f)[0];
@@ -366,7 +382,7 @@ namespace Cryptforge.Tests
                     BleedStatus.On(dummies[0]).Wound(BleedRule.WoundOf(daggers.LastLanding, BleedRule.WoundShare), hero);
             };
             System.Action tick = () => bleed.Tick(.5f);
-            System.Action marks = () => setup.BleedMarks.Refresh();
+            System.Action marks = () => setup.BleedMarks.Refresh(1f / 60f);
             System.Action hold = () => bridge.ObserveDashHold(Frame);
             // Warm each once: the first pass adds the statuses and grows what it keeps.
             walk(); strike(); tick(); marks(); hold();

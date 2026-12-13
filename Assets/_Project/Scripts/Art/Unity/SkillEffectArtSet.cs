@@ -109,6 +109,10 @@ namespace Cryptforge.Art
         [SerializeField] private Strip _wardShell;
         [SerializeField] private Strip _wardBreak;
         [SerializeField] private Strip _wardFlare;
+        // Nix's bleed (docs/46 P5, Tools/ArtReview/build_bleed_marks.py), optional likewise: the mark over a bleeding enemy at
+        // one, two and three wounds or more, standing on its pivot, and the droplet a tick sheds, hanging from its own.
+        [SerializeField] private Strip _bleedMarks;
+        [SerializeField] private Strip _bleedDrop;
 
         public Strip Flames(int stacks) => _flames[stacks - 1];
         public int FlameStackCount => _flames != null ? _flames.Length : 0;
@@ -139,6 +143,8 @@ namespace Cryptforge.Art
         public Strip WardShell => _wardShell;
         public Strip WardBreak => _wardBreak;
         public Strip WardFlare => _wardFlare;
+        public Strip BleedMarks => _bleedMarks;
+        public Strip BleedDrop => _bleedDrop;
         // Each family whole, or the skill draws nothing of its own (IsValid never asks).
         public bool HasIronResolve =>
             Valid(_resolveClose) && Valid(_resolveHold) && Valid(_resolveEnd) && Valid(_resolveRivets);
@@ -146,6 +152,7 @@ namespace Cryptforge.Art
         public bool HasFlameSigil => Valid(_sigilIgnite) && Valid(_sigilGlyph);
         public bool HasCinderWard =>
             Valid(_wardRaise) && Valid(_wardShell) && Valid(_wardBreak) && Valid(_wardFlare);
+        public bool HasBleed => Valid(_bleedMarks) && Valid(_bleedDrop);
 
         public bool IsValid
         {

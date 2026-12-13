@@ -1227,6 +1227,35 @@ def cinder_saw(g, t=T(), disc=SAW_IRON, teeth=SAW_HEAT, hub=SAW_STEEL, groove=No
     return dict(centre=at(0.0, 0.0), t=t)
 
 
+# docs/70's three shared weapons (2026-12-13), painted whole by the owner (docs/70 section 9's prompts, image generation)
+# on this grid: shared_weapon_icons/*.png are their 96 x 96 cells, the glyph alone - cut from its painted glow and from its
+# outer near-black line, which every icon here gets once at the end, as compose lays the glow round it.
+PAINTED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shared_weapon_icons")
+
+
+def painted_weapon(g, name, t=T()):
+    """A painted weapon's own cells, their square round the icon's centre at t's scale."""
+    cells = np.asarray(Image.open(os.path.join(PAINTED_DIR, name + ".png")).convert("RGBA"), np.float32) / 255.0
+    size = int(round(N * t.k))
+    # Read at `size` across as legacy_glyph reads its painting: each cell the mean of what it covers, the glyph's alone.
+    covers = [np.asarray(Image.fromarray(np.repeat(np.repeat(plane, 12, 0), 12, 1), "F").resize((size, size), Image.BOX))
+              for plane in [cells[..., c] * cells[..., 3] for c in range(3)] + [cells[..., 3]]]
+    share = covers[3]
+    ys, xs = np.nonzero(share >= 0.5)
+    tx, ty = t.p(48.0, 48.0)
+    ox, oy = int(round(tx - size / 2.0)), int(round(ty - size / 2.0))
+    im, mask = np.zeros((N, N, 3), np.float32), np.zeros((N, N), bool)
+    if (xs + ox).min() < 0 or (ys + oy).min() < 0 or (xs + ox).max() >= N or (ys + oy).max() >= N:
+        raise ValueError(f"{name} leaves the grid at {t.k}")
+    im[ys + oy, xs + ox] = np.stack([covers[c][ys, xs] / share[ys, xs] for c in range(3)], -1)
+    mask[ys + oy, xs + ox] = True
+    g.paint(mask, im)
+
+
+def painted_line(name, mark, k=0.86, **kw):
+    return line(lambda g, t: painted_weapon(g, name, T(dx=t.dx, dy=t.dy, k=k)), mark, **kw)
+
+
 def saw_line(mark, **kw):
     return line(lambda g, t: cinder_saw(g, t), mark, **kw)
 
@@ -1469,6 +1498,20 @@ ICONS = [
     ("line_cinder_saw_damage", saw_line(burst), SAW_HALO, False),
     ("line_cinder_saw_area", saw_line(rings), SAW_HALO, False),
     ("line_cinder_saw_attack_speed", saw_line(bolts), SAW_HALO, False),
+    # docs/70's three (2026-12-13) and their lines, the owner's paintings (painted_weapon); appended likewise, which takes
+    # the sheet to nine rows with the sockets in the last one's free cells.
+    ("weapon_gravity_anvil", lambda g: painted_weapon(g, "anvil", T(k=1.04)), BLUE_HALO, False),
+    ("line_gravity_anvil_damage", painted_line("anvil", burst), BLUE_HALO, False),
+    ("line_gravity_anvil_area", painted_line("anvil", rings), BLUE_HALO, False),
+    ("line_gravity_anvil_attack_speed", painted_line("anvil", bolts), BLUE_HALO, False),
+    ("weapon_ember_mines", lambda g: painted_weapon(g, "mines", T(k=1.04)), SAW_HALO, False),
+    ("line_ember_mines_damage", painted_line("mines", burst), SAW_HALO, False),
+    ("line_ember_mines_area", painted_line("mines", rings), SAW_HALO, False),
+    ("line_ember_mines_attack_speed", painted_line("mines", bolts), SAW_HALO, False),
+    ("weapon_searing_lance", lambda g: painted_weapon(g, "lance", T(k=0.94)), SAW_HALO, False),
+    ("line_searing_lance_damage", painted_line("lance", burst, k=0.75), SAW_HALO, False),
+    ("line_searing_lance_range", painted_line("lance", range_arrow, k=0.75), SAW_HALO, False),
+    ("line_searing_lance_attack_speed", painted_line("lance", bolts, k=0.75), SAW_HALO, False),
 ]
 
 
@@ -1922,7 +1965,7 @@ SLOT = 56
 # tome socket holds.
 SLOT_IDS = ("weapon_sword", "evolution_sword", "weapon_staff", "evolution_staff", "weapon_daggers", "evolution_daggers",
             "tome_force", "tome_precision", "tome_reach", "tome_tempo", "tome_vitality", "weapon_magma_mortar",
-            "weapon_forge_bow", "weapon_cinder_saw")
+            "weapon_forge_bow", "weapon_cinder_saw", "weapon_gravity_anvil", "weapon_ember_mines", "weapon_searing_lance")
 
 
 def paint_icon(draw):

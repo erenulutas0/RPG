@@ -28,10 +28,9 @@ namespace Cryptforge.Tests
         private const string SetPath = "Assets/_Project/Art/UI/UpgradeIcons/UpgradeIconSet.asset";
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
         private const string GoldIconPath = "Assets/_Project/Art/UI/UI_Icon_Gold_v1.png";
-        // Every icon of the set together, as ASTC 4x4 (a byte a texel): 1 MiB on the phone at most since docs/63's two
-        // weapons and their lines took the sheet from 1020x788 (0.77 MiB) to 1020x1020 (0.99 MiB); phase 2's Cinder Saw and its
-        // lines fill the last row's free cells, the sockets moved beside them, at the same size.
-        private const long BudgetBytes = 1048576;
+        // Every icon of the set together, as ASTC 4x4 (a byte a texel): 1.3 MiB on the phone at most since docs/70's three
+        // weapons and their lines took the sheet from 1020x1020 (0.99 MiB) to 1020x1312 (1.28 MiB).
+        private const long BudgetBytes = 1363148;
         private const int CardSize = 144;
         private const int SlotSize = 56;
 
@@ -44,6 +43,9 @@ namespace Cryptforge.Tests
         private readonly List<string> _generalIds = new List<string>();
         private readonly List<string> _weaponIds = new List<string>();
         private readonly List<string> _lineIds = new List<string>();
+        // docs/70's three and their lines, offered behind development/shared-weapons.txt alone.
+        private readonly List<string> _sharedWeaponIds = new List<string>();
+        private readonly List<string> _sharedLineIds = new List<string>();
         private readonly List<string> _evolutionIds = new List<string>();
         private readonly List<string> _tomeIds = new List<string>();
         private readonly List<string> _tableIds = new List<string>();
@@ -77,6 +79,13 @@ namespace Cryptforge.Tests
                     _evolvesFrom[weapon.Evolution.Id] = weapon.Id;
                 }
             }
+            foreach (string guid in Guids(setup, "_sharedWeapons", "{fileID"))
+            {
+                var weapon = Load<WeaponDefinition>(guid);
+                _sharedWeaponIds.Add(weapon.Id);
+                for (int i = 0; i < weapon.LevelUpCount; i++)
+                    _sharedLineIds.Add(weapon.LevelUpAt(i).Id);
+            }
             Match economy = Regex.Match(setup, @"\n  _economy: \{fileID: 11400000, guid: ([0-9a-f]{32})");
             Assert.That(economy.Success, Is.True, "The CombatSetup holds its economy.");
             var tomes = Load<EconomyConfig>(economy.Groups[1].Value);
@@ -103,39 +112,26 @@ namespace Cryptforge.Tests
 
         private IEnumerable<string> OfferableIds()
         {
-            foreach (List<string> ids in new[] { _generalIds, _weaponIds, _lineIds, _evolutionIds, _tomeIds })
+            foreach (List<string> ids in new[] { _generalIds, _weaponIds, _lineIds, _evolutionIds, _tomeIds, _sharedWeaponIds, _sharedLineIds })
                 foreach (string id in ids)
                     yield return id;
         }
 
         // docs/70's three behind development/shared-weapons.txt (CombatSetup._sharedWeapons, the simulation's three in its
-        // order): offers too with the switch, so each of them and of their lines has a card icon - the placeholder
-        // PlaceholderWeaponIcons lends until the owner's are painted, an icon the set holds - and each weapon a socket icon.
+        // order): offers too with the switch, so each of them and of their lines has its painted card icon, and each weapon
+        // its socket icon (EveryIdAnOfferCanShowHasAnIcon and the socket test read them beside the rest).
         [Test]
-        public void TheSharedWeaponsSwitchsThreeBorrowIconsTheSetHolds()
+        public void TheSharedWeaponsSwitchsThreeHaveIconsOfTheirOwn()
         {
-            string setup = Block(_scene, "Assets/_Project/Scripts/Core/CombatSetup.cs");
-            var ids = new List<string>();
-            foreach (string guid in Guids(setup, "_sharedWeapons", "{fileID"))
+            Assert.That(_sharedWeaponIds, Is.EqualTo(Cryptforge.Progression.SharedWeaponPool.WeaponIds), "the Anvil, the Mines, the Lance");
+            Assert.That(_sharedLineIds.Count, Is.EqualTo(9), "Three lines on each.");
+            foreach (string id in _sharedWeaponIds)
             {
-                var weapon = Load<WeaponDefinition>(guid);
-                ids.Add(weapon.Id);
-                var shown = new List<string> { weapon.Id };
-                for (int i = 0; i < weapon.LevelUpCount; i++)
-                    shown.Add(weapon.LevelUpAt(i).Id);
-                foreach (string id in shown)
-                {
-                    if (_set.CardIconFor(id) != null)
-                        continue;
-                    Assert.That(PlaceholderWeaponIcons.TryBorrow(id, out string borrowed, out _), Is.True, id + " borrows an icon");
-                    Assert.That(_set.CardIconFor(borrowed), Is.Not.Null, $"{id}'s card wears {borrowed}'s icon");
-                    if (id == weapon.Id)
-                        Assert.That(_set.SlotIconFor(borrowed), Is.Not.Null, $"{id}'s socket wears {borrowed}'s");
-                }
-            }
-            Assert.That(ids, Is.EqualTo(Cryptforge.Progression.SharedWeaponPool.WeaponIds), "the Anvil, the Mines, the Lance");
-            foreach (string id in ids)
                 Assert.That(_weaponIds, Does.Not.Contain(id), id + " is in no catalogue the shipped scene offers");
+                Assert.That(_set.SlotIconFor(id), Is.Not.Null, id + "'s socket");
+            }
+            foreach (string id in _sharedWeaponIds.Concat(_sharedLineIds))
+                Assert.That(_set.CardIconFor(id).name, Is.EqualTo("UI_UpgradeIcons_" + id), id + "'s card");
         }
 
         [Test]
@@ -152,7 +148,7 @@ namespace Cryptforge.Tests
             Assert.That(_tableIds, Is.EquivalentTo(new[] { "upgrade_damage", "upgrade_attack_speed" }),
                 "The scene's own table keeps the two painted legacy icons, as a fallback the set now covers.");
             var offerable = new HashSet<string>(OfferableIds());
-            Assert.That(offerable.Count, Is.EqualTo(46), "No id names two cards.");
+            Assert.That(offerable.Count, Is.EqualTo(58), "No id names two cards.");
             foreach (string id in offerable)
                 Assert.That(_set.CardIconFor(id), Is.Not.Null, $"{id} has its icon in the set, the table's two included.");
             var inSet = new HashSet<string>();
@@ -170,6 +166,7 @@ namespace Cryptforge.Tests
         public void TheWeaponsTheirEvolutionsAndTheTomesHaveSocketIconsAndNothingElseDoes()
         {
             var socketed = new HashSet<string>(_weaponIds);
+            socketed.UnionWith(_sharedWeaponIds);
             socketed.UnionWith(_evolutionIds);
             socketed.UnionWith(_tomeIds);
             for (int i = 0; i < _set.Count; i++)
@@ -266,7 +263,7 @@ namespace Cryptforge.Tests
             Assert.That((sheet.width, sheet.height), Is.EqualTo((_painted.width, _painted.height)), $"{path}: at its painted size.");
             Assert.That(android.maxTextureSize, Is.GreaterThanOrEqualTo(Mathf.Max(sheet.width, sheet.height)), $"{path}: whole on the phone.");
             Assert.That(sheet.width % 4 == 0 && sheet.height % 4 == 0, Is.True, $"{path}: whole ASTC blocks.");
-            Assert.That((long)sheet.width * sheet.height, Is.LessThanOrEqualTo(BudgetBytes), "1 MiB on the phone at most.");
+            Assert.That((long)sheet.width * sheet.height, Is.LessThanOrEqualTo(BudgetBytes), "1.3 MiB on the phone at most.");
             // The sprites never touch: two clear texels between neighbours, so bilinear filtering never reaches across.
             var rects = new List<Rect>();
             for (int i = 0; i < _set.Count; i++)

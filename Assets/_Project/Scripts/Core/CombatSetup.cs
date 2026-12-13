@@ -110,7 +110,7 @@ namespace Cryptforge.Core
         }
 
         // docs/46's Quicksilver Stride, this run's stride toward the Daggers' next primed crit: a run of a hero with the
-        // passive (the Riftblade), null for every other; and the bleed's placeholder marks on such a run.
+        // passive (the Riftblade), null for every other; and the bleed's marks on such a run.
         public MomentumState Momentum { get; private set; }
         public BleedMarksView BleedMarks { get; private set; }
         // docs/46's Mirror Riposte (the Riftblade's skill 3, where the run carries it; docs/46 section 9): its runtime, and the
@@ -1263,9 +1263,13 @@ namespace Cryptforge.Core
             };
             _attack.StruckWith += OpenWound;
             Run.Ended += BleedStatus.StanchAll;
-            // The bleed's placeholder mark over each bleeding enemy (docs/46 question 7's look is the owner's).
-            BleedMarks = gameObject.AddComponent<BleedMarksView>();
-            BleedMarks.Initialize(SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()));
+            // The bleed's mark over each bleeding enemy (docs/46 P5), where the scene's skill set holds it painted.
+            SkillEffectArtSet skillArt = FindFirstObjectByType<CombatEffectsView>()?.SkillArt;
+            if (skillArt != null && skillArt.HasBleed)
+            {
+                BleedMarks = gameObject.AddComponent<BleedMarksView>();
+                BleedMarks.Initialize(SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()), skillArt);
+            }
             if (movement != null)
             {
                 movement.Momentum = Momentum;

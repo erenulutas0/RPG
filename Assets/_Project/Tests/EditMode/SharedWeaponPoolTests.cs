@@ -9,9 +9,8 @@ namespace Cryptforge.Tests
 {
     // docs/70's three shared weapons in the scene (built 2026-12-07 behind development/shared-weapons.txt): the one body that
     // decides the pool for the scene's CombatSetup and the simulation's FoundryLevers.SharedWeapons (SharedWeaponPool) - when
-    // the three join, and the pool they make, in its order - and the pure pieces of the scene's look: the strike the three
-    // leave to SharedWeaponsView (EffectArt) and the placeholder icons they borrow until the owner's are painted
-    // (PlaceholderWeaponIcons). In CombatChecks and Unity's EditMode; the switch's file is DevelopmentSwitchTests'.
+    // the three join, and the pool they make, in its order - and the strike the three
+    // leave to SharedWeaponsView (EffectArt). Their painted icons are UpgradeIconSetTests'. In CombatChecks and Unity's EditMode; the switch's file is DevelopmentSwitchTests'.
     public sealed class SharedWeaponPoolTests
     {
         private static readonly string[] Six =
@@ -95,30 +94,6 @@ namespace Cryptforge.Tests
             Assert.That(EffectArt.StrikeFor(SearingLanceRule.WeaponId, WeaponBehavior.Pierce), Is.EqualTo(StrikeEffect.SharedWeapon));
             Assert.That(EffectArt.StrikeFor(WeaponRoster.MagmaMortarId, WeaponBehavior.Area), Is.EqualTo(StrikeEffect.MortarBlast));
             Assert.That(EffectArt.StrikeFor("weapon_staff", WeaponBehavior.Area), Is.EqualTo(StrikeEffect.StaffBlast));
-        }
-
-        // Placeholders until the owner paints docs/70 section 9's icons: each of the three and its three lines borrows the
-        // icon of a weapon or line the scene already offers, tinted with its own light; nothing else borrows; no tint is the
-        // telegraphs' red-orange.
-        [Test]
-        public void EachOfTheThreeAndItsLinesBorrowsAnOfferedIcon()
-        {
-            var placeholders = DescentSimulation.SharedWeapons()
-                .SelectMany(w => new[] { w.Id }.Concat(w.Lines.Select(l => l.Id))).ToArray();
-            Assert.That(placeholders.Length, Is.EqualTo(12));
-            Assert.That(Enumerable.Range(0, PlaceholderWeaponIcons.Count).Select(PlaceholderWeaponIcons.IdAt),
-                Is.EquivalentTo(placeholders));
-            var offered = new[] { DescentSimulation.MagmaMortar(), DescentSimulation.CinderSaw(), DescentSimulation.ForgeBow() }
-                .SelectMany(w => new[] { w.Id }.Concat(w.Lines.Select(l => l.Id))).ToArray();
-            foreach (string id in placeholders)
-            {
-                Assert.That(PlaceholderWeaponIcons.TryBorrow(id, out string borrowed, out Rgba tint), Is.True, id);
-                Assert.That(offered, Does.Contain(borrowed), id);
-                Assert.That(tint, Is.Not.EqualTo(new Rgba(255, 90, 60)), id + ": not the telegraphs' red-orange");
-                Assert.That(tint.R + tint.G + tint.B, Is.GreaterThan(400), id + ": a light tint, so the icon reads");
-            }
-            foreach (string other in new[] { "weapon_sword", WeaponRoster.MagmaMortarId, "line_magma_mortar_damage", "tome_force", null, "" })
-                Assert.That(PlaceholderWeaponIcons.TryBorrow(other, out _, out _), Is.False, other ?? "null");
         }
     }
 }

@@ -297,6 +297,7 @@ namespace Cryptforge.UI
         public bool UsesPaintedSaw => _paintedArt != null && _paintedArt.HasCinderSaw;
         // Optional: the skills' painted effects; without them the skills draw the pixel art.
         [SerializeField] private SkillEffectArtSet _skillArt;
+        public SkillEffectArtSet SkillArt => _skillArt;
         public bool UsesPaintedSkills => _skillArt != null && _skillArt.IsValid;
         // Optional: the painted double slash, crit star, smoke, coin and numerals; without them, EffectArt's pixel art.
         [SerializeField] private CombatFeedbackArtSet _feedbackArt;

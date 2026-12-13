@@ -659,3 +659,45 @@ MonoBehaviour:
       Y: 47
       Width: 81
       Height: 82
+  _bleedMarks:
+    Sheet: {fileID: 2800000, guid: 241c49d0c9564ac49827becc198f20eb, type: 3}
+    SheetWidth: 48
+    SheetHeight: 348
+    TexelsPerUnit: 200
+    Pivot: {x: 0.5, y: 0.04}
+    Frames:
+    - X: 0
+      Y: 300
+      Width: 48
+      Height: 48
+    - X: 0
+      Y: 250
+      Width: 48
+      Height: 48
+    - X: 0
+      Y: 200
+      Width: 48
+      Height: 48
+  _bleedDrop:
+    Sheet: {fileID: 2800000, guid: 241c49d0c9564ac49827becc198f20eb, type: 3}
+    SheetWidth: 48
+    SheetHeight: 348
+    TexelsPerUnit: 200
+    Pivot: {x: 0.5, y: 0.84}
+    Frames:
+    - X: 0
+      Y: 150
+      Width: 48
+      Height: 48
+    - X: 0
+      Y: 100
+      Width: 48
+      Height: 48
+    - X: 0
+      Y: 50
+      Width: 48
+      Height: 48
+    - X: 0
+      Y: 0
+      Width: 48
+      Height: 48

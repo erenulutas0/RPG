@@ -1424,3 +1424,12 @@ On the phone (docs/23's development APK): the files of 9.1, then each skill by h
   planted just after the window may still be turned. Not changed here (the dash's rule since 2026-12-06).
 - **The unlock's timing** - the simulation plays the skills from the run's start as if forged, as docs/57 phase 2, docs/69
   5.8 and docs/46's proposal did.
+
+## The bleed's painted mark (2026-12-13)
+
+The owner's P5 paintings (image generation) replace the placeholder rift. `Tools/ArtReview/bleed_marks` holds the seven, and
+`build_bleed_marks.py` packs them on `VFX_Skill_Bleed.png` (48x348, 16 KiB as ASTC) and into `SkillEffectArtSet`'s `_bleedMarks`
+and `_bleedDrop`. `BleedMarksView` shows one cut for one wound pooled on the enemy, two for two and three for three or more, 25 to
+31 pixels tall on a phone of 144 a unit, until the bleed stops; each tick sheds a droplet that falls and bursts (four drawings,
+0.28 s, gone before the next tick). Still for nobody but a hero with Quicksilver Stride, and no rule changed. To see on the
+phone: the single cut over the brightest lava, its weakest contrast.
