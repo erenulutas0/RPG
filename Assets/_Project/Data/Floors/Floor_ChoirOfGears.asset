@@ -19,40 +19,40 @@ MonoBehaviour:
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+      - {fileID: 11400000, guid: e0e6142af81348eeb473daac7db99d27, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+      - {fileID: 11400000, guid: f00b6ad1fffb4ce889ef8607da885142, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     _forgeOptions: []
   - _displayName: Cog Aisle
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 1000000000000000000000000000000a, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+      - {fileID: 11400000, guid: 1b42f030f5dc4b28b11f9629c228fd23, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     - _enemies:
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     _forgeOptions: []
   - _displayName: Chapel Gate
     _kind: 0
     _waves:
     - _enemies:
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-      - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+      - {fileID: 11400000, guid: e0e6142af81348eeb473daac7db99d27, type: 2}
+      - {fileID: 11400000, guid: e0e6142af81348eeb473daac7db99d27, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     _forgeOptions: []
   - _displayName: The Bellfounder's Forge
     _kind: 1
@@ -65,17 +65,17 @@ MonoBehaviour:
     _waves:
     - _enemies:
       - {fileID: 11400000, guid: f499be8ba5da4b62a24df6993c7d2080, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
+      - {fileID: 11400000, guid: e0e6142af81348eeb473daac7db99d27, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     _forgeOptions: []
   - _displayName: The Belfry
     _kind: 3
     _waves:
     - _enemies:
       - {fileID: 11400000, guid: f870bf9290134f9eaf992351743a2413, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
-      - {fileID: 11400000, guid: 10000000000000000000000000000019, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+      - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
     _forgeOptions: []
   _enemyHealthMultiplier: 2.058
   _enemyDamageMultiplier: 1.89336
@@ -87,9 +87,9 @@ MonoBehaviour:
   _foundryGateBlowScale: 0
   _foundryGateWeaponScale: 2.5
   _foundryHorde:
-  - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
-  - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
-  - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
+  - {fileID: 11400000, guid: 1b7dfe0708fe47cb880d5f04de5f70de, type: 2}
+  - {fileID: 11400000, guid: e0e6142af81348eeb473daac7db99d27, type: 2}
+  - {fileID: 11400000, guid: f00b6ad1fffb4ce889ef8607da885142, type: 2}
   _modifier: {fileID: 0}
   _nextFloor: {fileID: 11400000, guid: 770ec92023ef48a18c24e376c38e2c63, type: 2}
   _theme: 0

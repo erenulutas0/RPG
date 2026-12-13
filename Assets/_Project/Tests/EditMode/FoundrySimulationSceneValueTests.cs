@@ -822,13 +822,30 @@ namespace Cryptforge.Tests
         // An enemy of the simulation against its asset. The Pollen Wraith is the Cinder Mite reskinned (the lead's decision
         // 2026-11-17): where wraiths are allowed (floor 3), a Wraith of the asset stands where the simulation has its Mite
         // (DescentSimulation.PollenWraith, the Mite itself under the Mite's name), its own name and every number the Mite's.
-        // Elsewhere a Wraith fails on its name.
+        // Elsewhere a Wraith fails on its name. The Choir's own crowd (docs/72 10) is the same: ChoirCrowd's four bodies stand
+        // where the simulation has the creature each replaces, every number its.
+        internal static readonly (string Id, string Name, DescentSimulation.Enemy Played)[] ChoirCrowd =
+        {
+            ("enemy_tin_chorister", "Tin Chorister", DescentSimulation.Mite),
+            ("enemy_bellows_drudge", "Bellows Drudge", DescentSimulation.Grunt),
+            ("enemy_ticker", "Ticker", DescentSimulation.Runner),
+            ("enemy_cog_penitent", "Cog Penitent", DescentSimulation.Tank)
+        };
+
         private static void AssertEnemy(EnemyDefinition definition, DescentSimulation.Enemy enemy, string where, bool wraiths = false)
         {
             bool wraith = wraiths && definition.Id == PollenWraithId;
             if (wraith)
                 Assert.That(enemy, Is.SameAs(DescentSimulation.PollenWraith), where + ": the simulation plays the Wraith as its Mite");
-            Assert.That(definition.DisplayName, Is.EqualTo(wraith ? "Pollen Wraith" : enemy.Name), where);
+            string name = wraith ? "Pollen Wraith" : enemy.Name;
+            foreach ((string id, string shown, DescentSimulation.Enemy played) in ChoirCrowd)
+            {
+                if (!where.StartsWith("floor_choir_of_gears") || definition.Id != id)
+                    continue;
+                Assert.That(enemy, Is.SameAs(played), where + ": the simulation plays the creature it replaces");
+                name = shown;
+            }
+            Assert.That(definition.DisplayName, Is.EqualTo(name), where);
             Assert.That(definition.MaximumHealth, Is.EqualTo(enemy.Health), where);
             Assert.That(definition.MoveSpeed, Is.EqualTo(enemy.Speed), where);
             Assert.That(definition.ExperienceReward, Is.EqualTo(enemy.Experience), where);

@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec76f54135d844f881ee6222cf455ad2, type: 3}
+  m_Name: BellowsDrudgeArtSet
+  m_EditorClassIdentifier: 
+  _front:
+  - Body: {fileID: 21300000, guid: f2bde2e10fdc4e0881b770e580f84c35, type: 3}
+    Flash: {fileID: 21300000, guid: 91235414301840d49dc1c7e3923dd114, type: 3}
+  - Body: {fileID: 21300000, guid: b758401968814d8686dad1410c55e5c7, type: 3}
+    Flash: {fileID: 21300000, guid: 6d6a520af51e47ccb5a5371f7da1de02, type: 3}
+  - Body: {fileID: 21300000, guid: 96d050ac103f499d9949716e050acee8, type: 3}
+    Flash: {fileID: 21300000, guid: 07ad8132babd4d89a9c1e6248a9f086d, type: 3}
+  - Body: {fileID: 21300000, guid: 14c24d15aa354df880655865cd2be429, type: 3}
+    Flash: {fileID: 21300000, guid: f903df9318584d818578c3972d49a424, type: 3}
+  - Body: {fileID: 21300000, guid: 158b984e794247c9979bfbf98613c1d1, type: 3}
+    Flash: {fileID: 21300000, guid: af0124520073425e88445ceed2c9f1a1, type: 3}
+  - Body: {fileID: 21300000, guid: 1604e1566800463584dd2d6efd3af570, type: 3}
+    Flash: {fileID: 21300000, guid: daf8cdc0c41544558d3640574485ea11, type: 3}
+  _rear:
+  - Body: {fileID: 21300000, guid: 8a41201164394cd7acaa653adcb57b9c, type: 3}
+    Flash: {fileID: 21300000, guid: 787b3f27e2964f71aee79d233ef5b05d, type: 3}
+  - Body: {fileID: 21300000, guid: 0899f4702b3d43408350c75e6824ba62, type: 3}
+    Flash: {fileID: 21300000, guid: 203b4855234f4e3a87b6c7918c66f2a0, type: 3}
+  - Body: {fileID: 21300000, guid: 4799e177e7ae4d37bc616c0fcae2ea5d, type: 3}
+    Flash: {fileID: 21300000, guid: 506597ea93fa4567a257f6e85d00e073, type: 3}
+  - Body: {fileID: 21300000, guid: e7107f968feb462d95d17f038aa8f690, type: 3}
+    Flash: {fileID: 21300000, guid: e73b944847134918831430d40190ebab, type: 3}
+  - Body: {fileID: 21300000, guid: be45f5e39ce84c7ba088d65022d6e3fd, type: 3}
+    Flash: {fileID: 21300000, guid: 007c6f1b80e94b49a8ca2d2fcf0eb29c, type: 3}
+  - Body: {fileID: 21300000, guid: dd25396a70af47b38e8036848249bad8, type: 3}
+    Flash: {fileID: 21300000, guid: 23d83f41d4a940338a9352adc7333449, type: 3}
+  _death:
+  - {fileID: 21300000, guid: bee318580fc84c7ebde5108903b8babb, type: 3}
+  - {fileID: 21300000, guid: 9ad25a981aa049c583f5cdb81c1508ec, type: 3}
+  _visualTop: 1.025
+  _shadowWidth: 0.8
+  _walkCycleDistance: 0.7
+  _strikeWindup:
+  - Body: {fileID: 21300000, guid: c8051cecc47f40a998a9636ea81c1235, type: 3}
+    Flash: {fileID: 21300000, guid: 2f72b2b574924c4d96493d1742c9bdda, type: 3}
+  - Body: {fileID: 21300000, guid: 98e6a7c01ebd4edb909b7ab78f7ce058, type: 3}
+    Flash: {fileID: 21300000, guid: 59fdd72063ad4f6db6bdaf7459f5e238, type: 3}
+  _strikeWindupSeconds: 0.2
+  _deathFront:
+  - {fileID: 21300000, guid: 0475fa26f744445da210c9f47b2b0da8, type: 3}
+  - {fileID: 21300000, guid: 0e211b597de64ec9afe6e17b047549ae, type: 3}
+  - {fileID: 21300000, guid: fe9b094a36b84f4fbaf490a109ac2c5e, type: 3}
+  - {fileID: 21300000, guid: 122c51a564954d3ab0533da0cb7de54e, type: 3}
+  - {fileID: 21300000, guid: db01dd3bef7a4889873cf35b8f1213b6, type: 3}
+  - {fileID: 21300000, guid: db01dd3bef7a4889873cf35b8f1213b6, type: 3}
+  - {fileID: 21300000, guid: db01dd3bef7a4889873cf35b8f1213b6, type: 3}
+  - {fileID: 21300000, guid: 9ad25a981aa049c583f5cdb81c1508ec, type: 3}
+  - {fileID: 21300000, guid: 9ad25a981aa049c583f5cdb81c1508ec, type: 3}
+  - {fileID: 21300000, guid: 9ad25a981aa049c583f5cdb81c1508ec, type: 3}
+  _deathRear:
+  - {fileID: 21300000, guid: 348200b22e964229ac7764e1601a20b6, type: 3}
+  - {fileID: 21300000, guid: 9c1616cf3b1343c090d303c700759878, type: 3}
+  - {fileID: 21300000, guid: f1cf777c49cc4388905284807fe200ba, type: 3}
+  - {fileID: 21300000, guid: 0c58b8cef548471484d8bbc26fdd337e, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  - {fileID: 21300000, guid: 632006b698ac40c79022abc8bf2d2ad5, type: 3}
+  _deathStep: 0.06
+  _frost: {fileID: 0}
+  _gloam: {fileID: 0}

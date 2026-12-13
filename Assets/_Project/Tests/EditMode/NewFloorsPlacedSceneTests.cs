@@ -125,7 +125,7 @@ namespace Cryptforge.Tests
             Assert.That(NewFloorStart.Layout(key), Is.SameAs(floor.Layout));
             Assert.That(NewFloorStart.Hazard(key), Is.EqualTo(key == NewFloorStart.Choir ? FloorHazard.Bell : FloorHazard.AshTide));
 
-            // Its gate: the floor's boss out of G with two Cinder Mites - Nine on the Choir at his fitted share and baton
+            // Its gate: the floor's boss out of G with two small ones - Nine on the Choir at his fitted share and baton
             // (docs/71 11, 11.11), the Starved Astronomer on the Observatory at his fitted share (docs/71 12.5) with the rule's
             // own blow and sextant.
             int boss = Array.IndexOf(floor.Kinds, RoomKind.Boss);
@@ -149,9 +149,11 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(DescentSimulation.FloorThreeGateSeconds), "the Gardens' 3:00");
             int elite = Array.IndexOf(floor.Kinds, RoomKind.Elite);
             Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_bell_thrall" : "enemy_lens_stalker"), "its elite post's own (docs/72)");
-            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_pollen_wraith" : "enemy_void_moth"));
-            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(1).Id, Is.EqualTo(nine ? "enemy_cinder_mite" : "enemy_void_moth"),
-                "the moths escort the Observatory's boss");
+            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_tin_chorister" : "enemy_void_moth"));
+            Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(1).Id, Is.EqualTo(nine ? "enemy_tin_chorister" : "enemy_void_moth"),
+                "the moths escort the Observatory's boss, two Choristers the Choir's");
+            if (nine)
+                AssertTheChoirsCrowd(asset);
             AssertHusher(asset, nine);
 
             // Its tier: the growth above a floor the simulation's floor carries, read by the same never-inlined bodies.
@@ -167,6 +169,21 @@ namespace Cryptforge.Tests
             Assert.That(asset.AuthoredHealthAt(number), Is.EqualTo(asset.EnemyHealthMultiplier), "not raised: it is climb-scaled");
         }
 
+        // docs/72 section 10: every body on the Choir is its own - none of floor 1's lava creatures or floor 3's Wraith is left
+        // in a wave or in the horde, and each of the four stands somewhere on it.
+        private static void AssertTheChoirsCrowd(FloorDefinition asset)
+        {
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int room = 0; room < asset.RoomCount; room++)
+                for (int wave = 0; wave < asset.RoomAt(room).WaveCount; wave++)
+                    for (int e = 0; e < asset.RoomAt(room).WaveAt(wave).EnemyCount; e++)
+                        seen.Add(asset.RoomAt(room).WaveAt(wave).EnemyAt(e).Id);
+            Assert.That(seen, Is.EquivalentTo(new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker",
+                "enemy_cog_penitent", "enemy_bell_thrall", "enemy_choirmaster_nine" }));
+            Assert.That(new[] { asset.HordeRoleAt(0).Id, asset.HordeRoleAt(1).Id, asset.HordeRoleAt(2).Id },
+                Is.EqualTo(new[] { "enemy_tin_chorister", "enemy_bellows_drudge", "enemy_ticker" }));
+        }
+
         // docs/72 section 3: the Choir's horde has its Husher, the Grunt's body at HusherRule's scales as the simulation reads
         // them (HordeBody); no other floor has one.
         private static void AssertHusher(FloorDefinition asset, bool choir)
@@ -177,7 +194,7 @@ namespace Cryptforge.Tests
                 return;
             }
             EnemyDefinition husher = asset.HordeHusher, grunt = asset.HordeRoleAt(1);
-            Assert.That((husher.Id, grunt.Id), Is.EqualTo(("enemy_husher", "enemy_grunt")));
+            Assert.That((husher.Id, grunt.Id), Is.EqualTo(("enemy_husher", "enemy_bellows_drudge")));
             Assert.That(husher.MaximumHealth, Is.EqualTo(HusherRule.Scaled(grunt.MaximumHealth, HusherRule.HealthScale)));
             Assert.That(husher.Weapon.Damage, Is.EqualTo(HusherRule.Scaled(grunt.Weapon.Damage, HusherRule.DamageScale)));
             Assert.That((husher.Weapon.Interval, husher.Weapon.Range, husher.Weapon.InitialDelay),

@@ -304,6 +304,10 @@ enemy_mirror_sentry.name	Mirror Sentry	Ayna Nöbetçisi	Floor 2 elite.
 enemy_pollen_wraith.name	Pollen Wraith	Polen Hortlağı	Floor 3 enemy.
 enemy_husher.name	Husher	Susturucu	Floor 4 enemy (docs/72): a hooded monk who puts out a pillar's shelter. Susturucu: the one who silences.
 enemy_bell_thrall.name	Bell Thrall	Çan Kölesi	Floor 4 elite (docs/72), chained to his hand bell.
+enemy_tin_chorister.name	Tin Chorister	Teneke Korist	Floor 4's tiny one (docs/72 10): a wind-up tin singer. Korist: a member of a choir.
+enemy_bellows_drudge.name	Bellows Drudge	Körük Irgatı	Floor 4's medium one (docs/72 10): a walking forge bellows. Irgat: a drudge.
+enemy_ticker.name	Ticker	Tiktak	Floor 4's fast one (docs/72 10): a metronome that ran away; the sound it makes.
+enemy_cog_penitent.name	Cog Penitent	Çark Çilekeşi	Floor 4's heavy one (docs/72 10): carries a clock's wheel as its penance.
 enemy_void_moth.name	Void Moth	Boşluk Güvesi	Floor 5 enemy (docs/72), flies over ledges.
 enemy_lens_stalker.name	Lens Stalker	Mercek Avcısı	Floor 5 elite (docs/72), burns the hero's spot from afar.
 

@@ -1,5 +1,6 @@
-"""Packs the four enemies of floors 4 and 5 (docs/72), the owner's Blender delivery of finished sprites, into the game's
-sprites and their EnemyArtSets, on the horde's and the elites' contract (the Pollen Wraith's, the Cinder Bloom's).
+"""Packs the enemies of floors 4 and 5 (docs/72) and the crowd that walks round them (docs/72 10), the owner's Blender
+deliveries of finished sprites, into the game's sprites and their EnemyArtSets, on the horde's and the elites' contract (the
+Pollen Wraith's, the Cinder Bloom's).
 
     python Tools/ArtReview/PackNewFloorEnemies.py [--out DIR]
 
@@ -22,7 +23,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 CHARACTERS = ROOT / 'Assets/_Project/Art/Characters'
-SRC = ROOT / 'ArtDirection/2026-12-12/new-floor-enemies-01'
+FOUR = ROOT / 'ArtDirection/2026-12-12/new-floor-enemies-01'
+CHOIR = ROOT / 'ArtDirection/2026-12-13/new-floor-crowd-01/choir'
 SET_SCRIPT_GUID = 'ec76f54135d844f881ee6222cf455ad2'    # Scripts/Art/Unity/EnemyArtSet.cs.meta
 FACINGS = ['front', 'rear']
 WALK = ['idle', 'step-a', 'step-b', 'strike', 'pass-a', 'pass-b']       # the set's order (EnemyArtSet)
@@ -33,6 +35,11 @@ CREATURES = {
     'void-moth': dict(name='VoidMoth', walk=WALK[:4], acts=[], dying=4, shadow=.42, beat=.18, cycle=.5),
     'lens-stalker': dict(name='LensStalker', walk=WALK, acts=['focus-0', 'focus-1', 'leap-0', 'leap-1'], dying=5, shadow=.9,
                          beat=.22),
+    # The Choir's crowd (docs/72 10): each takes the walk and the strike's beat of the creature it stands in for.
+    'tin-chorister': dict(name='TinChorister', walk=WALK, acts=[], dying=5, shadow=.42, beat=.18, src=CHOIR),
+    'bellows-drudge': dict(name='BellowsDrudge', walk=WALK, acts=[], dying=5, shadow=.8, beat=.2, src=CHOIR),
+    'ticker': dict(name='Ticker', walk=WALK, acts=[], dying=5, shadow=.44, beat=.15, src=CHOIR),
+    'cog-penitent': dict(name='CogPenitent', walk=WALK, acts=[], dying=5, shadow=1.05, beat=.25, src=CHOIR),
 }
 PPU, MARGIN, SEEN, ANDROID_MAX, BODY_FORMAT, FLASH_FORMAT = 128, 2, 12, 512, 48, 50
 DEATH_STEP, DEATH_STEPS = .06, 10
@@ -42,8 +49,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--out')
 args = parser.parse_args()
 BASE = Path(args.out) if args.out else CHARACTERS
-meta = json.loads((SRC / 'frames.json').read_text(encoding='utf-8'))
-assert meta['ppu'] == PPU
+METAS = {src: json.loads((src / 'frames.json').read_text(encoding='utf-8')) for src in (FOUR, CHOIR)}
+assert all(meta['ppu'] == PPU for meta in METAS.values())
 TEMPLATE = (CHARACTERS / 'GlassRegent/CHR_GlassRegent_front_idle.png.meta').read_text(encoding='utf-8')
 ANDROID = re.compile(r'(    buildTarget: Android\n(?:    [^\n]*\n)*?    textureFormat: )(\d+)')
 assert ANDROID.search(TEMPLATE).group(2) == str(BODY_FORMAT)
@@ -96,7 +103,8 @@ def cut(image, rect):
 
 report = {}
 for key, creature in CREATURES.items():
-    info = meta['creatures'][key]
+    src = creature.get('src', FOUR)
+    info = METAS[src]['creatures'][key]
     (cw, ch), (px, py) = info['canvas'], info['pivot']
     row = ch - py
     out = BASE / creature['name']
@@ -109,7 +117,7 @@ for key, creature in CREATURES.items():
     written = []
 
     def load(name):
-        image = np.array(Image.open(SRC / 'sprites-final' / key / (name + '.png')).convert('RGBA'))
+        image = np.array(Image.open(src / 'sprites-final' / key / (name + '.png')).convert('RGBA'))
         assert image.shape[:2] == (ch, cw), name
         return image
 

@@ -10,7 +10,8 @@ namespace Cryptforge.Tests
 {
     // docs/72: the painted sets of the Husher, the Bell Thrall, the Void Moth and the Lens Stalker (the owner's Blender
     // delivery, packed by Tools/ArtReview/PackNewFloorEnemies.py) keep the horde's and the elites' contract; their prefabs
-    // wear them, carry their act and its drawings; and the textures import as the bosses' do.
+    // wear them, carry their act and its drawings; and the textures import as the bosses' do. The Choir's crowd (docs/72 10)
+    // keeps the same contract without an act, each the body and the numbers of the creature it stands in for.
     public sealed class NewFloorEnemyArtSetTests
     {
         private const string Characters = "Assets/_Project/Art/Characters/";
@@ -25,6 +26,10 @@ namespace Cryptforge.Tests
         [TestCase("BellThrall", 6, 1.5f, 1.8f)]
         [TestCase("VoidMoth", 4, .7f, 1f)]
         [TestCase("LensStalker", 6, 1.6f, 1.9f)]
+        [TestCase("TinChorister", 6, .5f, .7f)]
+        [TestCase("BellowsDrudge", 6, .95f, 1.1f)]
+        [TestCase("Ticker", 6, 1.05f, 1.25f)]
+        [TestCase("CogPenitent", 6, 1.2f, 1.35f)]
         public void TheSetKeepsTheContract(string name, int frames, float low, float high)
         {
             EnemyArtSet set = Set(name);
@@ -93,10 +98,42 @@ namespace Cryptforge.Tests
             }
         }
 
+        [TestCase("TinChorister", "PollenWraith", .9f)]
+        [TestCase("TinChorister", "CinderMite", .9f)]
+        [TestCase("BellowsDrudge", "Grunt", .7f)]
+        [TestCase("Ticker", "Runner", 1f)]
+        [TestCase("CogPenitent", "Tank", .6f)]
+        public void TheChoirsCrowdIsWhatItReplacesInItsOwnLook(string name, string replaced, float cycle)
+        {
+            EnemyDefinition own = Definition(name), old = Definition(replaced);
+            Assert.That(own, Is.Not.Null);
+            Assert.That((own.MaximumHealth, own.MoveSpeed, own.GoldReward, own.ExperienceReward, own.Flies),
+                Is.EqualTo((old.MaximumHealth, old.MoveSpeed, old.GoldReward, old.ExperienceReward, old.Flies)));
+            Assert.That(own.Weapon, Is.SameAs(old.Weapon));
+            Assert.That(own.Id, Is.Not.EqualTo(old.Id));
+            Assert.That(own.Prefab, Is.Not.Null.And.Not.SameAs(old.Prefab));
+            GameObject prefab = own.Prefab.gameObject;
+            Assert.That(prefab.name, Is.EqualTo(name));
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(prefab), Is.Not.Null, "a variant of the Grunt's");
+            Assert.That(prefab.GetComponent<ActingEnemy>(), Is.Null);
+            var look = new SerializedObject(prefab.GetComponent<EnemyLookView>());
+            var oldLook = new SerializedObject(old.Prefab.GetComponent<EnemyLookView>());
+            Assert.That(look.FindProperty("_paintedArt").objectReferenceValue, Is.SameAs(Set(name)));
+            Assert.That(look.FindProperty("_look").intValue, Is.EqualTo(oldLook.FindProperty("_look").intValue));
+            Assert.That(new SerializedObject(Set(name)).FindProperty("_walkCycleDistance").floatValue, Is.EqualTo(cycle));
+            if (replaced != "CinderMite")
+                Assert.That(Set(name).StrikeWindupSeconds,
+                    Is.EqualTo(((EnemyArtSet)oldLook.FindProperty("_paintedArt").objectReferenceValue).StrikeWindupSeconds));
+        }
+
         [TestCase("Husher", 48)]
         [TestCase("BellThrall", 48)]
         [TestCase("VoidMoth", 30)]
         [TestCase("LensStalker", 56)]
+        [TestCase("TinChorister", 40)]
+        [TestCase("BellowsDrudge", 40)]
+        [TestCase("Ticker", 40)]
+        [TestCase("CogPenitent", 40)]
         public void TheTexturesImportAsThePhoneReadsThem(string name, int count)
         {
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { Characters + name });

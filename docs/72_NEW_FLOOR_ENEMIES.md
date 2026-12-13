@@ -421,3 +421,23 @@ the great bell or the ash tide, so its runs on floors 4 and 5 measure nothing ye
 **Held to the simulation** by `NewFloorsPlacedSceneTests` (every wave, horde role and number of both floors, the Husher against the
 Grunt), `NineSceneTests` and `AstronomerSceneTests`; played by `NewFloorEnemiesFlowTests`; the drawings by `NewFloorEnemyArtSetTests`.
 Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ChoirEnemies|ObservatoryEnemies`. No phone has played it.
+
+## 10. The Choir's own crowd (2026-12-13)
+
+Round the Husher and the Thrall still walked floor 1's lava creatures and floor 3's Wraith. Four creatures of the hall take their
+places on floor 4. **A new look, no new rule**: each has the health, the weapon, the speed and the rewards of the one it replaces, so
+the simulation plays the same bodies under their old names and nothing had to be fitted.
+
+| Creature | In place of | Where |
+|---|---|---|
+| Tin Chorister (Teneke Korist), a wind-up tin singer | Pollen Wraith, Cinder Mite | the halls, the horde's role 0, the post's two, Nine's escort |
+| Bellows Drudge (Körük Irgatı), a walking forge bellows | Grunt | the halls, the horde's role 1, the post |
+| Ticker (Tiktak), a metronome that ran away | Runner | a hall, the horde's role 2 |
+| Cog Penitent (Çark Çilekeşi), a clock's wheel on its back | Tank | Cog Aisle |
+
+- The Husher is still the Grunt's body at `HusherRule`'s scales; it now walks in as the next Drudge.
+- Art: the owner's Blender delivery (`ArtDirection/2026-12-13/new-floor-crowd-01/choir`), 104 drawings packed to 160 sprites by
+  `Tools/ArtReview/PackNewFloorEnemies.py`, 2.4 MiB on Android. Walk cycles .9, .7, 1.0 and .6 units, the strike's beat the old one's.
+- Floors 1-3 keep their creatures, and the Observatory its stand-ins until its own three come (Ash Scribe, Arc Hound, Fallen Star).
+- Held by `NewFloorEnemyArtSetTests.TheChoirsCrowdIsWhatItReplacesInItsOwnLook`, `NewFloorsPlacedSceneTests` (no other creature is
+  left on the floor) and `FoundrySimulationSceneValueTests.ChoirCrowd`. The Turkish names are drafts for the owner.

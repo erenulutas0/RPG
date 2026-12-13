@@ -63,8 +63,8 @@ namespace Cryptforge.Tests
             Assert.That(gate.WaveAt(0).EnemyAt(0), Is.SameAs(Load<EnemyDefinition>(Definition)), "Nine at the Choir's gate");
             Assert.That(floor.Rooms[boss][0][0], Is.SameAs(DescentSimulation.ChoirmasterNine));
             Assert.That(gate.WaveAt(0).EnemyCount, Is.EqualTo(3));
-            Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_cinder_mite"), "the stand-in's escort kept");
-            Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_cinder_mite"));
+            Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_tin_chorister"), "his escort two of his choir (docs/72 10)");
+            Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_tin_chorister"));
 
             // His share, his baton and the rule's own blow, as the simulation's floor carries them and its levers read them.
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.NineGateShare).And.EqualTo(3.5f));

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00000000000000000000000000000006, type: 3}
+  m_Name: Enemy_CogPenitent
+  m_EditorClassIdentifier: 
+  _id: enemy_cog_penitent
+  _displayName: Cog Penitent
+  _maximumHealth: 120
+  _weapon: {fileID: 11400000, guid: 1000000000000000000000000000000c, type: 2}
+  _prefab: {fileID: 6228160506082546333, guid: 5f50c623ed6a4c619d4a7297b97e9b21, type: 3}
+  _goldReward: 10
+  _experienceReward: 10
+  _moveSpeed: 0.9
