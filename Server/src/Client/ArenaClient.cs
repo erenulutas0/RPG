@@ -136,9 +136,18 @@ namespace Cryptforge.Server.Client
 
         public bool HasPendingFight => _store.LoadPendingFight() != null;
 
-        // A new fight. Its key and request are stored before anything is sent; only an answer clears them.
+        // What Fight answers while an earlier fight is still pending: resume that one first.
+        public const string FightPendingCode = "fight_pending";
+
+        // A new fight. Its key and request are stored before anything is sent; only an answer clears them. Refused while
+        // an earlier fight is pending, so its key is never overwritten (task 16).
         public Task<CallResult<FightReply>> Fight(FightRequest request, CancellationToken cancellation = default)
         {
+            if (HasPendingFight)
+            {
+                return Task.FromResult(CallResult<FightReply>.Of(CallOutcome.Refused, 0, FightPendingCode,
+                    "An earlier fight has no answer yet; resume it first."));
+            }
             var pending = new PendingFight { key = Guid.NewGuid().ToString("N"), request = _json.Write(request) };
             _store.SavePendingFight(pending);
             return Send(pending, cancellation);
@@ -157,7 +166,12 @@ namespace Cryptforge.Server.Client
             FightRequest request = _json.Read<FightRequest>(pending.request);
             CallResult<FightReply> result = await Call<FightReply>("POST", "/v1/arena/fights", request, authed: true, retry: true,
                 cancellation, idempotencyKey: pending.key);
-            if (result.Outcome != CallOutcome.Offline)
+            // Forgotten only on an answer about the fight itself: a success, or a refusal that will not change on a
+            // resend. Kept while the server may never have seen it - offline, busy (5xx, 429), or a sign-in that failed
+            // before the fight was sent (status 0) - since a fight made under that key must still be shown (task 16).
+            bool unanswered = result.Outcome == CallOutcome.Offline ||
+                              result.Outcome == CallOutcome.Refused && (result.Status == 0 || result.Status == 429 || result.Status >= 500);
+            if (!unanswered)
                 _store.ClearPendingFight();
             return result;
         }
@@ -266,7 +280,11 @@ namespace Cryptforge.Server.Client
                 if (!session.IsOk)
                     return session.Outcome;
                 _token = session.Value.token;
-                _tokenExpires = DateTimeOffset.Parse(session.Value.expiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+                // Timed by the phone's own clock from now: the server's expiresAt read against a phone clock set days
+                // off would expire every token at once, or never (task 16).
+                _tokenExpires = session.Value.expiresInSeconds > 0
+                    ? _clock.UtcNow.AddSeconds(session.Value.expiresInSeconds)
+                    : DateTimeOffset.Parse(session.Value.expiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
                 return null;
             }
             finally

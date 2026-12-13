@@ -174,7 +174,10 @@ public static class AccountEndpoints
             s.InsertSession(new SessionRecord(Credentials.Hash(token), playerId, now, expires));
             return 0;
         });
-        return new SessionReply { token = token, expiresAt = WireTime.Format(expires) };
+        return new SessionReply
+        {
+            token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds,
+        };
     }
 
     internal static AccountReply View(PlayerRecord player) => new()

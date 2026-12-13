@@ -180,7 +180,7 @@ public sealed class AttackTests
         Assert.That(host.App.Services.GetRequiredService<Retention>().Run().Accounts, Is.EqualTo(1));
     }
 
-    private static long CountSessions(TestHost host)
+    internal static long CountSessions(TestHost host)
     {
         using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={host.Database.Path};Pooling=False");
         connection.Open();

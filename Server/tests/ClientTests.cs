@@ -27,6 +27,8 @@ public sealed class ClientTests
         Late,
         // No network at all.
         Offline,
+        // The server (or a proxy in front of it) answers 503 without doing anything.
+        Busy,
     }
 
     private sealed class FaultyTransport : ITransport
@@ -53,6 +55,8 @@ public sealed class ClientTests
                 case Fault.Offline:
                 case Fault.DropRequest:
                     throw new TransportException("dropped");
+                case Fault.Busy:
+                    return new TransportResponse { Status = 503, Body = "{\"code\":\"busy\",\"message\":\"busy\"}" };
                 case Fault.DropAnswer:
                     Interlocked.Increment(ref Sent);
                     await _inner.Send(request, cancellation);
@@ -104,8 +108,10 @@ public sealed class ClientTests
     {
         private readonly FakeClock _clock;
         public readonly List<TimeSpan> Waits = new();
+        // How far the phone's clock is from the server's (players set their clocks: THREATS.md T18).
+        public TimeSpan Skew;
         public InstantClock(FakeClock clock) => _clock = clock;
-        public DateTimeOffset UtcNow => _clock.GetUtcNow();
+        public DateTimeOffset UtcNow => _clock.GetUtcNow() + Skew;
 
         public Task Delay(TimeSpan delay, CancellationToken cancellation)
         {
@@ -302,6 +308,67 @@ public sealed class ClientTests
             Assert.That(ok.IsOk);
             CallResult<HandshakeReply> stale = await rig.Client.Handshake("1.0", CoreIdentity.RulesVersion, "0000000000000000");
             Assert.That(stale.Outcome, Is.EqualTo(CallOutcome.UpdateRequired));
+        }
+    }
+
+    // Task 16, finding 6 (review): the token's expiry was the server's time read against the phone's clock, so a phone
+    // more than a day ahead signed in again before every call - hitting the sign-in limit and filling the sessions table.
+    [TestCase(2)]
+    [TestCase(-2)]
+    public async Task APhoneClockDaysOffSignsInOnce(int days)
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            rig.Clock.Skew = TimeSpan.FromDays(days);
+            for (int i = 0; i < 6; i++)
+                Assert.That((await rig.Client.Tickets()).Outcome, Is.EqualTo(CallOutcome.Refused).Or.EqualTo(CallOutcome.Ok));
+            Assert.That(AttackTests.CountSessions(rig.Host), Is.EqualTo(1));
+        }
+    }
+
+    // Task 16, finding 7 (review): a pending fight was forgotten on any outcome but Offline - also when the request never
+    // reached the server (a busy sign-in, or 503s to the end of the retries). A fight that had been made, whose answer
+    // was lost, then could never be shown: its ticket spent, its result unknown to the phone.
+    [Test]
+    public async Task APendingFightSurvivesABusyServer()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            FightRequest request = await ReadyToFight(rig);
+            rig.Network.Next(Fault.DropAnswer, Fault.Offline, Fault.Offline, Fault.Offline);
+            Assert.That((await rig.Client.Fight(request)).Outcome, Is.EqualTo(CallOutcome.Offline));
+            Assert.That(Counts(rig).fights, Is.EqualTo(1));
+
+            // The app restarts; the server is busy through every sign-in try.
+            ArenaClient restarted = rig.Restart();
+            rig.Network.Next(Fault.Busy, Fault.Busy, Fault.Busy, Fault.Busy);
+            Assert.That((await restarted.ResumePendingFight()).IsOk, Is.False);
+            Assert.That(restarted.HasPendingFight, Is.True, "the request never reached the server");
+
+            // And busy through every fight try: still pending.
+            rig.Network.Next(Fault.Pass, Fault.Busy, Fault.Busy, Fault.Busy, Fault.Busy);
+            Assert.That((await restarted.ResumePendingFight()).IsOk, Is.False);
+            Assert.That(restarted.HasPendingFight, Is.True, "no answer to the fight itself");
+
+            // Once the server answers, the fight made the first time comes back, and nothing is pending.
+            CallResult<FightReply> shown = await restarted.ResumePendingFight();
+            Assert.That(shown.IsOk, Is.True);
+            Assert.That(restarted.HasPendingFight, Is.False);
+            Assert.That(Counts(rig).fights, Is.EqualTo(1));
+
+            // A new fight is refused while one is pending, instead of overwriting its key.
+            CallResult<OpponentsReply> offer = await restarted.Opponents();
+            request.offerId = offer.Value.offerId;
+            request.opponentId = offer.Value.opponents[0].opponentId;
+            rig.Network.Next(Fault.DropRequest, Fault.Offline, Fault.Offline, Fault.Offline);
+            Assert.That((await restarted.Fight(request)).Outcome, Is.EqualTo(CallOutcome.Offline));
+            string key = rig.Store.Pending!.key;
+            CallResult<FightReply> second = await restarted.Fight(request);
+            Assert.That(second.ErrorCode, Is.EqualTo(ArenaClient.FightPendingCode));
+            Assert.That(rig.Store.Pending!.key, Is.EqualTo(key));
         }
     }
 }

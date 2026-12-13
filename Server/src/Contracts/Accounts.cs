@@ -32,6 +32,8 @@ namespace Cryptforge.Server.Contracts
     {
         public string token = "";
         public string expiresAt = "";
+        // The token's life from now, in seconds: what a phone times it by, whatever its own clock says.
+        public int expiresInSeconds;
     }
 
     // POST /v1/account/play-games (link the signed-in account) and POST /v1/sessions/play-games (sign in with a linked
