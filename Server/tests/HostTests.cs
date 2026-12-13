@@ -15,24 +15,17 @@ public sealed class HostTests
 {
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
 
-    private static async Task<(WebApplication app, HttpClient client)> Start(string environment)
+    private static async Task<(TestHost host, HttpClient client)> Start(string environment)
     {
-        WebApplication app = ServerApp.Build(Array.Empty<string>(), builder =>
-        {
-            builder.Environment.EnvironmentName = environment;
-            builder.WebHost.UseUrls("http://127.0.0.1:0");
-        });
-        await app.StartAsync();
-        string address = app.Urls.First();
-        return (app, new HttpClient { BaseAddress = new Uri(address) });
+        TestHost host = await TestHost.Start(environment);
+        return (host, host.Client);
     }
 
     [Test]
     public async Task HealthzAnswersWithTheRules()
     {
-        (WebApplication app, HttpClient client) = await Start("Production");
+        (TestHost app, HttpClient client) = await Start("Production");
         await using (app)
-        using (client)
         {
             HttpResponseMessage response = await client.GetAsync("/healthz");
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -47,9 +40,8 @@ public sealed class HostTests
     [Test]
     public async Task TheWireUsesTheContractsFieldNames()
     {
-        (WebApplication app, HttpClient client) = await Start("Production");
+        (TestHost app, HttpClient client) = await Start("Production");
         await using (app)
-        using (client)
         {
             string body = await client.GetStringAsync("/healthz");
             using JsonDocument document = JsonDocument.Parse(body);
@@ -61,9 +53,8 @@ public sealed class HostTests
     [Test]
     public async Task TheDevDuelPlaysTheCoresFixedDuel()
     {
-        (WebApplication app, HttpClient client) = await Start("Development");
+        (TestHost app, HttpClient client) = await Start("Development");
         await using (app)
-        using (client)
         {
             DevDuelReply? reply = await client.GetFromJsonAsync<DevDuelReply>("/v1/dev/duel", Json);
             Cryptforge.Arena.DuelMatch expected = CoreIdentity.DevDuel();
@@ -78,9 +69,8 @@ public sealed class HostTests
     [Test]
     public async Task TheDevDuelDoesNotExistOutsideDevelopment()
     {
-        (WebApplication app, HttpClient client) = await Start("Production");
+        (TestHost app, HttpClient client) = await Start("Production");
         await using (app)
-        using (client)
         {
             HttpResponseMessage response = await client.GetAsync("/v1/dev/duel");
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));

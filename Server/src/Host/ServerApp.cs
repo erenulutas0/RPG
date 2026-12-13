@@ -1,5 +1,6 @@
 using System.Globalization;
 using Cryptforge.Server.Contracts;
+using Cryptforge.Server.Host.Storage;
 using Cryptforge.Server.Rules;
 
 namespace Cryptforge.Server.Host;
@@ -18,16 +19,35 @@ public static class ServerApp
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.IncludeFields = true);
         // Time comes from TimeProvider everywhere (docs/73 section 2); tests replace it with a fake clock.
         builder.Services.AddSingleton(TimeProvider.System);
+        // The store: one SQLite file, migrated at start (configuration "Server:Database"; default .data/arena.db under
+        // the content root, which Server/.gitignore keeps out of git).
+        builder.Services.AddSingleton<IStore>(services =>
+        {
+            IConfiguration configuration = services.GetRequiredService<IConfiguration>();
+            IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
+            string path = configuration["Server:Database"] ?? System.IO.Path.Combine(environment.ContentRootPath, ".data", "arena.db");
+            // How long a request waits for the write lock before it answers 503 "busy" ("Server:StorePatienceMs").
+            TimeSpan patience = TimeSpan.FromMilliseconds(
+                int.TryParse(configuration["Server:StorePatienceMs"], out int ms) && ms > 0 ? ms : 10_000);
+            return SqliteStore.OpenAndMigrate(path, patience);
+        });
         // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
         builder.Logging.ClearProviders();
         configure?.Invoke(builder);
 
         WebApplication app = builder.Build();
+        // Open and migrate the store now, not on the first request.
+        _ = app.Services.GetRequiredService<IStore>();
         app.Use(async (context, next) =>
         {
             try
             {
                 await next(context);
+            }
+            catch (StoreBusyException) when (!context.Response.HasStarted)
+            {
+                context.Response.Clear();
+                await ApiErrors.Write(context, ErrorCodes.Busy, "The server is busy; try again shortly.");
             }
             catch (Exception) when (!context.Response.HasStarted)
             {
@@ -82,6 +102,12 @@ public static class ServerApp
                     fingerprint = CoreIdentity.Hex(match.Fingerprint),
                 };
             });
+        }
+
+        if (app.Environment.IsDevelopment())
+        {
+            // Takes the write lock and counts the players: shows the store answering through the host (and its 503).
+            app.MapPost("/v1/dev/store-probe", (IStore store) => Results.Json(new { players = store.Write(s => s.CountPlayers()) }));
         }
 
         app.MapFallback(() => ApiErrors.Reply(ErrorCodes.NotFound, "No such endpoint."));

@@ -1,0 +1,135 @@
+using System.Globalization;
+using Cryptforge.Server.Rules;
+using Microsoft.Data.Sqlite;
+
+namespace Cryptforge.Server.Host.Storage;
+
+// The SQLite store (docs/73 task 03): WAL, foreign keys on every connection, one transaction per Read or Write, writes
+// begun IMMEDIATE so two writers never deadlock on a lock upgrade, and a busy database answered as StoreBusyException
+// after the store's patience instead of an error page.
+//
+// synchronous=NORMAL under WAL: a killed process never loses or tears a committed transaction; a power cut can lose the
+// last few commits but never corrupts the file. FULL would add an fsync to every commit (task 14 measures the cost).
+public sealed class SqliteStore : IStore
+{
+    private readonly string _connectionString;
+    private readonly TimeSpan _patience;
+
+    public string Path { get; }
+
+    public SqliteStore(string path, TimeSpan? patience = null)
+    {
+        Path = path;
+        _patience = patience ?? TimeSpan.FromSeconds(10);
+        string? folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(folder))
+            Directory.CreateDirectory(folder);
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Cache = SqliteCacheMode.Private,
+            Pooling = true,
+            // Microsoft.Data.Sqlite retries a busy statement itself until this many seconds pass, then throws
+            // SQLITE_BUSY; the store's patience is that wait, rounded up to whole seconds.
+            DefaultTimeout = Math.Max(1, (int)Math.Ceiling(_patience.TotalSeconds)),
+        }.ToString();
+        using SqliteConnection connection = Open();
+        Execute(connection, "PRAGMA journal_mode=WAL;");
+    }
+
+    // Opens (or creates) the database and runs every migration it lacks.
+    public static SqliteStore OpenAndMigrate(string path, TimeSpan? patience = null)
+    {
+        var store = new SqliteStore(path, patience);
+        store.MigrateTo(Migrations.Latest);
+        return store;
+    }
+
+    public int SchemaVersion
+    {
+        get
+        {
+            using SqliteConnection connection = Open();
+            return ReadVersion(connection);
+        }
+    }
+
+    // Runs the migrations above the database's version up to and including target, each in its own transaction.
+    public void MigrateTo(int target)
+    {
+        if (target < 0 || target > Migrations.Latest)
+            throw new ArgumentOutOfRangeException(nameof(target));
+        using SqliteConnection connection = Open();
+        int current = ReadVersion(connection);
+        if (current > Migrations.Latest)
+            throw new InvalidOperationException($"The database is at schema {current}, newer than this server's {Migrations.Latest}.");
+        foreach (Migrations.Migration migration in Migrations.All)
+        {
+            if (migration.Version <= current || migration.Version > target)
+                continue;
+            using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+            Execute(connection, migration.Sql, transaction);
+            Execute(connection, $"PRAGMA user_version = {migration.Version.ToString(CultureInfo.InvariantCulture)};", transaction);
+            transaction.Commit();
+        }
+    }
+
+    public T Read<T>(Func<IStoreSession, T> work) => Run(work, write: false);
+
+    public T Write<T>(Func<IStoreSession, T> work) => Run(work, write: true);
+
+    private T Run<T>(Func<IStoreSession, T> work, bool write)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        DateTime giveUpAt = DateTime.UtcNow + _patience;
+        int attempt = 0;
+        while (true)
+        {
+            try
+            {
+                using SqliteConnection connection = Open();
+                // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
+                using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
+                T result = work(new SqliteSession(connection, transaction));
+                transaction.Commit();
+                return result;
+            }
+            catch (SqliteException e) when (IsBusy(e))
+            {
+                // The driver already waited its timeout inside the statement; one more short try at most.
+                if (DateTime.UtcNow >= giveUpAt || ++attempt > 1)
+                    throw new StoreBusyException(e);
+                Thread.Sleep(5 + Random.Shared.Next(20));
+            }
+        }
+    }
+
+    private static bool IsBusy(SqliteException e) =>
+        e.SqliteErrorCode == 5 /* SQLITE_BUSY */ || e.SqliteErrorCode == 6 /* SQLITE_LOCKED */;
+
+    private SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
+        // before the store's own retry loop takes over.
+        Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250;");
+        return connection;
+    }
+
+    private static int ReadVersion(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version;";
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private static void Execute(SqliteConnection connection, string sql, SqliteTransaction? transaction = null)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+}
