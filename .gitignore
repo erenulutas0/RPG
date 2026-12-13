@@ -26,3 +26,9 @@
 /TestResults/
 .DS_Store
 Thumbs.db
+# The arena server (docs/73)
+!/Server/**/*.csproj
+!/Server/*.sln
+/Server/**/bin/
+/Server/**/obj/
+/Server/.data/

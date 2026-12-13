@@ -425,3 +425,13 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Art from the owner's ChatGPT (`ArtDirection/2026-12-13/new-floor-crowd-01/observatory` and `choir-fix-01`), 120 new sprites and the Drudge's 40 again by `Tools/ArtReview/PackNewFloorEnemies.py`, 2.2 MiB more on Android. `TASK-3.md` is done; ChatGPT has no open task.
 - Full gate on 4d497b25: EditMode 2306/2306; PlayMode 675 + the 6 known skips. CombatChecks not run (no rule changed). APK `Builds/Android/Cryptforge-Prototype-4d497b25.apk`, 90,282,003 bytes (+1.1 MB), C6CEB720..., not installed. Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ObservatoryEnemies|ChoirEnemies`; the Fallen Star is in none of them yet.
 - Waiting for the owner: the store picture (A, B or C; the lead recommends B), the seven Turkish names, Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.
+
+---
+
+## 2026-12-13 21:15 - lead (Claude Opus 5.5): the arena server goes to a second session
+
+**Özet:** Sahibin ikinci Claude hesabı arena sunucusunu yazacak. İş listesi ve kurallar docs/73'te. O hesap PR açar, lead inceler ve birleştirir. Oyunda hiçbir şey değişmedi.
+
+- `docs/73_SERVER_PLAN.md`: 16 tasks, `Server/` only, worktree `E:/Cryptforge-server` (sparse), branches `srv/NN-...`. Nothing is deployed, no account is opened, nothing is bought; the first release does not need it.
+- Checked before handing over: an ASP.NET Core process on .NET 9 hosts `Cryptforge.Arena` unchanged, with SQLite, from packages already cached on this machine; the rules' hash is the phone's (1AF9F58A1ED37422).
+- For the lead: `main` now also moves on GitHub when a PR is merged there, so fetch and merge `origin/main` into the working branch before every push. A PR that touches only `Server/` needs no Unity gate; read it, run `dotnet test Server`, merge with a merge commit.
