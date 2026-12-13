@@ -95,7 +95,7 @@ public sealed class FightService
             s.InsertFightSide(new FightSideRecord(fightId, 0, RankedBuilds.ToJson(RankedBuilds.Data(attack))));
             s.InsertFightSide(new FightSideRecord(fightId, 1, RankedBuilds.ToJson(RankedBuilds.Data(defence))));
             s.InsertMatch(new MatchRecord(fightId, seed, match.RulesVersion, CoreIdentity.Hex(match.RulesHash), CoreIdentity.Hex(match.Fingerprint),
-                match.WinsA, match.WinsB, string.Join(",", Why(match)), EventLogCodec.Plain, EventLogCodec.EncodePlain(log), rivalName));
+                match.WinsA, match.WinsB, string.Join(",", Why(match)), EventLogCodec.Current, EventLogCodec.Encode(log), rivalName));
             s.InsertFightKey(new FightKeyRecord(attackerId, key, requestHash, fightId, now));
             beforeCommit?.Invoke();
             FightReply reply = Reply(s, fightId, attackerId)!;

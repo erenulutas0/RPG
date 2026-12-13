@@ -144,3 +144,12 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   hash for the key is over its fields, each length-prefixed. Until task 09's offers, any player with a defence or any
   rival can be fought; `offerId` is carried but not checked yet. The event log is stored in `EventLogCodec`'s plain
   version 1; task 08 adds the compact compressed form.
+- **08.** The event log on the wire and in the store is `EventLogCodec` version 2: the magic, version, count and the
+  log's FNV-1a fingerprint, then a raw deflate stream of the events, each one byte (kind, side, new-round and
+  has-effect bits), the effect when present, the tick as a delta within its round, and value / extra / aux as zig-zag
+  varints. **Measured over 2,000 best-of-three duels of generated rivals: 368 events a fight; plain (version 1)
+  11,791 bytes, compact 942 bytes on average (1,735 at most), 8 % of plain**; base64 in `FightReply.eventLog` adds a
+  third. Decoding refuses a wrong magic or version, an impossible count, a truncated, garbled or overlong body, ticks
+  or rounds going backwards, unknown kinds, effects or sides, and any log whose events do not match its fingerprint,
+  always as `InvalidDataException`; inflation stops at the count's bound (a 64 MB deflate bomb allocates under 8 MB).
+  Version 1 stays readable but has no checksum and is no longer written.
