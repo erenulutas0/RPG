@@ -402,3 +402,15 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate on 1aa79ee1: EditMode 2284/2284; PlayMode 675 + the 6 known skips. CombatChecks: only the SharedWeapon filter was run, 18/18 (no rule changed). APK `Builds/Android/Cryptforge-Prototype-1aa79ee1.apk`, 87,957,565 bytes (+0.2 MB), CD78EF9B..., not installed.
 - With the owner's ChatGPT: floor 4's four horde creatures in Blender (`ArtDirection/2026-12-13/new-floor-crowd-01/TASK-2.md`).
 - Waiting for the owner: the store picture (A, B or C; the lead recommends B), Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.
+
+---
+
+## 2026-12-13 15:35 - lead (Claude Opus 5.5), li61: the Choir's own crowd
+
+**Özet:** 4. katta artık kendi yaratıkları yürüyor: Teneke Korist, Körük Irgatı, Tiktak ve Çark Çilekeşi. Can, hasar ve hızları yerlerine geçtikleriyle aynı. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/72 section 10. They replace the Pollen Wraith and Cinder Mite, the Grunt, the Runner and the Tank on floor 4 only. No balance change: the simulation plays the same bodies, so no climbs were read.
+- Art from the owner's ChatGPT (`ArtDirection/2026-12-13/new-floor-crowd-01/choir`), 160 sprites by `Tools/ArtReview/PackNewFloorEnemies.py`, 2.4 MiB on Android.
+- Full gate on 335b1e85: EditMode 2297/2297; PlayMode 675 + the 6 known skips. CombatChecks not run (no rule changed). APK `Builds/Android/Cryptforge-Prototype-335b1e85.apk`, 89,134,593 bytes (+1.2 MB), 0722692A..., not installed. Stills: `Tools/ArtReview/Run-NewFloorBossProof.ps1 -Boss ChoirEnemies`.
+- With the owner's ChatGPT: `TASK-3.md` in the same folder, the Drudge's back board (it reads as a black slot from behind), then floor 5's Ash Scribe, Arc Hound and Fallen Star.
+- Waiting for the owner: the store picture (A, B or C; the lead recommends B), the four Turkish names, Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5, the icons and the bleed mark.
