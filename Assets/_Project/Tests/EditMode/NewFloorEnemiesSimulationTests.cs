@@ -52,7 +52,7 @@ namespace Cryptforge.Tests
             var shipped = new DescentSimulation.FoundryLevers();
             Assert.That(shipped.PlaysThrall || shipped.PlaysHusher || shipped.PlaysMoths || shipped.PlaysStalker ||
                         shipped.ThrallWaitsForTheBell, Is.False);
-            Assert.That(shipped.MothEvery, Is.Zero, "as chosen (docs/72 section 8)");
+            Assert.That(shipped.MothEvery, Is.EqualTo(1), "as chosen (docs/72 section 8.11)");
             // The levers off the placed floors change nothing: the same floor object.
             DescentSimulation.FoundryFloor one = DescentSimulation.FoundryFloorOne();
             Assert.That(DescentSimulation.NewFloorsPlacedOf(one, new DescentSimulation.FoundryLevers { NewFloorEnemies = true }), Is.SameAs(one));
@@ -68,7 +68,7 @@ namespace Cryptforge.Tests
             numbers.HusherLevers = new HusherLevers { FirstSeconds = 0f, NextSeconds = 0f };
             numbers.StalkerLevers = new LensStalkerLevers { SpotShare = 1f };
             numbers.ThrallWaitsForTheBell = true;
-            numbers.MothEvery = 1;
+            numbers.MothEvery = 2;
             for (int seed = 1; seed <= 2; seed++)
             {
                 var plain = Floors(DescentSimulation.RunFoundry(DescentSimulation.CinderArcanist(), seed, Placed()));
@@ -103,19 +103,25 @@ namespace Cryptforge.Tests
             Assert.That(Bodies(four, RoomKind.Combat), Is.EqualTo(Bodies(plain[3], RoomKind.Combat)), "the Choir's halls stay");
             Assert.That(four.HordeRoles, Is.EqualTo(plain[3].HordeRoles));
             Assert.That(Bodies(five, RoomKind.Elite).First(), Is.SameAs(DescentSimulation.LensStalker));
-            Assert.That(five.HordeRoles, Is.EqualTo(plain[4].HordeRoles), "the horde keeps its Wraiths");
+            Assert.That(five.HordeRoles[0], Is.SameAs(DescentSimulation.VoidMoth), "the horde's small ones are moths");
+            Assert.That(five.HordeRoles.Skip(1), Is.EqualTo(plain[4].HordeRoles.Skip(1)));
+            Assert.That((plain[4].GateWeaponScale, four.GateWeaponScale, five.GateWeaponScale),
+                Is.EqualTo((0f, plain[3].GateWeaponScale, DescentSimulation.MothHordeSextantScale)), "and the Astronomer gives it back");
             Assert.That(Bodies(five, RoomKind.Combat), Has.No.Member(DescentSimulation.PollenWraith));
             Assert.That(Bodies(five, RoomKind.Combat).Count(b => b == DescentSimulation.VoidMoth),
                 Is.EqualTo(Bodies(plain[4], RoomKind.Combat).Count(b => b == DescentSimulation.PollenWraith)).And.GreaterThan(0));
             Assert.That(Bodies(five, RoomKind.Elite).Count(b => b == DescentSimulation.VoidMoth), Is.EqualTo(2));
             Assert.That(Bodies(five, RoomKind.Boss).Count(b => b == DescentSimulation.VoidMoth), Is.EqualTo(2));
-            // The design's horde of moths, and the escorts left as they were: research.
-            DescentSimulation.FoundryLevers designed = All();
-            designed.MothEvery = 1;
-            designed.NewFloorMothEscorts = false;
-            DescentSimulation.FoundryFloor flown = Chain(designed)[4];
-            Assert.That(flown.HordeRoles[0], Is.SameAs(DescentSimulation.VoidMoth));
-            Assert.That(flown.HordeRoles.Skip(1), Is.EqualTo(plain[4].HordeRoles.Skip(1)));
+            // A horde of Wraiths, and the escorts left as they were: research.
+            DescentSimulation.FoundryLevers walked = All();
+            walked.MothEvery = 0;
+            walked.NewFloorMothEscorts = false;
+            DescentSimulation.FoundryFloor flown = Chain(walked)[4];
+            Assert.That(flown.HordeRoles, Is.EqualTo(plain[4].HordeRoles));
+            Assert.That(flown.GateWeaponScale, Is.Zero, "his sextant as without the moths");
+            walked.MothEvery = 1;
+            walked.AstronomerWeaponScale = .5f;
+            Assert.That(Chain(walked)[4].GateWeaponScale, Is.EqualTo(.5f), "the research's own scale stands");
             Assert.That(Bodies(flown, RoomKind.Elite).Concat(Bodies(flown, RoomKind.Boss)), Has.No.Member(DescentSimulation.VoidMoth));
 
             // Each alone, and the research's healths and walk.

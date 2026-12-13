@@ -139,6 +139,9 @@ Sections 2-6 on `new-floor-enemies-sim` (from `110b9e33`): the four rules, pure,
 behind research levers that are off by default. No scene, prefab, asset or setting changed. Explored on docs/56's seeds
 1-200, two candidates read once each on 1-2000; no confirmation block spent. Data outside the repository: `E:/agent-e1/out/`.
 
+**Read 8.11 first**: the lead then took 8.6's candidate after its own read on 1-2000. The game plays a horde of moths with the
+Astronomer's sextant at x1.5; "the chosen set" in 8.2-8.10 is the set without them.
+
 **In short.** The chosen set **passes every row of the bar**: careful -0.23, first-card -0.25, clumsy -0.38, standing +0.18
 points. It is the design with **one change: the Observatory's horde keeps its Pollen Wraiths**; the Void Moths fly in the
 three halls, at the elite post and at the gate. The design's own horde of moths **fails one row**: it eases the standing
@@ -372,6 +375,24 @@ by `TheTablesFromRows`. `all` on the constants gives the same rows (200 runs on 
 - **Seeds 1-200 are a lucky block for the careful pilot**: there even the Husher alone, who changes no strike on it, read -0.75. The
   small differences in 8.5's levers and in 8.6 are inside that noise.
 - **Not read**: the six-hero roster, slow hands, floor 1's greybox, a phone.
+
+### 8.11 The lead's decision: the horde of moths, with the sextant at x1.5
+
+8.6's candidate - the design's own moth at 15 health in the horde, the Astronomer's sextant at x1.5 - read once on seeds 1-2000
+(16,000 climbs, `E:/agent-e1/out/F-new-floor-enemies.md`, beside 8.5's rows):
+
+| Cohort | Change | |
+|---|---|---|
+| careful | +0.23 (-0.05 to +0.50) | pass |
+| first-card | +0.85 (+0.48 to +1.25) | pass |
+| clumsy | +0.65 (+0.33 to +0.98) | pass |
+| standing (at most +1.0) | **+0.18** (-0.28 to +0.60) | pass |
+
+Every row of 8.7 stands (the elite fights 0.95-1.04 of the Bloom's, the clumsy one's 0.88 as before; the spots' strikes within 0.02).
+Floor 5 shows about 300 moths a run in place of 21. It is a little gentler for the first-card and the clumsy pilot, whom the
+climb stops most, and the standing one pays at the gate: the Astronomer fells him 148 times against today's 146, the horde's
+Grunts 38 against 57. **Taken**: `FoundryLevers.MothEvery` is 1 by default, `MothHordeSextantScale` 1.5, `Floor_AshenObservatory` the
+same. 8.2's table changes in one row: the moth flies in the horde too.
 
 ## 9. E2 as built: the scene (2026-12-13)
 

@@ -159,7 +159,7 @@ namespace Cryptforge.Tests
             yield return ToTheGate(setup, hero);
             Health boss = encounter.GateBoss;
             Assert.That(boss.GetComponent<StarvedAstronomer>(), Is.Not.Null);
-            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");
             float expected = FloorScaling.Health(encounter.GateBossDefinition.MaximumHealth,
                 FloorScaling.TierHealth(encounter.Floor.ClimbHealthAt(5) * ClimbScaling.Boss(5), encounter.Tier) *
                 encounter.RunDifficulty * WardenRule.GateHealthShareOn(encounter.Floor.FoundryGateHealthShare), 0f);

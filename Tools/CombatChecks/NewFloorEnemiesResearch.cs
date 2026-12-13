@@ -20,10 +20,10 @@ namespace Cryptforge.Tests
     // the four), then docs/72's sweeps as words: "thrall:tperiod=6:tshare=0.1:thp=350", "all:mesc=1".
     //   Thrall   tfirst tperiod twarn touter tshare thp (health) twait=1 (no warning while the great bell swings)
     //   Husher   hfirst hnext hpillar hhp (x the Grunt's)
-    //   Moth     mspeed mhp mreach mwalk=1 (it walks: no wings) mevery=1 (the horde's small ones, every n-th; 0) mesc=0 (the elite post's
+    //   Moth     mspeed mhp mreach mwalk=1 (it walks: no wings) mevery=0 (the horde's small ones, every n-th; 1) mesc=0 (the elite post's
     //            and the gate's small ones stay)
     //   Stalker  sstand severy swarn sshare sleap (distance) sleaps=0 (never) shp (health)
-    //   Floor 5's gate, to read what would give back what the moths ease: aweapon (the Astronomer's sextant x, 1 as shipped)
+    //   Floor 5's gate, to read what would give back what the moths ease: aweapon (the Astronomer's sextant x; 1.5 with a horde of moths, else 1)
     //
     // Explicit:
     //

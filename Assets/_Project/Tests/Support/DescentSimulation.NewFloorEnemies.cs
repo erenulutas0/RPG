@@ -9,8 +9,8 @@ namespace Cryptforge.Tests
     // the placed floors only (FoundryLevers.NewFloorsPlaced, NewFloorsPlacedOf) - the Bell Thrall at the Choir's elite post and
     // the Lens Stalker at the Observatory's, each in the Cinder Bloom's place; the Husher, now and then the Choir's horde's next
     // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's halls, as the elite post's two small ones and as the
-    // gate boss's escort (NewFloorMothEscorts) - and in its horde by FoundryLevers.MothEvery, none as fitted: a horde of moths
-    // eases the standing cohort past docs/72's bar (section 8).
+    // gate boss's escort (NewFloorMothEscorts) - and in its horde (FoundryLevers.MothEvery), with the Astronomer's sextant at
+    // MothHordeSextantScale: a horde of moths alone eases the standing cohort past docs/72's bar (sections 8.5 and 8.11).
     //
     // Their rules are the pure ones the scene plays (BellThrallRule, HusherRule, VoidMothRule, LensStalkerRule, PackMotion.
     // SetFlying and Place), their clocks stepped where the Bloom's is (StepGloam, GloamService's point of the frame), never on
@@ -28,6 +28,10 @@ namespace Cryptforge.Tests
         // section 8): the elite fight's P50 the Bloom's on that floor, careful and standing.
         public const float BellThrallHealth = 370f;
         public const float LensStalkerHealth = 360f;
+
+        // The Starved Astronomer's sextant where the horde's small ones are all moths (docs/72 section 8.11): what their wings
+        // ease on the floor is given back at its gate. Not where the research sets his scale itself.
+        public const float MothHordeSextantScale = 1.5f;
 
         public static readonly Enemy BellThrall = new Enemy
         {
@@ -77,8 +81,8 @@ namespace Cryptforge.Tests
             public float MothReach;
             public bool MothWalks;
             // Every n-th small one of the Observatory's horde is a moth, the rest stay Wraiths (1: every one, docs/72 section
-            // 4's design; 0: none, as chosen - section 8).
-            public int MothEvery;
+            // 4's design and as chosen, section 8.11; 0: none).
+            public int MothEvery = 1;
             // The Thrall begins no warning while the great bell swings or its wave runs (docs/72 section 2's fallback).
             public bool ThrallWaitsForTheBell;
 
@@ -144,6 +148,8 @@ namespace Cryptforge.Tests
                 if (roles[i] == PollenWraith)
                     roles[i] = moth;
             floor.HordeRoles = roles;
+            if (levers.NewFloorAstronomer && !(levers.AstronomerWeaponScale > 0f))
+                floor.GateWeaponScale = MothHordeSextantScale;
         }
 
         internal sealed partial class FoundryFloor

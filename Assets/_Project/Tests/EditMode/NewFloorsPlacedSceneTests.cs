@@ -138,7 +138,8 @@ namespace Cryptforge.Tests
             float share = nine ? DescentSimulation.NineGateShare : DescentSimulation.AstronomerGateShare;
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(share));
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(nine ? 3.5f : 3.4f), "docs/71 sections 11.4 and 12.5's shares");
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(nine ? 2.5f : 0f), "his baton's scale (docs/71 11.11)");
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(nine ? 2.5f : 1.5f),
+                "his baton's scale (docs/71 11.11), his sextant's (docs/72 8.11)");
             Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
             Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenBlowScale,
@@ -148,8 +149,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(DescentSimulation.FloorThreeGateSeconds), "the Gardens' 3:00");
             int elite = Array.IndexOf(floor.Kinds, RoomKind.Elite);
             Assert.That(asset.RoomAt(elite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo(nine ? "enemy_bell_thrall" : "enemy_lens_stalker"), "its elite post's own (docs/72)");
-            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo("enemy_pollen_wraith"),
-                "both hordes keep their Wraiths (docs/72 section 8)");
+            Assert.That(asset.HordeRoleAt(0).Id, Is.EqualTo(nine ? "enemy_pollen_wraith" : "enemy_void_moth"));
             Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(1).Id, Is.EqualTo(nine ? "enemy_cinder_mite" : "enemy_void_moth"),
                 "the moths escort the Observatory's boss");
             AssertHusher(asset, nine);

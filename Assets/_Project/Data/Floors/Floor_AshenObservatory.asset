@@ -85,9 +85,9 @@ MonoBehaviour:
   _foundryExtraElites: 0
   _foundryGateHealthShare: 3.4
   _foundryGateBlowScale: 0
-  _foundryGateWeaponScale: 0
+  _foundryGateWeaponScale: 1.5
   _foundryHorde:
-  - {fileID: 11400000, guid: 26d12bb62cf8417cb26534f31d67c0ca, type: 2}
+  - {fileID: 11400000, guid: a81f797a3ac84330883b6443435cf9e1, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000003, type: 2}
   - {fileID: 11400000, guid: 10000000000000000000000000000009, type: 2}
   _modifier: {fileID: 0}

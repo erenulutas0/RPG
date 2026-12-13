@@ -290,7 +290,7 @@ namespace Cryptforge.Tests
             yield return ToTheGate(setup, hero);
             Assert.That((encounter.FloorNumber, encounter.CurrentRoom.Kind), Is.EqualTo((4, RoomKind.Boss)));
             Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_choirmaster_nine"), "Nine at the Choir's gate.");
-            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(choir.ClimbHealthAt(4) * ClimbScaling.Boss(4), encounter.Tier), difficulty,
                 WardenRule.GateHealthShareOn(choir.FoundryGateHealthShare), "the Choir's Nine at 3.5");
@@ -338,7 +338,7 @@ namespace Cryptforge.Tests
             // Through the Observatory to its gate: the Starved Astronomer (docs/71 A2) at his 3.4, two Mites beside him.
             yield return ToTheGate(setup, hero);
             Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_starved_astronomer"), "The Astronomer at the Observatory's gate.");
-            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two Cinder Mites beside him.");
+            Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(observatory.ClimbHealthAt(5) * ClimbScaling.Boss(5), encounter.Tier), difficulty,
                 WardenRule.GateHealthShareOn(observatory.FoundryGateHealthShare), "the Observatory's Astronomer at 3.4");
