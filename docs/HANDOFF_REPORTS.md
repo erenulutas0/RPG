@@ -376,3 +376,16 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Full gate: EditMode 2245/2245; PlayMode 672 + the 6 known skips. CombatChecks 1660/1660. APK `Builds/Android/Cryptforge-Prototype-d8e76c26.apk`, 85,284,331 bytes (+2.1 MB), C26534E4..., not installed.
 - Next: the four new enemies (Husher, Bell Thrall, Void Moth, Lens Stalker): the design sheets are delivered and accepted with the lead's changes (`ArtDirection/2026-12-12/new-floor-enemies-01`, `TASK-2.md`); Blender part 2 waits for the owner. Their rules are not written: design, simulation and fit first, offered to the owner.
 - Waiting for the owner: as in the last report; a phone test of floors 4-5 and both bosses.
+
+---
+
+## 2026-12-13 13:15 - lead (Claude Opus 5.5), li59: floors 4 and 5's four new enemies
+
+**Özet:** Susturucu, Çan Kölesi, Boşluk Güvesi ve Mercek Avcısı 4. ve 5. katta; 5. katın sürüsü artık güvelerden oluşuyor. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- docs/72: the rules (2-5), the simulation and the fit (8), the scene (7, 9). Fitted: Bell Thrall health 370, Lens Stalker 360, Husher 50, Void Moth 15. Sprites from the owner's ChatGPT (Blender).
+- The lead's decision (docs/72 8.11): the Observatory's horde is Void Moths and the Astronomer's sextant hits at x1.5 to give back what that eases. Seeds 1-2000, completion against the floors without the four: careful +0.23, first-card +0.85, clumsy +0.65, standing +0.18 points; every row of the bar passes.
+- The development autopilot answers the Thrall's ring and the Stalker's spot; it still does not read the great bell or the ash tide.
+- Full gate on d42b39ea: EditMode 2284/2284; PlayMode 675 + the 6 known skips. CombatChecks 1687/1687. APK `Builds/Android/Cryptforge-Prototype-d42b39ea.apk`, 87,745,955 bytes (+2.5 MB), 52D4D540..., not installed. Floors 4-5 stay behind `development/floors-4-5.txt` and have not been played on a phone.
+- Delivered by the owner's ChatGPT, not yet judged: the design sheets of seven creatures that replace the floors' lava horde (`ArtDirection/2026-12-13/new-floor-crowd-01`), three weapon icons, Nix's bleed mark and store pictures (`ArtDirection/2026-12-13/icons-and-store-01`).
+- Waiting for the owner: Sable's gate-boss proposal (docs/70 17), the bell's toll on Nine, the Astronomer's beam, a phone test of floors 4-5.
