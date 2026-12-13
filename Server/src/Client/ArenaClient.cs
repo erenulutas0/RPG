@@ -1,0 +1,318 @@
+using System;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using Cryptforge.Server.Contracts;
+
+namespace Cryptforge.Server.Client
+{
+    // How a call ended. Offline is a normal state, never an exception: the game shows "no connection" and goes on.
+    public enum CallOutcome
+    {
+        Ok,
+        // Nothing came back after every retry.
+        Offline,
+        // The server answered an error; ErrorCode says which (ErrorCodes).
+        Refused,
+        // The app or its rules are not the server's: the player must update.
+        UpdateRequired,
+        // No account, or its credentials were refused: the game must create or link an account.
+        SignedOut,
+    }
+
+    public sealed class CallResult<T>
+    {
+        public CallOutcome Outcome;
+        public T Value;
+        public string ErrorCode = "";
+        public string Message = "";
+        public int Status;
+        // A save upload's 409: both headers.
+        public SaveConflictReply Conflict;
+
+        public bool IsOk => Outcome == CallOutcome.Ok;
+
+        internal static CallResult<T> Of(CallOutcome outcome, int status = 0, string code = "", string message = "") =>
+            new CallResult<T> { Outcome = outcome, Status = status, ErrorCode = code ?? "", Message = message ?? "" };
+    }
+
+    public sealed class ClientOptions
+    {
+        // Tries a call at most this many times when nothing came back or the server was busy.
+        public int MaxAttempts = 4;
+        public TimeSpan FirstDelay = TimeSpan.FromMilliseconds(500);
+        public TimeSpan MaxDelay = TimeSpan.FromSeconds(8);
+        // A token is renewed when it has less than this left.
+        public TimeSpan RenewBefore = TimeSpan.FromMinutes(5);
+    }
+
+    // The arena server's client (docs/73 task 11). Every call retries with exponential backoff and jitter when nothing
+    // came back, when the database was busy (503) or rate-limited (429 rate_limited), and only when a retry cannot do a
+    // thing twice: reads, PUTs, and POSTs the server makes idempotent (a fight's Idempotency-Key, a claim's collect, a
+    // save on its base revision). A fight's key is stored before the request leaves and cleared only by an answer, so
+    // a fight sent before the app closed is resent with the same key and never fought twice. The token is renewed
+    // before it expires and once more when the server says it is not valid.
+    public sealed class ArenaClient
+    {
+        private readonly ITransport _transport;
+        private readonly IJson _json;
+        private readonly IClock _clock;
+        private readonly IClientStore _store;
+        private readonly ClientOptions _options;
+        private readonly Random _jitter = new Random();
+        private readonly SemaphoreSlim _signIn = new SemaphoreSlim(1, 1);
+        private string _token;
+        private DateTimeOffset _tokenExpires;
+
+        public ArenaClient(ITransport transport, IJson json, IClock clock, IClientStore store, ClientOptions options = null)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            _json = json ?? throw new ArgumentNullException(nameof(json));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _store = store ?? throw new ArgumentNullException(nameof(store));
+            _options = options ?? new ClientOptions();
+        }
+
+        public bool HasAccount => _store.LoadAccount() != null;
+
+        // ---- Handshake and account ----
+
+        public Task<CallResult<HandshakeReply>> Handshake(string appVersion, int rulesVersion, string rulesHash, CancellationToken cancellation = default) =>
+            Call<HandshakeReply>("POST", "/v1/handshake", new HandshakeRequest
+            {
+                appVersion = appVersion, wireVersion = WireVersion.Current, rulesVersion = rulesVersion, rulesHash = rulesHash,
+            }, authed: false, retry: true, cancellation);
+
+        // Creates the account and keeps its credentials. A lost answer can leave an unused account behind on the server;
+        // the retention job removes accounts that never played.
+        public async Task<CallResult<CreateAccountReply>> CreateAccount(CancellationToken cancellation = default)
+        {
+            CallResult<CreateAccountReply> created = await Call<CreateAccountReply>("POST", "/v1/accounts", null, authed: false, retry: true, cancellation);
+            if (created.IsOk)
+                _store.SaveAccount(new StoredAccount { playerId = created.Value.playerId, secret = created.Value.secret });
+            return created;
+        }
+
+        public Task<CallResult<AccountReply>> Account(CancellationToken cancellation = default) =>
+            Call<AccountReply>("GET", "/v1/account", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<AccountReply>> RedrawName(CancellationToken cancellation = default) =>
+            Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<AccountExport>> Export(CancellationToken cancellation = default) =>
+            Call<AccountExport>("GET", "/v1/account/export", null, authed: true, retry: true, cancellation);
+
+        // Deletes the account. Not retried: once it is gone, a retry could only be refused.
+        public Task<CallResult<Empty>> DeleteAccount(CancellationToken cancellation = default) =>
+            Call<Empty>("DELETE", "/v1/account", null, authed: true, retry: false, cancellation);
+
+        // ---- Save backup ----
+
+        // A 409 answers Refused with ErrorCode "save_conflict" and Conflict set; retrying the same bytes on the same base
+        // after a lost answer is safe (the server stores them once).
+        public Task<CallResult<SaveUploadReply>> UploadSave(long baseRevision, byte[] save, CancellationToken cancellation = default) =>
+            Call<SaveUploadReply>("PUT", "/v1/save", new SaveUploadRequest { baseRevision = baseRevision, data = Convert.ToBase64String(save) },
+                authed: true, retry: true, cancellation);
+
+        public Task<CallResult<SaveDownloadReply>> DownloadSave(CancellationToken cancellation = default) =>
+            Call<SaveDownloadReply>("GET", "/v1/save", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<SaveHistoryReply>> SaveHistory(CancellationToken cancellation = default) =>
+            Call<SaveHistoryReply>("GET", "/v1/save/history", null, authed: true, retry: true, cancellation);
+
+        // ---- Arena ----
+
+        public Task<CallResult<DefenceReply>> SetDefence(BuildData build, CancellationToken cancellation = default) =>
+            Call<DefenceReply>("PUT", "/v1/arena/defence", new DefenceRequest { build = build }, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<TicketsReply>> Tickets(CancellationToken cancellation = default) =>
+            Call<TicketsReply>("GET", "/v1/arena/tickets", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<OpponentsReply>> Opponents(bool refresh = false, CancellationToken cancellation = default) =>
+            refresh
+                // A refresh is not retried: two refreshes would spend two of today's foes.
+                ? Call<OpponentsReply>("POST", "/v1/arena/opponents/refresh", null, authed: true, retry: false, cancellation)
+                : Call<OpponentsReply>("GET", "/v1/arena/opponents", null, authed: true, retry: true, cancellation);
+
+        public bool HasPendingFight => _store.LoadPendingFight() != null;
+
+        // A new fight. Its key and request are stored before anything is sent; only an answer clears them.
+        public Task<CallResult<FightReply>> Fight(FightRequest request, CancellationToken cancellation = default)
+        {
+            var pending = new PendingFight { key = Guid.NewGuid().ToString("N"), request = _json.Write(request) };
+            _store.SavePendingFight(pending);
+            return Send(pending, cancellation);
+        }
+
+        // Resends the fight that went out without an answer, with its own key: the server answers the fight it made, or
+        // makes it now - never two. Null when nothing is pending.
+        public Task<CallResult<FightReply>> ResumePendingFight(CancellationToken cancellation = default)
+        {
+            PendingFight pending = _store.LoadPendingFight();
+            return pending == null ? Task.FromResult<CallResult<FightReply>>(null) : Send(pending, cancellation);
+        }
+
+        private async Task<CallResult<FightReply>> Send(PendingFight pending, CancellationToken cancellation)
+        {
+            FightRequest request = _json.Read<FightRequest>(pending.request);
+            CallResult<FightReply> result = await Call<FightReply>("POST", "/v1/arena/fights", request, authed: true, retry: true,
+                cancellation, idempotencyKey: pending.key);
+            if (result.Outcome != CallOutcome.Offline)
+                _store.ClearPendingFight();
+            return result;
+        }
+
+        public Task<CallResult<FightReply>> FightById(string fightId, CancellationToken cancellation = default) =>
+            Call<FightReply>("GET", "/v1/arena/fights/" + Uri.EscapeDataString(fightId), null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<FightHistoryReply>> FightHistory(CancellationToken cancellation = default) =>
+            Call<FightHistoryReply>("GET", "/v1/arena/fights", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<LeagueReply>> League(CancellationToken cancellation = default) =>
+            Call<LeagueReply>("GET", "/v1/arena/league", null, authed: true, retry: true, cancellation);
+
+        public Task<CallResult<ClaimsReply>> Claims(CancellationToken cancellation = default) =>
+            Call<ClaimsReply>("GET", "/v1/arena/claims", null, authed: true, retry: true, cancellation);
+
+        // Idempotent on the server: collecting again answers the same claim. The game grants a claim once per claimId.
+        public Task<CallResult<ClaimView>> Collect(string claimId, CancellationToken cancellation = default) =>
+            Call<ClaimView>("POST", "/v1/arena/claims/" + Uri.EscapeDataString(claimId) + "/collect", null, authed: true, retry: true, cancellation);
+
+        // ---- The call ----
+
+        private async Task<CallResult<T>> Call<T>(string method, string path, object body, bool authed, bool retry,
+            CancellationToken cancellation, string idempotencyKey = null)
+        {
+            bool renewed = false;
+            int attempts = 0;
+            while (true)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                attempts++;
+                var request = new TransportRequest { Method = method, Path = path, Body = body == null ? null : WriteBody(body) };
+                if (idempotencyKey != null)
+                    request.Headers["Idempotency-Key"] = idempotencyKey;
+                if (authed)
+                {
+                    CallOutcome? signedIn = await EnsureToken(cancellation);
+                    if (signedIn != null)
+                        return CallResult<T>.Of(signedIn.Value);
+                    request.Headers["Authorization"] = "Bearer " + _token;
+                }
+
+                TransportResponse response;
+                try
+                {
+                    response = await _transport.Send(request, cancellation);
+                }
+                catch (TransportException)
+                {
+                    if (retry && attempts < _options.MaxAttempts)
+                    {
+                        await Backoff(attempts, cancellation);
+                        continue;
+                    }
+                    return CallResult<T>.Of(CallOutcome.Offline);
+                }
+
+                if (response.Status >= 200 && response.Status < 300)
+                {
+                    var ok = CallResult<T>.Of(CallOutcome.Ok, response.Status);
+                    ok.Value = typeof(T) == typeof(Empty) || string.IsNullOrEmpty(response.Body) ? default : _json.Read<T>(response.Body);
+                    return ok;
+                }
+                ErrorReply error = ReadError(response.Body);
+                if (response.Status == 401 && authed && !renewed)
+                {
+                    // The token died early (signed out elsewhere, revoked): sign in again once and retry.
+                    renewed = true;
+                    _token = null;
+                    attempts--;
+                    continue;
+                }
+                if (response.Status == 426 || error.code == ErrorCodes.UpdateRequired)
+                    return CallResult<T>.Of(CallOutcome.UpdateRequired, response.Status, error.code, error.message);
+                bool busy = response.Status == 503 || response.Status >= 500 && response.Status != 501 ||
+                            response.Status == 429 && error.code == ErrorCodes.RateLimited;
+                if (busy && retry && attempts < _options.MaxAttempts)
+                {
+                    await Backoff(attempts, cancellation);
+                    continue;
+                }
+                var refused = CallResult<T>.Of(CallOutcome.Refused, response.Status, error.code, error.message);
+                if (error.code == ErrorCodes.SaveConflict)
+                    refused.Conflict = SafeRead<SaveConflictReply>(response.Body);
+                return refused;
+            }
+        }
+
+        // null when a token is ready; otherwise how the call ends.
+        private async Task<CallOutcome?> EnsureToken(CancellationToken cancellation)
+        {
+            if (_token != null && _clock.UtcNow < _tokenExpires - _options.RenewBefore)
+                return null;
+            await _signIn.WaitAsync(cancellation);
+            try
+            {
+                if (_token != null && _clock.UtcNow < _tokenExpires - _options.RenewBefore)
+                    return null;
+                StoredAccount account = _store.LoadAccount();
+                if (account == null)
+                    return CallOutcome.SignedOut;
+                CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions",
+                    new SessionRequest { playerId = account.playerId, secret = account.secret }, authed: false, retry: true, cancellation);
+                if (session.Outcome == CallOutcome.Refused && session.Status == 401)
+                    return CallOutcome.SignedOut;
+                if (!session.IsOk)
+                    return session.Outcome;
+                _token = session.Value.token;
+                _tokenExpires = DateTimeOffset.Parse(session.Value.expiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+                return null;
+            }
+            finally
+            {
+                _signIn.Release();
+            }
+        }
+
+        private Task Backoff(int attempt, CancellationToken cancellation)
+        {
+            double ceiling = Math.Min(_options.MaxDelay.TotalMilliseconds, _options.FirstDelay.TotalMilliseconds * Math.Pow(2, attempt - 1));
+            double wait;
+            lock (_jitter)
+                wait = ceiling / 2 + _jitter.NextDouble() * ceiling / 2;
+            return _clock.Delay(TimeSpan.FromMilliseconds(wait), cancellation);
+        }
+
+        private string WriteBody(object body) => body switch
+        {
+            HandshakeRequest b => _json.Write(b),
+            SessionRequest b => _json.Write(b),
+            SaveUploadRequest b => _json.Write(b),
+            DefenceRequest b => _json.Write(b),
+            FightRequest b => _json.Write(b),
+            _ => throw new ArgumentException("Not a request object.", nameof(body)),
+        };
+
+        private ErrorReply ReadError(string body) => SafeRead<ErrorReply>(body) ?? new ErrorReply();
+
+        private TReply SafeRead<TReply>(string body) where TReply : class
+        {
+            if (string.IsNullOrEmpty(body))
+                return null;
+            try
+            {
+                return _json.Read<TReply>(body);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    // A call with no body in its answer.
+    public sealed class Empty
+    {
+    }
+}

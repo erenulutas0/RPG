@@ -1,0 +1,307 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using Cryptforge.Server.Client;
+using Cryptforge.Server.Contracts;
+using Cryptforge.Server.Rules;
+using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
+
+namespace Cryptforge.Server.Tests;
+
+// The client library against the real host, through a transport that drops, doubles, slows and delays (docs/73 task 11).
+public sealed class ClientTests
+{
+    // What the network does to the next exchanges, in order; Pass once the script is used up.
+    public enum Fault
+    {
+        Pass,
+        // The request never leaves.
+        DropRequest,
+        // The request reaches the server; its answer is lost.
+        DropAnswer,
+        // The request is sent twice; the second answer comes back.
+        Double,
+        // The answer comes back after a delay.
+        Slow,
+        // The request reaches the server only later, after the client has given up and moved on; its answer is lost.
+        Late,
+        // No network at all.
+        Offline,
+    }
+
+    private sealed class FaultyTransport : ITransport
+    {
+        private readonly ITransport _inner;
+        private readonly ConcurrentQueue<Fault> _script = new();
+        public readonly List<Task> LateDeliveries = new();
+        public volatile bool AllOffline;
+        public int Sent;
+
+        public FaultyTransport(ITransport inner) => _inner = inner;
+
+        public void Next(params Fault[] faults)
+        {
+            foreach (Fault f in faults)
+                _script.Enqueue(f);
+        }
+
+        public async Task<TransportResponse> Send(TransportRequest request, CancellationToken cancellation)
+        {
+            Fault fault = AllOffline ? Fault.Offline : _script.TryDequeue(out Fault f) ? f : Fault.Pass;
+            switch (fault)
+            {
+                case Fault.Offline:
+                case Fault.DropRequest:
+                    throw new TransportException("dropped");
+                case Fault.DropAnswer:
+                    Interlocked.Increment(ref Sent);
+                    await _inner.Send(request, cancellation);
+                    throw new TransportException("answer lost");
+                case Fault.Double:
+                    Interlocked.Add(ref Sent, 2);
+                    await _inner.Send(request, cancellation);
+                    return await _inner.Send(request, cancellation);
+                case Fault.Slow:
+                    await Task.Delay(150, cancellation);
+                    Interlocked.Increment(ref Sent);
+                    return await _inner.Send(request, cancellation);
+                case Fault.Late:
+                    lock (LateDeliveries)
+                        LateDeliveries.Add(Task.Run(async () =>
+                        {
+                            await Task.Delay(300);
+                            Interlocked.Increment(ref Sent);
+                            await _inner.Send(request, CancellationToken.None);
+                        }));
+                    throw new TransportException("timed out");
+                default:
+                    Interlocked.Increment(ref Sent);
+                    return await _inner.Send(request, cancellation);
+            }
+        }
+    }
+
+    private sealed class TextJson : IJson
+    {
+        private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
+        public string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
+        public T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, Options)!;
+    }
+
+    private sealed class MemoryStore : IClientStore
+    {
+        public StoredAccount? Account;
+        public PendingFight? Pending;
+        public StoredAccount LoadAccount() => Account!;
+        public void SaveAccount(StoredAccount account) => Account = account;
+        public PendingFight LoadPendingFight() => Pending!;
+        public void SavePendingFight(PendingFight pending) => Pending = pending;
+        public void ClearPendingFight() => Pending = null;
+    }
+
+    // The host's fake clock for the token's time; waits recorded and skipped.
+    private sealed class InstantClock : IClock
+    {
+        private readonly FakeClock _clock;
+        public readonly List<TimeSpan> Waits = new();
+        public InstantClock(FakeClock clock) => _clock = clock;
+        public DateTimeOffset UtcNow => _clock.GetUtcNow();
+
+        public Task Delay(TimeSpan delay, CancellationToken cancellation)
+        {
+            lock (Waits)
+                Waits.Add(delay);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed record Rig(TestHost Host, FaultyTransport Network, InstantClock Clock, MemoryStore Store, ArenaClient Client)
+    {
+        public ArenaClient Restart() => new(Network, new TextJson(), Clock, Store);
+    }
+
+    private static async Task<Rig> Start()
+    {
+        TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:LeagueCloser"] = "false");
+        var network = new FaultyTransport(new HttpClientTransport(host.Client));
+        var clock = new InstantClock(host.Clock);
+        var store = new MemoryStore();
+        return new Rig(host, network, clock, store, new ArenaClient(network, new TextJson(), clock, store));
+    }
+
+    private static async Task<FightRequest> ReadyToFight(Rig rig)
+    {
+        Assert.That((await rig.Client.CreateAccount()).IsOk);
+        Assert.That((await rig.Client.SetDefence(DefenceTicketTests.Vanguard())).IsOk);
+        CallResult<OpponentsReply> offer = await rig.Client.Opponents();
+        return new FightRequest
+        {
+            offerId = offer.Value.offerId, opponentId = offer.Value.opponents[0].opponentId, build = DefenceTicketTests.Ilya(),
+            rulesVersion = CoreIdentity.RulesVersion, rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+        };
+    }
+
+    private static (long fights, int tickets) Counts(Rig rig) =>
+        rig.Host.App.Services.GetRequiredService<IStore>().Read(s =>
+            (s.CountFights(), s.TicketsUsed(rig.Store.Account!.playerId, Tickets.Day(rig.Host.Clock.GetUtcNow()))));
+
+    [TestCase(new[] { Fault.DropAnswer })]
+    [TestCase(new[] { Fault.DropAnswer, Fault.DropAnswer, Fault.DropAnswer })]
+    [TestCase(new[] { Fault.Double })]
+    [TestCase(new[] { Fault.Slow })]
+    [TestCase(new[] { Fault.DropRequest, Fault.DropAnswer, Fault.Double })]
+    [TestCase(new[] { Fault.Late, Fault.Late, Fault.Pass })]
+    public async Task AFightIsFoughtOnceWhateverTheNetworkDoes(Fault[] faults)
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            FightRequest request = await ReadyToFight(rig);
+            rig.Network.Next(faults);
+            CallResult<FightReply> result = await rig.Client.Fight(request);
+            Assert.That(result.Outcome, Is.EqualTo(CallOutcome.Ok), result.ErrorCode);
+            Assert.That(rig.Client.HasPendingFight, Is.False, "an answer clears the pending fight");
+            await Task.WhenAll(rig.Network.LateDeliveries);
+            Assert.That(Counts(rig), Is.EqualTo((1L, 1)), "one fight, one ticket");
+            Assert.That(rig.Network.Sent, Is.GreaterThanOrEqualTo(1));
+        }
+    }
+
+    // No network: the call ends Offline (no exception) and the fight stays pending; after a restart of the app with the
+    // network back, resuming sends the same key and the server makes the fight once.
+    [Test]
+    public async Task OfflineIsAStateAndAPendingFightSurvivesARestart()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            FightRequest request = await ReadyToFight(rig);
+            // The first try reaches the server and its answer is lost; then the network goes away.
+            rig.Network.Next(Fault.DropAnswer, Fault.Offline, Fault.Offline, Fault.Offline);
+            CallResult<FightReply> offline = await rig.Client.Fight(request);
+            Assert.That(offline.Outcome, Is.EqualTo(CallOutcome.Offline));
+            Assert.That(rig.Client.HasPendingFight, Is.True);
+            Assert.That(Counts(rig), Is.EqualTo((1L, 1)), "the first try reached the server");
+
+            ArenaClient restarted = rig.Restart();
+            CallResult<FightReply> resumed = (await restarted.ResumePendingFight())!;
+            Assert.That(resumed.Outcome, Is.EqualTo(CallOutcome.Ok));
+            Assert.That(restarted.HasPendingFight, Is.False);
+            Assert.That(Counts(rig), Is.EqualTo((1L, 1)), "the resume got the fight already made");
+            Assert.That(await restarted.ResumePendingFight(), Is.Null, "nothing left to resume");
+
+            rig.Network.AllOffline = true;
+            CallResult<TicketsReply> nothing = await restarted.Tickets();
+            Assert.That(nothing.Outcome, Is.EqualTo(CallOutcome.Offline));
+        }
+    }
+
+    [Test]
+    public async Task RetriesBackOffExponentially()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            rig.Clock.Waits.Clear();
+            rig.Network.Next(Fault.DropRequest, Fault.DropRequest, Fault.DropRequest);
+            CallResult<AccountReply> me = await rig.Client.Account();
+            Assert.That(me.IsOk);
+            Assert.That(rig.Clock.Waits, Has.Count.EqualTo(3));
+            for (int i = 0; i < 3; i++)
+                Assert.That(rig.Clock.Waits[i].TotalMilliseconds, Is.InRange(250 * Math.Pow(2, i), 500 * Math.Pow(2, i)), $"wait {i}");
+            rig.Network.Next(Fault.DropRequest, Fault.DropRequest, Fault.DropRequest, Fault.DropRequest);
+            Assert.That((await rig.Client.Account()).Outcome, Is.EqualTo(CallOutcome.Offline), "four tries, then offline");
+        }
+    }
+
+    [Test]
+    public async Task ASaveUploadWithALostAnswerIsNotAConflict()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            rig.Network.Next(Fault.DropAnswer);
+            CallResult<SaveUploadReply> uploaded = await rig.Client.UploadSave(0, new byte[] { 1, 2, 3 });
+            Assert.That(uploaded.IsOk, uploaded.ErrorCode);
+            Assert.That(uploaded.Value.header.revision, Is.EqualTo(1));
+            CallResult<SaveUploadReply> stale = await rig.Client.UploadSave(0, new byte[] { 9 });
+            Assert.That((stale.Outcome, stale.ErrorCode), Is.EqualTo((CallOutcome.Refused, ErrorCodes.SaveConflict)));
+            Assert.That(stale.Conflict.server.revision, Is.EqualTo(1), "the conflict carries both headers");
+        }
+    }
+
+    [Test]
+    public async Task ACollectRetriedOrDoubledIsOneCollect()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            IStore store = rig.Host.App.Services.GetRequiredService<IStore>();
+            store.Write(s =>
+            {
+                s.InsertClaim(new ClaimRecord("c1", rig.Store.Account!.playerId, "week", "2026-12-14", "forge_seal:1", rig.Host.Clock.GetUtcNow(), null));
+                return 0;
+            });
+            rig.Network.Next(Fault.Double, Fault.DropAnswer);
+            CallResult<ClaimView> first = await rig.Client.Collect("c1");
+            CallResult<ClaimView> second = await rig.Client.Collect("c1");
+            Assert.That((first.IsOk, second.IsOk, first.Value.claimId, second.Value.claimId), Is.EqualTo((true, true, "c1", "c1")));
+            Assert.That((await rig.Client.Claims()).Value.claims, Is.Empty);
+        }
+    }
+
+    // The token is renewed before it expires, and again when the server refuses it early.
+    [Test]
+    public async Task TheTokenRenewsItself()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Account()).IsOk);
+            rig.Host.Clock.Advance(TimeSpan.FromHours(23) + TimeSpan.FromMinutes(58));
+            Assert.That((await rig.Client.Account()).IsOk, "renewed before the 24 hours ran out");
+            rig.Host.Clock.Advance(TimeSpan.FromHours(30));
+            Assert.That((await rig.Client.Account()).IsOk, "renewed after it expired");
+
+            // Another device of the same account signs this one's tokens out: the next call signs in again.
+            ArenaClient other = rig.Restart();
+            Assert.That((await other.Account()).IsOk);
+            IStore store = rig.Host.App.Services.GetRequiredService<IStore>();
+            store.Write(s =>
+            {
+                s.RevokeSessions(rig.Store.Account!.playerId, rig.Host.Clock.GetUtcNow());
+                return 0;
+            });
+            Assert.That((await rig.Client.Account()).IsOk, "a 401 renews once and retries");
+        }
+    }
+
+    [Test]
+    public async Task NoAccountIsSignedOutAndAWrongSecretToo()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.Account()).Outcome, Is.EqualTo(CallOutcome.SignedOut));
+            rig.Store.Account = new StoredAccount { playerId = Credentials.NewPlayerId(), secret = Credentials.NewSecret() };
+            Assert.That((await rig.Client.Account()).Outcome, Is.EqualTo(CallOutcome.SignedOut));
+        }
+    }
+
+    [Test]
+    public async Task AStaleAppIsAskedToUpdate()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            CallResult<HandshakeReply> ok = await rig.Client.Handshake("1.0", CoreIdentity.RulesVersion, CoreIdentity.Hex(CoreIdentity.RulesHash));
+            Assert.That(ok.IsOk);
+            CallResult<HandshakeReply> stale = await rig.Client.Handshake("1.0", CoreIdentity.RulesVersion, "0000000000000000");
+            Assert.That(stale.Outcome, Is.EqualTo(CallOutcome.UpdateRequired));
+        }
+    }
+}

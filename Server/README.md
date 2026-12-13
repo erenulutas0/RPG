@@ -11,6 +11,7 @@ is deployed; it is built and tested on one machine.
 | `src/Contracts/` | the wire objects: plain classes with public camelCase fields, so Unity's `JsonUtility` reads them | netstandard2.1, C# 9 |
 | `src/Rules/` | accounts, ladder, seasons, matchmaking; no ASP.NET, no SQL. References the game's arena core, never copies it | net9.0 |
 | `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
+| `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
@@ -190,3 +191,13 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   the soft reset is applied when it is read in a later season, however many seasons passed. Claims are unique per
   player, kind and period; collecting marks the claim once and always answers it, and the phone grants a claim's
   items once per `claimId` (it keeps the ids it granted), so a lost answer is safe to retry.
+- **11.** `ArenaClient` (`src/Client`, netstandard2.1, C# 9, no engine type). The game implements `ITransport`
+  (UnityWebRequest, or the included `HttpClientTransport`), `IJson` (`JsonUtility`), `IClock` and `IClientStore` (its
+  save). Every call ends in a `CallResult` - `Ok`, `Offline`, `Refused` (with the error code), `UpdateRequired` or
+  `SignedOut` - never an exception for the network. Calls are retried with exponential backoff and jitter (0.5 s
+  doubling to 8 s, four tries) when nothing came back, on 503 and 5xx, and on 429 `rate_limited`, but only where a
+  retry cannot act twice: reads, PUTs, a fight (its `Idempotency-Key`), a claim's collect, a save on its base revision.
+  A name redraw and the account's deletion are not retried; an offer refresh neither (it would spend today's foes).
+  A fight's key and request are stored before it leaves and cleared only by an answer, so a fight sent before the app
+  closed is resent with the same key (`ResumePendingFight`). The token is renewed five minutes before it expires and
+  once more on a 401.

@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Cryptforge.Server.Client
+{
+    // One HTTP exchange, without any HTTP library's types: the game can implement it with UnityWebRequest, the tests
+    // with HttpClient.
+    public sealed class TransportRequest
+    {
+        public string Method = "GET";
+        // The path and query, starting with "/v1/...".
+        public string Path = "";
+        public Dictionary<string, string> Headers = new Dictionary<string, string>();
+        // JSON, or null for no body.
+        public string Body;
+    }
+
+    public sealed class TransportResponse
+    {
+        public int Status;
+        public string Body = "";
+    }
+
+    // The network. Throws TransportException when nothing came back (no connection, a timeout, a dropped answer).
+    public interface ITransport
+    {
+        Task<TransportResponse> Send(TransportRequest request, CancellationToken cancellation);
+    }
+
+    // Nothing came back: the request may or may not have reached the server.
+    public sealed class TransportException : Exception
+    {
+        public TransportException(string message, Exception inner = null) : base(message, inner)
+        {
+        }
+    }
+
+    // JSON for the wire objects (Unity's JsonUtility on the phone).
+    public interface IJson
+    {
+        string Write<T>(T value);
+        T Read<T>(string json);
+    }
+
+    // The clock (UTC) and waiting, so tests run backoff instantly and the game uses its own.
+    public interface IClock
+    {
+        DateTimeOffset UtcNow { get; }
+        Task Delay(TimeSpan delay, CancellationToken cancellation);
+    }
+
+    // What the game keeps between sessions: the account's credentials, and fights sent but not yet answered.
+    public interface IClientStore
+    {
+        // null when there is no account yet.
+        StoredAccount LoadAccount();
+        void SaveAccount(StoredAccount account);
+
+        // A fight whose request went out without an answer: resent with the same Idempotency-Key until answered.
+        PendingFight LoadPendingFight();
+        void SavePendingFight(PendingFight pending);
+        void ClearPendingFight();
+    }
+
+    [Serializable]
+    public sealed class StoredAccount
+    {
+        public string playerId = "";
+        public string secret = "";
+    }
+
+    [Serializable]
+    public sealed class PendingFight
+    {
+        public string key = "";
+        // The FightRequest as JSON, exactly as first sent.
+        public string request = "";
+    }
+
+    public sealed class SystemClock : IClock
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+
+        public Task Delay(TimeSpan delay, CancellationToken cancellation) => Task.Delay(delay, cancellation);
+    }
+}
