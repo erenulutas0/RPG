@@ -107,11 +107,15 @@ public static class AccountEndpoints
                 string? owner = s.FindPlayerByPlayGames(hash);
                 if (owner is not null && owner != caller!.PlayerId)
                     return ((PlayerRecord?)null, true);
+                // A link is never replaced: a token held for a while must not become a sign-in of its own (task 16).
+                string? linked = s.FindPlayer(caller!.PlayerId)?.PlayGamesIdHash;
+                if (linked is not null && linked != hash)
+                    return ((PlayerRecord?)null, true);
                 s.SetPlayGames(caller!.PlayerId, hash);
                 return (s.FindPlayer(caller.PlayerId), false);
             });
             if (taken)
-                return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player.");
+                return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player, or this player to another Play Games account.");
             return player is null ? Auth.Refused() : Results.Json(View(player));
         });
     }
@@ -135,9 +139,10 @@ public static class AccountEndpoints
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves, DefenceRecord? defence) =
+            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves, DefenceRecord? defence,
+                IReadOnlyList<LeagueMemberRecord> weeks, IReadOnlyList<ClaimRecord> claims) =
                 store.Read(s => (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId), s.ListSaves(caller.PlayerId),
-                    s.FindDefence(caller.PlayerId)));
+                    s.FindDefence(caller.PlayerId), s.PlayerWeeks(caller.PlayerId), s.ListClaims(caller.PlayerId, uncollectedOnly: false)));
             if (player is null)
                 return Auth.Refused();
             return Results.Json(new AccountExport
@@ -148,6 +153,11 @@ public static class AccountEndpoints
                 hasDefence = defence is not null,
                 defence = defence is null ? new BuildData() : RankedBuilds.FromJson(defence.BuildJson),
                 fights = fights.Select(Summary).ToArray(),
+                leagueWeeks = weeks.Select(w => new ExportLeagueWeek
+                {
+                    week = w.Week, league = Leagues.LeagueId(w.League), points = w.Points, wins = w.Wins, losses = w.Losses, draws = w.Draws,
+                }).ToArray(),
+                claims = claims.Select(LeagueService.ClaimView).ToArray(),
             });
         });
     }

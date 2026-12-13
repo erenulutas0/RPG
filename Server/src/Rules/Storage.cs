@@ -70,6 +70,9 @@ public interface IStoreSession
     LeagueMemberRecord JoinGroup(string playerId, string week, int league, int groupSize);
     void AddResult(string playerId, string week, int points, int wins, int losses, int draws);
     IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId);
+
+    // Every week the player played in a league, oldest first (for the export).
+    IReadOnlyList<LeagueMemberRecord> PlayerWeeks(string playerId);
     // The week's groups and their leagues, in group order.
     IReadOnlyList<(string groupId, int league)> Groups(string week);
     // Weeks before `before` that have members and are not closed yet, oldest first.

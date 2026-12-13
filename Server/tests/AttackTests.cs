@@ -1,6 +1,7 @@
 using System.Net;
 using Cryptforge.Server.Host;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using Cryptforge.Server.Contracts;
 using Cryptforge.Server.Rules;
@@ -187,5 +188,57 @@ public sealed class AttackTests
         using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM sessions";
         return (long)command.ExecuteScalar()!;
+    }
+
+    // Finding 8 (review): linking Play Games replaced an existing link silently, so whoever held a token for a while
+    // could link their own Play Games account and sign in as that player for good.
+    [Test]
+    public async Task ALinkedAccountCannotBeRelinkedToAnotherPlayGamesAccount()
+    {
+        await using TestHost host = await TestHost.Start("Production", builder => builder.Configuration["Server:FakePlayGames"] = "true");
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply session = await AccountTests.SignIn(host.Client, account);
+        var mine = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner" };
+        var thief = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "thief" };
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, mine))).StatusCode,
+            Is.EqualTo(HttpStatusCode.OK));
+        // Linking the same one again is fine; another one is refused.
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, mine))).StatusCode,
+            Is.EqualTo(HttpStatusCode.OK));
+        HttpResponseMessage relink = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, thief));
+        Assert.That(relink.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        HttpResponseMessage signIn = await host.Client.PostAsync("/v1/sessions/play-games",
+            JsonContent.Create(thief, options: new System.Text.Json.JsonSerializerOptions { IncludeFields = true }));
+        Assert.That(signIn.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    // Finding 9 (review): the export, "everything the server holds" about the player, left out its league weeks and its
+    // reward claims (the hidden rating is a question for a lawyer: Server/PRIVACY.md, question 4).
+    [Test]
+    public async Task TheExportHoldsTheLeagueWeeksAndTheClaims()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply session = await AccountTests.SignIn(host.Client, account);
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Put, "/v1/arena/defence", session.token,
+            new DefenceRequest { build = DefenceTicketTests.Vanguard() }))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        LeagueTests.PlayADay(host, new[] { account.playerId });
+        host.Clock.Advance(TimeSpan.FromHours(15) + TimeSpan.FromDays(6));
+        host.App.Services.GetRequiredService<LeagueService>().CloseDue();
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        // A claim of its own, whatever the closed week's reward band gave it.
+        store.Write(s =>
+        {
+            s.InsertClaim(new ClaimRecord("c" + new string('0', 31) + "1", account.playerId, "week", "2026-12-07",
+                Leagues.Items(new[] { new Leagues.Item("gold", 5) }), host.Clock.GetUtcNow(), null));
+            return 0;
+        });
+        session = await AccountTests.SignIn(host.Client, account);
+        HttpResponseMessage response = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account/export", session.token));
+        AccountExport export = (await response.Content.ReadFromJsonAsync<AccountExport>(new System.Text.Json.JsonSerializerOptions { IncludeFields = true }))!;
+        Assert.That(export.leagueWeeks.Select(w => w.week), Is.EqualTo(new[] { "2026-12-14" }));
+        Assert.That(export.leagueWeeks[0].wins + export.leagueWeeks[0].losses + export.leagueWeeks[0].draws, Is.EqualTo(Tickets.PerDay));
+        Assert.That(export.claims.Length, Is.EqualTo(store.Read(s => s.ListClaims(account.playerId, uncollectedOnly: false)).Count));
+        Assert.That(export.claims, Is.Not.Empty);
     }
 }

@@ -64,5 +64,20 @@ namespace Cryptforge.Server.Contracts
         public bool hasDefence;
         public BuildData defence = new BuildData();
         public FightSummary[] fights = new FightSummary[0];
+        // The weeks the player played in a league, oldest first, and its reward claims (task 16: the export left them out).
+        public ExportLeagueWeek[] leagueWeeks = new ExportLeagueWeek[0];
+        public ClaimView[] claims = new ClaimView[0];
+    }
+
+    // One week of the player's league history, as kept for the table.
+    [Serializable]
+    public sealed class ExportLeagueWeek
+    {
+        public string week = "";
+        public string league = "";
+        public int points;
+        public int wins;
+        public int losses;
+        public int draws;
     }
 }

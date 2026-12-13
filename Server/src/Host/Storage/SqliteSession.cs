@@ -237,6 +237,10 @@ internal sealed class SqliteSession : IStoreSession
                 "WHERE player_id = $p AND week = $wk;",
             ("$p", playerId), ("$wk", week), ("$pt", points), ("$w", wins), ("$l", losses), ("$d", draws));
 
+    public IReadOnlyList<LeagueMemberRecord> PlayerWeeks(string playerId) =>
+        Members("SELECT player_id, week, league, group_id, points, wins, losses, draws FROM league_members WHERE player_id = $p " +
+                "ORDER BY week;", ("$p", playerId));
+
     public IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId) =>
         Members("SELECT player_id, week, league, group_id, points, wins, losses, draws FROM league_members WHERE group_id = $g " +
                 "ORDER BY player_id;", ("$g", groupId));
