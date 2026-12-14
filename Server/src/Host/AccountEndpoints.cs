@@ -65,6 +65,49 @@ public static class AccountEndpoints
             return Results.NoContent();
         });
 
+        // Signs out every session of the player, this one too: the answer to a token that may have been stolen (task 16).
+        app.MapDelete("/v1/sessions/all", (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            store.Write(s =>
+            {
+                s.RevokeSessions(caller!.PlayerId, clock.GetUtcNow());
+                return 0;
+            });
+            return Results.NoContent();
+        });
+
+        // A new secret the phone made, for the current one: the old secret and every session stop working at once - the
+        // answer to a secret or token that may have been stolen (task 16). The current secret is required, so a stolen
+        // token alone cannot lock the owner out; the same request again is answered OK, so a lost answer can be resent.
+        app.MapPost("/v1/account/secret", async (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            (RenewSecretRequest? request, IResult? bodyError) = await JsonBody.Read<RenewSecretRequest>(context);
+            if (bodyError is not null)
+                return bodyError;
+            if (!Credentials.IsSecretOrToken(request!.newSecret))
+                return ApiErrors.Reply(ErrorCodes.BadRequest, "newSecret must be 64 lowercase hex digits.");
+            bool renewed = store.Write(s =>
+            {
+                PlayerRecord? player = s.FindPlayer(caller!.PlayerId);
+                if (player is null)
+                    return false;
+                if (Credentials.Matches(request.newSecret, player.SecretHash))
+                    return true;
+                if (!Credentials.Matches(request.secret ?? "", player.SecretHash))
+                    return false;
+                s.SetSecretHash(caller.PlayerId, Credentials.Hash(request.newSecret));
+                s.RevokeSessions(caller.PlayerId, clock.GetUtcNow());
+                return true;
+            });
+            return renewed ? Results.NoContent() : Auth.Refused();
+        }).RequireRateLimiting(Limits.Sessions);
+
         app.MapGet("/v1/account", (HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);

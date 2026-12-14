@@ -53,6 +53,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/sessions` | `SessionRequest` -> `SessionReply` (token for 24 h), or 401 | 04 |
 | `POST /v1/sessions/play-games` | `PlayGamesRequest` -> `SessionReply` for the linked account, or 401 | 04 |
 | `DELETE /v1/sessions` | revokes the caller's token -> 204 | 04 |
+| `DELETE /v1/sessions/all` | revokes every session of the player -> 204 | 16 |
+| `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |
 | `GET /v1/account` | -> `AccountReply` | 04 |
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
 | `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
@@ -296,7 +298,11 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   8. Linking Play Games replaced an existing link (a stolen token became a permanent sign-in); now refused.
   9. The export left out league weeks and claims; now in it (the rating waits on PRIVACY.md question 4).
   10. The season reward went only to the last week's players; now to everyone who played in the season.
-  Open, for the lead (THREATS.md T34-T38): rival wins pay full league points; a thin group is won by one win; no total
-  save quota; no "sign out everywhere" or secret rotation; `/metricz` behind a same-machine proxy; the client does not
-  read `Retry-After` (the transport has no headers) and backs off 0.5-4 s against minute windows.
+  11. No way to shut out a stolen secret or token: `DELETE /v1/sessions/all`, and `POST /v1/account/secret` with the
+      current secret and a new one made on the phone (stored there first; resending is answered the same), with
+      `ArenaClient.SignOutEverywhere` and `.RenewSecret`.
+  12. The client backed off 0.5-4 s against a rate limit's minute window; it now waits a 429's `Retry-After`, or hands
+      a longer wait back at once (`CallResult.RetryAfter`).
+  Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
+  total save quota; `/metricz` behind a same-machine proxy.
 

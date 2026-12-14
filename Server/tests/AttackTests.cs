@@ -21,7 +21,7 @@ public sealed class AttackTests
         "GET /v1/arena/defence", "PUT /v1/arena/defence", "GET /v1/arena/tickets", "GET /v1/arena/opponents",
         "POST /v1/arena/opponents/refresh", "POST /v1/arena/fights", "GET /v1/arena/fights", "GET /v1/arena/fights/x",
         "GET /v1/arena/fights/%00", "GET /v1/arena/league", "GET /v1/arena/claims", "POST /v1/arena/claims/x/collect",
-        "POST /v1/arena/claims/%2e%2e/collect", "GET /healthz", "DELETE /v1/sessions", "DELETE /v1/account",
+        "POST /v1/arena/claims/%2e%2e/collect", "GET /healthz", "POST /v1/account/secret", "DELETE /v1/sessions/all", "DELETE /v1/sessions", "DELETE /v1/account",
     };
 
     private static readonly string[] Bodies =
@@ -258,5 +258,52 @@ public sealed class AttackTests
         IStore store = host.App.Services.GetRequiredService<IStore>();
         foreach (string id in early.Concat(late))
             Assert.That(store.Read(s => s.ListClaims(id, uncollectedOnly: false)).Count(c => c.Kind == "season"), Is.EqualTo(1), id);
+    }
+
+    // T37: a stolen secret or token could not be shut out - there was no "sign out everywhere" and no new secret.
+    [Test]
+    public async Task ANewSecretShutsOutEveryOldSessionAndTheOldSecret()
+    {
+        await using TestHost host = await TestHost.Start();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply mine = await AccountTests.SignIn(host.Client, account);
+        SessionReply thiefs = await AccountTests.SignIn(host.Client, account);
+
+        var options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+        string fresh = new string('a', 64);
+        // A token alone cannot do it: the current secret is required.
+        HttpResponseMessage guessed = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/secret", thiefs.token,
+            new RenewSecretRequest { secret = new string('0', 64), newSecret = new string('b', 64) }));
+        Assert.That(guessed.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        HttpResponseMessage rotated = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/secret", mine.token,
+            new RenewSecretRequest { secret = account.secret, newSecret = fresh }));
+        Assert.That(rotated.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        var renewed = new CreateAccountReply { playerId = account.playerId, secret = fresh };
+
+        foreach (string token in new[] { mine.token, thiefs.token })
+        {
+            HttpResponseMessage me = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account", token));
+            Assert.That(me.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        }
+        HttpResponseMessage oldSecret = await host.Client.PostAsJsonAsync("/v1/sessions",
+            new SessionRequest { playerId = account.playerId, secret = account.secret }, options);
+        Assert.That(oldSecret.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        await AccountTests.SignIn(host.Client, renewed);
+    }
+
+    [Test]
+    public async Task SigningOutEverywhereEndsEverySession()
+    {
+        await using TestHost host = await TestHost.Start();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply[] sessions = { await AccountTests.SignIn(host.Client, account), await AccountTests.SignIn(host.Client, account) };
+        HttpResponseMessage all = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/sessions/all", sessions[0].token));
+        Assert.That(all.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        foreach (SessionReply session in sessions)
+        {
+            HttpResponseMessage me = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account", session.token));
+            Assert.That(me.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        }
+        await AccountTests.SignIn(host.Client, account);
     }
 }

@@ -28,7 +28,7 @@ Operators with access to the machine can read everything; that access is the own
 | players.player_id | Random id, `p` + 32 hex | The account's key | Until the account is deleted, or 30 days unused, or 400 days without a sign-in | Yes (pseudonymous id) | The player; its opponents (in a fight's reply) |
 | players.display_name | A name drawn from a word list | Shown to opponents and the league | As the account | Yes (linked to the id) | Everyone it fights or shares a group with |
 | players.created_at | When the account was made | Retention of unused accounts | As the account | Yes | The player (export) |
-| players.secret_hash | SHA-256 of the account's secret | Sign-in | As the account | Yes (credential) | Nobody |
+| players.secret_hash | SHA-256 of the account's secret | Sign-in | As the account; replaced when the player renews it | Yes (credential) | Nobody |
 | players.play_games_hash | SHA-256 of the linked Play Games id | Sign-in with Play Games | As the account | Yes (links to a Google account) | Nobody |
 | sessions.token_hash | SHA-256 of a sign-in token | Checking requests | 24 hours of use; the row until retention after it expires or is signed out (each player's newest stays) | Yes | Nobody |
 | sessions.player_id | Whose session | Checking requests | As above | Yes | Nobody |

@@ -101,6 +101,58 @@ namespace Cryptforge.Server.Client
         public Task<CallResult<AccountReply>> RedrawName(CancellationToken cancellation = default) =>
             Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: true, cancellation);
 
+        // Signs out every session of this player, on every phone (this one signs in again on its next call).
+        public async Task<CallResult<Empty>> SignOutEverywhere(CancellationToken cancellation = default)
+        {
+            CallResult<Empty> result = await Call<Empty>("DELETE", "/v1/sessions/all", null, authed: true, retry: true, cancellation);
+            if (result.IsOk)
+                _token = null;
+            return result;
+        }
+
+        // Replaces the account's secret with a new one made here: the old secret and every session stop working. The new
+        // secret is stored before it is sent, so a lost answer is recovered by the next sign-in (task 16).
+        public async Task<CallResult<Empty>> RenewSecret(CancellationToken cancellation = default)
+        {
+            StoredAccount account = _store.LoadAccount();
+            if (account == null)
+                return CallResult<Empty>.Of(CallOutcome.SignedOut);
+            if (string.IsNullOrEmpty(account.pendingSecret))
+            {
+                account.pendingSecret = NewSecret();
+                _store.SaveAccount(account);
+            }
+            var request = new RenewSecretRequest { secret = account.secret, newSecret = account.pendingSecret };
+            CallResult<Empty> result = await Call<Empty>("POST", "/v1/account/secret", request, authed: true, retry: true, cancellation);
+            account = _store.LoadAccount();
+            if (result.IsOk)
+            {
+                account.secret = request.newSecret;
+                account.pendingSecret = "";
+                _store.SaveAccount(account);
+                _token = null;
+            }
+            else if (result.Outcome == CallOutcome.Refused && result.Status >= 400 && result.Status < 500 && result.Status != 429 &&
+                     account.secret != request.newSecret)
+            {
+                // A definite no: the old secret stands.
+                account.pendingSecret = "";
+                _store.SaveAccount(account);
+            }
+            return result;
+        }
+
+        private static string NewSecret()
+        {
+            var bytes = new byte[32];
+            using (var random = System.Security.Cryptography.RandomNumberGenerator.Create())
+                random.GetBytes(bytes);
+            var text = new System.Text.StringBuilder(64);
+            foreach (byte b in bytes)
+                text.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+            return text.ToString();
+        }
+
         public Task<CallResult<AccountExport>> Export(CancellationToken cancellation = default) =>
             Call<AccountExport>("GET", "/v1/account/export", null, authed: true, retry: true, cancellation);
 
@@ -286,6 +338,18 @@ namespace Cryptforge.Server.Client
                     return CallOutcome.SignedOut;
                 CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions",
                     new SessionRequest { playerId = account.playerId, secret = account.secret }, authed: false, retry: true, cancellation);
+                if (session.Outcome == CallOutcome.Refused && session.Status == 401 && !string.IsNullOrEmpty(account.pendingSecret))
+                {
+                    // The old secret is refused and a new one was sent: the server took it, only its answer was lost.
+                    session = await Call<SessionReply>("POST", "/v1/sessions",
+                        new SessionRequest { playerId = account.playerId, secret = account.pendingSecret }, authed: false, retry: true, cancellation);
+                    if (session.IsOk)
+                    {
+                        account.secret = account.pendingSecret;
+                        account.pendingSecret = "";
+                        _store.SaveAccount(account);
+                    }
+                }
                 if (session.Outcome == CallOutcome.Refused && session.Status == 401)
                     return CallOutcome.SignedOut;
                 if (!session.IsOk)
@@ -317,6 +381,7 @@ namespace Cryptforge.Server.Client
         {
             HandshakeRequest b => _json.Write(b),
             SessionRequest b => _json.Write(b),
+            RenewSecretRequest b => _json.Write(b),
             SaveUploadRequest b => _json.Write(b),
             DefenceRequest b => _json.Write(b),
             FightRequest b => _json.Write(b),

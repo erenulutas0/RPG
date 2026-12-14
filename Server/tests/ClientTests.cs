@@ -424,4 +424,40 @@ public sealed class ClientTests
         Assert.That(last.RetryAfter, Is.GreaterThan(TimeSpan.Zero).And.LessThanOrEqualTo(TimeSpan.FromMinutes(1)));
         Assert.That(clock.Waits, Is.Empty);
     }
+
+    // T37: a new secret is made on the phone and stored before it is sent, so a lost answer locks no one out.
+    [Test]
+    public async Task ANewSecretSurvivesALostAnswer()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Tickets()).IsOk);
+            string first = rig.Store.Account!.secret;
+
+            // The server takes the new secret; its answer is lost, and so is every retry.
+            rig.Network.Next(Fault.DropAnswer, Fault.Offline, Fault.Offline, Fault.Offline);
+            Assert.That((await rig.Client.RenewSecret()).Outcome, Is.EqualTo(CallOutcome.Offline));
+            string pending = rig.Store.Account!.pendingSecret;
+            Assert.That(pending, Has.Length.EqualTo(64));
+
+            // The app restarts: the old secret is refused, the pending one signs in and becomes the secret.
+            ArenaClient restarted = rig.Restart();
+            Assert.That((await restarted.Tickets()).IsOk);
+            Assert.That(rig.Store.Account!.secret, Is.EqualTo(pending));
+            Assert.That(rig.Store.Account!.pendingSecret, Is.Empty);
+
+            // A plain renewal; then the old secret is refused by the server itself.
+            Assert.That((await restarted.RenewSecret()).IsOk);
+            Assert.That(rig.Store.Account!.secret, Is.Not.EqualTo(pending).And.Not.EqualTo(first));
+            HttpResponseMessage old = await rig.Host.Client.PostAsync("/v1/sessions", System.Net.Http.Json.JsonContent.Create(
+                new SessionRequest { playerId = rig.Store.Account!.playerId, secret = pending }, options: new JsonSerializerOptions { IncludeFields = true }));
+            Assert.That((int)old.StatusCode, Is.EqualTo(401));
+            Assert.That((await restarted.Tickets()).IsOk);
+
+            Assert.That((await restarted.SignOutEverywhere()).IsOk);
+            Assert.That((await restarted.Tickets()).IsOk);
+        }
+    }
 }

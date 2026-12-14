@@ -468,6 +468,12 @@ internal sealed class SqliteSession : IStoreSession
         return fights;
     }
 
+    public bool SetSecretHash(string playerId, string secretHash)
+    {
+        using SqliteCommand command = Command("UPDATE players SET secret_hash = $h WHERE player_id = $p;", ("$h", secretHash), ("$p", playerId));
+        return command.ExecuteNonQuery() == 1;
+    }
+
     public bool DeletePlayer(string playerId)
     {
         // Fights only this player had a person in - against a rival, or against a player already deleted - go with it.

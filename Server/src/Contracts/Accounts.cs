@@ -19,6 +19,15 @@ namespace Cryptforge.Server.Contracts
         public string displayName = "";
     }
 
+    // POST /v1/account/secret: the current secret and a new one the phone made (64 hex digits). The old secret and every
+    // session stop working. The same request again is answered the same, so a lost answer can be resent.
+    [Serializable]
+    public sealed class RenewSecretRequest
+    {
+        public string secret = "";
+        public string newSecret = "";
+    }
+
     // POST /v1/sessions: the secret for an opaque token that lasts 24 hours, sent as "Authorization: Bearer <token>".
     [Serializable]
     public sealed class SessionRequest

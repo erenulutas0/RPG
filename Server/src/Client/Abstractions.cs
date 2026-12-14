@@ -71,6 +71,8 @@ namespace Cryptforge.Server.Client
     {
         public string playerId = "";
         public string secret = "";
+        // A new secret sent to the server whose answer has not come back yet: tried when the old one is refused.
+        public string pendingSecret = "";
     }
 
     [Serializable]
