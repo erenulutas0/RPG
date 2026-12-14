@@ -74,15 +74,26 @@ public sealed class LeagueTests
 
         for (int week = 1; week <= Leagues.WeeksPerSeason; week++)
         {
-            PlayADay(host, players);
-            host.Clock.Advance(TimeSpan.FromDays(7));
+            // Three days of five fights, then the rest of the week.
+            for (int day = 0; day < 3; day++)
+            {
+                PlayADay(host, players);
+                host.Clock.Advance(TimeSpan.FromDays(1));
+            }
+            string weekKey = Leagues.WeekKey(Leagues.WeekStart(host.Clock.GetUtcNow()));
+            host.Clock.Advance(TimeSpan.FromDays(4));
             Assert.That(leagues.CloseDue(), Is.EqualTo(1), $"week {week} closes once");
             Assert.That(leagues.CloseDue(), Is.EqualTo(0));
             if (week == 1)
             {
-                // The 30 players' group (league 0, no rivals at 30 entries) sends its top fifth, six, up.
+                // The 30 players' group (league 0, no rivals at 30 entries) sends up the top fifth's players with at least
+                // MinPointsToRise points (docs/73 section 5, T35).
+                string group = store.Read(s => s.FindMember(players[0], weekKey))!.GroupId;
+                IReadOnlyList<Leagues.Entry> table = store.Read(s => LeagueService.Table(group, s.GroupMembers(group), 1000));
+                int rising = table.Take(Leagues.MoveCount(table.Count)).Count(e => e.Points >= Leagues.MinPointsToRise);
                 int[] first = players.Select(id => Stored(host, id)!.Value.league).ToArray();
-                Assert.That((first.Count(l => l == 1), first.Count(l => l == 0)), Is.EqualTo((6, 24)));
+                Assert.That(rising, Is.GreaterThan(0), "three days of fights carry someone past ten points");
+                Assert.That((first.Count(l => l == 1), first.Count(l => l == 0)), Is.EqualTo((rising, 30 - rising)));
             }
         }
 
@@ -115,6 +126,12 @@ public sealed class LeagueTests
         await using TestHost host = await Host();
         List<string> players = Players(host, 12);
         PlayADay(host, players);
+        // One player well ahead (rivals now aim for 4-40 points each), so the week has a sure promotion to read below.
+        host.App.Services.GetRequiredService<IStore>().Write(s =>
+        {
+            s.AddResult(players[0], "2026-12-14", 60, 30, 0, 0);
+            return 0;
+        });
         host.Clock.Advance(TimeSpan.FromDays(42));
         CreateAccountReply viewer = await AccountTests.CreateAccount(host.Client);
         SessionReply session = await AccountTests.SignIn(host.Client, viewer);
@@ -184,7 +201,7 @@ public sealed class LeagueTests
         Assert.That(groups, Has.Count.EqualTo(2));
         int[] sizes = groups.Select(g => store.Read(s => s.GroupMembers(g.groupId)).Count).ToArray();
         Assert.That(sizes, Is.EqualTo(new[] { 50, 10 }));
-        IReadOnlyList<Leagues.Entry> small = store.Read(s => LeagueService.Table(groups[1].groupId, s.GroupMembers(groups[1].groupId)));
+        IReadOnlyList<Leagues.Entry> small = store.Read(s => LeagueService.Table(groups[1].groupId, s.GroupMembers(groups[1].groupId), 1000));
         Assert.That((small.Count, small.Count(e => e.IsRival)), Is.EqualTo((20, 10)));
     }
 
@@ -209,4 +226,27 @@ public sealed class LeagueTests
         Assert.That(page.standings.Where(r => r.isRival).Select(r => r.displayName), Has.All.Not.Empty);
         Assert.That(page.moveCount, Is.EqualTo(4));
     }
+
+    // docs/73 section 5, T34: a win against a generated rival pays 1, a draw nothing; against a player 2 and 1.
+    [Test]
+    public async Task ARivalPaysLessThanAPlayer()
+    {
+        await using TestHost host = await Host();
+        List<string> players = Players(host, 3, "r");
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        DateTimeOffset now = host.Clock.GetUtcNow();
+        string week = Leagues.WeekKey(Leagues.WeekStart(now));
+        store.Write(s =>
+        {
+            LeagueService.Record(s, players[0], null, 0, now);
+            LeagueService.Record(s, players[1], null, -1, now);
+            LeagueService.Record(s, players[2], players[0], 0, now);
+            LeagueService.Record(s, players[2], players[1], -1, now);
+            return 0;
+        });
+        Assert.That(store.Read(s => s.FindMember(players[0], week))!.Points, Is.EqualTo(Leagues.RivalWin));
+        Assert.That(store.Read(s => s.FindMember(players[1], week))!.Points, Is.EqualTo(Leagues.RivalDraw));
+        Assert.That(store.Read(s => s.FindMember(players[2], week))!.Points, Is.EqualTo(Leagues.AttackWin + Leagues.AttackDraw));
+    }
 }
+

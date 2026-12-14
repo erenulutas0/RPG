@@ -38,14 +38,14 @@ public sealed class LeagueRuleTests
     public void ASmallGroupIsFilledToTwentyWithTheSameRivals()
     {
         var players = Enumerable.Range(0, 6).Select(i => new Leagues.Entry("p" + i, false, i * 2, i, 0)).ToList();
-        IReadOnlyList<Leagues.Entry> table = Leagues.Standings("g1", players, 10);
+        IReadOnlyList<Leagues.Entry> table = Leagues.Standings("g1", players, 1000);
         Assert.That(table, Has.Count.EqualTo(Leagues.FillTo));
         Assert.That(table.Count(e => e.IsRival), Is.EqualTo(14));
-        Assert.That(table.Where(e => e.IsRival).Select(e => e.Points), Has.All.InRange(0, 10));
-        Assert.That(Leagues.Standings("g1", players, 10), Is.EqualTo(table), "the same group shows the same rivals");
+        Assert.That(table.Where(e => e.IsRival).Select(e => e.Points), Has.All.InRange(Leagues.RivalTargetMin, Leagues.RivalTargetMax));
+        Assert.That(Leagues.Standings("g1", players, 1000), Is.EqualTo(table), "the same group shows the same rivals");
         Assert.That(table.Select(e => e.Points), Is.Ordered.Descending);
         var full = Enumerable.Range(0, 30).Select(i => new Leagues.Entry("p" + i, false, i, 0, 0)).ToList();
-        Assert.That(Leagues.Standings("g2", full, 30), Has.None.Matches<Leagues.Entry>(e => e.IsRival), "no rivals from twenty up");
+        Assert.That(Leagues.Standings("g2", full, 1000), Has.None.Matches<Leagues.Entry>(e => e.IsRival), "no rivals from twenty up");
     }
 
     [Test]
@@ -92,4 +92,45 @@ public sealed class LeagueRuleTests
         string text = Leagues.Items(Leagues.WeekReward(4, 0, 1));
         Assert.That(Leagues.ParseItems(text), Is.EqualTo(Leagues.WeekReward(4, 0, 1)));
     }
+
+    // docs/73 section 5, T35: a rival's points no longer depend on the best player. Each has its own target for the week
+    // from the group's seed (4-40) and shows the share of it that has passed of the week - only ever rising, a full table
+    // from Monday.
+    [Test]
+    public void ARivalsPointsRiseWithTheWeekToItsOwnTarget()
+    {
+        var one = new List<Leagues.Entry> { new("p0", false, 2, 1, 0) };
+        int[] Rivals(int share) => Leagues.Standings("g7", one, share).Where(e => e.IsRival).OrderBy(e => e.Id).Select(e => e.Points).ToArray();
+        int[] end = Rivals(1000);
+        Assert.That(end, Has.All.InRange(4, 40));
+        Assert.That(end.Distinct().Count(), Is.GreaterThan(5), "each rival its own target");
+        int[] before = Rivals(0);
+        foreach (int share in new[] { 100, 250, 500, 750, 999, 1000 })
+        {
+            int[] now = Rivals(share);
+            Assert.That(now.Zip(before, (a, b) => a >= b), Has.All.True, "a rival's points only ever rise");
+            before = now;
+        }
+        Assert.That(Rivals(500), Is.EqualTo(end.Select(t => t * 500 / 1000)));
+        // The best player's score does not move them.
+        var strong = new List<Leagues.Entry> { new("p0", false, 200, 100, 0) };
+        Assert.That(Leagues.Standings("g7", strong, 1000).Where(e => e.IsRival).OrderBy(e => e.Id).Select(e => e.Points), Is.EqualTo(end));
+    }
+
+    // T35: one win no longer wins a thin group, and going up needs at least 10 points.
+    [Test]
+    public void OneWinNoLongerWinsAThinGroup()
+    {
+        var lone = new List<Leagues.Entry> { new("p0", false, Leagues.AttackWin, 1, 0) };
+        IReadOnlyList<Leagues.Entry> table = Leagues.Standings("thin", lone, 1000);
+        Assert.That(table.TakeWhile(e => e.Id != "p0").Count(), Is.GreaterThan(Leagues.MoveCount(table.Count) - 1));
+        Assert.That(Leagues.NextLeagues(table, 1)["p0"], Is.LessThanOrEqualTo(1));
+        // At the top of a table but under 10 points: stays.
+        var weak = new List<Leagues.Entry> { new("a", false, 9, 4, 0), new("b", false, 1, 0, 0) };
+        weak.AddRange(Enumerable.Range(0, 18).Select(i => new Leagues.Entry("z" + i, false, 0, 0, 0)));
+        Assert.That(Leagues.NextLeagues(weak, 1)["a"], Is.EqualTo(1));
+        weak[0] = new Leagues.Entry("a", false, Leagues.MinPointsToRise, 5, 0);
+        Assert.That(Leagues.NextLeagues(weak, 1)["a"], Is.EqualTo(2));
+    }
 }
+
