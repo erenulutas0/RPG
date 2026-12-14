@@ -11,6 +11,9 @@ public static class ServerApp
     // The oldest app version allowed to talk arena; configuration "Server:MinAppVersion".
     public const string DefaultMinAppVersion = "0.1";
 
+    // The message of /v1/dev/fail's exception: a stand-in for data no log may hold.
+    public const string DevFailureData = "player p0123 secret 4242";
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
@@ -68,6 +71,10 @@ public static class ServerApp
         WebApplication app = builder.Build();
         // Open and migrate the store now, not on the first request.
         _ = app.Services.GetRequiredService<IStore>();
+        // The request log is outermost, so it sees the status the errors below turn into: a 503 "busy" and a 500 are
+        // logged and counted like any answer (task 17).
+        app.UseRequestLog();
+        ILogger failures = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Failures");
         app.Use(async (context, next) =>
         {
             try
@@ -79,15 +86,18 @@ public static class ServerApp
                 context.Response.Clear();
                 await ApiErrors.Write(context, ErrorCodes.Busy, "The server is busy; try again shortly.");
             }
-            catch (Exception) when (!context.Response.HasStarted)
+            catch (Exception e) when (!context.Response.HasStarted)
             {
-                // Never an exception page, never internals in the message.
+                // Never an exception page, never internals in the message. The log gets the type and the stack, never
+                // the exception's message or the exception itself (a provider would print its message, which may hold data).
+                string route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(none)";
+                failures.LogError("unhandled {Type} in {Method} {Route}\n{Stack}", e.GetType().FullName, context.Request.Method, route,
+                    e.StackTrace ?? "");
                 context.Response.Clear();
                 await ApiErrors.Write(context, ErrorCodes.Internal, "The server failed to answer this request.");
             }
         });
 
-        app.UseRequestLog();
         app.UseArenaLimits();
 
         string minAppVersion = app.Configuration["Server:MinAppVersion"] ?? DefaultMinAppVersion;
@@ -149,6 +159,8 @@ public static class ServerApp
         {
             // Takes the write lock and counts the players: shows the store answering through the host (and its 503).
             app.MapPost("/v1/dev/store-probe", (IStore store) => Results.Json(new { players = store.Write(s => s.CountPlayers()) }));
+            // Fails on purpose, with data in its message that must never reach a log (task 17).
+            app.MapPost("/v1/dev/fail", IResult () => throw new InvalidOperationException(DevFailureData));
         }
 
         app.MapFallback(() => ApiErrors.Reply(ErrorCodes.NotFound, "No such endpoint."));
