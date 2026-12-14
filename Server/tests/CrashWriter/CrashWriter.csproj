@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A process the store tests start and kill (StoreTests): writes to a database and is killed mid-way, so the tests can
+       prove a killed process leaves no half-written fight. Not part of the server. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Cryptforge.Server.CrashWriter</AssemblyName>
+    <RootNamespace>Cryptforge.Server.CrashWriter</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Host/Cryptforge.Server.Host.csproj" />
+  </ItemGroup>
+</Project>

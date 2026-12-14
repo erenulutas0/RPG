@@ -27,6 +27,19 @@ Then `GET /healthz` answers `{ "status": "ok", "rulesVersion": 2, "rulesHash": "
 development run `GET /v1/dev/duel` plays one fixed duel with the core (the first match of the game's pinned batch).
 Outside Development that endpoint does not exist.
 
+## The store
+
+One SQLite file (`Server:Database`, default `.data/arena.db` under the host's content root; `Server/.gitignore` keeps
+`.data/` out of git). Every piece of SQL sits behind `IStore` (`src/Rules/Storage.cs`), implemented once by
+`SqliteStore` (`src/Host/Storage/`). A request is one `Read` or `Write` call, and one call is one transaction.
+
+- **Migrations** are numbered in `src/Host/Storage/Migrations.cs`; the database's `PRAGMA user_version` is the last one
+  applied, each migration runs in its own transaction with the bump, and the host migrates at start. Never edit a
+  shipped migration: add the next one. A database newer than the server is refused.
+- **WAL**, `synchronous=NORMAL`, foreign keys on every connection, `STRICT` tables.
+- **Writes** begin `IMMEDIATE`; a request waits for the write lock up to `Server:StorePatienceMs` (default 10 s), then
+  the host answers 503 `busy`. Reads run on a WAL snapshot and are not blocked by a writer.
+
 ## Endpoints
 
 | Method and path | Body / answer | Since |
@@ -34,6 +47,7 @@ Outside Development that endpoint does not exist.
 | `GET /healthz` | `HealthReply` | 01 |
 | `POST /v1/handshake` | `HandshakeRequest` -> `HandshakeReply`, or 426 `update_required` | 02 |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
+| `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
 Every error is an `ErrorReply` `{ "code": "...", "message": "..." }`; the codes and their HTTP statuses are in
 `src/Contracts/Errors.cs` and `src/Host/ApiErrors.cs`. A code never changes meaning once shipped. An unknown path is
@@ -65,3 +79,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   `update_required` on a different wire version, rules version, rules hash or an app below `Server:MinAppVersion`
   (default 0.1); an app version that is not `major.minor[.patch[.build]]` is 400 `bad_request`. Bodies are read by
   `JsonBody.Read` (64 KB default): malformed JSON, a wrong content type or an oversized body become error replies.
+- **03.** SQLite through `Microsoft.Data.Sqlite.Core` with the e_sqlite3 bundle (both on docs/73's list). The driver
+  retries a busy statement itself up to its connection timeout, so the store's patience is that timeout (whole seconds,
+  at least 1) and a still-busy call becomes `StoreBusyException` -> 503 `busy`. `synchronous=NORMAL` under WAL: a killed
+  process never loses or tears a committed transaction (tested), a power cut may lose the last commits but never
+  corrupts the file; `FULL` is a one-line change if task 14 says the fsync is cheap. The kill tests start
+  `tests/CrashWriter` (a small console program, not part of the server) as a real process and kill it inside an open
+  transaction, after a commit, and at random moments of a write loop.

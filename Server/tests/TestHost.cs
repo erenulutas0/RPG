@@ -11,26 +11,31 @@ public sealed class TestHost : IAsyncDisposable
     public WebApplication App { get; }
     public HttpClient Client { get; }
     public FakeClock Clock { get; }
+    public TempDatabase Database { get; }
 
-    private TestHost(WebApplication app, HttpClient client, FakeClock clock)
+    private TestHost(WebApplication app, HttpClient client, FakeClock clock, TempDatabase database)
     {
         App = app;
         Client = client;
         Clock = clock;
+        Database = database;
     }
 
     public static async Task<TestHost> Start(string environment = "Production", Action<WebApplicationBuilder>? configure = null)
     {
         var clock = new FakeClock(new DateTimeOffset(2026, 12, 14, 9, 30, 0, TimeSpan.Zero));
+        var database = new TempDatabase();
         WebApplication app = ServerApp.Build(Array.Empty<string>(), builder =>
         {
             builder.Environment.EnvironmentName = environment;
+            builder.Configuration["Server:Database"] = database.Path;
+            builder.Configuration["Server:StorePatienceMs"] = "300";
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Services.AddSingleton<TimeProvider>(clock);
             configure?.Invoke(builder);
         });
         await app.StartAsync();
-        return new TestHost(app, new HttpClient { BaseAddress = new Uri(app.Urls.First()) }, clock);
+        return new TestHost(app, new HttpClient { BaseAddress = new Uri(app.Urls.First()) }, clock, database);
     }
 
     public async ValueTask DisposeAsync()
@@ -38,6 +43,38 @@ public sealed class TestHost : IAsyncDisposable
         Client.Dispose();
         await App.StopAsync();
         await App.DisposeAsync();
+        Database.Dispose();
+    }
+}
+
+// A database file in its own temporary folder, removed afterwards (with its -wal and -shm files).
+public sealed class TempDatabase : IDisposable
+{
+    private readonly string _folder;
+
+    public string Path { get; }
+
+    public TempDatabase()
+    {
+        _folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cryptforge-server-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_folder);
+        Path = System.IO.Path.Combine(_folder, "arena.db");
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A file still held by a pooled connection on Windows; the temp folder is cleaned later.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }
 
