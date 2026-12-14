@@ -27,6 +27,21 @@ Then `GET /healthz` answers `{ "status": "ok", "rulesVersion": 2, "rulesHash": "
 development run `GET /v1/dev/duel` plays one fixed duel with the core (the first match of the game's pinned batch).
 Outside Development that endpoint does not exist.
 
+## Endpoints
+
+| Method and path | Body / answer | Since |
+|---|---|---|
+| `GET /healthz` | `HealthReply` | 01 |
+| `POST /v1/handshake` | `HandshakeRequest` -> `HandshakeReply`, or 426 `update_required` | 02 |
+| `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
+
+Every error is an `ErrorReply` `{ "code": "...", "message": "..." }`; the codes and their HTTP statuses are in
+`src/Contracts/Errors.cs` and `src/Host/ApiErrors.cs`. A code never changes meaning once shipped. An unknown path is
+404 `not_found`; an unhandled failure is 500 `internal` with no internals in the message.
+
+The wire objects for tasks 03-09 (accounts, sessions, export, save backup, defence, tickets, opponents, fights,
+history) are declared in `src/Contracts/` ahead of their endpoints, so the phone's side can be written against them.
+
 CI: `.github/workflows/server.yml` runs the same `dotnet test` on pull requests and pushes that touch `Server/`, the
 arena core or the workflow, with a read-only token and a sparse checkout.
 
@@ -43,3 +58,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   before task 13 adds structured logs on purpose. JSON includes fields, because the wire objects are field-only classes
   for `JsonUtility`. 64-bit values are 16 upper-case hex digits. The host tests start the real host on
   `127.0.0.1:0` and talk HTTP to it, because no test-host package is on docs/73's list.
+- **02.** Contracts are sealed `[Serializable]` classes with public camelCase fields, scalar / contract / one-dimensional
+  array types only, every field initialised (strings to "", arrays empty), so nothing on the wire is null; a reflection
+  test (`ContractShapeTests`) enforces it, and a negative test proves the check catches each forbidden shape. Times are
+  ISO 8601 UTC strings to the second; hashes are 16 hex digits read in either case. The handshake refuses with 426
+  `update_required` on a different wire version, rules version, rules hash or an app below `Server:MinAppVersion`
+  (default 0.1); an app version that is not `major.minor[.patch[.build]]` is 400 `bad_request`. Bodies are read by
+  `JsonBody.Read` (64 KB default): malformed JSON, a wrong content type or an oversized body become error replies.

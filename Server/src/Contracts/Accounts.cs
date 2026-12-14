@@ -1,0 +1,58 @@
+using System;
+
+namespace Cryptforge.Server.Contracts
+{
+    // POST /v1/accounts: a new account. The secret is shown once; only its hash is kept. No name, no e-mail: the display
+    // name is drawn by the server from a word list.
+    [Serializable]
+    public sealed class CreateAccountRequest
+    {
+        public string appVersion = "";
+    }
+
+    [Serializable]
+    public sealed class CreateAccountReply
+    {
+        public string playerId = "";
+        // 64 hex digits (256 bits). Kept on the phone; sent only to POST /v1/sessions.
+        public string secret = "";
+        public string displayName = "";
+    }
+
+    // POST /v1/sessions: the secret for an opaque token that lasts 24 hours, sent as "Authorization: Bearer <token>".
+    [Serializable]
+    public sealed class SessionRequest
+    {
+        public string playerId = "";
+        public string secret = "";
+    }
+
+    [Serializable]
+    public sealed class SessionReply
+    {
+        public string token = "";
+        public string expiresAt = "";
+    }
+
+    // GET /v1/account and POST /v1/account/name (a new name drawn from the word list).
+    [Serializable]
+    public sealed class AccountReply
+    {
+        public string playerId = "";
+        public string displayName = "";
+        public string createdAt = "";
+        public bool playGamesLinked;
+    }
+
+    // GET /v1/account/export: everything the server holds about the player, in one document.
+    [Serializable]
+    public sealed class AccountExport
+    {
+        public string exportedAt = "";
+        public AccountReply account = new AccountReply();
+        public SaveHeader[] saves = new SaveHeader[0];
+        public bool hasDefence;
+        public BuildData defence = new BuildData();
+        public FightSummary[] fights = new FightSummary[0];
+    }
+}
