@@ -306,4 +306,29 @@ public sealed class AttackTests
         }
         await AccountTests.SignIn(host.Client, account);
     }
+
+    // Review 2, finding 2: a Play Games link made with a stolen token survived a new secret and signing out
+    // everywhere, and could never be undone. A new secret now clears the link (the owner links again).
+    [Test]
+    public async Task ANewSecretAlsoUndoesAPlayGamesLink()
+    {
+        await using TestHost host = await TestHost.Start("Production", builder => builder.Configuration["Server:FakePlayGames"] = "true");
+        var options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply stolen = await AccountTests.SignIn(host.Client, account);
+        var thief = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "thief" };
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", stolen.token, thief))).StatusCode,
+            Is.EqualTo(HttpStatusCode.OK));
+
+        SessionReply mine = await AccountTests.SignIn(host.Client, account);
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/secret", mine.token,
+            new RenewSecretRequest { secret = account.secret, newSecret = new string('c', 64) }))).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+
+        HttpResponseMessage viaThief = await host.Client.PostAsync("/v1/sessions/play-games", JsonContent.Create(thief, options: options));
+        Assert.That(viaThief.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        // The owner can link its own now.
+        SessionReply again = await AccountTests.SignIn(host.Client, new CreateAccountReply { playerId = account.playerId, secret = new string('c', 64) });
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", again.token,
+            new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner" }))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
 }

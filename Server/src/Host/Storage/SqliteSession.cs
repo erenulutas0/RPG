@@ -468,9 +468,11 @@ internal sealed class SqliteSession : IStoreSession
         return fights;
     }
 
+    // A new secret also drops the Play Games link: one made with a stolen token must not outlive it (task 16).
     public bool SetSecretHash(string playerId, string secretHash)
     {
-        using SqliteCommand command = Command("UPDATE players SET secret_hash = $h WHERE player_id = $p;", ("$h", secretHash), ("$p", playerId));
+        using SqliteCommand command = Command("UPDATE players SET secret_hash = $h, play_games_hash = NULL WHERE player_id = $p;",
+            ("$h", secretHash), ("$p", playerId));
         return command.ExecuteNonQuery() == 1;
     }
 

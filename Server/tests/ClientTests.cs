@@ -29,6 +29,8 @@ public sealed class ClientTests
         Offline,
         // The server (or a proxy in front of it) answers 503 without doing anything.
         Busy,
+        // The server refuses the token (401), without doing anything.
+        Unauthorized,
         // A 429 rate_limited asking to wait 2 seconds, or a minute.
         LimitedBriefly,
         LimitedAMinute,
@@ -58,6 +60,8 @@ public sealed class ClientTests
                 case Fault.Offline:
                 case Fault.DropRequest:
                     throw new TransportException("dropped");
+                case Fault.Unauthorized:
+                    return new TransportResponse { Status = 401, Body = "{\"code\":\"unauthorized\",\"message\":\"no\"}" };
                 case Fault.LimitedBriefly:
                 case Fault.LimitedAMinute:
                     return new TransportResponse
@@ -458,6 +462,54 @@ public sealed class ClientTests
 
             Assert.That((await restarted.SignOutEverywhere()).IsOk);
             Assert.That((await restarted.Tickets()).IsOk);
+        }
+    }
+
+    // Review 2, finding 1: a renewal that ended in 401 (its token revoked by the renewal itself, the answer lost) dropped
+    // the pending secret, though the server may already hold it - the account was then locked out for good.
+    [Test]
+    public async Task ARenewalRefusedWith401KeepsThePendingSecret()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Tickets()).IsOk);
+            rig.Network.Next(Fault.Unauthorized, Fault.Pass, Fault.Unauthorized);
+            CallResult<Empty> renewal = await rig.Client.RenewSecret();
+            Assert.That(renewal.Status, Is.EqualTo(401));
+            Assert.That(rig.Store.Account!.pendingSecret, Has.Length.EqualTo(64));
+            // Nothing reached the server, so the old secret still signs in, and the next renewal reuses the pending one.
+            string pending = rig.Store.Account!.pendingSecret;
+            Assert.That((await rig.Client.RenewSecret()).IsOk);
+            Assert.That(rig.Store.Account!.secret, Is.EqualTo(pending));
+        }
+    }
+
+    // Review 2, findings 3 and 8: a pending fight was dropped when the sign-in before it ended SignedOut (the server never
+    // saw the fight), and a fight answered 5xx for good blocked fighting with no way out. Now SignedOut keeps it, and the
+    // game can give one up with DiscardPendingFight.
+    [Test]
+    public async Task APendingFightOutlivesASignedOutAndCanBeGivenUp()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            FightRequest request = await ReadyToFight(rig);
+            rig.Network.Next(Fault.DropRequest, Fault.Offline, Fault.Offline, Fault.Offline);
+            Assert.That((await rig.Client.Fight(request)).Outcome, Is.EqualTo(CallOutcome.Offline));
+
+            // The restarted app's sign-in is refused (its secret no longer matches): signed out, the fight still pending.
+            string secret = rig.Store.Account!.secret;
+            rig.Store.Account!.secret = new string('0', 64);
+            ArenaClient restarted = rig.Restart();
+            Assert.That((await restarted.ResumePendingFight()).Outcome, Is.EqualTo(CallOutcome.SignedOut));
+            Assert.That(restarted.HasPendingFight, Is.True);
+
+            rig.Store.Account!.secret = secret;
+            restarted.DiscardPendingFight();
+            Assert.That(restarted.HasPendingFight, Is.False);
+            Assert.That((await restarted.Fight(request)).IsOk, Is.True);
         }
     }
 }

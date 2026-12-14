@@ -31,6 +31,7 @@ public interface IStoreSession
     SessionRecord? FindSession(string tokenHash);
     void RevokeSession(string tokenHash, DateTimeOffset at);
     void RevokeSessions(string playerId, DateTimeOffset at);
+    // The new secret's hash; the Play Games link is dropped with the old secret.
     bool SetSecretHash(string playerId, string secretHash);
 
     // The save backup (task 06): revisions of the game's save, newest last; only the newest few are kept.

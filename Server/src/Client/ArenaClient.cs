@@ -132,10 +132,11 @@ namespace Cryptforge.Server.Client
                 _store.SaveAccount(account);
                 _token = null;
             }
-            else if (result.Outcome == CallOutcome.Refused && result.Status >= 400 && result.Status < 500 && result.Status != 429 &&
-                     account.secret != request.newSecret)
+            else if (result.Outcome == CallOutcome.Refused && result.Status == 400)
             {
-                // A definite no: the old secret stands.
+                // A definite no: the old secret stands. Any other refusal keeps the pending secret - after a 401 the server
+                // may already hold it (the renewal revokes the token its own resend carries), and keeping it costs
+                // nothing: a sign-in tries the old secret first.
                 account.pendingSecret = "";
                 _store.SaveAccount(account);
             }
@@ -190,6 +191,10 @@ namespace Cryptforge.Server.Client
 
         public bool HasPendingFight => _store.LoadPendingFight() != null;
 
+        // Gives up the pending fight, for a game that cannot get it answered (a server that keeps failing it, or an app
+        // update that changed the rules). A fight the server made under it is never shown; its ticket stays spent.
+        public void DiscardPendingFight() => _store.ClearPendingFight();
+
         // What Fight answers while an earlier fight is still pending: resume that one first.
         public const string FightPendingCode = "fight_pending";
 
@@ -223,7 +228,9 @@ namespace Cryptforge.Server.Client
             // Forgotten only on an answer about the fight itself: a success, or a refusal that will not change on a
             // resend. Kept while the server may never have seen it - offline, busy (5xx, 429), or a sign-in that failed
             // before the fight was sent (status 0) - since a fight made under that key must still be shown (task 16).
-            bool unanswered = result.Outcome == CallOutcome.Offline ||
+            // SignedOut too: the sign-in before the fight was refused, so the fight was never sent (the account may come
+            // back, e.g. by a pending secret). DiscardPendingFight is the game's way out of a fight never answered.
+            bool unanswered = result.Outcome == CallOutcome.Offline || result.Outcome == CallOutcome.SignedOut ||
                               result.Outcome == CallOutcome.Refused && (result.Status == 0 || result.Status == 429 || result.Status >= 500);
             if (!unanswered)
                 _store.ClearPendingFight();
