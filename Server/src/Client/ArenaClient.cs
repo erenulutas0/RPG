@@ -89,6 +89,13 @@ namespace Cryptforge.Server.Client
         // the retention job removes accounts that never played.
         public async Task<CallResult<CreateAccountReply>> CreateAccount(CancellationToken cancellation = default)
         {
+            // Never over a stored account: its secret would be lost for good (task 17). A game that really means to start
+            // over deletes the account first (DeleteAccount), or clears its own store.
+            if (_store.LoadAccount() != null)
+            {
+                return CallResult<CreateAccountReply>.Of(CallOutcome.Refused, 0, AccountExistsCode,
+                    "An account is already stored on this phone.");
+            }
             CallResult<CreateAccountReply> created = await Call<CreateAccountReply>("POST", "/v1/accounts", null, authed: false, retry: true, cancellation);
             if (created.IsOk)
                 _store.SaveAccount(new StoredAccount { playerId = created.Value.playerId, secret = created.Value.secret });
@@ -99,7 +106,8 @@ namespace Cryptforge.Server.Client
             Call<AccountReply>("GET", "/v1/account", null, authed: true, retry: true, cancellation);
 
         public Task<CallResult<AccountReply>> RedrawName(CancellationToken cancellation = default) =>
-            Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: true, cancellation);
+            // Not retried: a resend would draw twice (task 17; the README always said so).
+            Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: false, cancellation);
 
         // Signs out every session of this player, on every phone (this one signs in again on its next call).
         public async Task<CallResult<Empty>> SignOutEverywhere(CancellationToken cancellation = default)
@@ -197,6 +205,9 @@ namespace Cryptforge.Server.Client
 
         // What Fight answers while an earlier fight is still pending: resume that one first.
         public const string FightPendingCode = "fight_pending";
+
+        // What CreateAccount answers when an account is already stored.
+        public const string AccountExistsCode = "account_exists";
 
         // A new fight. Its key and request are stored before anything is sent; only an answer clears them. Refused while
         // an earlier fight is pending, so its key is never overwritten (task 16).

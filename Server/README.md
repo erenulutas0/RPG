@@ -260,6 +260,7 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   doubling to 8 s, four tries) when nothing came back, on 503 and 5xx, and on 429 `rate_limited`, but only where a
   retry cannot act twice: reads, PUTs, a fight (its `Idempotency-Key`), a claim's collect, a save on its base revision.
   A name redraw and the account's deletion are not retried; an offer refresh neither (it would spend today's foes).
+  `CreateAccount` refuses (`account_exists`, nothing sent) while an account is stored, so a stored secret is never lost.
   A fight's key and request are stored before it leaves and cleared only by an answer, so a fight sent before the app
   closed is resent with the same key (`ResumePendingFight`). The token is renewed five minutes before it expires and
   once more on a 401.
