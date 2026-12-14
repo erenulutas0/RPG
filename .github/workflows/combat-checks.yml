@@ -34,7 +34,8 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           # What the project compiles and what its tests read: the scripts, the tests, the data, two resource folders
-          # (strings and the development heroes' switches) and the balance rule's tables.
+          # (strings and the development heroes' switches), the balance rule's tables, the release's version file
+          # (ReleaseBuildTests) and the research pages a layout test reads verbatim (OpenMapLayoutTests).
           sparse-checkout: |
             Assets/_Project/Scripts
             Assets/_Project/Tests
@@ -43,6 +44,8 @@ jobs:
             Assets/_Project/Resources/DevelopmentHeroes
             Tools/CombatChecks
             Tools/BalanceRule
+            Tools/Release
+            docs/research
           sparse-checkout-cone-mode: true
           persist-credentials: false
 
