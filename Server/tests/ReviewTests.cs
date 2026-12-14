@@ -167,4 +167,69 @@ public sealed class ReviewTests
         // A new key under the old rules is still refused.
         Assert.That(fights.Fight(players[0], before, "a-new-key").ErrorCode, Is.EqualTo(ErrorCodes.UpdateRequired));
     }
+
+    private static void AddPlayers(string database, int count)
+    {
+        var store = Cryptforge.Server.Host.Storage.SqliteStore.OpenAndMigrate(database);
+        store.Write(s =>
+        {
+            for (int i = 0; i < count; i++)
+                s.InsertPlayer(new PlayerRecord("p" + i.ToString("D32", System.Globalization.CultureInfo.InvariantCulture), "Player " + i,
+                    DateTimeOffset.UnixEpoch));
+            return 0;
+        });
+    }
+
+    private static long Players(string database)
+    {
+        using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        using SqliteCommand count = connection.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM players";
+        return (long)count.ExecuteScalar()!;
+    }
+
+    // (d) admin restore kept the replaced database without its WAL: after a crash (rows still in the -wal file) the
+    // .before-restore copy held 0 of 50 players.
+    [Test]
+    public void TheReplacedDatabaseIsKeptWithWhatItsWalHeld()
+    {
+        using var live = new TempDatabase();
+        using var crashed = new TempDatabase();
+        using var backup = new TempDatabase();
+        AddPlayers(backup.Path, 3);
+        SqliteConnection.ClearAllPools();
+        AddPlayers(live.Path, 50);
+        // A crash image: the files as a killed server leaves them, its rows still in the -wal file.
+        File.Copy(live.Path, crashed.Path);
+        File.Copy(live.Path + "-wal", crashed.Path + "-wal");
+        SqliteConnection.ClearAllPools();
+
+        Assert.That(Admin.Run(new[] { "restore", backup.Path }, TextWriter.Null, crashed.Path), Is.EqualTo(0));
+        SqliteConnection.ClearAllPools();
+        Assert.That(Players(crashed.Path), Is.EqualTo(3));
+        Assert.That(Players(crashed.Path + ".before-restore"), Is.EqualTo(50));
+    }
+
+    // (d) A mistyped database path made an empty database and reported success - for a backup, over a good one.
+    [Test]
+    public void AMistypedDatabasePathFailsAndTouchesNothing()
+    {
+        using var live = new TempDatabase();
+        using var backup = new TempDatabase();
+        AddPlayers(live.Path, 50);
+        Assert.That(Admin.Run(new[] { "backup", backup.Path }, TextWriter.Null, live.Path), Is.EqualTo(0));
+        SqliteConnection.ClearAllPools();
+        string mistyped = live.Path + "x";
+        var output = new StringWriter();
+        Assert.That(Admin.Run(new[] { "backup", backup.Path }, output, mistyped), Is.EqualTo(1));
+        Assert.That(output.ToString(), Does.Contain("no database"));
+        Assert.That(File.Exists(mistyped), Is.False);
+        Assert.That(Players(backup.Path), Is.EqualTo(50), "the good backup stays");
+        foreach (string command in new[] { "stats", "retention", "season", "abuse-report" })
+        {
+            Assert.That(Admin.Run(new[] { command }, TextWriter.Null, mistyped), Is.EqualTo(1), command);
+            Assert.That(File.Exists(mistyped), Is.False, command);
+        }
+    }
 }
