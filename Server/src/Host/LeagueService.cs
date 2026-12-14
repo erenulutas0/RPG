@@ -182,29 +182,16 @@ public sealed class LeagueService
 public sealed class LeagueCloser : BackgroundService
 {
     private readonly LeagueService _leagues;
+    private readonly ILogger _log;
+    private readonly TimeSpan _retry;
 
-    public LeagueCloser(LeagueService leagues) => _leagues = leagues;
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public LeagueCloser(LeagueService leagues, ILoggerFactory logs, IConfiguration configuration)
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                _leagues.CloseDue();
-            }
-            catch (StoreBusyException)
-            {
-                // The next tick tries again.
-            }
-            try
-            {
-                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
+        _leagues = leagues;
+        _log = logs.CreateLogger("Cryptforge.Jobs");
+        _retry = BackgroundJob.RetryDelay(configuration);
     }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        BackgroundJob.Loop("league closer", () => _leagues.CloseDue(), TimeSpan.FromMinutes(1), _retry, _log, stoppingToken);
 }

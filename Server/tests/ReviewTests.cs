@@ -83,4 +83,53 @@ public sealed class ReviewTests
         Assert.That(all, Does.Contain(" at "), "the stack");
         Assert.That(all, Does.Not.Contain(ServerApp.DevFailureData));
     }
+
+    // A store whose reads fail with a disk error a given number of times (as a full or failing disk would).
+    internal sealed class FlakyStore : IStore
+    {
+        private readonly IStore _inner;
+        private int _failures;
+        public FlakyStore(IStore inner, int failures)
+        {
+            _inner = inner;
+            _failures = failures;
+        }
+        public int Calls;
+
+        public T Read<T>(Func<IStoreSession, T> work)
+        {
+            Interlocked.Increment(ref Calls);
+            if (Interlocked.Decrement(ref _failures) >= 0)
+                throw new IOException("disk I/O error (test)");
+            return _inner.Read(work);
+        }
+
+        public T Write<T>(Func<IStoreSession, T> work) => _inner.Write(work);
+    }
+
+    // (b) LeagueCloser and RetentionJob caught only StoreBusyException: a disk error in either stopped the whole host.
+    // They must log, count and try again.
+    [Test]
+    public async Task ABackgroundJobsFailureIsLoggedCountedAndRetried()
+    {
+        var capture = new Capture();
+        FlakyStore? flaky = null;
+        await using TestHost host = await TestHost.Start("Production", b =>
+        {
+            b.Logging.AddProvider(capture);
+            b.Configuration["Server:JobRetrySeconds"] = "1";
+            b.Services.AddSingleton<IStore>(services =>
+                flaky = new FlakyStore(Cryptforge.Server.Host.Storage.SqliteStore.OpenAndMigrate(
+                    services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Server:Database"]!), failures: 2));
+        });
+        HttpResponseMessage health = await host.Client.GetAsync("/healthz");
+        Assert.That(health.StatusCode, Is.EqualTo(HttpStatusCode.OK), "the host still runs");
+        for (int i = 0; i < 50 && flaky!.Calls < 3; i++)
+            await Task.Delay(100);
+        Assert.That(flaky!.Calls, Is.GreaterThanOrEqualTo(3), "tried again after the failures");
+        string all = capture.All();
+        Assert.That(all, Does.Contain("league closer failed: System.IO.IOException"));
+        Assert.That(all, Does.Not.Contain("disk I/O error (test)"), "the type and stack, not the message");
+        Assert.That((await Metrics(host))["job_failures"], Is.GreaterThanOrEqualTo(2));
+    }
 }

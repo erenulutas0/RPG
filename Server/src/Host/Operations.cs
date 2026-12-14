@@ -17,10 +17,11 @@ public static class Operations
     public static readonly Counter<long> Fights = Meter.CreateCounter<long>("fights");
     public static readonly Counter<long> Accounts = Meter.CreateCounter<long>("accounts_created");
     public static readonly Counter<long> Refusals = Meter.CreateCounter<long>("errors");
+    public static readonly Counter<long> JobFailures = Meter.CreateCounter<long>("job_failures");
     public static readonly Histogram<double> Latency = Meter.CreateHistogram<double>("request_ms");
 
     // The same numbers, kept here for GET /metricz.
-    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy;
+    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy, _jobFailures;
     private static readonly double[] RecentLatency = new double[1024];
     private static long _latencyCount;
 
@@ -28,6 +29,12 @@ public static class Operations
     {
         Fights.Add(1);
         Interlocked.Increment(ref _fights);
+    }
+
+    public static void CountJobFailure()
+    {
+        JobFailures.Add(1);
+        Interlocked.Increment(ref _jobFailures);
     }
 
     public static void CountAccount()
@@ -86,6 +93,7 @@ public static class Operations
                 ["errors"] = Interlocked.Read(ref _errors),
                 ["rate_limited"] = Interlocked.Read(ref _rateLimited),
                 ["busy"] = Interlocked.Read(ref _busy),
+                ["job_failures"] = Interlocked.Read(ref _jobFailures),
                 ["p50_ms"] = Math.Round(Percentile(0.5), 2),
                 ["p95_ms"] = Math.Round(Percentile(0.95), 2),
             });
@@ -127,24 +135,51 @@ public sealed class Retention
 public sealed class RetentionJob : BackgroundService
 {
     private readonly Retention _retention;
+    private readonly ILogger _log;
+    private readonly TimeSpan _retry;
 
-    public RetentionJob(Retention retention) => _retention = retention;
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration)
     {
+        _retention = retention;
+        _log = logs.CreateLogger("Cryptforge.Jobs");
+        _retry = BackgroundJob.RetryDelay(configuration);
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        BackgroundJob.Loop("retention", () => _retention.Run(), TimeSpan.FromDays(1), _retry, _log, stoppingToken);
+}
+
+// The loop of a background job (task 17): a failure of any kind is logged by type and stack (never its message), counted
+// in "job_failures", and tried again after a short delay - it never stops the host. Busy is not a failure: the next turn.
+public static class BackgroundJob
+{
+    public static TimeSpan RetryDelay(IConfiguration configuration) =>
+        TimeSpan.FromSeconds(int.TryParse(configuration["Server:JobRetrySeconds"], out int s) && s > 0 ? s : 60);
+
+    public static async Task Loop(string name, Action work, TimeSpan every, TimeSpan retry, ILogger log, CancellationToken stoppingToken)
+    {
+        // The first turn runs inside the host's start (so ended weeks close before the first request is served); a
+        // failure there is caught like any other and cannot stop the start.
         while (!stoppingToken.IsCancellationRequested)
         {
+            TimeSpan next = every;
             try
             {
-                _retention.Run();
+                work();
             }
             catch (StoreBusyException)
             {
-                // Tomorrow, or the next start.
+                next = retry;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Operations.CountJobFailure();
+                log.LogError("{Job} failed: {Type}\n{Stack}", name, e.GetType().FullName, e.StackTrace ?? "");
+                next = retry;
             }
             try
             {
-                await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
+                await Task.Delay(next, stoppingToken);
             }
             catch (OperationCanceledException)
             {
