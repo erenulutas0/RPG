@@ -1,0 +1,45 @@
+# Cryptforge arena server
+
+The server of docs/55's phases P1a and P2: accounts, a backup of the save, and the ranked arena against other players'
+saved heroes, decided by the server. The work list and the rules of the work are `docs/73_SERVER_PLAN.md`. Nothing here
+is deployed; it is built and tested on one machine.
+
+## Layout
+
+| Path | What | Target |
+|---|---|---|
+| `src/Contracts/` | the wire objects: plain classes with public camelCase fields, so Unity's `JsonUtility` reads them | netstandard2.1, C# 9 |
+| `src/Rules/` | accounts, ladder, seasons, matchmaking; no ASP.NET, no SQL. References the game's arena core, never copies it | net9.0 |
+| `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
+| `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
+
+The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
+compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
+
+## Build, run, test
+
+From the repository root (the .NET 9 SDK; packages come from the machine's NuGet cache):
+
+    dotnet test Server -p:NuGetAudit=false
+    ASPNETCORE_ENVIRONMENT=Development dotnet run --project Server/src/Host
+
+Then `GET /healthz` answers `{ "status": "ok", "rulesVersion": 2, "rulesHash": "1AF9F58A1ED37422" }`, and in a
+development run `GET /v1/dev/duel` plays one fixed duel with the core (the first match of the game's pinned batch).
+Outside Development that endpoint does not exist.
+
+CI: `.github/workflows/server.yml` runs the same `dotnet test` on pull requests and pushes that touch `Server/`, the
+arena core or the workflow, with a read-only token and a sparse checkout.
+
+## The core pin
+
+`CoreIdentityTests` pins the arena rules' version (2), their content hash (`1AF9F58A1ED37422`) and the fingerprint of
+the game's fixed batch of 50 best-of-three duels (`0E7077FD7DB78B0E`), the same values the game's `ArenaBuildTests` and
+`DuelCoreTests` pin. A change to the core moves the game's pins first; this test then fails until the server's pins
+in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can never drift silently.
+
+## Decisions log
+
+- **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
+  before task 13 adds structured logs on purpose. JSON includes fields, because the wire objects are field-only classes
+  for `JsonUtility`. 64-bit values are 16 upper-case hex digits. The host tests start the real host on
+  `127.0.0.1:0` and talk HTTP to it, because no test-host package is on docs/73's list.
