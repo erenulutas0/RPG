@@ -154,4 +154,62 @@ neither the local arena nor the server can show them. This is the most useful wo
 - **23d: the server** under either table by configuration (`Server:Rules`, today's by default), so that task 21's drill can change the rules for real, and a
   match fought under the old table still replays in `admin replay`.
 
-Order: 17, 22, 23a, 23b, 18, 19, 20, 23c, 23d, 21, 24, 25.
+Order: section 6.3's, which holds both lists.
+
+## 6. The third list: a long unattended run (2026-12-14, evening)
+
+The first list was done in one night, so this one is sized to outlast a day. The owner is away for about 18 hours and the lead may not
+answer in that time. Sections 1-5 stand, except where this section says otherwise. Most of this list is the game's own rules and simulation:
+it needs no Unity, and it is what the release waits for.
+
+### 6.1 Working alone
+
+- **Do not stop for an answer.** Where a choice is open, take the one that is easier to undo, write it under "For the lead", go on. If a task
+  is blocked, leave its branch pushed with a draft PR that says why, and take the next one.
+- **The usage limit.** At the start of the run set an hourly recurring prompt in your own session: "If no task is in progress, go on with docs/73's
+  order". It picks the work up after a limit resets. Commit and push at every step that builds, so that a stop loses nothing. Remove it when you finish.
+- **Two kinds of branch.** Server tasks (17-21, 23d, 24, 25, 35) stay one stacked chain. Every other task branches alone from `origin/main`, so the lead
+  can merge each by itself; 23a, 23b and 23c are one chain of three, and 23d merges it in. A task that needs another's code says so in its PR.
+- **The limit of five open PRs is lifted** for lists two and three: one PR a task.
+- **Files.** Each task names what it may change; new tests for it go into `Tools/CombatChecks/` (with its `.csproj`) or, when they are pure, beside the
+  other EditMode tests. New `.cs` files under `Assets/` come without a `.meta`. Never touch scenes, prefabs, assets, `ProjectSettings/`, `Packages/` or
+  `Strings.txt`. Do not append to `docs/HANDOFF_REPORTS.md` or the numbered docs; write the new page the task names, and say in the PR what an old
+  page should change.
+- **What ships does not move.** After any change to `Assets/_Project/Scripts/` or `Assets/_Project/Tests/Support/`, the default batch
+  (`FoundryBatchReport`; the command and method of docs/69 12.4) is byte-identical to `origin/main`'s, and all of `Tools/CombatChecks` passes. If a real bug's
+  fix must move it, that fix is a PR of its own with the read before and after.
+- **Checked before you start.** `Tools/CombatChecks` passes in `E:/Cryptforge-server` as it stands: 1,686 of 1,686 in about 5 minutes (2026-12-15). It
+  also reads `Assets/_Project/Data`, `Assets/_Project/Resources/Localisation` and `Resources/DevelopmentHeroes`; the lead added them to the worktree's sparse
+  list. They are read-only, and task 22's checkout and its path filter need them too.
+- **Seeds.** Explore on 1-2000 only. The next fresh block, 32001, is the lead's: never read it (docs/56).
+- **The machine.** 12 threads; `FOUNDRY_PARALLEL` at most 9, one batch at a time, in the background while you write or review something else. Raw output
+  goes to `E:/server-tmp`, not into git; the page holds the tables and the exact command. Never two builds in the worktree at once.
+- **Subagents** may read, search and review. Only the main session edits, builds and runs git.
+
+### 6.2 The tasks
+
+| # | Task | May change | Done when |
+|---|---|---|---|
+| 26 | **A faster simulation.** Every balance read and the lead's gate wait for it. Profile `DescentSimulation`, take out allocations, repeated work and needless square roots, share nothing between runs | `Assets/_Project/Tests/Support/`, `Tools/CombatChecks/` | Before and after in runs a second, for the default batch and for the six-stage climb; output byte-identical on both. If 1.5 times is out of reach, say where the time goes |
+| 27 | **Leave a climb and come back.** Six stages take a person 40-50 minutes (docs/71 section 5); a phone game must survive a call. A checkpoint is written at each gate and starts the next floor from its beginning. It stays until the next gate or the run's end, so an app killed inside a floor goes back to that floor's start with the same seed; death ends it; the run's loot and gold are banked once, whatever is retried; another game version or a damaged file drops it with a clear reason and no loss to the profile. First `docs/75_SUSPEND_RESUME.md`: every piece of state a run carries over a gate, found in the code, each with its owner class | new pure files in `Core/` and `Save/`, `Tests/Support/`, tests | In the simulation a climb cut at any gate, written, read back and resumed ends bit for bit as the uncut one: six heroes, all five gates, 200 seeds. The page lists, file by file, what the scene must do, for the lead to build |
+| 28 | **The achievements' core.** docs/44 sections 4, 5 and 7: 60 for heroes, 18 general. Map each to what the game really has; some name rules that were never built (Serel is not in the game). `docs/76_ACHIEVEMENTS.md` has each one as: works as written, works with a changed condition (which), or cannot work (why). Then a pure engine: counters fed by plain events, conditions as data, each granted once, its own versioned section to save. Do not raise `ProfileSaveData`'s version; show the section and the migration as a proposal. No reward gives fighting power | new `Progression/Achievements/`, tests | Order and repetition of events never grant twice (a property test over random event streams). Fed from the simulation: after how many runs each is earned by the careful, first-card and clumsy cohorts; which come in the first hour, which practically never |
+| 29 | **The whole game, read once.** Until now each part was measured alone. The six-stage climb with everything built and switched on together: six heroes, skills 1-3, the shared weapons, both new bosses, the new floors' crowds (docs/66, 69-72), four cohorts, human hands, seeds 1-2000. `docs/77_WHOLE_CLIMB.md` | `Tools/CombatChecks/`, levers in `Tests/Support/` | Completion, deaths by floor and by killer, fight lengths against their bands, climb length, weapons and cards picked and how each correlates with winning. A ranked list of what is out of band. For the worst five a lever tried on seeds 1-400 and read on 1-2000: proposed, not applied |
+| 30 | **The difficulty tiers over six stages.** docs/54 section 21 fitted them to four | as 29, page `docs/78_TIERS_SIX_STAGES.md` | Each tier with its matched gear against the bar docs/54 set; new multipliers proposed where they miss |
+| 31 | **The economy over five floors.** Measure the income again (`GearEconomyResearch`, as `income-2026-11-16.csv` was made, on the six-stage climb) and run `gear_economy.py` on it. Floors 4 and 5 have no material of their own: propose whether they should, what it would pay for, without naming it (names are the owner's) | `Tools/Economy/`, `Tools/CombatChecks/`, page `docs/79_ECONOMY_FIVE_FLOORS.md` | Runs and days to +3, +6 and +9 by cohort, today against five floors; where a player has nothing to buy or cannot afford the next step; what the x1.5 gold video is then worth |
+| 32 | **The closed test's report.** `Tools/TelemetryReport`: reads the game's own telemetry files (`Scripts/Analytics`, the samples in `Tools/CombatChecks/DeviceSamples`) from many phones into one Markdown page against docs/59 section 5's gates: first run's steps, deaths by floor and killer, D1 and D7 by first-open day in Istanbul time, session length, frame times by phone, offers seen and taken | new `Tools/TelemetryReport/` | Tested on generated phones with known answers, broken and cut files, two builds, a clock that jumps. The page never prints a percentage without its count. List the questions docs/59 asks that today's events cannot answer |
+| 33 | **The save under fire.** The profile, gear, tiers, skills, arena, reward ledger and lifetime files: cut at every byte, one byte changed, version from the future, every older version, a full disk and a process killed at each step of the write | tests; fixes only in `Save/` and the pure stores | No input throws out of a load, loses a good older copy, or grants or takes anything twice. Each defect is a failing test first |
+| 34 | **A review of the game's code**, as the lead reviewed the server. Five PRs: (a) Save, Economy, Progression, Monetisation; (b) Analytics and Localisation; (c) Combat's rules; (d) Core's services, where the scene and the simulation could part ways; (e) UI, above all leaks over a scene reload, events never unsubscribed, work each frame and text not taken from the string table. Look for bugs a player would meet, not for style | one page, `docs/80_CODE_REVIEW.md`, a section a PR; fixes only in files that `Tools/CombatChecks` compiles, each with a failing test first | Each finding has file and line, what the player would see, how sure you are and how it was checked. Try to refute each one before you write it down; leave out what you could not support. Say what you read and what you did not |
+| 35 | **The server for hours.** Three hours of load with a restart, a backup and a season's turn inside, on the final server chain | `Server/` | Memory, handles, file size and P95 every minute, as a table; no growth without a reason named; nothing lost |
+| 36 | **The words.** Check every key of `Strings.txt` in both languages: placeholders, rich text, plural and case endings after a number or a name, terms against docs/60's glossary and style, the length against the labels' known limits, keys no code asks for, keys the code asks for that are missing, numbers in a text that differ from the rule's constant | tests, page `docs/81_WORDS_REVIEW.md` with the proposed lines side by side | The mechanical checks are tests; the rest is a table the owner can read in ten minutes, in Turkish |
+| 37 | **The arena's shared weapons.** After 23c: the Gravity Anvil, Ember Mines and the Searing Lance (docs/70) in the lane, in the six-hero table's next version | task 23's files | 23c's goals hold for the larger table, or the page shows which do not |
+| 38 | **Attack lists two and three**, as task 16 did | the files of the task it attacks | Findings with tests first |
+| 39 | **Until the time is up: mutants.** A small tool of our own in `Tools/Mutants/` (no package): change one operator, constant or branch in a pure rule, run the tests that cover it, report what still passes. Work on a copy in `E:/server-tmp`, never in the worktree. Order: `Arena/`, `Economy/`, `Save/`, `Progression/`, `Combat/`'s rules | new tool, tests | One PR for the tool, then one PR a folder: the survivors that matter, each killed by a test that states the rule in words. A survivor that shows a real bug is worth more than ten tests |
+
+### 6.3 One order for lists two and three
+
+17, 22, 26, 23a, 23b, 27, 23c, 18, 19, 20, 29, 34a, 28, 33, 23d, 21, 34b, 34c, 31, 30, 24, 34d, 32, 36, 34e, 35, 25, 37, 38, 39.
+
+While a long batch runs in the background, do the next task that needs only reading or writing. Task 39 has no end, so there is always work; that does
+not make the others lighter: a finished, honest task is worth more than three begun. If the budget ends first, the order is the priority.
+
+When the owner is back, they ask for a short Turkish summary: what is done, what is open, the three things the lead should read first.
