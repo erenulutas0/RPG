@@ -29,6 +29,8 @@ namespace Cryptforge.Server.Client
         public int Status;
         // A save upload's 409: both headers.
         public SaveConflictReply Conflict;
+        // When the server asked to wait (a 429's Retry-After) longer than the client retries for: how long.
+        public TimeSpan RetryAfter;
 
         public bool IsOk => Outcome == CallOutcome.Ok;
 
@@ -248,12 +250,21 @@ namespace Cryptforge.Server.Client
                     return CallResult<T>.Of(CallOutcome.UpdateRequired, response.Status, error.code, error.message);
                 bool busy = response.Status == 503 || response.Status >= 500 && response.Status != 501 ||
                             response.Status == 429 && error.code == ErrorCodes.RateLimited;
-                if (busy && retry && attempts < _options.MaxAttempts)
+                // The server said how long to wait: wait exactly that when it is within the client's longest delay, and
+                // otherwise give the wait back at once - a try inside the window is only refused again (task 16).
+                TimeSpan retryAfter = TimeSpan.FromSeconds(Math.Max(0, response.RetryAfterSeconds));
+                bool waitTooLong = busy && retryAfter > _options.MaxDelay;
+                if (busy && retry && !waitTooLong && attempts < _options.MaxAttempts)
                 {
-                    await Backoff(attempts, cancellation);
+                    if (retryAfter > TimeSpan.Zero)
+                        await _clock.Delay(retryAfter, cancellation);
+                    else
+                        await Backoff(attempts, cancellation);
                     continue;
                 }
                 var refused = CallResult<T>.Of(CallOutcome.Refused, response.Status, error.code, error.message);
+                if (busy)
+                    refused.RetryAfter = retryAfter;
                 if (error.code == ErrorCodes.SaveConflict)
                     refused.Conflict = SafeRead<SaveConflictReply>(response.Body);
                 return refused;

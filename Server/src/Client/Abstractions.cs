@@ -21,6 +21,8 @@ namespace Cryptforge.Server.Client
     {
         public int Status;
         public string Body = "";
+        // The answer's Retry-After in whole seconds (a 429 or 503 says how long to wait); 0 when it has none.
+        public int RetryAfterSeconds;
     }
 
     // The network. Throws TransportException when nothing came back (no connection, a timeout, a dropped answer).

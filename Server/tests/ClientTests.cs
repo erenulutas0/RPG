@@ -29,6 +29,9 @@ public sealed class ClientTests
         Offline,
         // The server (or a proxy in front of it) answers 503 without doing anything.
         Busy,
+        // A 429 rate_limited asking to wait 2 seconds, or a minute.
+        LimitedBriefly,
+        LimitedAMinute,
     }
 
     private sealed class FaultyTransport : ITransport
@@ -55,6 +58,13 @@ public sealed class ClientTests
                 case Fault.Offline:
                 case Fault.DropRequest:
                     throw new TransportException("dropped");
+                case Fault.LimitedBriefly:
+                case Fault.LimitedAMinute:
+                    return new TransportResponse
+                    {
+                        Status = 429, Body = "{\"code\":\"rate_limited\",\"message\":\"slow down\"}",
+                        RetryAfterSeconds = fault == Fault.LimitedBriefly ? 2 : 60,
+                    };
                 case Fault.Busy:
                     return new TransportResponse { Status = 503, Body = "{\"code\":\"busy\",\"message\":\"busy\"}" };
                 case Fault.DropAnswer:
@@ -370,5 +380,48 @@ public sealed class ClientTests
             Assert.That(second.ErrorCode, Is.EqualTo(ArenaClient.FightPendingCode));
             Assert.That(rig.Store.Pending!.key, Is.EqualTo(key));
         }
+    }
+
+    // Task 16 (T13 follow-up): the client backed off 0.5-4 s against a rate limit whose window is a minute or an hour,
+    // spending its tries inside the window; it now waits what Retry-After says, or gives the wait back when it is
+    // longer than its own longest delay.
+    [Test]
+    public async Task ARateLimitIsWaitedOutOrHandedBack()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Tickets()).IsOk);
+            rig.Clock.Waits.Clear();
+            rig.Network.Next(Fault.LimitedBriefly);
+            Assert.That((await rig.Client.Tickets()).IsOk);
+            Assert.That(rig.Clock.Waits, Is.EqualTo(new[] { TimeSpan.FromSeconds(2) }));
+
+            rig.Clock.Waits.Clear();
+            rig.Network.Next(Fault.LimitedAMinute, Fault.LimitedAMinute, Fault.LimitedAMinute, Fault.LimitedAMinute);
+            CallResult<TicketsReply> limited = await rig.Client.Tickets();
+            Assert.That(limited.Outcome, Is.EqualTo(CallOutcome.Refused));
+            Assert.That(limited.ErrorCode, Is.EqualTo(ErrorCodes.RateLimited));
+            Assert.That(limited.RetryAfter, Is.EqualTo(TimeSpan.FromMinutes(1)));
+            Assert.That(rig.Clock.Waits, Is.Empty, "no try is spent inside the window");
+        }
+    }
+
+    // The same against the real limiter, through HttpClientTransport: the minute window comes back as the wait.
+    [Test]
+    public async Task TheRealLimitersWaitReachesTheGame()
+    {
+        await using TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:Limits:PerToken"] = "3");
+        var clock = new InstantClock(host.Clock);
+        var client = new ArenaClient(new HttpClientTransport(host.Client), new TextJson(), clock, new MemoryStore());
+        Assert.That((await client.CreateAccount()).IsOk);
+        CallResult<TicketsReply> last = null!;
+        for (int i = 0; i < 5 && (last = await client.Tickets()).IsOk; i++)
+        {
+        }
+        Assert.That(last.ErrorCode, Is.EqualTo(ErrorCodes.RateLimited));
+        Assert.That(last.RetryAfter, Is.GreaterThan(TimeSpan.Zero).And.LessThanOrEqualTo(TimeSpan.FromMinutes(1)));
+        Assert.That(clock.Waits, Is.Empty);
     }
 }

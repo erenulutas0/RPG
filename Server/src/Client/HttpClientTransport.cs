@@ -29,7 +29,12 @@ namespace Cryptforge.Server.Client
             {
                 using HttpResponseMessage response = await _http.SendAsync(message, cancellation).ConfigureAwait(false);
                 string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                return new TransportResponse { Status = (int)response.StatusCode, Body = body };
+                TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
+                return new TransportResponse
+                {
+                    Status = (int)response.StatusCode, Body = body,
+                    RetryAfterSeconds = retryAfter.HasValue ? (int)Math.Ceiling(retryAfter.Value.TotalSeconds) : 0,
+                };
             }
             catch (HttpRequestException e)
             {
