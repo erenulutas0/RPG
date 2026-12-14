@@ -1,0 +1,209 @@
+# 75 - Leave a climb and come back (2026-12-15)
+
+docs/73 task 27. Six stages take a person 40-50 minutes (docs/71 section 5). A phone game must survive a call, a locked screen
+and the system killing the app.
+
+**The rule.**
+- **Written at each gate.** A checkpoint is written when the player goes down a gate. It stays until the next gate replaces it
+  or the run ends.
+- **A killed app restarts the floor.** An app killed inside a floor starts that floor again from its beginning, with the same
+  seed and everything the run carried down the gate.
+- **Death ends it.** So does the finale's walk-out, or an extract at a gate.
+- **Banked once.** The run's loot and gold are banked once, whatever is retried.
+- **Dropped with a reason.** A checkpoint from another build, or a damaged one, is dropped with a clear reason, and nothing
+  in the profile is lost.
+
+This page has three parts:
+- **The state.** Every piece of state a run carries over a gate, found in the code, each with the class that owns it
+  (section 2).
+- **What is built.** The checkpoint's envelope and store (`Scripts/Save/RunCheckpoint.cs`, `RunCheckpointStore.cs`), and the
+  simulation's proof that a cut climb ends as the uncut one (section 3).
+- **What the scene must do**, file by file, for the lead (section 6).
+
+## 1. What the gate already does
+
+The whole climb runs in one scene; nothing is reloaded between floors. `CombatSetup.OnFloorCleared` (Scripts/Core/CombatSetup.cs:1557):
+1. sweeps the ground drops;
+2. records the clear in the profile, which saves it;
+3. rolls the floor-clear loot;
+4. opens the gate panel (`CheckpointService`: Extract or Descend).
+
+On Descend, `OnCheckpointChosen` (:1604):
+1. `Run.SecureGold()`: `RunBank` deposits the secured gold into the profile, which saves.
+2. `Loot.Secure()`: the secured materials and boosters go into the profile, which saves.
+3. `_ability.LeaveFloor()` and `_attack.ClearMines()`.
+4. `EncounterController.DescendToNextFloor()` (Combat/EncounterController.cs:499).
+
+**So when the next floor starts, the profile on disk already holds everything the gate banks.** The checkpoint must be
+written after those deposits, and a resume must never deposit them again. The checkpoint says where the climb stood. It is
+never a second copy of what the profile holds.
+
+## 2. What a run carries over a gate (the game)
+
+None of these classes is `[Serializable]`. All are plain objects or MonoBehaviour fields built in `CombatSetup.Awake` (:211 on)
+unless noted. "Carries" means nothing resets it at the gate.
+
+| State | Owner (file:line) | What the checkpoint holds |
+|---|---|---|
+| The run's seed | `RunState.Seed`, Core/RunState.cs:15 (made at CombatSetup.cs:273-274) | the seed (the envelope's `Seed`) |
+| XP, level, bonus and applied upgrades | `RunState.Experience`, `Level`, `BonusUpgrades`, `UpgradesApplied` (:12-17) | the four integers. Normally no upgrade is pending at Descend, because the offers come before the gate panel (RunChoices.cs:49) |
+| Gold | `RunState.Gold`, `SecuredGold` (:25-29) | both. At Descend they are equal, since everything was just secured |
+| Floor, start floor, tier | `EncounterController.FloorNumber`, `StartFloorNumber`, `Tier` (:172-179) | the floor to start (the envelope's `Floor`), the start floor and the tier |
+| Earlier floors' rooms and halls | `_roomsClearedOnEarlierFloors` :112, `_hallsOnEarlierFloors` :114 | both: the halls count decides where the next floor's halls open |
+| The run's floor kinds (open map, Outworks, new floors) | `DecideNewFloor`, `DecideOpenMap`, `DecideOutworks` in `Initialize` (:359-361) | the three decisions. They are made on floor 1 only, so a resume must not make them again |
+| Hero, weapon, tier | `CombatSetup.Hero` :248, `HeroWeapon` :253, `Tier` :249 | their ids (the envelope's `HeroId` and `TierId`) |
+| Health | `HealthState.Current` and `Maximum` (Combat/HealthState.cs:9) | both. **There is no heal at the gate**; Ward and Guarded are momentary |
+| Stamina | `HeroStamina.Current` (Combat/HeroStamina.cs:35) | the value |
+| The stat sheet | `HeroStats` (Progression/HeroStats.cs:20-25): `ModifiableStat`'s flat, percent and factor sums | **the pick log in order**, replayed through the same services (section 6). `ModifiableStat` cannot set its sums from outside, and the sums depend on order |
+| Weapons and their levels | `WeaponLoadout._slots` (Combat/WeaponLoadout.cs:39) | each slot's weapon id and level |
+| Each weapon's clocks and counters | `WeaponRuntime._cooldown` (:54), `AttacksMade` (:156, the crit stream's index), `Seed` (:126); the pulse, splinter, kill-burst and mine counters | all of them. `AttacksMade` is a random stream's index |
+| Cards | `UpgradeService._stacks`, `_offersCreated` (:54, the offers' stream index), `_tomeLevels`, `_evolved`, `_overlevels`, `BooksGranted`, `EvolutionsTaken`, `OverlevelsTaken` (:53-110) | all of them |
+| Skills 1-3 | `AbilityController._slots` (:60): `AbilityRuntime.Remaining`, `ActiveLeft`, `UsesMade`, `Cooldown` | each slot's remaining cooldown and uses. **Cooldowns carry over the gate**; `LeaveFloor` (:863) ends only the Sigil and the Coil Anchor |
+| The relic and its second wind | `RelicRuntime._secondWindSpent`, `Triggers` (Progression/RelicRuntime.cs:10-13) | both. This is the game's only second chance |
+| Hero passives | `MomentumState.Walked`, `SinceSpent`, `Spent` (Combat/MomentumRule.cs:44-47); the `HeroKit` counters (Combat/HeroKits.cs:49-273); `RiposteTurned` | the values, for the heroes that have them |
+| Chests | `ChestSpawner._chestIndex` (Combat/ChestSpawner.cs:40), `ChestsOpened`, `BooksTaken` | all three. The chest index is a random stream's index |
+| The loot satchel | `RunLoot._securedMaterials`, `_securedBoosters`, `_itemDrops`, `_giftOwed`, `_moments` (Economy/RunLoot.cs:41-48) | the secured arrays and `_moments` (the loot stream's index). The unsecured arrays are empty at Descend |
+| The bank's ledger | `RunBank.Deposited`, `_materialsDeposited`, `_boostersDeposited`, `ItemDeposits` (Economy/RunBank.cs:18-24) | all of them, **so the run's end does not deposit twice** |
+| The pit's eruption clock | `PitEruptionService._clock.Seconds` (Combat/PitEruptionRule.cs:42; made once a run) | the seconds. It carries over the gate |
+| The hero's position | the hero's transform | where the hero stood, on the same map. On another map the hero stands at the entry (`OnFloorMapChanged`) |
+| The depth record at the start | `CombatSetup.DeepestFloorClearedAtStart` (:242) | the run's own value. The gate has already raised the profile's |
+| Run telemetry | `RunTelemetry` (Analytics/RunTelemetry.cs:88-216): `_runId`, kills, floors, rooms, run times, `_lifetimeRun` | the run id and the counters. A resume writes a continue event, not a new `run_start` |
+| Gear worn | `CombatSetup.Gear` (:360), read from the profile at `Awake` | nothing: the gear is read again from the profile. Section 7 asks whether the Anvil may be visited before a resume |
+
+**Not carried (rebuilt each floor):** the floor's progress, rooms and wave ordinal; the altars (their effects on Difficulty and
+BonusUpgrades are in the stat sheet and `RunState`); the floor and horde clocks; the kill-reward guard; the gate panel.
+Nothing is offered mid-run, so no reward-video offer carries either.
+
+## 3. What is built, and the proof
+
+### The envelope and the store (`Scripts/Save/`, pure)
+
+- **`RunCheckpoint`** holds:
+  - the game version that wrote it;
+  - the seed, the hero, the tier and the floor to start;
+  - the state, as bytes the scene fills (section 2's list).
+- **`RunCheckpointText`** writes one field a line, with the state in base64 and a SHA-256 of everything before it last.
+  - `TryRead` never throws.
+  - It answers `Resumed`, `AnotherBuild`, `NewerFormat` or `Damaged`, each a reason the panel can show.
+- **`RunCheckpointStore`** keeps its own file, `climb-checkpoint.txt`, beside the profile and never inside it.
+  - It writes through `SmallSaveFile`, as the other small saves do: a temporary copy flushed to disk, with the last good copy
+    kept as a backup.
+  - **`Load` takes the good copy furthest down.** A kill between writing the new gate's temporary copy and moving it in leaves
+    the last gate's file beside it. Going back a gate would replay a floor whose gate already banked into the profile.
+  - Without a good copy, `Load` gives the reason and removes every copy. The profile is never touched.
+  - `Clear` is for the run's end.
+
+**Tests** (`Tools/CombatChecks/ClimbCheckpointTests`): every cut of a checkpoint's text and every changed character
+is dropped and never thrown. Another build's or a newer envelope is dropped with its reason, and a file beside it is
+untouched. A kill at each step of the write leaves the furthest good copy:
+- the old file with the new temporary;
+- the old file with a half-written temporary;
+- the backup with the temporary;
+- damage only.
+
+### The simulation's proof
+
+`DescentSimulation.ClimbToGate` plays a climb exactly as `Play` does (the floors up to a gate, then the gate's `Descend`).
+`GraphSnapshot` then writes the whole climb to bytes:
+- every instance field of every object it reaches, floats by their bits;
+- shared references kept shared;
+- a delegate as its methods and their targets, so a lambda's closure is the copy's;
+- hashed collections hashed again for their new keys, every entry kept in its slot.
+
+`ResumeClimb` reads the bytes back into new objects and plays on. The floors below the gate are compared value by value,
+floats by their bits, with the uncut climb's.
+
+It took three findings to make the copy exact. Each is a trap the scene's restore must avoid as well:
+1. **Dictionaries keyed by objects that hash by identity** (`UpgradeService`'s options). A restored key is a new object, so
+   the stored hash codes no longer match and the dictionary loses its entries. The scene must rebuild such dictionaries from
+   ids, never copy them.
+2. **Objects compared by reference with what a static field holds** (shared patterns, catalogues). A copy is not the static,
+   so behaviour changed: the next floor ran a few seconds longer. The scene must restore references to definitions by id,
+   from the build's own objects.
+3. **Lambdas that capture the run.** A delegate kept as the original object called into the old run's state. The scene's
+   restored objects must wire their callbacks afresh, not reuse ones made before.
+
+**Result:** six heroes, all five gates, every climb that reached the gate. `AClimbCutAtAnyGateEndsAsTheUncutOne` covers 2
+seeds a hero, careful hands. `CheckpointResearch` covers 200 seeds a hero, careful and clumsy hands, with a human's
+dice running on across the gates; its result is below.
+
+`CheckpointResearch.TwoHundredSeedsSixHeroesEveryGate` (seeds 1-200, about 30 minutes on 9 threads):
+
+| Hands | Vanguard | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|
+| careful: cuts compared (differing) | 939 (0) | 971 (0) | 877 (0) | 997 (0) | 981 (0) | 909 (0) |
+| clumsy: cuts compared (differing) | 346 (0) | 621 (0) | 279 (0) | 918 (0) | 627 (0) | 199 (0) |
+
+**8,664 cuts, none differing.** A cut is a climb that reached that gate; the clumsy hands reach fewer gates.
+
+## 4. State outside the run: the game's mutable statics
+
+A checkpoint of the run cannot carry what lives in static fields. `ClimbCheckpointTests.TheGamesMutableStaticsAreKnown` pins
+the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
+
+| Static | What a resume must do |
+|---|---|
+| `Art.FoundryMap.OutworksChannelOpen` | **Set it from the checkpoint.** A floor opens the Outworks' channel, and pursuit reads it (`FoundryPursuit`). A resumed process starts with `false`. |
+| `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
+| `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
+
+The MonoBehaviour scripts the checks do not compile have statics of their own: `RunStartRequest` (a hand-off across a scene
+load) and `UnsavedProfile`. A resume goes through `RunStartRequest` (section 6) and must clear it after use, as a fresh start
+does.
+
+## 5. Randomness
+
+- **One generator.** All of the game's randomness is `RunRandom` (Progression/RunRandom.cs:223): a stream from (seed,
+  purpose, index). There is no `System.Random` and no `UnityEngine.Random` in Scripts.
+- **Streams read per draw keep their index as a counter over the whole run, and the counter carries over the gate.** The
+  counters are:
+  - the offers (`_offersCreated`);
+  - the books and chests (the chest index);
+  - the crits (`AttacksMade` per weapon);
+  - the weapon seeds (per slot);
+  - the loot (`_moments`).
+
+  Saving the counter restores the stream exactly.
+- **Re-derived each floor:** the horde (`HordeDirector` seeded with `Run.Seed + FloorNumber`, EncounterController.cs:2040) and
+  the simulation's new floors' habit dice.
+- **Made on floor 1 only:** the open map's layout, so a resume must keep the decision (section 2).
+- **The one stream that runs on across gates is the simulation's** human-hands `PilotDice`. The game has no such stream. The
+  whole-graph snapshot carries it.
+- **The game cannot replay a floor bit for bit.** It steps on a variable `Time.deltaTime`. A resumed floor gets the same
+  seed-driven content (the horde's floor stream, the offers, the chests, the loot by index), not the same frames. The
+  simulation is fixed-step and can show bit for bit; the game cannot, and needs not.
+
+## 6. What the scene must do, file by file (for the lead)
+
+Order: write at Descend after the deposits; at start, read before anything is built, then build the run and apply the state.
+
+| File | What to add |
+|---|---|
+| `Core/CombatSetup.cs` | In `OnCheckpointChosen`, after `Run.SecureGold()` and `Loot.Secure()`, before `DescendToNextFloor`: write `RunCheckpointStore.Save` with section 2's state. In `RunBank.OnRunEnded` (the run's end) and on Extract: `Clear()`. In `Awake`: if `RunStartRequest` says "resume", load; when the load is not `Resumed`, show the reason and start a fresh run. |
+| `Core/RunStartRequest.cs` | A resume flag beside the floor, hero and tier, and the seed. Today it does not carry the seed. |
+| `Core/RunState.cs` | A constructor or `Restore(...)` for Experience, Level, BonusUpgrades, UpgradesApplied, Gold and SecuredGold. |
+| `Combat/EncounterController.cs` | `Initialize` at the checkpoint's floor, with the earlier floors' rooms and halls and the run's three floor-kind decisions, without deciding them again. The deeper-start path (`DescentFloor`, `hallsBefore`) is most of this. |
+| `Progression/UpgradeService.cs`, `HeroStats` | Replay the pick log in order: cards, books by chest index, evolutions, forge picks, altars. Then set `_offersCreated` and the counters. The sums come out bit for bit because they are the same operations in the same order. |
+| `Combat/WeaponLoadout.cs`, `WeaponRuntime.cs` | Each slot's weapon and level, then `_cooldown`, `AttacksMade` and the counters. |
+| `Combat/AbilityController.cs` | Each slot's `Remaining`, `UsesMade` and `Cooldown`. |
+| `Combat/HealthState.cs`, `HeroStamina.cs` | The current values after the maximums are built. |
+| `Progression/RelicRuntime.cs`, `Combat/MomentumRule.cs`, `Combat/HeroKits.cs` | Their counters. |
+| `Combat/ChestSpawner.cs`, `Economy/RunLoot.cs`, `Economy/RunBank.cs` | The chest index and counts; the secured arrays, gift owed and `_moments`; the bank's ledger. **Nothing deposited again.** |
+| `Combat/PitEruptionService.cs` | The clock's seconds. |
+| `Art/FoundryMap.cs` | `OutworksChannelOpen` from the checkpoint (section 4). |
+| `Analytics/RunTelemetry.cs` | Keep the run id and the counters; write a continue event, not `run_start`. |
+
+The state's bytes are the scene's to lay out. I suggest a `JsonUtility` object per row of section 2, which the version line of
+the envelope guards. The pure envelope does not care.
+
+## 7. For the lead
+
+- **A file of its own, not `ProfileSaveData`.** I chose a separate file because it is easier to undo: the profile's version
+  does not move, and a damaged checkpoint cannot cost a profile. If the profile should hold it instead, the envelope moves in
+  as a string field.
+- **The gear between the kill and the resume.** Section 2 reads the gear from the profile again. If the player can visit the
+  Anvil before resuming, the gear may differ from the floor's. Either the resume panel comes before the menu, or the
+  checkpoint keeps the gear's ids. I did not decide this; it is a design question.
+- **Today a killed app loses the floor's unsecured gold and materials entirely**, not the defeat's half. No `run_end` is
+  written, and `Dispose` writes `run_interrupted` only on a scene unload. With the checkpoint, the floor restarts and that
+  unsecured part is simply not there yet: it was not secured at the gate.
