@@ -149,6 +149,9 @@
     <Compile Include="../../Assets/_Project/Scripts/Save/ProfileGearSave.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/ProfileTiersSave.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/ProfileSkillsSave.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/RunCheckpoint.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/RunCheckpointStore.cs" />
+    <Compile Include="ClimbCheckpointTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/CombatStateTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/RewardTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/UpgradeTests.cs" />
@@ -280,6 +283,9 @@
     <!-- docs/69 section 13 (2026-12-08): the Voltwright's skill 2, the Barrage - its rule, the simulation's skill and their
          tests; built with Coil Anchor as skill 3 on 2026-12-09 (docs/69 section 14: AbilityKind.Barrage, CoilAnchor). -->
     <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Barrage.cs" />
+    <!-- docs/75 (task 27): leave a climb at a gate and come back - the climb in two halves and the whole graph written. -->
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Checkpoint.cs" />
+    <Compile Include="../../Assets/_Project/Tests/Support/GraphSnapshot.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BarrageTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/TessSkillsTests.cs" />
     <!-- docs/70's three new shared weapons in the foundry simulation (2026-12-07): FoundryLevers.SharedWeapons, in the pool
