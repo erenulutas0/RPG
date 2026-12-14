@@ -178,7 +178,7 @@ it needs no Unity, and it is what the release waits for.
 - **What ships does not move.** After any change to `Assets/_Project/Scripts/` or `Assets/_Project/Tests/Support/`, the default batch
   (`FoundryBatchReport`; the command and method of docs/69 12.4) is byte-identical to `origin/main`'s, and all of `Tools/CombatChecks` passes. If a real bug's
   fix must move it, that fix is a PR of its own with the read before and after.
-- **Checked before you start.** `Tools/CombatChecks` passes in `E:/Cryptforge-server` as it stands: 1,686 of 1,686 in about 5 minutes (2026-12-15). It
+- **Checked before you start.** `Tools/CombatChecks` passes in `E:/Cryptforge-server` as it stands: 1,686 of 1,686 in about 5 minutes (2026-12-14). It
   also reads `Assets/_Project/Data`, `Assets/_Project/Resources/Localisation` and `Resources/DevelopmentHeroes`; the lead added them to the worktree's sparse
   list. They are read-only, and task 22's checkout and its path filter need them too.
 - **Seeds.** Explore on 1-2000 only. The next fresh block, 32001, is the lead's: never read it (docs/56).
