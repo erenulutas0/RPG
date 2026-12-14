@@ -132,4 +132,39 @@ public sealed class ReviewTests
         Assert.That(all, Does.Not.Contain("disk I/O error (test)"), "the type and stack, not the message");
         Assert.That((await Metrics(host))["job_failures"], Is.GreaterThanOrEqualTo(2));
     }
+
+    // (c) FightService.Fight checked the rules and the build before the key, so a fight whose answer was lost across a
+    // server update was answered update_required and the client forgot it. The key comes first.
+    [Test]
+    public async Task AFightMadeBeforeAnUpdateIsStillAnsweredByItsKey()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        List<string> players = LeagueTests.Players(host, 2, "k");
+        FightService fights = host.App.Services.GetRequiredService<FightService>();
+        OfferRecord offer = fights.Offer(players[0], refresh: false).offer!;
+        var request = new FightRequest
+        {
+            offerId = offer.OfferId, opponentId = offer.Opponents[0], build = DefenceTicketTests.Vanguard(),
+            rulesVersion = CoreIdentity.RulesVersion, rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+        };
+        FightReply made = fights.Fight(players[0], request, "key-across-update").Reply!;
+
+        // The same request as the phone stored it under the rules before an update: the server's rules are now other.
+        var before = new FightRequest
+        {
+            offerId = request.offerId, opponentId = request.opponentId, build = request.build,
+            rulesVersion = CoreIdentity.RulesVersion - 1, rulesHash = "0000000000000000",
+        };
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        store.Write(s =>
+        {
+            s.InsertFightKey(new FightKeyRecord(players[0], "key-before-update", FightService.RequestHash(before), made.fightId, host.Clock.GetUtcNow()));
+            return 0;
+        });
+        FightService.Outcome resent = fights.Fight(players[0], before, "key-before-update");
+        Assert.That(resent.ErrorCode, Is.Null, resent.Message);
+        Assert.That(resent.Reply!.fightId, Is.EqualTo(made.fightId));
+        // A new key under the old rules is still refused.
+        Assert.That(fights.Fight(players[0], before, "a-new-key").ErrorCode, Is.EqualTo(ErrorCodes.UpdateRequired));
+    }
 }

@@ -38,22 +38,24 @@ public sealed class FightService
     public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null)
     {
         ArgumentNullException.ThrowIfNull(request);
+        string requestHash = RequestHash(request);
+        // The key comes first (task 17): a fight made before a server update, whose answer was lost, is answered by its
+        // key even though its request names the old rules - the client would otherwise forget a fight that was fought.
+        Outcome? known = _store.Read(s => s.FindFightKey(attackerId, key) is { } seen ? Known(s, seen, requestHash, attackerId) : null);
+        if (known is not null)
+            return known;
         if (!VersionGate.RulesMatch(request.rulesVersion, request.rulesHash))
             return Refuse(ErrorCodes.UpdateRequired, "This app's arena rules are not the server's; update the app.");
         (ArenaBuild? attack, string? refused) = RankedBuilds.Check(request.build, ArenaRules.Current);
         if (attack is null)
             return Refuse(ErrorCodes.InvalidBuild, refused!);
-        string requestHash = RequestHash(request);
 
         return _store.Write(s =>
         {
+            // Again inside the write: a parallel request with the same key may have just made the fight.
             FightKeyRecord? seen = s.FindFightKey(attackerId, key);
             if (seen is not null)
-            {
-                return seen.RequestHash == requestHash
-                    ? new Outcome(Reply(s, seen.FightId, attackerId), null, null)
-                    : Refuse(ErrorCodes.IdempotencyConflict, "This Idempotency-Key was used with another request.");
-            }
+                return Known(s, seen, requestHash, attackerId);
             if (s.FindDefence(attackerId) is null)
                 return Refuse(ErrorCodes.NoDefence, "Set a defence before fighting.");
             DateTimeOffset now = _clock.GetUtcNow();
@@ -116,6 +118,12 @@ public sealed class FightService
             return new Outcome(reply, null, null);
         });
     }
+
+    // The answer to a key already used: its fight, or a conflict when the key came with another request.
+    private Outcome Known(IStoreSession s, FightKeyRecord seen, string requestHash, string attackerId) =>
+        seen.RequestHash == requestHash
+            ? new Outcome(Reply(s, seen.FightId, attackerId), null, null)
+            : Refuse(ErrorCodes.IdempotencyConflict, "This Idempotency-Key was used with another request.");
 
     private static void Rate(IStoreSession s, string attackerId, string defenderId, int winner, string day)
     {
