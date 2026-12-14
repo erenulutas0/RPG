@@ -98,6 +98,9 @@ public interface IStoreSession
     long CountFights();
     // The player's fights, newest first, from the player's side.
     IReadOnlyList<FightListItem> ListFights(string playerId);
+
+    // One page of the same list, in the same order: the fights after (foughtAt, fightId), at most `limit`.
+    IReadOnlyList<FightListItem> ListFightsAfter(string playerId, DateTimeOffset? foughtAt, string? fightId, int limit);
     // Retention (task 13): deletes fights fought before a moment, with their matches, sides and keys; how many.
     int DeleteFightsBefore(DateTimeOffset before);
 

@@ -232,4 +232,46 @@ public sealed class ReviewTests
             Assert.That(File.Exists(mistyped), Is.False, command);
         }
     }
+
+    // (g) GET /v1/arena/fights returned every fight of 90 days at once: now pages of 50 with a cursor; the export stays whole.
+    [Test]
+    public async Task FightHistoryComesInPagesOfFifty()
+    {
+        await using TestHost host = await TestHost.Start();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply session = await AccountTests.SignIn(host.Client, account);
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        DateTimeOffset start = host.Clock.GetUtcNow().AddDays(-30);
+        store.Write(s =>
+        {
+            // 120 fights, three to a second, so the order's tie-break is exercised.
+            for (int i = 0; i < 120; i++)
+                s.InsertFight(new FightRecord("f" + i.ToString("x32", System.Globalization.CultureInfo.InvariantCulture), account.playerId,
+                    null, start.AddSeconds(i / 3), true, i % 2));
+            return 0;
+        });
+        var seen = new List<string>();
+        string cursor = "";
+        int pages = 0;
+        do
+        {
+            string path = "/v1/arena/fights" + (cursor.Length == 0 ? "" : "?cursor=" + Uri.EscapeDataString(cursor));
+            HttpResponseMessage response = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, path, session.token));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            FightHistoryReply page = (await response.Content.ReadFromJsonAsync<FightHistoryReply>(Json))!;
+            Assert.That(page.fights.Length, Is.LessThanOrEqualTo(50));
+            seen.AddRange(page.fights.Select(f => f.fightId));
+            cursor = page.nextCursor;
+            pages++;
+        }
+        while (cursor.Length > 0 && pages < 10);
+        Assert.That(pages, Is.EqualTo(3));
+        IReadOnlyList<FightListItem> whole = store.Read(s => s.ListFights(account.playerId));
+        Assert.That(seen, Is.EqualTo(whole.Select(f => f.FightId)), "every fight once, newest first");
+
+        HttpResponseMessage export = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account/export", session.token));
+        Assert.That((await export.Content.ReadFromJsonAsync<AccountExport>(Json))!.fights, Has.Length.EqualTo(120));
+        HttpResponseMessage bad = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/arena/fights?cursor=not-a-cursor", session.token));
+        Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
 }

@@ -251,8 +251,10 @@ namespace Cryptforge.Server.Client
         public Task<CallResult<FightReply>> FightById(string fightId, CancellationToken cancellation = default) =>
             Call<FightReply>("GET", "/v1/arena/fights/" + Uri.EscapeDataString(fightId), null, authed: true, retry: true, cancellation);
 
-        public Task<CallResult<FightHistoryReply>> FightHistory(CancellationToken cancellation = default) =>
-            Call<FightHistoryReply>("GET", "/v1/arena/fights", null, authed: true, retry: true, cancellation);
+        // A page of 50, newest first; pass the last page's nextCursor for the next ("" when there is none).
+        public Task<CallResult<FightHistoryReply>> FightHistory(string cursor = "", CancellationToken cancellation = default) =>
+            Call<FightHistoryReply>("GET", "/v1/arena/fights" + (string.IsNullOrEmpty(cursor) ? "" : "?cursor=" + Uri.EscapeDataString(cursor)),
+                null, authed: true, retry: true, cancellation);
 
         public Task<CallResult<LeagueReply>> League(CancellationToken cancellation = default) =>
             Call<LeagueReply>("GET", "/v1/arena/league", null, authed: true, retry: true, cancellation);

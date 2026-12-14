@@ -129,6 +129,8 @@ namespace Cryptforge.Server.Contracts
     public sealed class FightHistoryReply
     {
         public FightSummary[] fights = new FightSummary[0];
+        // The next page's cursor (GET /v1/arena/fights?cursor=...), or "" after the last page (task 17).
+        public string nextCursor = "";
     }
 
     // GET /v1/arena/league: the season, the week, the player's league ("league_0".."league_4") and, once it has fought

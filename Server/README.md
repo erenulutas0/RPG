@@ -73,7 +73,7 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `GET /v1/arena/claims` | -> `ClaimsReply` (rewards not collected yet) | 10b |
 | `POST /v1/arena/claims/{claimId}/collect` | -> `ClaimView` (idempotent: marked once, answered every time) | 10b |
 | `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
-| `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
+| `GET /v1/arena/fights[?cursor=]` | -> `FightHistoryReply`: 50 a page, newest first, and `nextCursor` ("" after the last); the export stays whole | 07b, 17 |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -313,4 +313,16 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   backlog after downtime is closed there, not in a fight.
   Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
   total save quota; `/metricz` behind a same-machine proxy.
+- **17.** The lead's review of the first list, each point with a test that failed before (`ReviewTests`, two in
+  `ClientTests`): (a) the request log is outermost, so 503 `busy` and 500 are logged and counted; an unhandled exception
+  is logged by type, route and stack, never its message. (b) The league closer and the retention job share one loop
+  that logs, counts (`job_failures` in `/metricz`) and retries any failure after `Server:JobRetrySeconds` (60); the
+  closer's first turn still runs inside the start, so ended weeks close before the first request. (c) A fight's key is
+  looked up before the rules and the build, so a fight made before a server update is answered by its key; a new key
+  under old rules is still `update_required`. (d) `admin restore` keeps the replaced database through SQLite's backup
+  (its WAL's rows included; its raw files when SQLite cannot read it); `admin backup` writes `<file>.partial` and moves
+  it into place only once `integrity_check` passes; every command but `restore` refuses a database that does not
+  exist. (e) `ArenaClient.CreateAccount` refuses (`account_exists`) while an account is stored. (f) A name redraw is not
+  retried, as written. (g) The fight history comes in pages of 50 with a keyset cursor (`<ms>.<fightId>`); a cursor
+  this server did not give is 400.
 

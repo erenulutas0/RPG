@@ -370,15 +370,21 @@ internal sealed class SqliteSession : IStoreSession
 
     public long CountFights() => Count("SELECT COUNT(*) FROM fights;");
 
-    public IReadOnlyList<FightListItem> ListFights(string playerId)
+    public IReadOnlyList<FightListItem> ListFights(string playerId) => ListFightsAfter(playerId, null, null, -1);
+
+    public IReadOnlyList<FightListItem> ListFightsAfter(string playerId, DateTimeOffset? foughtAt, string? fightId, int limit)
     {
+        // Newest first, ties by id; a page starts after the last one's (fought_at, fight_id). LIMIT -1 is no limit.
         using SqliteCommand command = Command(
             "SELECT f.fight_id, f.fought_at, CASE WHEN f.attacker_id = $p THEN 0 ELSE 1 END AS side, f.winner, " +
             "CASE WHEN f.attacker_id = $p THEN COALESCE(d.display_name, m.rival_name) ELSE a.display_name END, " +
             "CASE WHEN f.attacker_id = $p THEN f.defender_is_rival ELSE 0 END " +
             "FROM fights f LEFT JOIN players a ON a.player_id = f.attacker_id LEFT JOIN players d ON d.player_id = f.defender_id " +
             "LEFT JOIN matches m ON m.fight_id = f.fight_id " +
-            "WHERE f.attacker_id = $p OR f.defender_id = $p ORDER BY f.fought_at DESC, f.fight_id;", ("$p", playerId));
+            "WHERE (f.attacker_id = $p OR f.defender_id = $p) " +
+            "AND ($at IS NULL OR f.fought_at < $at OR (f.fought_at = $at AND f.fight_id > $id)) " +
+            "ORDER BY f.fought_at DESC, f.fight_id LIMIT $limit;",
+            ("$p", playerId), ("$at", foughtAt is null ? null : Time(foughtAt.Value)), ("$id", fightId ?? ""), ("$limit", limit));
         using SqliteDataReader reader = command.ExecuteReader();
         var items = new List<FightListItem>();
         while (reader.Read())
