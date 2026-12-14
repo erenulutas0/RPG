@@ -365,6 +365,8 @@
     <Compile Include="../../Assets/_Project/Scripts/Core/ArenaProfileBuild.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/ArenaSaveStore.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DuelCoreTests.cs" />
+    <!-- docs/74 (task 23b): the six heroes' table beside the shipped one. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaSixHeroesTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaBuildTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaLadderTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaTrainingTests.cs" />

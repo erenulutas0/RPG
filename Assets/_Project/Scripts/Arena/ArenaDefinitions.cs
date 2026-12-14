@@ -21,12 +21,21 @@ namespace Cryptforge.Arena
         // arena health.
         public readonly int DamagePermille;
         public readonly int HealthPermille;
+        // docs/74's, the six-hero table's only (0 and None for the Vanguard and Ilya): milli-units added to the weapon's
+        // reach (Nix's Riftblade), the plate in the game's armour points (Orr's; reduction points / (points + 100)) and the
+        // passive.
+        public readonly int ReachBonus;
+        public readonly int PlatePoints;
+        public readonly ArenaPassive Passive;
         private readonly string[] _skillIds;
         private readonly string[] _weaponIds;
 
         public ArenaHero(string id, string name, int health, int speedPerTick, bool burnOnHit, int damagePermille,
-            int healthPermille, string[] skillIds, string[] weaponIds)
+            int healthPermille, string[] skillIds, string[] weaponIds, int reachBonus = 0, int platePoints = 0,
+            ArenaPassive passive = ArenaPassive.None)
         {
+            if (reachBonus < 0 || platePoints < 0)
+                throw new ArgumentOutOfRangeException(nameof(reachBonus));
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A hero id is required.", nameof(id));
             if (health <= 0 || speedPerTick <= 0 || damagePermille <= 0 || healthPermille <= 0)
@@ -42,6 +51,9 @@ namespace Cryptforge.Arena
             BurnOnHit = burnOnHit;
             DamagePermille = damagePermille;
             HealthPermille = healthPermille;
+            ReachBonus = reachBonus;
+            PlatePoints = platePoints;
+            Passive = passive;
             _skillIds = (string[])skillIds.Clone();
             _weaponIds = (string[])weaponIds.Clone();
         }
@@ -55,7 +67,11 @@ namespace Cryptforge.Arena
         public bool Carries(string weaponId) => Array.IndexOf(_weaponIds, weaponId) >= 0;
 
         public ArenaHero WithCoefficients(int damagePermille, int healthPermille) =>
-            new ArenaHero(Id, Name, Health, SpeedPerTick, BurnOnHit, damagePermille, healthPermille, _skillIds, _weaponIds);
+            new ArenaHero(Id, Name, Health, SpeedPerTick, BurnOnHit, damagePermille, healthPermille, _skillIds, _weaponIds,
+                ReachBonus, PlatePoints, Passive);
+
+        // The plate's reduction per 10,000, as HeroStats reads armour: points / (points + 100).
+        public static int PlateReduction(int points) => points <= 0 ? 0 : (int)((long)points * 10000 / (points + 100));
     }
 
     // A weapon type and its attack pattern (Weapon_*.asset's category numbers: the damage a strike, the interval, the

@@ -42,6 +42,24 @@ namespace Cryptforge.Arena
         public const int WinsNeeded = 2;
         public const int MaxRounds = 5;
 
+        // docs/74's passives, read by the six-hero table only (and hashed only into it, SixHeroesHashInto).
+        // Quicksilver Stride: after StrideMilli walked and StrideGapTicks since the last, the next strike is a crit x2.
+        public const int StrideMilli = 2_500;
+        public const int StrideGapTicks = 72;
+        // The Bleed: a Daggers crit opens a wound of BleedPermille of its landing; the pool is paid in BleedPayments every
+        // BleedEveryTicks, a new wound resetting the payments.
+        public const int BleedPermille = 600;
+        public const int BleedPayments = 6;
+        public const int BleedEveryTicks = 30;
+        // Retort: at RetortBankMilli prevented, the Saw's next strike adds the bank x RetortFlarePermille.
+        public const int RetortBankMilli = 4_000;
+        public const int RetortFlarePermille = 8_000;
+        // The Beacon's kindle: up to KindleMaxStacks, each KindleStepPermille of the shot's landing.
+        public const int KindleMaxStacks = 4;
+        public const int KindleStepPermille = 150;
+        // Phase Dash is pressed with the foe beyond the weapon's reach + DashGap.
+        public const int DashGap = 1_000;
+
         internal static void HashInto(ref ulong hash)
         {
             foreach (int value in new[]
@@ -49,6 +67,16 @@ namespace Cryptforge.Arena
                          TicksPerSecond, HealthScale, LimitTicks, Wall, Entry, KiteSlack, BaseCritPermille, CritPercent,
                          BurnMaxStacks, BurnTickTicks, BurnTickMilli, BurnTicks, RankStepPermille, SkillSlots, VentStacks,
                          CarefulHealthPermille, AtHand, SigilCarefulReach, SigilBoldReach, WinsNeeded, MaxRounds
+                     })
+                hash = ArenaHash.Mix(hash, value);
+        }
+
+        internal static void SixHeroesHashInto(ref ulong hash)
+        {
+            foreach (int value in new[]
+                     {
+                         StrideMilli, StrideGapTicks, BleedPermille, BleedPayments, BleedEveryTicks, RetortBankMilli,
+                         RetortFlarePermille, KindleMaxStacks, KindleStepPermille, DashGap
                      })
                 hash = ArenaHash.Mix(hash, value);
         }
@@ -79,6 +107,30 @@ namespace Cryptforge.Arena
 
         public static readonly ArenaRules Current = Shipped();
 
+        // docs/74: the six heroes' table, sealed beside Current. Only tests and research ask for it until the lead decides.
+        public const int SixHeroesVersion = 3;
+        public const string Riftblade = "hero_riftblade";
+        public const string Bastion = "hero_bastion";
+        public const string Voltwright = "hero_voltwright";
+        public const string Beaconkeeper = "hero_beaconkeeper";
+        public const string CinderSaw = "weapon_cinder_saw";
+        public const string MagmaMortar = "weapon_magma_mortar";
+        public const string ForgeBow = "weapon_forge_bow";
+        public const string PhaseDash = "ability_phase_dash";
+        public const string QuicksilverFlurry = "ability_quicksilver_flurry";
+        public const string MirrorRiposte = "ability_mirror_riposte";
+        public const string MoltenGuard = "ability_molten_guard";
+        public const string Groundbreak = "ability_groundbreak";
+        public const string HaloCast = "ability_halo_cast";
+        public const string Overclock = "ability_overclock";
+        public const string Barrage = "ability_barrage";
+        public const string CoilAnchor = "ability_coil_anchor";
+        public const string SignalFlare = "ability_signal_flare";
+        public const string PiercingVolley = "ability_piercing_volley";
+        public const string ScatterShot = "ability_scatter_shot";
+
+        public static readonly ArenaRules SixHeroes = SixHeroTable();
+
         private ArenaHero[] _heroes;
         private ArenaWeapon[] _weapons;
         private ArenaSkill[] _skills;
@@ -107,6 +159,10 @@ namespace Cryptforge.Arena
         // logistic fitted to the open arena's measured curve (ArenaBalanceResearch.OpenOffers), read between the steps.
         public const int OpenChanceStep = 50;
         public ulong Hash { get; private set; }
+        // The Conductive stand-in (docs/74 section 6): an arc of this share of a shell's landing on the foe after each shell,
+        // one more under Overclock. The six-hero table's only; 0 is no arc.
+        public int ArcPermille { get; private set; }
+        public bool IsSixHeroes => Version == SixHeroesVersion;
 
         private ArenaRules()
         {
@@ -125,6 +181,10 @@ namespace Cryptforge.Arena
             if (_trainingHandicap.Length == 0 ||
                 Array.Exists(_trainingHandicap, h => h < ArenaBuild.MinHandicap || h > ArenaBuild.NoHandicap))
                 throw new ArgumentOutOfRangeException(nameof(TrainingHandicap));
+            if (ArcPermille < 0 || ArcPermille > 1000)
+                throw new ArgumentOutOfRangeException(nameof(ArcPermille));
+            if (!IsSixHeroes && (ArcPermille != 0 || Array.Exists(_heroes, h => h.Passive != ArenaPassive.None || h.ReachBonus != 0 || h.PlatePoints != 0)))
+                throw new ArgumentException("docs/74's hero fields belong to the six-hero table.", nameof(Heroes));
             if (_openChance.Length < 2 || _openChance[0] != 500)
                 throw new ArgumentException("The open chance starts at an even 500.", nameof(OpenChance));
             for (int i = 1; i < _openChance.Length; i++)
@@ -218,6 +278,78 @@ namespace Cryptforge.Arena
                 _trainingHandicap = TrainingTable(),
                 _openChance = OpenChanceTable()
             };
+            rules.Seal();
+            return rules;
+        }
+
+        // docs/74 sections 2-5: the shipped table's heroes, weapons and skills as they are, and the four new heroes with
+        // the game's own numbers. Coefficients start at 1000 (23c calibrates them).
+        private static ArenaRules SixHeroTable()
+        {
+            ArenaRules shipped = Shipped();
+            var heroes = new List<ArenaHero>(shipped._heroes)
+            {
+                // Nix Vane: 85 health, the Daggers with +0.4 reach, Quicksilver Stride and the Bleed.
+                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1000, 1000,
+                    new[] { PhaseDash, QuicksilverFlurry, MirrorRiposte }, new[] { Daggers }, reachBonus: 400,
+                    passive: ArenaPassive.Stride),
+                // Orr Bramm: 130 health, walks at 0.85 (42.5 has no integer: 42), plate 11, Retort.
+                new ArenaHero(Bastion, "Bastion", 130_000, 42, false, 1000, 1000,
+                    new[] { MoltenGuard, Groundbreak, HaloCast }, new[] { CinderSaw }, platePoints: 11,
+                    passive: ArenaPassive.Retort),
+                // Tess Coil: 80 health, Conductive (its stand-in).
+                new ArenaHero(Voltwright, "Voltwright", 80_000, 50, false, 1000, 1000,
+                    new[] { Overclock, Barrage, CoilAnchor }, new[] { MagmaMortar }, passive: ArenaPassive.Conductive),
+                // Sable Quill: 90 health, the Beacon's kindle.
+                new ArenaHero(Beaconkeeper, "Beaconkeeper", 90_000, 50, false, 1000, 1000,
+                    new[] { SignalFlare, PiercingVolley, ScatterShot }, new[] { ForgeBow }, passive: ArenaPassive.Kindle)
+            };
+            var weapons = new List<ArenaWeapon>(shipped._weapons)
+            {
+                // Weapon_CinderSaw: 8 every 0.2 s at 2.0, an aura.
+                new ArenaWeapon(CinderSaw, "Cinder Saw", 8_000, 12, 2_000, false, ArenaWeaponPattern.Aura, 0, 0, 1000),
+                // Weapon_MagmaMortar: 34 every 1.8 s at 4, a blast; it kites.
+                new ArenaWeapon(MagmaMortar, "Magma Mortar", 34_000, 108, 4_000, true, ArenaWeaponPattern.Area, 0, 0, 1000),
+                // Weapon_ForgeBow: 25 every 1.2 s at 5, every 4th shot x2; it kites.
+                new ArenaWeapon(ForgeBow, "Forge Bow", 25_000, 72, 5_000, true, ArenaWeaponPattern.DirectHit, 4, 200, 1000)
+            };
+            var skills = new List<ArenaSkill>(shipped._skills)
+            {
+                // Phase Dash: 3 u in 0.2 s toward the foe, a 0.3 s guard that turns every blow away (StunTicks: the guard).
+                new ArenaSkill(PhaseDash, "Phase Dash", ArenaSkillKind.Dash, ArenaEffect.PhaseDash, 0, 9, radius: 3_000,
+                    durationTicks: 12, stunTicks: 18),
+                new ArenaSkill(QuicksilverFlurry, "Quicksilver Flurry", ArenaSkillKind.Flurry, ArenaEffect.QuicksilverFlurry, 0, 20,
+                    radius: 2_200, durationTicks: 180),
+                // Mirror Riposte: 1.2 s of every blow turned away, each opening a wound of 60 % on its striker.
+                new ArenaSkill(MirrorRiposte, "Mirror Riposte", ArenaSkillKind.Riposte, ArenaEffect.MirrorRiposte, 600, 18,
+                    durationTicks: 72),
+                // Molten Guard: +200 armour for 3 s.
+                new ArenaSkill(MoltenGuard, "Molten Guard", ArenaSkillKind.ArmourGuard, ArenaEffect.MoltenGuard, 200, 12,
+                    durationTicks: 180),
+                new ArenaSkill(Groundbreak, "Groundbreak", ArenaSkillKind.Groundbreak, ArenaEffect.Groundbreak, 15_000, 16,
+                    radius: 2_500, stunTicks: 60),
+                new ArenaSkill(HaloCast, "Halo Cast", ArenaSkillKind.Line, ArenaEffect.HaloCast, 32_000, 14, radius: 5_000),
+                // Overclock: the weapon's clock x1.6 for 4 s.
+                new ArenaSkill(Overclock, "Overclock", ArenaSkillKind.Overclock, ArenaEffect.Overclock, 1_600, 16,
+                    radius: 4_000, durationTicks: 240),
+                new ArenaSkill(Barrage, "Barrage", ArenaSkillKind.Barrage, ArenaEffect.Barrage, 34_000, 12, radius: 4_000, stacks: 3),
+                // Coil Anchor: 2.5 u at her feet for 5 s; every 0.5 s a foe inside is slowed 35 % and takes 4.
+                new ArenaSkill(CoilAnchor, "Coil Anchor", ArenaSkillKind.Zone, ArenaEffect.CoilAnchor, 4_000, 20, radius: 2_500,
+                    durationTicks: 300, slowPermille: 350),
+                // Signal Flare: 25 and a mark for 5 s: her strikes and kindles on it deal +30 % (Stacks: 1300 per mille).
+                new ArenaSkill(SignalFlare, "Signal Flare", ArenaSkillKind.Flare, ArenaEffect.SignalFlare, 25_000, 12, radius: 7_000,
+                    durationTicks: 300, stacks: 1_300),
+                new ArenaSkill(PiercingVolley, "Piercing Volley", ArenaSkillKind.Line, ArenaEffect.PiercingVolley, 62_500, 14,
+                    radius: 7_000),
+                new ArenaSkill(ScatterShot, "Scatter Shot", ArenaSkillKind.Scatter, ArenaEffect.ScatterShot, 25_000, 16,
+                    radius: 3_000, durationTicks: 120, slowPermille: 500)
+            };
+            var rules = (ArenaRules)shipped.MemberwiseClone();
+            rules.Version = SixHeroesVersion;
+            rules._heroes = heroes.ToArray();
+            rules._weapons = weapons.ToArray();
+            rules._skills = skills.ToArray();
+            rules.ArcPermille = 250;
             rules.Seal();
             return rules;
         }
@@ -352,6 +484,8 @@ namespace Cryptforge.Arena
 
         public ArenaRules WithOpenChance(int[] perStep) => With(r => r._openChance = (int[])perStep.Clone());
 
+        public ArenaRules WithArcPermille(int permille) => With(r => r.ArcPermille = permille);
+
         private static T[] Replace<T>(T[] items, T item, Predicate<T> match)
         {
             var copy = (T[])items.Clone();
@@ -412,6 +546,18 @@ namespace Cryptforge.Arena
             hash = ArenaHash.Mix(hash, OpenChanceStep);
             foreach (int value in _openChance)
                 hash = ArenaHash.Mix(hash, value);
+            // docs/74: the six-hero table's own fields, mixed in for it alone, so version 2's hash input is today's.
+            if (IsSixHeroes)
+            {
+                DuelRules.SixHeroesHashInto(ref hash);
+                foreach (ArenaHero h in _heroes)
+                {
+                    hash = ArenaHash.Mix(hash, h.ReachBonus);
+                    hash = ArenaHash.Mix(hash, h.PlatePoints);
+                    hash = ArenaHash.Mix(hash, (int)h.Passive);
+                }
+                hash = ArenaHash.Mix(hash, ArcPermille);
+            }
             return hash;
         }
     }

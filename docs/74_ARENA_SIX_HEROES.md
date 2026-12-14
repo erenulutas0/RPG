@@ -28,8 +28,10 @@ The duel's frame is unchanged (`DuelRules`): 60 ticks a second, milli-points, mi
    arcs or a splash beside the target, has nothing to strike. Section 6 says what stands in for each such rule and why.
 3. **Walk speeds.** These keep the arena's convention: factor 1.0 is 50 milli-units a tick (3 u/s; the foundry's 3.5 u/s is the
    same 1.0 at its floor pace). A hero's walk factor scales that.
-4. **Skills** keep their cooldowns. They play at the arena's rank (III, +12 %, `ArenaRules.SkillRank`). They start at half their
-   cooldown plus up to a second, as today. A skill's damage scales with the build as Burst, Rush and Vent do today (DuelCore's
+4. **Skills** keep their cooldowns. They play at the arena's rank (III, +12 %, `ArenaRules.SkillRank`). The rank grows each skill's
+   own number as it grows today's six: a blow's damage, Mirror Riposte's wound (600 to 672 ‰), Molten Guard's armour (+200 to
+   +224, so the plate reads 235 / 335 = 7,014), and Overclock's bonus, not its whole clock (+600 to +672 ‰, a clock of 1.672). The
+   tables below give the rank-I numbers. Skills start at half their cooldown plus up to a second, as today. A skill's damage scales with the build as Burst, Rush and Vent do today (DuelCore's
    `SkillDamage`).
 
 ## 2. Nix Vane - the Riftblade
@@ -56,7 +58,7 @@ The duel's frame is unchanged (`DuelRules`): 60 ticks a second, milli-points, mi
 | Plate | armour 11, reduction 11 / 111 = 9.9 % (docs/69 §2.1 says 25; the lead trimmed it to 11 on 2026-12-07) | a hero armour of 990 (per 10,000, the core's armour unit), combined with a gear armour line as `1 - (1 - gear)(1 - plate)` |
 | Weapon: Cinder Saw | 8 every 0.2 s, reach 2.0, an aura that strikes every enemy within 2.0, no crit | new pattern **Aura**: 8,000 every 12 ticks on the foe within 2,000. It takes the arena's base crit like every weapon (`DuelRules.BaseCritPermille`; the run's saw has none: 23c reads what that is worth) |
 | Passive: Retort | what armour prevents is banked; at 4 banked, the Saw's next strike flares for bank × 8 on everything in its circle and the bank empties | the same: the bank holds milli-points prevented by the plate and Molten Guard (not by a gear armour line); at 4,000 the next Saw strike adds bank × 8 on the foe |
-| Skill 1: Molten Guard (cd 12 s) | +200 armour for 3 s: 211 armour, 67.8 % | new kind **ArmourGuard**: for 180 ticks the plate reads 211 / 311 = 6,785; what it prevents is banked |
+| Skill 1: Molten Guard (cd 12 s) | +200 armour for 3 s: 211 armour, 67.8 % | new kind **ArmourGuard**: for 180 ticks the plate reads 211 / 311 = 6,784 (rounded down); what it prevents is banked |
 | Skill 2: Groundbreak (cd 16 s) | every enemy within 2.5 takes 15 (scaled) + the whole bank × 8, the bank cashed (not a flare); daze 1 s | new kind **Groundbreak**: 15,000 scaled + bank × 8 on the foe within 2,500, the bank emptied, a 60-tick daze (the existing Daze) |
 | Skill 3: Halo Cast (cd 14 s) | 32 (scaled) on every enemy within 0.9 of a 5 u line, aimed at the heaviest elite between the weapon's reach and 5 u | new kind **Line**: 32,000 scaled on the foe within 5,000. Policy: press when the foe is within 5,000 |
 
