@@ -68,11 +68,35 @@ public sealed class SqliteStore : IStore
         {
             if (migration.Version <= current || migration.Version > target)
                 continue;
-            using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
-            Execute(connection, migration.Sql, transaction);
-            Execute(connection, $"PRAGMA user_version = {migration.Version.ToString(CultureInfo.InvariantCulture)};", transaction);
-            transaction.Commit();
+            // A migration that rebuilds a table (SQLite cannot drop NOT NULL or change a key in place) runs with foreign
+            // keys off, as SQLite's own procedure says - the pragma cannot change inside a transaction - and checks every
+            // foreign key before it commits.
+            if (migration.RebuildsTables)
+                Execute(connection, "PRAGMA foreign_keys=OFF;");
+            try
+            {
+                using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+                Execute(connection, migration.Sql, transaction);
+                if (migration.RebuildsTables && HasRows(connection, "PRAGMA foreign_key_check;", transaction))
+                    throw new InvalidOperationException($"Migration {migration.Version} broke a foreign key.");
+                Execute(connection, $"PRAGMA user_version = {migration.Version.ToString(CultureInfo.InvariantCulture)};", transaction);
+                transaction.Commit();
+            }
+            finally
+            {
+                if (migration.RebuildsTables)
+                    Execute(connection, "PRAGMA foreign_keys=ON;");
+            }
         }
+    }
+
+    private static bool HasRows(SqliteConnection connection, string sql, SqliteTransaction transaction)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read();
     }
 
     public T Read<T>(Func<IStoreSession, T> work) => Run(work, write: false);

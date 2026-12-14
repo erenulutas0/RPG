@@ -71,8 +71,10 @@ internal sealed class SqliteSession : IStoreSession
         Execute("UPDATE sessions SET revoked_at = $at WHERE player_id = $p AND revoked_at IS NULL;", ("$p", playerId), ("$at", Time(at)));
 
     public void InsertFight(FightRecord fight) =>
-        Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, fought_at) VALUES ($id, $a, $d, $at);",
-            ("$id", fight.FightId), ("$a", fight.AttackerId), ("$d", fight.DefenderId), ("$at", Time(fight.FoughtAt)));
+        Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at) " +
+                "VALUES ($id, $a, $d, $rival, $winner, $at);",
+            ("$id", fight.FightId), ("$a", fight.AttackerId), ("$d", fight.DefenderId), ("$rival", fight.DefenderIsRival ? 1 : 0),
+            ("$winner", fight.Winner), ("$at", Time(fight.FoughtAt)));
 
     public void InsertFightSide(FightSideRecord side) =>
         Execute("INSERT INTO fight_sides (fight_id, side, build_json) VALUES ($id, $side, $build);",
@@ -81,12 +83,14 @@ internal sealed class SqliteSession : IStoreSession
     public FightRecord? FindFight(string fightId)
     {
         using SqliteCommand command = Command(
-            "SELECT fight_id, attacker_id, defender_id, fought_at FROM fights WHERE fight_id = $id;", ("$id", fightId));
+            "SELECT fight_id, attacker_id, defender_id, fought_at, defender_is_rival, winner FROM fights WHERE fight_id = $id;",
+            ("$id", fightId));
         using SqliteDataReader reader = command.ExecuteReader();
         if (!reader.Read())
             return null;
-        return new FightRecord(reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2),
-            ParseTime(reader.GetString(3)));
+        return new FightRecord(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.IsDBNull(2) ? null : reader.GetString(2), ParseTime(reader.GetString(3)), reader.GetInt32(4) == 1,
+            reader.GetInt32(5));
     }
 
     public IReadOnlyList<FightSideRecord> FightSides(string fightId)
@@ -101,6 +105,38 @@ internal sealed class SqliteSession : IStoreSession
     }
 
     public long CountFights() => Count("SELECT COUNT(*) FROM fights;");
+
+    public IReadOnlyList<FightListItem> ListFights(string playerId)
+    {
+        using SqliteCommand command = Command(
+            "SELECT f.fight_id, f.fought_at, CASE WHEN f.attacker_id = $p THEN 0 ELSE 1 END AS side, f.winner, " +
+            "CASE WHEN f.attacker_id = $p THEN d.display_name ELSE a.display_name END, " +
+            "CASE WHEN f.attacker_id = $p THEN f.defender_is_rival ELSE 0 END " +
+            "FROM fights f LEFT JOIN players a ON a.player_id = f.attacker_id LEFT JOIN players d ON d.player_id = f.defender_id " +
+            "WHERE f.attacker_id = $p OR f.defender_id = $p ORDER BY f.fought_at DESC, f.fight_id;", ("$p", playerId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        var items = new List<FightListItem>();
+        while (reader.Read())
+        {
+            int side = reader.GetInt32(2);
+            items.Add(new FightListItem(reader.GetString(0), ParseTime(reader.GetString(1)), side, reader.GetInt32(3) == side,
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetInt32(5) == 1));
+        }
+        return items;
+    }
+
+    public bool DeletePlayer(string playerId)
+    {
+        // Fights only this player had a person in - against a rival, or against a player already deleted - go with it.
+        Execute("DELETE FROM fights WHERE (attacker_id = $p AND (defender_id IS NULL OR defender_id = $p)) " +
+                "OR (defender_id = $p AND attacker_id IS NULL);", ("$p", playerId));
+        // Fights shared with another player stay in that player's history; this side becomes nameless.
+        Execute("UPDATE fights SET attacker_id = NULL WHERE attacker_id = $p;", ("$p", playerId));
+        Execute("UPDATE fights SET defender_id = NULL WHERE defender_id = $p;", ("$p", playerId));
+        // The player's own rows; tables that hang off the player cascade (sessions, and later tables by their own key).
+        using SqliteCommand command = Command("DELETE FROM players WHERE player_id = $p;", ("$p", playerId));
+        return command.ExecuteNonQuery() == 1;
+    }
 
     // ISO 8601 UTC with milliseconds: sorts as text in time order.
     internal static string Time(DateTimeOffset time) =>

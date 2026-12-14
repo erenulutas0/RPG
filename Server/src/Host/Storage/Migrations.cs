@@ -5,7 +5,9 @@ namespace Cryptforge.Server.Host.Storage;
 // Never edit a shipped migration: add the next one.
 public static class Migrations
 {
-    public sealed record Migration(int Version, string Description, string Sql);
+    // RebuildsTables: the migration rebuilds a table (new table, copy, drop, rename), so it runs with foreign keys off
+    // and checks them all before it commits.
+    public sealed record Migration(int Version, string Description, string Sql, bool RebuildsTables = false);
 
     public static readonly IReadOnlyList<Migration> All = new[]
     {
@@ -45,6 +47,24 @@ public static class Migrations
             ) STRICT;
             CREATE INDEX sessions_player ON sessions(player_id);
             """),
+        // A deleted player's side stays in other players' history as a nameless fighter (task 05): the player columns
+        // become nullable. The fight also records who won and whether its defender was a generated rival.
+        new Migration(4, "fights: nullable sides for deleted players, the winner, the rival flag", """
+            CREATE TABLE fights_rebuilt (
+                fight_id            TEXT PRIMARY KEY NOT NULL,
+                attacker_id         TEXT REFERENCES players(player_id),
+                defender_id         TEXT REFERENCES players(player_id),
+                defender_is_rival   INTEGER NOT NULL DEFAULT 0 CHECK (defender_is_rival IN (0, 1)),
+                winner              INTEGER NOT NULL DEFAULT 0 CHECK (winner IN (0, 1)),
+                fought_at           TEXT NOT NULL
+            ) STRICT;
+            INSERT INTO fights_rebuilt (fight_id, attacker_id, defender_id, defender_is_rival, winner, fought_at)
+                SELECT fight_id, attacker_id, defender_id, CASE WHEN defender_id IS NULL THEN 1 ELSE 0 END, 0, fought_at FROM fights;
+            DROP TABLE fights;
+            ALTER TABLE fights_rebuilt RENAME TO fights;
+            CREATE INDEX fights_attacker ON fights(attacker_id, fought_at);
+            CREATE INDEX fights_defender ON fights(defender_id, fought_at);
+            """, RebuildsTables: true),
     };
 
     public static int Latest => All[^1].Version;
