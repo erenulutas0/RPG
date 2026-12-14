@@ -21,7 +21,7 @@ public static class Operations
     public static readonly Histogram<double> Latency = Meter.CreateHistogram<double>("request_ms");
 
     // The same numbers, kept here for GET /metricz.
-    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy, _jobFailures;
+    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy, _jobFailures, _storageFull;
     private static readonly double[] RecentLatency = new double[1024];
     private static long _latencyCount;
 
@@ -29,6 +29,13 @@ public static class Operations
     {
         Fights.Add(1);
         Interlocked.Increment(ref _fights);
+    }
+
+    // The ceiling's answer (task 20), counted.
+    public static IResult StorageFull()
+    {
+        Interlocked.Increment(ref _storageFull);
+        return ApiErrors.Reply(Contracts.ErrorCodes.StorageFull, "The server's storage is full; this waits until an operator makes room.");
     }
 
     public static void CountJobFailure()
@@ -98,6 +105,8 @@ public static class Operations
                 ["rate_limited"] = Interlocked.Read(ref _rateLimited),
                 ["busy"] = Interlocked.Read(ref _busy),
                 ["job_failures"] = Interlocked.Read(ref _jobFailures),
+                ["storage_full"] = Interlocked.Read(ref _storageFull),
+                ["database_mb"] = Math.Round(context.RequestServices.GetRequiredService<StorageGuard>().Bytes / 1048576.0, 1),
                 ["p50_ms"] = Math.Round(Percentile(0.5), 2),
                 ["p95_ms"] = Math.Round(Percentile(0.95), 2),
             });
@@ -113,21 +122,42 @@ public sealed class Retention
     public static readonly TimeSpan UnusedAccountKept = TimeSpan.FromDays(30);
     public static readonly TimeSpan IdleAccountKept = TimeSpan.FromDays(400);
 
+    // Old fights go this many to a transaction (task 20): a day of 50,000 never holds the write lock long - each batch
+    // is a short write, and the fights' requests take their turns between them (SqliteStore's writer gate).
+    public const int DefaultBatch = 1000;
+
     private readonly IStore _store;
     private readonly TimeProvider _clock;
+    private readonly int _batch;
 
-    public Retention(IStore store, TimeProvider clock)
+    public Retention(IStore store, TimeProvider clock, int batch = DefaultBatch)
     {
         _store = store;
         _clock = clock;
+        _batch = Math.Max(1, batch);
     }
 
     public sealed record Result(int Fights, int Accounts);
 
+    // The last run's batches and its longest, in milliseconds (for the README's measure and the tests).
+    public int Batches { get; private set; }
+    public double LongestBatchMs { get; private set; }
+
     public Result Run()
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        int fights = _store.Write(s => s.DeleteFightsBefore(now - FightsKept));
+        int fights = 0, deleted;
+        Batches = 0;
+        LongestBatchMs = 0;
+        do
+        {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            deleted = _store.Write(s => s.DeleteFightsBefore(now - FightsKept, _batch));
+            LongestBatchMs = Math.Max(LongestBatchMs, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            Batches++;
+            fights += deleted;
+        }
+        while (deleted == _batch);
         _store.Write(s => s.DeleteSpentSessions(now));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - IdleAccountKept));
         foreach (string playerId in dead)

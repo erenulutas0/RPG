@@ -21,8 +21,8 @@ public static class ApiErrors
         ErrorCodes.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
         ErrorCodes.InvalidBuild or ErrorCodes.OpponentNotOffered or ErrorCodes.NoDefence => StatusCodes.Status422UnprocessableEntity,
         ErrorCodes.UpdateRequired => StatusCodes.Status426UpgradeRequired,
-        ErrorCodes.TicketEmpty or ErrorCodes.RateLimited => StatusCodes.Status429TooManyRequests,
-        ErrorCodes.Busy => StatusCodes.Status503ServiceUnavailable,
+        ErrorCodes.TicketEmpty or ErrorCodes.RateLimited or ErrorCodes.UploadQuota => StatusCodes.Status429TooManyRequests,
+        ErrorCodes.Busy or ErrorCodes.StorageFull => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     };
 

@@ -14,6 +14,9 @@ public static class ServerApp
     // The message of /v1/dev/fail's exception: a stand-in for data no log may hold.
     public const string DevFailureData = "player p0123 secret 4242";
 
+    public static string DatabasePath(IConfiguration configuration, IHostEnvironment environment) =>
+        configuration["Server:Database"] ?? System.IO.Path.Combine(environment.ContentRootPath, ".data", "arena.db");
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
@@ -24,11 +27,17 @@ public static class ServerApp
         builder.Services.AddSingleton(TimeProvider.System);
         // The store: one SQLite file, migrated at start (configuration "Server:Database"; default .data/arena.db under
         // the content root, which Server/.gitignore keeps out of git).
+        builder.Services.AddSingleton(services =>
+        {
+            IConfiguration configuration = services.GetRequiredService<IConfiguration>();
+            IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
+            return new StorageGuard(DatabasePath(configuration, environment), Limits.Settings.From(configuration).MaxDatabaseMb);
+        });
         builder.Services.AddSingleton<IStore>(services =>
         {
             IConfiguration configuration = services.GetRequiredService<IConfiguration>();
             IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
-            string path = configuration["Server:Database"] ?? System.IO.Path.Combine(environment.ContentRootPath, ".data", "arena.db");
+            string path = DatabasePath(configuration, environment);
             // How long a request waits for the write lock before it answers 503 "busy" ("Server:StorePatienceMs").
             TimeSpan patience = TimeSpan.FromMilliseconds(
                 int.TryParse(configuration["Server:StorePatienceMs"], out int ms) && ms > 0 ? ms : 10_000);
@@ -55,7 +64,9 @@ public static class ServerApp
         // Rate, size and time limits (task 12).
         builder.AddArenaLimits();
         // Retention (task 13): the daily job, off with "Server:RetentionJob" false; "admin retention" runs it by hand.
-        builder.Services.AddSingleton<Retention>();
+        builder.Services.AddSingleton(services => new Retention(services.GetRequiredService<IStore>(), services.GetRequiredService<TimeProvider>(),
+            int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RetentionBatch"], NumberStyles.None, CultureInfo.InvariantCulture, out int batch) && batch > 0
+                ? batch : Retention.DefaultBatch));
         if (!string.Equals(builder.Configuration["Server:RetentionJob"], "false", StringComparison.OrdinalIgnoreCase))
             builder.Services.AddHostedService<RetentionJob>();
         // Logging: none by default; "Server:Logging" = "json" writes one JSON line per request to the console (task 13:

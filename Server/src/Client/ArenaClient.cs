@@ -320,7 +320,8 @@ namespace Cryptforge.Server.Client
                 }
                 if (response.Status == 426 || error.code == ErrorCodes.UpdateRequired)
                     return CallResult<T>.Of(CallOutcome.UpdateRequired, response.Status, error.code, error.message);
-                bool busy = response.Status == 503 || response.Status >= 500 && response.Status != 501 ||
+                // A full server (storage_full) is not busy: a retry only finds it full again (task 20).
+                bool busy = (response.Status == 503 || response.Status >= 500 && response.Status != 501) && error.code != ErrorCodes.StorageFull ||
                             response.Status == 429 && error.code == ErrorCodes.RateLimited;
                 // The server said how long to wait: wait exactly that when it is within the client's longest delay, and
                 // otherwise give the wait back at once - a try inside the window is only refused again (task 16).

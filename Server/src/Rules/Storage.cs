@@ -104,6 +104,13 @@ public interface IStoreSession
     // Retention (task 13): deletes fights fought before a moment, with their matches, sides and keys; how many.
     int DeleteFightsBefore(DateTimeOffset before);
 
+    // At most `limit` of the fights before `before`, the oldest first: retention's batch (task 20).
+    int DeleteFightsBefore(DateTimeOffset before, int limit);
+
+    // The save quota (task 20): accepted uploads on a UTC day.
+    int UploadsOn(string playerId, string day);
+    void CountUpload(string playerId, string day);
+
     // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
     // sign-in for the idle-account retention.
     int DeleteSpentSessions(DateTimeOffset now);

@@ -28,6 +28,10 @@ namespace Cryptforge.Server.Contracts
         public const string PlayGamesTaken = "play_games_taken";
         // 413: a body over the endpoint's limit (a save over 512 KB).
         public const string PayloadTooLarge = "payload_too_large";
+        // Task 20: twenty accepted save uploads a UTC day for an account (429, not retried; tomorrow again).
+        public const string UploadQuota = "upload_quota";
+        // Task 20: the database is past its ceiling - new accounts and uploads are refused (503, not retried); fights go on.
+        public const string StorageFull = "storage_full";
         // 422: a ranked build the rules refuse: an unknown id, a weapon the hero cannot carry, wrong skills or lines, a
         // handicap. Refused, never repaired.
         public const string InvalidBuild = "invalid_build";
@@ -49,7 +53,7 @@ namespace Cryptforge.Server.Contracts
         // Every code above, for tests and for the phone's translation table.
         public static readonly string[] All =
         {
-            BadRequest, Unauthorized, NotFound, IdempotencyConflict, SaveConflict, PlayGamesTaken, PayloadTooLarge, InvalidBuild,
+            BadRequest, Unauthorized, NotFound, IdempotencyConflict, SaveConflict, PlayGamesTaken, PayloadTooLarge, UploadQuota, StorageFull, InvalidBuild,
             OpponentNotOffered, NoDefence, UpdateRequired, TicketEmpty, RateLimited, Busy, Internal,
         };
     }

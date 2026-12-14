@@ -190,6 +190,15 @@ public static class Migrations
                 UNIQUE (player_id, kind, period)
             ) STRICT;
             """),
+        new Migration(10, "the save quota's daily count; fights by time for retention's batches", """
+            CREATE TABLE upload_days (
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                day           TEXT NOT NULL,
+                uploads       INTEGER NOT NULL,
+                PRIMARY KEY (player_id, day)
+            ) STRICT;
+            CREATE INDEX fights_fought_at ON fights(fought_at);
+            """),
     };
 
     public static int Latest => All[^1].Version;

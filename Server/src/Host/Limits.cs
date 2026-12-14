@@ -19,14 +19,15 @@ public static class Limits
     public const string Sessions = "sessions";
 
     public sealed record Settings(int PerAddress, int PerToken, int AccountsPerAddressPerHour, int SessionsPerAddress,
-        int RequestSeconds, long MaxBodyBytes)
+        int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay)
     {
         public static Settings From(IConfiguration configuration)
         {
             int Int(string key, int fallback) =>
                 int.TryParse(configuration["Server:Limits:" + key], NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v > 0 ? v : fallback;
             return new Settings(Int("PerAddress", 300), Int("PerToken", 120), Int("AccountsPerAddressPerHour", 10),
-                Int("SessionsPerAddress", 20), Int("RequestSeconds", 15), Int("MaxBodyBytes", 1024 * 1024));
+                Int("SessionsPerAddress", 20), Int("RequestSeconds", 15), Int("MaxBodyBytes", 1024 * 1024), Int("MaxDatabaseMb", 20_480),
+                Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay));
         }
     }
 
@@ -203,5 +204,55 @@ public sealed class TrustedProxies
 
     private static System.Net.IPAddress Canonical(System.Net.IPAddress address) =>
         address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+}
+
+// Task 20 (docs/73 section 5, T36): the database file's ceiling (Server:Limits:MaxDatabaseMb, 20,480 by default). Past it,
+// new accounts and save uploads answer 503 storage_full; fights go on. The file and its WAL are measured at most every
+// five seconds, never per request.
+public sealed class StorageGuard
+{
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);
+    private readonly string _path;
+    private readonly long _ceiling;
+    private readonly object _gate = new();
+    private long _bytes;
+    private long _measuredAt = long.MinValue;
+
+    public StorageGuard(string path, int maxMb)
+    {
+        _path = path;
+        _ceiling = (long)maxMb * 1024 * 1024;
+    }
+
+    public long Bytes
+    {
+        get
+        {
+            lock (_gate)
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (_measuredAt == long.MinValue || System.Diagnostics.Stopwatch.GetElapsedTime(_measuredAt, now) >= Every)
+                {
+                    _bytes = Size(_path) + Size(_path + "-wal");
+                    _measuredAt = now;
+                }
+                return _bytes;
+            }
+        }
+    }
+
+    public bool IsFull => Bytes >= _ceiling;
+
+    private static long Size(string file)
+    {
+        try
+        {
+            return File.Exists(file) ? new FileInfo(file).Length : 0;
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
+    }
 }
 

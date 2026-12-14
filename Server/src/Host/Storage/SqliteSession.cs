@@ -446,6 +446,28 @@ internal sealed class SqliteSession : IStoreSession
         return command.ExecuteNonQuery();
     }
 
+    public int DeleteFightsBefore(DateTimeOffset before, int limit)
+    {
+        using SqliteCommand command = Command(
+            "DELETE FROM fights WHERE fight_id IN (SELECT fight_id FROM fights WHERE fought_at < $b ORDER BY fought_at LIMIT $n);",
+            ("$b", Time(before)), ("$n", limit));
+        return command.ExecuteNonQuery();
+    }
+
+    public int UploadsOn(string playerId, string day)
+    {
+        using SqliteCommand command = Command("SELECT uploads FROM upload_days WHERE player_id = $p AND day = $d;", ("$p", playerId), ("$d", day));
+        return command.ExecuteScalar() is long n ? (int)n : 0;
+    }
+
+    public void CountUpload(string playerId, string day)
+    {
+        Execute("INSERT INTO upload_days (player_id, day, uploads) VALUES ($p, $d, 1) " +
+                "ON CONFLICT (player_id, day) DO UPDATE SET uploads = uploads + 1;", ("$p", playerId), ("$d", day));
+        // Only today's count matters: yesterday's and older go.
+        Execute("DELETE FROM upload_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
+    }
+
     public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore)
     {
         using SqliteCommand command = Command(

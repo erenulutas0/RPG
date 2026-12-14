@@ -9,8 +9,10 @@ public static class AccountEndpoints
     public static void MapAccounts(this WebApplication app)
     {
         // A new account: a player id, a secret shown once, a drawn name.
-        app.MapPost("/v1/accounts", (IStore store, TimeProvider clock) =>
+        app.MapPost("/v1/accounts", (IStore store, TimeProvider clock, StorageGuard storage) =>
         {
+            if (storage.IsFull)
+                return Operations.StorageFull();
             string playerId = Credentials.NewPlayerId();
             string secret = Credentials.NewSecret();
             string name = DisplayNames.Draw();
