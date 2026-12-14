@@ -11,6 +11,7 @@ is deployed; it is built and tested on one machine.
 | `src/Contracts/` | the wire objects: plain classes with public camelCase fields, so Unity's `JsonUtility` reads them | netstandard2.1, C# 9 |
 | `src/Rules/` | accounts, ladder, seasons, matchmaking; no ASP.NET, no SQL. References the game's arena core, never copies it | net9.0 |
 | `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
+| `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
@@ -52,11 +53,27 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/sessions` | `SessionRequest` -> `SessionReply` (token for 24 h), or 401 | 04 |
 | `POST /v1/sessions/play-games` | `PlayGamesRequest` -> `SessionReply` for the linked account, or 401 | 04 |
 | `DELETE /v1/sessions` | revokes the caller's token -> 204 | 04 |
+| `DELETE /v1/sessions/all` | revokes every session of the player -> 204 | 16 |
+| `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |
 | `GET /v1/account` | -> `AccountReply` | 04 |
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
 | `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
 | `DELETE /v1/account` | deletes every row of the player -> 204 | 05 |
-| `GET /v1/account/export` | -> `AccountExport` (account, fights; saves and defence as later tasks add them) | 05 |
+| `GET /v1/account/export` | -> `AccountExport` (account, saves, defence, fights) | 05 |
+| `PUT /v1/save` | `SaveUploadRequest` -> `SaveUploadReply`, or 409 `SaveConflictReply` with both headers | 06 |
+| `GET /v1/save`, `GET /v1/save/{revision}` | -> `SaveDownloadReply`, or 404 | 06 |
+| `GET /v1/save/history` | -> `SaveHistoryReply` (the newest five, newest first) | 06 |
+| `PUT /v1/arena/defence` | `DefenceRequest` -> `DefenceReply`, or 422 `invalid_build` | 07a |
+| `GET /v1/arena/defence` | -> `DefenceReply`, or 422 `no_defence` | 07a |
+| `GET /v1/arena/tickets` | -> `TicketsReply` (five a UTC day) | 07a |
+| `GET /v1/arena/opponents` | -> `OpponentsReply` (the current offer's unfought cards), or 422 `no_defence` | 09b |
+| `POST /v1/arena/opponents/refresh` | -> a new `OpponentsReply` | 09b |
+| `POST /v1/arena/fights` | `FightRequest` + `Idempotency-Key` header -> `FightReply` | 07b |
+| `GET /v1/arena/league` | -> `LeagueReply` (season, week, league, the group's table with rivals marked) | 10b |
+| `GET /v1/arena/claims` | -> `ClaimsReply` (rewards not collected yet) | 10b |
+| `POST /v1/arena/claims/{claimId}/collect` | -> `ClaimView` (idempotent: marked once, answered every time) | 10b |
+| `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
+| `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -79,6 +96,66 @@ arena core or the workflow, with a read-only token and a sparse checkout.
 the game's fixed batch of 50 best-of-three duels (`0E7077FD7DB78B0E`), the same values the game's `ArenaBuildTests` and
 `DuelCoreTests` pin. A change to the core moves the game's pins first; this test then fails until the server's pins
 in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can never drift silently.
+
+## Limits
+
+`Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressPerHour` (10),
+`SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). The threat model, with the test that
+covers each attack, is `Server/THREATS.md`.
+
+## Runbook
+
+Every command runs against the database without starting the server (`--db <path>`, or `Server__Database`, or
+`.data/arena.db` in the current folder). Stop the server before a restore; everything else can run beside it.
+
+    dotnet run --project Server/src/Host -- admin backup backups/arena-2026-12-14.db   # online, consistent, checked
+    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore
+    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, idle > 400 days
+    dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
+    dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
+    dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
+    dotnet run --project Server/src/Host -- admin season                               # the season and week; closes ended weeks
+    dotnet run --project Server/src/Host -- admin stats                                # schema, players, fights, size
+
+The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
+nothing personal) to the console; `GET /metricz` (loopback only) gives the counters and the last 1,024 requests' P50
+and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
+`OperationsTests.EveryAdminCommandRuns` runs each command above.
+
+## Load (task 14)
+
+`Server/tools/Load` runs the real host in-process on a loopback port, on a clock it moves a day at a time, with
+every simulated player an `ArenaClient` (the game's own client) over HTTP. Each day each player asks for an offer
+before each of its five fights, a fifth upload a 2 KB save, and once a week each reads its league.
+
+    dotnet run --project Server/tools/Load -c Release -- 2000 7 1,8,32    # players, days, concurrent players
+
+Measured on the development machine (12 logical cores, NVMe, Windows, .NET 9 Release; client and server share the
+machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight call as the client sees it:
+
+| Concurrent | Fights/s | P50 ms | P95 ms | P99 ms | Failed |
+|---|---|---|---|---|---|
+| 1 | 607 | 0.9 | 1.5 | 11.7 | 0 |
+| 8 | 730 | 5.6 | 17.3 | 20.7 | 0 |
+| 32 | 700 | 22.2 | 37.9 | 43.9 | 0 |
+
+- **Database growth:** 189.6 MB for 70,000 fights, 2,000 players, their 2,800 saves (5.7 MB) and a week of leagues:
+  about **2.6 KB a fight** (event log 0.9 KB compressed, two build sides 0.4 KB, the rest rows and indexes). The WAL
+  stays near 4 MB (SQLite's automatic checkpoints keep up). With the 90-day retention, 10,000 players fighting five
+  times a day would hold about 4.5 million fights, about 12 GB.
+- **The first bottleneck is the single writer.** Every fight is one write transaction, and SQLite allows one writer at
+  a time: throughput stays at 600-730 fights a second from 1 to 32 concurrent players, and only latency grows. One
+  fight holds the lock for about 1.4 ms, of which 0.23 ms is the simulation and the log's encoding
+  (`LoadRun.CoreCost`: 0.13 ms and 0.10 ms) and the rest is SQL and the commit.
+- **Fixed along the way.** The first runs had 591 fights a second and a P99 of 588 ms at 32 concurrent: waiting writers
+  met at SQLite's lock, where the driver polls with sleeps. Writers of one process now queue on a gate in
+  `SqliteStore.Write`, which brought P99 to 44 ms. Asking for an existing offer was a write; it is now a read
+  (half of all write transactions before).
+- **What 700 fights a second means:** a day of five fights for 10,000 players is 50,000 fights, about 70 seconds of
+  writer time. If it ever matters, the next steps are to simulate outside the lock (re-checking the ticket and the
+  offer inside it) and to batch several fights into one transaction.
+- **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
+  2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
 
 ## Decisions log
 
@@ -113,3 +190,126 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   added the winner and the rival flag). Builds in `fight_sides` are ids only, no name. **Rule for every later table:**
   a row that carries a player's id hangs off `players` with `ON DELETE CASCADE`, or `DeletePlayer` handles it; the
   delete test scans every column of every table at run time, so a table added later is checked without editing it.
+- **06.** The save is an opaque blob (1 byte to 512 KB, base64 on the wire) with a revision. An upload names the revision
+  it was based on and is stored only when that is still the newest (`SaveBackup.Decide`); otherwise 409 with the
+  server's header and the upload's, and the player chooses: download the server's, or upload again on its revision.
+  The same bytes on the previous revision are a retry whose answer was lost and answer 200 without a new revision.
+  Only the newest five revisions are kept (pruned in the upload's transaction); saves cascade with the account and
+  are in the export (headers only).
+- **07a.** `RankedBuilds.Check` refuses what the game's resolver would repair: an unknown hero, weapon, skill or line;
+  a weapon the hero cannot carry; a skill not the hero's; other than exactly three skills or `RankedLines` line types;
+  a duplicate; a line outside the hero's ranked pool (the burn line only for a hero that burns); a policy other than
+  `careful`/`bold`; line types are read by exact enum name only. A handicap has no field on the wire. After the check,
+  the resolver must take the build as it is (no repair happened); every one of 300 generated rivals passes, so the
+  check is strict without being wrong. The defence is stored as `BuildData` ids with the core's build hash and the
+  rules version it was set under. Tickets: five per UTC day, keyed by `yyyy-MM-dd`; `UseTicket` is one upsert.
+- **07b.** `FightService.Fight` is one transaction: the Idempotency-Key (the same request again returns the fight it
+  made; another request with the key is 409), the attacker's own defence, the opponent (another player's defence,
+  re-checked under the current rules, or a generated rival `rival-0`..`rival-999` from `Server:RivalSeed`), a ticket,
+  and only then the seed from `RandomNumberGenerator`; the core plays the best of three with its log; the fight, its
+  two sides (ids), its match (seed, rules version and hash, fingerprint, rounds, the why, the log) and the key are
+  stored together. A drawn match (level after five rounds) is `winner: "draw"` (migration 7 allows it). The request's
+  hash for the key is over its fields, each length-prefixed. Until task 09's offers, any player with a defence or any
+  rival can be fought; `offerId` is carried but not checked yet. The event log is stored in `EventLogCodec`'s plain
+  version 1; task 08 adds the compact compressed form.
+- **08.** The event log on the wire and in the store is `EventLogCodec` version 2: the magic, version, count and the
+  log's FNV-1a fingerprint, then a raw deflate stream of the events, each one byte (kind, side, new-round and
+  has-effect bits), the effect when present, the tick as a delta within its round, and value / extra / aux as zig-zag
+  varints. **Measured over 2,000 best-of-three duels of generated rivals: 368 events a fight; plain (version 1)
+  11,791 bytes, compact 942 bytes on average (1,735 at most), 8 % of plain**; base64 in `FightReply.eventLog` adds a
+  third. Decoding refuses a wrong magic or version, an impossible count, a truncated, garbled or overlong body, ticks
+  or rounds going backwards, unknown kinds, effects or sides, and any log whose events do not match its fingerprint,
+  always as `InvalidDataException`; inflation stops at the count's bound (a 64 MB deflate bomb allocates under 8 MB).
+  Version 1 stays readable but has no checksum and is no longer written.
+- **09a.** The hidden rating is Glicko-2 exactly as Glickman's 2012 example paper (tau 0.5; the paper's worked example
+  is a test: 1464.06 / 151.52 / 0.05999). The arena is asynchronous, so a rating period is one fight, both sides
+  updated against the other's pre-fight rating; an idle day grows the deviation as the paper's step 6, never past a
+  new player's 350. An offer is three ids drawn at random from the 12 nearest eligible players by rating - never the
+  player, never a foe already offered to it that day - and generated rivals fill it when players run short.
+  **Simulated season** (2,000 players with known strengths, 20 days, five fights a day, offers from each player's 41
+  neighbours by rating): Spearman 0.990 between final rating and true strength, mean rating 1497.8, 240,000 offered
+  foes, none repeated within a day.
+- **09b.** Every player with a defence has a hidden rating row (the store's `SetDefence` keeps that true). An offer is
+  stored per player with its id, UTC day, the offered ids, those fought and every id offered that day: `GET` returns
+  it while it is today's and has an opponent left, else draws a new one (`RandomNumberGenerator`); `refresh` draws one
+  now. Candidates are the 20 nearest by rating on each side (two indexed range queries). A fight must name the
+  current offer's id and one of its unfought opponents (else 422 `opponent_not_offered`); yesterday's offer is dead.
+  In the fight's transaction both players' ratings move (idle days first grow each deviation); a fight against a
+  generated rival is unrated, so rivals never give or take a rating. The rating is on no answer, the export included
+  (see "For the lead" in the PR: GDPR export vs a hidden number).
+- **10a.** League rules (`src/Rules/Leagues.cs`): five tiers `league_0`..`league_4`; weeks turn on Monday 00:00 UTC;
+  seasons are four weeks counted from the epoch Monday 2026-12-14. A group holds up to 50 real players; below 20 it
+  is filled with generated rivals whose points come from the group's own seed (the same group always shows the same
+  rivals, never above the best real score). Points: an attack won 2, drawn 1; a defence won 1. After a week the top
+  fifth of the table (at least one) goes up, the bottom fifth down; rivals never move and a player with no points
+  never goes up. The season's soft reset is one league down. Weekly rewards are Forge Seals and Efsun Scrolls only,
+  at most 2 and 3 (docs/55 3.5's top group), nothing for no points; the season's reward is a cosmetic frame.
+- **10b.** A fight records league points in its own transaction: the attacker joins the week's first group of its
+  league with room (up to 50) on its first fight of the week; the defender scores only if it is playing that week.
+  A week that has ended is closed - tables, next week's leagues, the week's claims and, after a season's fourth week,
+  the season's frame - by a background tick every minute (`Server:LeagueCloser=false` turns it off) and by every
+  league or claims request; weeks close oldest first, one transaction each, and a closed week never closes again, so a
+  server that was off over a turn catches up exactly. A player's league is stored with the season it was set in, and
+  the soft reset is applied when it is read in a later season, however many seasons passed. Claims are unique per
+  player, kind and period; collecting marks the claim once and always answers it, and the phone grants a claim's
+  items once per `claimId` (it keeps the ids it granted), so a lost answer is safe to retry.
+- **11.** `ArenaClient` (`src/Client`, netstandard2.1, C# 9, no engine type). The game implements `ITransport`
+  (UnityWebRequest, or the included `HttpClientTransport`), `IJson` (`JsonUtility`), `IClock` and `IClientStore` (its
+  save). Every call ends in a `CallResult` - `Ok`, `Offline`, `Refused` (with the error code), `UpdateRequired` or
+  `SignedOut` - never an exception for the network. Calls are retried with exponential backoff and jitter (0.5 s
+  doubling to 8 s, four tries) when nothing came back, on 503 and 5xx, and on 429 `rate_limited`, but only where a
+  retry cannot act twice: reads, PUTs, a fight (its `Idempotency-Key`), a claim's collect, a save on its base revision.
+  A name redraw and the account's deletion are not retried; an offer refresh neither (it would spend today's foes).
+  A fight's key and request are stored before it leaves and cleared only by an answer, so a fight sent before the app
+  closed is resent with the same key (`ResumePendingFight`). The token is renewed five minutes before it expires and
+  once more on a 401.
+- **12.** ASP.NET Core's built-in rate limiter (in the shared framework, nothing downloaded): fixed windows per address
+  and per token chained globally, stricter windows on account creation and sign-in; keys live in memory only, the
+  token as a short hash. A rejection is 429 `rate_limited` with Retry-After. Kestrel caps every body at 1 MB (413
+  `payload_too_large`, also for chunked bodies), headers at 16 KB and 10 s; a request times out after 15 s. Collusion
+  and win-trading are a report (`AbuseSignals`: repeat pairs, one-way wins, feeders), never an automatic action.
+  `THREATS.md` lists 26 attacks; a test checks that every test it names exists.
+- **13.** Logs: no provider by default; the framework's own categories pass only warnings for any provider (its
+  request lines carry raw paths with ids); our request line carries the endpoint's route template, so
+  `/v1/arena/fights/{fightId}` and never the id. Metrics: `System.Diagnostics.Metrics` counters (meter
+  `Cryptforge.Server`) and a loopback-only `/metricz`. Backup is SQLite's online backup, checked with
+  `integrity_check`; restore refuses a broken file and keeps the replaced database beside it. Retention deletes
+  fights after 90 days (their matches, sides and keys cascade), accounts that never played after 30 days, and
+  accounts with no sign-in for 400 days, through `DeletePlayer`.
+- **14.** The load generator is a tool project, so it does not rot: a smoke test runs 30 players over 8 days through
+  it. In-process writers queue on a `SemaphoreSlim` before SQLite's lock (same patience, the same `StoreBusyException`
+  when it runs out). An existing offer is served by a read transaction.
+- **15.** `Server/PRIVACY.md` lists every column (what, why, how long, personal or not, who sees it), what must change
+  in `docs/store/` the day the arena goes online, and ten questions for a lawyer. `PrivacyTests` keeps its rows and the
+  migrated schema equal in both directions, so a new column fails the build until it has a row.
+- **16.** Attacked by its author and by an independent read-only review. Fixed, each with a test that failed first
+  (`AttackTests`, two in `ClientTests`):
+  1. IPv6 callers rotated addresses inside their /64 past every limit; the limits now key a /64, and IPv4-mapped as IPv4.
+  2. Free refreshes were unbounded and each rewrote a growing offer row; sixty foes a day at most.
+  3. A fight at Monday 00:00 joined the new week at the old league (weeks closed only on the minute tick), dodging a
+     demotion; the first fight of a week now closes ended weeks in its own transaction. That fight's transaction is
+     larger once a week (it closes every group).
+  4. A deleted player's id stayed in other players' offers; `DeletePlayer` now takes it out.
+  5. Session rows were never deleted; retention removes spent ones, keeping each player's newest (the idle clock).
+  6. The client timed its token by the server's clock read against the phone's; a phone a day ahead signed in on
+     every call. Sessions now carry `expiresInSeconds`.
+  7. The client forgot a pending fight on a busy server or a failed sign-in (a made fight never shown), and a new
+     fight overwrote a pending key; now kept until an answer about it, and a new fight is refused while one waits.
+  8. Linking Play Games replaced an existing link (a stolen token became a permanent sign-in); now refused.
+  9. The export left out league weeks and claims; now in it (the rating waits on PRIVACY.md question 4).
+  10. The season reward went only to the last week's players; now to everyone who played in the season.
+  11. No way to shut out a stolen secret or token: `DELETE /v1/sessions/all`, and `POST /v1/account/secret` with the
+      current secret and a new one made on the phone (stored there first; resending is answered the same), with
+      `ArenaClient.SignOutEverywhere` and `.RenewSecret`.
+  12. The client backed off 0.5-4 s against a rate limit's minute window; it now waits a 429's `Retry-After`, or hands
+      a longer wait back at once (`CallResult.RetryAfter`).
+  A second independent review of these changes found, and tests first fixed: a renewal refused with 401 dropped a
+  pending secret the server may already hold (a lock-out); a Play Games link made with a stolen token outlived a new
+  secret (a new secret now drops the link); a pending fight was dropped on SignedOut, and one never answered had no way
+  out (`DiscardPendingFight`); past the day's bound an offer of no one fightable was kept; season 1's reward missed the
+  weeks before the epoch; trimming the day's list let a foe be offered twice. Not changed: closing ended weeks inside a
+  fight touches at most the week just ended - the league closer runs once before the server takes requests, so a
+  backlog after downtime is closed there, not in a fight.
+  Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
+  total save quota; `/metricz` behind a same-machine proxy.
+

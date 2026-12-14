@@ -1,3 +1,5 @@
+using Cryptforge.Server.Contracts;
+using Cryptforge.Server.Host;
 using Cryptforge.Server.Host.Storage;
 using Cryptforge.Server.Rules;
 
@@ -5,6 +7,8 @@ using Cryptforge.Server.Rules;
 //   open:      writes a fight and one of its two sides, prints "ready" and waits inside the open transaction.
 //   committed: writes a whole fight, commits, prints "ready" and waits.
 //   loop:      writes whole fights, one transaction each, without end; prints "ready" after the first.
+//   fight-open:   a ranked fight with Idempotency-Key "k1" through FightService, waiting inside its transaction.
+//   fight-commit: the same fight, committed; prints "ready <fight id>" and waits.
 // The test kills the process while it waits or writes.
 if (args.Length != 2)
     return 2;
@@ -46,6 +50,42 @@ switch (args[1])
                 Console.Out.Flush();
             }
         }
+    case "fight-open":
+    case "fight-commit":
+    {
+        var fights = new FightService(store, TimeProvider.System, 2026);
+        var vanguard = new BuildData
+        {
+            heroId = "hero_vanguard", weaponId = "weapon_sword", policy = "bold",
+            skillIds = new[] { "ability_shield_rush", "ability_forge_burst", "ability_iron_resolve" },
+            lineTypes = new[] { "CritChance", "Damage", "Armour" },
+        };
+        store.Write(s =>
+        {
+            if (s.FindPlayer("crash-defender") is null)
+                s.InsertPlayer(new PlayerRecord("crash-defender", "Defender", at));
+            foreach (string id in new[] { "crash-attacker", "crash-defender" })
+                s.SetDefence(new DefenceRecord(id, RankedBuilds.ToJson(vanguard), "0", 2, at));
+            return 0;
+        });
+        string offerId = fights.Offer("crash-attacker", refresh: false).offer!.OfferId;
+        var request = new FightRequest
+        {
+            offerId = offerId, opponentId = "crash-defender", build = vanguard, rulesVersion = CoreIdentity.RulesVersion,
+            rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+        };
+        bool open = args[1] == "fight-open";
+        FightService.Outcome outcome = fights.Fight("crash-attacker", request, "k1", open ? () =>
+        {
+            Console.Out.WriteLine("ready");
+            Console.Out.Flush();
+            Thread.Sleep(Timeout.Infinite);
+        } : null);
+        Console.Out.WriteLine("ready " + outcome.Reply!.fightId);
+        Console.Out.Flush();
+        Thread.Sleep(Timeout.Infinite);
+        break;
+    }
     default:
         return 2;
 }

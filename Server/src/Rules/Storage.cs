@@ -31,6 +31,65 @@ public interface IStoreSession
     SessionRecord? FindSession(string tokenHash);
     void RevokeSession(string tokenHash, DateTimeOffset at);
     void RevokeSessions(string playerId, DateTimeOffset at);
+    // The new secret's hash; the Play Games link is dropped with the old secret.
+    bool SetSecretHash(string playerId, string secretHash);
+
+    // The save backup (task 06): revisions of the game's save, newest last; only the newest few are kept.
+    SaveRecord? NewestSave(string playerId);
+    SaveRecord? FindSave(string playerId, long revision, bool withData);
+    IReadOnlyList<SaveRecord> ListSaves(string playerId);
+    void InsertSave(SaveRecord save);
+    // Deletes all but the newest `keep` revisions of the player's save.
+    void PruneSaves(string playerId, int keep);
+
+    // The ranked defence (task 07): one per player, stored as ids, re-resolved at every fight. Setting one also gives
+    // the player a rating if it has none (task 09).
+    void SetDefence(DefenceRecord defence);
+    DefenceRecord? FindDefence(string playerId);
+
+    // Ranked tickets used on a UTC day ("yyyy-MM-dd").
+    int TicketsUsed(string playerId, string day);
+    // Uses one more ticket on the day and returns how many are now used.
+    int UseTicket(string playerId, string day);
+
+    // The hidden rating (task 09). Every player with a defence has one.
+    RatingRecord? FindRating(string playerId);
+    void SetRating(RatingRecord rating);
+    // Creates a new player's rating when it has none.
+    void EnsureRating(string playerId);
+    // Players with a defence whose rating is near: up to `perSide` at or above and `perSide` below, never `excludeId`.
+    IReadOnlyList<Matchmaking.Candidate> NearbyRatings(double rating, string excludeId, int perSide);
+
+    // The player's current offer (task 09), or null.
+    OfferRecord? FindOffer(string playerId);
+    void SetOffer(OfferRecord offer);
+
+    // Leagues (task 10). A player's tier and the season it was set in (null when it never played a week).
+    (int league, int season)? FindLeague(string playerId);
+    void SetLeague(string playerId, int league, int season);
+    LeagueMemberRecord? FindMember(string playerId, string week);
+    // Joins the week's first group of the league with room (up to `groupSize`), opening a new group when all are full.
+    LeagueMemberRecord JoinGroup(string playerId, string week, int league, int groupSize);
+    void AddResult(string playerId, string week, int points, int wins, int losses, int draws);
+    IReadOnlyList<LeagueMemberRecord> GroupMembers(string groupId);
+
+    // Everyone who played in a league in any week from `firstWeek` to `lastWeek` (week keys, inclusive).
+    IReadOnlyList<string> PlayersOfWeeks(string firstWeek, string lastWeek);
+
+    // Every week the player played in a league, oldest first (for the export).
+    IReadOnlyList<LeagueMemberRecord> PlayerWeeks(string playerId);
+    // The week's groups and their leagues, in group order.
+    IReadOnlyList<(string groupId, int league)> Groups(string week);
+    // Weeks before `before` that have members and are not closed yet, oldest first.
+    IReadOnlyList<string> OpenWeeks(string before);
+    bool IsWeekClosed(string week);
+    void CloseWeek(string week, DateTimeOffset at);
+
+    // The rewards ledger (task 10): one claim per player, kind and period; collected once.
+    void InsertClaim(ClaimRecord claim);
+    IReadOnlyList<ClaimRecord> ListClaims(string playerId, bool uncollectedOnly);
+    ClaimRecord? FindClaim(string playerId, string claimId);
+    void MarkCollected(string claimId, DateTimeOffset at);
 
     void InsertFight(FightRecord fight);
     void InsertFightSide(FightSideRecord side);
@@ -39,6 +98,25 @@ public interface IStoreSession
     long CountFights();
     // The player's fights, newest first, from the player's side.
     IReadOnlyList<FightListItem> ListFights(string playerId);
+    // Retention (task 13): deletes fights fought before a moment, with their matches, sides and keys; how many.
+    int DeleteFightsBefore(DateTimeOffset before);
+
+    // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
+    // sign-in for the idle-account retention.
+    int DeleteSpentSessions(DateTimeOffset now);
+    // Accounts to remove: created before `unusedBefore` with no defence, save or fight; or whose last sign-in (or
+    // creation, when none) is before `idleBefore`.
+    IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore);
+    // Every fight between two players (no rival, no deleted side) since a moment: the abuse report's input (task 12).
+    IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since);
+
+    // A fight's match (task 07): what replays it and what the phone plays.
+    void InsertMatch(MatchRecord match);
+    MatchRecord? FindMatch(string fightId);
+
+    // The Idempotency-Key of a fight request (task 07): the same key twice is one fight and one ticket.
+    FightKeyRecord? FindFightKey(string playerId, string key);
+    void InsertFightKey(FightKeyRecord key);
 }
 
 // The store gave up waiting for a lock. Safe to retry with backoff.
@@ -60,13 +138,46 @@ public sealed record SessionRecord(string TokenHash, string PlayerId, DateTimeOf
 
 // A fight row; its two sides are FightSideRecords written in the same transaction. AttackerId or DefenderId is null
 // when that player deleted their account, or (DefenderIsRival) when the defender was a generated rival. Winner is the
-// winning side, 0 the attacker and 1 the defender.
+// winning side, 0 the attacker and 1 the defender, or -1 for a draw (still level after five rounds).
 public sealed record FightRecord(string FightId, string? AttackerId, string? DefenderId, DateTimeOffset FoughtAt,
     bool DefenderIsRival = false, int Winner = 0);
 
-// One fight as a player's history lists it. OpponentName is null for a rival or a deleted player.
+// One fight as a player's history lists it. OpponentName is the rival's name for a rival, null for a deleted player.
 public sealed record FightListItem(string FightId, DateTimeOffset FoughtAt, int Side, bool Won, string? OpponentName,
-    bool OpponentIsRival);
+    bool OpponentIsRival, bool Draw = false);
+
+// A fight's match: the seed the server drew, the rules it was fought under (version and content hash, 16 hex digits),
+// the match's fingerprint (16 hex digits), the rounds each side won, the "why" (comma-separated stable ids), the event
+// log (EventLogCodec, LogVersion) and a rival's display name (null for a player).
+public sealed record MatchRecord(string FightId, int Seed, int RulesVersion, string RulesHash, string Fingerprint,
+    int AttackerRounds, int DefenderRounds, string Why, int LogVersion, byte[] EventLog, string? RivalName);
+
+// An Idempotency-Key: whose, the key, the SHA-256 of the request it came with, and the fight it made.
+public sealed record FightKeyRecord(string PlayerId, string Key, string RequestHash, string FightId, DateTimeOffset CreatedAt);
 
 // Side 0 is the attacker, 1 the defender. BuildJson is the side's build as ids (a BuildData).
 public sealed record FightSideRecord(string FightId, int Side, string BuildJson);
+
+// One revision of a player's save. Data is the save's bytes (empty when a listing leaves them out); Sha256 is its hash
+// in 64 lower-case hex digits.
+public sealed record SaveRecord(string PlayerId, long Revision, int Size, string Sha256, DateTimeOffset UploadedAt, byte[] Data);
+
+// A player's ranked defence: the BuildData as JSON, its content hash (16 hex digits), the rules version it was set
+// under (kept for audits; the fight re-resolves it under its own rules) and when.
+public sealed record DefenceRecord(string PlayerId, string BuildJson, string BuildHash, int RulesVersion, DateTimeOffset UpdatedAt);
+
+// A hidden Glicko-2 rating, how many rated fights it has had and the UTC day of the last.
+public sealed record RatingRecord(string PlayerId, Glicko Glicko, int Games, string? LastDay);
+
+// A player's offer: its id, the UTC day and time it was made, the offered ids in order, those already fought, and every
+// id offered to the player on that day (so a refresh never brings one back).
+public sealed record OfferRecord(string PlayerId, string OfferId, string Day, DateTimeOffset OfferedAt, IReadOnlyList<string> Opponents,
+    IReadOnlyList<string> Fought, IReadOnlyList<string> OfferedToday);
+
+// A player's membership in a week's group, and its results that week.
+public sealed record LeagueMemberRecord(string PlayerId, string Week, int League, string GroupId, int Points, int Wins, int Losses, int Draws);
+
+// A reward claim: kind "week" or "season", the period ("2026-12-14" or "season-1"), the items ("forge_seal:2,..."),
+// when it was made and when the phone collected it.
+public sealed record ClaimRecord(string ClaimId, string PlayerId, string Kind, string Period, string Items, DateTimeOffset CreatedAt,
+    DateTimeOffset? CollectedAt);

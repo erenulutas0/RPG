@@ -1,0 +1,210 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using Cryptforge.Arena;
+using Cryptforge.Server.Contracts;
+using Cryptforge.Server.Rules;
+
+namespace Cryptforge.Server.Host;
+
+// Leagues and seasons in the host (docs/73 task 10). A fight records league points in its own transaction; a week that
+// has ended is closed - its tables, the next week's leagues, the week's reward claims and, after a season's last week,
+// the season's - the next time anything looks (a background tick every minute, and every league or claims request).
+// Weeks are closed oldest first, one transaction each, and a closed week is never closed again, so a server that was
+// off over a week's turn catches up exactly.
+public sealed class LeagueService
+{
+    private readonly IStore _store;
+    private readonly TimeProvider _clock;
+
+    public LeagueService(IStore store, TimeProvider clock)
+    {
+        _store = store;
+        _clock = clock;
+    }
+
+    // The player's league in the season of `week`: as stored, one soft reset lower for every season begun since.
+    public static int LeagueFor(IStoreSession s, string playerId, DateTimeOffset week)
+    {
+        (int league, int season)? stored = s.FindLeague(playerId);
+        if (stored is null)
+            return 0;
+        int league = stored.Value.league;
+        for (int season = stored.Value.season; season < Leagues.SeasonOf(week); season++)
+            league = Leagues.AfterSeason(league);
+        return league;
+    }
+
+    // Inside a fight's transaction: the attacker's points, and the defender's when it is playing this week.
+    public static void Record(IStoreSession s, string attackerId, string? defenderId, int winner, DateTimeOffset at)
+    {
+        DateTimeOffset week = Leagues.WeekStart(at);
+        string key = Leagues.WeekKey(week);
+        if (s.FindMember(attackerId, key) is null)
+        {
+            // Joining a new week: every ended week is closed first, in this transaction, so the league joined is the
+            // one the last week earned (task 16: a fight at Monday 00:00 came before the minute tick and dodged it).
+            foreach (string ended in s.OpenWeeks(key))
+            {
+                if (!s.IsWeekClosed(ended))
+                    Close(s, ended, at);
+            }
+            s.JoinGroup(attackerId, key, LeagueFor(s, attackerId, week), Leagues.GroupSize);
+        }
+        int attackPoints = winner switch { 0 => Leagues.AttackWin, -1 => Leagues.AttackDraw, _ => 0 };
+        s.AddResult(attackerId, key, attackPoints, winner == 0 ? 1 : 0, winner == 1 ? 1 : 0, winner == -1 ? 1 : 0);
+        if (defenderId is not null && s.FindMember(defenderId, key) is not null)
+            s.AddResult(defenderId, key, winner == 1 ? Leagues.DefenceWin : 0, winner == 1 ? 1 : 0, winner == 0 ? 1 : 0, winner == -1 ? 1 : 0);
+    }
+
+    // Closes every week that has ended; returns how many it closed.
+    public int CloseDue()
+    {
+        string current = Leagues.WeekKey(Leagues.WeekStart(_clock.GetUtcNow()));
+        int closed = 0;
+        foreach (string week in _store.Read(s => s.OpenWeeks(current)))
+        {
+            _store.Write(s =>
+            {
+                if (s.IsWeekClosed(week))
+                    return 0;
+                Close(s, week, _clock.GetUtcNow());
+                return 0;
+            });
+            closed++;
+        }
+        return closed;
+    }
+
+    private static void Close(IStoreSession s, string weekKey, DateTimeOffset now)
+    {
+        DateTimeOffset week = DateTimeOffset.ParseExact(weekKey, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+        int season = Leagues.SeasonOf(week);
+        bool endsSeason = Leagues.EndsSeason(week);
+        foreach ((string groupId, int league) in s.Groups(weekKey))
+        {
+            IReadOnlyList<LeagueMemberRecord> members = s.GroupMembers(groupId);
+            IReadOnlyList<Leagues.Entry> table = Table(groupId, members);
+            IReadOnlyDictionary<string, int> next = Leagues.NextLeagues(table, league);
+            for (int rank = 0; rank < table.Count; rank++)
+            {
+                Leagues.Entry entry = table[rank];
+                if (entry.IsRival)
+                    continue;
+                int to = next[entry.Id];
+                s.SetLeague(entry.Id, to, season);
+                IReadOnlyList<Leagues.Item> reward = Leagues.WeekReward(league, rank, entry.Points);
+                if (reward.Count > 0)
+                    s.InsertClaim(new ClaimRecord(NewClaimId(), entry.Id, "week", weekKey, Leagues.Items(reward), now, null));
+                if (endsSeason)
+                {
+                    s.InsertClaim(new ClaimRecord(NewClaimId(), entry.Id, "season", "season-" + season.ToString(CultureInfo.InvariantCulture),
+                        Leagues.Items(Leagues.SeasonReward(season, to)), now, null));
+                }
+            }
+        }
+        if (endsSeason)
+        {
+            // Everyone who played in the season gets its reward, at the league it ended in - also a player who rested
+            // in the last week (task 16: the reward went only to the last week's groups).
+            // Season 1 also holds every week before the epoch (they count as its first week).
+            string firstWeek = season == 1 ? "0000-01-01" : Leagues.WeekKey(week.AddDays(-7 * (Leagues.WeekOfSeason(week) - 1)));
+            var rewarded = new HashSet<string>(s.PlayersOfWeeks(weekKey, weekKey));
+            string period = "season-" + season.ToString(CultureInfo.InvariantCulture);
+            foreach (string playerId in s.PlayersOfWeeks(firstWeek, weekKey).Where(p => !rewarded.Contains(p)))
+            {
+                s.InsertClaim(new ClaimRecord(NewClaimId(), playerId, "season", period,
+                    Leagues.Items(Leagues.SeasonReward(season, LeagueFor(s, playerId, week))), now, null));
+            }
+        }
+        s.CloseWeek(weekKey, now);
+    }
+
+    public static IReadOnlyList<Leagues.Entry> Table(string groupId, IReadOnlyList<LeagueMemberRecord> members)
+    {
+        var entries = members.Select(m => new Leagues.Entry(m.PlayerId, false, m.Points, m.Wins, m.Losses)).ToList();
+        return Leagues.Standings(groupId, entries, entries.Count == 0 ? 0 : entries.Max(e => e.Points));
+    }
+
+    // The player's league page: its tier this week and, once it has played this week, its group's table.
+    public LeagueReply View(string playerId)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        DateTimeOffset week = Leagues.WeekStart(now);
+        string key = Leagues.WeekKey(week);
+        return _store.Read(s =>
+        {
+            LeagueMemberRecord? me = s.FindMember(playerId, key);
+            var reply = new LeagueReply
+            {
+                seasonId = Leagues.SeasonOf(week),
+                weekOfSeason = Leagues.WeekOfSeason(week),
+                weekEndsAt = WireTime.Format(week.AddDays(7)),
+                league = Leagues.LeagueId(me?.League ?? LeagueFor(s, playerId, week)),
+            };
+            if (me is null)
+                return reply;
+            IReadOnlyList<Leagues.Entry> table = Table(me.GroupId, s.GroupMembers(me.GroupId));
+            reply.groupId = me.GroupId;
+            reply.moveCount = Leagues.MoveCount(table.Count);
+            reply.standings = table.Select(e => new StandingRow
+            {
+                displayName = e.IsRival ? RivalName(e.Id) : s.FindPlayer(e.Id)?.DisplayName ?? "",
+                isRival = e.IsRival,
+                isMe = e.Id == playerId,
+                points = e.Points,
+                wins = e.Wins,
+                losses = e.Losses,
+            }).ToArray();
+            return reply;
+        });
+    }
+
+    private static string RivalName(string entryId)
+    {
+        string id = entryId[..entryId.IndexOf('#')];
+        return FightService.TryRival(id, out int index) ? ArenaRivals.Name(index) : "";
+    }
+
+    public static ClaimView ClaimView(ClaimRecord claim) => new()
+    {
+        claimId = claim.ClaimId,
+        kind = claim.Kind,
+        period = claim.Period,
+        items = Leagues.ParseItems(claim.Items).Select(i => new ClaimItem { id = i.Id, count = i.Count }).ToArray(),
+        createdAt = WireTime.Format(claim.CreatedAt),
+        collected = claim.CollectedAt is not null,
+    };
+
+    private static string NewClaimId() => "c" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+}
+
+// Closes ended weeks once a minute, so a week turns even when nobody asks.
+public sealed class LeagueCloser : BackgroundService
+{
+    private readonly LeagueService _leagues;
+
+    public LeagueCloser(LeagueService leagues) => _leagues = leagues;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                _leagues.CloseDue();
+            }
+            catch (StoreBusyException)
+            {
+                // The next tick tries again.
+            }
+            try
+            {
+                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+}

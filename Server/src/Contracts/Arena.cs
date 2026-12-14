@@ -86,7 +86,7 @@ namespace Cryptforge.Server.Contracts
         public int seed;
         // The match's fingerprint, 16 hex digits: a replay of the log must give it.
         public string fingerprint = "";
-        // "attacker" or "defender".
+        // "attacker", "defender", or "draw" (still level after five rounds).
         public string winner = "";
         public int attackerRounds;
         public int defenderRounds;
@@ -118,7 +118,7 @@ namespace Cryptforge.Server.Contracts
         public string foughtAt = "";
         // "attacker" or "defender": the player's side in it.
         public string side = "";
-        // "win" or "loss", the player's.
+        // "win", "loss" or "draw", the player's.
         public string result = "";
         public string opponentName = "";
         public bool opponentIsRival;
@@ -129,5 +129,60 @@ namespace Cryptforge.Server.Contracts
     public sealed class FightHistoryReply
     {
         public FightSummary[] fights = new FightSummary[0];
+    }
+
+    // GET /v1/arena/league: the season, the week, the player's league ("league_0".."league_4") and, once it has fought
+    // this week, its group's table (rivals marked). The top moveCount entries go up at the week's end and the bottom
+    // moveCount down.
+    [Serializable]
+    public sealed class LeagueReply
+    {
+        public int seasonId;
+        public int weekOfSeason;
+        public string weekEndsAt = "";
+        public string league = "";
+        public string groupId = "";
+        public int moveCount;
+        public StandingRow[] standings = new StandingRow[0];
+    }
+
+    [Serializable]
+    public sealed class StandingRow
+    {
+        public string displayName = "";
+        public bool isRival;
+        public bool isMe;
+        public int points;
+        public int wins;
+        public int losses;
+    }
+
+    // A reward the phone collects once (task 10): items by stable id ("forge_seal", "efsun_scroll", a frame) and count.
+    // The phone grants a claim's items once per claimId and keeps the ids it granted; collecting again returns the same
+    // claim, so a lost answer is safe to retry.
+    [Serializable]
+    public sealed class ClaimView
+    {
+        public string claimId = "";
+        // "week" or "season".
+        public string kind = "";
+        public string period = "";
+        public ClaimItem[] items = new ClaimItem[0];
+        public string createdAt = "";
+        public bool collected;
+    }
+
+    [Serializable]
+    public sealed class ClaimItem
+    {
+        public string id = "";
+        public int count;
+    }
+
+    // GET /v1/arena/claims: the claims not collected yet.
+    [Serializable]
+    public sealed class ClaimsReply
+    {
+        public ClaimView[] claims = new ClaimView[0];
     }
 }

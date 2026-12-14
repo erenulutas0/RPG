@@ -40,8 +40,29 @@ public static class ServerApp
                         string.Equals(services.GetRequiredService<IConfiguration>()["Server:FakePlayGames"], "true", StringComparison.OrdinalIgnoreCase);
             return fake ? new FakePlayGamesVerifier() : new DisabledPlayGamesVerifier();
         });
-        // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
+        // Ranked fights; generated rivals are drawn from "Server:RivalSeed" (2026 by default).
+        builder.Services.AddSingleton(services => new FightService(services.GetRequiredService<IStore>(),
+            services.GetRequiredService<TimeProvider>(),
+            int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026));
+        // Leagues and seasons: the service, and the minute tick that closes ended weeks ("Server:LeagueCloser" false
+        // turns the tick off; requests still close weeks).
+        builder.Services.AddSingleton<LeagueService>();
+        if (!string.Equals(builder.Configuration["Server:LeagueCloser"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<LeagueCloser>();
+        // Rate, size and time limits (task 12).
+        builder.AddArenaLimits();
+        // Retention (task 13): the daily job, off with "Server:RetentionJob" false; "admin retention" runs it by hand.
+        builder.Services.AddSingleton<Retention>();
+        if (!string.Equals(builder.Configuration["Server:RetentionJob"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<RetentionJob>();
+        // Logging: none by default; "Server:Logging" = "json" writes one JSON line per request to the console (task 13:
+        // the route's template, status and time - nothing personal) and the framework's warnings.
         builder.Logging.ClearProviders();
+        // The framework's own request lines carry raw paths (with ids in them): only its warnings pass, for any provider.
+        builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
+        builder.Logging.AddFilter("System", LogLevel.Warning);
+        if (string.Equals(builder.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase))
+            builder.Logging.AddJsonConsole();
         configure?.Invoke(builder);
 
         WebApplication app = builder.Build();
@@ -65,6 +86,9 @@ public static class ServerApp
                 await ApiErrors.Write(context, ErrorCodes.Internal, "The server failed to answer this request.");
             }
         });
+
+        app.UseRequestLog();
+        app.UseArenaLimits();
 
         string minAppVersion = app.Configuration["Server:MinAppVersion"] ?? DefaultMinAppVersion;
         if (!VersionGate.TryParseAppVersion(minAppVersion, out _))
@@ -97,8 +121,13 @@ public static class ServerApp
             });
         });
 
+        app.MapMetrics();
         app.MapAccounts();
         app.MapAccountData();
+        app.MapSaves();
+        app.MapArenaDefence();
+        app.MapArenaFights();
+        app.MapLeagues();
 
         if (app.Environment.IsDevelopment())
         {

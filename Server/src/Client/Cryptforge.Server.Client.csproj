@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the game uses to talk to the arena server (docs/73 task 11): netstandard2.1 and C# 9 so Unity compiles it,
+       no engine type, transport / JSON / clock / delay / storage behind interfaces the game implements. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Cryptforge.Server.Client</AssemblyName>
+    <RootNamespace>Cryptforge.Server.Client</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Contracts/Cryptforge.Server.Contracts.csproj" />
+  </ItemGroup>
+</Project>

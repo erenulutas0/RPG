@@ -1,0 +1,175 @@
+using System.Globalization;
+using Cryptforge.Arena;
+using Cryptforge.Server.Host.Storage;
+using Cryptforge.Server.Rules;
+using Microsoft.Data.Sqlite;
+
+namespace Cryptforge.Server.Host;
+
+// The operator's commands (docs/73 task 13), run against the database without starting the server:
+//   dotnet run --project Server/src/Host -- admin <command> [arguments] [--db <path>]
+// The runbook in Server/README.md shows each one.
+public static class Admin
+{
+    public const string Usage =
+        "admin backup <file> | restore <file> | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
+
+    public static int Run(string[] args, TextWriter output, string databasePath, TimeProvider? clock = null)
+    {
+        clock ??= TimeProvider.System;
+        if (args.Length == 0)
+        {
+            output.WriteLine(Usage);
+            return 2;
+        }
+        try
+        {
+            switch (args[0])
+            {
+                case "backup" when args.Length == 2:
+                    return Backup(databasePath, args[1], output);
+                case "restore" when args.Length == 2:
+                    return Restore(args[1], databasePath, output);
+                case "retention":
+                {
+                    Retention.Result result = new Retention(SqliteStore.OpenAndMigrate(databasePath), clock).Run();
+                    output.WriteLine($"retention: {result.Fights} fights and {result.Accounts} accounts removed");
+                    return 0;
+                }
+                case "replay" when args.Length == 2:
+                    return Replay(SqliteStore.OpenAndMigrate(databasePath), args[1], output);
+                case "delete-player" when args.Length == 2:
+                {
+                    bool deleted = SqliteStore.OpenAndMigrate(databasePath).Write(s => s.DeletePlayer(args[1]));
+                    output.WriteLine(deleted ? "deleted" : "no such player");
+                    return deleted ? 0 : 1;
+                }
+                case "abuse-report":
+                {
+                    int days = args.Length > 1 ? int.Parse(args[1], NumberStyles.None, CultureInfo.InvariantCulture) : 7;
+                    IReadOnlyList<AbuseSignals.Fight> fights =
+                        SqliteStore.OpenAndMigrate(databasePath).Read(s => s.PlayerFightsSince(clock.GetUtcNow().AddDays(-days)));
+                    IReadOnlyList<AbuseSignals.Signal> report = AbuseSignals.Report(fights);
+                    output.WriteLine($"abuse report: {fights.Count} fights over {days} days, {report.Count} signals (leads, not verdicts)");
+                    foreach (AbuseSignals.Signal signal in report)
+                        output.WriteLine($"{signal.Kind}\t{signal.PlayerA}\t{signal.PlayerB}\t{signal.Count}\t{signal.Detail}");
+                    return 0;
+                }
+                case "season":
+                {
+                    var leagues = new LeagueService(SqliteStore.OpenAndMigrate(databasePath), clock);
+                    int closed = leagues.CloseDue();
+                    DateTimeOffset week = Leagues.WeekStart(clock.GetUtcNow());
+                    output.WriteLine($"season {Leagues.SeasonOf(week)}, week {Leagues.WeekOfSeason(week)} of {Leagues.WeeksPerSeason} " +
+                                     $"(began {Leagues.WeekKey(week)}); {closed} ended week(s) closed now. Seasons open by the calendar.");
+                    return 0;
+                }
+                case "stats":
+                {
+                    SqliteStore store = SqliteStore.OpenAndMigrate(databasePath);
+                    (long players, long fights) = store.Read(s => (s.CountPlayers(), s.CountFights()));
+                    output.WriteLine($"schema {store.SchemaVersion}, {players} players, {fights} fights, " +
+                                     $"{new FileInfo(databasePath).Length / 1024} KB (plus the -wal file)");
+                    return 0;
+                }
+                default:
+                    output.WriteLine(Usage);
+                    return 2;
+            }
+        }
+        catch (Exception e) when (e is SqliteException or IOException or InvalidOperationException or FormatException)
+        {
+            output.WriteLine("failed: " + e.Message);
+            return 1;
+        }
+    }
+
+    // A consistent copy while the server runs (SQLite's online backup), checked before it is called done.
+    private static int Backup(string databasePath, string file, TextWriter output)
+    {
+        SqliteStore.OpenAndMigrate(databasePath);
+        string? folder = Path.GetDirectoryName(Path.GetFullPath(file));
+        if (!string.IsNullOrEmpty(folder))
+            Directory.CreateDirectory(folder);
+        if (File.Exists(file))
+            File.Delete(file);
+        using (var source = new SqliteConnection($"Data Source={databasePath};Mode=ReadOnly;Pooling=False"))
+        using (var target = new SqliteConnection($"Data Source={file};Pooling=False"))
+        {
+            source.Open();
+            target.Open();
+            source.BackupDatabase(target);
+        }
+        string check = Check(file);
+        output.WriteLine($"backup: {file}, {new FileInfo(file).Length / 1024} KB, integrity {check}");
+        return check == "ok" ? 0 : 1;
+    }
+
+    // Puts a backup in place of the database. The server must be stopped. The backup is checked first; the current
+    // database is kept beside it as <name>.before-restore.
+    private static int Restore(string file, string databasePath, TextWriter output)
+    {
+        if (!File.Exists(file))
+        {
+            output.WriteLine("failed: no such backup");
+            return 1;
+        }
+        string check = Check(file);
+        if (check != "ok")
+        {
+            output.WriteLine("failed: the backup's integrity is " + check);
+            return 1;
+        }
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(databasePath))
+            File.Copy(databasePath, databasePath + ".before-restore", overwrite: true);
+        foreach (string side in new[] { "-wal", "-shm" })
+        {
+            if (File.Exists(databasePath + side))
+                File.Delete(databasePath + side);
+        }
+        File.Copy(file, databasePath, overwrite: true);
+        SqliteStore store = SqliteStore.OpenAndMigrate(databasePath);
+        output.WriteLine($"restored: schema {store.SchemaVersion}, {store.Read(s => s.CountPlayers())} players");
+        return 0;
+    }
+
+    // Re-runs a stored fight from its sides and seed under the current rules and compares the fingerprint.
+    private static int Replay(SqliteStore store, string fightId, TextWriter output)
+    {
+        (MatchRecord? match, IReadOnlyList<FightSideRecord> sides) = store.Read(s => (s.FindMatch(fightId), s.FightSides(fightId)));
+        if (match is null || sides.Count != 2)
+        {
+            output.WriteLine("no such fight");
+            return 1;
+        }
+        ArenaRules rules = ArenaRules.Current;
+        if (match.RulesVersion != rules.Version || match.RulesHash != CoreIdentity.Hex(rules.Hash))
+        {
+            output.WriteLine($"fight {fightId} was fought under rules {match.RulesVersion} ({match.RulesHash}); this server runs " +
+                             $"{rules.Version} ({CoreIdentity.Hex(rules.Hash)}): its stored log is the record, a re-run cannot match");
+            return 1;
+        }
+        ArenaBuild? a = RankedBuilds.Check(RankedBuilds.FromJson(sides[0].BuildJson), rules).build;
+        ArenaBuild? b = RankedBuilds.Check(RankedBuilds.FromJson(sides[1].BuildJson), rules).build;
+        if (a is null || b is null)
+        {
+            output.WriteLine("a stored side is not a valid build under the current rules");
+            return 1;
+        }
+        DuelMatch rerun = DuelCore.BestOfThree(ArenaResolver.Resolve(a, rules), ArenaResolver.Resolve(b, rules), match.Seed);
+        bool same = CoreIdentity.Hex(rerun.Fingerprint) == match.Fingerprint;
+        output.WriteLine($"fight {fightId}: seed {match.Seed}, rounds {match.AttackerRounds}-{match.DefenderRounds}, stored {match.Fingerprint}, " +
+                         $"re-run {CoreIdentity.Hex(rerun.Fingerprint)}: {(same ? "same" : "DIFFERENT")}");
+        return same ? 0 : 1;
+    }
+
+    private static string Check(string file)
+    {
+        using var connection = new SqliteConnection($"Data Source={file};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "PRAGMA integrity_check;";
+        return Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "unknown";
+    }
+}

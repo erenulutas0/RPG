@@ -238,7 +238,7 @@ public sealed class StoreTests
         Assert.That(Pragma(db.Path, "integrity_check"), Is.EqualTo("ok"));
     }
 
-    private static async Task RunAndKill(string database, string mode, int afterReadyMilliseconds = 0)
+    internal static async Task<string> RunAndKill(string database, string mode, int afterReadyMilliseconds = 0)
     {
         var start = new ProcessStartInfo("dotnet")
         {
@@ -270,16 +270,18 @@ public sealed class StoreTests
                 lock (errors)
                     Assert.Fail("the writer never got ready: " + errors);
             }
-            Assert.That(await line, Is.EqualTo("ready"));
+            string ready = (await line)!;
+            Assert.That(ready, Does.StartWith("ready"));
             if (afterReadyMilliseconds > 0)
                 await Task.Delay(afterReadyMilliseconds);
+            return ready;
         }
         finally
         {
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync();
+            SqliteConnection.ClearAllPools();
         }
-        SqliteConnection.ClearAllPools();
     }
 
     // The crash writer is built beside the tests: tests/bin/<config>/net9.0 -> tests/CrashWriter/bin/<config>/net9.0.

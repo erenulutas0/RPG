@@ -19,9 +19,10 @@ public static class AccountEndpoints
                 s.InsertPlayer(new PlayerRecord(playerId, name, clock.GetUtcNow(), Credentials.Hash(secret)));
                 return 0;
             });
+            Operations.CountAccount();
             return Results.Json(new CreateAccountReply { playerId = playerId, secret = secret, displayName = name },
                 statusCode: StatusCodes.Status201Created);
-        });
+        }).RequireRateLimiting(Limits.Accounts);
 
         // The secret for a 24-hour token. An unknown player and a wrong secret are the same 401, after the same work.
         app.MapPost("/v1/sessions", async (HttpContext context, IStore store, TimeProvider clock) =>
@@ -37,7 +38,7 @@ public static class AccountEndpoints
             if (player is null || !matches || player.SecretHash.Length == 0)
                 return Auth.Refused();
             return Results.Json(Issue(store, clock, player.PlayerId));
-        });
+        }).RequireRateLimiting(Limits.Sessions);
 
         // Signs a Play Games-linked account in.
         app.MapPost("/v1/sessions/play-games", async (HttpContext context, IStore store, TimeProvider clock, IPlayGamesVerifier verifier) =>
@@ -48,7 +49,7 @@ public static class AccountEndpoints
             string? playGamesId = verifier.Verify(request!.authCode ?? "");
             string? playerId = playGamesId is null ? null : store.Read(s => s.FindPlayerByPlayGames(Credentials.Hash(playGamesId)));
             return playerId is null ? Auth.Refused() : Results.Json(Issue(store, clock, playerId));
-        });
+        }).RequireRateLimiting(Limits.Sessions);
 
         // Signs out: this token is revoked.
         app.MapDelete("/v1/sessions", (HttpContext context, IStore store, TimeProvider clock) =>
@@ -63,6 +64,49 @@ public static class AccountEndpoints
             });
             return Results.NoContent();
         });
+
+        // Signs out every session of the player, this one too: the answer to a token that may have been stolen (task 16).
+        app.MapDelete("/v1/sessions/all", (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            store.Write(s =>
+            {
+                s.RevokeSessions(caller!.PlayerId, clock.GetUtcNow());
+                return 0;
+            });
+            return Results.NoContent();
+        });
+
+        // A new secret the phone made, for the current one: the old secret and every session stop working at once - the
+        // answer to a secret or token that may have been stolen (task 16). The current secret is required, so a stolen
+        // token alone cannot lock the owner out; the same request again is answered OK, so a lost answer can be resent.
+        app.MapPost("/v1/account/secret", async (HttpContext context, IStore store, TimeProvider clock) =>
+        {
+            (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
+            if (error is not null)
+                return error;
+            (RenewSecretRequest? request, IResult? bodyError) = await JsonBody.Read<RenewSecretRequest>(context);
+            if (bodyError is not null)
+                return bodyError;
+            if (!Credentials.IsSecretOrToken(request!.newSecret))
+                return ApiErrors.Reply(ErrorCodes.BadRequest, "newSecret must be 64 lowercase hex digits.");
+            bool renewed = store.Write(s =>
+            {
+                PlayerRecord? player = s.FindPlayer(caller!.PlayerId);
+                if (player is null)
+                    return false;
+                if (Credentials.Matches(request.newSecret, player.SecretHash))
+                    return true;
+                if (!Credentials.Matches(request.secret ?? "", player.SecretHash))
+                    return false;
+                s.SetSecretHash(caller.PlayerId, Credentials.Hash(request.newSecret));
+                s.RevokeSessions(caller.PlayerId, clock.GetUtcNow());
+                return true;
+            });
+            return renewed ? Results.NoContent() : Auth.Refused();
+        }).RequireRateLimiting(Limits.Sessions);
 
         app.MapGet("/v1/account", (HttpContext context, IStore store, TimeProvider clock) =>
         {
@@ -106,11 +150,15 @@ public static class AccountEndpoints
                 string? owner = s.FindPlayerByPlayGames(hash);
                 if (owner is not null && owner != caller!.PlayerId)
                     return ((PlayerRecord?)null, true);
+                // A link is never replaced: a token held for a while must not become a sign-in of its own (task 16).
+                string? linked = s.FindPlayer(caller!.PlayerId)?.PlayGamesIdHash;
+                if (linked is not null && linked != hash)
+                    return ((PlayerRecord?)null, true);
                 s.SetPlayGames(caller!.PlayerId, hash);
                 return (s.FindPlayer(caller.PlayerId), false);
             });
             if (taken)
-                return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player.");
+                return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player, or this player to another Play Games account.");
             return player is null ? Auth.Refused() : Results.Json(View(player));
         });
     }
@@ -134,15 +182,25 @@ public static class AccountEndpoints
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            (PlayerRecord? player, IReadOnlyList<FightListItem> fights) = store.Read(s =>
-                (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId)));
+            (PlayerRecord? player, IReadOnlyList<FightListItem> fights, IReadOnlyList<SaveRecord> saves, DefenceRecord? defence,
+                IReadOnlyList<LeagueMemberRecord> weeks, IReadOnlyList<ClaimRecord> claims) =
+                store.Read(s => (s.FindPlayer(caller!.PlayerId), s.ListFights(caller.PlayerId), s.ListSaves(caller.PlayerId),
+                    s.FindDefence(caller.PlayerId), s.PlayerWeeks(caller.PlayerId), s.ListClaims(caller.PlayerId, uncollectedOnly: false)));
             if (player is null)
                 return Auth.Refused();
             return Results.Json(new AccountExport
             {
                 exportedAt = WireTime.Format(clock.GetUtcNow()),
                 account = View(player),
+                saves = saves.Select(SaveEndpoints.Header).ToArray(),
+                hasDefence = defence is not null,
+                defence = defence is null ? new BuildData() : RankedBuilds.FromJson(defence.BuildJson),
                 fights = fights.Select(Summary).ToArray(),
+                leagueWeeks = weeks.Select(w => new ExportLeagueWeek
+                {
+                    week = w.Week, league = Leagues.LeagueId(w.League), points = w.Points, wins = w.Wins, losses = w.Losses, draws = w.Draws,
+                }).ToArray(),
+                claims = claims.Select(LeagueService.ClaimView).ToArray(),
             });
         });
     }
@@ -152,7 +210,7 @@ public static class AccountEndpoints
         fightId = fight.FightId,
         foughtAt = WireTime.Format(fight.FoughtAt),
         side = fight.Side == 0 ? "attacker" : "defender",
-        result = fight.Won ? "win" : "loss",
+        result = fight.Draw ? "draw" : fight.Won ? "win" : "loss",
         opponentName = fight.OpponentName ?? "",
         opponentIsRival = fight.OpponentIsRival,
     };
@@ -169,7 +227,10 @@ public static class AccountEndpoints
             s.InsertSession(new SessionRecord(Credentials.Hash(token), playerId, now, expires));
             return 0;
         });
-        return new SessionReply { token = token, expiresAt = WireTime.Format(expires) };
+        return new SessionReply
+        {
+            token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds,
+        };
     }
 
     internal static AccountReply View(PlayerRecord player) => new()

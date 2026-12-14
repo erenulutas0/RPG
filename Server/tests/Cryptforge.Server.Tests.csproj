@@ -18,6 +18,8 @@
     <ProjectReference Include="../src/Host/Cryptforge.Server.Host.csproj" />
     <ProjectReference Include="../src/Rules/Cryptforge.Server.Rules.csproj" />
     <ProjectReference Include="../src/Contracts/Cryptforge.Server.Contracts.csproj" />
+    <ProjectReference Include="../src/Client/Cryptforge.Server.Client.csproj" />
+    <ProjectReference Include="../tools/Load/Cryptforge.Server.Load.csproj" />
     <!-- Built before the tests, started by StoreTests as its own process; not referenced as an assembly. -->
     <ProjectReference Include="CrashWriter/CrashWriter.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
