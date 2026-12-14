@@ -46,7 +46,7 @@ public sealed class ReviewTests
     }
 
     private static async Task<Dictionary<string, double>> Metrics(TestHost host) =>
-        (await host.Client.GetFromJsonAsync<Dictionary<string, double>>("/metricz"))!;
+        (await host.Metrics.GetFromJsonAsync<Dictionary<string, double>>("/metricz"))!;
 
     // (a) The request log and the counters sat inside the error middleware: a 503 "busy" or a 500 was neither logged
     // nor counted, so /metricz's "busy" was always 0.

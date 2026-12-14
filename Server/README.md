@@ -118,7 +118,7 @@ Every command runs against the database without starting the server (`--db <path
     dotnet run --project Server/src/Host -- admin stats                                # schema, players, fights, size
 
 The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
-nothing personal) to the console; `GET /metricz` (loopback only) gives the counters and the last 1,024 requests' P50
+nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
 and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
 `OperationsTests.EveryAdminCommandRuns` runs each command above.
 
@@ -442,4 +442,9 @@ Players by league after the week's close (and, in brackets, the groups that play
 
   Two tests that relied on the old thin-group rule now play three days a week or set one player's points.
   `LeagueSim` is a tool project with a smoke test, like the load generator.
+- **19.** `Server:TrustedProxies` (addresses and CIDR ranges, comma separated; none by default): X-Forwarded-For is read
+  only when the connection comes from one of them. The hops are read from the right, skipping listed proxies, and the
+  first hop that is not one is the client; a hop that does not parse stops the walk. `/metricz` moved to
+  `Server:MetricsPort` (127.0.0.1 only; off by default), added beside the public addresses; on the public port it is the
+  404 of any unknown path. The test host opens a free metrics port.
 

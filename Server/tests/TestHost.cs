@@ -10,13 +10,18 @@ public sealed class TestHost : IAsyncDisposable
 {
     public WebApplication App { get; }
     public HttpClient Client { get; }
+    // The metrics' own loopback port (Server:MetricsPort, task 19).
+    public HttpClient Metrics { get; }
+    public int MetricsPort { get; }
     public FakeClock Clock { get; }
     public TempDatabase Database { get; }
 
-    private TestHost(WebApplication app, HttpClient client, FakeClock clock, TempDatabase database)
+    private TestHost(WebApplication app, HttpClient client, FakeClock clock, TempDatabase database, int metricsPort)
     {
         App = app;
         Client = client;
+        MetricsPort = metricsPort;
+        Metrics = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{metricsPort}") };
         Clock = clock;
         Database = database;
     }
@@ -25,8 +30,10 @@ public sealed class TestHost : IAsyncDisposable
     {
         var clock = new FakeClock(new DateTimeOffset(2026, 12, 14, 9, 30, 0, TimeSpan.Zero));
         var database = new TempDatabase();
+        int metricsPort = FreePort();
         WebApplication app = ServerApp.Build(Array.Empty<string>(), builder =>
         {
+            builder.Configuration["Server:MetricsPort"] = metricsPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
             builder.Environment.EnvironmentName = environment;
             builder.Configuration["Server:Database"] = database.Path;
             builder.Configuration["Server:StorePatienceMs"] = "300";
@@ -39,7 +46,17 @@ public sealed class TestHost : IAsyncDisposable
             configure?.Invoke(builder);
         });
         await app.StartAsync();
-        return new TestHost(app, new HttpClient { BaseAddress = new Uri(app.Urls.First()) }, clock, database);
+        string publicUrl = app.Urls.First(u => !u.EndsWith(":" + metricsPort, StringComparison.Ordinal));
+        return new TestHost(app, new HttpClient { BaseAddress = new Uri(publicUrl) }, clock, database, metricsPort);
+    }
+
+    private static int FreePort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
 
     public async ValueTask DisposeAsync()

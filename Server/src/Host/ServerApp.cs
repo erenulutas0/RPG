@@ -67,6 +67,17 @@ public static class ServerApp
         if (string.Equals(builder.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase))
             builder.Logging.AddJsonConsole();
         configure?.Invoke(builder);
+        // The proxies whose X-Forwarded-For is read (task 19): none unless listed.
+        builder.Services.AddSingleton(TrustedProxies.Parse(builder.Configuration["Server:TrustedProxies"]));
+        // /metricz's own loopback port (task 19, T38): off unless Server:MetricsPort names one. It is added beside the
+        // public addresses, never instead of them.
+        int metricsPort = int.TryParse(builder.Configuration["Server:MetricsPort"], NumberStyles.None, CultureInfo.InvariantCulture, out int mp) ? mp : 0;
+        if (metricsPort > 0)
+        {
+            string urls = builder.WebHost.GetSetting(WebHostDefaults.ServerUrlsKey) ?? builder.Configuration["urls"] ??
+                          Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://localhost:5000";
+            builder.WebHost.UseUrls(urls + ";http://127.0.0.1:" + metricsPort.ToString(CultureInfo.InvariantCulture));
+        }
 
         WebApplication app = builder.Build();
         // Open and migrate the store now, not on the first request.
@@ -131,7 +142,7 @@ public static class ServerApp
             });
         });
 
-        app.MapMetrics();
+        app.MapMetrics(metricsPort);
         app.MapAccounts();
         app.MapAccountData();
         app.MapSaves();

@@ -73,13 +73,17 @@ public static class Operations
         });
     }
 
-    // GET /metricz, answered only to the machine itself (loopback): the counters since start and the last 1,024
-    // requests' latency.
-    public static void MapMetrics(this WebApplication app) =>
+    // GET /metricz on its own loopback port only (Server:MetricsPort, task 19: behind a reverse proxy on the same machine
+    // every caller is loopback, so "loopback only" on the public port was public). Off without the port; and on the
+    // public port it is the fallback's 404, as any unknown path.
+    public static void MapMetrics(this WebApplication app, int port)
+    {
+        if (port <= 0)
+            return;
         app.MapGet("/metricz", (HttpContext context) =>
         {
             IPAddress? from = context.Connection.RemoteIpAddress;
-            if (from is null || !IPAddress.IsLoopback(from))
+            if (context.Connection.LocalPort != port || from is null || !IPAddress.IsLoopback(from))
                 return ApiErrors.Reply(Contracts.ErrorCodes.NotFound, "No such endpoint.");
             double[] recent;
             lock (RecentLatency)
@@ -98,6 +102,7 @@ public static class Operations
                 ["p95_ms"] = Math.Round(Percentile(0.95), 2),
             });
         });
+    }
 }
 
 // Retention (docs/73 task 13; docs/55 4.3): fights older than 90 days go with their matches, sides and keys; accounts

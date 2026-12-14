@@ -78,8 +78,10 @@ public sealed class OperationsTests
     {
         await using TestHost host = await TestHost.Start();
         await host.Client.GetAsync("/healthz");
-        HttpResponseMessage response = await host.Client.GetAsync("/metricz");
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "the test talks from loopback");
+        // Task 19: /metricz is gone from the public port and answers on its own loopback port.
+        Assert.That((await host.Client.GetAsync("/metricz")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        HttpResponseMessage response = await host.Metrics.GetAsync("/metricz");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Dictionary<string, double> metrics = (await response.Content.ReadFromJsonAsync<Dictionary<string, double>>())!;
         Assert.That(metrics.Keys, Is.SupersetOf(new[] { "requests", "fights", "accounts_created", "errors", "rate_limited", "busy", "p50_ms", "p95_ms" }));
         Assert.That(metrics["requests"], Is.GreaterThan(0));

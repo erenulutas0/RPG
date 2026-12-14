@@ -83,8 +83,49 @@ public static class Limits
         AutoReplenishment = true,
     };
 
-    // The caller's address, as the connection gives it (behind a proxy this is the proxy's: see THREATS.md).
-    private static string Address(HttpContext context) => AddressKey(context.Connection.RemoteIpAddress);
+    // The caller's address: the connection's, or - only when the connection comes from a listed proxy - the last hop of
+    // X-Forwarded-For that is not a listed proxy (task 19, THREATS.md T20).
+    private static string Address(HttpContext context) =>
+        AddressKey(ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
+            context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None));
+
+    // The client behind the connection. A header from an address that is not a listed proxy is a forgery and is not read;
+    // from a listed proxy, the hops are read from the right, each listed proxy skipped, and the first that is not one is
+    // the client (a client can write anything on the left of the chain, never on the right). A hop that does not parse
+    // stops the walk at the last good address.
+    public static System.Net.IPAddress? ClientAddress(System.Net.IPAddress? remote, string? forwardedFor, TrustedProxies trusted)
+    {
+        if (remote is null || !trusted.Contains(remote) || string.IsNullOrWhiteSpace(forwardedFor))
+            return remote;
+        System.Net.IPAddress client = remote;
+        string[] hops = forwardedFor.Split(',');
+        for (int i = hops.Length - 1; i >= 0; i--)
+        {
+            if (!TryHop(hops[i].Trim(), out System.Net.IPAddress? hop))
+                return client;
+            client = hop!;
+            if (!trusted.Contains(hop!))
+                return hop;
+        }
+        return client;
+    }
+
+    // One hop: an address, an IPv4 with a port, or an IPv6 in brackets with or without a port.
+    private static bool TryHop(string text, out System.Net.IPAddress? address)
+    {
+        address = null;
+        if (text.Length == 0)
+            return false;
+        if (text[0] == '[')
+        {
+            int close = text.IndexOf(']');
+            return close > 1 && System.Net.IPAddress.TryParse(text.AsSpan(1, close - 1), out address);
+        }
+        int colon = text.IndexOf(':');
+        if (colon > 0 && colon == text.LastIndexOf(':'))
+            text = text[..colon];
+        return System.Net.IPAddress.TryParse(text, out address);
+    }
 
     // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
     // the network one machine or household is normally given, so rotating addresses inside it gains nothing.
@@ -108,3 +149,59 @@ public static class Limits
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(header)))[..16];
     }
 }
+
+// The proxies whose X-Forwarded-For is read (Server:TrustedProxies: addresses and CIDR ranges, comma separated; none by
+// default). An IPv4-mapped IPv6 address is read as its IPv4.
+public sealed class TrustedProxies
+{
+    public static readonly TrustedProxies None = new(Array.Empty<(byte[] prefix, int bits)>());
+
+    private readonly (byte[] prefix, int bits)[] _ranges;
+
+    private TrustedProxies((byte[] prefix, int bits)[] ranges) => _ranges = ranges;
+
+    public static TrustedProxies Parse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return None;
+        var ranges = new List<(byte[] prefix, int bits)>();
+        foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            int slash = part.IndexOf('/');
+            if (!System.Net.IPAddress.TryParse(slash < 0 ? part : part[..slash], out System.Net.IPAddress? address))
+                throw new ArgumentException("Server:TrustedProxies: not an address: " + part, nameof(text));
+            byte[] bytes = Canonical(address).GetAddressBytes();
+            int bits = bytes.Length * 8;
+            if (slash >= 0 && (!int.TryParse(part[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out bits) || bits > bytes.Length * 8))
+                throw new ArgumentException("Server:TrustedProxies: not a prefix length: " + part, nameof(text));
+            ranges.Add((bytes, bits));
+        }
+        return new TrustedProxies(ranges.ToArray());
+    }
+
+    public bool Contains(System.Net.IPAddress address)
+    {
+        byte[] bytes = Canonical(address).GetAddressBytes();
+        foreach ((byte[] prefix, int bits) in _ranges)
+        {
+            if (prefix.Length != bytes.Length)
+                continue;
+            int whole = bits / 8, rest = bits % 8;
+            bool match = true;
+            for (int i = 0; i < whole && match; i++)
+                match = prefix[i] == bytes[i];
+            if (match && rest > 0)
+            {
+                int mask = 0xFF << (8 - rest) & 0xFF;
+                match = (prefix[whole] & mask) == (bytes[whole] & mask);
+            }
+            if (match)
+                return true;
+        }
+        return false;
+    }
+
+    private static System.Net.IPAddress Canonical(System.Net.IPAddress address) =>
+        address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+}
+
