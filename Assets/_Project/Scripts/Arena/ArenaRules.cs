@@ -283,25 +283,26 @@ namespace Cryptforge.Arena
         }
 
         // docs/74 sections 2-5: the shipped table's heroes, weapons and skills as they are, and the four new heroes with
-        // the game's own numbers. Coefficients start at 1000 (23c calibrates them).
+        // the game's own numbers. Their damage coefficients are 23c's calibration loop's (docs/74 section 10): Nix 1.082,
+        // Orr 0.175, Tess 0.922, Sable 0.619 - the goals are not all met there; section 10 says by how much.
         private static ArenaRules SixHeroTable()
         {
             ArenaRules shipped = Shipped();
             var heroes = new List<ArenaHero>(shipped._heroes)
             {
                 // Nix Vane: 85 health, the Daggers with +0.4 reach, Quicksilver Stride and the Bleed.
-                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1000, 1000,
+                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1082, 1000,
                     new[] { PhaseDash, QuicksilverFlurry, MirrorRiposte }, new[] { Daggers }, reachBonus: 400,
                     passive: ArenaPassive.Stride),
                 // Orr Bramm: 130 health, walks at 0.85 (42.5 has no integer: 42), plate 11, Retort.
-                new ArenaHero(Bastion, "Bastion", 130_000, 42, false, 1000, 1000,
+                new ArenaHero(Bastion, "Bastion", 130_000, 42, false, 175, 1000,
                     new[] { MoltenGuard, Groundbreak, HaloCast }, new[] { CinderSaw }, platePoints: 11,
                     passive: ArenaPassive.Retort),
                 // Tess Coil: 80 health, Conductive (its stand-in).
-                new ArenaHero(Voltwright, "Voltwright", 80_000, 50, false, 1000, 1000,
+                new ArenaHero(Voltwright, "Voltwright", 80_000, 50, false, 922, 1000,
                     new[] { Overclock, Barrage, CoilAnchor }, new[] { MagmaMortar }, passive: ArenaPassive.Conductive),
                 // Sable Quill: 90 health, the Beacon's kindle.
-                new ArenaHero(Beaconkeeper, "Beaconkeeper", 90_000, 50, false, 1000, 1000,
+                new ArenaHero(Beaconkeeper, "Beaconkeeper", 90_000, 50, false, 619, 1000,
                     new[] { SignalFlare, PiercingVolley, ScatterShot }, new[] { ForgeBow }, passive: ArenaPassive.Kindle)
             };
             var weapons = new List<ArenaWeapon>(shipped._weapons)

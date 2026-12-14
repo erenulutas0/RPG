@@ -176,3 +176,84 @@ log. A bleed's or a zone's tick carries its own amount, so the view never re-der
   owner may.
 - **The Conductive stand-in is my choice.** The easier one to undo is to remove it (`ArcPermille` 0) and leave Tess's balance to
   her coefficient. 23c reads both.
+
+## 10. The balance (23c, 2026-12-15)
+
+`Tools/CombatChecks/ArenaSixHeroesResearch.Calibrate` runs docs/55 10.4's calibration loop over 8 identities:
+- the Vanguard with the Sword, the Staff and the Daggers;
+- Ilya with the Staff;
+- Nix with the Daggers;
+- Orr with the Cinder Saw;
+- Tess with the Magma Mortar;
+- Sable with the Forge Bow.
+
+Each identity's ranked builds (line types x policy, 180 in all) play against opponents drawn per seed. The opponent is first
+an identity, drawn evenly, then one of its builds. The four new heroes' damage coefficients are the knobs. The shipped
+identities keep theirs (the Staff 1.023, the Daggers 0.784, Ilya 0.859), so they are the reference.
+
+The seeds: the search ran on 1-400, the report on 1-2000, and the confirmation once, at the end, on 2001-4000. A run of
+everything takes about 2 minutes on 9 threads:
+
+    ARENA_SIX_CONFIRM=1 ARENA_PARALLEL=9 ARENA_OUT=<folder> dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false \
+      --filter "FullyQualifiedName~ArenaSixHeroesResearch.Calibrate"
+
+### What 23c changed in the core first
+
+At 1.000 the Bastion won 94 % against the field. He still won 94 % with his damage coefficient at 0.10. The reason: Retort's
+flare and Groundbreak's banked part were not scaled by the side's coefficient. The arena's rule is that every point a side
+deals scales with its coefficient and its damage bonus (`DuelCore`'s strikes, skills and burn). Three amounts now follow
+that rule through `Side.DamageScale`:
+- Retort's flare;
+- the banked part of Groundbreak;
+- Mirror Riposte's wound.
+
+The loop itself also changed. The new heroes started between 9 % and 94 %. They counter one another, so ArenaBalanceResearch's
+additive step oscillated. The loop now takes a damped multiplicative step, at most 15 % a pass, halved each time an identity
+crosses even.
+
+### The coefficients
+
+| Hero | Before | Calibrated |
+|---|---|---|
+| Nix (Riftblade) | 1.000 | **1.082** |
+| Orr (Bastion) | 1.000 | **0.175** |
+| Tess (Voltwright) | 1.000 | **0.922** |
+| Sable (Beaconkeeper) | 1.000 | **0.619** |
+
+The loop ends in a two-step cycle within about 1 % of these values (Nix 1.072-1.083, Orr 0.173-0.175, Tess 0.922-0.931,
+Sable 0.619-0.625). It stops there; the table takes the first step.
+
+### The goals, on seeds 1-2000 (the confirmation on 2001-4000 reads the same within a point)
+
+| A \ B | V+Sword | V+Staff | V+Daggers | Ilya | Nix | Orr | Tess | Sable | A vs the field | Round P50 / P90 s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Vanguard + Sword | 50.2 | 50.2 | 48.9 | 51.1 | 65.4 | 57.5 | 44.8 | 15.2 | 48.0 | 26.1 / 42.7 |
+| Vanguard + Staff | 50.1 | 50.5 | 49.2 | 47.4 | 73.6 | 59.2 | 47.0 | 19.3 | 49.6 | 25.9 / 42.5 |
+| Vanguard + Daggers | 52.0 | 49.6 | 50.2 | 47.1 | 51.7 | 57.6 | 38.1 | 9.9 | 44.5 | 26.2 / 42.9 |
+| Ilya + Staff | 51.0 | 51.4 | 53.1 | 49.1 | 65.1 | 49.4 | 62.7 | 74.0 | 57.0 | 20.9 / 31.3 |
+| Nix + Daggers | 33.7 | 25.0 | 49.0 | 33.8 | 48.3 | 34.2 | 68.9 | 67.6 | 45.1 | 20.8 / 32.4 |
+| Orr + Cinder Saw | 40.7 | 40.2 | 43.5 | 49.9 | 65.1 | 49.6 | 35.9 | 82.0 | 50.8 | 38.3 / 55.4 |
+| Tess + Magma Mortar | 56.7 | 52.4 | 60.7 | 36.7 | 31.4 | 63.8 | 49.8 | 74.1 | 53.3 | 18.6 / 24.3 |
+| Sable + Forge Bow | 85.7 | 80.8 | 89.5 | 24.7 | 30.8 | 17.8 | 26.8 | 49.8 | 51.1 | 21.4 / 30.3 |
+
+| Goal (docs/55 10.4) | Met? | By how much it is missed |
+|---|---|---|
+| Every pair of identities within 45-55 % | **no: 19 of 28 pairs outside** | It is the new heroes against everyone; the shipped four stay within 47-53 % of each other. Every identity's mean against the field is 44.5-57.0 %. The new heroes are a **rock-paper-scissors**: Sable takes 81-90 % of the Vanguard's melee and loses 75-82 % to Ilya, Nix and Orr. No single coefficient fixes a counter |
+| No build above 60 % | **no: the best is 87 %** | It is Orr + Cinder Saw, damage/health/armour, bold. Orr's builds spread from about 15 % to 87 % while his mean is 50.8 %: his policy and lines matter far more than anyone else's |
+| No line type a must-pick | **yes** | Carriers against non-carriers differ by -2.8 to +1.5 points |
+| Fights of 20-40 s | **partly** | The P50 is inside for six of eight. Orr's is 38 s with a P90 of 55 s (his plate and 130 health make long fights). Tess's is 18.6 s and the Vanguard's P90 is 42-43 s |
+
+The Conductive stand-in: with the arc at 0, Tess wins 9.2 % against the field; at 250 ‰, 53.3 %. Removing it is not neutral.
+Without it, Tess has no answer to anyone, so it stays at 250.
+
+### What would move the misses (proposed, not applied: "stop turning the knob")
+
+1. **Orr's health (`HealthPermille`), not his damage.** At 0.175 his damage is already a fifth of anyone's. He wins by not
+   dying: 130 health × 8, plate, Molten Guard. A health coefficient near 0.75 with his damage back near 0.5 is the next loop
+   to run. ArenaHero has the knob; this list did not allow turning it.
+2. **Sable against melee.** She kites at reach 5 with a backpedal of 600 ‰, so a melee hero rarely closes. A ranged weapon's
+   reach longer than the Staff's 2.4 needs a lane rule, for example a slower backpedal for reach above 4, or a reach cap in
+   the duel. This is a rule change for the lead, not a coefficient.
+3. **Orr's policy spread.** The bold Orr lets Molten Guard run whenever the foe is at hand. A cooldown that long held for
+   the careful case only (as Iron Resolve is) would narrow his builds.
+

@@ -137,6 +137,9 @@ namespace Cryptforge.Arena
             public int WardStacks;
             // docs/74's (the six-hero table's; all zero for the Vanguard and Ilya).
             public ArenaPassive Passive;
+            // The side's coefficient and damage bonus on damage that is not a strike's or a skill's Power (Retort's bank,
+            // the riposte's wound), per mille: every point a side deals scales with them (docs/74, found by 23c).
+            public int DamageScale;
             public int PlatePoints;
             public int Plate;
             public int MoltenTicks;
@@ -417,6 +420,7 @@ namespace Cryptforge.Arena
             };
             s.Health = s.MaxHealth;
             s.Passive = hero.Passive;
+            s.DamageScale = (int)((long)coefficient * (10000 + damage) / 10000);
             s.PlatePoints = hero.PlatePoints;
             s.Plate = ArenaHero.PlateReduction(hero.PlatePoints);
             s.StrideClock = DuelRules.StrideGapTicks;
@@ -617,7 +621,7 @@ namespace Cryptforge.Arena
             ArenaRules rules = s.F.Rules;
             if (s.Passive == ArenaPassive.Retort && s.BankReady)
             {
-                Queue(s, ArenaEffect.Retort, DuelEventKind.Hit, -1, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000), 0, false, 0, 0, true);
+                Queue(s, ArenaEffect.Retort, DuelEventKind.Hit, -1, Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)), 0, false, 0, 0, true);
                 s.Bank = 0;
                 s.BankReady = false;
             }
@@ -645,6 +649,8 @@ namespace Cryptforge.Arena
             if (s.MarkTicks > 0)
                 Queue(s, ArenaEffect.SignalFlare, DuelEventKind.Hit, -1, (int)((long)landing * (s.MarkPermille - 1000) / 1000), 0, false, 0, 0, true);
         }
+
+        private static int Scaled(Side s, int amount) => (int)((long)amount * s.DamageScale / 1000);
 
         // Quicksilver Stride: the distance actually moved and the clock since the last; both full, the next strike primed.
         private static void Stride(Side s, long step, int tick, Sink sink)
@@ -796,7 +802,7 @@ namespace Cryptforge.Arena
                 case ArenaSkillKind.Groundbreak:
                     if (distance > radius)
                         return false;
-                    QueueSkill(s, skill, i, s.SkillPower[i] + (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000));
+                    QueueSkill(s, skill, i, s.SkillPower[i] + Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)));
                     s.Bank = 0;
                     s.BankReady = false;
                     foe.PendingStun = Math.Max(foe.PendingStun, skill.StunTicks);
@@ -930,7 +936,7 @@ namespace Cryptforge.Arena
                     victim.Tally.Kept[(int)by] += blow.Raw;
                     sink.Emit(tick, DuelEventKind.Turned, victim.Index, by, blow.Raw, 0, 0);
                     if (by == ArenaEffect.MirrorRiposte)
-                        Wound(striker, victim, (int)((long)blow.Raw * victim.RipostePermille / 1000), tick, sink);
+                        Wound(striker, victim, Scaled(victim, (int)((long)blow.Raw * victim.RipostePermille / 1000)), tick, sink);
                     continue;
                 }
                 int armoured = (int)((long)blow.Raw * victim.Armour / 10000);
