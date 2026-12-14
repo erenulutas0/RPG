@@ -94,3 +94,64 @@ Out of scope: real-time fights, the Daily Trial, teams, chat, friends, server-ow
 Leave no half work uncommitted: push the branch and open the PR as a draft with a list of what is missing. When the list is done, say so
 on the last PR; do not invent new features. A new session of the worker starts here, then reads `gh pr list --state all` and
 `Server/README.md`.
+
+## 5. The second list (2026-12-14)
+
+Tasks 01-16 are merged (PRs 1-6). The lead read the whole server: the structure, the tests and the honesty of the notes are good, and
+sections 1-4 stay as they are, with three changes:
+
+- **Branches** start again from `origin/main`. The old `srv/01` to `srv/16` are done; leave them.
+- **At five open PRs** do not stop the work: go on on the stacked branches, push them, and open one PR for the rest when the list is done,
+  as happened with PR 6. Keep the commits one task each.
+- **Tasks 22 and 23 may change files outside `Server/`**, exactly the ones each names. Nothing else does.
+
+### Decisions on what you left open (THREATS T34-T38, T20)
+
+- **Rivals in the table (T35).** A rival's points no longer depend on the best player. Each gets its own target for the week from the
+  group's seed, 4 to 40 points, and shows that share of it that has passed of the week. So its points only ever rise, a full table stands from
+  Monday, and one win no longer wins a thin group. Going up also needs at least 10 points.
+- **A win against a rival (T34)** pays 1 point, a draw 0. Against a player it stays 2 and 1.
+- **Save quota (T36).** Twenty accepted uploads a UTC day for each account, and a ceiling on the database file
+  (`Server:Limits:MaxDatabaseMb`, 20,480 by default). Past it new accounts and uploads answer 503 with a code of their own, fights go on, and
+  the metrics say so.
+- **The proxy (T20, T38).** `X-Forwarded-For` is read only from addresses listed in `Server:TrustedProxies` (none by default), and only the last
+  hop that is not a listed proxy counts. `/metricz` moves to its own loopback port (`Server:MetricsPort`, off by default) and is gone from the public one.
+- **The rating stays out of the export** until a lawyer answers question 4. Keep the note in `PRIVACY.md`.
+
+### The tasks
+
+| # | Task | Done when |
+|---|---|---|
+| 17 | **What the lead's review found.** Each is proven, or plain from the code; write the failing test first. (a) The request log and `/metricz` sit inside the error middleware, so a 503 `busy` or a 500 is neither logged nor counted: `busy` is always 0. An unhandled exception must also leave a log line with its type and stack, never its data. (b) `LeagueCloser` and `RetentionJob` catch only `StoreBusyException`; a disk error in either stops the whole host. They must log, count and try again. (c) `FightService.Fight` checks the rules and the build before the key, so a fight whose answer was lost across a server update answers `update_required` and the client forgets it. The key comes first. (d) `admin restore` copies the database without its WAL: after a crash the `.before-restore` copy held 0 of 50 players. `admin backup` deletes the old file before the new one is good. An admin command with a mistyped path makes an empty database and reports success. (e) `ArenaClient.CreateAccount` overwrites the stored account, which loses the old one for good. (f) The README says a name redraw is not retried; the code retries it. (g) `GET /v1/arena/fights` returns every fight of 90 days: a page of 50 and a cursor; the export stays whole | Seven tests that failed before |
+| 18 | **The league rules above**, then a simulation in `Server/tools` of twelve weeks with 30, 300 and 5,000 players of known strength and uneven diligence (some fight once a week, some every ticket) | README shows, for each size: how fast the strongest reach the top league, how full each league is, how often one person moves up and down, and how many Seals and Scrolls a player earns a week by diligence. Say plainly if a number looks wrong; propose, do not retune |
+| 19 | **The proxy and the metrics port**, as decided | Tests with a forged header from an unlisted address, a chain of two proxies, and IPv6 |
+| 20 | **The quota**, as decided; and retention that deletes in batches, so that a day of 50,000 old fights never holds the write lock for more than 100 ms at a time | Measured on a database of 4.5 million fights, the size README predicts for 10,000 players; state the file's size and the fight's latency on it as well |
+| 21 | **A server update without losing anything.** Graceful stop (requests in flight finish, the WAL is folded in), a start that refuses a database it does not understand, and a drill that updates a running server under load with clients that retry. A season's turn and a rules change may fall into the same minute | The drill is one command. Afterwards no fight is missing, doubled or unanswered |
+| 22 | **The game's own tests on GitHub.** Until now only the lead's machine runs `Tools/CombatChecks`. Add `.github/workflows/combat-checks.yml`: on pull requests and pushes that touch `Assets/_Project/Scripts/`, `Assets/_Project/Tests/`, `Tools/CombatChecks/` or the workflow, with the same read-only token and sparse, blobless checkout. It may change only that file. The suite is about 6 minutes here, on Windows | Green on Linux; or, where a test fails there, a list of which and why (a float that rounds differently is worth knowing), left out by name in the workflow and not by changing a test |
+| 23 | **The arena for six heroes**, see below | see below |
+| 24 | **The client, ready for the game.** Play Games link and sign-in; a lost account told apart from a wrong one; `Server/tools/Console`, a small text program that plays the whole arena through `ArenaClient` against a local server; `Server/INTEGRATION.md`: for each screen the game needs (the first visit, the defence, the offers, the fight and its replay, the league, claims, the save backup, delete my account) which calls it makes, what it shows for each `CallOutcome`, and what it must keep in its save | The lead can build the screens from that page without reading the server |
+| 25 | **Attack the second list**, as task 16 did | A PR with the findings, tests first |
+
+### Task 23: the arena for six heroes
+
+The arena knows two heroes (the Vanguard, Ilya) and three weapons. The game has four more heroes behind switches: Nix Vane with the
+Riftblade (docs/46), Orr Bramm with the Cinder Saw, Tess Coil with the Magma Mortar, Sable Quill with the Forge Bow (docs/69). Without them in the arena
+neither the local arena nor the server can show them. This is the most useful work on the list, and it needs no Unity.
+
+- **Files:** `Assets/_Project/Scripts/Arena/`, `Tools/CombatChecks/Arena*.cs` with that project's `.csproj`, `Assets/_Project/Tests/EditMode/Arena*Tests.cs`
+  and `Duel*Tests.cs`, and a new `docs/74_ARENA_SIX_HEROES.md`. New `.cs` files under `Assets/` come without a `.meta`; say so in the PR, the lead adds them.
+- **Nothing that plays today may move.** `ArenaRules.Current` stays version 2 with hash `1AF9F58A1ED37422`, the 50-match fingerprint stays
+  `0E7077FD7DB78B0E`. The six heroes are a second, sealed table beside it (`ArenaRules.SixHeroes`, its own version and hash); only tests and research ask for it.
+- **Integers only**, the core's units, no engine type. Each hero keeps what makes it itself: its weapon's pattern, its passive and its
+  three skills as docs/46, 57 and 69 build them, translated to a lane with one foe. Where a rule has no meaning there (a blast on a crowd, an aura),
+  write what stands in for it and why.
+- **23a: the design**, `docs/74` alone: for each hero the translation, the new skill kinds and log events, what the replay needs. Go on without waiting; the
+  lead reads it as it comes.
+- **23b: the core** with tests: the log still replays from itself, sequential equals parallel, and a pin for the new table.
+- **23c: the balance**, with docs/55 10.4's calibration loop: every pair of identities within 45-55 %, no single build above 60 %, no line type a must-pick,
+  fights of 20-40 s. Seeds 1-400 to search, 1-2000 to report, and 2001-4000 once at the end to confirm. Where a goal is not met, show by how much and
+  stop turning the knob.
+- **23d: the server** under either table by configuration (`Server:Rules`, today's by default), so that task 21's drill can change the rules for real, and a
+  match fought under the old table still replays in `admin replay`.
+
+Order: 17, 22, 23a, 23b, 18, 19, 20, 23c, 23d, 21, 24, 25.

@@ -435,3 +435,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - `docs/73_SERVER_PLAN.md`: 16 tasks, `Server/` only, worktree `E:/Cryptforge-server` (sparse), branches `srv/NN-...`. Nothing is deployed, no account is opened, nothing is bought; the first release does not need it.
 - Checked before handing over: an ASP.NET Core process on .NET 9 hosts `Cryptforge.Arena` unchanged, with SQLite, from packages already cached on this machine; the rules' hash is the phone's (1AF9F58A1ED37422).
 - For the lead: `main` now also moves on GitHub when a PR is merged there, so fetch and merge `origin/main` into the working branch before every push. A PR that touches only `Server/` needs no Unity gate; read it, run `dotnet test Server`, merge with a merge commit.
+
+---
+
+## 2026-12-14 21:30 - lead (Claude Opus 5.5): the arena server's first list merged, a second one written
+
+**Özet:** İkinci hesap 16 işin hepsini bitirdi. Kodu okudum, testleri çalıştırdım, hepsini ana dala aldım. Bulduğum hatalar ve yeni işler docs/73 bölüm 5'te (9 iş). En önemlisi: arenaya dört yeni kahramanı eklemek. Oyunda hiçbir şey değişmedi.
+
+- PRs 1-6 merged (6 holds tasks 06-16 in one). `dotnet test Server`: 230 passed here and on GitHub. Load tool at 32, 256 and 800 concurrent players: 15,000 fights, 0 failed, about 700 a second. Only `Server/`, `.github/workflows/server.yml` and docs moved, so no Unity gate was run.
+- Found while reading, five of them shown by probe tests (docs/73 task 17 and the league rules): 503s in no metric, a disk error in a background job stops the host, `admin restore` keeps a copy without the WAL, a mistyped database path makes a new one, rivals' points fall.
+- Decided for the worker: rival points and the promotion floor, the save quota, the trusted proxy and the metrics port.
+- Task 23 adds Nix, Orr, Tess and Sable to the arena core as a second table; today's table and its pins must not move. Those PRs touch `Assets/`, so they need `.meta` files and a full gate from the lead.
