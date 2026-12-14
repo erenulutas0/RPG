@@ -157,6 +157,114 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
 - **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
   2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
 
+## Leagues over twelve weeks (task 18)
+
+`Server/tools/LeagueSim` plays the league rules (`Leagues`: groups of up to 50 in the order players first fight, rivals
+below 20 at their weekly targets, the top fifth up with at least 10 points, the bottom fifth down, a soft reset every
+four weeks, the weekly boosters) for players of known strength and uneven diligence:
+
+    dotnet run --project Server/tools/LeagueSim -c Release -- 12 18 30,300,5000    # weeks, seed, sizes
+
+It is not the duel. A fight's winner is drawn from the two strengths (a logistic of their difference, standard normal
+strengths, draws 2 %). A rival is a player of strength 0. The foe is someone of the same league that week two times in
+three and a rival one time in three. Diligence: a fifth fight once a week, three tenths one fight a day, three tenths
+every ticket on four days, a fifth every ticket every day. Seed 18 + size. It runs in about two seconds.
+
+##### 30 players, 12 weeks
+
+- The strongest tenth (3): 0 % reach the top league in 12 weeks.
+  one a day: 0 of 2;  four days, every ticket: 0 of 1;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 24 (1) | 6 (0) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 25 (2) | 5 (1) | 0 (0) | 0 (0) | 0 (0) |
+| 5 | 20 (0) | 9 (2) | 1 (0) | 0 (0) | 0 (0) |
+| 8 | 26 (2) | 4 (1) | 0 (0) | 0 (0) | 0 (0) |
+| 9 | 22 (1) | 7 (1) | 1 (0) | 0 (0) | 0 (0) |
+| 12 | 25 (2) | 3 (0) | 2 (1) | 0 (0) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.8; 50 % turn round twice or more (up then down then up), 27 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 6 | 0.00 | 0.00 | 0.0 |
+| one a day (7 days x 1) | 9 | 0.00 | 0.08 | 0.0 |
+| four days, every ticket (4 days x 5) | 9 | 0.06 | 0.58 | 0.2 |
+| every ticket (7 days x 5) | 6 | 0.06 | 0.67 | 0.8 |
+
+
+##### 300 players, 12 weeks
+
+- The strongest tenth (30): 20 % reach the top league in 12 weeks, the median at week 7, the first at week 6.
+  once a week: 0 of 5;  one a day: 0 of 9;  four days, every ticket: 2 of 12;  every ticket: 4 of 4;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 245 (4) | 55 (2) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 261 (6) | 31 (0) | 5 (1) | 3 (1) | 0 (0) |
+| 5 | 217 (6) | 69 (1) | 9 (0) | 5 (2) | 0 (0) |
+| 8 | 248 (6) | 34 (1) | 10 (1) | 8 (1) | 0 (0) |
+| 9 | 208 (3) | 68 (3) | 13 (0) | 8 (2) | 3 (0) |
+| 12 | 241 (5) | 35 (2) | 11 (0) | 13 (2) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.8; 45 % turn round twice or more (up then down then up), 28 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 60 | 0.00 | 0.02 | 0.0 |
+| one a day (7 days x 1) | 90 | 0.00 | 0.01 | 0.0 |
+| four days, every ticket (4 days x 5) | 90 | 0.04 | 0.33 | 0.4 |
+| every ticket (7 days x 5) | 60 | 0.20 | 0.71 | 1.0 |
+
+
+##### 5,000 players, 12 weeks
+
+- The strongest tenth (500): 6 % reach the top league in 12 weeks, the median at week 7, the first at week 5.
+  once a week: 0 of 87;  one a day: 0 of 152;  four days, every ticket: 1 of 165;  every ticket: 30 of 96;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 4110 (84) | 890 (16) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 4405 (90) | 497 (8) | 91 (4) | 7 (0) | 0 (0) |
+| 5 | 3739 (76) | 1082 (22) | 154 (2) | 21 (1) | 4 (1) |
+| 8 | 4249 (86) | 572 (10) | 147 (3) | 32 (3) | 0 (0) |
+| 9 | 3620 (69) | 1116 (27) | 209 (3) | 49 (2) | 6 (0) |
+| 12 | 4180 (83) | 599 (14) | 175 (4) | 46 (1) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.7; 44 % turn round twice or more (up then down then up), 26 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 1000 | 0.00 | 0.03 | 0.0 |
+| one a day (7 days x 1) | 1500 | 0.00 | 0.03 | 0.0 |
+| four days, every ticket (4 days x 5) | 1500 | 0.01 | 0.18 | 0.2 |
+| every ticket (7 days x 5) | 1000 | 0.07 | 0.51 | 0.7 |
+
+
+
+**What looks wrong (proposed, not retuned):**
+1. **The pyramid is a floor.** At 5,000 players four in five end the twelve weeks in league 0, and leagues 3-4 hold about
+   1 % of them. Each season's soft reset pushes everyone down one league, and the 10-point floor shuts out anyone who
+   fights a few times a week. A player fighting once a day earns about 7-14 points a week at best, so they can never rise.
+   Proposal: scale the floor with the league (for example 6 in league 0, 10 above), or count a rival win as 2 in the lowest
+   league.
+2. **Diligence beats strength.** Of the strongest tenth, "every ticket" players reach the top league about a third of the
+   time and the others almost never. That may be intended for a weekly league, but then the top league is a measure of
+   time spent, not skill. The hidden rating (Glicko) still matches by skill.
+3. **Players yo-yo.** About 45 % of players turn round twice or more in twelve weeks, and about 27 % four times. The bottom
+   fifth of a group of 50 drops even when it played well against a strong group. Proposal: only a player who also lost more
+   than they won goes down.
+4. **Few boosters.** "Every ticket" players earn about 0.07-0.2 Forge Seals and 0.5-0.7 Efsun Scrolls a week; the others
+   almost nothing. docs/55 3.5's bound is 2 and 3 a week for the top three of the top league, so the bound is far from
+   binding. If boosters are meant to come from the arena, the bands need to reach lower leagues.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
@@ -325,4 +433,13 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   exist. (e) `ArenaClient.CreateAccount` refuses (`account_exists`) while an account is stored. (f) A name redraw is not
   retried, as written. (g) The fight history comes in pages of 50 with a keyset cursor (`<ms>.<fightId>`); a cursor
   this server did not give is 400.
+- **18.** docs/73 section 5's league decisions:
+  - Each rival has its own weekly target, 4-40 from the group's seed, shown as the share of the week that has passed
+    (`Leagues.Standings(groupId, players, weekShare)`; `LeagueService.Table` passes 1000 at the close and the real share
+    in the league page).
+  - Going up needs at least 10 points.
+  - A win against a rival pays 1 point and a draw pays nothing.
+
+  Two tests that relied on the old thin-group rule now play three days a week or set one player's points.
+  `LeagueSim` is a tool project with a smoke test, like the load generator.
 
