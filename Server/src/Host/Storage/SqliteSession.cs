@@ -17,18 +17,58 @@ internal sealed class SqliteSession : IStoreSession
     }
 
     public void InsertPlayer(PlayerRecord player) =>
-        Execute("INSERT INTO players (player_id, display_name, created_at) VALUES ($id, $name, $at);",
-            ("$id", player.PlayerId), ("$name", player.DisplayName), ("$at", Time(player.CreatedAt)));
+        Execute("INSERT INTO players (player_id, display_name, created_at, secret_hash, play_games_hash) " +
+                "VALUES ($id, $name, $at, $secret, $games);",
+            ("$id", player.PlayerId), ("$name", player.DisplayName), ("$at", Time(player.CreatedAt)),
+            ("$secret", player.SecretHash), ("$games", player.PlayGamesIdHash));
 
     public PlayerRecord? FindPlayer(string playerId)
     {
-        using SqliteCommand command = Command("SELECT player_id, display_name, created_at FROM players WHERE player_id = $id;",
+        using SqliteCommand command = Command(
+            "SELECT player_id, display_name, created_at, secret_hash, play_games_hash FROM players WHERE player_id = $id;",
             ("$id", playerId));
         using SqliteDataReader reader = command.ExecuteReader();
-        return reader.Read() ? new PlayerRecord(reader.GetString(0), reader.GetString(1), ParseTime(reader.GetString(2))) : null;
+        return reader.Read()
+            ? new PlayerRecord(reader.GetString(0), reader.GetString(1), ParseTime(reader.GetString(2)), reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4))
+            : null;
     }
 
     public long CountPlayers() => Count("SELECT COUNT(*) FROM players;");
+
+    public void SetDisplayName(string playerId, string displayName) =>
+        Execute("UPDATE players SET display_name = $name WHERE player_id = $id;", ("$id", playerId), ("$name", displayName));
+
+    public string? FindPlayerByPlayGames(string playGamesIdHash)
+    {
+        using SqliteCommand command = Command("SELECT player_id FROM players WHERE play_games_hash = $h;", ("$h", playGamesIdHash));
+        return command.ExecuteScalar() as string;
+    }
+
+    public void SetPlayGames(string playerId, string playGamesIdHash) =>
+        Execute("UPDATE players SET play_games_hash = $h WHERE player_id = $id;", ("$id", playerId), ("$h", playGamesIdHash));
+
+    public void InsertSession(SessionRecord session) =>
+        Execute("INSERT INTO sessions (token_hash, player_id, created_at, expires_at, revoked_at) VALUES ($t, $p, $c, $e, $r);",
+            ("$t", session.TokenHash), ("$p", session.PlayerId), ("$c", Time(session.CreatedAt)), ("$e", Time(session.ExpiresAt)),
+            ("$r", session.RevokedAt is { } r ? Time(r) : null));
+
+    public SessionRecord? FindSession(string tokenHash)
+    {
+        using SqliteCommand command = Command(
+            "SELECT token_hash, player_id, created_at, expires_at, revoked_at FROM sessions WHERE token_hash = $t;", ("$t", tokenHash));
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read()
+            ? new SessionRecord(reader.GetString(0), reader.GetString(1), ParseTime(reader.GetString(2)), ParseTime(reader.GetString(3)),
+                reader.IsDBNull(4) ? null : ParseTime(reader.GetString(4)))
+            : null;
+    }
+
+    public void RevokeSession(string tokenHash, DateTimeOffset at) =>
+        Execute("UPDATE sessions SET revoked_at = $at WHERE token_hash = $t AND revoked_at IS NULL;", ("$t", tokenHash), ("$at", Time(at)));
+
+    public void RevokeSessions(string playerId, DateTimeOffset at) =>
+        Execute("UPDATE sessions SET revoked_at = $at WHERE player_id = $p AND revoked_at IS NULL;", ("$p", playerId), ("$at", Time(at)));
 
     public void InsertFight(FightRecord fight) =>
         Execute("INSERT INTO fights (fight_id, attacker_id, defender_id, fought_at) VALUES ($id, $a, $d, $at);",

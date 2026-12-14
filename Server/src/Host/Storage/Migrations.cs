@@ -32,6 +32,19 @@ public static class Migrations
                 PRIMARY KEY (fight_id, side)
             ) STRICT;
             """),
+        new Migration(3, "accounts: secret hashes, the Play Games link, sessions", """
+            ALTER TABLE players ADD COLUMN secret_hash TEXT NOT NULL DEFAULT '';
+            ALTER TABLE players ADD COLUMN play_games_hash TEXT;
+            CREATE UNIQUE INDEX players_play_games ON players(play_games_hash) WHERE play_games_hash IS NOT NULL;
+            CREATE TABLE sessions (
+                token_hash    TEXT PRIMARY KEY NOT NULL,
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                created_at    TEXT NOT NULL,
+                expires_at    TEXT NOT NULL,
+                revoked_at    TEXT
+            ) STRICT;
+            CREATE INDEX sessions_player ON sessions(player_id);
+            """),
     };
 
     public static int Latest => All[^1].Version;

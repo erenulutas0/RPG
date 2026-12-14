@@ -31,6 +31,15 @@ public static class ServerApp
                 int.TryParse(configuration["Server:StorePatienceMs"], out int ms) && ms > 0 ? ms : 10_000);
             return SqliteStore.OpenAndMigrate(path, patience);
         });
+        // The Play Games link: the fake in Development runs or when "Server:FakePlayGames" is "true" (tests), otherwise
+        // a verifier that accepts nothing - no real one exists until the owner sets up a Google project (task 04).
+        builder.Services.AddSingleton<IPlayGamesVerifier>(services =>
+        {
+            IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
+            bool fake = environment.IsDevelopment() ||
+                        string.Equals(services.GetRequiredService<IConfiguration>()["Server:FakePlayGames"], "true", StringComparison.OrdinalIgnoreCase);
+            return fake ? new FakePlayGamesVerifier() : new DisabledPlayGamesVerifier();
+        });
         // No request logging by default: nothing personal ever reaches a log line (docs/73 section 2).
         builder.Logging.ClearProviders();
         configure?.Invoke(builder);
@@ -87,6 +96,8 @@ public static class ServerApp
                 serverTime = WireTime.Format(clock.GetUtcNow()),
             });
         });
+
+        app.MapAccounts();
 
         if (app.Environment.IsDevelopment())
         {

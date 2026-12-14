@@ -34,6 +34,14 @@ namespace Cryptforge.Server.Contracts
         public string expiresAt = "";
     }
 
+    // POST /v1/account/play-games (link the signed-in account) and POST /v1/sessions/play-games (sign in with a linked
+    // account): the phone's Play Games server auth code. The server keeps only a hash of the Play Games id it maps to.
+    [Serializable]
+    public sealed class PlayGamesRequest
+    {
+        public string authCode = "";
+    }
+
     // GET /v1/account and POST /v1/account/name (a new name drawn from the word list).
     [Serializable]
     public sealed class AccountReply

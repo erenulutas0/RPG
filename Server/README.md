@@ -46,8 +46,18 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 |---|---|---|
 | `GET /healthz` | `HealthReply` | 01 |
 | `POST /v1/handshake` | `HandshakeRequest` -> `HandshakeReply`, or 426 `update_required` | 02 |
+| `POST /v1/accounts` | -> 201 `CreateAccountReply` (player id, secret shown once, drawn name) | 04 |
+| `POST /v1/sessions` | `SessionRequest` -> `SessionReply` (token for 24 h), or 401 | 04 |
+| `POST /v1/sessions/play-games` | `PlayGamesRequest` -> `SessionReply` for the linked account, or 401 | 04 |
+| `DELETE /v1/sessions` | revokes the caller's token -> 204 | 04 |
+| `GET /v1/account` | -> `AccountReply` | 04 |
+| `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
+| `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
+
+Signed-in calls send `Authorization: Bearer <token>`. A token that is unknown, malformed, revoked or past its 24 hours,
+or whose player is gone, is 401 `unauthorized` - every refusal reads the same.
 
 Every error is an `ErrorReply` `{ "code": "...", "message": "..." }`; the codes and their HTTP statuses are in
 `src/Contracts/Errors.cs` and `src/Host/ApiErrors.cs`. A code never changes meaning once shipped. An unknown path is
@@ -86,3 +96,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
   corrupts the file; `FULL` is a one-line change if task 14 says the fsync is cheap. The kill tests start
   `tests/CrashWriter` (a small console program, not part of the server) as a real process and kill it inside an open
   transaction, after a commit, and at random moments of a write loop.
+- **04.** Player ids are `p` + 32 random hex digits; secrets and tokens 64 random hex digits from
+  `RandomNumberGenerator`. The store keeps only their SHA-256 (and the SHA-256 of a linked Play Games id); a secret is
+  compared in constant time, and an unknown player costs the same work as a wrong secret. Display names are drawn from
+  40 adjectives x 40 nouns x 10,000 numbers; players cannot type one. Play Games sits behind `IPlayGamesVerifier`: the
+  fake (`fake-play-games:<id>`) only in Development or with `Server:FakePlayGames=true`, otherwise a verifier that
+  accepts nothing - a real one needs a Google project, the owner's decision. Tests prove no secret, token or Play Games
+  id appears in any stored column or in any log line at any level.
