@@ -147,6 +147,7 @@ namespace Cryptforge.Arena
             public int FlurryTicks;
             public int DashTicks;
             public long DashStep;
+            public bool DashAway;
             public int DashTurnTicks;
             public int RiposteTicks;
             public int RipostePermille;
@@ -480,7 +481,15 @@ namespace Cryptforge.Arena
         // its speed; nothing while dazed. The walls stop it.
         private static long Back(Side s, Side foe)
         {
-            if (s.StunTicks > 0 || !s.Kites || Distance(s, foe) >= s.Reach - (long)DuelRules.KiteSlack * Precision)
+            if (s.StunTicks > 0)
+                return 0;
+            if (s.DashTicks > 0 && s.DashAway)
+            {
+                // Phase Dash out of reach (docs/74): the dash's step away, whatever the weapon.
+                int from = foe.X > s.X ? -1 : 1;
+                return Clamp(s.X + from * s.DashStep) - s.X;
+            }
+            if (!s.Kites || Distance(s, foe) >= s.Reach - (long)DuelRules.KiteSlack * Precision)
                 return 0;
             int away = foe.X > s.X ? -1 : 1;
             return Clamp(s.X + away * (Speed(s) * s.F.Rules.BackpedalPermille / 1000)) - s.X;
@@ -490,7 +499,7 @@ namespace Cryptforge.Arena
         private static long Close(Side s, Side foe)
         {
             long distance = Distance(s, foe);
-            if (s.StunTicks > 0 || distance <= s.Reach)
+            if (s.StunTicks > 0 || distance <= s.Reach || (s.DashTicks > 0 && s.DashAway))
                 return 0;
             int toward = foe.X > s.X ? 1 : -1;
             long speed = s.DashTicks > 0 ? Math.Max(Speed(s), s.DashStep) : Speed(s);
@@ -756,11 +765,15 @@ namespace Cryptforge.Arena
                     s.WardStacks = skill.Stacks;
                     return true;
                 case ArenaSkillKind.Dash:
-                    // Closing in: the foe beyond the weapon's reach + DashGap. The guard comes with it.
-                    if (distance <= s.Reach + (long)DuelRules.DashGap * Precision)
+                    // Closing in when the foe stands beyond the weapon's reach + DashGap; out of reach when at hand as the
+                    // guard is used (careful: under 70 %; bold: whenever). The guard comes with either; the way back in
+                    // is walked, and primes the stride.
+                    bool closing = distance > s.Reach + (long)DuelRules.DashGap * Precision;
+                    if (!closing && (!atHand || (!s.Bold && !hurt)))
                         return false;
                     s.DashTicks = skill.DurationTicks;
                     s.DashStep = radius / Math.Max(1, skill.DurationTicks);
+                    s.DashAway = !closing;
                     s.DashTurnTicks = skill.StunTicks;
                     return true;
                 case ArenaSkillKind.Flurry:

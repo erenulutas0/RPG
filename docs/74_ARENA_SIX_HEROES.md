@@ -43,7 +43,7 @@ The duel's frame is unchanged (`DuelRules`): 60 ticks a second, milli-points, mi
 | Weapon | the Daggers at the foundry's numbers: 7 every 0.3 s, a rhythm crit every 3rd strike ×2; reach 1.8 + 0.4 in Nix's hands (`RiftbladeReachRule`) | the arena's Daggers (7,000, 18 ticks, every 3rd ×2) with a hero reach bonus of 400 (new `ArenaHero.ReachBonus`, 0 for everyone else) |
 | Passive: Quicksilver Stride | after 2.5 u walked, and 1.2 s since the last, the Daggers' next strike is a primed crit ×2; a rhythm crit does not spend it; Phase Dash's travel counts (`MomentumRule`) | the same: a counter of milli-units actually moved (a step, a dash, never a push) and a 72-tick clock; primed is a flag the next strike spends unless it is already a rhythm crit |
 | Bleed | every Daggers crit (rhythm, rolled or primed) opens a wound of 60 % of the crit's landing on the struck foe; wounds pool, and each new one resets the bleed to six ticks of 0.5 s; the pool is paid evenly over the ticks left (`BleedRule`) | the same: a pool in milli-points, 6 payments 30 ticks apart, each `pool / payments left`, rounded down, with the last payment taking the rest |
-| Skill 1: Phase Dash (cd 9 s) | 3 u in 0.2 s along the stick, then a 0.3 s guard from the first step that turns every hit away; a full dash primes the stride | new kind **Dash**: 3,000 in 12 ticks toward the foe; a 1000 ‰ guard for 18 ticks from the first step; the distance counts for the stride. Policy: press when the foe is beyond the Daggers' reach + 1 u (closing in). The guard comes with it |
+| Skill 1: Phase Dash (cd 9 s) | 3 u in 0.2 s along the stick, then a 0.3 s guard from the first step that turns every hit away; a full dash primes the stride | new kind **Dash**: 3,000 in 12 ticks; a 1000 ‰ guard for 18 ticks from the first step; the distance counts for the stride. Toward the foe when it stands beyond the Daggers' reach + 1 u (closing in); otherwise out of reach, away from it, when at hand as a guard is used (careful: under 70 % health; bold: whenever), and the walk back in primes the stride. (23b found that a dash used only to close in was never pressed: by the time it was ready, Nix stood at hand.) |
 | Skill 2: Quicksilver Flurry (cd 20 s) | for 3 s every Daggers strike takes the primed crit ×2 (so every strike opens a wound) | new kind **Flurry**: 180 ticks during which every strike is primed. Policy: press with the foe in reach |
 | Skill 3: Mirror Riposte (cd 18 s) | for 1.2 s every hit is turned away and the striker takes a wound of 60 % of the blow as it was before it was turned; a hit under both the dash's guard and the riposte counts as the dash's | new kind **Riposte**: 72 ticks of a 1000 ‰ guard; each blow turned opens a 600 ‰ wound on its striker. Policy: careful presses at hand under 70 % health (as the guard does today); bold presses at hand |
 
@@ -121,7 +121,7 @@ version, so version 2's hash input is byte-for-byte today's.
 
 | Kind | Who | Careful | Bold |
 |---|---|---|---|
-| Dash | Phase Dash | foe beyond reach + 1 u | same |
+| Dash | Phase Dash | foe beyond reach + 1 u (in), or at hand under 70 % (out) | foe beyond reach + 1 u (in), or at hand (out) |
 | Flurry | Quicksilver Flurry | foe in reach | same |
 | Riposte | Mirror Riposte | at hand, under 70 % health | at hand |
 | ArmourGuard | Molten Guard | at hand, under 70 % health | at hand |

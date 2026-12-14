@@ -13,8 +13,8 @@ namespace Cryptforge.Tests
     {
         // ArenaRules.SixHeroes's hash and the XOR of PinnedBatch's fingerprints under it. A change to the new table or to a
         // path only it reaches moves them: write the new values here (the table is research's until the lead ships it).
-        private const ulong PinnedHash = 0x0UL;
-        private const ulong PinnedFingerprint = 0x0UL;
+        private const ulong PinnedHash = 0xD5EF33735098E1ABUL;
+        private const ulong PinnedFingerprint = 0xBB77687CA296884BUL;
 
         private static ArenaRules Six => ArenaRules.SixHeroes;
 
