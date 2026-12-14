@@ -138,6 +138,16 @@ public sealed class FightService
     // the current offer and writes nothing (task 16, finding 2: unbounded refreshes grew and rewrote the offer row).
     public const int MaxOfferedPerDay = 60;
 
+    // Whether an offered opponent can be fought now: a generated rival, or a player whose defence the current rules
+    // accept. An offer with no one fightable left is replaced even past the day's bound (task 16, review 2).
+    private static bool Fightable(IStoreSession s, string opponentId)
+    {
+        if (TryRival(opponentId, out _))
+            return true;
+        DefenceRecord? defence = s.FindDefence(opponentId);
+        return defence is not null && RankedBuilds.Check(RankedBuilds.FromJson(defence.BuildJson), ArenaRules.Current).Item1 is not null;
+    }
+
     public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh)
     {
         // Most asks find today's offer with someone left in it: a read, not a write (task 14 found every ask taking the
@@ -148,7 +158,7 @@ public sealed class FightService
             OfferRecord? usable = _store.Read(s =>
             {
                 OfferRecord? current = s.FindOffer(playerId);
-                return current is not null && current.Day == today && current.Opponents.Except(current.Fought).Any() &&
+                return current is not null && current.Day == today && current.Opponents.Except(current.Fought).Any(id => Fightable(s, id)) &&
                        s.FindDefence(playerId) is not null
                     ? current
                     : null;
@@ -167,17 +177,17 @@ public sealed class FightService
         DateTimeOffset now = _clock.GetUtcNow();
         string day = Tickets.Day(now);
         OfferRecord? current = s.FindOffer(playerId);
-        if (!refresh && current is not null && current.Day == day && current.Opponents.Except(current.Fought).Any())
+        if (!refresh && current is not null && current.Day == day && current.Opponents.Except(current.Fought).Any(id => Fightable(s, id)))
             return (current, null);
         IReadOnlyList<string> today = current is not null && current.Day == day ? current.OfferedToday : Array.Empty<string>();
-        if (refresh && today.Count >= MaxOfferedPerDay && current!.Opponents.Except(current.Fought).Any())
+        if (refresh && today.Count >= MaxOfferedPerDay && current!.Opponents.Except(current.Fought).Any(id => Fightable(s, id)))
             return (current, null);
         var excluded = new HashSet<string>(today) { playerId };
         double rating = s.FindRating(playerId)!.Glicko.Rating;
         IReadOnlyList<string> ids = Matchmaking.Offer(rating, s.NearbyRatings(rating, playerId, 20), excluded,
             RandomNumberGenerator.GetInt32, RivalCount);
         var made = new OfferRecord(playerId, "o" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)), day, now, ids.ToArray(),
-            Array.Empty<string>(), today.Concat(ids).TakeLast(MaxOfferedPerDay).ToArray());
+            Array.Empty<string>(), today.Concat(ids).ToArray());
         s.SetOffer(made);
         return (made, null);
     });

@@ -303,6 +303,13 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
       `ArenaClient.SignOutEverywhere` and `.RenewSecret`.
   12. The client backed off 0.5-4 s against a rate limit's minute window; it now waits a 429's `Retry-After`, or hands
       a longer wait back at once (`CallResult.RetryAfter`).
+  A second independent review of these changes found, and tests first fixed: a renewal refused with 401 dropped a
+  pending secret the server may already hold (a lock-out); a Play Games link made with a stolen token outlived a new
+  secret (a new secret now drops the link); a pending fight was dropped on SignedOut, and one never answered had no way
+  out (`DiscardPendingFight`); past the day's bound an offer of no one fightable was kept; season 1's reward missed the
+  weeks before the epoch; trimming the day's list let a foe be offered twice. Not changed: closing ended weeks inside a
+  fight touches at most the week just ended - the league closer runs once before the server takes requests, so a
+  backlog after downtime is closed there, not in a fight.
   Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
   total save quota; `/metricz` behind a same-machine proxy.
 

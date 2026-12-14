@@ -106,7 +106,8 @@ public sealed class LeagueService
         {
             // Everyone who played in the season gets its reward, at the league it ended in - also a player who rested
             // in the last week (task 16: the reward went only to the last week's groups).
-            string firstWeek = Leagues.WeekKey(week.AddDays(-7 * (Leagues.WeekOfSeason(week) - 1)));
+            // Season 1 also holds every week before the epoch (they count as its first week).
+            string firstWeek = season == 1 ? "0000-01-01" : Leagues.WeekKey(week.AddDays(-7 * (Leagues.WeekOfSeason(week) - 1)));
             var rewarded = new HashSet<string>(s.PlayersOfWeeks(weekKey, weekKey));
             string period = "season-" + season.ToString(CultureInfo.InvariantCulture);
             foreach (string playerId in s.PlayersOfWeeks(firstWeek, weekKey).Where(p => !rewarded.Contains(p)))

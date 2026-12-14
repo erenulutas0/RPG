@@ -331,4 +331,56 @@ public sealed class AttackTests
         Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", again.token,
             new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner" }))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
+
+    // Review 2, finding 4: past the day's bound a refresh kept the current offer even when no one left in it could be
+    // fought (a defence the current rules refuse) - the player was stuck until midnight.
+    [Test]
+    public async Task PastTheBoundAnOfferOfNoOneFightableIsStillReplaced()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        List<string> ids = LeagueTests.Players(host, 2, "u");
+        string me = ids[0], broken = ids[1];
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        DateTimeOffset now = host.Clock.GetUtcNow();
+        BuildData invalid = DefenceTicketTests.Vanguard();
+        invalid.heroId = "no_such_hero";
+        string today = Tickets.Day(now);
+        store.Write(s =>
+        {
+            s.SetDefence(new DefenceRecord(broken, RankedBuilds.ToJson(invalid), "0", 2, now));
+            var offered = Enumerable.Range(0, FightService.MaxOfferedPerDay - 1).Select(i => "rival-" + i).Append(broken).ToArray();
+            s.SetOffer(new OfferRecord(me, "o00000000000000aa", today, now, new[] { broken }, Array.Empty<string>(), offered));
+            return 0;
+        });
+        FightService fights = host.App.Services.GetRequiredService<FightService>();
+        OfferRecord? refreshed = fights.Offer(me, refresh: true).offer;
+        Assert.That(refreshed!.OfferId, Is.Not.EqualTo("o00000000000000aa"));
+        Assert.That(refreshed.Opponents, Does.Not.Contain(broken));
+        // Without a refresh, too.
+        store.Write(s =>
+        {
+            s.SetOffer(new OfferRecord(me, "o00000000000000bb", today, now, new[] { broken }, Array.Empty<string>(),
+                Enumerable.Range(0, FightService.MaxOfferedPerDay - 1).Select(i => "rival-" + i).Append(broken).ToArray()));
+            return 0;
+        });
+        Assert.That(fights.Offer(me, refresh: false).offer!.OfferId, Is.Not.EqualTo("o00000000000000bb"));
+    }
+
+    // Review 2, finding 6: weeks before the epoch count as season 1, but its reward looked only from the epoch's week.
+    [Test]
+    public async Task APlayerOfTheWeekBeforeTheEpochGetsSeasonOnesReward()
+    {
+        await using TestHost host = await LeagueTests.Host();
+        host.Clock.Set(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
+        List<string> before = LeagueTests.Players(host, 2, "b");
+        LeagueTests.PlayADay(host, before);
+        host.Clock.Set(new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        List<string> last = LeagueTests.Players(host, 2, "z");
+        LeagueTests.PlayADay(host, last);
+        host.Clock.Set(new DateTimeOffset(2027, 1, 11, 0, 5, 0, TimeSpan.Zero));
+        host.App.Services.GetRequiredService<LeagueService>().CloseDue();
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        foreach (string id in before.Concat(last))
+            Assert.That(store.Read(s => s.ListClaims(id, uncollectedOnly: false)).Count(c => c.Kind == "season"), Is.EqualTo(1), id);
+    }
 }
