@@ -126,7 +126,22 @@ that moved its number was then read on 1-2000.
 
 ### The warden-health lever on seeds 1-2000
 
-WARDEN2000
+Seeds 1-2000, 48,000 climbs, against today's reading in section 1:
+
+| Hero | careful | standing | first-card | clumsy | all (today) |
+|---|---|---|---|---|---|
+| Vanguard | 96.6 % | 82.3 % | 76.8 % | 33.3 % | 72.2 % (74.1) |
+| Ilya | 99.9 % | 94.0 % | 97.2 % | 73.3 % | 91.1 % (92.5) |
+| Nix | 93.7 % | 80.0 % | 65.5 % | 34.5 % | 68.4 % (70.2) |
+| Orr | 100.0 % | 99.9 % | 99.8 % | 90.2 % | 97.4 % (97.9) |
+| Tess | 99.6 % | 97.7 % | 98.2 % | 68.4 % | 91.0 % (92.5) |
+| Sable | 96.0 % | 80.4 % | 63.5 % | 32.6 % | 68.1 % (69.8) |
+
+- **The fight.** Floor 1's boss is **0:45 P50, 0:56 P90**, in the 45-65 s band; today's is 0:38 / 0:48. The other floors' bosses do not move.
+- **The cost.** Completion falls 0.5-2.1 points a hero overall. Floor-1 deaths rise most for the clumsy (29.4 % to 34.1 % of their climbs),
+  and the clumsy lose 1.5-4.4 points a hero. The climb grows 6 s (P50 21:40).
+- **Proposed, not applied:** the floor-1 Warden's health share x1.3 (`WardenHealthShare` 10 to 13). If the clumsy cost is too much, x1.2
+  would put the P50 near 42-43 s, just under the band; that was not tried. Floors 2-5 would each take the same step on their own shares.
 
 ## For the lead
 - **The fights' band and the hero spread are the two real findings.** The pit is close behind.
