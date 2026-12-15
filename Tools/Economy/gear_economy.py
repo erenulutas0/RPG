@@ -663,10 +663,11 @@ def main():
     parser.add_argument("--policies", default="forged,matched", help="forged (stays) and/or matched (moves up)")
     parser.add_argument("--cohorts", default="careful,first-card,clumsy")
     parser.add_argument("--multipliers", default="125,150,175,200", help="the sensitivity table's multipliers, percent")
-    parser.add_argument("--five", default="", help="docs/79: a five-floor income csv, read against today's")
+    parser.add_argument("--income", default=INCOME, help="the income csv read as today's (default: the 2026-11-16 run)")
+    parser.add_argument("--five", default="", help="docs/79: a five-floor income csv, read against today's (--income)")
     parser.add_argument("--deep-material", action="store_true", help="docs/79's proposal: floors 4-5 drop a material for +9")
     args = parser.parse_args()
-    income = load_income()
+    income = load_income(args.income)
     if args.deep_material:
         use_deep_material()
     if args.five:
