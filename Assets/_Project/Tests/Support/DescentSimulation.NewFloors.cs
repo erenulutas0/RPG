@@ -171,6 +171,9 @@ namespace Cryptforge.Tests
             // shelter), found no shelter it could reach before the front, or let pass by its habit's dice; the enemies the
             // bell struck and felled, and its strikes on the gate boss.
             public int BellTolls;
+            // docs/80 d1: the floor's rule clock and horde clock at its first toll (-1 without one).
+            public float FirstTollRuleSeconds = -1f;
+            public float FirstTollHordeSeconds = -1f;
             public int BellStruck;
             public int BellSheltered;
             public int BellOutside;
@@ -365,6 +368,10 @@ namespace Cryptforge.Tests
                 }
                 if (_run.HasEnded || !_heroHealth.IsAlive || _choices.IsOpen || _revealHold)
                     return;
+                // docs/80 d1: with the lever, only on the frames the horde's clock stepped (Encounter's TickHorde, earlier in
+                // the frame): a horde, no Forge, no descent, no walk out of the gate.
+                if (_levers.RuleClockFollowsHorde && (_horde == null || _nonCombat || _descending || _gateExitOpen))
+                    return;
                 _ruleClock += Step;
                 if (_choirBell != null)
                     StepBell();
@@ -381,6 +388,11 @@ namespace Cryptforge.Tests
                 if (tolled)
                 {
                     _result.BellTolls++;
+                    if (_result.BellTolls == 1)
+                    {
+                        _result.FirstTollRuleSeconds = _ruleClock;
+                        _result.FirstTollHordeSeconds = _horde != null ? _horde.Seconds : -1f;
+                    }
                     if (_trace != null)
                         Emit($"bell_toll toll={_choirBell.Tolls} hp={N(_heroHealth.Current)} x={N(HeroX)} y={N(HeroY)}");
                 }
