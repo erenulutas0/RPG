@@ -93,7 +93,7 @@ namespace Cryptforge.Save
                 throw new ArgumentNullException(nameof(save));
             save.revision++;
             save.saveVersion = ArenaSaveData.CurrentVersion;
-            string text = ArenaSaveJson.Write(save);
+            string text = SaveCheck.Seal(ArenaSaveJson.Write(save));
             if (IsReadOnly)
             {
                 Hold(text);
@@ -157,6 +157,12 @@ namespace Cryptforge.Save
             catch (IOException exception)
             {
                 _problems.Add($"{Path.GetFileName(path)} could not be read: {exception.Message}");
+                return null;
+            }
+            // A copy whose own check fails was changed on the disk: never read (task 33).
+            if (!SaveCheck.Holds(json))
+            {
+                _problems.Add($"{Path.GetFileName(path)} fails its check (changed on the disk) and is not read.");
                 return null;
             }
             ArenaSaveData data = ArenaSaveJson.Read(json);

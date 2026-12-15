@@ -87,6 +87,12 @@ namespace Cryptforge.Analytics
             bool ownFileWritten = copies.Count > 0 || unreadable;
             foreach (KeyValuePair<string, string> copy in copies)
             {
+                // A copy whose own check fails was changed on the disk: never read (task 33).
+                if (!Cryptforge.Save.SaveCheck.Holds(copy.Value))
+                {
+                    _problems.Add(copy.Key + " fails its check (changed on the disk) and is not read.");
+                    continue;
+                }
                 LifetimeCounters counters = Read(copy.Value);
                 if (counters == null)
                 {
@@ -145,7 +151,7 @@ namespace Cryptforge.Analytics
                 return;
             }
             counters.Revision++;
-            _file.Write(Write(counters));
+            _file.Write(Cryptforge.Save.SaveCheck.Seal(Write(counters)));
         }
 
         // The file's text: a fixed key order, invariant numbers (FlatJson). "build" is the counters' kind of build, null for
