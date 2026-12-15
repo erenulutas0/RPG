@@ -39,13 +39,16 @@ if (Run.Dotnet($"build \"{project}\" -c Release -p:NuGetAudit=false", work, Time
     return 3;
 }
 
+// Only the files the test project compiles: a change to a file it never builds breaks nothing and would read as a survivor.
+var compiled = Compiled.Files(project);
 var all = Directory.GetFiles(Path.Combine(work, folder), "*.cs", SearchOption.AllDirectories)
     .Where(f => !f.Replace('\\', '/').Contains("/Unity/", StringComparison.Ordinal))
+    .Where(f => compiled.Contains(Path.GetFullPath(f)))
     .OrderBy(f => f, StringComparer.Ordinal)
     .SelectMany(Mutator.Of).ToList();
 var random = new Random(seed);
 List<Mutant> chosen = all.OrderBy(_ => random.Next()).Take(max).OrderBy(m => m.File, StringComparer.Ordinal).ThenBy(m => m.Line).ToList();
-Console.WriteLine($"{all.Count} mutants in {folder}; trying {chosen.Count}");
+Console.WriteLine($"{all.Count} mutants in {folder}'s compiled files; trying {chosen.Count}");
 
 var results = new List<(Mutant Mutant, string Verdict)>();
 var watch = Stopwatch.StartNew();
@@ -89,6 +92,27 @@ if (report != null)
     File.WriteAllText(report, page);
 Console.WriteLine(page);
 return 0;
+
+static class Compiled
+{
+    // The full paths of every source file a project's <Compile Include> items name (a * in a file name is a pattern).
+    public static HashSet<string> Files(string project)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string folder = Path.GetDirectoryName(project)!;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(project), "<Compile Include=\"([^\"]+)\""))
+        {
+            string include = m.Groups[1].Value.Replace('\\', '/');
+            string dir = Path.GetFullPath(Path.Combine(folder, Path.GetDirectoryName(include) ?? "."));
+            string name = Path.GetFileName(include);
+            if (!Directory.Exists(dir))
+                continue;
+            foreach (string file in Directory.GetFiles(dir, name))
+                files.Add(Path.GetFullPath(file));
+        }
+        return files;
+    }
+}
 
 static class Run
 {
