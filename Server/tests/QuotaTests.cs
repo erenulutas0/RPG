@@ -103,7 +103,8 @@ public sealed class QuotaTests
         });
         Retention retention = host.App.Services.GetRequiredService<Retention>();
         Assert.That(retention.Run().Fights, Is.EqualTo(2_000));
-        Assert.That(retention.Batches, Is.EqualTo(6), "five full batches of 400 and the empty sixth");
+        // The batch adapts to its time, so the count is not fixed; never one transaction for all of them.
+        Assert.That(retention.Batches, Is.GreaterThan(1).And.LessThanOrEqualTo(2_000 / Retention.MinBatch + 1));
         Assert.That(store.Read(s => s.CountFights()), Is.EqualTo(10));
     }
 }

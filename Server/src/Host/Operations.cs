@@ -122,9 +122,15 @@ public sealed class Retention
     public static readonly TimeSpan UnusedAccountKept = TimeSpan.FromDays(30);
     public static readonly TimeSpan IdleAccountKept = TimeSpan.FromDays(400);
 
-    // Old fights go this many to a transaction (task 20): a day of 50,000 never holds the write lock long - each batch
-    // is a short write, and the fights' requests take their turns between them (SqliteStore's writer gate).
-    public const int DefaultBatch = 1000;
+    // Old fights go in short transactions (task 20): a day of 50,000 never holds the write lock long, and the fights'
+    // requests take their turns between batches (SqliteStore's writer gate). Measured on 4.5 million fights a fixed
+    // batch of 250 still held the lock up to 390 ms (the fights' ids are random, so their rows are spread over the file),
+    // so the batch adapts: halved when one takes more than SlowBatchMs, grown by half when one takes under FastBatchMs,
+    // between MinBatch and the configured size's four times.
+    public const int DefaultBatch = 250;
+    public const int MinBatch = 10;
+    public const double SlowBatchMs = 40;
+    public const double FastBatchMs = 15;
 
     private readonly IStore _store;
     private readonly TimeProvider _clock;
@@ -149,15 +155,24 @@ public sealed class Retention
         int fights = 0, deleted;
         Batches = 0;
         LongestBatchMs = 0;
+        int size = _batch;
         do
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            deleted = _store.Write(s => s.DeleteFightsBefore(now - FightsKept, _batch));
-            LongestBatchMs = Math.Max(LongestBatchMs, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            int asked = size;
+            deleted = _store.Write(s => s.DeleteFightsBefore(now - FightsKept, asked));
+            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            LongestBatchMs = Math.Max(LongestBatchMs, ms);
             Batches++;
             fights += deleted;
+            if (deleted < asked)
+                break;
+            if (ms > SlowBatchMs)
+                size = Math.Max(MinBatch, size / 2);
+            else if (ms < FastBatchMs)
+                size = Math.Min(_batch * 4, size + size / 2 + 1);
         }
-        while (deleted == _batch);
+        while (true);
         _store.Write(s => s.DeleteSpentSessions(now));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - IdleAccountKept));
         foreach (string playerId in dead)

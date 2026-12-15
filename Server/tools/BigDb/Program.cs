@@ -81,14 +81,16 @@ long Size(string file) => File.Exists(file) ? new FileInfo(file).Length : 0;
 Console.WriteLine($"built: {total:N0} fights, {players:N0} players in {watch.Elapsed.TotalMinutes:0.0} min; file {Size(path) / 1048576.0:N0} MB, WAL {Size(path + "-wal") / 1048576.0:N0} MB");
 
 // Retention on the day past 90 days (the clock at the day's end + 90 days + a little): its batches' longest hold.
-var clock = new FixedClock(end.AddHours(1));
-foreach (int batch in new[] { 1000, 250 })
+// A sixth argument moves retention's clock on that many days (a measured database has its oldest days deleted already).
+int skip = args.Length > 5 ? int.Parse(args[5], CultureInfo.InvariantCulture) : 0;
+var clock = new FixedClock(end.AddHours(1).AddDays(skip));
+foreach (int batch in new[] { Retention.DefaultBatch, Retention.DefaultBatch })
 {
     var reopened = SqliteStore.OpenAndMigrate(path, TimeSpan.FromSeconds(30));
     var retention = new Retention(reopened, clock, batch);
     var run = Stopwatch.StartNew();
     Retention.Result removed = retention.Run();
-    Console.WriteLine($"retention, batch {batch}: {removed.Fights:N0} fights in {retention.Batches} batches, the longest {retention.LongestBatchMs:0.0} ms, all {run.Elapsed.TotalSeconds:0.0} s");
+    Console.WriteLine($"retention, batch {batch} adapting: {removed.Fights:N0} fights in {retention.Batches} batches, the longest {retention.LongestBatchMs:0.0} ms, all {run.Elapsed.TotalSeconds:0.0} s");
     clock = new FixedClock(clock.GetUtcNow().AddDays(1));
 }
 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

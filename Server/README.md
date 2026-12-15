@@ -265,6 +265,37 @@ Players by league after the week's close (and, in brackets, the groups that play
    almost nothing. docs/55 3.5's bound is 2 and 3 a week for the top three of the top league, so the bound is far from
    binding. If boosters are meant to come from the arena, the bands need to reach lower leagues.
 
+## A database of 4.5 million fights (task 20)
+
+`Server/tools/BigDb` builds the database README predicts for 10,000 players fighting five times a day, kept 90 days:
+4,550,000 fights over 91 days among 10,000 players. Each fight has a real fight's sides, match and compressed event log.
+The tool then measures retention on the day past 90, and the load generator's day (2,000 new players, 8 at once) on
+that database:
+
+    dotnet run --project Server/tools/BigDb -c Release -- <folder> 10000 50000 91            # build and measure
+    dotnet run --project Server/tools/BigDb -c Release -- <folder> 10000 50000 91 measure 4  # measure a kept one, 4 days on
+
+| Measure | Value |
+|---|---|
+| Built in | 23.9 minutes (one writer, batches of 20,000 fights) |
+| File | **14,227 MB** (about 3.1 KB a fight with the indexes), WAL 4 MB |
+| A fight on it (8 at once) | 530-569 fights/s, P50 7.4-7.9 ms, **P95 22-24 ms**, P99 26-28 ms |
+| Retention, a day of 50,000 | 19-24 s of batches, never one transaction |
+| Retention's longest hold of the write lock | 515 ms with fixed batches of 1,000; 388 ms of 250; **105-132 ms adapting** (below) |
+
+What the first measure found:
+- **A missing index.** `fight_keys.fight_id` had none. Each old fight's delete cascaded into a scan of 4.5 million keys,
+  and the day of 50,000 ran for hours before it was stopped. Migration 11 adds `fight_keys_fight`. `SchemaTests` now
+  requires every foreign key's child column to lead an index.
+- **Fixed batches hold the lock too long.** The fights' ids are random, so their rows are spread across a 14 GB file. Even
+  250 fights a batch held the lock up to 388 ms. Retention's batch now adapts: it is halved after one batch over 40 ms
+  and grown by half after one under 15 ms, between 10 and four times `Server:RetentionBatch` (250).
+
+**The 100 ms goal is missed by 5-32 ms** at the longest. A batch averages 29 ms (50,000 fights in about 670 batches,
+19 s). The rare longer batch is almost certainly SQLite's automatic checkpoint, which runs inside a commit once the WAL
+passes 1,000 pages. Not tried, so not claimed: turn the automatic checkpoint off during retention and run a passive
+checkpoint between batches.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
@@ -448,3 +479,12 @@ Players by league after the week's close (and, in brackets, the groups that play
   `Server:MetricsPort` (127.0.0.1 only; off by default), added beside the public addresses; on the public port it is the
   404 of any unknown path. The test host opens a free metrics port.
 
+
+- **20.** docs/73 section 5's quota (T36):
+  - **Uploads.** Twenty accepted uploads a UTC day for each account (`upload_days`, migration 10; `upload_quota` 429,
+    not retried; `Server:Limits:UploadsPerDay`). A retry of an upload already stored does not count.
+  - **Database ceiling.** `Server:Limits:MaxDatabaseMb` (20,480). Past it, new accounts and uploads answer 503
+    `storage_full`, which the client does not retry. Fights go on. `/metricz` shows `storage_full` and `database_mb`.
+    The file is measured at most every five seconds.
+  - **Retention.** It deletes in adapting batches (above). Migration 11 indexes `fight_keys` by fight. `SchemaTests`
+    checks every foreign key.
