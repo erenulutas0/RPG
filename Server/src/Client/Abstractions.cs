@@ -73,6 +73,9 @@ namespace Cryptforge.Server.Client
         public string secret = "";
         // A new secret sent to the server whose answer has not come back yet: tried when the old one is refused.
         public string pendingSecret = "";
+        // Signed in with Play Games, not a secret (task 24): an account found on a new phone, or one whose secret was
+        // replaced on another phone. Each new token takes a fresh code from the game (ClientOptions.PlayGamesCode).
+        public bool playGames;
     }
 
     [Serializable]
