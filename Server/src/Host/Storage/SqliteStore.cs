@@ -10,6 +10,11 @@ namespace Cryptforge.Server.Host.Storage;
 //
 // synchronous=NORMAL under WAL: a killed process never loses or tears a committed transaction; a power cut can lose the
 // last few commits but never corrupts the file. FULL would add an fsync to every commit (task 14 measures the cost).
+public sealed class DatabaseNotUnderstoodException : InvalidOperationException
+{
+    public DatabaseNotUnderstoodException(string message) : base(message) { }
+}
+
 public sealed class SqliteStore : IStore
 {
     private readonly string _connectionString;
@@ -42,12 +47,103 @@ public sealed class SqliteStore : IStore
         Execute(connection, "PRAGMA journal_mode=WAL;");
     }
 
-    // Opens (or creates) the database and runs every migration it lacks.
+    // Opens (or creates) the database and runs every migration it lacks. A file it does not understand is refused before
+    // anything is written to it (task 21): not SQLite, a schema newer than this server's, or tables that are not what this
+    // server's migrations make at the file's version.
     public static SqliteStore OpenAndMigrate(string path, TimeSpan? patience = null)
     {
+        string? refused = Understands(path);
+        if (refused is not null)
+            throw new DatabaseNotUnderstoodException($"The database at {System.IO.Path.GetFileName(path)} is not one this server understands: {refused}");
         var store = new SqliteStore(path, patience);
         store.MigrateTo(Migrations.Latest);
         return store;
+    }
+
+    private static readonly byte[] Header = "SQLite format 3\0"u8.ToArray();
+
+    // Why this server must not open the file, or null when it may (a missing or empty file is a new database). Reads only.
+    public static string? Understands(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists || file.Length == 0)
+            return null;
+        var head = new byte[Header.Length];
+        using (FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length || !head.AsSpan().SequenceEqual(Header))
+                return "it is not a SQLite database";
+        }
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false,
+        }.ToString());
+        connection.Open();
+        int version = ReadVersion(connection);
+        if (version > Migrations.Latest)
+            return $"its schema is {version}, newer than this server's {Migrations.Latest}; run the newer server or restore a backup";
+        string actual = Describe(connection);
+        string expected;
+        using (var blank = new SqliteConnection("Data Source=:memory:"))
+        {
+            blank.Open();
+            foreach (Migrations.Migration migration in Migrations.All.Where(m => m.Version <= version))
+                Execute(blank, migration.Sql);
+            expected = Describe(blank);
+        }
+        if (actual == expected)
+            return null;
+        string[] have = actual.Split('\n'), want = expected.Split('\n');
+        string? missing = want.Except(have).FirstOrDefault();
+        string? extra = have.Except(want).FirstOrDefault();
+        return $"at schema {version} its tables are not this server's" + (missing is null ? "" : $" (missing {missing})") +
+               (extra is null ? "" : $" (not ours: {extra})");
+    }
+
+    // Tables with their columns, and the indexes, one per line in a fixed order: what a version's migrations make.
+    private static string Describe(SqliteConnection connection)
+    {
+        var lines = new List<string>();
+        var tables = new List<string>();
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type IN ('table', 'index') ORDER BY type, name;";
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (reader.GetString(0) == "table")
+                    tables.Add(reader.GetString(1));
+                else
+                    lines.Add("index " + reader.GetString(1));
+            }
+        }
+        foreach (string table in tables)
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT name, type, \"notnull\", pk FROM pragma_table_info($table) ORDER BY cid;";
+            command.Parameters.AddWithValue("$table", table);
+            using SqliteDataReader reader = command.ExecuteReader();
+            var columns = new List<string>();
+            while (reader.Read())
+                columns.Add($"{reader.GetString(0)} {reader.GetString(1)}{(reader.GetInt64(2) != 0 ? " not null" : "")}{(reader.GetInt64(3) != 0 ? " key" : "")}");
+            lines.Add($"table {table} ({string.Join(", ", columns)})");
+        }
+        lines.Sort(StringComparer.Ordinal);
+        return string.Join('\n', lines);
+    }
+
+    // Folds the WAL into the database and empties it (task 21): the last thing a graceful stop does, after every request
+    // and job has ended. True when the whole log was folded in (no reader held part of it).
+    public bool Fold()
+    {
+        using SqliteConnection connection = Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        using SqliteDataReader reader = command.ExecuteReader();
+        bool folded = reader.Read() && reader.GetInt64(0) == 0;
+        reader.Close();
+        SqliteConnection.ClearPool(connection);
+        return folded;
     }
 
     public int SchemaVersion

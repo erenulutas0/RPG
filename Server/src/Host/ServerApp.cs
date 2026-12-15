@@ -79,6 +79,10 @@ public static class ServerApp
         builder.Logging.AddFilter("System", LogLevel.Warning);
         if (string.Equals(builder.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase))
             builder.Logging.AddJsonConsole();
+        // A graceful stop (task 21; Ctrl+C, SIGTERM or a service stop): the listener closes, the requests in flight finish
+        // within "Server:StopSeconds" (30 by default), the jobs end, then the WAL is folded into the database.
+        int stopSeconds = int.TryParse(builder.Configuration["Server:StopSeconds"], NumberStyles.None, CultureInfo.InvariantCulture, out int ss) && ss > 0 ? ss : 30;
+        builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(stopSeconds));
         configure?.Invoke(builder);
         // The proxies whose X-Forwarded-For is read (task 19): none unless listed.
         builder.Services.AddSingleton(TrustedProxies.Parse(builder.Configuration["Server:TrustedProxies"]));
@@ -93,8 +97,22 @@ public static class ServerApp
         }
 
         WebApplication app = builder.Build();
-        // Open and migrate the store now, not on the first request.
-        _ = app.Services.GetRequiredService<IStore>();
+        // Open and migrate the store now, not on the first request; a database it does not understand stops the start.
+        IStore openedStore = app.Services.GetRequiredService<IStore>();
+        ILogger lifetime = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Lifetime");
+        app.Lifetime.ApplicationStopping.Register(() => lifetime.LogWarning("stopping: the requests in flight finish, then the WAL is folded"));
+        // Runs after the listener has drained and every hosted job has stopped, so nothing writes any more.
+        app.Lifetime.ApplicationStopped.Register(() =>
+        {
+            if (openedStore is SqliteStore sqlite)
+            {
+                bool folded = sqlite.Fold();
+                if (folded)
+                    lifetime.LogWarning("stopped: the WAL is folded into the database");
+                else
+                    lifetime.LogError("stopped: the WAL could not be folded in whole; the next start reads it");
+            }
+        });
         // The request log is outermost, so it sees the status the errors below turn into: a 503 "busy" and a 500 are
         // logged and counted like any answer (task 17).
         app.UseRequestLog();
@@ -187,6 +205,12 @@ public static class ServerApp
             app.MapPost("/v1/dev/store-probe", (IStore store) => Results.Json(new { players = store.Write(s => s.CountPlayers()) }));
             // Fails on purpose, with data in its message that must never reach a log (task 17).
             app.MapPost("/v1/dev/fail", IResult () => throw new InvalidOperationException(DevFailureData));
+            // Waits, then writes: a request still in flight when a stop begins (task 21).
+            app.MapPost("/v1/dev/slow", async (IStore store, int ms) =>
+            {
+                await Task.Delay(Math.Clamp(ms, 0, 10_000));
+                return Results.Json(new { players = store.Write(s => s.CountPlayers()) });
+            });
         }
 
         app.MapFallback(() => ApiErrors.Reply(ErrorCodes.NotFound, "No such endpoint."));
