@@ -183,11 +183,12 @@ public static class Admin
             output.WriteLine("no such fight");
             return 1;
         }
-        ArenaRules rules = ArenaRules.Current;
-        if (match.RulesVersion != rules.Version || match.RulesHash != CoreIdentity.Hex(rules.Hash))
+        // Re-run under the table the match was fought under (task 23d), whichever this server runs now.
+        ArenaRules? rules = ServerRules.ForMatch(match.RulesVersion, match.RulesHash);
+        if (rules is null)
         {
-            output.WriteLine($"fight {fightId} was fought under rules {match.RulesVersion} ({match.RulesHash}); this server runs " +
-                             $"{rules.Version} ({CoreIdentity.Hex(rules.Hash)}): its stored log is the record, a re-run cannot match");
+            output.WriteLine($"fight {fightId} was fought under rules {match.RulesVersion} ({match.RulesHash}), which this build does not " +
+                             "hold: its stored log is the record, a re-run cannot match");
             return 1;
         }
         ArenaBuild? a = RankedBuilds.Check(RankedBuilds.FromJson(sides[0].BuildJson), rules).build;

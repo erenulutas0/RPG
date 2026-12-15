@@ -10,7 +10,7 @@ public static class ArenaEndpoints
     public static void MapArenaDefence(this WebApplication app)
     {
         // The build other players fight: checked strictly, stored as ids, re-resolved at each fight.
-        app.MapPut("/v1/arena/defence", async (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapPut("/v1/arena/defence", async (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
@@ -18,7 +18,7 @@ public static class ArenaEndpoints
             (DefenceRequest? request, IResult? bodyError) = await JsonBody.Read<DefenceRequest>(context);
             if (bodyError is not null)
                 return bodyError;
-            (ArenaBuild? build, string? refused) = RankedBuilds.Check(request!.build, ArenaRules.Current);
+            (ArenaBuild? build, string? refused) = RankedBuilds.Check(request!.build, fights.Rules);
             if (build is null)
                 return ApiErrors.Reply(ErrorCodes.InvalidBuild, refused!);
             var defence = new DefenceRecord(caller!.PlayerId, RankedBuilds.ToJson(RankedBuilds.Data(build)), RankedBuilds.HashOf(build),

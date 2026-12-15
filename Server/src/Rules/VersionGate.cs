@@ -8,24 +8,27 @@ namespace Cryptforge.Server.Rules;
 // ErrorCodes.UpdateRequired; an app version that is not "major.minor[.patch[.build]]" is ErrorCodes.BadRequest.
 public static class VersionGate
 {
-    public static string? Check(HandshakeRequest request, string minAppVersion)
+    public static string? Check(HandshakeRequest request, string minAppVersion, Cryptforge.Arena.ArenaRules? rules = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!TryParseAppVersion(request.appVersion, out Version app))
             return ErrorCodes.BadRequest;
         if (request.wireVersion != WireVersion.Current)
             return ErrorCodes.UpdateRequired;
-        if (!RulesMatch(request.rulesVersion, request.rulesHash))
+        if (!RulesMatch(request.rulesVersion, request.rulesHash, rules))
             return ErrorCodes.UpdateRequired;
         if (!TryParseAppVersion(minAppVersion, out Version minimum))
             throw new ArgumentException("The server's minimum app version is not a version.", nameof(minAppVersion));
         return app < minimum ? ErrorCodes.UpdateRequired : null;
     }
 
-    // The fight's own check (POST /v1/arena/fights carries the rules it expects).
-    public static bool RulesMatch(int rulesVersion, string? rulesHash) =>
-        rulesVersion == CoreIdentity.RulesVersion &&
-        string.Equals(rulesHash, CoreIdentity.Hex(CoreIdentity.RulesHash), StringComparison.OrdinalIgnoreCase);
+    // The fight's own check (POST /v1/arena/fights carries the rules it expects), against the server's table (task 23d:
+    // Server:Rules; today's when none is given).
+    public static bool RulesMatch(int rulesVersion, string? rulesHash, Cryptforge.Arena.ArenaRules? rules = null)
+    {
+        Cryptforge.Arena.ArenaRules table = rules ?? Cryptforge.Arena.ArenaRules.Current;
+        return rulesVersion == table.Version && string.Equals(rulesHash, CoreIdentity.Hex(table.Hash), StringComparison.OrdinalIgnoreCase);
+    }
 
     // "1.4", "1.4.2" or "1.4.2.7"; missing parts count as zero, so "1.4" equals "1.4.0".
     public static bool TryParseAppVersion(string? text, out Version version)

@@ -53,9 +53,11 @@ public static class ServerApp
             return fake ? new FakePlayGamesVerifier() : new DisabledPlayGamesVerifier();
         });
         // Ranked fights; generated rivals are drawn from "Server:RivalSeed" (2026 by default).
+        // The arena table the server fights under (task 23d): "Server:Rules", "current" (today's) by default or "six".
         builder.Services.AddSingleton(services => new FightService(services.GetRequiredService<IStore>(),
             services.GetRequiredService<TimeProvider>(),
-            int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026));
+            int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026,
+            ServerRules.Named(services.GetRequiredService<IConfiguration>()["Server:Rules"])));
         // Leagues and seasons: the service, and the minute tick that closes ended weeks ("Server:LeagueCloser" false
         // turns the tick off; requests still close weeks).
         builder.Services.AddSingleton<LeagueService>();
@@ -125,12 +127,14 @@ public static class ServerApp
         string minAppVersion = app.Configuration["Server:MinAppVersion"] ?? DefaultMinAppVersion;
         if (!VersionGate.TryParseAppVersion(minAppVersion, out _))
             throw new InvalidOperationException("Server:MinAppVersion is not a version.");
+        // Read now, so a Server:Rules this build does not know stops the start.
+        Cryptforge.Arena.ArenaRules arenaRules = app.Services.GetRequiredService<FightService>().Rules;
 
         app.MapGet("/healthz", () => new HealthReply
         {
             status = "ok",
-            rulesVersion = CoreIdentity.RulesVersion,
-            rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+            rulesVersion = arenaRules.Version,
+            rulesHash = CoreIdentity.Hex(arenaRules.Hash),
         });
 
         app.MapPost("/v1/handshake", async (HttpContext context, TimeProvider clock) =>
@@ -138,7 +142,7 @@ public static class ServerApp
             (HandshakeRequest? request, IResult? error) = await JsonBody.Read<HandshakeRequest>(context);
             if (error is not null)
                 return error;
-            string? refused = VersionGate.Check(request!, minAppVersion);
+            string? refused = VersionGate.Check(request!, minAppVersion, arenaRules);
             if (refused == ErrorCodes.BadRequest)
                 return ApiErrors.Reply(refused, "appVersion must be major.minor[.patch[.build]].");
             if (refused is not null)
@@ -146,8 +150,8 @@ public static class ServerApp
             return Results.Json(new HandshakeReply
             {
                 wireVersion = WireVersion.Current,
-                rulesVersion = CoreIdentity.RulesVersion,
-                rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+                rulesVersion = arenaRules.Version,
+                rulesHash = CoreIdentity.Hex(arenaRules.Hash),
                 minAppVersion = minAppVersion,
                 serverTime = WireTime.Format(clock.GetUtcNow()),
             });

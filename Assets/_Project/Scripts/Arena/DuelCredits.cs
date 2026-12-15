@@ -300,6 +300,23 @@ namespace Cryptforge.Arena
                 case ArenaEffect.MoveSpeed: return "move_speed";
                 case ArenaEffect.AbilityCooldown: return "ability_cooldown";
                 case ArenaEffect.Boon: return "boon";
+                // docs/74's, the six-hero table's only (task 23d: the server names a six-hero match's "why").
+                case ArenaEffect.Bleed: return "bleed";
+                case ArenaEffect.PhaseDash: return ArenaRules.PhaseDash;
+                case ArenaEffect.QuicksilverFlurry: return ArenaRules.QuicksilverFlurry;
+                case ArenaEffect.MirrorRiposte: return ArenaRules.MirrorRiposte;
+                case ArenaEffect.Retort: return "retort";
+                case ArenaEffect.MoltenGuard: return ArenaRules.MoltenGuard;
+                case ArenaEffect.Groundbreak: return ArenaRules.Groundbreak;
+                case ArenaEffect.HaloCast: return ArenaRules.HaloCast;
+                case ArenaEffect.Conductive: return "conductive";
+                case ArenaEffect.Overclock: return ArenaRules.Overclock;
+                case ArenaEffect.Barrage: return ArenaRules.Barrage;
+                case ArenaEffect.CoilAnchor: return ArenaRules.CoilAnchor;
+                case ArenaEffect.Kindle: return "kindle";
+                case ArenaEffect.SignalFlare: return ArenaRules.SignalFlare;
+                case ArenaEffect.PiercingVolley: return ArenaRules.PiercingVolley;
+                case ArenaEffect.ScatterShot: return ArenaRules.ScatterShot;
                 default: throw new ArgumentOutOfRangeException(nameof(effect));
             }
         }
