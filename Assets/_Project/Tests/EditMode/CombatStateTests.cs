@@ -176,5 +176,16 @@ namespace Cryptforge.Tests
             Assert.That(deaths, Is.EqualTo(1));
             Assert.That(target.Current, Is.Zero);
         }
+
+        // docs/80 c2: a crit chance's threshold as the phone reads it; the Editor's Mono read 0.04 x 10000 as 399.
+        [Test]
+        public void ACritChancesThresholdIsTheFloatsProduct()
+        {
+            Assert.That(WeaponRuntime.CritThreshold(0.04f), Is.EqualTo(400));
+            Assert.That(WeaponRuntime.CritThreshold(0.04f + 0.04f + 0.04f), Is.EqualTo(1200));
+            Assert.That(WeaponRuntime.CritThreshold(0.06f), Is.EqualTo(600));
+            Assert.That(WeaponRuntime.CritThreshold(0.11f), Is.EqualTo(1100));
+            Assert.That(WeaponRuntime.CritThreshold(0f), Is.Zero);
+        }
     }
 }

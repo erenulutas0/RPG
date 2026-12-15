@@ -242,9 +242,14 @@ namespace Cryptforge.Combat
             if (chance >= 1f)
                 return true;
 
-            const int Steps = 10000;
-            return RunRandom.Stream(Seed, RunRandom.Crits, AttacksMade).NextBelow(Steps) < (int)(chance * Steps);
+            return RunRandom.Stream(Seed, RunRandom.Crits, AttacksMade).NextBelow(CritSteps) < CritThreshold(chance);
         }
+
+        internal const int CritSteps = 10000;
+
+        // A crit chance as the roll's threshold out of CritSteps, rounded to a float before the cast (docs/80 c2): the
+        // Editor's Mono read 0.04 x 10000 as 399.99... and 399, the phone 400, so a draw of 399 crit on one and not the other.
+        internal static int CritThreshold(float chance) => (int)(float)(chance * CritSteps);
 
         // Whether a stat is this weapon's to carry rather than the hero's (HeroStats.Owns is the other half).
         public static bool Owns(UpgradeStat stat) =>
