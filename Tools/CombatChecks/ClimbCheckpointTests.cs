@@ -45,6 +45,35 @@ namespace Cryptforge.Tests
             Assert.That(b.State, Is.EqualTo(a.State));
         }
 
+        // Task 38: a new run's checkpoint is read, not an older run's that sits further down in the backup.
+        [Test]
+        public void TheNewestRunsCheckpointIsReadNotAnOlderRunsFurtherDown()
+        {
+            var store = new RunCheckpointStore(_folder);
+            RunCheckpoint older = Sample(5);
+            older.Seed = 1;
+            RunCheckpoint newer = Sample(2);
+            newer.Seed = 2;
+            store.Save(older);
+            store.Save(newer);
+            Assert.That(store.Load("0.9.1", out RunCheckpoint read), Is.EqualTo(CheckpointRead.Resumed));
+            Assert.That((read.Seed, read.Floor), Is.EqualTo((2, 2)));
+        }
+
+        // Task 38: a copy that could not be opened this time is not deleted with the bad ones.
+        [Test]
+        public void ACopyThatCouldNotBeOpenedIsKept()
+        {
+            var store = new RunCheckpointStore(_folder);
+            store.Save(Sample(3));
+            string file = Path.Combine(_folder, RunCheckpointStore.FileName);
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                store.Load("0.9.1", out _);
+            Assert.That(File.Exists(file), Is.True, "the good copy is still there");
+            Assert.That(store.Load("0.9.1", out RunCheckpoint read), Is.EqualTo(CheckpointRead.Resumed));
+            Assert.That(read.Floor, Is.EqualTo(3));
+        }
+
         [Test]
         public void ACheckpointIsReadBackWhole()
         {

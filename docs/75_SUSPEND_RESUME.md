@@ -207,3 +207,24 @@ the envelope guards. The pure envelope does not care.
 - **Today a killed app loses the floor's unsecured gold and materials entirely**, not the defeat's half. No `run_end` is
   written, and `Dispose` writes `run_interrupted` only on a scene unload. With the checkpoint, the floor restarts and that
   unsecured part is simply not there yet: it was not secured at the gate.
+
+## Found by task 38's attack (2026-12-15)
+
+1. **Resuming a floor can copy its items (high, not fixed here).**
+   - **The cause:** `RunBank.OnItemDropped` puts an item into the profile the moment it drops. A floor resumed from its gate plays the same
+     loot stream again (the checkpoint keeps the stream's index at the gate), so a boss that dropped an item before the kill drops the same
+     item again, and it is deposited twice. Anyone could repeat it to farm items.
+   - **The fix is in `Economy/`,** outside this task's files. Two ways, proposed:
+     - give each dropped item a run-and-moment id and have the bank refuse an id the profile already holds;
+     - or keep the loot stream's index of the last deposit in the profile with the deposit, and start the resumed floor's stream past it.
+     The second also covers gold and materials if they ever move to deposit-on-drop.
+   - **Until then the scene must not resume a floor on which an item dropped**: drop the checkpoint instead.
+2. **The store read the furthest-down copy of any run: fixed.** An older run's checkpoint left in the backup could be resumed after a new
+   run's first gate. The store now takes the run of the newest good copy (the temporary, then the file, then the backup) and that run's
+   furthest-down copy. Test: `TheNewestRunsCheckpointIsReadNotAnOlderRunsFurtherDown`. The scene must also **`Clear` at a fresh run's start
+   and when the player declines a resume**; section 6 is extended by this.
+3. **A copy that could not be opened was cleared with the bad ones: fixed.** Nothing is removed when a copy failed to open. On Windows a
+   locked file cannot be deleted anyway, so the test `ACopyThatCouldNotBeOpenedIsKept` guards it but did not fail before.
+4. **A kill between the gate's deposit and the checkpoint's write** leaves the previous gate's checkpoint, and that gate banks again on the
+   replayed floor. **Proposed:** write the checkpoint first, then deposit. A kill between them then resumes at the new gate with its
+   deposit made by the resume's first step: the deposit is idempotent by the gate's floor number, kept in the profile.
