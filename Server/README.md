@@ -14,6 +14,7 @@ is deployed; it is built and tested on one machine.
 | `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
 | `tools/Drill/` | the update drill (task 21) | net9.0 |
+| `tools/Console/` | the arena console: every screen of `INTEGRATION.md` through `ArenaClient` (task 24) | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
 compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
