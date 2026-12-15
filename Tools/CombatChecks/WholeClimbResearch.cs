@@ -56,8 +56,7 @@ namespace Cryptforge.Tests
                     return;
                 // The Bastion forgives the clumsy far more than the Vanguard does (92 % against 36 %): Retort's share x0.7.
                 case "retort":
-                    levers.RetortShare = BastionRule.RetortShare * 0.7f;
-                    return;
+                    return; // the hero's kit: HeroLever
                 // The Gravity Anvil is a must-pick (+27.6 points held against not): its daze halved.
                 case "anvil-daze":
                     levers.AnvilDazeSeconds = GravityAnvilRule.DazeSeconds * 0.5f;
@@ -65,6 +64,13 @@ namespace Cryptforge.Tests
                 default:
                     throw new ArgumentException("No such lever: " + lever);
             }
+        }
+
+        // A trial lever that lives on the hero rather than the run: Retort's share is the Bastion's kit's.
+        internal static void HeroLever(DescentSimulation.FoundryHero hero, string lever)
+        {
+            if (lever == "retort" && hero.Kit != null && hero.Id == BastionRule.HeroId)
+                hero.Kit.RetortShare = BastionRule.RetortShare * 0.7f;
         }
 
         internal sealed class Climb
@@ -130,6 +136,7 @@ namespace Cryptforge.Tests
             foreach (DescentSimulation.FoundryHero hero in Heroes())
             foreach (AutopilotCohort cohort in cohorts)
             {
+                HeroLever(hero, lever);
                 DescentSimulation.FoundryLevers levers = Levers(cohort, realism, lever);
                 var played = new Climb[seedList.Length];
                 Parallel.For(0, seedList.Length, options, i => played[i] = Read(DescentSimulation.RunFoundry(hero, seedList[i], levers), hero.Id, cohort.Name, seedList[i]));
