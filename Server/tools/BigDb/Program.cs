@@ -15,18 +15,24 @@ string folder = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "cr
 int players = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 10_000;
 int perDay = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 50_000;
 int days = args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 91;
+// "measure" as the fifth argument: the database in the folder is kept (migrated to the latest) and only measured.
+bool measureOnly = args.Length > 4 && args[4] == "measure";
 Directory.CreateDirectory(folder);
 string path = Path.Combine(folder, "load.db");
-foreach (string f in new[] { path, path + "-wal", path + "-shm" })
-    if (File.Exists(f))
-        File.Delete(f);
+if (!measureOnly)
+    foreach (string f in new[] { path, path + "-wal", path + "-shm" })
+        if (File.Exists(f))
+            File.Delete(f);
 
+var migrateWatch = Stopwatch.StartNew();
 var store = SqliteStore.OpenAndMigrate(path, TimeSpan.FromSeconds(30));
+Console.WriteLine($"opened and migrated to {store.SchemaVersion} in {migrateWatch.Elapsed.TotalSeconds:0.0} s");
 // The load generator's clock starts at 2026-12-14 06:00; the fights end the day before, the oldest day 91 days back.
 DateTimeOffset end = new(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
 var watch = Stopwatch.StartNew();
 string[] ids = Enumerable.Range(0, players).Select(i => "p" + i.ToString("x32", CultureInfo.InvariantCulture)).ToArray();
 ArenaRules rules = ArenaRules.Current;
+if (!measureOnly)
 store.Write(s =>
 {
     for (int i = 0; i < players; i++)
@@ -45,7 +51,7 @@ string sideA = RankedBuilds.ToJson(RankedBuilds.Data(ArenaRivals.Ranked(20, 1)))
 var random = new Random(20);
 long total = (long)perDay * days;
 const int Batch = 20_000;
-for (long done = 0; done < total; done += Batch)
+for (long done = 0; done < (measureOnly ? 0 : total); done += Batch)
 {
     long from = done;
     store.Write(s =>

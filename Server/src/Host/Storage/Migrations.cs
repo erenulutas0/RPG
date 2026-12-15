@@ -199,6 +199,9 @@ public static class Migrations
             ) STRICT;
             CREATE INDEX fights_fought_at ON fights(fought_at);
             """),
+        new Migration(11, "fight keys by fight: a fight's delete finds its key without scanning every key", """
+            CREATE INDEX fight_keys_fight ON fight_keys(fight_id);
+            """),
     };
 
     public static int Latest => All[^1].Version;
