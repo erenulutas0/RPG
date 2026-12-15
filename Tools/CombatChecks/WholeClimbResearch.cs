@@ -50,6 +50,18 @@ namespace Cryptforge.Tests
             {
                 case "none":
                     return;
+                // The floor-1 Warden's fight is short of its 45-65 s band (P50 38 s): its health share x1.3.
+                case "warden-health":
+                    levers.WardenHealthShare = DescentSimulation.FloorOneGateShare * 1.3f;
+                    return;
+                // The Bastion forgives the clumsy far more than the Vanguard does (92 % against 36 %): Retort's share x0.7.
+                case "retort":
+                    levers.RetortShare = BastionRule.RetortShare * 0.7f;
+                    return;
+                // The Gravity Anvil is a must-pick (+27.6 points held against not): its daze halved.
+                case "anvil-daze":
+                    levers.AnvilDazeSeconds = GravityAnvilRule.DazeSeconds * 0.5f;
+                    return;
                 default:
                     throw new ArgumentException("No such lever: " + lever);
             }
