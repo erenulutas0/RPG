@@ -214,6 +214,25 @@ namespace Cryptforge.Tests
             Assert.That(File.ReadAllText(file, Encoding.UTF8), Is.EqualTo(future), s.Name + ": a newer build's file is never overwritten");
         }
 
+        // Task 38: the only copy changed on the disk (the first session: no backup yet) - the counters start again, but every
+        // first stays taken, so no second first_open puts an old install in a new cohort.
+        [Test]
+        public void TheOnlyLifetimeCopyChangedWritesNoFirstAgain()
+        {
+            string folder = Path.Combine(_root, "only-copy");
+            var store = new LifetimeCountersStore(folder, false);
+            LifetimeCounters counters = store.Load();
+            counters.CountLaunch();
+            Assert.That(counters.TakeFirst(LifetimeCounters.FirstOpen), Is.True);
+            store.Save(counters);
+            string file = Path.Combine(folder, LifetimeCountersStore.FileNameFor(false));
+            byte[] bytes = File.ReadAllBytes(file);
+            bytes[bytes.Length / 2] ^= 0x01;
+            File.WriteAllBytes(file, bytes);
+            LifetimeCounters again = new LifetimeCountersStore(folder, false).Load();
+            Assert.That(again.TakeFirst(LifetimeCounters.FirstOpen), Is.False, "first_open was written once already");
+        }
+
         [TestCaseSource(nameof(Subjects))]
         public void AFullDiskLosesNothing(Subject s)
         {
