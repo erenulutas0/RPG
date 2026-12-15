@@ -199,7 +199,9 @@ namespace Cryptforge.Progression.Achievements
                     continue;
                 foreach (CounterSpec spec in d.Counters)
                 {
-                    if (spec.Filter.Matches(e))
+                    // A group counter counts only events of a group (task 38): with no cast or eruption named, "in one" cannot
+                    // be told, and pooling every such event of the run would make "in one cast" mean "in one run".
+                    if (spec.Filter.Matches(e) && (spec.Scope != CounterScope.Group || !string.IsNullOrEmpty(e.Group)))
                         Add(Key(d, spec, e), spec, e);
                 }
             }

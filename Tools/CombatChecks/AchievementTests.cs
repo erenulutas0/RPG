@@ -41,6 +41,22 @@ namespace Cryptforge.Tests
             Assert.That(granted, Does.Contain("ach_vanguard_hammer_time"));
         }
 
+        // Task 38: hits with no cast named never add up to "in one cast" - five Forge Burst hits on five foes spread over
+        // three casts, as the scene sends them today (no cast id on a hit), grant nothing.
+        [Test]
+        public void HitsWithNoCastNamedAreNeverOneCast()
+        {
+            var engine = new AchievementEngine(AchievementCatalogue.All());
+            long seq = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                if (i % 2 == 0)
+                    engine.Feed(E(AchievementEvents.AbilityCast, ++seq, subject: "ability_forge_burst"));
+                engine.Feed(E(AchievementEvents.EnemyHit, ++seq, subject: "ability_forge_burst", target: "grunt#" + i));
+            }
+            Assert.That(engine.IsGranted("ach_vanguard_hammer_time"), Is.False);
+        }
+
         // docs/44 7.4 (2): one eruption felling six grants; three and two in two eruptions do not.
         [Test]
         public void OneEruptionNotTwo()
