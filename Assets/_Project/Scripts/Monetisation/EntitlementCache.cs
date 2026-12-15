@@ -71,6 +71,10 @@ namespace Cryptforge.Monetisation
         public string Directory => _file.Directory;
         public IReadOnlyList<string> LastLoadProblems => _problems;
         public bool LastLoadWasNew { get; private set; }
+        // A copy written by a newer build stands (docs/80 34a, as RewardLedgerStore): none of the copies is read, and Save
+        // writes, moves and deletes nothing this session, so the newer build finds its cache whole.
+        public bool IsReadOnly { get; private set; }
+        private bool _readOnlyNoted;
 
         public EntitlementCache(string directory)
         {
@@ -80,12 +84,21 @@ namespace Cryptforge.Monetisation
         public EntitlementCacheData Load()
         {
             _problems.Clear();
+            IsReadOnly = false;
             EntitlementCacheData best = null;
             foreach (KeyValuePair<string, string> copy in _file.ReadCopies(_problems))
             {
                 EntitlementCacheData data = Read(copy.Value);
                 if (data == null)
                 {
+                    if (IsNewerVersion(copy.Value))
+                    {
+                        IsReadOnly = true;
+                        _problems.Add(copy.Key + " was written by a newer build (this build reads up to version " +
+                                      EntitlementCacheData.CurrentVersion.ToString(CultureInfo.InvariantCulture) +
+                                      "): it is kept as it is, and nothing is written this session.");
+                        continue;
+                    }
                     _problems.Add(copy.Key + " is not a readable entitlement cache of version " +
                                   EntitlementCacheData.CurrentVersion.ToString(CultureInfo.InvariantCulture) + " or older.");
                     continue;
@@ -93,8 +106,17 @@ namespace Cryptforge.Monetisation
                 if (best == null || data.Revision > best.Revision)
                     best = data;
             }
+            if (IsReadOnly)
+                best = null;
             LastLoadWasNew = best == null;
             return best ?? new EntitlementCacheData();
+        }
+
+        // A JSON object whose saveVersion is above what this build reads.
+        public static bool IsNewerVersion(string json)
+        {
+            Dictionary<string, object> o = FlatJson.Read(json);
+            return o != null && FlatJson.Int(o, "saveVersion", 0) > EntitlementCacheData.CurrentVersion;
         }
 
         // Bumps the revision and writes. May throw IOException or UnauthorizedAccessException.
@@ -102,6 +124,15 @@ namespace Cryptforge.Monetisation
         {
             if (data == null)
                 throw new ArgumentNullException(nameof(data));
+            if (IsReadOnly)
+            {
+                if (!_readOnlyNoted)
+                {
+                    _readOnlyNoted = true;
+                    _problems.Add("Nothing was written to " + FileName + ": a newer build's cache stands in " + Directory + ".");
+                }
+                return;
+            }
             data.Revision++;
             _file.Write(Write(data));
         }
