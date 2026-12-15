@@ -22,7 +22,11 @@ namespace Cryptforge.Tests
     [Explicit("docs/74 task 23c: the six heroes' balance; run it by name.")]
     public sealed class ArenaSixHeroesResearch
     {
-        private static readonly ArenaBalanceResearch.Identity[] Identities =
+        // The identities read: the six heroes' eight, or with task 37 the shared weapons' eighteen beside them (TheSharedWeapons
+        // sets it for its run; the research runs alone, never in parallel with itself).
+        private static ArenaBalanceResearch.Identity[] Identities = SixIdentities();
+
+        private static ArenaBalanceResearch.Identity[] SixIdentities() => new[]
         {
             new ArenaBalanceResearch.Identity(ArenaRules.Vanguard, ArenaRules.Sword, "Vanguard + Sword"),
             new ArenaBalanceResearch.Identity(ArenaRules.Vanguard, ArenaRules.Staff, "Vanguard + Staff"),
@@ -33,6 +37,45 @@ namespace Cryptforge.Tests
             new ArenaBalanceResearch.Identity(ArenaRules.Voltwright, ArenaRules.MagmaMortar, "Tess + Magma Mortar"),
             new ArenaBalanceResearch.Identity(ArenaRules.Beaconkeeper, ArenaRules.ForgeBow, "Sable + Forge Bow")
         };
+
+        private static readonly (string Id, string Name)[] HeroNames =
+        {
+            (ArenaRules.Vanguard, "Vanguard"), (ArenaRules.Ilya, "Ilya"), (ArenaRules.Riftblade, "Nix"), (ArenaRules.Bastion, "Orr"),
+            (ArenaRules.Voltwright, "Tess"), (ArenaRules.Beaconkeeper, "Sable")
+        };
+
+        // docs/74 section 11 (task 37): the shared weapons' table (version 4) against 23c's goals - the six heroes' eight
+        // identities and every hero with each shared weapon. A reading at today's coefficients, no calibration.
+        //   ARENA_SIX_REPORT (2000), ARENA_PARALLEL (9), ARENA_OUT.
+        [Test]
+        public void TheSharedWeapons()
+        {
+            var watch = Stopwatch.StartNew();
+            ArenaBalanceResearch.Identity[] six = SixIdentities();
+            var shared = new List<ArenaBalanceResearch.Identity>(six);
+            foreach ((string id, string name) in HeroNames)
+            {
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.GravityAnvil, name + " + Anvil"));
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.EmberMines, name + " + Mines"));
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.SearingLance, name + " + Lance"));
+            }
+            Identities = shared.ToArray();
+            try
+            {
+                int report = Env("ARENA_SIX_REPORT", 2000);
+                ArenaRules rules = ArenaRules.SharedWeapons;
+                string md = Report(rules, Play(rules, Seeds(1, report)), $"The shared weapons' table (version {rules.Version}), seeds 1-{report}");
+                md += $"{watch.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s on {Threads} threads.\n";
+                string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, "arena-shared-weapons.md"), md);
+                TestContext.Progress.WriteLine(md);
+            }
+            finally
+            {
+                Identities = six;
+            }
+        }
 
         private static readonly string[] Knobs = { ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper };
 

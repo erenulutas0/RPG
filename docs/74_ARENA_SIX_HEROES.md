@@ -257,3 +257,82 @@ Without it, Tess has no answer to anyone, so it stays at 250.
 3. **Orr's policy spread.** The bold Orr lets Molten Guard run whenever the foe is at hand. A cooldown that long held for
    the careful case only (as Iron Resolve is) would narrow his builds.
 
+
+## 11. The shared weapons in the lane (task 37)
+
+**The table.** `ArenaRules.SharedWeapons` is version 4: the six-hero table with docs/70's three shared weapons, which every hero carries
+beside its own. It is pinned with hash `4359E1413B84A061` and fingerprint `03CA26B966743D4E`. Versions 2 and 3 are untouched.
+
+**The weapons.**
+- **The Gravity Anvil:** a blast (48 every 1.8 s at 3.5) whose blow **pins**. The foe it lands on is dazed 0.8 s
+  (`DuelRules.PinDazeTicks`, GravityAnvilRule's `DazeSeconds`): no walk, no swing, no skill. The pin is caught at the strike, as a burn
+  stack is.
+- **Ember Mines:** a field on the lane, a new pattern.
+  - A ready weapon with the foe within 2.4 lays a mine 1.6 from the wielder toward the foe.
+  - Armed after 0.3 s, it bursts with the foe within 0.8, for the weapon's damage, never critical.
+  - It lies at most 6 s, and eight lie at once, a new one taking the oldest's place.
+  - These are EmberMineRule's numbers. The log has `MineLaid`, and the burst is a Hit with effect `Mines`; `DuelLog.SchemaVersion` is 3.
+- **The Searing Lance:** a heavy blow (40 every 1.6 s at 4; it kites). Its line and its +50 % on elites have nothing to strike with one foe
+  and no elite, so the lane plays the blow alone. That is the stand-in.
+
+**Tests** (`Tools/CombatChecks/ArenaSharedWeaponsTests`):
+- the older tables are untouched;
+- the new one is pinned;
+- the Anvil pins, the Mines lay and burst (log and credits);
+- every match replays from its log alone;
+- sequential equals parallel.
+
+### Against 23c's goals (seeds 1-2000, today's coefficients, `ArenaSixHeroesResearch.TheSharedWeapons`)
+
+| Identity | Against the field | Round P50 / P90 s |
+|---|---|---|
+| Vanguard + Sword | 35.1 % | 23.9 / 45.0 |
+| Vanguard + Staff | 36.8 % | 23.9 / 45.1 |
+| Vanguard + Daggers | 33.1 % | 24.0 / 45.0 |
+| Ilya + Staff | 39.7 % | 19.2 / 34.1 |
+| Nix + Daggers | 39.1 % | 19.2 / 36.3 |
+| Orr + Cinder Saw | 44.0 % | 35.2 / 90.0 |
+| Tess + Magma Mortar | 41.7 % | 18.3 / 30.1 |
+| Sable + Forge Bow | 32.8 % | 20.8 / 35.2 |
+| Vanguard + Anvil | 88.2 % | 24.0 / 40.6 |
+| Vanguard + Mines | 68.8 % | 21.3 / 36.6 |
+| Vanguard + Lance | 61.7 % | 23.7 / 42.1 |
+| Ilya + Anvil | 85.5 % | 20.9 / 34.3 |
+| Ilya + Mines | 18.1 % | 19.6 / 37.0 |
+| Ilya + Lance | 55.5 % | 20.0 / 33.7 |
+| Nix + Anvil | 97.6 % | 15.4 / 27.5 |
+| Nix + Mines | 23.8 % | 20.7 / 63.2 |
+| Nix + Lance | 78.4 % | 15.1 / 29.1 |
+| Orr + Anvil | 61.1 % | 56.0 / 90.0 |
+| Orr + Mines | 21.2 % | 37.4 / 90.0 |
+| Orr + Lance | 22.9 % | 38.6 / 90.0 |
+| Tess + Anvil | 92.1 % | 16.1 / 25.9 |
+| Tess + Mines | 42.8 % | 16.8 / 28.6 |
+| Tess + Lance | 69.1 % | 16.2 / 25.6 |
+| Sable + Anvil | 76.0 % | 21.6 / 35.3 |
+| Sable + Mines | 4.5 % | 19.6 / 44.0 |
+| Sable + Lance | 31.4 % | 20.5 / 34.7 |
+
+**None of the goals holds**, and by how much:
+- **Pairs within 45-55 %:** 21 of 325; 304 are outside.
+- **No build above 60 %:** the best is Nix + Anvil at **98.3 %** (damage, health, armour, careful). Eleven identities stand above 60 % against
+  the field, and seven of them carry the Anvil or the Lance.
+- **No line type a must-pick:** **holds.** The gaps are -1.1 to +0.7 points.
+- **Fights of 20-40 s:** partly. Orr's rounds run 35-56 s P50 and reach the 90 s limit at P90; Nix and Tess with the Anvil or the Lance
+  finish in 15-16 s.
+
+**What is wrong, read from the table:**
+1. **The Anvil's pin is a near stun-lock in a lane with one foe.** A 0.8 s daze every 1.8 s holds the foe still 44 % of the time, and every
+  hero with it wins 61-98 %. In the game the pin is crowd control on many weak enemies, and a gate boss is never pinned (`DazeOn`). The
+  lane's foe is a hero, so the right stand-in is closer to a boss's.
+  **Proposed:** no pin on a hero, or a pin of 0.2 s with the foe immune for the next 1.8 s. Not tried: 23c's rule is to show the miss and
+  stop.
+2. **The Mines lose for everyone but the Vanguard.** A kiting foe never stands within 0.8 of a mine 1.6 out, and a melee foe stands on the
+  ring only when it closes. They are a close-in weapon for heroes the crowd comes to, which a duel is not.
+  **Proposed:** lay the mine at the foe's position (the lane's "step on it"), or count the burst within the weapon's reach.
+3. **The Lance is strong on fast heroes** (Nix 78 %, Tess 69 %) and weak on Orr (23 %). It is a plain blow at the Mortar's reach; its
+  coefficient is a calibration away.
+4. **Orr is still too slow to finish** a round (P90 at the limit), as in section 10.
+
+**Nothing is calibrated here.** The coefficients are 23c's for the six heroes, and the shared weapons carry 1.000. A calibration over 26
+identities with the pin unchanged would only bury the Anvil under a low coefficient, so the pin's rule comes first; that is the lead's call.
