@@ -1,0 +1,135 @@
+# 77 - The whole game, read once (2026-12-15)
+
+docs/73 task 29.
+
+**Until now each part was measured alone.** This is the six-stage climb with everything built and switched on together
+(`WholeClimbResearch`):
+- six heroes, the Riftblade and docs/69's three on the roster, so the shared weapons join the pool;
+- skills 1-3;
+- docs/71's placed, tiered floors with their own bosses and the Astronomer;
+- docs/72's crowds on floors 4 and 5.
+
+It was played by four cohorts with typical human hands on seeds 1-2000: 48,000 climbs in 78 minutes.
+
+    WHOLE_SEEDS=2000 FOUNDRY_PARALLEL=9 dotnet test Tools/CombatChecks -c Release --filter "FullyQualifiedName~WholeClimbResearch"
+
+## 1. The reading (seeds 1-2000, today's game)
+
+#### Completion (the finale cleared)
+
+| Hero | careful | standing | first-card | clumsy | all |
+|---|---|---|---|---|---|
+| hero_vanguard | 96.7 % | 85.1 % | 78.2 % | 36.4 % | 74.1 % |
+| hero_cinder_arcanist | 99.9 % | 94.7 % | 97.6 % | 77.7 % | 92.5 % |
+| hero_riftblade | 94.7 % | 82.6 % | 66.6 % | 36.8 % | 70.2 % |
+| hero_bastion | 100.0 % | 99.9 % | 99.8 % | 92.1 % | 97.9 % |
+| hero_voltwright | 99.9 % | 98.4 % | 98.5 % | 73.3 % | 92.5 % |
+| hero_beaconkeeper | 96.5 % | 82.7 % | 65.2 % | 35.0 % | 69.8 % |
+
+#### Where the climbs end: deaths by floor, of all climbs
+
+| Cohort | floor 1 | floor 2 | floor 3 | floor 4 | floor 5 | floor 6 | timed out or stopped | done |
+|---|---|---|---|---|---|---|---|---|
+| careful | 0.9 % | 0.6 % | 0.1 % | 0.0 % | 0.5 % | 0.0 % | 0.0 % | 97.9 % |
+| standing | 3.3 % | 2.5 % | 0.4 % | 0.4 % | 2.9 % | 0.0 % | 0.0 % | 90.5 % |
+| first-card | 10.0 % | 3.4 % | 1.0 % | 0.1 % | 1.2 % | 0.0 % | 0.0 % | 84.3 % |
+| clumsy | 29.4 % | 9.5 % | 1.2 % | 0.5 % | 0.8 % | 0.0 % | 0.0 % | 58.5 % |
+
+#### The ten deadliest killers (all deaths)
+
+| Killer | Deaths | Share | Floors |
+|---|---|---|---|
+| pit | 2,148 | 26.1 % | 1: 1417, 2: 650, 3: 81 |
+| horde Grunt | 2,056 | 24.9 % | 1: 1267, 2: 467, 3: 120, 4: 29, 5: 173 |
+| Forge Warden | 637 | 7.7 % | 1: 637 |
+| Warden slam | 635 | 7.7 % | 1: 509, 2: 105, 3: 21 |
+| wave Tank | 525 | 6.4 % | 1: 454, 2: 39, 3: 9, 4: 10, 5: 13 |
+| horde Runner | 477 | 5.8 % | 1: 345, 2: 75, 3: 14, 4: 3, 5: 40 |
+| Starved Astronomer | 356 | 4.3 % | 5: 356 |
+| Glass Regent | 346 | 4.2 % | 2: 346 |
+| wave Grunt | 314 | 3.8 % | 1: 156, 2: 125, 3: 2, 4: 12, 5: 19 |
+| horde Cinder Mite | 305 | 3.7 % | 1: 217, 2: 74, 3: 10, 4: 4 |
+
+#### Lengths: floors (cleared) and boss fights, P50 / P90
+
+| Floor | Floor P50 / P90 | Boss P50 / P90 | Cleared |
+|---|---|---|---|
+| 1 | 4:23 / 4:32 | 0:38 / 0:48 | 42,780 |
+| 2 | 4:26 / 4:37 | 0:42 / 0:54 | 40,862 |
+| 3 | 3:54 / 4:05 | 0:40 / 0:52 | 40,534 |
+| 4 | 3:51 / 4:10 | 0:40 / 0:56 | 40,407 |
+| 5 | 3:51 / 4:10 | 0:44 / 1:04 | 39,760 |
+| 6 | 1:07 / 1:08 | - / - | 39,755 |
+
+The whole climb, done ones: P50 21:34, P90 22:29.
+
+#### Weapons and tomes held at the end, and winning
+
+| Held | Climbs holding it | Their completion | Climbs without | Their completion | Gap |
+|---|---|---|---|---|---|
+| weapon cinder_saw | 8,000 | 97.9 % | 40,000 | 79.8 % | +18.1 |
+| weapon daggers | 8,000 | 70.2 % | 40,000 | 85.4 % | -15.2 |
+| weapon ember_mines | 32,353 | 83.9 % | 15,647 | 80.6 % | +3.3 |
+| weapon forge_bow | 8,000 | 69.8 % | 40,000 | 85.4 % | -15.6 |
+| weapon gravity_anvil | 32,236 | 91.9 % | 15,764 | 64.3 % | +27.6 |
+| weapon magma_mortar | 8,000 | 92.5 % | 40,000 | 80.9 % | +11.6 |
+| weapon searing_lance | 25,408 | 89.5 % | 22,592 | 75.3 % | +14.2 |
+| weapon staff | 8,000 | 92.5 % | 40,000 | 80.9 % | +11.6 |
+| weapon sword | 8,000 | 74.1 % | 40,000 | 84.6 % | -10.5 |
+| tome force | 27,469 | 85.3 % | 20,531 | 79.5 % | +5.8 |
+| tome precision | 27,115 | 80.6 % | 20,885 | 85.7 % | -5.1 |
+| tome reach | 27,651 | 85.3 % | 20,349 | 79.5 % | +5.8 |
+| tome tempo | 27,180 | 86.2 % | 20,820 | 78.4 % | +7.7 |
+| tome vitality | 32,382 | 83.3 % | 15,618 | 81.9 % | +1.4 |
+
+
+## 2. What is out of band, ranked
+
+The bands are the repository's own:
+- the gate's boss fights 45-65 s (docs/54 section 21, docs/63);
+- the finale 45-90 s (docs/40 15.2);
+- six stages taking a person 40-50 minutes (docs/71 section 5; a person plays a floor about 1.7 times as long as the pilots);
+- the cohorts' completion, read against the heroes' spread.
+
+1. **Every boss fight is short.**
+   - P50 is 38-44 s against the 45-65 s band, on all five floors.
+   - Only floor 5's Astronomer reaches 44 s, and only floor 2's Regent and floor 5's P90 enter the band.
+2. **The heroes forgive the clumsy very unevenly.**
+   - Clumsy completion is 92 % with the Bastion, 78 % with Ilya and 73 % with the Voltwright, against 35-37 % with the Vanguard, the
+     Riftblade and the Beaconkeeper.
+   - Careful players are within 94.7-100 % on every hero.
+3. **The pit is the deadliest killer.**
+   - 26 % of all deaths, 2,148, of which 1,417 on floor 1.
+   - With the horde's Grunts (25 %), it is why 29 % of clumsy climbs end on floor 1.
+4. **The Gravity Anvil looks like a must-pick.**
+   - Climbs holding it at the end finish 91.9 %, those without 64.3 % (+27.6 points). The Searing Lance shows +14.2.
+   - The hero-fixed weapons (Daggers, Bow, Sword) read negative only because they are the weakest heroes' own.
+5. **The climb is short of docs/71's 40-50 minutes.**
+   - P50 21:34 for the pilots is about 37 minutes for a person.
+   - The finale (1:07) is in its band.
+
+Inside the bands: the floors' lengths (3:51-4:26 each, P90 within 20 s), deaths on floors 4-5 (0.0-2.9 % a cohort), and the tomes (gaps
++1.4 to +7.7, none a must-pick).
+
+## 3. The worst five, a lever each (proposed, not applied)
+
+Each lever was tried on seeds 1-400, against today on the same seeds (`WHOLE_LEVER`, `WholeClimbResearch.ApplyLever` and `HeroLever`). The one
+that moved its number was then read on 1-2000.
+
+| # | Lever | Seeds 1-400: what moved | Verdict |
+|---|---|---|---|
+| 1 | `warden-health`: the floor-1 Warden's health share x1.3 (`WardenHealthShare`) | Floor 1's boss P50 38 s to **45 s**, P90 48 to 56 s (into the band). Completion 0-3 points lower a hero, clumsy Ilya 77.5 to 70.5 %. The other floors' bosses do not move | **Works for floor 1**; read on 1-2000 below. Floors 2-5 would each need their own share (`GateHealthShare`, `MyrrHealthShare`, `AstronomerHealthShare`); the same x1.3 is the proposal |
+| 2 | `retort`: the Bastion's Retort share x0.7 (the kit's `RetortShare`, read at the flare) | **Nothing**: the Bastion's completion 98.0 to 98.1 %, clumsy 92.8 to 92.8 % | **Retort is not why the Bastion forgives.** Its health (130) and plate do it. A lever on those needs the hero's definition; proposal only: the Bastion's plate or health, read the same way |
+| 3 | The pit | - | **No lever in the simulation** (its numbers are `PitEruptionRule`'s constants). Proposal: a softer floor-1 eruption (a longer warning, or less harm on floor 1 only), measured once a lever exists |
+| 4 | `anvil-daze`: the Gravity Anvil's daze halved (`AnvilDazeSeconds`) | **Nothing**: the gap +25.0 to +24.7; completion within a point | **The Anvil's "must-pick" is mostly survivorship.** A weapon held at the end needs a run long enough to pick it, so late picks read as winners. The honest read is completion by the weapon offered and taken *early*. Proposal: measure that before touching the Anvil |
+| 5 | The climb's length | - | **No lever proposed:** lengthening floors to reach 40 minutes would change everything above. It is the owner's call whether 37 minutes is wrong |
+
+### The warden-health lever on seeds 1-2000
+
+WARDEN2000
+
+## For the lead
+- **The fights' band and the hero spread are the two real findings.** The pit is close behind.
+- **Two of my levers moved nothing.** That is a finding too: the Bastion's forgiveness and the Anvil's gap are not where the obvious lever
+  is.
+- **Nothing is applied.** The levers are research switches in `WholeClimbResearch`; the game is unchanged.
