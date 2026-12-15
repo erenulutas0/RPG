@@ -46,7 +46,7 @@ namespace Cryptforge.Arena
         Mark = 14,
         // Side's kindle stacks changed to Value; each kindle's extra is a Hit with Effect Kindle.
         Kindle = 15,
-        // docs/74 section 11: Side laid a mine at Value (the lane's position, milli-units); its burst is a Hit with Effect
+        // docs/74 section 11: Side laid a mine at Value (the lane's position in the core's units, milli-units x Precision, as a Move's); its burst is a Hit with Effect
         // Mines.
         MineLaid = 16
     }
