@@ -67,7 +67,16 @@ namespace Cryptforge.Tests
             public float Warden1 = -1f;
             public float Regent2 = -1f;
             public float Warden3 = -1f;
+            // Five floors (TIER_CLIMB=five, task 30): floors cleared in a row, and floors 4 and 5's gate fights.
+            public int Cleared;
+            public float Gate4 = -1f;
+            public float Gate5 = -1f;
         }
+
+        // TIER_CLIMB (task 30, docs/78): "today" (the default: floors 1-3 and the finale) or "five", the six-stage climb with
+        // everything built switched on, as task 29 reads it (NewFloorEnemiesResearch's "all": floors 4 and 5 placed with their
+        // own crowds, Choirmaster Nine and the Starved Astronomer at their gates, the finale as floor 6).
+        private static bool Five => (Environment.GetEnvironmentVariable("TIER_CLIMB") ?? "today") == "five";
 
         // The tiers as shipped, each with its matched set (docs/54 section 8: Tempered ~+15 %, a +5 set; Inferno ~+30 %, +9;
         // Abyssal ~+42 %, +9 with good efsun).
@@ -137,11 +146,26 @@ namespace Cryptforge.Tests
                     hero.Tier = option.Tier;
                     hero.TierHealthOverride = option.Health;
                     hero.TierDamageOverride = option.Damage;
-                    DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, realism)
-                        .Copy($"cohort {cohort.Name}, {option.Key}, {hands}");
+                    DescentSimulation.FoundryLevers levers = Five
+                        ? NewFloorEnemiesResearch.Levers(cohort, DescentSimulation.PlacedFinaleFloor, realism, "all")
+                            .Copy($"cohort {cohort.Name}, {option.Key}, five floors, {hands}")
+                        : FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, realism)
+                            .Copy($"cohort {cohort.Name}, {option.Key}, {hands}");
                     FoundryBatch.Batch batch = FoundryBatch.Run(hero, levers, seeds, parallel);
                     for (int i = 0; i < batch.Runs.Length; i++)
+                    {
                         rows.Add(Read(option, cohort.Name, hero, seeds[i], batch.Runs[i], modifiers, gold, unknown));
+                        if (Five)
+                        {
+                            // 48,000 six-stage climbs are kept for the report: their kill lists, read above, are not.
+                            for (DescentSimulation.FoundryResult f = batch.Runs[i]; f != null; f = f.NextFloor)
+                            {
+                                f.Kills.Clear();
+                                f.Kills.TrimExcess();
+                                f.WeaponWork.Clear();
+                            }
+                        }
+                    }
                 }
                 File.WriteAllText(Path.Combine(output, "difficulty-tiers.csv"), Csv(rows, hands));
                 TestContext.Progress.WriteLine($"{option.Key}: {watch.Elapsed.TotalSeconds:0} s");
@@ -172,6 +196,14 @@ namespace Cryptforge.Tests
             DescentSimulation.FoundryResult three = FoundryBatch.FloorOf(result, 3);
             if (three != null && three.WardenSeconds >= 0f)
                 row.Warden3 = three.WardenSeconds;
+            for (DescentSimulation.FoundryResult r = result; r != null && r.Outcome == DescentSimulation.FoundryOutcome.Cleared; r = r.NextFloor)
+                row.Cleared++;
+            DescentSimulation.FoundryResult four = FoundryBatch.FloorOf(result, 4);
+            if (Five && four != null && four.WardenSeconds >= 0f)
+                row.Gate4 = four.WardenSeconds;
+            DescentSimulation.FoundryResult five = FoundryBatch.FloorOf(result, 5);
+            if (Five && five != null && five.WardenSeconds >= 0f)
+                row.Gate5 = five.WardenSeconds;
             return row;
         }
 
@@ -215,6 +247,35 @@ namespace Cryptforge.Tests
                 md.AppendLine($"| `{option.Key}` | {option.Multipliers} | {option.Gear} | {cohort} | {done} ({Pct(done, mine.Length)}) | {shippedDone} | {versus} | {minutes} |");
             }
             md.AppendLine();
+
+            if (Five)
+            {
+                md.AppendLine("**Five floors** (`TIER_CLIMB=five`): the six-stage climb with everything built switched on (task 29's levers): floors 4 " +
+                              "and 5 placed with their own crowds, Choirmaster Nine and the Starved Astronomer at their gates, the finale as floor 6. " +
+                              "Banked counts floors 1-4 only (GearEconomyResearch.Read's reach on main), so it is left out here.").AppendLine();
+                md.AppendLine("## By hero, five floors").AppendLine();
+                md.AppendLine("| Option | Cohort | Hero | Completed | vs shipped | Paired (both / only shipped / only option) | Cleared 1 / 2 / 3 / 4 / 5 | " +
+                              "Warden (f1) | Regent (f2) | Warden (f3) | Nine (f4) | Astronomer (f5) | Descent P50 min |");
+                md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                foreach (Option option in options)
+                foreach (string cohort in cohorts)
+                foreach (string hero in heroes)
+                {
+                    Row[] g = Of(rows, option.Key, cohort, hero);
+                    Row[] plain = Of(rows, "shipped", cohort, hero);
+                    if (g.Length == 0)
+                        continue;
+                    int done = g.Count(r => r.Completed);
+                    bool paired = option.Key != "shipped" && plain.Length == g.Length;
+                    md.AppendLine($"| `{option.Key}` | {cohort} | {hero} | {done} ({Pct(done, g.Length)}) | " +
+                                  $"{(paired ? Signed(done - plain.Count(r => r.Completed)) : "-")} | {(paired ? Paired(plain, g) : "-")} | " +
+                                  $"{string.Join(" / ", Enumerable.Range(1, 5).Select(n => g.Count(r => r.Cleared >= n)))} | " +
+                                  $"{Band(g.Select(r => r.Warden1))} | {Band(g.Select(r => r.Regent2))} | {Band(g.Select(r => r.Warden3))} | " +
+                                  $"{Band(g.Select(r => r.Gate4))} | {Band(g.Select(r => r.Gate5))} | {M(Median(g.Where(r => r.Completed).Select(r => r.Descent)))} |");
+                }
+                md.AppendLine();
+                return md.ToString();
+            }
 
             md.AppendLine("## By hero").AppendLine();
             md.AppendLine("| Option | Cohort | Hero | Gear power | Completed | vs shipped | Paired (both / only shipped / only option) | Cleared 1 / 2 / 3 | " +
@@ -279,7 +340,8 @@ namespace Cryptforge.Tests
         {
             var csv = new StringBuilder();
             csv.AppendLine("realism,option,tier,enemy_health,enemy_damage,gear,cohort,hero,seed,gear_power,f1_outcome,f2_outcome,f3_outcome," +
-                           "finale_outcome,floors_cleared,descent_s,warden_f1,regent_f2,warden_f3,banked");
+                           "finale_outcome,floors_cleared,descent_s,warden_f1,regent_f2,warden_f3,banked" +
+                           (Five ? ",f4_outcome,f5_outcome,cleared_in_a_row,gate_f4,gate_f5" : string.Empty));
             foreach (Row r in rows)
             {
                 DescentSimulation.FoundryResult finale = FoundryBatch.FinaleOf(r.Result);
@@ -290,7 +352,9 @@ namespace Cryptforge.Tests
                     Outcome(r.Result), Outcome(FoundryBatch.FloorOf(r.Result, 2)), Outcome(FoundryBatch.FloorOf(r.Result, 3)),
                     finale != null ? (finale.WalkedOut ? "WalkedOut" : finale.Outcome.ToString()) : string.Empty,
                     r.Income.FloorsCleared, r.Completed ? F(r.Descent, "0.00") : string.Empty,
-                    N(r.Warden1), N(r.Regent2), N(r.Warden3), r.Income.Banked));
+                    N(r.Warden1), N(r.Regent2), N(r.Warden3), r.Income.Banked) +
+                    (Five ? "," + string.Join(",", Outcome(FoundryBatch.FloorOf(r.Result, 4)), Outcome(FoundryBatch.FloorOf(r.Result, 5)), r.Cleared,
+                        N(r.Gate4), N(r.Gate5)) : string.Empty));
             }
             return csv.ToString();
         }
