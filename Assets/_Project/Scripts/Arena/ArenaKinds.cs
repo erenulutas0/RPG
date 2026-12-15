@@ -24,7 +24,23 @@ namespace Cryptforge.Arena
     {
         DirectHit = 0,
         Cleave = 1,
-        Area = 2
+        Area = 2,
+        // The Cinder Saw (docs/74 section 3): a ring round the wielder; in the lane, the foe within its reach. No rhythm.
+        Aura = 3
+    }
+
+    // A hero's passive in the lane beyond Ember Memory (ArenaHero.BurnOnHit), docs/74. None for the Vanguard and Ilya.
+    public enum ArenaPassive
+    {
+        None = 0,
+        // Nix's Quicksilver Stride, with the Bleed every Daggers crit opens (docs/74 section 2).
+        Stride = 1,
+        // Orr's Retort: what armour prevents is banked; at the threshold the Saw's next strike flares (section 3).
+        Retort = 2,
+        // Tess's Conductive, its duel stand-in: an arc on the foe after each shell (sections 4 and 6).
+        Conductive = 3,
+        // Sable's Beacon: the kindle's stacks on the same foe (section 5).
+        Kindle = 4
     }
 
     // The six skills of docs/57 as the duel plays them.
@@ -44,7 +60,35 @@ namespace Cryptforge.Arena
         Sigil = 4,
         // Cinder Ward: absorbs Power per mille of the hero's own maximum health (never the arena's stretched one) for
         // DurationTicks; every blow it absorbs gives the striker Stacks burn stacks.
-        Ward = 5
+        Ward = 5,
+        // docs/74's kinds, for the six-hero table only (ArenaRules.SixHeroes).
+        // Phase Dash: Radius toward the foe over DurationTicks; a guard turning every blow away for StunTicks from the
+        // first step. Used when the foe stands beyond the weapon's reach + 1 u.
+        Dash = 6,
+        // Quicksilver Flurry: every weapon strike primed (a crit x2) for DurationTicks.
+        Flurry = 7,
+        // Mirror Riposte: every blow turned away for DurationTicks; each turned opens a wound of Power per mille of it on
+        // its striker.
+        Riposte = 8,
+        // Molten Guard: the hero's plate reads Power (armour, the game's points) more for DurationTicks.
+        ArmourGuard = 9,
+        // Groundbreak: Power (scaled) plus the Retort bank x the hero's flare on the foe within Radius, the bank emptied;
+        // a daze of StunTicks.
+        Groundbreak = 10,
+        // Halo Cast, Piercing Volley: Power (scaled) on the foe within Radius (the line's length).
+        Line = 11,
+        // Overclock: the weapon's clock at Power per mille for DurationTicks (and one more arc).
+        Overclock = 12,
+        // Barrage: Stacks blows of Power (scaled) on the foe within Radius.
+        Barrage = 13,
+        // Coil Anchor: a zone of Radius at the caster's feet for DurationTicks; every BurnTickTicks from the press a foe
+        // inside is slowed SlowPermille and takes Power (scaled at the press).
+        Zone = 14,
+        // Signal Flare: Power (scaled) on the foe within Radius and a mark for DurationTicks: the caster's strikes and
+        // kindles on it deal Stacks per mille.
+        Flare = 15,
+        // Scatter Shot: Power (scaled) on the foe within Radius and a slow of SlowPermille for DurationTicks.
+        Scatter = 16
     }
 
     // The gear's stats in GearStat's order (docs/54 section 6.1), their ids GearStatIds' - the arena reads the profile's
@@ -95,6 +139,23 @@ namespace Cryptforge.Arena
         MoveSpeed = 15,
         AbilityCooldown = 16,
         // The round's dealt boon (docs/57 section 7: variety is dealt, not pressed).
-        Boon = 17
+        Boon = 17,
+        // docs/74's, the six-hero table's only. A passive's or a skill's blows, or what it kept off.
+        Bleed = 18,
+        PhaseDash = 19,
+        QuicksilverFlurry = 20,
+        MirrorRiposte = 21,
+        Retort = 22,
+        MoltenGuard = 23,
+        Groundbreak = 24,
+        HaloCast = 25,
+        Conductive = 26,
+        Overclock = 27,
+        Barrage = 28,
+        CoilAnchor = 29,
+        Kindle = 30,
+        SignalFlare = 31,
+        PiercingVolley = 32,
+        ScatterShot = 33
     }
 }
