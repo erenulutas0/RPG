@@ -193,6 +193,45 @@ public sealed class ClosedTestReportTests
         }
     }
 
+    // Task 38: a tester pulled twice (device-A on day 7, device-B on day 30) is one phone, its lines once.
+    [Test]
+    public void OnePhonePulledTwiceIsOnePhone()
+    {
+        var p = new PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.PlayRun(1, "pit");
+        p.Save(Path.Combine(_root, "device-A", "telemetry"));
+        p.Launch(Day1.AddDays(2));
+        p.PlayRun(2, "enemy_forge_warden");
+        p.Save(Path.Combine(_root, "device-B", "telemetry"));
+        List<Phone> phones = TelemetryReader.ReadAll(_root);
+        Assert.That(phones, Has.Count.EqualTo(1));
+        Assert.That(phones[0].Lines.Count(l => l.Event == "run_end"), Is.EqualTo(2));
+    }
+
+    // Task 38: a number past a double's range is a line read, never an exception that ends the report.
+    [Test]
+    public void AHugeNumberNeverThrows()
+    {
+        TelemetryLine? line = TelemetryReader.Parse("{\"v\":2,\"seq\":1,\"t\":\"2027-02-01T10:00:00.000Z\",\"st\":1e400,\"session\":\"s\",\"event\":\"play_session\",\"ended_sec\":1e400}");
+        Assert.That(line, Is.Not.Null);
+        Assert.That(line!.Number("ended_sec"), Is.Null);
+    }
+
+    // Task 38: one line from a clock thrown years ahead does not make every cohort "old enough" with nobody retained.
+    [Test]
+    public void AClockThrownAheadDoesNotAgeTheCohorts()
+    {
+        var p = new PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.Write("app_background", "\"run_active\":false");
+        p.Now = p.Now.AddYears(3);
+        p.Write("app_foreground", "\"background_sec\":20");
+        p.Save(Path.Combine(_root, "jumper"));
+        string page = ClosedTestReport.Build(TelemetryReader.ReadAll(_root));
+        StringAssert.Contains("| **All** | 1 | not yet | not yet | not yet |", page);
+    }
+
     [Test]
     public void AnEmptyMeasureReadsADashNotNaN()
     {

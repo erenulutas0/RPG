@@ -18,7 +18,9 @@ public sealed class TelemetryLine
 
     public string? Text(string key) => Fields.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
 
-    public double? Number(string key) => Fields.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Number ? e.GetDouble() : null;
+    // Null for a number past a double's range too (task 38): never an exception.
+    public double? Number(string key) =>
+        Fields.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out double v) && double.IsFinite(v) ? v : null;
 
     public bool? Flag(string key) => Fields.TryGetValue(key, out JsonElement e) && (e.ValueKind == JsonValueKind.True || e.ValueKind == JsonValueKind.False)
         ? e.GetBoolean() : null;
@@ -46,20 +48,55 @@ public static class TelemetryReader
         @"\[Perf\] window \d+: (?<frames>\d+) frames in (?<seconds>[\d.]+) s\b.*?\bp95 (?<p95>[\d.]+),.*?\bmax (?<max>[\d.]+) ms, over 20 ms (?<over20>\d+), over 35 ms (?<over35>\d+);",
         RegexOptions.CultureInvariant);
 
-    // Each subfolder of root is a phone (a pull folder, or a phone's telemetry folder); root itself when it holds lines.
+    // Each subfolder of root is a pull (a pull folder, or a phone's telemetry folder); root's own files when it holds lines
+    // (its own only: its subfolders are pulls of their own). Pulls that share a session are one phone pulled more than
+    // once (task 38: a tester pulled on day 7 and again on day 30) and are read as one, each line once.
     public static List<Phone> ReadAll(string root)
     {
-        var folders = Directory.GetDirectories(root).OrderBy(d => d, StringComparer.Ordinal).ToList();
+        var pulls = Directory.GetDirectories(root).OrderBy(d => d, StringComparer.Ordinal).Select(d => ReadPhone(d)).ToList();
         if (Directory.GetFiles(root, "*.jsonl").Length > 0)
-            folders.Insert(0, root);
-        return folders.Select(ReadPhone).Where(p => p.Lines.Count > 0 || p.Broken > 0).ToList();
+            pulls.Insert(0, ReadPhone(root, SearchOption.TopDirectoryOnly));
+        pulls = pulls.Where(p => p.Lines.Count > 0 || p.Broken > 0).ToList();
+        var phones = new List<Phone>();
+        foreach (Phone pull in pulls)
+        {
+            var sessions = new HashSet<string>(pull.Lines.Select(l => l.Session), StringComparer.Ordinal);
+            Phone? same = phones.FirstOrDefault(p => p.Lines.Any(l => sessions.Contains(l.Session)));
+            if (same is null)
+            {
+                phones.Add(pull);
+                continue;
+            }
+            var seen = new HashSet<(string, long)>(same.Lines.Select(l => (l.Session, l.Seq)));
+            foreach (TelemetryLine line in pull.Lines)
+            {
+                if (seen.Add((line.Session, line.Seq)))
+                    same.Lines.Add(line);
+                else
+                    same.Doubled++;
+            }
+            same.Name += " + " + pull.Name;
+            same.Broken += pull.Broken;
+            same.Doubled += pull.Doubled;
+            same.FrameP95.AddRange(pull.FrameP95);
+            same.Frames += pull.Frames;
+            same.FramesOver35 += pull.FramesOver35;
+            Order(same);
+        }
+        return phones;
     }
 
-    public static Phone ReadPhone(string folder)
+    private static void Order(Phone phone)
+    {
+        var starts = phone.Lines.GroupBy(l => l.Session).ToDictionary(g => g.Key, g => g.Min(l => l.Time));
+        phone.Lines = phone.Lines.OrderBy(l => starts[l.Session]).ThenBy(l => l.Session, StringComparer.Ordinal).ThenBy(l => l.Seq).ToList();
+    }
+
+    public static Phone ReadPhone(string folder, SearchOption depth = SearchOption.AllDirectories)
     {
         var phone = new Phone { Name = Path.GetFileName(folder.TrimEnd('/', '\\')) };
         var seen = new HashSet<(string, long)>();
-        foreach (string file in Directory.GetFiles(folder, "*.jsonl", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+        foreach (string file in Directory.GetFiles(folder, "*.jsonl", depth).OrderBy(f => f, StringComparer.Ordinal))
         {
             foreach (string raw in ReadShared(file))
             {
@@ -125,7 +162,7 @@ public static class TelemetryReader
             {
                 Version = root.TryGetProperty("v", out JsonElement v) && v.TryGetInt32(out int version) ? version : 1,
                 Seq = sequence, Time = time, Session = session.GetString()!, Event = name.GetString()!,
-                SessionSeconds = root.TryGetProperty("st", out JsonElement st) && st.ValueKind == JsonValueKind.Number ? st.GetDouble() : double.NaN,
+                SessionSeconds = root.TryGetProperty("st", out JsonElement st) && st.ValueKind == JsonValueKind.Number && st.TryGetDouble(out double own) && double.IsFinite(own) ? own : double.NaN,
                 Run = root.TryGetProperty("run", out JsonElement run) && run.ValueKind == JsonValueKind.String ? run.GetString() : null,
             };
             foreach (JsonProperty property in root.EnumerateObject())
@@ -135,7 +172,7 @@ public static class TelemetryReader
             }
             return line;
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or FormatException or OverflowException)
         {
             return null;
         }

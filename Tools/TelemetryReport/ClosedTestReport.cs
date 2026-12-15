@@ -79,6 +79,8 @@ public static class ClosedTestReport
             var active = new HashSet<DateOnly>(phone.Lines.Where(l => l.Event == "session_start").Select(l => Day(l.Time)));
             for (int i = 0; i < RetentionDays.Length; i++)
             {
+                if (day > DateOnly.MaxValue.AddDays(-RetentionDays[i]))
+                    continue;
                 DateOnly target = day.AddDays(RetentionDays[i]);
                 if (target > lastDay)
                     continue;
@@ -96,8 +98,10 @@ public static class ClosedTestReport
         var all = phones.SelectMany(p => p.Lines).ToList();
         if (all.Count == 0)
             return "# The closed test\n\nNo telemetry lines were read.\n";
-        DateOnly lastDay = all.Max(l => Day(l.Time));
         var sessions = phones.SelectMany(p => p.Lines.GroupBy(l => l.Session).Select(g => (Phone: p, Lines: g.OrderBy(l => l.Seq).ToList()))).ToList();
+        // The last day read: the latest session start (task 38) - a line from a clock thrown ahead mid-session would
+        // otherwise make every cohort old enough for D7 and D30, with nobody back.
+        DateOnly lastDay = sessions.Select(s => s.Lines.FirstOrDefault(l => l.Event == "session_start") ?? s.Lines[0]).Max(l => Day(l.Time));
         int jumped = sessions.Count(s => ClockJumped(s.Lines));
         md.AppendLine("# The closed test: telemetry against docs/59 section 5").AppendLine();
         md.AppendLine($"{phones.Count} phones, {sessions.Count} sessions (launches), {all.Count} lines, Istanbul days {all.Min(l => Day(l.Time)):yyyy-MM-dd} to {lastDay:yyyy-MM-dd}. " +
