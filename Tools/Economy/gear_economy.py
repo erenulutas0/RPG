@@ -9,6 +9,9 @@ half of what the dying floor paid), and spends at the Anvil after every run.
     python Tools/Economy/gear_economy.py                 # the tables docs/54 quotes
     python Tools/Economy/gear_economy.py --players 4000  # more players a cell (default 2000)
     python Tools/Economy/gear_economy.py --video         # docs/58 section 4a: the x1.5 gold video on the tiers' payouts
+    python Tools/Economy/gear_economy.py --five Tools/Economy/income-five-floors-2026-12-15.csv
+        # docs/79 (task 31): today's income against five floors' - runs and days to +3/+6/+9, where a player stalls,
+        # the video's worth, and the proposal of a material of floors 4 and 5 (--deep-material)
         # --watch-rates 0,30,60,100 --multiplier 150 --min-gold 10 --from-run 2 --video-seconds 30
         # --policies forged,matched --cohorts careful,first-card,clumsy --multipliers 125,150,175,200
 
@@ -170,6 +173,13 @@ def _whole(amount, rng):
     return base + (1 if rng.random() < amount - base else 0)
 
 
+def _boss_floors(row):
+    n = 0
+    while ("bosses_f%d" % (n + 1)) in row:
+        n += 1
+    return n
+
+
 def run_loot(row, rng, tier="forged"):
     """One run's banked loot under the gold's rule: a floor cleared keeps all; the floor died on keeps half.
     On a tier above Forged the gold, materials and booster chances carry the tier's reward (Forged draws as it did)."""
@@ -179,7 +189,9 @@ def run_loot(row, rng, tier="forged"):
     died_on = None if completed else cleared + 1
     loot = defaultdict(float)
     loot["gold"] = row["banked"] if TIER_GOLD[tier] == 1 else float(round(row["banked"] * TIER_GOLD[tier]))
-    for floor in (1, 2, 3):
+    # The floors with a boss (the finale, the last, has none): today 1-3, five floors' 1-5. Floors 4 and 5 drop no
+    # material of their own (GearCurrency.TryMaterialOfFloor), but seals, boosters and items as any floor (LootRule).
+    for floor in range(1, _boss_floors(row) + 1):
         played = floor <= cleared or floor == died_on
         if not played:
             continue
@@ -187,14 +199,16 @@ def run_loot(row, rng, tier="forged"):
         elites = int(row["elites_f%d" % floor])
         bosses = int(row["bosses_f%d" % floor])
         if floor <= cleared:
-            m, n = MAT_PER_CLEAR[floor]
-            loot[m] += _whole(n * reward, rng)
+            if floor in MAT_PER_CLEAR:
+                m, n = MAT_PER_CLEAR[floor]
+                loot[m] += _whole(n * reward, rng)
             if rng.random() < min(1.0, SCROLL_PER_CLEAR * reward):
                 loot["scroll"] += 1
-        m, n = MAT_PER_ELITE[floor]
-        dropped = n * elites if reward == 1 else sum(_whole(n * reward, rng) for _ in range(elites))
-        # The game keeps what a death does not take (RunLoot.Settle loses floor(n x the risk)): ceil of an odd half.
-        loot[m] += dropped - math.floor(dropped * (1 - keep))
+        if floor in MAT_PER_ELITE:
+            m, n = MAT_PER_ELITE[floor]
+            dropped = n * elites if reward == 1 else sum(_whole(n * reward, rng) for _ in range(elites))
+            # The game keeps what a death does not take (RunLoot.Settle loses floor(n x the risk)): ceil of an odd half.
+            loot[m] += dropped - math.floor(dropped * (1 - keep))
         for _ in range(elites):
             if rng.random() < min(1.0, SEAL_PER_ELITE * reward) * keep:
                 loot["seal"] += 1
@@ -333,7 +347,7 @@ def _levels_power_cached(levels):
 
 def simulate_paths(rows, tier_policy="forged", watch_rate=0.0, multiplier_percent=VIDEO_MULTIPLIER_PERCENT,
                    min_gold=VIDEO_MIN_GOLD, from_run=VIDEO_FROM_RUN, video_seconds=VIDEO_SECONDS, items=4, players=2000,
-                   boosters=True, efsun_share=0.25, seed=58, max_runs=1500):
+                   boosters=True, efsun_share=0.25, seed=58, max_runs=1500, milestones=VIDEO_MILESTONES, stalls_wanted=False):
     """docs/58 section 4a: each player's road to a full +9 set, with the result screen's gold video and a tier policy.
 
     tier_policy "forged" stays on Forged. "matched" moves up one tier after a run once this profile has walked out of the
@@ -357,6 +371,7 @@ def simulate_paths(rows, tier_policy="forged", watch_rate=0.0, multiplier_percen
         tier = 0
         walked_out = set()
         rec = {"hit": {}, "moved": {}, "videos": 0, "bonus": 0, "gap": (0, 0.0)}
+        stalls = [] if stalls_wanted else None
         hours = 0.0
         last_gain = (0, 0.0)
         for run in range(1, max_runs + 1):
@@ -380,19 +395,37 @@ def simulate_paths(rows, tier_policy="forged", watch_rate=0.0, multiplier_percen
                     rec["gap"] = (run - last_gain[0], hours - last_gain[1])
                 last_gain = (run, hours)
             best, low = max(p.levels), min(p.levels)
-            for name, ok in (("one +6", best >= 6), ("one +9", best >= 9), ("set +6", low >= 6), ("set +9", low >= 9)):
-                if ok and name not in rec["hit"]:
+            for name in milestones:
+                if name not in rec["hit"] and (best if name.startswith("one") else low) >= int(name[-1]):
                     rec["hit"][name] = (run, hours)
+            if stalls is not None:
+                stalls.append(_blocker(p, items))
             if "set +9" in rec["hit"]:
                 break
             if tier_policy == "matched" and tier + 1 < len(TIERS) and tier in walked_out and \
                     _levels_power_cached(tuple(p.levels)) >= TIER_MATCHED_POWER[TIERS[tier + 1]] - 1e-9:
                 tier += 1
                 rec["moved"][TIERS[tier]] = run + 1
-        for name in VIDEO_MILESTONES:
+        for name in milestones:
             rec["hit"].setdefault(name, (max_runs + 1, hours))
+        if stalls is not None:
+            rec["stalls"] = stalls
+            rec["left"] = dict(p.res)
         records.append(rec)
     return records
+
+
+def _blocker(p, items):
+    """What the next strike waits for after the anvil: None when the set is +9 (nothing left to buy), else "gold" or the
+    material short (the first short one)."""
+    target = next((j for j in range(items) if p.levels[j] < 9), None)
+    if target is None:
+        return None
+    L = p.levels[target]
+    if p.res["gold"] < GOLD[L]:
+        return "gold"
+    mat = MATERIAL[L]
+    return mat[0] if mat and p.res[mat[0]] < mat[1] else "gold"
 
 
 def quartiles(values):
@@ -539,6 +572,84 @@ def video_report(income, args):
                     _sooner(p50(base, "set +9"), full)))
 
 
+MAT_NAMES = {"E": "Ember", "Q": "Quicksilver", "S": "Spore", "D": "deep (proposed)"}
+FIVE_MILESTONES = ("one +3", "one +6", "one +9", "set +9")
+
+
+def use_deep_material():
+    """docs/79's proposal: floors 4 and 5 drop a material of their own (its name is the owner's), 2 a clear and 1 an
+    elite as floors 1-3 do, and it pays for the +9 strike in the Spore's place (+8 keeps the Spore)."""
+    MAT_PER_CLEAR[4] = MAT_PER_CLEAR[5] = ("D", 2)
+    MAT_PER_ELITE[4] = MAT_PER_ELITE[5] = ("D", 1)
+    MATERIAL[8] = ("D", 6)
+
+
+def five_report(today, five, args):
+    """docs/79: today's climb against five floors, at docs/58's calendar (an hour of play a day)."""
+    cohorts = args.cohorts.split(",")
+    sources = (("today", today), ("five floors", five))
+    print("## Income a run and an hour (mean, Forged)\n")
+    print("| Cohort | Climb | Completed | Minutes a run | Gold a run | Gold an hour | Ember | Quicksilver | Spore | Deep | Forge Seal | Hammer | Items |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for c in cohorts:
+        for name, income in sources:
+            rows = income[c]
+            m = mean_loot(rows)
+            minutes = sum(r["minutes"] for r in rows) / len(rows)
+            print("| %s | %s | %.0f %% | %.1f | %.0f | %.0f | %.2f | %.2f | %.2f | %.2f | %.2f | %.3f | %.2f |" % (
+                c, name, 100.0 * sum(r["completed"] for r in rows) / len(rows), minutes, m.get("gold", 0),
+                m.get("gold", 0) * 60.0 / minutes, m.get("E", 0), m.get("Q", 0), m.get("S", 0), m.get("D", 0),
+                m.get("seal", 0), m.get("hammer", 0), m.get("items", 0)))
+    results = {}
+    for c in cohorts:
+        for name, income in sources:
+            for rate in (0, 100):
+                results[(c, name, rate)] = simulate_paths(income[c], watch_rate=rate / 100.0, players=args.players,
+                                                          milestones=FIVE_MILESTONES, stalls_wanted=(rate == 0))
+
+    def p50(recs, milestone):
+        return quartiles([r["hit"][milestone][0] for r in recs])[1], quartiles([r["hit"][milestone][1] for r in recs])[1]
+
+    print("\n## Runs and days to each milestone (P50 runs (days at an hour a day); four items, boosters, a quarter of gold "
+          "to efsun, no video)\n")
+    print("| Cohort | Climb | One +3 | One +6 | One +9 | Set +9 | Set +9, P90 runs |")
+    print("|---|---|---|---|---|---|---|")
+    for c in cohorts:
+        for name, _ in sources:
+            recs = results[(c, name, 0)]
+            cells = ["%d (%.1f d)" % p50(recs, m) for m in FIVE_MILESTONES]
+            print("| %s | %s | %s | %d |" % (c, name, " | ".join(cells), quartiles([r["hit"]["set +9"][0] for r in recs])[2]))
+
+    print("\n## What the next strike waits for, run by run until set +9 (share of runs after the anvil; P50 player)\n")
+    print("| Cohort | Climb | Gold | Ember | Quicksilver | Spore | Deep | Longest stretch without a level, runs P50 / P90 | "
+          "Left over at set +9 (mean): Ember / Quicksilver / Spore |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for c in cohorts:
+        for name, _ in sources:
+            recs = results[(c, name, 0)]
+            counts = defaultdict(int)
+            total = 0
+            for r in recs:
+                for b in r["stalls"]:
+                    if b is not None:
+                        counts[b] += 1
+                        total += 1
+            share = lambda k: "%.0f %%" % (100.0 * counts[k] / total) if total else "-"
+            q = quartiles([r["gap"][0] for r in recs])
+            done = [r for r in recs if "set +9" in r["hit"] and r["hit"]["set +9"][0] <= 1500]
+            left = " / ".join("%.0f" % (sum(r["left"].get(k, 0) for r in done) / max(1, len(done))) for k in ("E", "Q", "S"))
+            print("| %s | %s | %s | %s | %s | %s | %s | %d / %d | %s |" % (
+                c, name, share("gold"), share("E"), share("Q"), share("S"), share("D"), q[1], q[2], left))
+
+    print("\n## The x%.2f gold video: how much sooner a player who takes every one gets there (P50)\n" % (VIDEO_MULTIPLIER_PERCENT / 100.0))
+    print("| Cohort | Climb | One +6 | One +9 | Set +9 |")
+    print("|---|---|---|---|---|")
+    for c in cohorts:
+        for name, _ in sources:
+            base, full = results[(c, name, 0)], results[(c, name, 100)]
+            print("| %s | %s | %s |" % (c, name, " | ".join(_sooner(p50(base, m), p50(full, m)) for m in ("one +6", "one +9", "set +9"))))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--players", type=int, default=2000)
@@ -552,8 +663,15 @@ def main():
     parser.add_argument("--policies", default="forged,matched", help="forged (stays) and/or matched (moves up)")
     parser.add_argument("--cohorts", default="careful,first-card,clumsy")
     parser.add_argument("--multipliers", default="125,150,175,200", help="the sensitivity table's multipliers, percent")
+    parser.add_argument("--five", default="", help="docs/79: a five-floor income csv, read against today's")
+    parser.add_argument("--deep-material", action="store_true", help="docs/79's proposal: floors 4-5 drop a material for +9")
     args = parser.parse_args()
     income = load_income()
+    if args.deep_material:
+        use_deep_material()
+    if args.five:
+        five_report(income, load_income(args.five), args)
+        return
     if args.video:
         video_report(income, args)
         return
