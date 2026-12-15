@@ -104,6 +104,15 @@ public static class Admin
         if (File.Exists(partial))
             File.Delete(partial);
         Copy(databasePath, partial);
+        // One self-contained file (task 35: the soak found the partial copy's -wal and -shm left beside the backup): the
+        // copy leaves WAL mode before it is checked, so the check opens no WAL beside it.
+        using (var connection = new SqliteConnection($"Data Source={partial};Pooling=False"))
+        {
+            connection.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=DELETE;";
+            command.ExecuteNonQuery();
+        }
         string check = Check(partial);
         if (check != "ok")
         {
