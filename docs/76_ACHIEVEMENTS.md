@@ -168,7 +168,45 @@ earned in development builds today.
 
 ## 4. When each is earned, by simulated players
 
-ACH_RESULT
+`AchievementResearch.WhenEachIsEarned`: 40 simulated players for each hero (V Vanguard, I Ilya) and each of the careful, first-card and
+clumsy cohorts. Each player plays 60 runs of today's climb in a row, typical hands, and the run's floor results are turned into the engine's
+events.
+
+How to read a cell:
+- "40/40" is how many players earned it in their 60 runs.
+- "run" is the median run it came in.
+- "min" is the median simulated play time by then.
+- A person's time is about 1.7 times that: the owner plays a floor in 7-9 minutes, the pilots in 4-5. So "the first hour" means 35 simulated
+  minutes or less in every cell.
+
+| Achievement | careful | first-card | clumsy | When |
+|---|---|---|---|---|
+| ach_a_better_bargain | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
+| ach_a_quiet_bell | I 0/40, run -, - min; V 0/40, run -, - min | I 0/40, run -, - min; V 0/40, run -, - min | I 0/40, run -, - min; V 0/40, run -, - min | practically never |
+| ach_another_tomorrow | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 18 min | the first hour |
+| ach_first_footstep | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
+| ach_found_not_bought | I 40/40, run 4, 57 min; V 40/40, run 3, 42 min | I 40/40, run 6, 84 min; V 40/40, run 4, 44 min | I 40/40, run 5, 59 min; V 40/40, run 6, 58 min | later |
+| ach_no_more_waiting | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
+| ach_one_more_page | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
+| ach_upward_bound | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
+| ach_vanguard_first_shift | V 40/40, run 1, 14 min | V 40/40, run 1, 14 min | V 40/40, run 1, 4 min | the first hour |
+| ach_vanguard_no_easy_debt | V 0/40, run -, - min | V 0/40, run -, - min | V 0/40, run -, - min | practically never |
+| ach_vanguard_the_unbroken_watch | V 40/40, run 2, 29 min | V 40/40, run 4, 50 min | V 40/40, run 8, 72 min | later |
+| ach_what_could_go_wrong | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
+
+**What the simulation can feed:** floors entered and cleared, altars, chests, the Warden's harm, evolutions, the finale's walk-out, deaths.
+That covers the twelve above. The other 48 read hits, kills, statuses or inputs, which the simulation's results do not keep per event; they
+wait for the scene's events (section 3).
+
+**What the table says:**
+- Nine of the twelve come in the first hour, mostly in the very first run.
+- *Found, Not Bought* takes 3-6 runs.
+- *The Unbroken Watch* takes 2-8 runs, by cohort.
+- *A Quiet Bell* and *No Easy Debt* (a floor or the Foundry cleared with no altar) never come. The pilots take every altar. A person who
+  leaves one earns them at once, so "practically never" is the pilots' habit, not the condition's difficulty.
+- *One More Page* (a weapon evolved) comes in the first run for nearly everyone. That reads `FoundryResult.Evolutions` as the first-run
+  simulation keeps it. If evolutions really come that early, its condition could ask for more, for example two in a run.
+
 
 ## 5. The save section (proposed; `ProfileSaveData`'s version is not raised)
 
