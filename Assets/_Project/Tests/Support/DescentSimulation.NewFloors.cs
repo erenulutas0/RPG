@@ -370,7 +370,7 @@ namespace Cryptforge.Tests
                     return;
                 // docs/80 d1: with the lever, only on the frames the horde's clock stepped (Encounter's TickHorde, earlier in
                 // the frame): a horde, no Forge, no descent, no walk out of the gate.
-                if (_levers.RuleClockFollowsHorde && (_horde == null || _nonCombat || _descending || _gateExitOpen))
+                if (!RuleSteps)
                     return;
                 _ruleClock += Step;
                 if (_choirBell != null)
@@ -516,6 +516,11 @@ namespace Cryptforge.Tests
                 LeashHorde(map.Nav);
             }
 
+            // docs/80 d1: whether the rule steps this frame - always without FoundryLevers.RuleClockFollowsHorde; with it, only
+            // when the horde's clock does (a horde, no Forge, no descent, no walk out of the gate). A still rule is a silent one:
+            // its frozen swing sends the pilot to no shelter, as the scene's player walks on past a bell that does not ring.
+            private bool RuleSteps => !_levers.RuleClockFollowsHorde || !(_horde == null || _nonCombat || _descending || _gateExitOpen);
+
             // ---- The pilot --------------------------------------------------------------------------------------------
 
             // The new floor's shelter, where the court's pilot shelters from the pit's spill: the bell's or the ash's. False,
@@ -525,7 +530,7 @@ namespace Cryptforge.Tests
                 gx = x;
                 gy = y;
                 stop = PilotArrived;
-                if (!NewFloorOn)
+                if (!NewFloorOn || !RuleSteps)
                     return false;
                 if (_choirBell != null)
                     return NineConducts()

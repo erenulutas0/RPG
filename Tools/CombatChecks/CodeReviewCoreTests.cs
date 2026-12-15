@@ -58,8 +58,8 @@ namespace Cryptforge.Tests
         public void TheLeversSize()
         {
             var md = new System.Text.StringBuilder();
-            md.AppendLine("| Cohort | Hero | Lever | Reached 4 | Cleared 4 | Cleared 5 | Completed | Tolls a floor-4 run | Struck a floor-4 run |");
-            md.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            md.AppendLine("| Cohort | Hero | Lever | Reached 4 | Cleared 4 | Cleared 5 | Completed | Tolls a floor-4 run | Struck a floor-4 run | Floor 4 not cleared: outcome (killer) | Floor 4 P50 s |");
+            md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
             int[] seeds = FoundryBatch.Seeds(1, 400);
             foreach (string cohortName in new[] { "careful", "clumsy" })
             foreach (Func<DescentSimulation.FoundryHero> make in new Func<DescentSimulation.FoundryHero>[] { DescentSimulation.Vanguard, DescentSimulation.CinderArcanist })
@@ -74,8 +74,10 @@ namespace Cryptforge.Tests
                 int cleared4 = fours.Count(f => f.Outcome == DescentSimulation.FoundryOutcome.Cleared);
                 int cleared5 = batch.Runs.Select(r => FoundryBatch.FloorOf(r, 5)).Count(f => f != null && f.Outcome == DescentSimulation.FoundryOutcome.Cleared);
                 int done = batch.Runs.Count(r => FoundryBatch.FinaleOf(r) is DescentSimulation.FoundryResult x && x.WalkedOut);
+                string ends = string.Join(", ", fours.Where(f => f.Outcome != DescentSimulation.FoundryOutcome.Cleared)
+                    .GroupBy(f => f.Outcome + " (" + (f.Killer ?? "-") + ")").OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key + " " + g.Count()));
                 md.AppendLine(System.FormattableString.Invariant(
-                    $"| {cohortName} | {batch.Hero.Name} | {(on ? "on" : "off")} | {fours.Count} | {cleared4} | {cleared5} | {done} | {(fours.Count == 0 ? 0 : fours.Average(f => f.BellTolls)):0.00} | {(fours.Count == 0 ? 0 : fours.Average(f => f.BellStruck)):0.00} |"));
+                    $"| {cohortName} | {batch.Hero.Name} | {(on ? "on" : "off")} | {fours.Count} | {cleared4} | {cleared5} | {done} | {(fours.Count == 0 ? 0 : fours.Average(f => f.BellTolls)):0.00} | {(fours.Count == 0 ? 0 : fours.Average(f => f.BellStruck)):0.00} | {ends} | {(fours.Count == 0 ? 0 : fours.Select(f => f.FloorSeconds).OrderBy(x => x).ElementAt(fours.Count / 2)):0} |"));
             }
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? TestContext.CurrentContext.TestDirectory;
             System.IO.Directory.CreateDirectory(output);
