@@ -145,7 +145,9 @@ namespace Cryptforge.Tests
                 DuelEventKind.Primed, DuelEventKind.Wound, DuelEventKind.Bleed, DuelEventKind.Turned, DuelEventKind.Retort,
                 DuelEventKind.Mark, DuelEventKind.Kindle
             }));
-            var expected = Enumerable.Range(DuelCredits.FirstSixHeroEffect, DuelCredits.Count - DuelCredits.FirstSixHeroEffect)
+            // The six-hero table's own effects (docs/74 section 11's Pin and Mines are the shared weapons' table's alone,
+            // ArenaSharedWeaponsTests).
+            var expected = Enumerable.Range(DuelCredits.FirstSixHeroEffect, (int)ArenaEffect.ScatterShot + 1 - DuelCredits.FirstSixHeroEffect)
                 .Select(i => (ArenaEffect)i).Where(e => e != ArenaEffect.QuicksilverFlurry && e != ArenaEffect.Overclock).ToArray();
             Assert.That(credited, Is.SupersetOf(expected), "every new effect deals or keeps something somewhere");
         }

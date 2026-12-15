@@ -60,6 +60,16 @@ namespace Cryptforge.Arena
         // Phase Dash is pressed with the foe beyond the weapon's reach + DashGap.
         public const int DashGap = 1_000;
 
+        // docs/74 section 11 (task 37), the shared weapons' table only (SharedWeaponsHashInto). The Gravity Anvil's pin:
+        // GravityAnvilRule.DazeSeconds 0.8 s. Ember Mines (EmberMineRule): a mine 1.6 from the wielder, armed in 0.3 s,
+        // bursting with the foe within 0.8, lying at most 6 s, eight at once.
+        public const int PinDazeTicks = 48;
+        public const int MineRingMilli = 1_600;
+        public const int MineArmTicks = 18;
+        public const int MineTriggerMilli = 800;
+        public const int MineLifeTicks = 360;
+        public const int MineCap = 8;
+
         internal static void HashInto(ref ulong hash)
         {
             foreach (int value in new[]
@@ -78,6 +88,12 @@ namespace Cryptforge.Arena
                          StrideMilli, StrideGapTicks, BleedPermille, BleedPayments, BleedEveryTicks, RetortBankMilli,
                          RetortFlarePermille, KindleMaxStacks, KindleStepPermille, DashGap
                      })
+                hash = ArenaHash.Mix(hash, value);
+        }
+
+        internal static void SharedWeaponsHashInto(ref ulong hash)
+        {
+            foreach (int value in new[] { PinDazeTicks, MineRingMilli, MineArmTicks, MineTriggerMilli, MineLifeTicks, MineCap })
                 hash = ArenaHash.Mix(hash, value);
         }
     }
@@ -109,6 +125,8 @@ namespace Cryptforge.Arena
 
         // docs/74: the six heroes' table, sealed beside Current. Only tests and research ask for it until the lead decides.
         public const int SixHeroesVersion = 3;
+        // docs/74 section 11 (task 37): the six heroes with docs/70's three shared weapons, each hero carrying them.
+        public const int SharedWeaponsVersion = 4;
         public const string Riftblade = "hero_riftblade";
         public const string Bastion = "hero_bastion";
         public const string Voltwright = "hero_voltwright";
@@ -130,6 +148,7 @@ namespace Cryptforge.Arena
         public const string ScatterShot = "ability_scatter_shot";
 
         public static readonly ArenaRules SixHeroes = SixHeroTable();
+        public static readonly ArenaRules SharedWeapons = SharedWeaponsTable();
 
         private ArenaHero[] _heroes;
         private ArenaWeapon[] _weapons;
@@ -162,7 +181,9 @@ namespace Cryptforge.Arena
         // The Conductive stand-in (docs/74 section 6): an arc of this share of a shell's landing on the foe after each shell,
         // one more under Overclock. The six-hero table's only; 0 is no arc.
         public int ArcPermille { get; private set; }
-        public bool IsSixHeroes => Version == SixHeroesVersion;
+        // The six heroes' mechanics and fields: version 3 and the tables built on it.
+        public bool IsSixHeroes => Version == SixHeroesVersion || Version == SharedWeaponsVersion;
+        public bool IsSharedWeapons => Version == SharedWeaponsVersion;
 
         private ArenaRules()
         {
@@ -351,6 +372,38 @@ namespace Cryptforge.Arena
             rules._weapons = weapons.ToArray();
             rules._skills = skills.ToArray();
             rules.ArcPermille = 250;
+            rules.Seal();
+            return rules;
+        }
+
+        public const string GravityAnvil = "weapon_gravity_anvil";
+        public const string EmberMines = "weapon_ember_mines";
+        public const string SearingLance = "weapon_searing_lance";
+
+        // docs/74 section 11: the six-hero table with docs/70's three shared weapons, which every hero carries beside its
+        // own. In the lane: the Anvil a blast that pins (48 every 1.8 s at 3.5); the Mines a field on the lane (34 a burst,
+        // a mine every 1.0 s with the foe within 2.4); the Lance a heavy blow at 4 (40 every 1.6 s; it kites) - its line
+        // and its +50 % on elites have nothing to strike with one foe and no elite, so the lane plays its blow alone.
+        private static ArenaRules SharedWeaponsTable()
+        {
+            ArenaRules six = SixHeroTable();
+            var weapons = new List<ArenaWeapon>(six._weapons)
+            {
+                new ArenaWeapon(GravityAnvil, "Gravity Anvil", 48_000, 108, 3_500, false, ArenaWeaponPattern.Pin, 0, 0, 1000),
+                new ArenaWeapon(EmberMines, "Ember Mines", 34_000, 60, 2_400, false, ArenaWeaponPattern.Mines, 0, 0, 1000),
+                new ArenaWeapon(SearingLance, "Searing Lance", 40_000, 96, 4_000, true, ArenaWeaponPattern.DirectHit, 0, 0, 1000)
+            };
+            var heroes = new List<ArenaHero>();
+            foreach (ArenaHero h in six._heroes)
+            {
+                var carried = new List<string>(h.WeaponIds) { GravityAnvil, EmberMines, SearingLance };
+                heroes.Add(new ArenaHero(h.Id, h.Name, h.Health, h.SpeedPerTick, h.BurnOnHit, h.DamagePermille, h.HealthPermille,
+                    new List<string>(h.SkillIds).ToArray(), carried.ToArray(), h.ReachBonus, h.PlatePoints, h.Passive));
+            }
+            var rules = (ArenaRules)six.MemberwiseClone();
+            rules.Version = SharedWeaponsVersion;
+            rules._heroes = heroes.ToArray();
+            rules._weapons = weapons.ToArray();
             rules.Seal();
             return rules;
         }
@@ -551,6 +604,9 @@ namespace Cryptforge.Arena
             if (IsSixHeroes)
             {
                 DuelRules.SixHeroesHashInto(ref hash);
+                // docs/74 section 11: the shared weapons' constants, mixed in for their table alone, so version 3's input stands.
+                if (IsSharedWeapons)
+                    DuelRules.SharedWeaponsHashInto(ref hash);
                 foreach (ArenaHero h in _heroes)
                 {
                     hash = ArenaHash.Mix(hash, h.ReachBonus);

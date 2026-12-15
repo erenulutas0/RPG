@@ -26,7 +26,15 @@ namespace Cryptforge.Arena
         Cleave = 1,
         Area = 2,
         // The Cinder Saw (docs/74 section 3): a ring round the wielder; in the lane, the foe within its reach. No rhythm.
-        Aura = 3
+        Aura = 3,
+        // docs/74 section 11 (task 37): the Gravity Anvil - its blow pins: the foe it lands on is dazed
+        // DuelRules.PinDazeTicks (no walk, no swing, no skill; its clocks run on), as Groundbreak's daze.
+        Pin = 4,
+        // Ember Mines: a ready weapon with the foe within its reach lays a mine on the lane between them,
+        // DuelRules.MineRingMilli from the wielder; armed after MineArmTicks it bursts when the foe stands within
+        // MineTriggerMilli (the weapon's damage, never critical); MineLifeTicks at most, MineCap at once (a new one takes
+        // the oldest's place).
+        Mines = 5
     }
 
     // A hero's passive in the lane beyond Ember Memory (ArenaHero.BurnOnHit), docs/74. None for the Vanguard and Ilya.
@@ -156,6 +164,9 @@ namespace Cryptforge.Arena
         Kindle = 30,
         SignalFlare = 31,
         PiercingVolley = 32,
-        ScatterShot = 33
+        ScatterShot = 33,
+        // docs/74 section 11 (task 37), the shared weapons' table only: the Anvil's pin (a Daze's effect) and a mine's burst.
+        Pin = 34,
+        Mines = 35
     }
 }

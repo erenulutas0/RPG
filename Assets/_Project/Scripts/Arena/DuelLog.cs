@@ -45,7 +45,10 @@ namespace Cryptforge.Arena
         // Side marked its foe (Value the mark's ticks; Effect the skill).
         Mark = 14,
         // Side's kindle stacks changed to Value; each kindle's extra is a Hit with Effect Kindle.
-        Kindle = 15
+        Kindle = 15,
+        // docs/74 section 11: Side laid a mine at Value (the lane's position, milli-units); its burst is a Hit with Effect
+        // Mines.
+        MineLaid = 16
     }
 
     public readonly struct DuelEvent
@@ -90,7 +93,8 @@ namespace Cryptforge.Arena
     public sealed class DuelLog
     {
         // 2: docs/74's events (Primed .. Kindle), made only by the six-hero table's matches.
-        public const int SchemaVersion = 2;
+        // 3: docs/74 section 11's MineLaid (the shared weapons' table; no older table writes it).
+        public const int SchemaVersion = 3;
 
         private readonly List<DuelEvent> _events = new List<DuelEvent>(512);
 

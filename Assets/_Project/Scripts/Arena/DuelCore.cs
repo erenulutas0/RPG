@@ -106,6 +106,12 @@ namespace Cryptforge.Arena
             public long Reach;
             public long Speed;
             public bool Kites;
+            // docs/74 section 11: the weapon's pattern (the Anvil's pin, the Mines' field) and the field's mines - their
+            // positions and ages, oldest first.
+            public ArenaWeaponPattern Pattern;
+            public long[] MineX = new long[DuelRules.MineCap];
+            public int[] MineAge = new int[DuelRules.MineCap];
+            public int Mines;
             public ArenaSkill[] Skills;
             public int[] SkillPower;
             public int[] SkillSlow;
@@ -415,6 +421,7 @@ namespace Cryptforge.Arena
                 Reach = (long)(weapon.Reach + hero.ReachBonus) * Precision,
                 Speed = (long)hero.SpeedPerTick * Precision * (10000 + Total(ArenaStat.MoveSpeed)) / 10000,
                 Kites = weapon.Kites,
+                Pattern = weapon.Pattern,
                 X = (long)entry * Precision,
                 Dice = ArenaRandom.Stream(seed, ArenaRandom.Crits, index)
             };
@@ -528,6 +535,9 @@ namespace Cryptforge.Arena
         private static void Act(Side s, Side foe, int tick, Sink sink)
         {
             long distance = Distance(s, foe);
+            // The field ages and bursts whatever its layer does, dazed or not.
+            if (s.Mines > 0)
+                StepMines(s, foe);
             if (s.StunTicks > 0)
             {
                 // Dazed: no swing and no skill; the clocks still run.
@@ -545,7 +555,14 @@ namespace Cryptforge.Arena
             s.Progress += s.OverclockTicks > 0 ? (10000L + s.AttackSpeed) * s.OverclockPermille / 1000 : 10000 + s.AttackSpeed;
             if (s.Progress >= need)
             {
-                if (distance <= s.Reach)
+                if (distance <= s.Reach && s.Pattern == ArenaWeaponPattern.Mines)
+                {
+                    // docs/74 section 11: a mine laid, nothing struck.
+                    s.Progress -= need;
+                    s.Strikes++;
+                    Lay(s, foe, tick, sink);
+                }
+                else if (distance <= s.Reach)
                 {
                     s.Progress -= need;
                     s.Strikes++;
@@ -561,6 +578,12 @@ namespace Cryptforge.Arena
                     Queue(s, ArenaEffect.Weapon, DuelEventKind.Strike, -1, s.Damage + extra, extra, rhythm, 0, 0, true);
                     if (s.BurnOnHit)
                         foe.PendingStacks++;
+                    // docs/74 section 11: the Anvil's blow pins, as a burn stack is caught at the strike.
+                    if (s.Pattern == ArenaWeaponPattern.Pin && DuelRules.PinDazeTicks > foe.PendingStun)
+                    {
+                        foe.PendingStun = DuelRules.PinDazeTicks;
+                        foe.PendingStunEffect = ArenaEffect.Pin;
+                    }
                     if (s.Passive != ArenaPassive.None || s.MarkTicks > 0)
                         StrikeExtras(s, s.Damage + extra, tick, sink);
                 }
@@ -590,6 +613,47 @@ namespace Cryptforge.Arena
             }
             Glyph(s, foe);
             Zone(s, foe);
+        }
+
+        // docs/74 section 11: a mine on the lane between the wielder and its foe, MineRingMilli out (inside the walls); past
+        // the cap it takes the oldest's place.
+        private static void Lay(Side s, Side foe, int tick, Sink sink)
+        {
+            int toward = foe.X >= s.X ? 1 : -1;
+            long x = Clamp(s.X + toward * (long)DuelRules.MineRingMilli * Precision);
+            if (s.Mines == DuelRules.MineCap)
+                Drop(s, 0);
+            s.MineX[s.Mines] = x;
+            s.MineAge[s.Mines] = 0;
+            s.Mines++;
+            sink.Emit(tick, DuelEventKind.MineLaid, s.Index, ArenaEffect.Mines, (int)x, 0, 0);
+        }
+
+        // Each mine one tick older; an armed one the foe stands at bursts (the weapon's damage, never critical); an old one
+        // goes.
+        private static void StepMines(Side s, Side foe)
+        {
+            for (int i = 0; i < s.Mines; i++)
+            {
+                s.MineAge[i]++;
+                if (s.MineAge[i] >= DuelRules.MineArmTicks && Math.Abs(foe.X - s.MineX[i]) <= (long)DuelRules.MineTriggerMilli * Precision)
+                {
+                    Queue(s, ArenaEffect.Mines, DuelEventKind.Hit, -1, s.Damage, 0, false, 0, 0, true);
+                    Drop(s, i--);
+                }
+                else if (s.MineAge[i] >= DuelRules.MineLifeTicks)
+                    Drop(s, i--);
+            }
+        }
+
+        private static void Drop(Side s, int index)
+        {
+            for (int j = index + 1; j < s.Mines; j++)
+            {
+                s.MineX[j - 1] = s.MineX[j];
+                s.MineAge[j - 1] = s.MineAge[j];
+            }
+            s.Mines--;
         }
 
         // What a skill's Skill event says it lasts (its Extra).
