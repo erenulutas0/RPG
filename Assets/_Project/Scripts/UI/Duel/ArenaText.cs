@@ -165,7 +165,11 @@ namespace Cryptforge.UI
         public static string Skip => Loc.Text("arena.skip", "Skip");
         public static string Dazed => Loc.Text("arena.dazed", "Dazed");
 
-        public static string Speed(int speed) => "x" + speed.ToString(CultureInfo.InvariantCulture);
+        // The replay asks for it every frame (DuelPlaybackView.Render): the few speeds are built once (docs/80 e1).
+        private static readonly string[] Speeds = { "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9" };
+
+        public static string Speed(int speed) =>
+            speed >= 0 && speed < Speeds.Length ? Speeds[speed] : "x" + speed.ToString(CultureInfo.InvariantCulture);
 
         // The boon a round dealt a side, with its value: "Force: +6% damage".
         public static string Boon(ArenaBoon boon)
