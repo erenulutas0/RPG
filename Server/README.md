@@ -13,6 +13,7 @@ is deployed; it is built and tested on one machine.
 | `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
 | `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
+| `tools/Drill/` | the update drill (task 21) | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
 compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
@@ -121,6 +122,34 @@ The server itself: `Server:Logging=json` writes one JSON line per request (route
 nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
 and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
 `OperationsTests.EveryAdminCommandRuns` runs each command above.
+
+### Updating the server (task 21)
+
+1. **Back up** (`admin backup`), as above.
+2. **Stop it gracefully**: Ctrl+C, SIGTERM, or the service manager's stop. The listener closes; the requests in flight finish
+   within `Server:StopSeconds` (30 by default); the league closer and retention end; then the WAL is folded into the
+   database. The log says `stopped: the WAL is folded into the database`. A kill or a crash skips all this and loses
+   nothing committed: the next start reads the WAL.
+3. **Start the new build.** It migrates the schema forward. It refuses, before writing a byte, a file it does not
+   understand:
+   - not SQLite;
+   - a schema newer than its own (an older build started on a newer database);
+   - tables that are not what its migrations make at the file's version.
+   The refusal names the file and why. Then run the right build, or restore a backup.
+4. **A rules change** is `Server:Rules`:
+   - `current`, today's table, is the default;
+   - `six` is docs/74's table.
+   Phones on the other table get 426 `update_required` for new fights. A fight already made is still answered by its key
+   under either table. `admin replay` re-runs a match under the table it was fought under.
+
+**The drill**, one command: a running server is updated under load while clients retry, a rules change and a season's
+turn fall in the same minute, and every answer is checked against the database.
+
+    dotnet run --project Server/tools/Drill -c Release -- 200 4 8                        # 200 players, 4 fights each, 8 s down
+    dotnet run --project Server/tools/Drill -c Release -- 200 4 8 E:/server-tmp/drill hard  # the stop cuts connections
+
+Its exit code is 0 only when no fight is missing, doubled or unanswered. Results: see the PR of task 21. `DrillTests`
+runs both stops with 40 players.
 
 ## Load (task 14)
 
