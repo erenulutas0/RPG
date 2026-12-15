@@ -32,8 +32,8 @@ public static class SoakRun
     public sealed record Report(Options Options, IReadOnlyList<Minute> Minutes, int Stored, int Missing, int Doubled, int Unanswered,
         bool BackupOk, bool SeasonTurned, double Seconds);
 
-    // Wednesday 2027-01-06 00:00 UTC: two of the season's last week's days at 60 times are two wall hours, so the season
-    // (week 4 of season 1, Leagues.Epoch 2026-12-14) turns two hours in.
+    // Wednesday 2027-01-06 00:00 UTC: the five days to Monday 2027-01-11, the end of week 4 of season 1 (Leagues.Epoch
+    // 2026-12-14), are two wall hours at 60 times, so the season turns two hours in.
     public static readonly DateTimeOffset Start = new(2027, 1, 6, 0, 0, 0, TimeSpan.Zero);
 
     private sealed class Player
