@@ -32,9 +32,22 @@ namespace Cryptforge.Tests
         [Test]
         public void NoTurkishPluralAfterANumber()
         {
-            var plural = new Regex(@"(\d|\})\s+\p{L}*(lar|ler)\b", RegexOptions.CultureInvariant);
+            // The plural with its case ending too ("{0} düşmanlara", "3 rakiplerden"; task 38), and after a number written out.
+            // A number's placeholder only: "{weapon} vuruşları" (the weapon's strikes) is right.
+            var plural = new Regex(@"(\d|\{(\d[^}]*|count|amount|value|n|gold|seconds)\}|\b(iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\b)\s+\p{L}*(lar|ler)\p{L}*\b", RegexOptions.CultureInvariant);
             List<string> found = Table().Entries.Where(e => plural.IsMatch(e.Turkish)).Select(e => e.Key + ": " + e.Turkish).ToList();
             Assert.That(found, Is.Empty, string.Join("\n", found));
+        }
+
+        // Task 38: the plural check catches the forms a Turkish line would really use.
+        [Test]
+        public void ThePluralCheckCatchesCaseEndingsAndWrittenNumbers()
+        {
+            var plural = new Regex(@"(\d|\{(\d[^}]*|count|amount|value|n|gold|seconds)\}|\b(iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\b)\s+\p{L}*(lar|ler)\p{L}*\b", RegexOptions.CultureInvariant);
+            foreach (string wrong in new[] { "{0} düşmanlara vurur", "3 rakiplerden biri", "üç düşmanlar", "{1} elitler", "{amount} düşmanlar" })
+                Assert.That(plural.IsMatch(wrong), Is.True, wrong);
+            foreach (string right in new[] { "{0} düşmana vurur", "3 rakipten biri", "üç düşman", "Düşmanlar {0} hasar alır", "{weapon} vuruşları" })
+                Assert.That(plural.IsMatch(right), Is.False, right);
         }
 
         private static string Percent(float share) => ((int)Math.Round(share * 100f)).ToString(CultureInfo.InvariantCulture);
