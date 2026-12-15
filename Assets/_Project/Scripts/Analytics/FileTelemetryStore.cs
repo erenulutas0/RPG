@@ -139,14 +139,35 @@ namespace Cryptforge.Analytics
                 throw new ArgumentException("Telemetry text must end with a complete line.", nameof(text));
 
             byte[] bytes = Utf8.GetBytes(text);
+            // The lines of the last append that failed part-way and are already on disk (docs/80 b1): the log retries the
+            // whole batch, so a batch that begins with them skips them.
+            int skip = 0;
+            if (_writtenOfFailed != null)
+            {
+                if (bytes.Length >= _writtenOfFailed.Length && StartsWith(bytes, _writtenOfFailed))
+                    skip = _writtenOfFailed.Length;
+                _writtenOfFailed = null;
+            }
+            if (skip == bytes.Length)
+                return;
+            // A last line torn by a power loss or a killed write (no newline at the file's end) is closed before anything
+            // follows it, so this append's first line is not glued to it (docs/80 b2). Looked at once a store.
+            bool closeTorn = !_tailChecked && EndsTorn();
+            _tailChecked = true;
             FileStream stream = Open();
+            int written = skip;
             try
             {
                 long length = stream.Seek(0, SeekOrigin.End);
+                if (closeTorn && length > 0)
+                {
+                    Write(stream, Newline, 0, 1);
+                    length++;
+                }
 
                 // Walk the lines (0x0A never occurs inside a multi-byte UTF-8 sequence) and write them in runs that fit.
-                int chunkStart = 0;
-                int lineStart = 0;
+                int chunkStart = skip;
+                int lineStart = skip;
                 while (lineStart < bytes.Length)
                 {
                     int lineEnd = Array.IndexOf(bytes, (byte)'\n', lineStart) + 1;
@@ -156,7 +177,10 @@ namespace Cryptforge.Analytics
                     if (length + pending > 0 && length + pending + lineBytes > _maxFileBytes)
                     {
                         if (pending > 0)
+                        {
                             Write(stream, bytes, chunkStart, (int)pending);
+                            written = lineStart;
+                        }
                         // The file is closed before the rotation moves it, held or not.
                         Close(stream);
                         stream = null;
@@ -177,12 +201,57 @@ namespace Cryptforge.Analytics
                 if (stream != null)
                     Close(stream);
                 stream = null;
+                if (written > 0)
+                {
+                    _writtenOfFailed = new byte[written];
+                    Array.Copy(bytes, _writtenOfFailed, written);
+                }
                 throw;
             }
             finally
             {
                 if (stream != null && !ReferenceEquals(stream, _held))
                     stream.Dispose();
+            }
+        }
+
+        private static readonly byte[] Newline = { (byte)'\n' };
+        private byte[] _writtenOfFailed;
+        private bool _tailChecked;
+
+        private static bool StartsWith(byte[] bytes, byte[] prefix)
+        {
+            for (int i = 0; i < prefix.Length; i++)
+            {
+                if (bytes[i] != prefix[i])
+                    return false;
+            }
+            return true;
+        }
+
+        // Whether the current file is there, not empty, and does not end with a newline. A file that cannot be read is
+        // taken as whole: the append itself reports what is wrong with it.
+        private bool EndsTorn()
+        {
+            try
+            {
+                if (!File.Exists(_path))
+                    return false;
+                using (var reader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    if (reader.Length == 0)
+                        return false;
+                    reader.Seek(-1, SeekOrigin.End);
+                    return reader.ReadByte() != '\n';
+                }
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
             }
         }
 

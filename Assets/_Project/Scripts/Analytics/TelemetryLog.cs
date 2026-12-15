@@ -18,7 +18,9 @@ namespace Cryptforge.Analytics
         private readonly int _maxBufferedEvents;
         private readonly int _flushEveryEvents;
         private readonly double _flushEverySeconds;
-        private readonly Queue<string> _lines;
+        // The buffered lines, oldest first, and which of them are kept when the buffer overflows (docs/80 b3).
+        private readonly List<string> _lines;
+        private readonly List<bool> _keep;
         private readonly StringBuilder _batch = new StringBuilder();
         private double _lastAttemptSeconds;
         private bool _lastAttemptFailed;
@@ -47,12 +49,15 @@ namespace Cryptforge.Analytics
             _maxBufferedEvents = maxBufferedEvents;
             _flushEveryEvents = flushEveryEvents;
             _flushEverySeconds = flushEverySeconds;
-            _lines = new Queue<string>(Math.Min(maxBufferedEvents, 64));
+            _lines = new List<string>(Math.Min(maxBufferedEvents, 64));
+            _keep = new List<bool>(Math.Min(maxBufferedEvents, 64));
             _lastAttemptSeconds = clock.Seconds;
         }
 
-        // Takes one serialized line without its newline.
-        public void Enqueue(string line)
+        // Takes one serialized line without its newline. keep: a line written once in the install's life (a first, docs/80
+        // b3), which a full buffer passes over to drop the oldest other line; only a buffer of nothing but kept lines drops
+        // one of them.
+        public void Enqueue(string line, bool keep = false)
         {
             if (line == null)
                 throw new ArgumentNullException(nameof(line));
@@ -61,11 +66,16 @@ namespace Cryptforge.Analytics
 
             if (_lines.Count >= _maxBufferedEvents)
             {
-                _lines.Dequeue();
+                int drop = _keep.IndexOf(false);
+                if (drop < 0)
+                    drop = 0;
+                _lines.RemoveAt(drop);
+                _keep.RemoveAt(drop);
                 Dropped++;
                 _droppedSinceReport++;
             }
-            _lines.Enqueue(line);
+            _lines.Add(line);
+            _keep.Add(keep);
         }
 
         // Writes every buffered line in one Append. True when the buffer is empty afterwards.
@@ -98,6 +108,7 @@ namespace Cryptforge.Analytics
             _lastAttemptFailed = false;
             Written += _lines.Count;
             _lines.Clear();
+            _keep.Clear();
             return true;
         }
 
