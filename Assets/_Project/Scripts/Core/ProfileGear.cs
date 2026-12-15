@@ -294,9 +294,16 @@ namespace Cryptforge.Core
             gear.AnvilDraws = Math.Max(0, snapshot.AnvilDraws);
             gear.FirstArmourGiven = snapshot.FirstArmourGiven;
 
+            // A pending reroll stands only when it comes back whole - as many good lines as the piece holds: one restored
+            // from a damaged file with fewer would have "keep new" cut the piece's lines (docs/80 34a). Dropped, the piece
+            // keeps its own and the reroll was simply not kept.
             ItemInstance pending = Resolve(gear, snapshot.PendingRerollKey);
             if (pending != null && snapshot.PendingRerollLines != null && snapshot.PendingRerollLines.Length > 0)
-                gear.SetPending(pending, Lines(pending.MainStat, snapshot.PendingRerollLines));
+            {
+                List<EfsunLine> lines = Lines(pending.MainStat, snapshot.PendingRerollLines);
+                if (lines.Count > 0 && lines.Count == pending.Lines.Count)
+                    gear.SetPending(pending, lines);
+            }
             return gear;
         }
 
