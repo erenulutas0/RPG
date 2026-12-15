@@ -91,8 +91,15 @@ public static class ServerApp
         int metricsPort = int.TryParse(builder.Configuration["Server:MetricsPort"], NumberStyles.None, CultureInfo.InvariantCulture, out int mp) ? mp : 0;
         if (metricsPort > 0)
         {
+            // The public addresses as the host would have them: urls, then http_ports (the .NET container images set
+            // ASPNETCORE_HTTP_PORTS; task 25), then Kestrel's default.
+            string? ports = builder.WebHost.GetSetting("http_ports") ?? builder.Configuration["http_ports"] ??
+                            Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS");
             string urls = builder.WebHost.GetSetting(WebHostDefaults.ServerUrlsKey) ?? builder.Configuration["urls"] ??
-                          Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://localhost:5000";
+                          Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ??
+                          (string.IsNullOrWhiteSpace(ports) ? null
+                              : string.Join(";", ports.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => "http://*:" + p))) ??
+                          "http://localhost:5000";
             builder.WebHost.UseUrls(urls + ";http://127.0.0.1:" + metricsPort.ToString(CultureInfo.InvariantCulture));
         }
 

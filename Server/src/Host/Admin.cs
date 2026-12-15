@@ -131,6 +131,13 @@ public static class Admin
             output.WriteLine("failed: the backup's integrity is " + check);
             return 1;
         }
+        // Task 25: a backup the server could not start on replaces nothing.
+        string? refused = SqliteStore.Understands(file);
+        if (refused is not null)
+        {
+            output.WriteLine("failed: the backup is not one this server understands: " + refused);
+            return 1;
+        }
         SqliteConnection.ClearAllPools();
         if (File.Exists(databasePath))
         {

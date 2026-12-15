@@ -233,7 +233,7 @@ public sealed class StorageGuard
                 long now = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (_measuredAt == long.MinValue || System.Diagnostics.Stopwatch.GetElapsedTime(_measuredAt, now) >= Every)
                 {
-                    _bytes = Size(_path) + Size(_path + "-wal");
+                    _bytes = InUse(_path);
                     _measuredAt = now;
                 }
                 return _bytes;
@@ -242,6 +242,34 @@ public sealed class StorageGuard
     }
 
     public bool IsFull => Bytes >= _ceiling;
+
+    // The database's pages in use, WAL included (page_count reads the newest state), free pages excluded: what rows hold,
+    // which shrinks as rows go, while the file's length never does without VACUUM and the WAL keeps its largest size
+    // (task 25). The file's length when it cannot be read.
+    private static long InUse(string path)
+    {
+        if (!File.Exists(path))
+            return 0;
+        try
+        {
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = path, Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly, Pooling = false,
+            }.ToString());
+            connection.Open();
+            long Pragma(string name)
+            {
+                using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+                command.CommandText = "PRAGMA " + name + ";";
+                return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return (Pragma("page_count") - Pragma("freelist_count")) * Pragma("page_size");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return Size(path) + Size(path + "-wal");
+        }
+    }
 
     private static long Size(string file)
     {

@@ -72,9 +72,11 @@ public static class Operations
                 Refusals.Add(1);
                 Interlocked.Increment(ref _errors);
             }
-            if (status == StatusCodes.Status429TooManyRequests)
+            // By the error's code (task 25); a status with no code of ours (the framework's own) by the status.
+            string? code = context.Items.TryGetValue(ApiErrors.CodeItem, out object? c) ? c as string : null;
+            if (code == Contracts.ErrorCodes.RateLimited || code is null && status == StatusCodes.Status429TooManyRequests)
                 Interlocked.Increment(ref _rateLimited);
-            if (status == StatusCodes.Status503ServiceUnavailable)
+            if (code == Contracts.ErrorCodes.Busy || code is null && status == StatusCodes.Status503ServiceUnavailable)
                 Interlocked.Increment(ref _busy);
             log.LogInformation("request {Method} {Route} {Status} {Milliseconds}", context.Request.Method, route, status, Math.Round(ms, 1));
         });

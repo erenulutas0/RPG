@@ -306,6 +306,8 @@ namespace Cryptforge.Server.Client
             Call<AccountReply>("POST", "/v1/account/play-games", new PlayGamesRequest { authCode = authCode ?? "" }, authed: true, retry: true,
                 cancellation);
 
+        // A Play Games code works once (task 25): its sign-in is never resent with it - a lost answer reads Offline, and the
+        // game asks the plugin for a new code.
         // Tells this phone's account apart from the one Play Games is linked to (playGamesAuthCode: a fresh code, or null
         // when the player has no Play Games): signed in, lost, another account, one found for a new phone, or none. Never
         // switches account by itself, except to sign in by Play Games when it is this very account whose secret was refused.
@@ -328,7 +330,7 @@ namespace Cryptforge.Server.Client
             if (!string.IsNullOrEmpty(playGamesAuthCode))
             {
                 CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions/play-games",
-                    new PlayGamesRequest { authCode = playGamesAuthCode }, authed: false, retry: true, cancellation);
+                    new PlayGamesRequest { authCode = playGamesAuthCode }, authed: false, retry: false, cancellation);
                 if (session.IsOk)
                 {
                     CallResult<AccountReply> account = await Call<AccountReply>("GET", "/v1/account", null, authed: true, retry: true, cancellation,
@@ -503,7 +505,7 @@ namespace Cryptforge.Server.Client
                     if (string.IsNullOrEmpty(code))
                         return CallOutcome.SignedOut;
                     CallResult<SessionReply> byPlayGames = await Call<SessionReply>("POST", "/v1/sessions/play-games",
-                        new PlayGamesRequest { authCode = code }, authed: false, retry: true, cancellation);
+                        new PlayGamesRequest { authCode = code }, authed: false, retry: false, cancellation);
                     if (byPlayGames.Outcome == CallOutcome.Refused && byPlayGames.Status == 401)
                         return CallOutcome.SignedOut;
                     if (!byPlayGames.IsOk)

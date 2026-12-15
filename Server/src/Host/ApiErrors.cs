@@ -8,8 +8,32 @@ namespace Cryptforge.Server.Host;
 // Every error the host answers is an ErrorReply with a stable code (docs/73 section 2).
 public static class ApiErrors
 {
-    public static IResult Reply(int status, string code, string message) =>
-        Results.Json(new ErrorReply { code = code, message = message }, statusCode: status);
+    // The HttpContext item that holds the code of the error a request was answered with (task 25: /metricz counts busy
+    // and rate_limited by the code, not the status - storage_full is a 503 that is not load, upload_quota a 429 that is not
+    // a rate limit).
+    public const string CodeItem = "cryptforge.error_code";
+
+    public static IResult Reply(int status, string code, string message) => new ErrorResult(status, code, message);
+
+    private sealed class ErrorResult : IResult
+    {
+        private readonly int _status;
+        private readonly string _code;
+        private readonly string _message;
+
+        public ErrorResult(int status, string code, string message)
+        {
+            _status = status;
+            _code = code;
+            _message = message;
+        }
+
+        public Task ExecuteAsync(HttpContext context)
+        {
+            context.Items[CodeItem] = _code;
+            return Results.Json(new ErrorReply { code = _code, message = _message }, statusCode: _status).ExecuteAsync(context);
+        }
+    }
 
     // The HTTP status of each code.
     public static int StatusOf(string code) => code switch
@@ -31,6 +55,7 @@ public static class ApiErrors
     // Writes an error straight to the response (middleware, where no IResult runs).
     public static async Task Write(HttpContext context, string code, string message)
     {
+        context.Items[CodeItem] = code;
         context.Response.StatusCode = StatusOf(code);
         JsonSerializerOptions options = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
         await context.Response.WriteAsJsonAsync(new ErrorReply { code = code, message = message }, options);
