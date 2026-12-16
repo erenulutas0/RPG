@@ -18,6 +18,10 @@ namespace Cryptforge.Core
         // A reroll shown and not yet kept or discarded: "item:<uid>" or "weapon:<id>", and the new lines.
         public string PendingRerollKey;
         public GearLineRecord[] PendingRerollLines = new GearLineRecord[0];
+        // The climb's loot ledger (ProfileGear.ClimbSeed): 0 in a save written before it.
+        public int ClimbSeed;
+        public int ClimbLootMoments;
+        public int ClimbGateFloor;
     }
 
     // One piece: a bag item (Slot 1-3, a positive Uid) or a weapon's gear (ItemId the weapon's id; Uid and Slot ignored).

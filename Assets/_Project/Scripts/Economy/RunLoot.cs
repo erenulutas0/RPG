@@ -52,11 +52,16 @@ namespace Cryptforge.Economy
         public DifficultyTier Tier { get; }
         public IReadOnlyList<ItemDrop> Items => _itemDrops;
         public LootSettlement Settlement { get; private set; }
+        // The loot stream's index: the moments drawn so far. The checkpoint keeps it at the gate and a resume restores it.
+        public int Moments => _moments;
+        // The floor whose clear was rolled last, 0 before the first: the gate the next Descend banks (RunBank's gate ledger).
+        public int LastFloorCleared { get; private set; }
 
         // Every drop moment with anything in it, as it drops.
         public event Action<LootDrop> Dropped;
-        // An item, as it drops: the bank puts it in the profile at once.
-        public event Action<ItemDrop> ItemDropped;
+        // An item, as it drops, with the loot moment it dropped at: the bank puts it in the profile at once, each moment once
+        // (the profile's climb ledger, docs/75), so a floor resumed from its gate does not bank its items again.
+        public event Action<ItemDrop, int> ItemDropped;
         // A Descend made the floor's loot safe: the bank deposits what became secured.
         public event Action Secured;
 
@@ -97,8 +102,20 @@ namespace Cryptforge.Economy
         }
 
         public void EliteFelled(int floor) => Take(LootSource.Elite, floor, false);
-        public void FloorCleared(int floor) => Take(LootSource.FloorClear, floor, false);
+        public void FloorCleared(int floor)
+        {
+            LastFloorCleared = floor;
+            Take(LootSource.FloorClear, floor, false);
+        }
         public void WalkedOut(int floor) => Take(LootSource.WalkOut, floor, false);
+
+        // A resume (docs/75 section 6): the loot stream goes on from the gate's index, before anything drops.
+        public void RestoreMoments(int moments)
+        {
+            if (moments < 0)
+                throw new ArgumentOutOfRangeException(nameof(moments));
+            _moments = moments;
+        }
 
         // The checkpoint's Descend: everything dropped so far is safe.
         public void Secure()
@@ -151,7 +168,8 @@ namespace Cryptforge.Economy
         {
             if (_run.HasEnded)
                 return;
-            LootDrop drop = LootRule.Roll(source, floor, _run.Seed, _moments++, _items, gift, Tier);
+            int moment = _moments++;
+            LootDrop drop = LootRule.Roll(source, floor, _run.Seed, moment, _items, gift, Tier);
             if (drop.HasMaterial && drop.MaterialAmount > 0)
                 _unsecuredMaterials[(int)drop.Material] += drop.MaterialAmount;
             for (int kind = 0; kind < GearCurrency.BoosterCount; kind++)
@@ -163,7 +181,7 @@ namespace Cryptforge.Economy
             if (drop.Item != null)
             {
                 _itemDrops.Add(drop.Item);
-                ItemDropped?.Invoke(drop.Item);
+                ItemDropped?.Invoke(drop.Item, moment);
             }
         }
     }

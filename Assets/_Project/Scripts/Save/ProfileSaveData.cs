@@ -59,6 +59,13 @@ namespace Cryptforge.Save
 
         // Version 6 (docs/57 phase 4): each hero's forged skills 2 and 3; a hero with none forged is not written.
         public HeroSkillsSaveData[] heroSkills;
+
+        // The climb's loot ledger (2026-12-16, within version 6, docs/73 task 40): the climb being banked, how many of its
+        // loot moments and the deepest gate whose deposit are in the profile (ProfileGear.ClimbSeed). 0 in every file written
+        // before it, which banks everything, as that build did: no step and no version raise.
+        public int climbSeed;
+        public int climbLootMoments;
+        public int climbGateFloor;
     }
 
     // A hero's forged skills: its id ("hero_vanguard", "hero_cinder_arcanist") and whether the Forge has forged its skill 2
