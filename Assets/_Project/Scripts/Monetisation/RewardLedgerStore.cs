@@ -41,6 +41,12 @@ namespace Cryptforge.Monetisation
             RewardLedger best = null;
             foreach (KeyValuePair<string, string> copy in _file.ReadCopies(_problems))
             {
+                // A copy whose own check fails was changed on the disk: never read (task 33).
+                if (!Cryptforge.Save.SaveCheck.Holds(copy.Value))
+                {
+                    _problems.Add(copy.Key + " fails its check (changed on the disk) and is not read.");
+                    continue;
+                }
                 RewardLedger ledger = Read(copy.Value);
                 if (ledger == null)
                 {
@@ -83,7 +89,7 @@ namespace Cryptforge.Monetisation
                 return;
             }
             ledger.Revision++;
-            _file.Write(Write(ledger));
+            _file.Write(Cryptforge.Save.SaveCheck.Seal(Write(ledger)));
         }
 
         // The file's text: a fixed key order, invariant numbers (FlatJson). leftOpenRunId comes last and only while an offer

@@ -376,6 +376,7 @@
     <Compile Include="../../Assets/_Project/Scripts/Arena/**/*.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/ArenaProfileBuild.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/ArenaSaveStore.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/SaveCheck.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DuelCoreTests.cs" />
     <!-- docs/74 (task 23b): the six heroes' table beside the shipped one. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaSixHeroesTests.cs" />
@@ -541,7 +542,12 @@
          are Unity's (ReleaseBuildSettingsTests, EditMode only). -->
     <Compile Include="../../Assets/_Project/Scripts/Editor/Release/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ReleaseBuildTests.cs" />
+<<<<<<< HEAD
     <!-- docs/74 section 11 (task 37): the shared weapons in the lane. -->
     <Compile Include="ArenaSharedWeaponsTests.cs" />
+=======
+    <!-- docs/73 task 33: the save under fire. -->
+    <Compile Include="SaveUnderFireTests.cs" />
+>>>>>>> origin/srv/33-save-under-fire
   </ItemGroup>
 </Project>
