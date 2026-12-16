@@ -2,6 +2,17 @@
 
 docs/73 task 29.
 
+> **The lead's reading (2026-12-16), before the rest.** The runs are sound (re-run on seeds 1-400: byte for byte), but four of the
+> conclusions below do not hold as written. (1) "Every boss fight is short" is mostly the hero mix: by hero, the Vanguard, Ilya and Nix
+> are in band on floors 2-5 (careful 44-54 s), and the three docs/69 heroes are under it everywhere (34-43 s) - docs/70 section 7 found
+> this, and its g3h shares are the candidate, not a new lever. (2) The floor-1 Warden at health x1.3 **fails docs/56** on these seeds
+> (clumsy -3.17 points, 90 % CI -3.66 to -2.72; standing -1.51); it is not proposed. (3) The pit's deaths are bound to the boss fights
+> (1,269 of 2,148 fall inside the floor 1-2 boss fights, 90 % of them clumsy), so any longer fight raises them. (4) The heroes' clumsy
+> spread (Orr 92 %, the Vanguard 36 %) is the designed order (docs/70 section 0), not out of band. Also: the Retort lever leaves
+> Groundbreak's share untouched, so "Retort is not why the Bastion forgives" is not shown; and the Anvil's edge is not survivorship
+> (among clumsy climbs that reached floor 3, the Vanguard with it finished 93.4 % against 54.4 % without; the Lance's gap is the
+> survivorship one). docs/73 section 7 has the follow-up reads.
+
 **Until now each part was measured alone.** This is the six-stage climb with everything built and switched on together
 (`WholeClimbResearch`):
 - six heroes, the Riftblade and docs/69's three on the roster, so the shared weapons join the pool;

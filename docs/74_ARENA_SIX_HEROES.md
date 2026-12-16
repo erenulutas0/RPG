@@ -260,6 +260,12 @@ Without it, Tess has no answer to anyone, so it stays at 250.
 
 ## 11. The shared weapons in the lane (task 37)
 
+> **The lead's note (2026-12-16).** This section's numbers are inflated for the four new heroes: in table v4 each new hero's passive
+> (Stride and its primed crit, Bleed, the reach bonus, Retort, Conductive arcs, Kindle) fires on any weapon it holds, while in the game
+> each belongs to its own weapon alone (`RiftbladeReachRule`, `MomentumRule`, `BleedRule`, `BastionRule`, `VoltwrightRule`,
+> `BeaconkeeperRule`). The Gravity Anvil's pin is still too strong on its own (the Vanguard with it: 88 %). A v4 log also cannot pass the
+> server's compact codec (event kind 16 does not fit its four bits). Table v4 is research and ships nothing; docs/73 task 41 fixes it.
+
 **The table.** `ArenaRules.SharedWeapons` is version 4: the six-hero table with docs/70's three shared weapons, which every hero carries
 beside its own. It is pinned with hash `4359E1413B84A061` and fingerprint `03CA26B966743D4E`. Versions 2 and 3 are untouched.
 
