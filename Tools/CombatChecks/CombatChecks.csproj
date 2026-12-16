@@ -552,5 +552,7 @@
     <Compile Include="CodeReviewTelemetryTests.cs" />
     <!-- docs/80 (d), task 34d: Core's services against the simulation. -->
     <Compile Include="CodeReviewCoreTests.cs" />
+    <!-- docs/80 (e), task 34e: the UI. -->
+    <Compile Include="CodeReviewUiTests.cs" />
   </ItemGroup>
 </Project>
