@@ -36,6 +36,13 @@ namespace Cryptforge.Core
         public ItemInstance PendingRerollPiece { get; private set; }
         public IReadOnlyList<EfsunLine> PendingRerollLines => _pendingLines;
         public bool IsBagFull => _bag.Count >= BagCapacity;
+        // The climb's loot ledger (docs/73 task 40, docs/75): the climb being banked (its seed), how many of its loot moments
+        // are in the profile, and the deepest gate whose deposit is. A floor resumed from its gate plays the loot stream again
+        // from the gate's index; the ledger keeps a moment, or a gate, from banking twice. The bank changes it just before
+        // the deposit it guards, whose save carries both. 0, 0, 0 in a profile written before it: everything banks.
+        public int ClimbSeed { get; private set; }
+        public int ClimbLootMoments { get; private set; }
+        public int ClimbGateFloor { get; private set; }
 
         public int Material(MaterialKind kind) => _materials[(int)kind];
         public int Booster(BoosterKind kind) => _boosters[(int)kind];
@@ -176,6 +183,42 @@ namespace Cryptforge.Core
 
         internal void MarkFirstArmourGiven() => FirstArmourGiven = true;
 
+        // A fresh climb (not a resume): its moments and gates bank from the start, even on a seed banked before.
+        internal void BeginClimb(int seed)
+        {
+            ClimbSeed = seed;
+            ClimbLootMoments = 0;
+            ClimbGateFloor = 0;
+        }
+
+        // Whether the climb's loot moment is new to the profile, marking it banked if so. Another climb's ledger, or an older
+        // profile's, starts over at this climb: everything then banks.
+        internal bool TryBankLootMoment(int seed, int moment)
+        {
+            if (moment < 0)
+                throw new ArgumentOutOfRangeException(nameof(moment));
+            if (seed != ClimbSeed)
+                BeginClimb(seed);
+            if (moment < ClimbLootMoments)
+                return false;
+            ClimbLootMoments = moment == int.MaxValue ? int.MaxValue : moment + 1;
+            return true;
+        }
+
+        // Whether the climb's gate on this floor is new to the profile, marking it banked if so (task 38's finding 4: a kill
+        // between a gate's deposit and its checkpoint replays the floor, and its gate must not bank again).
+        internal bool TryBankGate(int seed, int floor)
+        {
+            if (floor < 1)
+                throw new ArgumentOutOfRangeException(nameof(floor));
+            if (seed != ClimbSeed)
+                BeginClimb(seed);
+            if (floor <= ClimbGateFloor)
+                return false;
+            ClimbGateFloor = floor;
+            return true;
+        }
+
         private static int Add(int have, int amount)
         {
             if (amount < 0)
@@ -199,7 +242,10 @@ namespace Cryptforge.Core
                 AnvilDraws = AnvilDraws,
                 FirstArmourGiven = FirstArmourGiven,
                 PendingRerollKey = PendingRerollPiece != null ? KeyOf(PendingRerollPiece) : null,
-                PendingRerollLines = Records(_pendingLines)
+                PendingRerollLines = Records(_pendingLines),
+                ClimbSeed = ClimbSeed,
+                ClimbLootMoments = ClimbLootMoments,
+                ClimbGateFloor = ClimbGateFloor
             };
             for (int i = 0; i < _bag.Count; i++)
                 snapshot.Items[i] = Record(_bag[i]);
@@ -293,6 +339,9 @@ namespace Cryptforge.Core
             gear.AnvilSeed = snapshot.AnvilSeed;
             gear.AnvilDraws = Math.Max(0, snapshot.AnvilDraws);
             gear.FirstArmourGiven = snapshot.FirstArmourGiven;
+            gear.ClimbSeed = snapshot.ClimbSeed;
+            gear.ClimbLootMoments = Math.Max(0, snapshot.ClimbLootMoments);
+            gear.ClimbGateFloor = Math.Max(0, snapshot.ClimbGateFloor);
 
             // A pending reroll stands only when it comes back whole - as many good lines as the piece holds: one restored
             // from a damaged file with fewer would have "keep new" cut the piece's lines (docs/80 34a). Dropped, the piece

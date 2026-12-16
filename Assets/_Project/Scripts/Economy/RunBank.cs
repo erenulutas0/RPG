@@ -10,6 +10,8 @@ namespace Cryptforge.Economy
     // With a run's loot (docs/54 phase 3) it banks that the same way - materials and boosters secured at a checkpoint
     // right away, the rest as the run ends after a death's share is taken (RunLoot.Settle) - except items, which are
     // always kept (the lead, 2026-11-16) and go to the profile the moment they drop.
+    // A climb resumed from its gate (docs/75) replays a floor: the profile's climb ledger (ProfileGear.ClimbSeed) banks each
+    // loot moment once and each gate once, so neither the replayed floor's items nor a gate banked before a kill bank twice.
     public sealed class RunBank
     {
         private readonly RunState _run;
@@ -18,29 +20,85 @@ namespace Cryptforge.Economy
         private readonly int[] _materialsDeposited = new int[GearCurrency.MaterialCount];
         private readonly int[] _boostersDeposited = new int[GearCurrency.BoosterCount];
         private readonly List<ItemDrop> _oneItem = new List<ItemDrop>(1);
+        // The gate being banked and whether it banks: decided once a gate, at its first deposit, from the profile's ledger.
+        private int _gateFloor;
+        private bool _gateBanks;
 
         public int Deposited { get; private set; }
         // What the profile did with the run's items: the ones a full bag melted, for the result screen.
         public LootDeposit ItemDeposits { get; } = new LootDeposit();
 
-        public RunBank(RunState run, PlayerProfile profile, RunLoot loot = null)
+        public int MaterialDeposited(MaterialKind kind) => _materialsDeposited[(int)kind];
+        public int BoosterDeposited(BoosterKind kind) => _boostersDeposited[(int)kind];
+
+        // resumedClimb: the run goes on from a checkpoint, and the profile's ledger stands; otherwise a fresh climb starts it.
+        public RunBank(RunState run, PlayerProfile profile, RunLoot loot = null, bool resumedClimb = false)
         {
             _run = run ?? throw new ArgumentNullException(nameof(run));
             _profile = profile ?? throw new ArgumentNullException(nameof(profile));
             _loot = loot;
+            if (!resumedClimb)
+                _profile.Gear.BeginClimb(run.Seed);
             _run.GoldChanged += OnGoldChanged;
             _run.Ended += OnRunEnded;
             if (_loot != null)
             {
                 _loot.ItemDropped += OnItemDropped;
-                _loot.Secured += DepositSecuredLoot;
+                _loot.Secured += OnSecured;
+            }
+        }
+
+        // A resume (docs/75 section 6): what the checkpoint's bank had deposited, before the run's state is restored, so the
+        // gold and loot it secured are not deposited again.
+        public void RestoreLedger(int deposited, int[] materialsDeposited, int[] boostersDeposited)
+        {
+            if (deposited < 0)
+                throw new ArgumentOutOfRangeException(nameof(deposited));
+            Deposited = deposited;
+            Copy(materialsDeposited, _materialsDeposited, nameof(materialsDeposited));
+            Copy(boostersDeposited, _boostersDeposited, nameof(boostersDeposited));
+        }
+
+        private static void Copy(int[] from, int[] to, string name)
+        {
+            if (from == null || from.Length != to.Length)
+                throw new ArgumentException("one count a kind", name);
+            for (int i = 0; i < to.Length; i++)
+            {
+                if (from[i] < 0)
+                    throw new ArgumentOutOfRangeException(name);
+                to[i] = from[i];
             }
         }
 
         private void OnGoldChanged()
         {
-            if (!_run.HasEnded)
-                DepositUpTo(_run.SecuredGold);
+            if (_run.HasEnded)
+                return;
+            // A gate's securing: a gate banked before (a floor replayed after a kill) is marked deposited, not deposited.
+            if (_run.SecuredGold > Deposited && !GateBanks())
+            {
+                Deposited = _run.SecuredGold;
+                return;
+            }
+            DepositUpTo(_run.SecuredGold);
+        }
+
+        private void OnSecured() => DepositSecuredLoot(GateBanks());
+
+        // The gate on the floor whose clear the loot rolled last. Without loot or a floor cleared there is no gate to know,
+        // and it banks as before the ledger.
+        private bool GateBanks()
+        {
+            int floor = _loot?.LastFloorCleared ?? 0;
+            if (floor < 1)
+                return true;
+            if (floor != _gateFloor)
+            {
+                _gateFloor = floor;
+                _gateBanks = _profile.Gear.TryBankGate(_run.Seed, floor);
+            }
+            return _gateBanks;
         }
 
         // Banked gold is never below secured gold, because a defeat only loses part of the unsecured gold.
@@ -49,7 +107,7 @@ namespace Cryptforge.Economy
             DepositUpTo(_run.GoldBanked);
             if (_loot == null)
                 return;
-            DepositSecuredLoot();
+            DepositSecuredLoot(true);
             LootSettlement settlement = _loot.Settle(_run.Outcome);
             _profile.DepositLoot(settlement.MaterialsKept, settlement.BoostersKept, null);
         }
@@ -64,8 +122,10 @@ namespace Cryptforge.Economy
             _profile.Deposit(amount);
         }
 
-        private void OnItemDropped(ItemDrop item)
+        private void OnItemDropped(ItemDrop item, int moment)
         {
+            if (!_profile.Gear.TryBankLootMoment(_run.Seed, moment))
+                return;
             _oneItem.Clear();
             _oneItem.Add(item);
             LootDeposit deposit = _profile.DepositLoot(null, null, _oneItem);
@@ -75,8 +135,8 @@ namespace Cryptforge.Economy
             ItemDeposits.MeltEmber += deposit.MeltEmber;
         }
 
-        // The secured loot not yet in the profile, as one change.
-        private void DepositSecuredLoot()
+        // The secured loot not yet in the profile, as one change; with bank false only marked deposited (a gate banked before).
+        private void DepositSecuredLoot(bool bank)
         {
             var materials = new int[GearCurrency.MaterialCount];
             var boosters = new int[GearCurrency.BoosterCount];
@@ -93,7 +153,7 @@ namespace Cryptforge.Economy
                 _boostersDeposited[i] += boosters[i];
                 any |= boosters[i] > 0;
             }
-            if (any)
+            if (any && bank)
                 _profile.DepositLoot(materials, boosters, null);
         }
     }

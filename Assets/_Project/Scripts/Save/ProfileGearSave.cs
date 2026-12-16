@@ -50,6 +50,9 @@ namespace Cryptforge.Save
             snapshot.FirstArmourGiven = data.firstArmourGiven;
             snapshot.PendingRerollKey = data.pendingRerollKey;
             snapshot.PendingRerollLines = Lines(data.pendingRerollLines);
+            snapshot.ClimbSeed = data.climbSeed;
+            snapshot.ClimbLootMoments = data.climbLootMoments;
+            snapshot.ClimbGateFloor = data.climbGateFloor;
             return snapshot;
         }
 
@@ -96,6 +99,9 @@ namespace Cryptforge.Save
             data.firstArmourGiven = snapshot.FirstArmourGiven;
             data.pendingRerollKey = snapshot.PendingRerollKey ?? string.Empty;
             data.pendingRerollLines = Lines(snapshot.PendingRerollLines);
+            data.climbSeed = snapshot.ClimbSeed;
+            data.climbLootMoments = snapshot.ClimbLootMoments;
+            data.climbGateFloor = snapshot.ClimbGateFloor;
         }
 
         private static GearLineRecord[] Lines(LineSaveData[] lines)

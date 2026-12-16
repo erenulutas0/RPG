@@ -566,5 +566,7 @@
     <Compile Include="MutantsProgressionTests.cs" />
     <!-- docs/73 task 39, Combat/'s rules: the survivors' rules. -->
     <Compile Include="MutantsCombatTests.cs" />
+    <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
+    <Compile Include="LootLedgerTests.cs" />
   </ItemGroup>
 </Project>
