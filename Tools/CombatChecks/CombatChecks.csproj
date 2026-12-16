@@ -556,5 +556,7 @@
     <Compile Include="CodeReviewUiTests.cs" />
     <!-- docs/81 (task 36): the words' mechanical checks. -->
     <Compile Include="WordsReviewTests.cs" />
+    <!-- docs/73 task 39, Arena/: the survivors' rules. -->
+    <Compile Include="MutantsArenaTests.cs" />
   </ItemGroup>
 </Project>
