@@ -229,6 +229,11 @@ only from the next frame, so strikes land either way.
 | e1 | `UI/Duel/ArenaText.cs` `Speed`, called every frame from `DuelPlaybackView.Render` (line ~680) | Nothing on screen. Two small strings every frame of a duel replay (about 120 a second), so pressure on the garbage collector; the label itself was only rewritten on change | Sure (the call chain read) | **Fixed.** The few speeds' strings are built once. Test: `CodeReviewUiTests.TheSpeedLabelIsBuiltOnce` failed first ("the same speed, the same string") and checks a thousand calls allocate nothing |
 | e2 | `UI/Arena/OpenMapView.cs:104-105, 192`, labels from `Art/OpenMapGreybox.cs` `LabelOf` (838-853) | Developer letters ("E", "S", "A1", "P'", "#" and others) beside the open map's markers, not from the string table | Possible: only when the greybox plan carries labels, which the `Build(map, stone.IsComplete, !objects)` flag may turn off on painted floors (not checked). The file calls itself a greybox | **Not changed:** scene code, not compiled by `Tools/CombatChecks`. Hide the labels outside development builds, or give the letters keys; that is the lead's |
 
+**The lead's check of e2 (2026-12-17):** not seen by players. `OpenMapView` passes `stone.IsComplete` as `painted`, and labels are
+planned only when `painted` is false. Floors 4 and 5 are the only shipped open maps, and both have all three textures in
+`PlatformMaterials.asset` (`_choirStone`, `_observatoryStone`: ChoirPaving/Masonry/CopingV1 and ObservatoryPaving/Masonry/CopingV1, all
+tracked). The letters show only on an open map without its stone, which today means `development/open-map.txt` on floors 1-3. Left as it is.
+
 **Looked at and left out:**
 - **Loadout badges keep the old language after a mid-run switch:** by design; `LanguageToggleView` says a scene's text follows on the next
   load.
