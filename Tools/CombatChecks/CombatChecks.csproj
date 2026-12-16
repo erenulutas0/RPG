@@ -562,5 +562,7 @@
     <Compile Include="MutantsEconomyTests.cs" />
     <!-- docs/73 task 39, Save/: the survivors' rules. -->
     <Compile Include="MutantsSaveTests.cs" />
+    <!-- docs/73 task 39, Progression/: the survivors' rules. -->
+    <Compile Include="MutantsProgressionTests.cs" />
   </ItemGroup>
 </Project>
