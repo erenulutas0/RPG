@@ -216,14 +216,14 @@ namespace Cryptforge.Tests
             float ratio = killsInWindow / (float)Math.Max(1, spawnsInWindow);
             if (ratio > 1f)
                 ratio = 1f;
-            int plain = (int)(targets[(int)state] * (1f + HordeRule.ReactiveShare * ratio) + 0.5f);
+            int plain = (int)(float)(targets[(int)state] * (1f + HordeRule.ReactiveShare * ratio) + 0.5f);
             plain = plain < cap ? plain : cap;
             if (state == HordeState.Boss)
                 return plain;
             if (HordeClock.IsOvertime(clockSeconds))
                 return cap;
             float grown = targets[(int)state] * TargetMultiplier(clockSeconds, targetGrowth);
-            int clocked = (int)(grown * (1f + HordeRule.ReactiveShare * ratio) + 0.5f);
+            int clocked = (int)(float)(grown * (1f + HordeRule.ReactiveShare * ratio) + 0.5f);
             return clocked < cap ? clocked : cap;
         }
 
