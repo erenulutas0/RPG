@@ -446,3 +446,14 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Found while reading, five of them shown by probe tests (docs/73 task 17 and the league rules): 503s in no metric, a disk error in a background job stops the host, `admin restore` keeps a copy without the WAL, a mistyped database path makes a new one, rivals' points fall.
 - Decided for the worker: rival points and the promotion floor, the save quota, the trusted proxy and the metrics port.
 - Task 23 adds Nix, Orr, Tess and Sable to the arena core as a second table; today's table and its pins must not move. Those PRs touch `Assets/`, so they need `.meta` files and a full gate from the lead.
+
+---
+
+## 2026-12-16 23:30 - lead (Claude Opus 5.5), li63: the second account's lists two and three merged
+
+**Özet:** İkinci hesabın açtığı 35 PR (#7-#41) incelendi ve hepsi main'e alındı: sunucu, arena, başarımlar, kayıt, telemetri, mutasyon testleri ve sayfalar. Dört PR'ın eksikleri yeni listeye (docs/73 bölüm 7, görev 40-55) yazıldı. Oyunun dengesi değişmedi. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- The PRs were read by six review passes (server, arena, achievements/telemetry/mutants, code review and words, balance, save). Verdicts are on each PR as `[lead]` comments. #19 (a Lost-state bug), #36 (v4 passives fire on any weapon; codec kind 16), #25 and #32 merged with their fixes as follow-up tasks 40-45 in docs/73 section 7.
+- Lead fixes on the way in: the research copy of the horde target (`FoundryHordeTuning`) now rounds to a float before the cast, as `HordeDirector` does since #21 (Mono only); `combat-checks.yml` also runs when the data its tests read changes; the .meta files for the worker's new scripts; lead notes in docs/77 (the Warden x1.3 fails docs/56) and docs/74 (v4 passives).
+- Checks on 2b9296cd: full gate EditMode 2314/2314; PlayMode 675 + the 6 known skips. CombatChecks 1758/1758, Server 270/270. APK `Builds/Android/Cryptforge-Prototype-2b9296cd.apk`, 90,344,755 bytes (+0.06 MB), A693BBE5..., not installed.
+- Waiting for the owner: the achievement rewards (badge only?), the Beaconkeeper's ten achievements, the Turkish lines in docs/81, the store picture (A, B or C; the lead recommends B), the seven Turkish names, a phone test of floors 4-5.
