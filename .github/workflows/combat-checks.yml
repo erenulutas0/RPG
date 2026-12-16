@@ -9,12 +9,24 @@ on:
       - "Assets/_Project/Scripts/**"
       - "Assets/_Project/Tests/**"
       - "Tools/CombatChecks/**"
+      - "Assets/_Project/Data/**"
+      - "Assets/_Project/Resources/Localisation/**"
+      - "Assets/_Project/Resources/DevelopmentHeroes/**"
+      - "Tools/BalanceRule/**"
+      - "Tools/Release/**"
+      - "docs/research/**"
       - ".github/workflows/combat-checks.yml"
   push:
     paths:
       - "Assets/_Project/Scripts/**"
       - "Assets/_Project/Tests/**"
       - "Tools/CombatChecks/**"
+      - "Assets/_Project/Data/**"
+      - "Assets/_Project/Resources/Localisation/**"
+      - "Assets/_Project/Resources/DevelopmentHeroes/**"
+      - "Tools/BalanceRule/**"
+      - "Tools/Release/**"
+      - "docs/research/**"
       - ".github/workflows/combat-checks.yml"
 
 permissions:
