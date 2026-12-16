@@ -54,6 +54,12 @@ namespace Cryptforge.Tests
             // docs/71 B0: the six-stage climb (off by default). FoundryLevers.Floors still says how far a run goes: 6
             // reaches the finale.
             public bool NewFloorsPlaced;
+            // docs/80 d1 (task 34d): the new floors' rule clock (the bell, the ash, the Husher, the Astronomer's call) steps
+            // only on the frames the horde's clock steps, as the scene's BellService and AshTideService read
+            // EncounterController.FloorClockSeconds: never in the Forge, the descent, the walk out of the gate or with no
+            // horde. Off by default, so what the research has read stands until the lead takes it; on, the simulation is
+            // the scene's.
+            public bool RuleClockFollowsHorde;
             // The finale re-read at floor 6 (ClimbScaling.Raised, x1.96 on its authored health and damage); off, it keeps
             // its authored 1 / 0.92. Read only with the placement.
             public bool NewFloorsFinaleRaised;

@@ -550,5 +550,7 @@
     <Compile Include="SaveUnderFireTests.cs" />
     <!-- docs/80 (b), task 34b: Analytics and Localisation. -->
     <Compile Include="CodeReviewTelemetryTests.cs" />
+    <!-- docs/80 (d), task 34d: Core's services against the simulation. -->
+    <Compile Include="CodeReviewCoreTests.cs" />
   </ItemGroup>
 </Project>
