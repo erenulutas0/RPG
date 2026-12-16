@@ -139,7 +139,9 @@ namespace Cryptforge.Combat
             float ratio = killsInWindow / (float)Math.Max(1, spawnsInWindow);
             if (ratio > 1f)
                 ratio = 1f;
-            int target = (int)(TargetByState[(int)state] * (1f + ReactiveShare * ratio) + 0.5f);
+            // Rounded to a float before the cast (docs/80 c1): the Editor's Mono keeps a float product at double precision,
+            // so 10 x 1.4 read 13.99... there and 14 on the phone; FloorDanger.EffectiveTarget does the same.
+            int target = (int)(float)(TargetByState[(int)state] * (1f + ReactiveShare * ratio) + 0.5f);
             return target < cap ? target : cap;
         }
 
@@ -160,7 +162,7 @@ namespace Cryptforge.Combat
             if (ratio > 1f)
                 ratio = 1f;
             float grown = TargetByState[(int)state] * HordeClock.TargetMultiplier(clockSeconds);
-            int clocked = (int)(grown * (1f + ReactiveShare * ratio) + 0.5f);
+            int clocked = (int)(float)(grown * (1f + ReactiveShare * ratio) + 0.5f);
             return clocked < cap ? clocked : cap;
         }
     }

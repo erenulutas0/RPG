@@ -50,6 +50,12 @@ namespace Cryptforge.Tests
             Assert.That(HordeRule.EffectiveTarget(HordeState.Pressure,10,10,20),Is.EqualTo(20),"Never above the cap.");
             Assert.That(HordeRule.EffectiveTarget(HordeState.Ramp,3,0,40),Is.EqualTo(6),"Kills with no spawns read against one.");
             Assert.That(()=>HordeRule.EffectiveTarget(HordeState.Ramp,0,0,0),Throws.InstanceOf<ArgumentOutOfRangeException>());
+            // docs/80 c1: ratios a float does not hold exactly read as the phone reads them (the Editor's Mono read 13 and 8
+            // before the product was rounded to a float).
+            Assert.That(HordeRule.EffectiveTarget(HordeState.Horde,7,10,40),Is.EqualTo(14),"10 * (1 + 0.5 * 0.7) + 0.5, as a float.");
+            Assert.That(HordeRule.EffectiveTarget(HordeState.Boss,5,6,40),Is.EqualTo(9),"6 * (1 + 0.5 * 5/6) + 0.5, as a float.");
+            Assert.That(HordeRule.EffectiveTarget(HordeState.Horde,7,10,40,0f),Is.EqualTo(HordeRule.EffectiveTarget(HordeState.Horde,7,10,40)),
+                "The clocked target at its first second is the plain one.");
 
             var director = new HordeDirector(40,2,7);
             var spawns = new List<HordeDirector.Spawn>();
