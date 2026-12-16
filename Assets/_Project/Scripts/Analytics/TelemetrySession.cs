@@ -131,7 +131,10 @@ namespace Cryptforge.Analytics
         {
             LastSequence++;
             var record = new TelemetryRecord(LastSequence, Clock.UtcNow, Clock.Seconds, SessionId, runId, name, fields);
-            Log.Enqueue(TelemetryJson.Line(record));
+            // A first of the install's life is never the line a full buffer drops (docs/80 b3).
+            bool first = name == LifetimeTelemetry.FirstOpenEvent || name == LifetimeTelemetry.FirstDeathEvent ||
+                         name == LifetimeTelemetry.FirstBasmaEvent;
+            Log.Enqueue(TelemetryJson.Line(record), first);
         }
     }
 }

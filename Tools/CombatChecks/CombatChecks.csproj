@@ -544,12 +544,11 @@
          are Unity's (ReleaseBuildSettingsTests, EditMode only). -->
     <Compile Include="../../Assets/_Project/Scripts/Editor/Release/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ReleaseBuildTests.cs" />
-<<<<<<< HEAD
     <!-- docs/74 section 11 (task 37): the shared weapons in the lane. -->
     <Compile Include="ArenaSharedWeaponsTests.cs" />
-=======
     <!-- docs/73 task 33: the save under fire. -->
     <Compile Include="SaveUnderFireTests.cs" />
->>>>>>> origin/srv/33-save-under-fire
+    <!-- docs/80 (b), task 34b: Analytics and Localisation. -->
+    <Compile Include="CodeReviewTelemetryTests.cs" />
   </ItemGroup>
 </Project>

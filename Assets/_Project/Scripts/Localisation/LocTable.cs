@@ -148,11 +148,16 @@ namespace Cryptforge.Localisation
         // A cell's text: a spreadsheet's double quotes taken off, then \n, \t and \\ read.
         private static string Cell(string cell) => Unescape(Unquote(cell));
 
+        // A spreadsheet quotes a cell whole and doubles every quote inside it, so a cell is its quoted form only when no
+        // single quote stands inside: "Ateş" ve "Buz" is text that begins and ends with a quote (docs/80 b4).
         private static string Unquote(string cell)
         {
-            if (cell.Length >= 2 && cell[0] == '"' && cell[cell.Length - 1] == '"')
-                return cell.Substring(1, cell.Length - 2).Replace("\"\"", "\"");
-            return cell;
+            if (cell.Length < 2 || cell[0] != '"' || cell[cell.Length - 1] != '"')
+                return cell;
+            string inner = cell.Substring(1, cell.Length - 2);
+            if (inner.Replace("\"\"", string.Empty).IndexOf('"') >= 0)
+                return cell;
+            return inner.Replace("\"\"", "\"");
         }
 
         public static string Unescape(string cell)
