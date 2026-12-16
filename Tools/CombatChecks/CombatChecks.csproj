@@ -138,6 +138,10 @@
     <Compile Include="../../Assets/_Project/Scripts/Economy/LootText.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/LootDeposit.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Progression/*.cs" />
+    <!-- docs/76 (task 28): the achievements' pure engine and catalogue, and their tests. -->
+    <Compile Include="../../Assets/_Project/Scripts/Progression/Achievements/*.cs" />
+    <Compile Include="AchievementTests.cs" />
+    <Compile Include="AchievementResearch.cs" />
     <!-- docs/60's localisation core (the gear's, the loot's and the cards' words go through it): pure only, the Unity
          subfolder is compiled by Unity and UnityCompileCheck. Its checks over the string table run here too. -->
     <Compile Include="../../Assets/_Project/Scripts/Localisation/*.cs" />
