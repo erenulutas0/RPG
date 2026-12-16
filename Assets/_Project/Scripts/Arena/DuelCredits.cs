@@ -65,7 +65,7 @@ namespace Cryptforge.Arena
     // with the sources. Health: the extra health a health bonus gave, as far as the side was hurt into it.
     public static class DuelCredits
     {
-        public const int Count = 34;
+        public const int Count = 36;
         // docs/74's effects start here (ArenaEffect.Bleed); the shipped table never credits them, so its credits are as before
         // with zeros after.
         public const int FirstSixHeroEffect = 18;
