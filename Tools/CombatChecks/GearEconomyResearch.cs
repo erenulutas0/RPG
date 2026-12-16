@@ -33,8 +33,13 @@ namespace Cryptforge.Tests
     [Explicit("docs/54's income: run it by name.")]
     public sealed class GearEconomyResearch
     {
-        private static readonly HashSet<string> Elites = new HashSet<string> { "Grunt Captain", "Mirror Sentry", "Cinder Bloom" };
-        private static readonly HashSet<string> Bosses = new HashSet<string> { "Forge Warden", "Glass Regent" };
+        // Floors 3-5's own (docs/69-72, task 31): the Bell Thrall and the Lens Stalker at the elite posts; Rootmother Myrr, Choirmaster Nine and
+        // the Starved Astronomer at the gates. Today's climb never meets them, so its output is unchanged.
+        private static readonly HashSet<string> Elites = new HashSet<string> { "Grunt Captain", "Mirror Sentry", "Cinder Bloom", "Bell Thrall", "Lens Stalker" };
+        private static readonly HashSet<string> Bosses = new HashSet<string> { "Forge Warden", "Glass Regent", "Rootmother Myrr", "Choirmaster Nine", "Starved Astronomer" };
+
+        // Today's climb: floors 1-3 and the finale (4); five floors (task 31): floors 1-5 and the finale (6).
+        internal const int MaxFloors = 6;
 
         internal sealed class Run
         {
@@ -43,10 +48,10 @@ namespace Cryptforge.Tests
             public int Seed;
             public int FloorsCleared;
             public bool Completed;
-            public int[] FloorGold = new int[4];
-            public int[] FloorElites = new int[4];
-            public int[] FloorBosses = new int[4];
-            public int[] FloorChests = new int[4];
+            public int[] FloorGold = new int[MaxFloors];
+            public int[] FloorElites = new int[MaxFloors];
+            public int[] FloorBosses = new int[MaxFloors];
+            public int[] FloorChests = new int[MaxFloors];
             public int Banked;
             public int Lost;
             public float Seconds;
@@ -65,6 +70,13 @@ namespace Cryptforge.Tests
             PilotRealism realism = pilot == "frame-perfect" ? null : PilotRealism.Named(pilot);
             string hands = realism != null ? realism.Name : "frame-perfect";
             Dictionary<string, int> gold = BaseGold();
+            // ECONOMY_CLIMB (task 31): "today" (the default, as income-2026-11-16.csv was made) or "five", the six-stage climb with
+            // everything built switched on (NewFloorEnemiesResearch's "all": floors 4 and 5 placed with their own crowds and
+            // bosses, the finale as floor 6).
+            string climb = Environment.GetEnvironmentVariable("ECONOMY_CLIMB") ?? "today";
+            if (climb != "today" && climb != "five")
+                throw new ArgumentException("ECONOMY_CLIMB is today or five: " + climb);
+            int floors = climb == "five" ? DescentSimulation.PlacedFinaleFloor : DescentSimulation.FinaleFloor;
             var unknown = new HashSet<string>();
             var heroes = new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() };
 
@@ -72,21 +84,36 @@ namespace Cryptforge.Tests
             foreach (AutopilotCohort cohort in AutopilotCohort.Cohorts)
             foreach (DescentSimulation.FoundryHero hero in heroes)
             {
-                DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, realism)
-                    .Copy($"cohort {cohort.Name}, gear economy, {hands}");
-                DescentSimulation.FoundryFloor chain = DescentSimulation.GloamChain(levers);
+                DescentSimulation.FoundryLevers levers;
+                DescentSimulation.FoundryFloor chain;
+                if (climb == "five")
+                {
+                    levers = NewFloorEnemiesResearch.Levers(cohort, floors, realism, "all").Copy($"cohort {cohort.Name}, gear economy, five floors, {hands}");
+                    // The chain FoundryRun plays from floor 1 under these levers (its constructor's own two steps).
+                    chain = DescentSimulation.NewFloorsPlacedOf(DescentSimulation.NewFloorOf(DescentSimulation.FoundryFloorOne(), levers), levers);
+                }
+                else
+                {
+                    levers = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, realism).Copy($"cohort {cohort.Name}, gear economy, {hands}");
+                    chain = DescentSimulation.GloamChain(levers);
+                }
                 float[] modifiers = Modifiers(chain);
                 var results = new DescentSimulation.FoundryResult[seeds.Length];
                 Parallel.For(0, seeds.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallel) },
-                    i => results[i] = DescentSimulation.RunFoundry(hero, seeds[i], levers, DescentSimulation.GloamChain(levers)));
+                    i => results[i] = climb == "five"
+                        ? DescentSimulation.RunFoundry(hero, seeds[i], levers)
+                        : DescentSimulation.RunFoundry(hero, seeds[i], levers, DescentSimulation.GloamChain(levers)));
                 for (int i = 0; i < results.Length; i++)
-                    runs.Add(Read(cohort.Name, hero.Name, seeds[i], results[i], modifiers, gold, unknown));
+                {
+                    runs.Add(Read(cohort.Name, hero.Name, seeds[i], results[i], modifiers, gold, unknown, floors: floors));
+                    results[i] = null;
+                }
                 TestContext.Progress.WriteLine($"{cohort.Name} {hero.Name}: done");
             }
 
-            File.WriteAllText(Path.Combine(output, "gear-economy.md"), Report(runs, first, count, hands, unknown));
-            File.WriteAllText(Path.Combine(output, "gear-economy.csv"), Csv(runs));
-            TestContext.WriteLine(Report(runs, first, count, hands, unknown));
+            File.WriteAllText(Path.Combine(output, "gear-economy.md"), Report(runs, first, count, hands, unknown, floors));
+            File.WriteAllText(Path.Combine(output, "gear-economy.csv"), Csv(runs, floors));
+            TestContext.WriteLine(Report(runs, first, count, hands, unknown, floors));
             Assert.That(runs.Count, Is.EqualTo(AutopilotCohort.Cohorts.Count * heroes.Length * count), "every seed ran");
         }
 
@@ -107,7 +134,7 @@ namespace Cryptforge.Tests
 
         internal static float[] Modifiers(DescentSimulation.FoundryFloor chain)
         {
-            var modifiers = new float[4];
+            var modifiers = new float[MaxFloors];
             int i = 0;
             for (DescentSimulation.FoundryFloor f = chain; f != null && i < modifiers.Length; f = f.Next, i++)
                 modifiers[i] = f.ModifierGoldPercent;
@@ -117,12 +144,12 @@ namespace Cryptforge.Tests
         // tier: the difficulty tier the run was played on (docs/54 section 21), whose reward multiplies each kill's and
         // chest's gold as the scene pays it (FloorScaling.Gold with the tier); Forged by default.
         internal static Run Read(string cohort, string hero, int seed, DescentSimulation.FoundryResult result, float[] modifiers,
-            Dictionary<string, int> gold, HashSet<string> unknown, Cryptforge.Progression.DifficultyTier tier = default)
+            Dictionary<string, int> gold, HashSet<string> unknown, Cryptforge.Progression.DifficultyTier tier = default, int floors = 4)
         {
             var run = new Run { Cohort = cohort, Hero = hero, Seed = seed };
             int index = 0;
             int secured = 0;
-            for (DescentSimulation.FoundryResult floor = result; floor != null && index < 4; floor = floor.NextFloor, index++)
+            for (DescentSimulation.FoundryResult floor = result; floor != null && index < floors; floor = floor.NextFloor, index++)
             {
                 int paid = 0;
                 foreach (DescentSimulation.FoundryKill kill in floor.Kills)
@@ -164,27 +191,27 @@ namespace Cryptforge.Tests
             return run;
         }
 
-        private static string Report(List<Run> runs, int first, int count, string hands, HashSet<string> unknown)
+        private static string Report(List<Run> runs, int first, int count, string hands, HashSet<string> unknown, int floors = 4)
         {
             var md = new StringBuilder();
             md.AppendLine($"# The Descent's income: seeds {first}-{first + count - 1} a hero ({hands})").AppendLine();
             md.AppendLine("Gold rebuilt from the kills (base gold times the floor's modifier) and half the chests; banked after a death's loss " +
-                          "(half the dying floor's gold). Reached n: the share of runs that cleared floor n-1 and played floor n (4 = the finale). " +
+                          $"(half the dying floor's gold). Reached n: the share of runs that cleared floor n-1 and played floor n ({floors} = the finale). " +
                           "Elites / bosses: felled a run, mean.").AppendLine();
-            md.AppendLine("| Cohort | Hero | Banked P25 / P50 / P75 | Banked mean | Lost mean | Reached 2 / 3 / 4 | Completed | Gold by floor (mean of runs that played it) | Elites | Bosses | Minutes P50 |");
+            md.AppendLine($"| Cohort | Hero | Banked P25 / P50 / P75 | Banked mean | Lost mean | Reached {string.Join(" / ", Enumerable.Range(2, floors - 1))} | Completed | Gold by floor (mean of runs that played it) | Elites | Bosses | Minutes P50 |");
             md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var group in runs.GroupBy(r => (r.Cohort, r.Hero)))
             {
                 Run[] g = group.ToArray();
                 int[] banked = g.Select(r => r.Banked).OrderBy(v => v).ToArray();
-                string byFloor = string.Join(" / ", Enumerable.Range(0, 4).Select(f =>
+                string byFloor = string.Join(" / ", Enumerable.Range(0, floors).Select(f =>
                 {
                     Run[] played = g.Where(r => r.FloorsCleared >= f).ToArray();
                     return played.Length == 0 ? "-" : played.Average(r => r.FloorGold[f]).ToString("0", CultureInfo.InvariantCulture);
                 }));
                 md.AppendLine($"| {group.Key.Cohort} | {group.Key.Hero} | {P(banked, .25)} / {P(banked, .5)} / {P(banked, .75)} | " +
                               $"{F(g.Average(r => r.Banked), "0")} | {F(g.Average(r => r.Lost), "0")} | " +
-                              $"{Share(g, 1)} / {Share(g, 2)} / {Share(g, 3)} | {F(100.0 * g.Count(r => r.Completed) / g.Length, "0")} % | {byFloor} | " +
+                              $"{string.Join(" / ", Enumerable.Range(1, floors - 1).Select(n => Share(g, n)))} | {F(100.0 * g.Count(r => r.Completed) / g.Length, "0")} % | {byFloor} | " +
                               $"{F(g.Average(r => r.FloorElites.Sum()), "0.0")} | {F(g.Average(r => r.FloorBosses.Sum()), "0.0")} | " +
                               $"{F(P(g.Select(r => (int)(r.Seconds / 60f * 10f)).OrderBy(v => v).ToArray(), .5) / 10.0, "0.0")} |");
             }
@@ -201,15 +228,19 @@ namespace Cryptforge.Tests
 
         private static int P(int[] sorted, double q) => sorted.Length == 0 ? 0 : sorted[Math.Min(sorted.Length - 1, (int)(q * sorted.Length))];
 
-        internal static string Csv(List<Run> runs)
+        // floors columns of gold and elites (the finale's the last), floors - 1 of bosses (the finale has none): today's 4 as
+        // income-2026-11-16.csv has them; five floors' 6.
+        internal static string Csv(List<Run> runs, int floors = 4)
         {
             var csv = new StringBuilder();
-            csv.AppendLine("cohort,hero,seed,floors_cleared,completed,banked,lost,gold_f1,gold_f2,gold_f3,gold_f4,elites_f1,elites_f2,elites_f3,elites_f4,bosses_f1,bosses_f2,bosses_f3,chests,minutes");
+            IEnumerable<string> Columns(string name, int n) => Enumerable.Range(1, n).Select(f => name + "_f" + f.ToString(CultureInfo.InvariantCulture));
+            csv.AppendLine(string.Join(",", new[] { "cohort", "hero", "seed", "floors_cleared", "completed", "banked", "lost" }
+                .Concat(Columns("gold", floors)).Concat(Columns("elites", floors)).Concat(Columns("bosses", floors - 1)).Concat(new[] { "chests", "minutes" })));
             foreach (Run r in runs)
-                csv.AppendLine(string.Join(",", r.Cohort, r.Hero.Replace(',', ' '), r.Seed, r.FloorsCleared, r.Completed ? 1 : 0, r.Banked, r.Lost,
-                    r.FloorGold[0], r.FloorGold[1], r.FloorGold[2], r.FloorGold[3], r.FloorElites[0], r.FloorElites[1], r.FloorElites[2],
-                    r.FloorElites[3], r.FloorBosses[0], r.FloorBosses[1], r.FloorBosses[2], r.FloorChests.Sum(),
-                    (r.Seconds / 60f).ToString("0.00", CultureInfo.InvariantCulture)));
+                csv.AppendLine(string.Join(",", new object[] { r.Cohort, r.Hero.Replace(',', ' '), r.Seed, r.FloorsCleared, r.Completed ? 1 : 0, r.Banked, r.Lost }
+                    .Concat(r.FloorGold.Take(floors).Cast<object>()).Concat(r.FloorElites.Take(floors).Cast<object>())
+                    .Concat(r.FloorBosses.Take(floors - 1).Cast<object>())
+                    .Concat(new object[] { r.FloorChests.Sum(), (r.Seconds / 60f).ToString("0.00", CultureInfo.InvariantCulture) })));
             return csv.ToString();
         }
 
