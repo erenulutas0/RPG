@@ -554,5 +554,7 @@
     <Compile Include="CodeReviewCoreTests.cs" />
     <!-- docs/80 (e), task 34e: the UI. -->
     <Compile Include="CodeReviewUiTests.cs" />
+    <!-- docs/81 (task 36): the words' mechanical checks. -->
+    <Compile Include="WordsReviewTests.cs" />
   </ItemGroup>
 </Project>
