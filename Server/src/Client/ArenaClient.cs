@@ -46,6 +46,38 @@ namespace Cryptforge.Server.Client
         public TimeSpan MaxDelay = TimeSpan.FromSeconds(8);
         // A token is renewed when it has less than this left.
         public TimeSpan RenewBefore = TimeSpan.FromMinutes(5);
+        // A fresh Play Games server auth code, from the game's Play Games plugin: asked for each new token of an account
+        // signed in with Play Games (StoredAccount.playGames). Null: such an account is SignedOut until the game gives one.
+        public Func<CancellationToken, Task<string>> PlayGamesCode;
+    }
+
+    // What CheckAccount found (task 24).
+    public enum AccountState
+    {
+        // This phone's account signs in (by its secret, or by Play Games when it is the same account).
+        SignedIn,
+        // This phone's account is refused and Play Games knows no account: gone (deleted, or removed unused), or its secret
+        // replaced on a phone with no Play Games link. The game offers a new account.
+        Lost,
+        // Play Games is linked to another account than this phone's: the game asks which to keep (UsePlayGamesAccount).
+        OtherAccount,
+        // No account on this phone, and Play Games is linked to one: the game offers to continue it (UsePlayGamesAccount).
+        PlayGamesAccountFound,
+        // No account on this phone, none linked to Play Games: the first visit (CreateAccount).
+        NoAccount,
+        Offline,
+        UpdateRequired,
+    }
+
+    public sealed class AccountCheck
+    {
+        public AccountState State;
+        public string StoredPlayerId = "";
+        // The account Play Games is linked to; empty when none, or no code was given.
+        public string PlayGamesPlayerId = "";
+        // SignedIn by Play Games: this phone's secret was refused, and the phone now signs in with Play Games.
+        public bool ViaPlayGames;
+        internal SessionReply PlayGamesSession;
     }
 
     // The arena server's client (docs/73 task 11). Every call retries with exponential backoff and jitter when nothing
@@ -89,6 +121,13 @@ namespace Cryptforge.Server.Client
         // the retention job removes accounts that never played.
         public async Task<CallResult<CreateAccountReply>> CreateAccount(CancellationToken cancellation = default)
         {
+            // Never over a stored account: its secret would be lost for good (task 17). A game that really means to start
+            // over deletes the account first (DeleteAccount), or clears its own store.
+            if (_store.LoadAccount() != null)
+            {
+                return CallResult<CreateAccountReply>.Of(CallOutcome.Refused, 0, AccountExistsCode,
+                    "An account is already stored on this phone.");
+            }
             CallResult<CreateAccountReply> created = await Call<CreateAccountReply>("POST", "/v1/accounts", null, authed: false, retry: true, cancellation);
             if (created.IsOk)
                 _store.SaveAccount(new StoredAccount { playerId = created.Value.playerId, secret = created.Value.secret });
@@ -99,7 +138,8 @@ namespace Cryptforge.Server.Client
             Call<AccountReply>("GET", "/v1/account", null, authed: true, retry: true, cancellation);
 
         public Task<CallResult<AccountReply>> RedrawName(CancellationToken cancellation = default) =>
-            Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: true, cancellation);
+            // Not retried: a resend would draw twice (task 17; the README always said so).
+            Call<AccountReply>("POST", "/v1/account/name", null, authed: true, retry: false, cancellation);
 
         // Signs out every session of this player, on every phone (this one signs in again on its next call).
         public async Task<CallResult<Empty>> SignOutEverywhere(CancellationToken cancellation = default)
@@ -198,6 +238,9 @@ namespace Cryptforge.Server.Client
         // What Fight answers while an earlier fight is still pending: resume that one first.
         public const string FightPendingCode = "fight_pending";
 
+        // What CreateAccount answers when an account is already stored.
+        public const string AccountExistsCode = "account_exists";
+
         // A new fight. Its key and request are stored before anything is sent; only an answer clears them. Refused while
         // an earlier fight is pending, so its key is never overwritten (task 16).
         public Task<CallResult<FightReply>> Fight(FightRequest request, CancellationToken cancellation = default)
@@ -240,8 +283,10 @@ namespace Cryptforge.Server.Client
         public Task<CallResult<FightReply>> FightById(string fightId, CancellationToken cancellation = default) =>
             Call<FightReply>("GET", "/v1/arena/fights/" + Uri.EscapeDataString(fightId), null, authed: true, retry: true, cancellation);
 
-        public Task<CallResult<FightHistoryReply>> FightHistory(CancellationToken cancellation = default) =>
-            Call<FightHistoryReply>("GET", "/v1/arena/fights", null, authed: true, retry: true, cancellation);
+        // A page of 50, newest first; pass the last page's nextCursor for the next ("" when there is none).
+        public Task<CallResult<FightHistoryReply>> FightHistory(string cursor = "", CancellationToken cancellation = default) =>
+            Call<FightHistoryReply>("GET", "/v1/arena/fights" + (string.IsNullOrEmpty(cursor) ? "" : "?cursor=" + Uri.EscapeDataString(cursor)),
+                null, authed: true, retry: true, cancellation);
 
         public Task<CallResult<LeagueReply>> League(CancellationToken cancellation = default) =>
             Call<LeagueReply>("GET", "/v1/arena/league", null, authed: true, retry: true, cancellation);
@@ -253,10 +298,115 @@ namespace Cryptforge.Server.Client
         public Task<CallResult<ClaimView>> Collect(string claimId, CancellationToken cancellation = default) =>
             Call<ClaimView>("POST", "/v1/arena/claims/" + Uri.EscapeDataString(claimId) + "/collect", null, authed: true, retry: true, cancellation);
 
+        // ---- Play Games (task 24) ----
+
+        // Links Play Games to the signed-in account. Linking the same one again is the same link; another player's Play
+        // Games, or another Play Games for an account already linked, is Refused with ErrorCodes.PlayGamesTaken.
+        public Task<CallResult<AccountReply>> LinkPlayGames(string authCode, CancellationToken cancellation = default) =>
+            Call<AccountReply>("POST", "/v1/account/play-games", new PlayGamesRequest { authCode = authCode ?? "" }, authed: true, retry: true,
+                cancellation);
+
+        // A Play Games code works once (task 25): its sign-in is never resent with it - a lost answer reads Offline, and the
+        // game asks the plugin for a new code.
+        // Tells this phone's account apart from the one Play Games is linked to (playGamesAuthCode: a fresh code, or null
+        // when the player has no Play Games): signed in, lost, another account, one found for a new phone, or none. Never
+        // switches account by itself, except to sign in by Play Games when it is this very account whose secret was refused.
+        public async Task<AccountCheck> CheckAccount(string playGamesAuthCode = null, CancellationToken cancellation = default)
+        {
+            var check = new AccountCheck();
+            StoredAccount stored = _store.LoadAccount();
+            check.StoredPlayerId = stored?.playerId ?? "";
+            bool storedSignsIn = false;
+            if (stored != null)
+            {
+                _token = null;
+                CallOutcome? outcome = await EnsureToken(cancellation);
+                if (outcome == CallOutcome.Offline || outcome == CallOutcome.UpdateRequired)
+                    return new AccountCheck { State = outcome == CallOutcome.Offline ? AccountState.Offline : AccountState.UpdateRequired, StoredPlayerId = check.StoredPlayerId };
+                storedSignsIn = outcome == null;
+                if (outcome != null && outcome != CallOutcome.SignedOut)
+                    return new AccountCheck { State = AccountState.Offline, StoredPlayerId = check.StoredPlayerId };
+            }
+            if (!string.IsNullOrEmpty(playGamesAuthCode))
+            {
+                CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions/play-games",
+                    new PlayGamesRequest { authCode = playGamesAuthCode }, authed: false, retry: false, cancellation);
+                if (session.IsOk)
+                {
+                    CallResult<AccountReply> account = await Call<AccountReply>("GET", "/v1/account", null, authed: true, retry: true, cancellation,
+                        token: session.Value.token);
+                    if (!account.IsOk)
+                        return new AccountCheck { State = account.Outcome == CallOutcome.UpdateRequired ? AccountState.UpdateRequired : AccountState.Offline, StoredPlayerId = check.StoredPlayerId };
+                    check.PlayGamesPlayerId = account.Value.playerId;
+                    check.PlayGamesSession = session.Value;
+                }
+                else if (session.Outcome == CallOutcome.Offline || session.Outcome == CallOutcome.Refused && session.Status != 401)
+                {
+                    // Play Games could not be asked: what the stored account alone says.
+                    if (storedSignsIn)
+                        check.State = AccountState.SignedIn;
+                    else
+                        check.State = AccountState.Offline;
+                    return check;
+                }
+                else if (session.Outcome == CallOutcome.UpdateRequired)
+                {
+                    check.State = AccountState.UpdateRequired;
+                    return check;
+                }
+            }
+            bool found = check.PlayGamesPlayerId.Length > 0;
+            if (stored == null)
+                check.State = found ? AccountState.PlayGamesAccountFound : AccountState.NoAccount;
+            else if (found && check.PlayGamesPlayerId != stored.playerId)
+                check.State = AccountState.OtherAccount;
+            else if (storedSignsIn)
+                check.State = AccountState.SignedIn;
+            else if (found)
+            {
+                // This very account, its secret refused here (replaced on another phone): sign in by Play Games from now on.
+                Adopt(check);
+                check.State = AccountState.SignedIn;
+                check.ViaPlayGames = true;
+            }
+            else
+                check.State = AccountState.Lost;
+            return check;
+        }
+
+        // Makes the account Play Games is linked to this phone's (after PlayGamesAccountFound or OtherAccount, on the
+        // player's word). A fight still pending for another account is given up: it was that account's.
+        public void UsePlayGamesAccount(AccountCheck check)
+        {
+            if (check == null || check.PlayGamesSession == null || string.IsNullOrEmpty(check.PlayGamesPlayerId))
+                throw new ArgumentException("Only an account CheckAccount found through Play Games can be used.", nameof(check));
+            StoredAccount stored = _store.LoadAccount();
+            if (stored != null && stored.playerId != check.PlayGamesPlayerId)
+                _store.ClearPendingFight();
+            Adopt(check);
+        }
+
+        private void Adopt(AccountCheck check)
+        {
+            _store.SaveAccount(new StoredAccount { playerId = check.PlayGamesPlayerId, playGames = true });
+            TakeToken(check.PlayGamesSession);
+        }
+
+        private void TakeToken(SessionReply session)
+        {
+            _token = session.token;
+            // Timed by the phone's own clock from now: the server's expiresAt read against a phone clock set days off would
+            // expire every token at once, or never (task 16).
+            _tokenExpires = session.expiresInSeconds > 0
+                ? _clock.UtcNow.AddSeconds(session.expiresInSeconds)
+                : DateTimeOffset.Parse(session.expiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+        }
+
         // ---- The call ----
 
+        // token: a session's token to send instead of the account's (CheckAccount's look at a Play Games account).
         private async Task<CallResult<T>> Call<T>(string method, string path, object body, bool authed, bool retry,
-            CancellationToken cancellation, string idempotencyKey = null)
+            CancellationToken cancellation, string idempotencyKey = null, string token = null)
         {
             bool renewed = false;
             int attempts = 0;
@@ -267,7 +417,11 @@ namespace Cryptforge.Server.Client
                 var request = new TransportRequest { Method = method, Path = path, Body = body == null ? null : WriteBody(body) };
                 if (idempotencyKey != null)
                     request.Headers["Idempotency-Key"] = idempotencyKey;
-                if (authed)
+                if (authed && token != null)
+                {
+                    request.Headers["Authorization"] = "Bearer " + token;
+                }
+                else if (authed)
                 {
                     CallOutcome? signedIn = await EnsureToken(cancellation);
                     if (signedIn != null)
@@ -297,7 +451,7 @@ namespace Cryptforge.Server.Client
                     return ok;
                 }
                 ErrorReply error = ReadError(response.Body);
-                if (response.Status == 401 && authed && !renewed)
+                if (response.Status == 401 && authed && token == null && !renewed)
                 {
                     // The token died early (signed out elsewhere, revoked): sign in again once and retry.
                     renewed = true;
@@ -307,7 +461,8 @@ namespace Cryptforge.Server.Client
                 }
                 if (response.Status == 426 || error.code == ErrorCodes.UpdateRequired)
                     return CallResult<T>.Of(CallOutcome.UpdateRequired, response.Status, error.code, error.message);
-                bool busy = response.Status == 503 || response.Status >= 500 && response.Status != 501 ||
+                // A full server (storage_full) is not busy: a retry only finds it full again (task 20).
+                bool busy = (response.Status == 503 || response.Status >= 500 && response.Status != 501) && error.code != ErrorCodes.StorageFull ||
                             response.Status == 429 && error.code == ErrorCodes.RateLimited;
                 // The server said how long to wait: wait exactly that when it is within the client's longest delay, and
                 // otherwise give the wait back at once - a try inside the window is only refused again (task 16).
@@ -343,6 +498,21 @@ namespace Cryptforge.Server.Client
                 StoredAccount account = _store.LoadAccount();
                 if (account == null)
                     return CallOutcome.SignedOut;
+                if (account.playGames)
+                {
+                    // An account signed in by Play Games: a fresh code from the game for each token.
+                    string code = _options.PlayGamesCode == null ? null : await _options.PlayGamesCode(cancellation);
+                    if (string.IsNullOrEmpty(code))
+                        return CallOutcome.SignedOut;
+                    CallResult<SessionReply> byPlayGames = await Call<SessionReply>("POST", "/v1/sessions/play-games",
+                        new PlayGamesRequest { authCode = code }, authed: false, retry: false, cancellation);
+                    if (byPlayGames.Outcome == CallOutcome.Refused && byPlayGames.Status == 401)
+                        return CallOutcome.SignedOut;
+                    if (!byPlayGames.IsOk)
+                        return byPlayGames.Outcome;
+                    TakeToken(byPlayGames.Value);
+                    return null;
+                }
                 CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions",
                     new SessionRequest { playerId = account.playerId, secret = account.secret }, authed: false, retry: true, cancellation);
                 if (session.Outcome == CallOutcome.Refused && session.Status == 401 && !string.IsNullOrEmpty(account.pendingSecret))
@@ -361,12 +531,7 @@ namespace Cryptforge.Server.Client
                     return CallOutcome.SignedOut;
                 if (!session.IsOk)
                     return session.Outcome;
-                _token = session.Value.token;
-                // Timed by the phone's own clock from now: the server's expiresAt read against a phone clock set days
-                // off would expire every token at once, or never (task 16).
-                _tokenExpires = session.Value.expiresInSeconds > 0
-                    ? _clock.UtcNow.AddSeconds(session.Value.expiresInSeconds)
-                    : DateTimeOffset.Parse(session.Value.expiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+                TakeToken(session.Value);
                 return null;
             }
             finally
@@ -388,6 +553,7 @@ namespace Cryptforge.Server.Client
         {
             HandshakeRequest b => _json.Write(b),
             SessionRequest b => _json.Write(b),
+            PlayGamesRequest b => _json.Write(b),
             RenewSecretRequest b => _json.Write(b),
             SaveUploadRequest b => _json.Write(b),
             DefenceRequest b => _json.Write(b),

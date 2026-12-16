@@ -21,7 +21,8 @@ namespace Cryptforge.Server.Load;
 // growth, and how throughput changes with the number of concurrent players (the first bottleneck).
 public static class LoadRun
 {
-    public sealed record Options(int Players, int Days, int Workers, string Folder);
+    // KeepDatabase: play against the database already in the folder (task 20's large one) instead of a new one.
+    public sealed record Options(int Players, int Days, int Workers, string Folder, bool KeepDatabase = false);
 
     public sealed record Report(int Players, int Days, int Workers, long Fights, long Failed, double Seconds, double FightsPerSecond,
         double P50Ms, double P95Ms, double P99Ms, long DatabaseBytes, long WalBytes, long OtherCalls);
@@ -32,7 +33,7 @@ public static class LoadRun
         string database = Path.Combine(options.Folder, "load.db");
         foreach (string f in new[] { database, database + "-wal", database + "-shm" })
         {
-            if (File.Exists(f))
+            if (!options.KeepDatabase && File.Exists(f))
                 File.Delete(f);
         }
         var clock = new SimulatedClock(new DateTimeOffset(2026, 12, 14, 6, 0, 0, TimeSpan.Zero));

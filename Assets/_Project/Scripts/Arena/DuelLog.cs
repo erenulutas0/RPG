@@ -30,7 +30,22 @@ namespace Cryptforge.Arena
         Daze = 7,
         // A round ended: Side the winner (0, 1, or 2 for a draw); Value and Extra each side's health left (milli-points,
         // not below zero); Aux the round's ticks.
-        RoundEnd = 8
+        RoundEnd = 8,
+        // docs/74's (schema 2; the six-hero table's matches alone make them).
+        // Side's Quicksilver Stride primed its next strike.
+        Primed = 9,
+        // A wound opened on the foe of Side (Side the wound's owner): Value the bleed's pool after it.
+        Wound = 10,
+        // A bleed payment: Side the wound's owner; Value the health it took, Extra what the ward absorbed. As Burn.
+        Bleed = 11,
+        // Side turned a blow away (Effect the dash or the riposte); Value the blow as it came.
+        Turned = 12,
+        // Side's Retort bank reached its flare (Value the bank); the flare itself is a Hit with Effect Retort.
+        Retort = 13,
+        // Side marked its foe (Value the mark's ticks; Effect the skill).
+        Mark = 14,
+        // Side's kindle stacks changed to Value; each kindle's extra is a Hit with Effect Kindle.
+        Kindle = 15
     }
 
     public readonly struct DuelEvent
@@ -74,7 +89,8 @@ namespace Cryptforge.Arena
     // FNV-1a of every event, so a stored log can be checked against the result it claims.
     public sealed class DuelLog
     {
-        public const int SchemaVersion = 1;
+        // 2: docs/74's events (Primed .. Kindle), made only by the six-hero table's matches.
+        public const int SchemaVersion = 2;
 
         private readonly List<DuelEvent> _events = new List<DuelEvent>(512);
 
@@ -152,6 +168,7 @@ namespace Cryptforge.Arena
                     case DuelEventKind.Strike:
                     case DuelEventKind.Hit:
                     case DuelEventKind.Burn:
+                    case DuelEventKind.Bleed:
                         health[1 - e.Side] -= e.Value;
                         break;
                     case DuelEventKind.RoundEnd:

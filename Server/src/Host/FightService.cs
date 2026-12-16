@@ -25,11 +25,17 @@ public sealed class FightService
     private readonly TimeProvider _clock;
     private readonly int _rivalSeed;
 
-    public FightService(IStore store, TimeProvider clock, int rivalSeed)
+    // The table this service fights under (task 23d: Server:Rules; today's by default).
+    private readonly ArenaRules _rules;
+
+    public ArenaRules Rules => _rules;
+
+    public FightService(IStore store, TimeProvider clock, int rivalSeed, ArenaRules? rules = null)
     {
         _store = store;
         _clock = clock;
         _rivalSeed = rivalSeed;
+        _rules = rules ?? ArenaRules.Current;
     }
 
     public sealed record Outcome(FightReply? Reply, string? ErrorCode, string? Message);
@@ -38,22 +44,24 @@ public sealed class FightService
     public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!VersionGate.RulesMatch(request.rulesVersion, request.rulesHash))
+        string requestHash = RequestHash(request);
+        // The key comes first (task 17): a fight made before a server update, whose answer was lost, is answered by its
+        // key even though its request names the old rules - the client would otherwise forget a fight that was fought.
+        Outcome? known = _store.Read(s => s.FindFightKey(attackerId, key) is { } seen ? Known(s, seen, requestHash, attackerId) : null);
+        if (known is not null)
+            return known;
+        if (!VersionGate.RulesMatch(request.rulesVersion, request.rulesHash, _rules))
             return Refuse(ErrorCodes.UpdateRequired, "This app's arena rules are not the server's; update the app.");
-        (ArenaBuild? attack, string? refused) = RankedBuilds.Check(request.build, ArenaRules.Current);
+        (ArenaBuild? attack, string? refused) = RankedBuilds.Check(request.build, _rules);
         if (attack is null)
             return Refuse(ErrorCodes.InvalidBuild, refused!);
-        string requestHash = RequestHash(request);
 
         return _store.Write(s =>
         {
+            // Again inside the write: a parallel request with the same key may have just made the fight.
             FightKeyRecord? seen = s.FindFightKey(attackerId, key);
             if (seen is not null)
-            {
-                return seen.RequestHash == requestHash
-                    ? new Outcome(Reply(s, seen.FightId, attackerId), null, null)
-                    : Refuse(ErrorCodes.IdempotencyConflict, "This Idempotency-Key was used with another request.");
-            }
+                return Known(s, seen, requestHash, attackerId);
             if (s.FindDefence(attackerId) is null)
                 return Refuse(ErrorCodes.NoDefence, "Set a defence before fighting.");
             DateTimeOffset now = _clock.GetUtcNow();
@@ -71,7 +79,7 @@ public sealed class FightService
             string? rivalName = null;
             if (TryRival(opponentId, out int rivalIndex))
             {
-                defence = ArenaRivals.Ranked(_rivalSeed, rivalIndex, ArenaRules.Current);
+                defence = ArenaRivals.Ranked(_rivalSeed, rivalIndex, _rules);
                 rivalName = ArenaRivals.Name(rivalIndex);
             }
             else
@@ -79,7 +87,7 @@ public sealed class FightService
                 DefenceRecord? theirs = opponentId == attackerId ? null : s.FindDefence(opponentId);
                 if (theirs is null)
                     return Refuse(ErrorCodes.OpponentNotOffered, "That opponent cannot be fought.");
-                (ArenaBuild? resolved, _) = RankedBuilds.Check(RankedBuilds.FromJson(theirs.BuildJson), ArenaRules.Current);
+                (ArenaBuild? resolved, _) = RankedBuilds.Check(RankedBuilds.FromJson(theirs.BuildJson), _rules);
                 if (resolved is null)
                     return Refuse(ErrorCodes.OpponentNotOffered, "That opponent's defence is not valid under the current rules.");
                 defence = resolved;
@@ -92,7 +100,7 @@ public sealed class FightService
 
             // The seed is drawn only now, after the ticket is spent.
             int seed = RandomNumberGenerator.GetInt32(int.MaxValue);
-            ArenaRules rules = ArenaRules.Current;
+            ArenaRules rules = _rules;
             var log = new DuelLog();
             DuelMatch match = DuelCore.BestOfThree(ArenaResolver.Resolve(attack, rules), ArenaResolver.Resolve(defence, rules), seed, log);
 
@@ -117,6 +125,12 @@ public sealed class FightService
         });
     }
 
+    // The answer to a key already used: its fight, or a conflict when the key came with another request.
+    private Outcome Known(IStoreSession s, FightKeyRecord seen, string requestHash, string attackerId) =>
+        seen.RequestHash == requestHash
+            ? new Outcome(Reply(s, seen.FightId, attackerId), null, null)
+            : Refuse(ErrorCodes.IdempotencyConflict, "This Idempotency-Key was used with another request.");
+
     private static void Rate(IStoreSession s, string attackerId, string defenderId, int winner, string day)
     {
         RatingRecord a = s.FindRating(attackerId) ?? new RatingRecord(attackerId, Glicko.New, 0, null);
@@ -140,12 +154,12 @@ public sealed class FightService
 
     // Whether an offered opponent can be fought now: a generated rival, or a player whose defence the current rules
     // accept. An offer with no one fightable left is replaced even past the day's bound (task 16, review 2).
-    private static bool Fightable(IStoreSession s, string opponentId)
+    private bool Fightable(IStoreSession s, string opponentId)
     {
         if (TryRival(opponentId, out _))
             return true;
         DefenceRecord? defence = s.FindDefence(opponentId);
-        return defence is not null && RankedBuilds.Check(RankedBuilds.FromJson(defence.BuildJson), ArenaRules.Current).Item1 is not null;
+        return defence is not null && RankedBuilds.Check(RankedBuilds.FromJson(defence.BuildJson), _rules).Item1 is not null;
     }
 
     public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh)
@@ -204,7 +218,7 @@ public sealed class FightService
                 return new OpponentCard
                 {
                     opponentId = id, displayName = ArenaRivals.Name(index), isRival = true,
-                    build = RankedBuilds.Data(ArenaRivals.Ranked(_rivalSeed, index, ArenaRules.Current)),
+                    build = RankedBuilds.Data(ArenaRivals.Ranked(_rivalSeed, index, _rules)),
                 };
             }
             DefenceRecord? defence = s.FindDefence(id);

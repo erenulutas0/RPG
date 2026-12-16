@@ -22,6 +22,13 @@ public static class Admin
             output.WriteLine(Usage);
             return 2;
         }
+        // Every command but restore works on a database that exists: a mistyped path must not make an empty one and
+        // report success (task 17).
+        if (args[0] != "restore" && !File.Exists(databasePath))
+        {
+            output.WriteLine("failed: no database at " + databasePath);
+            return 1;
+        }
         try
         {
             switch (args[0])
@@ -91,18 +98,31 @@ public static class Admin
         string? folder = Path.GetDirectoryName(Path.GetFullPath(file));
         if (!string.IsNullOrEmpty(folder))
             Directory.CreateDirectory(folder);
-        if (File.Exists(file))
-            File.Delete(file);
-        using (var source = new SqliteConnection($"Data Source={databasePath};Mode=ReadOnly;Pooling=False"))
-        using (var target = new SqliteConnection($"Data Source={file};Pooling=False"))
+        // Written beside the target and moved into place only once it checks good: an older backup there stays until
+        // the new one is known good (task 17).
+        string partial = file + ".partial";
+        if (File.Exists(partial))
+            File.Delete(partial);
+        Copy(databasePath, partial);
+        // One self-contained file (task 35: the soak found the partial copy's -wal and -shm left beside the backup): the
+        // copy leaves WAL mode before it is checked, so the check opens no WAL beside it.
+        using (var connection = new SqliteConnection($"Data Source={partial};Pooling=False"))
         {
-            source.Open();
-            target.Open();
-            source.BackupDatabase(target);
+            connection.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=DELETE;";
+            command.ExecuteNonQuery();
         }
-        string check = Check(file);
+        string check = Check(partial);
+        if (check != "ok")
+        {
+            File.Delete(partial);
+            output.WriteLine($"failed: the new backup's integrity is {check}; {file} is unchanged");
+            return 1;
+        }
+        File.Move(partial, file, overwrite: true);
         output.WriteLine($"backup: {file}, {new FileInfo(file).Length / 1024} KB, integrity {check}");
-        return check == "ok" ? 0 : 1;
+        return 0;
     }
 
     // Puts a backup in place of the database. The server must be stopped. The backup is checked first; the current
@@ -120,9 +140,35 @@ public static class Admin
             output.WriteLine("failed: the backup's integrity is " + check);
             return 1;
         }
+        // Task 25: a backup the server could not start on replaces nothing.
+        string? refused = SqliteStore.Understands(file);
+        if (refused is not null)
+        {
+            output.WriteLine("failed: the backup is not one this server understands: " + refused);
+            return 1;
+        }
         SqliteConnection.ClearAllPools();
         if (File.Exists(databasePath))
-            File.Copy(databasePath, databasePath + ".before-restore", overwrite: true);
+        {
+            // The replaced database is kept whole: read through SQLite, so rows still in its -wal file (after a crash)
+            // come along (task 17). If SQLite cannot read it, its files are kept as they are.
+            string kept = databasePath + ".before-restore";
+            try
+            {
+                if (File.Exists(kept))
+                    File.Delete(kept);
+                Copy(databasePath, kept);
+            }
+            catch (SqliteException)
+            {
+                foreach (string side in new[] { "", "-wal", "-shm" })
+                {
+                    if (File.Exists(databasePath + side))
+                        File.Copy(databasePath + side, kept + side, overwrite: true);
+                }
+            }
+            SqliteConnection.ClearAllPools();
+        }
         foreach (string side in new[] { "-wal", "-shm" })
         {
             if (File.Exists(databasePath + side))
@@ -134,6 +180,16 @@ public static class Admin
         return 0;
     }
 
+    // SQLite's online backup of one database into a new file: consistent, and with whatever the -wal file holds.
+    private static void Copy(string from, string to)
+    {
+        using var source = new SqliteConnection($"Data Source={from};Pooling=False");
+        using var target = new SqliteConnection($"Data Source={to};Pooling=False");
+        source.Open();
+        target.Open();
+        source.BackupDatabase(target);
+    }
+
     // Re-runs a stored fight from its sides and seed under the current rules and compares the fingerprint.
     private static int Replay(SqliteStore store, string fightId, TextWriter output)
     {
@@ -143,11 +199,12 @@ public static class Admin
             output.WriteLine("no such fight");
             return 1;
         }
-        ArenaRules rules = ArenaRules.Current;
-        if (match.RulesVersion != rules.Version || match.RulesHash != CoreIdentity.Hex(rules.Hash))
+        // Re-run under the table the match was fought under (task 23d), whichever this server runs now.
+        ArenaRules? rules = ServerRules.ForMatch(match.RulesVersion, match.RulesHash);
+        if (rules is null)
         {
-            output.WriteLine($"fight {fightId} was fought under rules {match.RulesVersion} ({match.RulesHash}); this server runs " +
-                             $"{rules.Version} ({CoreIdentity.Hex(rules.Hash)}): its stored log is the record, a re-run cannot match");
+            output.WriteLine($"fight {fightId} was fought under rules {match.RulesVersion} ({match.RulesHash}), which this build does not " +
+                             "hold: its stored log is the record, a re-run cannot match");
             return 1;
         }
         ArenaBuild? a = RankedBuilds.Check(RankedBuilds.FromJson(sides[0].BuildJson), rules).build;

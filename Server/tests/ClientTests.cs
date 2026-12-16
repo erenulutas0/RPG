@@ -512,4 +512,39 @@ public sealed class ClientTests
             Assert.That((await restarted.Fight(request)).IsOk, Is.True);
         }
     }
+
+    // Task 17 (e): CreateAccount overwrote the stored account, losing the old one for good.
+    [Test]
+    public async Task CreatingAnAccountNeverOverwritesTheStoredOne()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            StoredAccount first = rig.Store.Account!;
+            int sent = rig.Network.Sent;
+            CallResult<CreateAccountReply> again = await rig.Client.CreateAccount();
+            Assert.That(again.Outcome, Is.EqualTo(CallOutcome.Refused));
+            Assert.That(again.ErrorCode, Is.EqualTo(ArenaClient.AccountExistsCode));
+            Assert.That(rig.Store.Account!.playerId, Is.EqualTo(first.playerId));
+            Assert.That(rig.Store.Account!.secret, Is.EqualTo(first.secret));
+            Assert.That(rig.Network.Sent, Is.EqualTo(sent), "nothing sent");
+        }
+    }
+
+    // Task 17 (f): the README says a name redraw is not retried (a resend would draw twice); the code retried it.
+    [Test]
+    public async Task ANameRedrawIsNotRetried()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Account()).IsOk);
+            int sent = rig.Network.Sent;
+            rig.Network.Next(Fault.DropAnswer, Fault.Pass, Fault.Pass);
+            Assert.That((await rig.Client.RedrawName()).Outcome, Is.EqualTo(CallOutcome.Offline));
+            Assert.That(rig.Network.Sent - sent, Is.EqualTo(1), "one send, no retry");
+        }
+    }
 }

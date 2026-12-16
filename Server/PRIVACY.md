@@ -102,6 +102,9 @@ Operators with access to the machine can read everything; that access is the own
 | league_members.wins | Wins that week | The table | As above | Yes | Its group |
 | league_members.losses | Losses that week | The table | As above | Yes | Its group |
 | league_members.draws | Draws that week | The table | As above | Yes | Nobody |
+| upload_days.player_id | Whose uploads | The save quota (20 a UTC day) | Today's row only; older days go with the next upload; until the account goes | Yes | Nobody |
+| upload_days.day | The UTC day | As above | As above | Yes | Nobody |
+| upload_days.uploads | Accepted uploads that day | As above | As above | Yes (activity) | Nobody |
 | weeks_closed.week | A closed week | Closing once | Kept (no player data) | No | Nobody |
 | weeks_closed.closed_at | When | Operations | Kept | No | Nobody |
 | claims.claim_id | Random id | Collect once | Until the account goes | Yes (linked) | The player |

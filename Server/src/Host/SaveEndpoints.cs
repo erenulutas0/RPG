@@ -12,11 +12,14 @@ public static class SaveEndpoints
 
     public static void MapSaves(this WebApplication app)
     {
-        app.MapPut("/v1/save", async (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapPut("/v1/save", async (HttpContext context, IStore store, TimeProvider clock, StorageGuard storage, IConfiguration configuration) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
+            if (storage.IsFull)
+                return Operations.StorageFull();
+            int uploadsPerDay = Limits.Settings.From(configuration).UploadsPerDay;
             (SaveUploadRequest? request, IResult? bodyError) = await JsonBody.Read<SaveUploadRequest>(context, BodyLimit);
             if (bodyError is not null)
                 return bodyError;
@@ -45,11 +48,18 @@ public static class SaveEndpoints
                 (SaveBackup.Outcome decided, long revision) = SaveBackup.Decide(before, request.baseRevision, sha);
                 if (decided != SaveBackup.Outcome.Accepted)
                     return (decided, before);
+                // Task 20: the day's accepted uploads; a retry of an upload already stored is not counted (above).
+                string day = Tickets.Day(now);
+                if (s.UploadsOn(playerId, day) >= uploadsPerDay)
+                    return (SaveBackup.Outcome.OverQuota, before);
+                s.CountUpload(playerId, day);
                 var stored = new SaveRecord(playerId, revision, data.Length, sha, now, data);
                 s.InsertSave(stored);
                 s.PruneSaves(playerId, SaveBackup.Keep);
                 return (decided, stored);
             });
+            if (outcome == SaveBackup.Outcome.OverQuota)
+                return ApiErrors.Reply(ErrorCodes.UploadQuota, $"{uploadsPerDay} uploads a day; the next one tomorrow (UTC).");
             if (outcome == SaveBackup.Outcome.Conflict)
             {
                 return Results.Json(new SaveConflictReply

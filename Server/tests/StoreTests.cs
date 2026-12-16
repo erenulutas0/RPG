@@ -59,7 +59,7 @@ public sealed class StoreTests
             command.CommandText = $"PRAGMA user_version = {Migrations.Latest + 1};";
             command.ExecuteNonQuery();
         }
-        Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InvalidOperationException);
+        Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InstanceOf<DatabaseNotUnderstoodException>(), "task 21: refused as not understood");
     }
 
     [Test]

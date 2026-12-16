@@ -13,6 +13,8 @@ is deployed; it is built and tested on one machine.
 | `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
 | `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
+| `tools/Drill/` | the update drill (task 21) | net9.0 |
+| `tools/Console/` | the arena console: every screen of `INTEGRATION.md` through `ArenaClient` (task 24) | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
 compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
@@ -73,7 +75,7 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `GET /v1/arena/claims` | -> `ClaimsReply` (rewards not collected yet) | 10b |
 | `POST /v1/arena/claims/{claimId}/collect` | -> `ClaimView` (idempotent: marked once, answered every time) | 10b |
 | `GET /v1/arena/fights/{fightId}` | -> `FightReply` (its two players only, else 404) | 07b |
-| `GET /v1/arena/fights` | -> `FightHistoryReply` | 07b |
+| `GET /v1/arena/fights[?cursor=]` | -> `FightHistoryReply`: 50 a page, newest first, and `nextCursor` ("" after the last); the export stays whole | 07b, 17 |
 | `GET /v1/dev/duel` | `DevDuelReply` (Development runs only) | 01 |
 | `POST /v1/dev/store-probe` | takes the write lock and counts players (Development runs only) | 03 |
 
@@ -118,9 +120,37 @@ Every command runs against the database without starting the server (`--db <path
     dotnet run --project Server/src/Host -- admin stats                                # schema, players, fights, size
 
 The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
-nothing personal) to the console; `GET /metricz` (loopback only) gives the counters and the last 1,024 requests' P50
+nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
 and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
 `OperationsTests.EveryAdminCommandRuns` runs each command above.
+
+### Updating the server (task 21)
+
+1. **Back up** (`admin backup`), as above.
+2. **Stop it gracefully**: Ctrl+C, SIGTERM, or the service manager's stop. The listener closes; the requests in flight finish
+   within `Server:StopSeconds` (30 by default); the league closer and retention end; then the WAL is folded into the
+   database. The log says `stopped: the WAL is folded into the database`. A kill or a crash skips all this and loses
+   nothing committed: the next start reads the WAL.
+3. **Start the new build.** It migrates the schema forward. It refuses, before writing a byte, a file it does not
+   understand:
+   - not SQLite;
+   - a schema newer than its own (an older build started on a newer database);
+   - tables that are not what its migrations make at the file's version.
+   The refusal names the file and why. Then run the right build, or restore a backup.
+4. **A rules change** is `Server:Rules`:
+   - `current`, today's table, is the default;
+   - `six` is docs/74's table.
+   Phones on the other table get 426 `update_required` for new fights. A fight already made is still answered by its key
+   under either table. `admin replay` re-runs a match under the table it was fought under.
+
+**The drill**, one command: a running server is updated under load while clients retry, a rules change and a season's
+turn fall in the same minute, and every answer is checked against the database.
+
+    dotnet run --project Server/tools/Drill -c Release -- 200 4 8                        # 200 players, 4 fights each, 8 s down
+    dotnet run --project Server/tools/Drill -c Release -- 200 4 8 E:/server-tmp/drill hard  # the stop cuts connections
+
+Its exit code is 0 only when no fight is missing, doubled or unanswered. Results: see the PR of task 21. `DrillTests`
+runs both stops with 40 players.
 
 ## Load (task 14)
 
@@ -156,6 +186,145 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   offer inside it) and to batch several fights into one transaction.
 - **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
   2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
+
+## Leagues over twelve weeks (task 18)
+
+`Server/tools/LeagueSim` plays the league rules (`Leagues`: groups of up to 50 in the order players first fight, rivals
+below 20 at their weekly targets, the top fifth up with at least 10 points, the bottom fifth down, a soft reset every
+four weeks, the weekly boosters) for players of known strength and uneven diligence:
+
+    dotnet run --project Server/tools/LeagueSim -c Release -- 12 18 30,300,5000    # weeks, seed, sizes
+
+It is not the duel. A fight's winner is drawn from the two strengths (a logistic of their difference, standard normal
+strengths, draws 2 %). A rival is a player of strength 0. The foe is someone of the same league that week two times in
+three and a rival one time in three. Diligence: a fifth fight once a week, three tenths one fight a day, three tenths
+every ticket on four days, a fifth every ticket every day. Seed 18 + size. It runs in about two seconds.
+
+##### 30 players, 12 weeks
+
+- The strongest tenth (3): 0 % reach the top league in 12 weeks.
+  one a day: 0 of 2;  four days, every ticket: 0 of 1;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 24 (1) | 6 (0) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 25 (2) | 5 (1) | 0 (0) | 0 (0) | 0 (0) |
+| 5 | 20 (0) | 9 (2) | 1 (0) | 0 (0) | 0 (0) |
+| 8 | 26 (2) | 4 (1) | 0 (0) | 0 (0) | 0 (0) |
+| 9 | 22 (1) | 7 (1) | 1 (0) | 0 (0) | 0 (0) |
+| 12 | 25 (2) | 3 (0) | 2 (1) | 0 (0) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.8; 50 % turn round twice or more (up then down then up), 27 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 6 | 0.00 | 0.00 | 0.0 |
+| one a day (7 days x 1) | 9 | 0.00 | 0.08 | 0.0 |
+| four days, every ticket (4 days x 5) | 9 | 0.06 | 0.58 | 0.2 |
+| every ticket (7 days x 5) | 6 | 0.06 | 0.67 | 0.8 |
+
+
+##### 300 players, 12 weeks
+
+- The strongest tenth (30): 20 % reach the top league in 12 weeks, the median at week 7, the first at week 6.
+  once a week: 0 of 5;  one a day: 0 of 9;  four days, every ticket: 2 of 12;  every ticket: 4 of 4;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 245 (4) | 55 (2) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 261 (6) | 31 (0) | 5 (1) | 3 (1) | 0 (0) |
+| 5 | 217 (6) | 69 (1) | 9 (0) | 5 (2) | 0 (0) |
+| 8 | 248 (6) | 34 (1) | 10 (1) | 8 (1) | 0 (0) |
+| 9 | 208 (3) | 68 (3) | 13 (0) | 8 (2) | 3 (0) |
+| 12 | 241 (5) | 35 (2) | 11 (0) | 13 (2) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.8; 45 % turn round twice or more (up then down then up), 28 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 60 | 0.00 | 0.02 | 0.0 |
+| one a day (7 days x 1) | 90 | 0.00 | 0.01 | 0.0 |
+| four days, every ticket (4 days x 5) | 90 | 0.04 | 0.33 | 0.4 |
+| every ticket (7 days x 5) | 60 | 0.20 | 0.71 | 1.0 |
+
+
+##### 5,000 players, 12 weeks
+
+- The strongest tenth (500): 6 % reach the top league in 12 weeks, the median at week 7, the first at week 5.
+  once a week: 0 of 87;  one a day: 0 of 152;  four days, every ticket: 1 of 165;  every ticket: 30 of 96;
+
+Players by league after the week's close (and, in brackets, the groups that played in that league during the week):
+
+| Week | League 0 | League 1 | League 2 | League 3 | League 4 |
+|---|---|---|---|---|---|
+| 1 | 4110 (84) | 890 (16) | 0 (0) | 0 (0) | 0 (0) |
+| 4 | 4405 (90) | 497 (8) | 91 (4) | 7 (0) | 0 (0) |
+| 5 | 3739 (76) | 1082 (22) | 154 (2) | 21 (1) | 4 (1) |
+| 8 | 4249 (86) | 572 (10) | 147 (3) | 32 (3) | 0 (0) |
+| 9 | 3620 (69) | 1116 (27) | 209 (3) | 49 (2) | 6 (0) |
+| 12 | 4180 (83) | 599 (14) | 175 (4) | 46 (1) | 0 (0) |
+
+- Moves a player over 12 weeks (the season's reset not counted apart): mean 2.7; 44 % turn round twice or more (up then down then up), 26 % four times or more.
+
+| Diligence | Players | Seals a week | Scrolls a week | Final league (mean) |
+|---|---|---|---|---|
+| once a week (1 days x 1) | 1000 | 0.00 | 0.03 | 0.0 |
+| one a day (7 days x 1) | 1500 | 0.00 | 0.03 | 0.0 |
+| four days, every ticket (4 days x 5) | 1500 | 0.01 | 0.18 | 0.2 |
+| every ticket (7 days x 5) | 1000 | 0.07 | 0.51 | 0.7 |
+
+
+
+**What looks wrong (proposed, not retuned):**
+1. **The pyramid is a floor.** At 5,000 players four in five end the twelve weeks in league 0, and leagues 3-4 hold about
+   1 % of them. Each season's soft reset pushes everyone down one league, and the 10-point floor shuts out anyone who
+   fights a few times a week. A player fighting once a day earns about 7-14 points a week at best, so they can never rise.
+   Proposal: scale the floor with the league (for example 6 in league 0, 10 above), or count a rival win as 2 in the lowest
+   league.
+2. **Diligence beats strength.** Of the strongest tenth, "every ticket" players reach the top league about a third of the
+   time and the others almost never. That may be intended for a weekly league, but then the top league is a measure of
+   time spent, not skill. The hidden rating (Glicko) still matches by skill.
+3. **Players yo-yo.** About 45 % of players turn round twice or more in twelve weeks, and about 27 % four times. The bottom
+   fifth of a group of 50 drops even when it played well against a strong group. Proposal: only a player who also lost more
+   than they won goes down.
+4. **Few boosters.** "Every ticket" players earn about 0.07-0.2 Forge Seals and 0.5-0.7 Efsun Scrolls a week; the others
+   almost nothing. docs/55 3.5's bound is 2 and 3 a week for the top three of the top league, so the bound is far from
+   binding. If boosters are meant to come from the arena, the bands need to reach lower leagues.
+
+## A database of 4.5 million fights (task 20)
+
+`Server/tools/BigDb` builds the database README predicts for 10,000 players fighting five times a day, kept 90 days:
+4,550,000 fights over 91 days among 10,000 players. Each fight has a real fight's sides, match and compressed event log.
+The tool then measures retention on the day past 90, and the load generator's day (2,000 new players, 8 at once) on
+that database:
+
+    dotnet run --project Server/tools/BigDb -c Release -- <folder> 10000 50000 91            # build and measure
+    dotnet run --project Server/tools/BigDb -c Release -- <folder> 10000 50000 91 measure 4  # measure a kept one, 4 days on
+
+| Measure | Value |
+|---|---|
+| Built in | 23.9 minutes (one writer, batches of 20,000 fights) |
+| File | **14,227 MB** (about 3.1 KB a fight with the indexes), WAL 4 MB |
+| A fight on it (8 at once) | 530-569 fights/s, P50 7.4-7.9 ms, **P95 22-24 ms**, P99 26-28 ms |
+| Retention, a day of 50,000 | 19-24 s of batches, never one transaction |
+| Retention's longest hold of the write lock | 515 ms with fixed batches of 1,000; 388 ms of 250; **105-132 ms adapting** (below) |
+
+What the first measure found:
+- **A missing index.** `fight_keys.fight_id` had none. Each old fight's delete cascaded into a scan of 4.5 million keys,
+  and the day of 50,000 ran for hours before it was stopped. Migration 11 adds `fight_keys_fight`. `SchemaTests` now
+  requires every foreign key's child column to lead an index.
+- **Fixed batches hold the lock too long.** The fights' ids are random, so their rows are spread across a 14 GB file. Even
+  250 fights a batch held the lock up to 388 ms. Retention's batch now adapts: it is halved after one batch over 40 ms
+  and grown by half after one under 15 ms, between 10 and four times `Server:RetentionBatch` (250).
+
+**The 100 ms goal is missed by 5-32 ms** at the longest. A batch averages 29 ms (50,000 fights in about 670 batches,
+19 s). The rare longer batch is almost certainly SQLite's automatic checkpoint, which runs inside a commit once the WAL
+passes 1,000 pages. Not tried, so not claimed: turn the automatic checkpoint off during retention and run a passive
+checkpoint between batches.
 
 ## Decisions log
 
@@ -260,6 +429,7 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   doubling to 8 s, four tries) when nothing came back, on 503 and 5xx, and on 429 `rate_limited`, but only where a
   retry cannot act twice: reads, PUTs, a fight (its `Idempotency-Key`), a claim's collect, a save on its base revision.
   A name redraw and the account's deletion are not retried; an offer refresh neither (it would spend today's foes).
+  `CreateAccount` refuses (`account_exists`, nothing sent) while an account is stored, so a stored secret is never lost.
   A fight's key and request are stored before it leaves and cleared only by an answer, so a fight sent before the app
   closed is resent with the same key (`ResumePendingFight`). The token is renewed five minutes before it expires and
   once more on a 401.
@@ -312,4 +482,39 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   backlog after downtime is closed there, not in a fight.
   Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
   total save quota; `/metricz` behind a same-machine proxy.
+- **17.** The lead's review of the first list, each point with a test that failed before (`ReviewTests`, two in
+  `ClientTests`): (a) the request log is outermost, so 503 `busy` and 500 are logged and counted; an unhandled exception
+  is logged by type, route and stack, never its message. (b) The league closer and the retention job share one loop
+  that logs, counts (`job_failures` in `/metricz`) and retries any failure after `Server:JobRetrySeconds` (60); the
+  closer's first turn still runs inside the start, so ended weeks close before the first request. (c) A fight's key is
+  looked up before the rules and the build, so a fight made before a server update is answered by its key; a new key
+  under old rules is still `update_required`. (d) `admin restore` keeps the replaced database through SQLite's backup
+  (its WAL's rows included; its raw files when SQLite cannot read it); `admin backup` writes `<file>.partial` and moves
+  it into place only once `integrity_check` passes; every command but `restore` refuses a database that does not
+  exist. (e) `ArenaClient.CreateAccount` refuses (`account_exists`) while an account is stored. (f) A name redraw is not
+  retried, as written. (g) The fight history comes in pages of 50 with a keyset cursor (`<ms>.<fightId>`); a cursor
+  this server did not give is 400.
+- **18.** docs/73 section 5's league decisions:
+  - Each rival has its own weekly target, 4-40 from the group's seed, shown as the share of the week that has passed
+    (`Leagues.Standings(groupId, players, weekShare)`; `LeagueService.Table` passes 1000 at the close and the real share
+    in the league page).
+  - Going up needs at least 10 points.
+  - A win against a rival pays 1 point and a draw pays nothing.
 
+  Two tests that relied on the old thin-group rule now play three days a week or set one player's points.
+  `LeagueSim` is a tool project with a smoke test, like the load generator.
+- **19.** `Server:TrustedProxies` (addresses and CIDR ranges, comma separated; none by default): X-Forwarded-For is read
+  only when the connection comes from one of them. The hops are read from the right, skipping listed proxies, and the
+  first hop that is not one is the client; a hop that does not parse stops the walk. `/metricz` moved to
+  `Server:MetricsPort` (127.0.0.1 only; off by default), added beside the public addresses; on the public port it is the
+  404 of any unknown path. The test host opens a free metrics port.
+
+
+- **20.** docs/73 section 5's quota (T36):
+  - **Uploads.** Twenty accepted uploads a UTC day for each account (`upload_days`, migration 10; `upload_quota` 429,
+    not retried; `Server:Limits:UploadsPerDay`). A retry of an upload already stored does not count.
+  - **Database ceiling.** `Server:Limits:MaxDatabaseMb` (20,480). Past it, new accounts and uploads answer 503
+    `storage_full`, which the client does not retry. Fights go on. `/metricz` shows `storage_full` and `database_mb`.
+    The file is measured at most every five seconds.
+  - **Retention.** It deletes in adapting batches (above). Migration 11 indexes `fight_keys` by fight. `SchemaTests`
+    checks every foreign key.

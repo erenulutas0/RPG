@@ -50,7 +50,10 @@ public sealed class LeagueService
             }
             s.JoinGroup(attackerId, key, LeagueFor(s, attackerId, week), Leagues.GroupSize);
         }
-        int attackPoints = winner switch { 0 => Leagues.AttackWin, -1 => Leagues.AttackDraw, _ => 0 };
+        // Against a player 2 a win, 1 a draw; against a generated rival 1 and nothing (docs/73 section 5, T34).
+        int attackPoints = defenderId is null
+            ? winner switch { 0 => Leagues.RivalWin, -1 => Leagues.RivalDraw, _ => 0 }
+            : winner switch { 0 => Leagues.AttackWin, -1 => Leagues.AttackDraw, _ => 0 };
         s.AddResult(attackerId, key, attackPoints, winner == 0 ? 1 : 0, winner == 1 ? 1 : 0, winner == -1 ? 1 : 0);
         if (defenderId is not null && s.FindMember(defenderId, key) is not null)
             s.AddResult(defenderId, key, winner == 1 ? Leagues.DefenceWin : 0, winner == 1 ? 1 : 0, winner == 0 ? 1 : 0, winner == -1 ? 1 : 0);
@@ -83,7 +86,7 @@ public sealed class LeagueService
         foreach ((string groupId, int league) in s.Groups(weekKey))
         {
             IReadOnlyList<LeagueMemberRecord> members = s.GroupMembers(groupId);
-            IReadOnlyList<Leagues.Entry> table = Table(groupId, members);
+            IReadOnlyList<Leagues.Entry> table = Table(groupId, members, 1000);
             IReadOnlyDictionary<string, int> next = Leagues.NextLeagues(table, league);
             for (int rank = 0; rank < table.Count; rank++)
             {
@@ -119,10 +122,11 @@ public sealed class LeagueService
         s.CloseWeek(weekKey, now);
     }
 
-    public static IReadOnlyList<Leagues.Entry> Table(string groupId, IReadOnlyList<LeagueMemberRecord> members)
+    // The group's table with its rivals at the share of the week that has passed (1000 at the close).
+    public static IReadOnlyList<Leagues.Entry> Table(string groupId, IReadOnlyList<LeagueMemberRecord> members, int weekShare)
     {
         var entries = members.Select(m => new Leagues.Entry(m.PlayerId, false, m.Points, m.Wins, m.Losses)).ToList();
-        return Leagues.Standings(groupId, entries, entries.Count == 0 ? 0 : entries.Max(e => e.Points));
+        return Leagues.Standings(groupId, entries, weekShare);
     }
 
     // The player's league page: its tier this week and, once it has played this week, its group's table.
@@ -143,7 +147,7 @@ public sealed class LeagueService
             };
             if (me is null)
                 return reply;
-            IReadOnlyList<Leagues.Entry> table = Table(me.GroupId, s.GroupMembers(me.GroupId));
+            IReadOnlyList<Leagues.Entry> table = Table(me.GroupId, s.GroupMembers(me.GroupId), Leagues.WeekShare(week, now));
             reply.groupId = me.GroupId;
             reply.moveCount = Leagues.MoveCount(table.Count);
             reply.standings = table.Select(e => new StandingRow
@@ -182,29 +186,16 @@ public sealed class LeagueService
 public sealed class LeagueCloser : BackgroundService
 {
     private readonly LeagueService _leagues;
+    private readonly ILogger _log;
+    private readonly TimeSpan _retry;
 
-    public LeagueCloser(LeagueService leagues) => _leagues = leagues;
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public LeagueCloser(LeagueService leagues, ILoggerFactory logs, IConfiguration configuration)
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                _leagues.CloseDue();
-            }
-            catch (StoreBusyException)
-            {
-                // The next tick tries again.
-            }
-            try
-            {
-                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
+        _leagues = leagues;
+        _log = logs.CreateLogger("Cryptforge.Jobs");
+        _retry = BackgroundJob.RetryDelay(configuration);
     }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        BackgroundJob.Loop("league closer", () => _leagues.CloseDue(), TimeSpan.FromMinutes(1), _retry, _log, stoppingToken);
 }

@@ -22,6 +22,10 @@ namespace Cryptforge.Arena
         public long Guarded;
         public long Warded;
         public long Taken;
+        // docs/74's effects (the six-hero table's): what each dealt, scaled by the build as the skills are, and what each
+        // kept off its side (a turned blow, the plate under Molten Guard).
+        public readonly long[] Dealt = new long[DuelCredits.Count];
+        public readonly long[] Kept = new long[DuelCredits.Count];
 
         internal void AddSkill(ArenaEffect source, long amount)
         {
@@ -37,8 +41,19 @@ namespace Cryptforge.Arena
                     Vent += amount;
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(source));
+                    if ((int)source < DuelCredits.FirstSixHeroEffect || (int)source >= DuelCredits.Count)
+                        throw new ArgumentOutOfRangeException(nameof(source));
+                    Dealt[(int)source] += amount;
+                    break;
             }
+        }
+
+        internal long DealtBySixHeroEffects()
+        {
+            long sum = 0;
+            for (int i = DuelCredits.FirstSixHeroEffect; i < DuelCredits.Count; i++)
+                sum += Dealt[i];
+            return sum;
         }
     }
 
@@ -50,7 +65,10 @@ namespace Cryptforge.Arena
     // with the sources. Health: the extra health a health bonus gave, as far as the side was hurt into it.
     public static class DuelCredits
     {
-        public const int Count = 18;
+        public const int Count = 34;
+        // docs/74's effects start here (ArenaEffect.Bleed); the shipped table never credits them, so its credits are as before
+        // with zeros after.
+        public const int FirstSixHeroEffect = 18;
 
         public static long[] Of(ArenaFighter f, int[] boons, int maxHealth, DuelTally t)
         {
@@ -73,7 +91,8 @@ namespace Cryptforge.Arena
             long own = f.Credited(ArenaStat.Damage);
             // (Under the research's flat burn the burn takes no share of the bonuses.)
             bool burnScales = rules.BurnScales;
-            long scaled = t.Weapon + t.Crit + t.Rhythm + t.Burst + t.Rush + t.Vent + (burnScales ? t.Burn + t.Heat : 0);
+            long scaled = t.Weapon + t.Crit + t.Rhythm + t.Burst + t.Rush + t.Vent + (burnScales ? t.Burn + t.Heat : 0) +
+                          t.DealtBySixHeroEffects();
             c[(int)ArenaEffect.Damage] = scaled * own / whole;
             c[(int)ArenaEffect.Boon] += scaled * boonDamage / whole;
             long keep = whole - own - boonDamage;
@@ -83,6 +102,8 @@ namespace Cryptforge.Arena
             c[(int)ArenaEffect.ForgeBurst] = t.Burst * keep / whole;
             c[(int)ArenaEffect.ShieldRush] = t.Rush * keep / whole;
             c[(int)ArenaEffect.CrucibleVent] = t.Vent * keep / whole;
+            for (int i = FirstSixHeroEffect; i < Count; i++)
+                c[i] = t.Dealt[i] * keep / whole + t.Kept[i];
             long burn = burnScales ? t.Burn * keep / whole : t.Burn;
             c[(int)ArenaEffect.FlameSigil] = burnScales ? t.Heat * keep / whole : t.Heat;
 
@@ -279,6 +300,23 @@ namespace Cryptforge.Arena
                 case ArenaEffect.MoveSpeed: return "move_speed";
                 case ArenaEffect.AbilityCooldown: return "ability_cooldown";
                 case ArenaEffect.Boon: return "boon";
+                // docs/74's, the six-hero table's only (task 23d: the server names a six-hero match's "why").
+                case ArenaEffect.Bleed: return "bleed";
+                case ArenaEffect.PhaseDash: return ArenaRules.PhaseDash;
+                case ArenaEffect.QuicksilverFlurry: return ArenaRules.QuicksilverFlurry;
+                case ArenaEffect.MirrorRiposte: return ArenaRules.MirrorRiposte;
+                case ArenaEffect.Retort: return "retort";
+                case ArenaEffect.MoltenGuard: return ArenaRules.MoltenGuard;
+                case ArenaEffect.Groundbreak: return ArenaRules.Groundbreak;
+                case ArenaEffect.HaloCast: return ArenaRules.HaloCast;
+                case ArenaEffect.Conductive: return "conductive";
+                case ArenaEffect.Overclock: return ArenaRules.Overclock;
+                case ArenaEffect.Barrage: return ArenaRules.Barrage;
+                case ArenaEffect.CoilAnchor: return ArenaRules.CoilAnchor;
+                case ArenaEffect.Kindle: return "kindle";
+                case ArenaEffect.SignalFlare: return ArenaRules.SignalFlare;
+                case ArenaEffect.PiercingVolley: return ArenaRules.PiercingVolley;
+                case ArenaEffect.ScatterShot: return ArenaRules.ScatterShot;
                 default: throw new ArgumentOutOfRangeException(nameof(effect));
             }
         }

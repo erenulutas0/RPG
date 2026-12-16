@@ -22,6 +22,15 @@ public static class Leagues
     public const int AttackWin = 2;
     public const int AttackDraw = 1;
     public const int DefenceWin = 1;
+    // A win against a generated rival pays 1, a draw nothing (docs/73 section 5, T34): rivals are offered to fill, not
+    // to farm.
+    public const int RivalWin = 1;
+    public const int RivalDraw = 0;
+    // A rival's own target for the week, from the group's seed (T35).
+    public const int RivalTargetMin = 4;
+    public const int RivalTargetMax = 40;
+    // Going up needs at least this many points (T35: one win no longer wins a thin group).
+    public const int MinPointsToRise = 10;
 
     // The first season's first Monday, 00:00 UTC. Season 1 is its four weeks; season n the n-th four.
     public static readonly DateTimeOffset Epoch = new(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
@@ -46,22 +55,29 @@ public static class Leagues
 
     public static bool EndsSeason(DateTimeOffset weekStart) => WeekOfSeason(weekStart) == WeeksPerSeason;
 
+    // How much of the week starting at weekStart has passed at `at`, per mille (0-1000).
+    public static int WeekShare(DateTimeOffset weekStart, DateTimeOffset at) =>
+        (int)Math.Max(0, Math.Min(1000, (at - weekStart).Ticks * 1000 / TimeSpan.FromDays(7).Ticks));
+
     public static string WeekKey(DateTimeOffset weekStart) => weekStart.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     // One entry of a group's table: a real player or a generated rival.
     public sealed record Entry(string Id, bool IsRival, int Points, int Wins, int Losses);
 
-    // The group's table: its real players and, below FillTo, rivals with points drawn from the group's own seed (the
-    // same group always shows the same rivals). Ordered by points, then wins, then fewer losses, then id.
-    public static IReadOnlyList<Entry> Standings(string groupId, IReadOnlyList<Entry> players, int maxPointsSoFar)
+    // The group's table: its real players and, below FillTo, rivals from the group's own seed (the same group always shows
+    // the same rivals). Each rival has its own target for the week, RivalTargetMin-RivalTargetMax, and shows the share of
+    // it that has passed of the week (weekShare, per mille: 0 on Monday 00:00, 1000 at the close) - so its points only
+    // ever rise, a full table stands from Monday, and the best player's score does not move them (docs/73 section 5,
+    // T35). Ordered by points, then wins, then fewer losses, then id.
+    public static IReadOnlyList<Entry> Standings(string groupId, IReadOnlyList<Entry> players, int weekShare)
     {
         var entries = new List<Entry>(players);
         int rivals = Math.Max(0, FillTo - players.Count);
+        int share = Math.Max(0, Math.Min(1000, weekShare));
         for (int i = 0; i < rivals; i++)
         {
-            // A rival's points are drawn below the best real score so far (a typical player, not a wall).
-            int cap = Math.Max(1, maxPointsSoFar);
-            int points = (int)(Hash(groupId, i) % (ulong)(cap + 1));
+            int target = RivalTargetMin + (int)(Hash(groupId, i) % (ulong)(RivalTargetMax - RivalTargetMin + 1));
+            int points = target * share / 1000;
             entries.Add(new Entry(Matchmaking.Rival((int)(Hash(groupId, 1000 + i) % 1000)) + "#" + i.ToString(CultureInfo.InvariantCulture),
                 true, points, points / AttackWin, 0));
         }
@@ -76,7 +92,8 @@ public static class Leagues
     public static int MoveCount(int entries) => Math.Max(1, entries * MovePercent / 100);
 
     // The real players' leagues next week, by their place in the closed week's table: the top fifth up (not past the
-    // top league), the bottom fifth down (not below the lowest), the rest stay. A player with no points never goes up.
+    // top league), the bottom fifth down (not below the lowest), the rest stay. A player under MinPointsToRise never goes
+    // up.
     public static IReadOnlyDictionary<string, int> NextLeagues(IReadOnlyList<Entry> table, int league)
     {
         int moves = MoveCount(table.Count);
@@ -87,7 +104,7 @@ public static class Leagues
             if (e.IsRival)
                 continue;
             int to = league;
-            if (rank < moves && e.Points > 0)
+            if (rank < moves && e.Points >= MinPointsToRise)
                 to = Math.Min(Count - 1, league + 1);
             else if (rank >= table.Count - moves)
                 to = Math.Max(0, league - 1);

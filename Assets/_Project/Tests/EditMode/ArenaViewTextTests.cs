@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Cryptforge.Analytics;
 using Cryptforge.Arena;
@@ -49,6 +50,11 @@ namespace Cryptforge.Tests
             return ArenaResolver.Resolve(build, rules);
         }
 
+        // The effects the shipped table can credit: docs/74's (the six heroes' table, research only) have no text yet - the
+        // lead gives them theirs when that table ships.
+        private static IEnumerable<ArenaEffect> ShippedEffects() =>
+            Enum.GetValues(typeof(ArenaEffect)).Cast<ArenaEffect>().Where(e => (int)e < DuelCredits.FirstSixHeroEffect);
+
         [Test]
         public void EverySummaryLineIsDuelSummarysEnglishWordForWord()
         {
@@ -56,7 +62,7 @@ namespace Cryptforge.Tests
             foreach (ArenaMode mode in new[] { ArenaMode.Ranked, ArenaMode.Open })
             {
                 ArenaFighter winner = Fighter(mode);
-                foreach (ArenaEffect effect in Enum.GetValues(typeof(ArenaEffect)))
+                foreach (ArenaEffect effect in ShippedEffects())
                 {
                     var why = new DuelWhy(0, effect, 1_502_400, 900_000);
                     string line = ArenaText.Why(why, winner.Weapon.Id, mode == ArenaMode.Open);
@@ -71,7 +77,7 @@ namespace Cryptforge.Tests
             ArenaFighter ranked = Fighter(ArenaMode.Ranked);
             var english = new Dictionary<string, string>();
             Loc.Override = Language.English;
-            foreach (ArenaEffect effect in Enum.GetValues(typeof(ArenaEffect)))
+            foreach (ArenaEffect effect in ShippedEffects())
             {
                 english["why " + effect] = ArenaText.Why(new DuelWhy(0, effect, 1_502_400, 1), ranked.Weapon.Id, false);
                 english["skill " + effect] = ArenaText.SkillName(effect);
@@ -80,7 +86,7 @@ namespace Cryptforge.Tests
                 english["boon " + boon.Id] = ArenaText.Boon(boon);
 
             Turkish();
-            foreach (ArenaEffect effect in Enum.GetValues(typeof(ArenaEffect)))
+            foreach (ArenaEffect effect in ShippedEffects())
             {
                 string line = ArenaText.Why(new DuelWhy(0, effect, 1_502_400, 1), ranked.Weapon.Id, false);
                 Assert.That(line, Is.Not.EqualTo(english["why " + effect]), effect + " has its Turkish.");

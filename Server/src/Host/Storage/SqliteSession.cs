@@ -370,15 +370,21 @@ internal sealed class SqliteSession : IStoreSession
 
     public long CountFights() => Count("SELECT COUNT(*) FROM fights;");
 
-    public IReadOnlyList<FightListItem> ListFights(string playerId)
+    public IReadOnlyList<FightListItem> ListFights(string playerId) => ListFightsAfter(playerId, null, null, -1);
+
+    public IReadOnlyList<FightListItem> ListFightsAfter(string playerId, DateTimeOffset? foughtAt, string? fightId, int limit)
     {
+        // Newest first, ties by id; a page starts after the last one's (fought_at, fight_id). LIMIT -1 is no limit.
         using SqliteCommand command = Command(
             "SELECT f.fight_id, f.fought_at, CASE WHEN f.attacker_id = $p THEN 0 ELSE 1 END AS side, f.winner, " +
             "CASE WHEN f.attacker_id = $p THEN COALESCE(d.display_name, m.rival_name) ELSE a.display_name END, " +
             "CASE WHEN f.attacker_id = $p THEN f.defender_is_rival ELSE 0 END " +
             "FROM fights f LEFT JOIN players a ON a.player_id = f.attacker_id LEFT JOIN players d ON d.player_id = f.defender_id " +
             "LEFT JOIN matches m ON m.fight_id = f.fight_id " +
-            "WHERE f.attacker_id = $p OR f.defender_id = $p ORDER BY f.fought_at DESC, f.fight_id;", ("$p", playerId));
+            "WHERE (f.attacker_id = $p OR f.defender_id = $p) " +
+            "AND ($at IS NULL OR f.fought_at < $at OR (f.fought_at = $at AND f.fight_id > $id)) " +
+            "ORDER BY f.fought_at DESC, f.fight_id LIMIT $limit;",
+            ("$p", playerId), ("$at", foughtAt is null ? null : Time(foughtAt.Value)), ("$id", fightId ?? ""), ("$limit", limit));
         using SqliteDataReader reader = command.ExecuteReader();
         var items = new List<FightListItem>();
         while (reader.Read())
@@ -438,6 +444,28 @@ internal sealed class SqliteSession : IStoreSession
             "DELETE FROM sessions WHERE (expires_at < $now OR revoked_at IS NOT NULL) " +
             "AND created_at < (SELECT MAX(x.created_at) FROM sessions x WHERE x.player_id = sessions.player_id);", ("$now", Time(now)));
         return command.ExecuteNonQuery();
+    }
+
+    public int DeleteFightsBefore(DateTimeOffset before, int limit)
+    {
+        using SqliteCommand command = Command(
+            "DELETE FROM fights WHERE fight_id IN (SELECT fight_id FROM fights WHERE fought_at < $b ORDER BY fought_at LIMIT $n);",
+            ("$b", Time(before)), ("$n", limit));
+        return command.ExecuteNonQuery();
+    }
+
+    public int UploadsOn(string playerId, string day)
+    {
+        using SqliteCommand command = Command("SELECT uploads FROM upload_days WHERE player_id = $p AND day = $d;", ("$p", playerId), ("$d", day));
+        return command.ExecuteScalar() is long n ? (int)n : 0;
+    }
+
+    public void CountUpload(string playerId, string day)
+    {
+        Execute("INSERT INTO upload_days (player_id, day, uploads) VALUES ($p, $d, 1) " +
+                "ON CONFLICT (player_id, day) DO UPDATE SET uploads = uploads + 1;", ("$p", playerId), ("$d", day));
+        // Only today's count matters: yesterday's and older go.
+        Execute("DELETE FROM upload_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
     }
 
     public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore)

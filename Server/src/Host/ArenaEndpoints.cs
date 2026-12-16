@@ -10,7 +10,7 @@ public static class ArenaEndpoints
     public static void MapArenaDefence(this WebApplication app)
     {
         // The build other players fight: checked strictly, stored as ids, re-resolved at each fight.
-        app.MapPut("/v1/arena/defence", async (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapPut("/v1/arena/defence", async (HttpContext context, IStore store, TimeProvider clock, FightService fights) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
@@ -18,7 +18,7 @@ public static class ArenaEndpoints
             (DefenceRequest? request, IResult? bodyError) = await JsonBody.Read<DefenceRequest>(context);
             if (bodyError is not null)
                 return bodyError;
-            (ArenaBuild? build, string? refused) = RankedBuilds.Check(request!.build, ArenaRules.Current);
+            (ArenaBuild? build, string? refused) = RankedBuilds.Check(request!.build, fights.Rules);
             if (build is null)
                 return ApiErrors.Reply(ErrorCodes.InvalidBuild, refused!);
             var defence = new DefenceRecord(caller!.PlayerId, RankedBuilds.ToJson(RankedBuilds.Data(build)), RankedBuilds.HashOf(build),
@@ -95,8 +95,20 @@ public static class ArenaEndpoints
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            IReadOnlyList<FightListItem> list = store.Read(s => s.ListFights(caller!.PlayerId));
-            return Results.Json(new FightHistoryReply { fights = list.Select(AccountEndpoints.Summary).ToArray() });
+            // Pages of 50, newest first (task 17); the cursor is the last fight's time and id, opaque to the phone.
+            DateTimeOffset? afterAt = null;
+            string? afterId = null;
+            string? cursor = context.Request.Query["cursor"];
+            if (!string.IsNullOrEmpty(cursor) && !FightCursor.TryRead(cursor, out afterAt, out afterId))
+                return ApiErrors.Reply(ErrorCodes.BadRequest, "Not a cursor this server gave.");
+            IReadOnlyList<FightListItem> page = store.Read(s => s.ListFightsAfter(caller!.PlayerId, afterAt, afterId, FightCursor.PageSize + 1));
+            bool more = page.Count > FightCursor.PageSize;
+            FightListItem[] shown = page.Take(FightCursor.PageSize).ToArray();
+            return Results.Json(new FightHistoryReply
+            {
+                fights = shown.Select(AccountEndpoints.Summary).ToArray(),
+                nextCursor = more ? FightCursor.Write(shown[^1].FoughtAt, shown[^1].FightId) : "",
+            });
         });
     }
 
@@ -156,3 +168,29 @@ public static class ArenaEndpoints
         updatedAt = WireTime.Format(defence.UpdatedAt),
     };
 }
+
+// The fight history's cursor: "<unix milliseconds>.<fightId>", which a phone passes back unread (task 17).
+public static class FightCursor
+{
+    public const int PageSize = 50;
+
+    public static string Write(DateTimeOffset foughtAt, string fightId) =>
+        foughtAt.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + fightId;
+
+    public static bool TryRead(string cursor, out DateTimeOffset? foughtAt, out string? fightId)
+    {
+        foughtAt = null;
+        fightId = null;
+        int dot = cursor.IndexOf('.', StringComparison.Ordinal);
+        if (dot <= 0 || !long.TryParse(cursor.AsSpan(0, dot), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long ms) || ms > 253402300799999)
+            return false;
+        string id = cursor[(dot + 1)..];
+        if (id.Length is 0 or > 64 || !id.All(char.IsAsciiLetterOrDigit))
+            return false;
+        foughtAt = DateTimeOffset.FromUnixTimeMilliseconds(ms);
+        fightId = id;
+        return true;
+    }
+}
+

@@ -69,7 +69,9 @@ namespace Cryptforge.Arena
         // not lost to rounding.
         public const int Precision = 1000;
 
-        private const int OutCapacity = 2 + DuelRules.SkillSlots;
+        // A tick's blows: a strike with its six-hero extras (an arc or two, a kindle, a mark, a retort), up to three skills
+        // (a Barrage is three), a burn, a bleed and a zone's tick.
+        private const int OutCapacity = 16;
 
         private sealed class Blow
         {
@@ -133,6 +135,43 @@ namespace Cryptforge.Arena
             public int Ward;
             public int WardTicks;
             public int WardStacks;
+            // docs/74's (the six-hero table's; all zero for the Vanguard and Ilya).
+            public ArenaPassive Passive;
+            // The side's coefficient and damage bonus on damage that is not a strike's or a skill's Power (Retort's bank,
+            // the riposte's wound), per mille: every point a side deals scales with them (docs/74, found by 23c).
+            public int DamageScale;
+            public int PlatePoints;
+            public int Plate;
+            public int MoltenTicks;
+            public int MoltenPoints;
+            public long Walked;
+            public int StrideClock;
+            public bool Primed;
+            public int FlurryTicks;
+            public int DashTicks;
+            public long DashStep;
+            public bool DashAway;
+            public int DashTurnTicks;
+            public int RiposteTicks;
+            public int RipostePermille;
+            // The bleed on this side (its wounds, opened by the foe).
+            public int BleedPool;
+            public int BleedLeft;
+            public int BleedClock;
+            public int Bank;
+            public bool BankReady;
+            public int OverclockTicks;
+            public int OverclockPermille;
+            public int KindleStacks;
+            public int MarkTicks;
+            public int MarkPermille;
+            public int ZoneTicks;
+            public int ZoneAge;
+            public long ZoneX;
+            public long ZoneRadius;
+            public int ZonePower;
+            public int ZoneSlow;
+            public ArenaEffect PendingStunEffect = ArenaEffect.ShieldRush;
             // What the foe's act did to this side this tick, settled once both have acted and landed.
             public int PendingStacks;
             public bool PendingConsume;
@@ -142,10 +181,18 @@ namespace Cryptforge.Arena
             public long PendingX;
             public bool PendingMove;
             // The blows this side lands on the foe this tick.
-            public readonly Blow[] Out = { new Blow(), new Blow(), new Blow(), new Blow(), new Blow() };
+            public readonly Blow[] Out = NewBlows();
             public int OutCount;
             // Tallies for the credits.
             public readonly DuelTally Tally = new DuelTally();
+        }
+
+        private static Blow[] NewBlows()
+        {
+            var blows = new Blow[OutCapacity];
+            for (int i = 0; i < blows.Length; i++)
+                blows[i] = new Blow();
+            return blows;
         }
 
         // The event sink: every event goes into the fingerprint, and into the log when one is kept.
@@ -263,6 +310,10 @@ namespace Cryptforge.Arena
                 sb.X += onB;
                 Walked(sa, backA + onA, tick, sink);
                 Walked(sb, backB + onB, tick, sink);
+                if (sa.Passive == ArenaPassive.Stride)
+                    Stride(sa, backA + onA, tick, sink);
+                if (sb.Passive == ArenaPassive.Stride)
+                    Stride(sb, backB + onB, tick, sink);
                 sa.OutCount = 0;
                 sb.OutCount = 0;
                 Act(sa, sb, tick, sink);
@@ -271,6 +322,10 @@ namespace Cryptforge.Arena
                     Burn(sa, sb, tick, sink);
                 if (sb.BurnStacks > 0)
                     Burn(sb, sa, tick, sink);
+                if (sa.BleedLeft > 0)
+                    Bleed(sa, sb);
+                if (sb.BleedLeft > 0)
+                    Bleed(sb, sa);
                 // Both sides' blows land together.
                 Land(sb, sa, tick, sink);
                 Land(sa, sb, tick, sink);
@@ -357,13 +412,18 @@ namespace Cryptforge.Arena
                     : BurnTickOf(coefficient, 0, 0, 0, Total(ArenaStat.BurnDamage)),
                 BurnOnHit = hero.BurnOnHit,
                 Bold = f.Policy == ArenaPolicy.Bold,
-                Reach = (long)weapon.Reach * Precision,
+                Reach = (long)(weapon.Reach + hero.ReachBonus) * Precision,
                 Speed = (long)hero.SpeedPerTick * Precision * (10000 + Total(ArenaStat.MoveSpeed)) / 10000,
                 Kites = weapon.Kites,
                 X = (long)entry * Precision,
                 Dice = ArenaRandom.Stream(seed, ArenaRandom.Crits, index)
             };
             s.Health = s.MaxHealth;
+            s.Passive = hero.Passive;
+            s.DamageScale = (int)((long)coefficient * (10000 + damage) / 10000);
+            s.PlatePoints = hero.PlatePoints;
+            s.Plate = ArenaHero.PlateReduction(hero.PlatePoints);
+            s.StrideClock = DuelRules.StrideGapTicks;
             int cooldown = Math.Min(ArenaGearTable.Cap(ArenaStat.AbilityCooldown), Total(ArenaStat.AbilityCooldown));
             int count = f.Skills.Count;
             s.Skills = new ArenaSkill[count];
@@ -378,7 +438,7 @@ namespace Cryptforge.Arena
                 int power = ArenaSkill.AtRank(skill.Power, rules.SkillRank);
                 // A skill that strikes scales with the build: the hero's coefficient and its damage bonus, never the
                 // weapon's coefficient (docs/57 section 3.0: the skill's base x the weapon's damage over its base).
-                if (skill.Kind == ArenaSkillKind.Burst || skill.Kind == ArenaSkillKind.Rush || skill.Kind == ArenaSkillKind.Vent)
+                if (Strikes(skill.Kind))
                     power = (int)((long)power * coefficient * (10000 + damage) / 10000000);
                 s.SkillPower[i] = power;
                 s.SkillSlow[i] = ArenaSkill.AtRank(skill.SlowPermille, rules.SkillRank);
@@ -411,6 +471,12 @@ namespace Cryptforge.Arena
             return (int)(tick / 1000);
         }
 
+        // The kinds whose Power is damage, scaled with the build.
+        private static bool Strikes(ArenaSkillKind kind) =>
+            kind == ArenaSkillKind.Burst || kind == ArenaSkillKind.Rush || kind == ArenaSkillKind.Vent ||
+            kind == ArenaSkillKind.Groundbreak || kind == ArenaSkillKind.Line || kind == ArenaSkillKind.Barrage ||
+            kind == ArenaSkillKind.Zone || kind == ArenaSkillKind.Flare || kind == ArenaSkillKind.Scatter;
+
         private static long Distance(Side s, Side foe) => Math.Abs(s.X - foe.X);
 
         private static long Speed(Side s) => s.SlowTicks > 0 ? s.Speed * (1000 - s.SlowPermille) / 1000 : s.Speed;
@@ -419,7 +485,15 @@ namespace Cryptforge.Arena
         // its speed; nothing while dazed. The walls stop it.
         private static long Back(Side s, Side foe)
         {
-            if (s.StunTicks > 0 || !s.Kites || Distance(s, foe) >= s.Reach - (long)DuelRules.KiteSlack * Precision)
+            if (s.StunTicks > 0)
+                return 0;
+            if (s.DashTicks > 0 && s.DashAway)
+            {
+                // Phase Dash out of reach (docs/74): the dash's step away, whatever the weapon.
+                int from = foe.X > s.X ? -1 : 1;
+                return Clamp(s.X + from * s.DashStep) - s.X;
+            }
+            if (!s.Kites || Distance(s, foe) >= s.Reach - (long)DuelRules.KiteSlack * Precision)
                 return 0;
             int away = foe.X > s.X ? -1 : 1;
             return Clamp(s.X + away * (Speed(s) * s.F.Rules.BackpedalPermille / 1000)) - s.X;
@@ -429,10 +503,11 @@ namespace Cryptforge.Arena
         private static long Close(Side s, Side foe)
         {
             long distance = Distance(s, foe);
-            if (s.StunTicks > 0 || distance <= s.Reach)
+            if (s.StunTicks > 0 || distance <= s.Reach || (s.DashTicks > 0 && s.DashAway))
                 return 0;
             int toward = foe.X > s.X ? 1 : -1;
-            return Clamp(s.X + toward * Math.Min(Speed(s), distance - s.Reach)) - s.X;
+            long speed = s.DashTicks > 0 ? Math.Max(Speed(s), s.DashStep) : Speed(s);
+            return Clamp(s.X + toward * Math.Min(speed, distance - s.Reach)) - s.X;
         }
 
         private static long Clamp(long x)
@@ -462,11 +537,12 @@ namespace Cryptforge.Arena
                         s.Cooldowns[i]--;
                 }
                 Glyph(s, foe);
+                Zone(s, foe);
                 return;
             }
 
             long need = (long)s.IntervalTicks * 10000;
-            s.Progress += 10000 + s.AttackSpeed;
+            s.Progress += s.OverclockTicks > 0 ? (10000L + s.AttackSpeed) * s.OverclockPermille / 1000 : 10000 + s.AttackSpeed;
             if (s.Progress >= need)
             {
                 if (distance <= s.Reach)
@@ -475,11 +551,18 @@ namespace Cryptforge.Arena
                     s.Strikes++;
                     bool rhythm = s.CritEvery > 0 && s.Strikes % s.CritEvery == 0;
                     bool crit = s.Dice.NextBelow(1000) < s.CritPermille;
+                    // docs/74: a primed strike (the stride's, or any under the Flurry) is a crit x2; a rhythm crit does not
+                    // spend the stride's.
+                    bool primed = !rhythm && (s.Primed || s.FlurryTicks > 0);
+                    if (primed && s.FlurryTicks <= 0)
+                        s.Primed = false;
                     int extra = rhythm ? s.Damage * (s.RhythmPercent - 100) / 100 :
-                        crit ? s.Damage * (DuelRules.CritPercent - 100) / 100 : 0;
+                        primed || crit ? s.Damage * (DuelRules.CritPercent - 100) / 100 : 0;
                     Queue(s, ArenaEffect.Weapon, DuelEventKind.Strike, -1, s.Damage + extra, extra, rhythm, 0, 0, true);
                     if (s.BurnOnHit)
                         foe.PendingStacks++;
+                    if (s.Passive != ArenaPassive.None || s.MarkTicks > 0)
+                        StrikeExtras(s, s.Damage + extra, tick, sink);
                 }
                 else
                 {
@@ -498,13 +581,131 @@ namespace Cryptforge.Arena
                 {
                     s.Cooldowns[i] = s.SkillCooldown[i];
                     ArenaSkill skill = s.Skills[i];
-                    int lasting = skill.Kind == ArenaSkillKind.Guard || skill.Kind == ArenaSkillKind.Sigil || skill.Kind == ArenaSkillKind.Ward
-                        ? skill.DurationTicks : 0;
+                    int lasting = Lasting(skill);
                     sink.Emit(tick, DuelEventKind.Skill, s.Index, skill.Effect, i, lasting,
-                        skill.Kind == ArenaSkillKind.Sigil ? (int)s.SigilX : 0);
+                        skill.Kind == ArenaSkillKind.Sigil ? (int)s.SigilX : skill.Kind == ArenaSkillKind.Zone ? (int)s.ZoneX : 0);
+                    if (skill.Kind == ArenaSkillKind.Flare)
+                        sink.Emit(tick, DuelEventKind.Mark, s.Index, skill.Effect, skill.DurationTicks, 0, 0);
                 }
             }
             Glyph(s, foe);
+            Zone(s, foe);
+        }
+
+        // What a skill's Skill event says it lasts (its Extra).
+        private static int Lasting(ArenaSkill skill)
+        {
+            switch (skill.Kind)
+            {
+                case ArenaSkillKind.Guard:
+                case ArenaSkillKind.Sigil:
+                case ArenaSkillKind.Ward:
+                case ArenaSkillKind.Flurry:
+                case ArenaSkillKind.Riposte:
+                case ArenaSkillKind.ArmourGuard:
+                case ArenaSkillKind.Overclock:
+                case ArenaSkillKind.Zone:
+                case ArenaSkillKind.Flare:
+                    return skill.DurationTicks;
+                case ArenaSkillKind.Dash:
+                    return skill.StunTicks;
+                default:
+                    return 0;
+            }
+        }
+
+        // docs/74: what a weapon strike brings beside itself - Retort's flare, Conductive's arcs, the kindle and the mark,
+        // each a blow of its own.
+        private static void StrikeExtras(Side s, int landing, int tick, Sink sink)
+        {
+            ArenaRules rules = s.F.Rules;
+            if (s.Passive == ArenaPassive.Retort && s.BankReady)
+            {
+                Queue(s, ArenaEffect.Retort, DuelEventKind.Hit, -1, Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)), 0, false, 0, 0, true);
+                s.Bank = 0;
+                s.BankReady = false;
+            }
+            if (s.Passive == ArenaPassive.Conductive && rules.ArcPermille > 0)
+            {
+                int arcs = s.OverclockTicks > 0 ? 2 : 1;
+                for (int a = 0; a < arcs; a++)
+                    Queue(s, ArenaEffect.Conductive, DuelEventKind.Hit, -1, (int)((long)landing * rules.ArcPermille / 1000), 0, false, 0, 0, true);
+            }
+            if (s.Passive == ArenaPassive.Kindle)
+            {
+                if (s.KindleStacks > 0)
+                {
+                    int kindle = (int)((long)landing * s.KindleStacks * DuelRules.KindleStepPermille / 1000);
+                    if (s.MarkTicks > 0)
+                        kindle = (int)((long)kindle * s.MarkPermille / 1000);
+                    Queue(s, ArenaEffect.Kindle, DuelEventKind.Hit, -1, kindle, 0, false, 0, 0, true);
+                }
+                if (s.KindleStacks < DuelRules.KindleMaxStacks)
+                {
+                    s.KindleStacks++;
+                    sink.Emit(tick, DuelEventKind.Kindle, s.Index, ArenaEffect.Kindle, s.KindleStacks, 0, 0);
+                }
+            }
+            if (s.MarkTicks > 0)
+                Queue(s, ArenaEffect.SignalFlare, DuelEventKind.Hit, -1, (int)((long)landing * (s.MarkPermille - 1000) / 1000), 0, false, 0, 0, true);
+        }
+
+        private static int Scaled(Side s, int amount) => (int)((long)amount * s.DamageScale / 1000);
+
+        // Quicksilver Stride: the distance actually moved and the clock since the last; both full, the next strike primed.
+        private static void Stride(Side s, long step, int tick, Sink sink)
+        {
+            long full = (long)DuelRules.StrideMilli * Precision;
+            s.Walked = Math.Min(full, s.Walked + Math.Abs(step));
+            if (s.StrideClock < DuelRules.StrideGapTicks)
+                s.StrideClock++;
+            if (!s.Primed && s.Walked >= full && s.StrideClock >= DuelRules.StrideGapTicks)
+            {
+                s.Primed = true;
+                s.Walked = 0;
+                s.StrideClock = 0;
+                sink.Emit(tick, DuelEventKind.Primed, s.Index, ArenaEffect.Weapon, 0, 0, 0);
+            }
+        }
+
+        // Coil Anchor's zone: every BurnTickTicks from the press, a foe inside is slowed until the next and takes the zone's
+        // blow (fixed at the press, no crit).
+        private static void Zone(Side s, Side foe)
+        {
+            if (s.ZoneTicks <= 0)
+                return;
+            bool due = s.ZoneAge % DuelRules.BurnTickTicks == 0;
+            s.ZoneAge++;
+            if (!due || Math.Abs(foe.X - s.ZoneX) > s.ZoneRadius)
+                return;
+            Queue(s, ArenaEffect.CoilAnchor, DuelEventKind.Hit, -1, s.ZonePower, 0, false, 0, 0, false);
+            foe.PendingSlowTicks = Math.Max(foe.PendingSlowTicks, DuelRules.BurnTickTicks + 1);
+            foe.PendingSlowPermille = Math.Max(foe.PendingSlowPermille, s.ZoneSlow);
+        }
+
+        // A bleed payment, landed as a blow of the wound's owner: the pool paid evenly over the payments left.
+        private static void Bleed(Side s, Side owner)
+        {
+            if (++s.BleedClock < DuelRules.BleedEveryTicks)
+                return;
+            s.BleedClock = 0;
+            int pay = s.BleedPool / s.BleedLeft;
+            s.BleedPool -= pay;
+            s.BleedLeft--;
+            if (s.BleedLeft == 0)
+                s.BleedPool = 0;
+            Queue(owner, ArenaEffect.Bleed, DuelEventKind.Bleed, -1, pay, 0, false, 0, 0, false);
+        }
+
+        // A wound opened on `s` (owned by its foe): the pool grows and the payments start again.
+        private static void Wound(Side s, Side owner, int amount, int tick, Sink sink)
+        {
+            if (amount <= 0)
+                return;
+            s.BleedPool += amount;
+            s.BleedLeft = DuelRules.BleedPayments;
+            s.BleedClock = 0;
+            sink.Emit(tick, DuelEventKind.Wound, owner.Index, ArenaEffect.Bleed, s.BleedPool, 0, 0);
         }
 
         // Whether skill i is used this tick by the side's policy; what it does to the foe waits in the foe's Pending
@@ -568,6 +769,86 @@ namespace Cryptforge.Arena
                     s.Ward = (int)((long)s.OwnMaxHealth * ArenaSkill.AtRank(skill.Power, s.F.Rules.SkillRank) / 1000);
                     s.WardTicks = skill.DurationTicks;
                     s.WardStacks = skill.Stacks;
+                    return true;
+                case ArenaSkillKind.Dash:
+                    // Closing in when the foe stands beyond the weapon's reach + DashGap; out of reach when at hand as the
+                    // guard is used (careful: under 70 %; bold: whenever). The guard comes with either; the way back in
+                    // is walked, and primes the stride.
+                    bool closing = distance > s.Reach + (long)DuelRules.DashGap * Precision;
+                    if (!closing && (!atHand || (!s.Bold && !hurt)))
+                        return false;
+                    s.DashTicks = skill.DurationTicks;
+                    s.DashStep = radius / Math.Max(1, skill.DurationTicks);
+                    s.DashAway = !closing;
+                    s.DashTurnTicks = skill.StunTicks;
+                    return true;
+                case ArenaSkillKind.Flurry:
+                    if (distance > s.Reach)
+                        return false;
+                    s.FlurryTicks = skill.DurationTicks;
+                    return true;
+                case ArenaSkillKind.Riposte:
+                    if (!atHand || (!s.Bold && !hurt))
+                        return false;
+                    s.RiposteTicks = skill.DurationTicks;
+                    s.RipostePermille = s.SkillPower[i];
+                    return true;
+                case ArenaSkillKind.ArmourGuard:
+                    if (!atHand || (!s.Bold && !hurt))
+                        return false;
+                    s.MoltenTicks = skill.DurationTicks;
+                    s.MoltenPoints = s.SkillPower[i];
+                    return true;
+                case ArenaSkillKind.Groundbreak:
+                    if (distance > radius)
+                        return false;
+                    QueueSkill(s, skill, i, s.SkillPower[i] + Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)));
+                    s.Bank = 0;
+                    s.BankReady = false;
+                    foe.PendingStun = Math.Max(foe.PendingStun, skill.StunTicks);
+                    foe.PendingStunEffect = skill.Effect;
+                    return true;
+                case ArenaSkillKind.Line:
+                    if (distance > radius)
+                        return false;
+                    QueueSkill(s, skill, i, s.SkillPower[i]);
+                    return true;
+                case ArenaSkillKind.Overclock:
+                    if (distance > s.Reach)
+                        return false;
+                    s.OverclockTicks = skill.DurationTicks;
+                    // The rank's step on the clock's bonus, not on the whole clock.
+                    s.OverclockPermille = 1000 + ArenaSkill.AtRank(skill.Power - 1000, s.F.Rules.SkillRank);
+                    return true;
+                case ArenaSkillKind.Barrage:
+                    if (distance > radius)
+                        return false;
+                    for (int k = 0; k < Math.Max(1, skill.Stacks); k++)
+                        QueueSkill(s, skill, i, s.SkillPower[i]);
+                    return true;
+                case ArenaSkillKind.Zone:
+                    if (distance > radius)
+                        return false;
+                    s.ZoneTicks = skill.DurationTicks;
+                    s.ZoneAge = 0;
+                    s.ZoneX = s.X;
+                    s.ZoneRadius = radius;
+                    s.ZonePower = s.SkillPower[i];
+                    s.ZoneSlow = s.SkillSlow[i];
+                    return true;
+                case ArenaSkillKind.Flare:
+                    if (distance > radius)
+                        return false;
+                    QueueSkill(s, skill, i, s.SkillPower[i]);
+                    s.MarkTicks = skill.DurationTicks;
+                    s.MarkPermille = skill.Stacks;
+                    return true;
+                case ArenaSkillKind.Scatter:
+                    if (distance > radius)
+                        return false;
+                    QueueSkill(s, skill, i, s.SkillPower[i]);
+                    foe.PendingSlowTicks = Math.Max(foe.PendingSlowTicks, skill.DurationTicks);
+                    foe.PendingSlowPermille = Math.Max(foe.PendingSlowPermille, s.SkillSlow[i]);
                     return true;
                 default:
                     return false;
@@ -648,8 +929,38 @@ namespace Cryptforge.Arena
                 Blow blow = striker.Out[i];
                 if (blow.Raw <= 0)
                     continue;
+                // docs/74: a blow turned away (Phase Dash's guard, Mirror Riposte) - every blow but a burn's or a bleed's tick.
+                if ((victim.DashTurnTicks > 0 || victim.RiposteTicks > 0) && blow.Kind != DuelEventKind.Burn && blow.Kind != DuelEventKind.Bleed)
+                {
+                    ArenaEffect by = victim.DashTurnTicks > 0 ? ArenaEffect.PhaseDash : ArenaEffect.MirrorRiposte;
+                    victim.Tally.Kept[(int)by] += blow.Raw;
+                    sink.Emit(tick, DuelEventKind.Turned, victim.Index, by, blow.Raw, 0, 0);
+                    if (by == ArenaEffect.MirrorRiposte)
+                        Wound(striker, victim, Scaled(victim, (int)((long)blow.Raw * victim.RipostePermille / 1000)), tick, sink);
+                    continue;
+                }
                 int armoured = (int)((long)blow.Raw * victim.Armour / 10000);
                 int after = blow.Raw - armoured;
+                if (victim.PlatePoints > 0)
+                {
+                    // The plate after the gear's armour (1 - (1 - gear)(1 - plate)); under Molten Guard, the plate's points
+                    // grown. What the plate and the guard prevent is banked for Retort.
+                    int plate = victim.MoltenTicks > 0 ? ArenaHero.PlateReduction(victim.PlatePoints + victim.MoltenPoints) : victim.Plate;
+                    int plated = (int)((long)after * plate / 10000);
+                    int basePlated = Math.Min(plated, (int)((long)after * victim.Plate / 10000));
+                    after -= plated;
+                    armoured += basePlated;
+                    victim.Tally.Kept[(int)ArenaEffect.MoltenGuard] += plated - basePlated;
+                    if (victim.Passive == ArenaPassive.Retort)
+                    {
+                        victim.Bank += plated;
+                        if (!victim.BankReady && victim.Bank >= DuelRules.RetortBankMilli)
+                        {
+                            victim.BankReady = true;
+                            sink.Emit(tick, DuelEventKind.Retort, victim.Index, ArenaEffect.Retort, victim.Bank, 0, 0);
+                        }
+                    }
+                }
                 int guarded = victim.GuardTicks > 0 ? (int)((long)after * victim.GuardPermille / 1000) : 0;
                 after -= guarded;
                 int warded = 0;
@@ -662,6 +973,9 @@ namespace Cryptforge.Arena
                         striker.PendingStacks += victim.WardStacks;
                 }
                 victim.Health -= after;
+                // The Bleed: a crit of a striding hero's weapon (rhythm, rolled or primed) opens a wound of its landing.
+                if (striker.Passive == ArenaPassive.Stride && blow.Source == ArenaEffect.Weapon && blow.CritExtra > 0)
+                    Wound(victim, striker, (int)((long)after * DuelRules.BleedPermille / 1000), tick, sink);
 
                 DuelTally t = striker.Tally;
                 long share = blow.Raw > 0 ? (long)after * (blow.CritExtra + blow.HeatExtra) / blow.Raw : 0;
@@ -689,7 +1003,7 @@ namespace Cryptforge.Arena
                 victim.Tally.Taken += after;
 
                 int flags = (blow.CritExtra > 0 ? 1 : 0) | (blow.Rhythm ? 2 : 0);
-                int aux = blow.Kind == DuelEventKind.Burn ? blow.Stacks : flags;
+                int aux = blow.Kind == DuelEventKind.Burn ? blow.Stacks : blow.Kind == DuelEventKind.Bleed ? 0 : flags;
                 sink.Emit(tick, blow.Kind, striker.Index, blow.Source, after, warded, aux);
             }
         }
@@ -719,8 +1033,9 @@ namespace Cryptforge.Arena
             if (s.PendingStun > 0)
             {
                 s.StunTicks = Math.Max(s.StunTicks, s.PendingStun);
-                sink.Emit(tick, DuelEventKind.Daze, s.Index, ArenaEffect.ShieldRush, s.PendingStun, 0, 0);
+                sink.Emit(tick, DuelEventKind.Daze, s.Index, s.PendingStunEffect, s.PendingStun, 0, 0);
                 s.PendingStun = 0;
+                s.PendingStunEffect = ArenaEffect.ShieldRush;
             }
             if (s.PendingSlowTicks > 0)
             {
@@ -750,6 +1065,22 @@ namespace Cryptforge.Arena
                 s.SigilTicks--;
             if (s.WardTicks > 0 && --s.WardTicks == 0)
                 s.Ward = 0;
+            if (s.MoltenTicks > 0)
+                s.MoltenTicks--;
+            if (s.FlurryTicks > 0)
+                s.FlurryTicks--;
+            if (s.DashTicks > 0)
+                s.DashTicks--;
+            if (s.DashTurnTicks > 0)
+                s.DashTurnTicks--;
+            if (s.RiposteTicks > 0)
+                s.RiposteTicks--;
+            if (s.OverclockTicks > 0)
+                s.OverclockTicks--;
+            if (s.MarkTicks > 0)
+                s.MarkTicks--;
+            if (s.ZoneTicks > 0)
+                s.ZoneTicks--;
         }
     }
 }

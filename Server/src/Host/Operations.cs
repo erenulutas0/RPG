@@ -17,10 +17,11 @@ public static class Operations
     public static readonly Counter<long> Fights = Meter.CreateCounter<long>("fights");
     public static readonly Counter<long> Accounts = Meter.CreateCounter<long>("accounts_created");
     public static readonly Counter<long> Refusals = Meter.CreateCounter<long>("errors");
+    public static readonly Counter<long> JobFailures = Meter.CreateCounter<long>("job_failures");
     public static readonly Histogram<double> Latency = Meter.CreateHistogram<double>("request_ms");
 
     // The same numbers, kept here for GET /metricz.
-    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy;
+    private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy, _jobFailures, _storageFull;
     private static readonly double[] RecentLatency = new double[1024];
     private static long _latencyCount;
 
@@ -28,6 +29,19 @@ public static class Operations
     {
         Fights.Add(1);
         Interlocked.Increment(ref _fights);
+    }
+
+    // The ceiling's answer (task 20), counted.
+    public static IResult StorageFull()
+    {
+        Interlocked.Increment(ref _storageFull);
+        return ApiErrors.Reply(Contracts.ErrorCodes.StorageFull, "The server's storage is full; this waits until an operator makes room.");
+    }
+
+    public static void CountJobFailure()
+    {
+        JobFailures.Add(1);
+        Interlocked.Increment(ref _jobFailures);
     }
 
     public static void CountAccount()
@@ -58,21 +72,27 @@ public static class Operations
                 Refusals.Add(1);
                 Interlocked.Increment(ref _errors);
             }
-            if (status == StatusCodes.Status429TooManyRequests)
+            // By the error's code (task 25); a status with no code of ours (the framework's own) by the status.
+            string? code = context.Items.TryGetValue(ApiErrors.CodeItem, out object? c) ? c as string : null;
+            if (code == Contracts.ErrorCodes.RateLimited || code is null && status == StatusCodes.Status429TooManyRequests)
                 Interlocked.Increment(ref _rateLimited);
-            if (status == StatusCodes.Status503ServiceUnavailable)
+            if (code == Contracts.ErrorCodes.Busy || code is null && status == StatusCodes.Status503ServiceUnavailable)
                 Interlocked.Increment(ref _busy);
             log.LogInformation("request {Method} {Route} {Status} {Milliseconds}", context.Request.Method, route, status, Math.Round(ms, 1));
         });
     }
 
-    // GET /metricz, answered only to the machine itself (loopback): the counters since start and the last 1,024
-    // requests' latency.
-    public static void MapMetrics(this WebApplication app) =>
+    // GET /metricz on its own loopback port only (Server:MetricsPort, task 19: behind a reverse proxy on the same machine
+    // every caller is loopback, so "loopback only" on the public port was public). Off without the port; and on the
+    // public port it is the fallback's 404, as any unknown path.
+    public static void MapMetrics(this WebApplication app, int port)
+    {
+        if (port <= 0)
+            return;
         app.MapGet("/metricz", (HttpContext context) =>
         {
             IPAddress? from = context.Connection.RemoteIpAddress;
-            if (from is null || !IPAddress.IsLoopback(from))
+            if (context.Connection.LocalPort != port || from is null || !IPAddress.IsLoopback(from))
                 return ApiErrors.Reply(Contracts.ErrorCodes.NotFound, "No such endpoint.");
             double[] recent;
             lock (RecentLatency)
@@ -86,10 +106,14 @@ public static class Operations
                 ["errors"] = Interlocked.Read(ref _errors),
                 ["rate_limited"] = Interlocked.Read(ref _rateLimited),
                 ["busy"] = Interlocked.Read(ref _busy),
+                ["job_failures"] = Interlocked.Read(ref _jobFailures),
+                ["storage_full"] = Interlocked.Read(ref _storageFull),
+                ["database_mb"] = Math.Round(context.RequestServices.GetRequiredService<StorageGuard>().Bytes / 1048576.0, 1),
                 ["p50_ms"] = Math.Round(Percentile(0.5), 2),
                 ["p95_ms"] = Math.Round(Percentile(0.95), 2),
             });
         });
+    }
 }
 
 // Retention (docs/73 task 13; docs/55 4.3): fights older than 90 days go with their matches, sides and keys; accounts
@@ -100,21 +124,57 @@ public sealed class Retention
     public static readonly TimeSpan UnusedAccountKept = TimeSpan.FromDays(30);
     public static readonly TimeSpan IdleAccountKept = TimeSpan.FromDays(400);
 
+    // Old fights go in short transactions (task 20): a day of 50,000 never holds the write lock long, and the fights'
+    // requests take their turns between batches (SqliteStore's writer gate). Measured on 4.5 million fights a fixed
+    // batch of 250 still held the lock up to 390 ms (the fights' ids are random, so their rows are spread over the file),
+    // so the batch adapts: halved when one takes more than SlowBatchMs, grown by half when one takes under FastBatchMs,
+    // between MinBatch and the configured size's four times.
+    public const int DefaultBatch = 250;
+    public const int MinBatch = 10;
+    public const double SlowBatchMs = 40;
+    public const double FastBatchMs = 15;
+
     private readonly IStore _store;
     private readonly TimeProvider _clock;
+    private readonly int _batch;
 
-    public Retention(IStore store, TimeProvider clock)
+    public Retention(IStore store, TimeProvider clock, int batch = DefaultBatch)
     {
         _store = store;
         _clock = clock;
+        _batch = Math.Max(1, batch);
     }
 
     public sealed record Result(int Fights, int Accounts);
 
+    // The last run's batches and its longest, in milliseconds (for the README's measure and the tests).
+    public int Batches { get; private set; }
+    public double LongestBatchMs { get; private set; }
+
     public Result Run()
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        int fights = _store.Write(s => s.DeleteFightsBefore(now - FightsKept));
+        int fights = 0, deleted;
+        Batches = 0;
+        LongestBatchMs = 0;
+        int size = _batch;
+        do
+        {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            int asked = size;
+            deleted = _store.Write(s => s.DeleteFightsBefore(now - FightsKept, asked));
+            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            LongestBatchMs = Math.Max(LongestBatchMs, ms);
+            Batches++;
+            fights += deleted;
+            if (deleted < asked)
+                break;
+            if (ms > SlowBatchMs)
+                size = Math.Max(MinBatch, size / 2);
+            else if (ms < FastBatchMs)
+                size = Math.Min(_batch * 4, size + size / 2 + 1);
+        }
+        while (true);
         _store.Write(s => s.DeleteSpentSessions(now));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - IdleAccountKept));
         foreach (string playerId in dead)
@@ -127,24 +187,51 @@ public sealed class Retention
 public sealed class RetentionJob : BackgroundService
 {
     private readonly Retention _retention;
+    private readonly ILogger _log;
+    private readonly TimeSpan _retry;
 
-    public RetentionJob(Retention retention) => _retention = retention;
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration)
     {
+        _retention = retention;
+        _log = logs.CreateLogger("Cryptforge.Jobs");
+        _retry = BackgroundJob.RetryDelay(configuration);
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        BackgroundJob.Loop("retention", () => _retention.Run(), TimeSpan.FromDays(1), _retry, _log, stoppingToken);
+}
+
+// The loop of a background job (task 17): a failure of any kind is logged by type and stack (never its message), counted
+// in "job_failures", and tried again after a short delay - it never stops the host. Busy is not a failure: the next turn.
+public static class BackgroundJob
+{
+    public static TimeSpan RetryDelay(IConfiguration configuration) =>
+        TimeSpan.FromSeconds(int.TryParse(configuration["Server:JobRetrySeconds"], out int s) && s > 0 ? s : 60);
+
+    public static async Task Loop(string name, Action work, TimeSpan every, TimeSpan retry, ILogger log, CancellationToken stoppingToken)
+    {
+        // The first turn runs inside the host's start (so ended weeks close before the first request is served); a
+        // failure there is caught like any other and cannot stop the start.
         while (!stoppingToken.IsCancellationRequested)
         {
+            TimeSpan next = every;
             try
             {
-                _retention.Run();
+                work();
             }
             catch (StoreBusyException)
             {
-                // Tomorrow, or the next start.
+                next = retry;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Operations.CountJobFailure();
+                log.LogError("{Job} failed: {Type}\n{Stack}", name, e.GetType().FullName, e.StackTrace ?? "");
+                next = retry;
             }
             try
             {
-                await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
+                await Task.Delay(next, stoppingToken);
             }
             catch (OperationCanceledException)
             {
