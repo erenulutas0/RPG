@@ -179,7 +179,7 @@ Order: write at Descend after the deposits; at start, read before anything is bu
 
 | File | What to add |
 |---|---|
-| `Core/CombatSetup.cs` | In `OnCheckpointChosen`, after `Run.SecureGold()` and `Loot.Secure()`, before `DescendToNextFloor`: write `RunCheckpointStore.Save` with section 2's state. In `RunBank.OnRunEnded` (the run's end) and on Extract: `Clear()`. In `Awake`: if `RunStartRequest` says "resume", load; when the load is not `Resumed`, show the reason and start a fresh run. |
+| `Core/CombatSetup.cs` | In `OnCheckpointChosen`, after `Run.SecureGold()` and `Loot.Secure()`, before `DescendToNextFloor`: write `RunCheckpointStore.Save` with section 2's state. **A failed save is caught and `Clear()`s**, so an earlier gate's checkpoint cannot be resumed past a gate the profile has banked; the climb goes on without one. **`Clear()` comes before every `Run.End`** (the death at :961, the walk-out at :1581, the Extract at :1608): the run-end and extract deposits happen inside `Run.End`, so a kill after them must find no checkpoint. In `Awake`: if `RunStartRequest` says "resume", load; when the load is not `Resumed`, show the reason and start a fresh run. On a resume, build `RunBank` with **`resumedClimb: true`** (section 8). |
 | `Core/RunStartRequest.cs` | A resume flag beside the floor, hero and tier, and the seed. Today it does not carry the seed. |
 | `Core/RunState.cs` | A constructor or `Restore(...)` for Experience, Level, BonusUpgrades, UpgradesApplied, Gold and SecuredGold. |
 | `Combat/EncounterController.cs` | `Initialize` at the checkpoint's floor, with the earlier floors' rooms and halls and the run's three floor-kind decisions, without deciding them again. The deeper-start path (`DescentFloor`, `hallsBefore`) is most of this. |
@@ -188,7 +188,7 @@ Order: write at Descend after the deposits; at start, read before anything is bu
 | `Combat/AbilityController.cs` | Each slot's `Remaining`, `UsesMade` and `Cooldown`. |
 | `Combat/HealthState.cs`, `HeroStamina.cs` | The current values after the maximums are built. |
 | `Progression/RelicRuntime.cs`, `Combat/MomentumRule.cs`, `Combat/HeroKits.cs` | Their counters. |
-| `Combat/ChestSpawner.cs`, `Economy/RunLoot.cs`, `Economy/RunBank.cs` | The chest index and counts; the secured arrays, gift owed and `_moments`; the bank's ledger. **Nothing deposited again.** |
+| `Combat/ChestSpawner.cs`, `Economy/RunLoot.cs`, `Economy/RunBank.cs` | The chest index and counts; the secured arrays, gift owed and the moments (`RunLoot.Moments` to save, `RestoreMoments` before anything drops); the bank's ledger (`RunBank.Deposited`, `MaterialDeposited`, `BoosterDeposited` to save, `RestoreLedger` **before** `RunState`'s gold is restored). **Nothing deposited again** (section 8). |
 | `Combat/PitEruptionService.cs` | The clock's seconds. |
 | `Art/FoundryMap.cs` | `OutworksChannelOpen` from the checkpoint (section 4). |
 | `Analytics/RunTelemetry.cs` | Keep the run id and the counters; write a continue event, not `run_start`. |
@@ -210,7 +210,7 @@ the envelope guards. The pure envelope does not care.
 
 ## Found by task 38's attack (2026-12-15)
 
-1. **Resuming a floor can copy its items (high, not fixed here).**
+1. **Resuming a floor can copy its items (high): fixed by task 40, section 8.**
    - **The cause:** `RunBank.OnItemDropped` puts an item into the profile the moment it drops. A floor resumed from its gate plays the same
      loot stream again (the checkpoint keeps the stream's index at the gate), so a boss that dropped an item before the kill drops the same
      item again, and it is deposited twice. Anyone could repeat it to farm items.
@@ -218,7 +218,9 @@ the envelope guards. The pure envelope does not care.
      - give each dropped item a run-and-moment id and have the bank refuse an id the profile already holds;
      - or keep the loot stream's index of the last deposit in the profile with the deposit, and start the resumed floor's stream past it.
      The second also covers gold and materials if they ever move to deposit-on-drop.
-   - **Until then the scene must not resume a floor on which an item dropped**: drop the checkpoint instead.
+   - ~~Until then the scene must not resume a floor on which an item dropped.~~ Lifted by section 8: the lead chose neither proposal
+     (the first lets a melted or sold item come back; a stream started past the deposit rerolls every item after a kill, a farm), but
+     a counter of the moments banked.
 2. **The store read the furthest-down copy of any run: fixed.** An older run's checkpoint left in the backup could be resumed after a new
    run's first gate. The store now takes the run of the newest good copy (the temporary, then the file, then the backup) and that run's
    furthest-down copy. Test: `TheNewestRunsCheckpointIsReadNotAnOlderRunsFurtherDown`. The scene must also **`Clear` at a fresh run's start
@@ -228,3 +230,40 @@ the envelope guards. The pure envelope does not care.
 4. **A kill between the gate's deposit and the checkpoint's write** leaves the previous gate's checkpoint, and that gate banks again on the
    replayed floor. **Proposed:** write the checkpoint first, then deposit. A kill between them then resumes at the new gate with its
    deposit made by the resume's first step: the deposit is idempotent by the gate's floor number, kept in the profile.
+   **Fixed by task 40 (section 8), keeping today's order** (deposit, then write): the profile keeps the deepest gate banked, and the
+   replayed floor's gate is marked deposited without depositing. No reordering is needed.
+
+## 8. The loot ledger (docs/73 task 40, 2026-12-17)
+
+**The rule.** A climb's loot moment is banked once, and so is its gate, whatever is replayed.
+
+- **The ledger is three integers in the profile** (`ProfileGear.ClimbSeed`, `ClimbLootMoments`, `ClimbGateFloor`; saved as
+  `climbSeed`, `climbLootMoments`, `climbGateFloor` within version 6, 0 in older files).
+- **A fresh climb starts it.** `RunBank` made without `resumedClimb` calls `BeginClimb(seed)`: a new climb on a seed banked
+  before banks again.
+- **Each item is banked by its moment.** `RunLoot.ItemDropped` carries the loot moment it dropped at. The bank asks
+  `TryBankLootMoment(seed, moment)`: a moment below the ledger's count is refused, and the item is not deposited. A moment at or
+  past it banks and moves the count past it. The replayed floor draws the same items at the same moments (the stream is by index),
+  so what dropped before the kill is not banked again, and what drops past the cut banks as in an uncut climb.
+- **Each gate is banked by its floor.** A gate's first deposit (its gold or its loot) asks `TryBankGate(seed, floor)`, the floor
+  being `RunLoot.LastFloorCleared`. A floor at or below the ledger's is marked deposited in the bank, not deposited. Without a
+  floor cleared, or without loot, the bank deposits as before.
+- **Another climb's ledger, or none**, starts over at the climb asked about: an older profile banks everything, as its build did.
+- **Saved with the deposit itself.** The bank moves the ledger just before the `DepositLoot` or `Deposit` it guards, whose save
+  carries both. `BeginClimb` needs no save of its own: the profile saves at every floor's clear (section 1), before the first
+  checkpoint can exist.
+
+**What the scene adds** (section 6): `resumedClimb: true`, `RestoreMoments` and `RestoreLedger` on a resume; `Clear()` before every
+`Run.End`; a failed checkpoint save caught and cleared.
+
+**Tests** (`Tools/CombatChecks/LootLedgerTests`), each run first against a wrong ledger (`/e/server-tmp/t40-variants.txt`):
+
+| Test | Fails without |
+|---|---|
+| `AResumedFloorsElitesNeverBankTwice` | the ledger (today's main) |
+| `DropsPastTheCutBankAsInAnUncutClimb` | the ledger; a ledger refusing a resumed climb's every moment |
+| `AFreshClimbOnTheSameSeedBanksAgain` | `BeginClimb` on a fresh climb |
+| `AnOlderProfileBanksEverything` | another climb's ledger refused instead of started over |
+| `AGateBankedBeforeAKillDoesNotBankAgain` | the ledger (task 38's finding 4) |
+| `TheLedgerTravelsWithTheSave` | the ledger; the save's three fields |
+| `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (new) |
