@@ -102,8 +102,10 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
 ## Limits
 
 `Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressPerHour` (10),
-`SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). An IPv6 caller is its /64, except for
-account creation, which counts its /48 (task 42). `MaxDatabaseMb` (20,480): new accounts stop at 90 % of it, save uploads
+`AccountsPerNetworkPerHour` (150), `SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). An
+IPv6 caller is its /64. Account creation also gives each IPv6 /48 a looser budget of its own,
+`AccountsPerNetworkPerHour` (task 42, review of 2026-12-17): a mobile carrier's players share a /48. A /64's refused
+requests spend none of it. `MaxDatabaseMb` (20,480): new accounts stop at 90 % of it, save uploads
 at 100 %; see "The disk" below. The threat model, with the test that covers each attack, is `Server/THREATS.md`.
 
 ### The disk
@@ -398,7 +400,8 @@ checkpoint between batches.
   hash for the key is over its fields, each length-prefixed. Until task 09's offers, any player with a defence or any
   rival can be fought; `offerId` is carried but not checked yet. The event log is stored in `EventLogCodec`'s plain
   version 1; task 08 adds the compact compressed form.
-- **08.** The event log on the wire and in the store is `EventLogCodec` version 2: the magic, version, count and the
+- **08.** The event log on the wire and in the store is `EventLogCodec` version 2 (or 3 when a kind needs it, see
+  below): the magic, version, count and the
   log's FNV-1a fingerprint, then a raw deflate stream of the events, each one byte (kind, side, new-round and
   has-effect bits), the effect when present, the tick as a delta within its round, and value / extra / aux as zig-zag
   varints. **Measured over 2,000 best-of-three duels of generated rivals: 368 events a fight; plain (version 1)
@@ -409,7 +412,9 @@ checkpoint between batches.
   Version 1 stays readable but has no checksum and is no longer written.
   **Version 3 (docs/73 task 41)** is version 2 with a whole byte for the kind: the six heroes' and the shared weapons'
   kinds passed four bits (`MineLaid` is 16). The head byte keeps the side and the two flags, the kind follows it. The
-  server writes version 3; versions 1 and 2 stay readable, and version 2's encoder refuses a kind past its four bits.
+  server writes version 3 only for a log with a kind past four bits, and version 2 for every other log, so a server
+  rolled back to before version 3 still replays those (review of 2026-12-17); the fight stores the version it wrote.
+  Versions 1, 2 and 3 stay readable, and version 2's encoder refuses a kind past its four bits.
 - **09a.** The hidden rating is Glicko-2 exactly as Glickman's 2012 example paper (tau 0.5; the paper's worked example
   is a test: 1464.06 / 151.52 / 0.05999). The arena is asynchronous, so a rating period is one fight, both sides
   updated against the other's pre-fight rating; an idle day grows the deviation as the paper's step 6, never past a
@@ -550,7 +555,8 @@ checkpoint between batches.
   - (f) The drill's "hard" stop is named for what it is: `StopAsync` with its wait cancelled, inside the process, not a
     kill.
   - (g) T36, as the lead decided:
-    - account creation counts an IPv6 caller by its /48 (requests and sessions stay /64);
+    - account creation counts an IPv6 caller by its /64 (ten an hour) and its /48 (`AccountsPerNetworkPerHour`, 150 an
+      hour; review of 2026-12-17); requests and sessions stay /64;
     - an account with no defence and no fight goes after 90 days without a sign-in, its saves with it;
     - new accounts stop at 90 % of `MaxDatabaseMb`, uploads at 100 %.
   - (h) The soak's herd. The client kept a fight refused `ticket_empty` (429) pending, as if the server were busy. The

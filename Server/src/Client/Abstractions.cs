@@ -80,6 +80,9 @@ namespace Cryptforge.Server.Client
         // can go back to it (ArenaClient.UsePreviousAccount). Empty when nothing was replaced.
         public string previousPlayerId = "";
         public string previousSecret = "";
+        // The replaced account's pendingSecret, kept with it: a renewal whose answer was lost still signs in after the
+        // player goes back.
+        public string previousPendingSecret = "";
     }
 
     [Serializable]

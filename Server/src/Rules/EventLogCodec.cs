@@ -13,8 +13,9 @@ namespace Cryptforge.Server.Rules;
 //   zig-zag LEB128 varints. The fingerprint is checked after decoding, so a corruption that still decodes is refused.
 //   Version 3, compact with a whole byte for the kind (docs/73 task 41: the six heroes' and the shared weapons' kinds
 //   passed four bits - MineLaid is 16): as version 2, but the head byte keeps the side in its low two bits (bits 2-5
-//   zero), and the kind follows it as a byte of its own. Version 2 is still read; it is no longer written, and it refuses
-//   a kind it cannot hold rather than writing another log.
+//   zero), and the kind follows it as a byte of its own. Version 3 is written only for a log with a kind past four bits;
+//   every other log is written as version 2, so a server rolled back to before version 3 still replays it. Version 2's
+//   encoder refuses a kind it cannot hold rather than writing another log.
 // Decoding refuses a corrupt, truncated, padded or oversized log with InvalidDataException - never another exception,
 // never more than a bounded allocation.
 public static class EventLogCodec
@@ -22,7 +23,7 @@ public static class EventLogCodec
     public const int Plain = 1;
     public const int Compact = 2;
     public const int Wide = 3;
-    // The version the server writes.
+    // The newest version the server writes, and only for a log that needs it (Encode).
     public const int Current = Wide;
     // A best of three is a few hundred events; five rounds at the limit stay far under this.
     public const int MaxEvents = 20_000;
@@ -67,7 +68,16 @@ public static class EventLogCodec
         };
     }
 
-    public static byte[] Encode(DuelLog log) => EncodeWide(log);
+    // What the server writes: version 2 when every kind fits its four bits, version 3 only when one does not. The version
+    // written is the result's byte 3.
+    public static byte[] Encode(DuelLog log)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        for (int i = 0; i < log.Count; i++)
+            if ((int)log[i].Kind > 0xF)
+                return EncodeWide(log);
+        return EncodeCompact(log, false);
+    }
 
     // Version 2, as logs were written before version 3; a kind past its four bits is refused.
     public static byte[] EncodeCompact(DuelLog log) => EncodeCompact(log, false);

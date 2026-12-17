@@ -108,8 +108,9 @@ public sealed class FightService
             s.InsertFight(new FightRecord(fightId, attackerId, defenderId, now, rivalName is not null, match.Winner));
             s.InsertFightSide(new FightSideRecord(fightId, 0, RankedBuilds.ToJson(RankedBuilds.Data(attack))));
             s.InsertFightSide(new FightSideRecord(fightId, 1, RankedBuilds.ToJson(RankedBuilds.Data(defence))));
+            byte[] eventLog = EventLogCodec.Encode(log);
             s.InsertMatch(new MatchRecord(fightId, seed, match.RulesVersion, CoreIdentity.Hex(match.RulesHash), CoreIdentity.Hex(match.Fingerprint),
-                match.WinsA, match.WinsB, string.Join(",", Why(match)), EventLogCodec.Current, EventLogCodec.Encode(log), rivalName));
+                match.WinsA, match.WinsB, string.Join(",", Why(match)), eventLog[3], eventLog, rivalName));
             s.InsertFightKey(new FightKeyRecord(attackerId, key, requestHash, fightId, now));
             s.SetOffer(offer with { Fought = offer.Fought.Append(opponentId).ToArray() });
             // Both sides' hidden ratings move; a generated rival is unrated and moves no one (it never gives or takes a

@@ -11,15 +11,15 @@ namespace Cryptforge.Server.Host;
 // Rate, size and time limits (docs/73 task 12). Rate limits are kept in memory only, keyed by the caller's address and
 // by a hash of its token; neither key is stored or logged. A limit answers 429 "rate_limited" with Retry-After.
 // Configuration "Server:Limits:*" (per minute unless named):
-//   PerAddress 300, PerToken 120, AccountsPerAddressPerHour 10, SessionsPerAddress 20, RequestSeconds 15,
-//   MaxBodyBytes 1 MB.
+//   PerAddress 300, PerToken 120, AccountsPerAddressPerHour 10 (an IPv6 caller by its /64), AccountsPerNetworkPerHour 150
+//   (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB.
 public static class Limits
 {
     public const string Accounts = "accounts";
     public const string Sessions = "sessions";
 
     public sealed record Settings(int PerAddress, int PerToken, int AccountsPerAddressPerHour, int SessionsPerAddress,
-        int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay)
+        int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay, int AccountsPerNetworkPerHour = 150)
     {
         public static Settings From(IConfiguration configuration)
         {
@@ -27,7 +27,7 @@ public static class Limits
                 int.TryParse(configuration["Server:Limits:" + key], NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v > 0 ? v : fallback;
             return new Settings(Int("PerAddress", 300), Int("PerToken", 120), Int("AccountsPerAddressPerHour", 10),
                 Int("SessionsPerAddress", 20), Int("RequestSeconds", 15), Int("MaxBodyBytes", 1024 * 1024), Int("MaxDatabaseMb", 20_480),
-                Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay));
+                Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay), Int("AccountsPerNetworkPerHour", 150));
         }
     }
 
@@ -55,10 +55,18 @@ public static class Limits
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     TokenKey(context) is { } token
                         ? RateLimitPartition.GetFixedWindowLimiter("t:" + token, _ => Window(limits().PerToken, TimeSpan.FromMinutes(1)))
+                        : RateLimitPartition.GetNoLimiter("none")),
+                // Account creation, first by the caller's /64 (ten an hour): asked before the /48's budget below (the
+                // endpoint's policy, which the middleware chains after this global limiter), so one /64's refused
+                // requests never spend its neighbours' share.
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == Accounts
+                        ? RateLimitPartition.GetFixedWindowLimiter("acc:" + Address(context), _ => Window(limits().AccountsPerAddressPerHour, TimeSpan.FromHours(1)))
                         : RateLimitPartition.GetNoLimiter("none")));
-            // Account creation counts an IPv6 caller by its /48 (task 42g, T36): a filler holds 65,536 /64s in one /48.
-            options.AddPolicy(Accounts, context => RateLimitPartition.GetFixedWindowLimiter("acc:" + Address(context, AccountPrefixBits),
-                _ => Window(limits().AccountsPerAddressPerHour, TimeSpan.FromHours(1))));
+            // Then by its /48 (task 42g, T36), a looser budget: a filler holds 65,536 /64s in one /48, but the players of
+            // one mobile carrier share a /48 too.
+            options.AddPolicy(Accounts, context => RateLimitPartition.GetFixedWindowLimiter("acc48:" + Address(context, AccountPrefixBits),
+                _ => Window(limits().AccountsPerNetworkPerHour, TimeSpan.FromHours(1))));
             options.AddPolicy(Sessions, context => RateLimitPartition.GetFixedWindowLimiter("ses:" + Address(context),
                 _ => Window(limits().SessionsPerAddress, TimeSpan.FromMinutes(1))));
             options.OnRejected = async (rejected, cancellation) =>
@@ -91,7 +99,8 @@ public static class Limits
         AddressKey(ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
             context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None), ipv6PrefixBits);
 
-    // The IPv6 network account creation counts as one caller (T36): a /48, the block a site or a rented server is given.
+    // The IPv6 network account creation also counts as one caller, with its own looser budget (T36): a /48, the block a
+    // site, a rented server or a mobile carrier's region is given.
     public const int AccountPrefixBits = 48;
 
     // The client behind the connection. A header from an address that is not a listed proxy is a forgery and is not read;
@@ -134,8 +143,8 @@ public static class Limits
 
     // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
     // the network one machine or household is normally given, so rotating addresses inside it gains nothing. Account
-    // creation passes 48 (AccountPrefixBits); requests and sessions keep the /64, so the households of one provider's
-    // /48 never share a request limit.
+    // creation's second budget passes 48 (AccountPrefixBits); requests, sessions and account creation's own ten an hour
+    // keep the /64, so the households of one provider's /48 never share them.
     public static string AddressKey(System.Net.IPAddress? address, int ipv6PrefixBits = 64)
     {
         if (address is null)
