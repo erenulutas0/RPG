@@ -574,3 +574,139 @@ It is listed so the scene can decide.
 7. **The proof's own scope.** `CarrySimulation` copies the simulation's value fields that the fresh build left apart. That
    is the simulation's stand-in for the scene and its pilot, listed above. The game's objects come only through
    `ClimbStateData`, and the graph test holds every difference to the listed leftovers.
+
+## 11. Step 2b: the scene resumes (2026-12-17)
+
+Behind `development/resume.txt` only, as step 1. Without the file nothing changes: `_climb` stays null, `IsResumedClimb` is
+false, and every new branch in `CombatSetup` is keyed on one of the two. A release build reads, writes and deletes nothing.
+
+### When
+
+`CombatSetup.Awake` reads the checkpoint right after the profile and the map choice's request, before the hero is chosen
+(`LoadClimb`).
+- **A map the player chose** (`RunStartRequest` pending: a deeper map, another hero or tier, a language reload) is a new run.
+  The checkpoint is cleared unread.
+- **No checkpoint:** a fresh run, silent.
+- **A checkpoint that cannot be resumed:** one warning, `[Climb] the checkpoint was not resumed (<why>): a fresh run starts.`,
+  and it is cleared. The reasons (`ResumeProblem`), in order:
+  - the read itself (`Damaged`, `AnotherBuild`, `NewerFormat`);
+  - the state does not parse, or is another `ClimbStateData` version;
+  - the tier is not open, or the hero is not playable, by id;
+  - **the profile's climb ledger is another climb's** (`ProfileGear.ClimbSeed` is not the checkpoint's seed). Section 8's
+    ledger starts over for another climb, so resuming then would bank the resumed floors' loot again;
+  - the chain of floors changed (`floors-4-5.txt`, the new `placesNewFloors` field);
+  - the floor is not on the chain, or the halls above it differ from the checkpoint's (as the simulation checks them);
+  - the first weapon is not the run's (`start-weapon.txt` changed).
+- **Otherwise the climb resumes at once,** with no panel. Where the offer is shown is the owner's (section 7).
+
+### What the resumed run is built with
+
+- The checkpoint's hero, tier and seed. No map choice, no catch-up (`CatchUpToStartFloor` never runs), no gate arrival.
+- `RunBank(resumedClimb: true)`.
+- `DeepestFloorClearedAtStart` and the run id from the state. `CombatSetup.RunId` falls back to the checkpoint's, so the
+  result screen's offer keeps the run's id.
+- **The gear from the profile, as today.** Section 7's question stays open.
+- `EncounterController.Initialize` at the checkpoint's floor, as a deeper start enters it (`DescentFloor`, the halls above
+  it), its first encounter deferred. `DescentStart.IsStart` is not on this path (only the map choice reads it), so floors 4-6
+  resume the same way.
+
+### The order
+
+1. **In `Awake`, after the kits and the shared weapons, before any view** (`RestoreClimbState`), section 10's order:
+   1. `RunBank` (the ledger), then `RunLoot`.
+   2. `RunState` (silent).
+   3. `HeroStats`: its `Changed` reaches the binding, which sets the maximum health, the walk and the bar.
+   4. `UpgradeService`: each weapon picked up is announced, and the listeners are already wired: `AttackController.AddWeapon`,
+      the Riftblade's reach, the Beaconkeeper's mark and the kit's signature.
+   5. `HealthState`, `HeroStamina`.
+   6. The skills by slot (1-3), the relic, the stride, the dash, the Retort, the kindling, `GroundDrops`, and the Ember Mines'
+      field with its count (`AttackController.RestoreMines`).
+
+   A run and a checkpoint that disagree on what they hold (a skill, a relic, a dash, a kit) throw.
+2. **Last in `Awake`** (`FinishResume`), after `Initialize` and every service:
+   1. `EncounterController.RestoreClimb`: the floor the climb began on, the rooms on earlier floors, `EncounterProgress`; the
+      halls are checked again.
+   2. The hero's walk and transform (`HeroMovementInput.RestoreClimb`), then the camera. The first wave forms round the hero.
+   3. The pit's clock, the chests, `FoundryMap.OutworksChannelOpen`.
+   4. The first encounter begins, or waits for an offer the gate left open.
+3. **The views.** `RunState` restores silently. The HUD, the XP bar, the weapon badges and the danger readout read the run
+   in `Start`, after `Awake`, so they see the restored run. The views made in `Awake` are made after the restore too.
+   `HeroFeelView` and `RunFeedbackView` do not hear the restored weapons arrive (on purpose: nothing is celebrated).
+
+**A restore that throws** (a card, a skill or a relic this build or profile does not have): one warning, `[Climb] the
+checkpoint for floor N could not be restored (...)`, the checkpoint cleared, and the scene loads again for a fresh run.
+
+**The smallest API added:**
+- `EncounterController.ClimbResume.cs`: `HallsBefore`, `CaptureProgress`, `RestoreClimb`.
+- `ChestSpawner.ClimbResume.cs`: the chests' index and counters.
+- `AttackController.RestoreMines` and `HeroMovementInput.RestoreClimb`.
+
+These two files are named `ClimbResume.cs`, not `Resume.cs`: `Tools/CombatChecks` compiles `Combat/*.Resume.cs`, and these are
+MonoBehaviours.
+
+### The write
+
+`WriteClimbCheckpoint` fills every section by its owner's `CaptureClimb` (`CaptureClimbState`). A capture that throws clears
+and warns, as a failed write does.
+
+`ClimbStateData` is version 3:
+- step 1's flat `health`, `maximumHealth`, `stamina`, `weaponIds` and `weaponLevels` are dropped (nothing read them; section
+  10's decision 1);
+- `placesNewFloors` and `chest` (the chests' index, opened, books) are added.
+
+### Telemetry
+
+A resumed run writes no `run_start`, and its recorder is not begun, so the resumed part writes no events and no `run_end`. The
+killed scene's `run_interrupted` is the last line of the run in the log. A continue event needs `TelemetrySession.BeginRun` to
+take an existing run id, and a schema line. **Left for later.**
+
+### Still not carried, and why
+
+- **A chest left closed at the gate** (section 10's decision 6) is dropped. The resumed floor enters without the descent's
+  one-second wait, and its first room places its own chest at once; the uncut climb's does so a second later. The index is
+  kept, so every later chest holds what the uncut climb's would.
+- **Counters only a report reads:**
+  - the kit counters (`PassiveKills`, `ArmourPrevented`, `RetortDealt`, `ArcJumps`, `ArcDealt`, `OverclockSeconds`,
+    `KindleDealt`, `Marks`, `MarkDealt`, `MarkedKills`);
+  - `RiposteTurned`, `RunTelemetry`'s counters.
+
+  The resumed part writes no telemetry.
+- **The unlock feats' counts** (`SlamsTaken`, `ThreeKillStrikes`, `SwiftElites`) start again at 0. A hero whose feat is
+  checked at a later floor's clear needs the floors above counted again.
+- **Leftovers of the floor above:** the Beaconkeeper's mark, the walk step's heading (it never changed a climb, section 10).
+- **As section 10:** `RunBank.ItemDeposits` (the result screen lists only the resumed part's) and `LastSelected`.
+- **The floor-kind decisions are not stored.** They are floor 1's, and a deeper start decides none.
+  - A climb whose floor 1 played M1's new floor (`PlaysNewFloor`) resumes without the Bell's and the ash's services. They
+    stand idle off that map anyway.
+  - `PlacesNewFloors` is checked, not carried.
+
+### For the owner
+
+- Where the offer to resume is shown, and whether the player may decline it (section 7). Today it resumes at once.
+- The gear between the kill and the resume (section 7, section 10's decision 5). The maximums follow the profile's gear at the
+  resume, while the shares, the cooldowns and the reaches are the gate's.
+
+### For the lead to check in Unity
+
+- **The PlayMode tests** (`ClimbCheckpointFlowTests`):
+  - `ADescendWritesTheFloorBelowAndTheRunsEndDropsIt` (changed: the sections, and the warning for the old file);
+  - `WithoutTheFileNothingIsWritten` (unchanged);
+  - `AKilledClimbGoesOnAtItsCheckpointsFloor` (new): floor 1 to its gate, Descend, the scene unloaded and the process's
+    statics cleared, the scene loaded again. The run equals the record:
+    - level, experience, gold, secured gold, the bank, upgrades applied;
+    - health and its maximum, each hero stat;
+    - the weapons' ids, levels and stats;
+    - the floor, the rooms and halls above it, the start floor, the run id.
+
+    The profile's gold does not move, and the checkpoint stays;
+  - `ADamagedCheckpointStartsAFreshRunWithOneWarning` (new);
+  - `WithoutTheFileACheckpointIsNeitherResumedNorTouched` (new). Without the switch the file is left alone and not resumed.
+    The fresh climb then moves the profile's ledger, so the ledger check refuses that checkpoint if the switch comes back.
+- **The tests play the hall arena** (legacy engine, one weapon, no pit). A foundry climb's resume is not proven in a scene:
+  - two or three weapons announced and wired;
+  - the tomes;
+  - the pit's clock;
+  - a Riftblade or a kit hero.
+
+  The calls are the ones the simulation proves. Worth one foundry run by hand with `resume.txt`: kill the app on floor 2 and
+  check the weapon badges, the skill buttons, the XP bar and the camera.

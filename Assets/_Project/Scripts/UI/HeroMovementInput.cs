@@ -121,6 +121,14 @@ namespace Cryptforge.UI
             transform.position = new Vector3(floorX, ArenaFloor.WorldY(floorY), transform.position.z);
         }
 
+        // docs/75 section 11: a resumed climb's hero where it stood at the gate, and its walk (HeroMotion.RestoreClimb), its
+        // drawing put there too. Not Place: the checkpoint holds a point the walk already stood on.
+        internal void RestoreClimb(ClimbStateData.MotionData data)
+        {
+            _motion.RestoreClimb(data);
+            transform.position = new Vector3(_motion.X, ArenaFloor.WorldY(_motion.Y), transform.position.z);
+        }
+
         // What the jump lands on: the open map while a run plays on it, else the court (FoundryMap, the probe's channel).
         private IFloorMap JumpGround => _arena.IsOpenMapShown ? _arena.OpenMap : null;
 

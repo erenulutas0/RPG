@@ -341,6 +341,18 @@ namespace Cryptforge.Combat
         // SharedWeaponsLeaveFloor).
         public void ClearMines() => _mines?.Clear();
 
+        // docs/75 section 11: a resumed climb's Ember Mines' field, made as the first lay makes it and its counts set back
+        // before the resumed floor's first lay (the count laid is the next spot's turn, EmberMineRule.Spot).
+        internal void RestoreMines(Cryptforge.Core.ClimbStateData.MinesData data)
+        {
+            if (_mines == null)
+            {
+                _mines = new EmberMineField();
+                _mineCaught = new List<IDamageable>(MineCaughtCapacity);
+            }
+            _mines.RestoreClimb(data);
+        }
+
         // For presentation that anticipates a blow (an enemy's strike windup, EnemyLookView): the target the first weapon
         // will strike when its cooldown runs out, if no more than `within` seconds of it are left and that target - the
         // strike's own Acquire at the weapon's reach - stands in reach now; null otherwise, and while this attacker cannot
