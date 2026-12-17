@@ -975,13 +975,15 @@ namespace Cryptforge.Arena
         }
 
         // What a blow does to the victim beside its damage, waiting in the victim's Pending fields until Settle: a daze (the
-        // longer wins, with its effect), the Anvil's pin unless the victim is immune, a slow.
+        // longer wins, with its effect), the Anvil's pin unless the victim is immune, a slow. A daze that replaces a pending
+        // pin takes the pin with it: no pin is logged, so the victim is not made immune to the next.
         private static void Control(Side victim, Blow blow)
         {
             if (blow.Stun > 0 && blow.Stun >= victim.PendingStun)
             {
                 victim.PendingStun = blow.Stun;
                 victim.PendingStunEffect = blow.StunEffect;
+                victim.PendingPin = false;
             }
             if (blow.Pin && victim.PinImmune == 0 && DuelRules.PinDazeTicks > victim.PendingStun)
             {
