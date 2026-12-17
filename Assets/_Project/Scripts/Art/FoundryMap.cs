@@ -70,6 +70,30 @@ namespace Cryptforge.Art
             {PitWest,South,PitEast,PitSouth},{PitWest,PitNorth,PitEast,North},
             {East,0,GateLandingStart,10},{GateLandingStart,-2,GateLandingEnd,12}
         };
+        // The broad phase of Segment (docs/73 task 48) only skips work; it never changes an answer. When both ends of a line
+        // lie BroadRelief or more beyond one side of a slab (a box on one axis), that Slab answers "no": the entry it
+        // computes lies past 1, or the exit below 0, by BroadRelief over the line's length - at least 2.4e-6 inside
+        // BroadBound - and rounding, in floats or in the Editor's wider Mono arithmetic, moves them by under 2e-7. When both
+        // lie BroadRelief or more inside it, it answers "yes" and leaves the entry and the exit as they were, by the same
+        // bound. So a room or an island that a line's bounds miss by BroadRelief is skipped only where the full test reads
+        // "no", and a line well inside one room is passed only where it reads "yes" (Reach). Coordinates past BroadBound
+        // (never in a game) and a margin outside 0..BroadBound skip nothing.
+        private const float BroadRelief=.01f,BroadBound=1024f;
+        // Each box's west, south, east and north, four floats a box: widened by BroadRelief (Reach), narrowed by it (Within).
+        private static readonly float[] RoomReach=Widened(Rooms.GetLength(0),(i,k)=>Rooms[i,k],BroadRelief);
+        private static readonly float[] RoomWithin=Widened(Rooms.GetLength(0),(i,k)=>Rooms[i,k],-BroadRelief);
+        private static readonly float[] IslandReach=Widened(WorkIslands.GetLength(0),(i,k)=>WorkIslands[i,k],BroadRelief);
+        private static float[] Widened(int count,Func<int,int,float> bound,float by)
+        {
+            var widened=new float[count*4];
+            for(int i=0;i<count;i++)
+            {
+                widened[i*4]=bound(i,0)-by;widened[i*4+1]=bound(i,1)-by;
+                widened[i*4+2]=bound(i,2)+by;widened[i*4+3]=bound(i,3)+by;
+            }
+            return widened;
+        }
+        private static bool Near(float value)=>value>=-BroadBound&&value<=BroadBound;
         public const int BridgeStart=-66,BridgeEnd=-22,BridgeHalfWidth=5;
         public const int BridgeWestSeam=2*South-BridgeHalfWidth,BridgeEastSeam=2*South+BridgeHalfWidth;
         public static bool Bridge(float u,float v) => u-v>=-BridgeHalfWidth&&u-v<=BridgeHalfWidth&&u+v>=BridgeStart&&u+v<=BridgeEnd;
@@ -101,13 +125,13 @@ namespace Cryptforge.Art
         public static bool Contains(float x,float y,float margin)
         {
             ToDesign(x,y,out float u,out float v);
-            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin)&&(!OutworksChannelOpen||!ChannelIntersection(x,y,x,y,margin));
+            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin,true)&&(!OutworksChannelOpen||!ChannelIntersection(x,y,x,y,margin));
         }
         // As Contains, with the channel open or shut whatever the scene's phase says (the jump's landing and the tests).
         public static bool Contains(float x,float y,float margin,bool channel)
         {
             ToDesign(x,y,out float u,out float v);
-            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin)&&(!channel||!ChannelIntersection(x,y,x,y,margin));
+            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin,true)&&(!channel||!ChannelIntersection(x,y,x,y,margin));
         }
         // For paving, inlays and exterior mass placement: occupied paving remains
         // a physical surface even though actors cannot walk through its equipment.
@@ -117,22 +141,32 @@ namespace Cryptforge.Art
             // Conservative square clearance in the orthonormal design plane. All void strips exceed twice the margin.
             return Inside(u,v)&&Inside(u-margin,v-margin)&&Inside(u+margin,v-margin)&&Inside(u-margin,v+margin)&&Inside(u+margin,v+margin);
         }
+        // The tests are pure, so their order is the cheapest first (docs/73 task 48): the islands and the channel, two slabs
+        // a box, before the four lines through every room.
         public static bool Segment(float x,float y,float tx,float ty,float margin)
         {
             ToDesign(x,y,out float u,out float v);ToDesign(tx,ty,out float tu,out float tv);
-            return !WorkIslandIntersection(u,v,tu,tv,margin)&&
-                Line(u-margin,v-margin,tu-margin,tv-margin)&&Line(u+margin,v-margin,tu+margin,tv-margin)&&
-                Line(u-margin,v+margin,tu-margin,tv+margin)&&Line(u+margin,v+margin,tu+margin,tv+margin)&&
-                (!OutworksChannelOpen||!ChannelIntersection(x,y,tx,ty,margin));
+            return !WorkIslandIntersection(u,v,tu,tv,margin,true)&&(!OutworksChannelOpen||!ChannelIntersection(x,y,tx,ty,margin))&&
+                Square(u,v,tu,tv,margin,true);
         }
         // As Segment, with the channel open or shut whatever the scene's phase says (the pursuit's graphs, the jump, tests).
         public static bool Segment(float x,float y,float tx,float ty,float margin,bool channel)
         {
             ToDesign(x,y,out float u,out float v);ToDesign(tx,ty,out float tu,out float tv);
-            return !WorkIslandIntersection(u,v,tu,tv,margin)&&
-                Line(u-margin,v-margin,tu-margin,tv-margin)&&Line(u+margin,v-margin,tu+margin,tv-margin)&&
-                Line(u-margin,v+margin,tu-margin,tv+margin)&&Line(u+margin,v+margin,tu+margin,tv+margin)&&
-                (!channel||!ChannelIntersection(x,y,tx,ty,margin));
+            return !WorkIslandIntersection(u,v,tu,tv,margin,true)&&(!channel||!ChannelIntersection(x,y,tx,ty,margin))&&
+                Square(u,v,tu,tv,margin,true);
+        }
+        // Segment and Contains without the broad phase, for FoundryMapTests, which holds their answers equal to those above.
+        internal static bool SegmentInFull(float x,float y,float tx,float ty,float margin,bool channel)
+        {
+            ToDesign(x,y,out float u,out float v);ToDesign(tx,ty,out float tu,out float tv);
+            return !WorkIslandIntersection(u,v,tu,tv,margin,false)&&(!channel||!ChannelIntersection(x,y,tx,ty,margin))&&
+                Square(u,v,tu,tv,margin,false);
+        }
+        internal static bool ContainsInFull(float x,float y,float margin,bool channel)
+        {
+            ToDesign(x,y,out float u,out float v);
+            return SurfaceContains(x,y,margin)&&!WorkIslandIntersection(u,v,u,v,margin,false)&&(!channel||!ChannelIntersection(x,y,x,y,margin));
         }
         // Whether a floor square of half-size margin swept from (x, y) to (tx, ty) meets the channel's lava, on the floor's
         // own axes (the channel's), its boundary contact blocked as an island's is.
@@ -145,21 +179,37 @@ namespace Cryptforge.Art
         }
         // Exact swept square clearance: endpoint/corner sampling alone can miss
         // a narrow crossing or a tangent. Boundary contact is conservatively blocked.
-        private static bool WorkIslandIntersection(float u,float v,float tu,float tv,float margin)
+        private static bool WorkIslandIntersection(float u,float v,float tu,float tv,float margin,bool broadPhase)
         {
             // Keep nominal boundary contact conservative after the orthonormal
             // float round trip on Mono, .NET and IL2CPP (as for entry rim relief).
             float clearance=margin+1e-4f;
+            // The broad phase (above): an island whose box, inflated by more than the clearance, the swept square's
+            // bounds miss is one the slabs below would pass by.
+            bool broad=broadPhase&&margin>=0f&&margin<=BroadBound&&Near(u)&&Near(v)&&Near(tu)&&Near(tv);
+            float uLow=Math.Min(u,tu),uHigh=Math.Max(u,tu),vLow=Math.Min(v,tv),vHigh=Math.Max(v,tv);
             for(int i=0;i<WorkIslandCount;i++)
             {
+                if(broad&&(uHigh<IslandReach[i*4]-margin||uLow>IslandReach[i*4+2]+margin||
+                    vHigh<IslandReach[i*4+1]-margin||vLow>IslandReach[i*4+3]+margin))continue;
                 float enter=0,exit=1;
                 if(Slab(u,tu-u,WorkIslands[i,0]-clearance,WorkIslands[i,2]+clearance,ref enter,ref exit)&&
                     Slab(v,tv-v,WorkIslands[i,1]-clearance,WorkIslands[i,3]+clearance,ref enter,ref exit))return true;
             }
             return false;
         }
-        // Exact interval union: sampling could miss a tiny corner cut and leave a pursuer stuck there.
-        private static bool Line(float u,float v,float tu,float tv)
+        // The square of half-size margin swept from (u, v) to (tu, tv) on the floor: a line from each corner, all four read
+        // with one broad phase (Reach).
+        private static bool Square(float u,float v,float tu,float tv,float margin,bool broadPhase)
+        {
+            int reach=broadPhase?Reach(u,v,tu,tv,margin):(2<<RectangleCount)-1;
+            return reach==Whole||
+                Line(u-margin,v-margin,tu-margin,tv-margin,reach)&&Line(u+margin,v-margin,tu+margin,tv-margin,reach)&&
+                Line(u-margin,v+margin,tu-margin,tv+margin,reach)&&Line(u+margin,v+margin,tu+margin,tv+margin,reach);
+        }
+        // Exact interval union: sampling could miss a tiny corner cut and leave a pursuer stuck there. Only the rooms in reach
+        // (Reach's bits) are read.
+        private static bool Line(float u,float v,float tu,float tv,int reach)
         {
             float covered=0;
             for(int pass=0;pass<=RectangleCount;pass++)
@@ -167,6 +217,8 @@ namespace Cryptforge.Art
                 float furthest=covered;
                 for(int r=0;r<=RectangleCount;r++)
                 {
+                    // A room the broad phase rules out is one whose intersects below reads false.
+                    if((reach&1<<r)==0)continue;
                     float enter=0,exit=1;
                     bool intersects=r==RectangleCount
                         ? Slab(u-v,(tu-tv)-(u-v),-BridgeHalfWidth,BridgeHalfWidth,ref enter,ref exit)&&Slab(u+v,(tu+tv)-(u+v),BridgeStart,BridgeEnd,ref enter,ref exit)
@@ -181,6 +233,39 @@ namespace Cryptforge.Art
                 covered=furthest;
             }
             return false;
+        }
+        // The broad phase (above) of the square's four lines: a bit for each room, and the bridge's after them, whose box the
+        // square's bounds come within BroadRelief of - bounds of the very values the lines' slabs start from and run to, up to
+        // a few ulps. Line skips the rest. Whole: the square lies BroadRelief inside every slab of one box - a room with, for
+        // the court's four, its corner cuts, or the bridge. Each of those slabs then answers "yes" and leaves the entry at 0
+        // and the exit at 1 (the same bound on rounding), so that box alone carries each line's first pass to 1, and every
+        // line answers true.
+        private const int Whole=-1;
+        private static int Reach(float u,float v,float tu,float tv,float margin)
+        {
+            int all=(2<<RectangleCount)-1;
+            if(!(margin>=0f&&margin<=BroadBound))return all;
+            float uLow=Math.Min(u,tu)-margin,uHigh=Math.Max(u,tu)+margin,vLow=Math.Min(v,tv)-margin,vHigh=Math.Max(v,tv)+margin;
+            if(!(Near(uLow)&&Near(uHigh)&&Near(vLow)&&Near(vHigh)))return all;
+            float across=u-v,acrossTo=tu-tv,along=u+v,alongTo=tu+tv,twice=margin+margin;
+            float acrossLow=Math.Min(across,acrossTo)-twice,acrossHigh=Math.Max(across,acrossTo)+twice;
+            float alongLow=Math.Min(along,alongTo)-twice,alongHigh=Math.Max(along,alongTo)+twice;
+            bool uncut=alongLow>=West+South+CornerCut+BroadRelief&&alongHigh<=East+North-NorthCornerCut-BroadRelief&&
+                acrossLow>=West-North+NorthCornerCut+BroadRelief&&acrossHigh<=East-South-CornerCut-BroadRelief;
+            int reach=0;
+            for(int r=0;r<RectangleCount;r++)
+            {
+                int b=r*4;
+                if(uHigh<RoomReach[b]||uLow>RoomReach[b+2]||vHigh<RoomReach[b+1]||vLow>RoomReach[b+3])continue;
+                if(uLow>=RoomWithin[b]&&uHigh<=RoomWithin[b+2]&&vLow>=RoomWithin[b+1]&&vHigh<=RoomWithin[b+3]&&(r>=4||uncut))
+                    return Whole;
+                reach|=1<<r;
+            }
+            if(acrossHigh<-BridgeHalfWidth-BroadRelief||acrossLow>BridgeHalfWidth+BroadRelief||
+                alongHigh<BridgeStart-BroadRelief||alongLow>BridgeEnd+BroadRelief)return reach;
+            if(acrossLow>=-BridgeHalfWidth+BroadRelief&&acrossHigh<=BridgeHalfWidth-BroadRelief&&
+                alongLow>=BridgeStart+BroadRelief&&alongHigh<=BridgeEnd-BroadRelief)return Whole;
+            return reach|1<<RectangleCount;
         }
         private static bool Slab(float origin,float direction,float low,float high,ref float enter,ref float exit)
         {
