@@ -13,6 +13,7 @@ on:
       - "Assets/_Project/Resources/Localisation/**"
       - "Assets/_Project/Resources/DevelopmentHeroes/**"
       - "Tools/BalanceRule/**"
+      - "Tools/Economy/**"
       - "Tools/Release/**"
       - "docs/research/**"
       - ".github/workflows/combat-checks.yml"
@@ -56,6 +57,7 @@ jobs:
             Assets/_Project/Resources/DevelopmentHeroes
             Tools/CombatChecks
             Tools/BalanceRule
+            Tools/Economy
             Tools/Release
             docs/research
           sparse-checkout-cone-mode: true
