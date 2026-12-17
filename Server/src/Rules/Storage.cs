@@ -114,9 +114,10 @@ public interface IStoreSession
     // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
     // sign-in for the idle-account retention.
     int DeleteSpentSessions(DateTimeOffset now);
-    // Accounts to remove: created before `unusedBefore` with no defence, save or fight; or whose last sign-in (or
-    // creation, when none) is before `idleBefore`.
-    IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore);
+    // Accounts to remove: created before `unusedBefore` with no defence, save or fight; with no defence and no fight (saves
+    // only) and the last sign-in (or creation, when none) before `savesOnlyIdleBefore` (task 42g, T36); or whose last
+    // sign-in (or creation) is before `idleBefore`.
+    IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset savesOnlyIdleBefore, DateTimeOffset idleBefore);
     // Every fight between two players (no rival, no deleted side) since a moment: the abuse report's input (task 12).
     IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since);
 

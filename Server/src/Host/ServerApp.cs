@@ -17,6 +17,20 @@ public static class ServerApp
     public static string DatabasePath(IConfiguration configuration, IHostEnvironment environment) =>
         configuration["Server:Database"] ?? System.IO.Path.Combine(environment.ContentRootPath, ".data", "arena.db");
 
+    // The port of a listening address ("http://*:5000", "http://[::1]:80"), the scheme's default without one; -1 when it
+    // does not parse.
+    private static int PortOf(string url)
+    {
+        try
+        {
+            return BindingAddress.Parse(url).Port;
+        }
+        catch (Exception e) when (e is FormatException or ArgumentException)
+        {
+            return -1;
+        }
+    }
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
@@ -87,8 +101,17 @@ public static class ServerApp
         // The proxies whose X-Forwarded-For is read (task 19): none unless listed.
         builder.Services.AddSingleton(TrustedProxies.Parse(builder.Configuration["Server:TrustedProxies"]));
         // /metricz's own loopback port (task 19, T38): off unless Server:MetricsPort names one. It is added beside the
-        // public addresses, never instead of them.
-        int metricsPort = int.TryParse(builder.Configuration["Server:MetricsPort"], NumberStyles.None, CultureInfo.InvariantCulture, out int mp) ? mp : 0;
+        // public addresses, never instead of them. A setting that is not a port leaves it off with a warning (task 42d).
+        var startWarnings = new List<string>();
+        string? metricsSetting = builder.Configuration["Server:MetricsPort"];
+        int metricsPort = 0;
+        if (!string.IsNullOrWhiteSpace(metricsSetting))
+        {
+            if (int.TryParse(metricsSetting, NumberStyles.None, CultureInfo.InvariantCulture, out int mp) && mp <= 65535)
+                metricsPort = mp;
+            else
+                startWarnings.Add($"Server:MetricsPort \"{metricsSetting}\" is not a port: /metricz is off");
+        }
         if (metricsPort > 0)
         {
             // The public addresses as the host would have them: urls, then http_ports (the .NET container images set
@@ -100,6 +123,18 @@ public static class ServerApp
                           (string.IsNullOrWhiteSpace(ports) ? null
                               : string.Join(";", ports.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => "http://*:" + p))) ??
                           "http://localhost:5000";
+            // Task 42d: a metrics port that is also a public one would answer /metricz on the public address (or fail to
+            // bind): the start refuses it. Kestrel's own endpoints from configuration are public addresses too.
+            IEnumerable<string> publicUrls = urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Concat(builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Select(e => e["Url"] ?? ""));
+            foreach (string url in publicUrls)
+            {
+                if (PortOf(url) == metricsPort)
+                {
+                    throw new InvalidOperationException(
+                        $"Server:MetricsPort {metricsPort} is also a public port ({url}): /metricz would answer on the public address. Pick another port.");
+                }
+            }
             builder.WebHost.UseUrls(urls + ";http://127.0.0.1:" + metricsPort.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -108,6 +143,27 @@ public static class ServerApp
         IStore openedStore = app.Services.GetRequiredService<IStore>();
         ILogger lifetime = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Lifetime");
         app.Lifetime.ApplicationStopping.Register(() => lifetime.LogWarning("stopping: the requests in flight finish, then the WAL is folded"));
+        // The start's warnings (task 42d): in the log, and on the console's error stream when the log is off (the default).
+        bool jsonLog = string.Equals(app.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase);
+        app.Lifetime.ApplicationStarted.Register(() =>
+        {
+            var warnings = new List<string>(startWarnings);
+            if (metricsPort > 0)
+            {
+                // Asked for but not bound: an endpoint of Kestrel's own (configuration or code) replaces the urls the port
+                // was added to, and Kestrel binds only those.
+                ICollection<string>? bound = app.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>()
+                    .Features.Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()?.Addresses;
+                if (bound is not null && !bound.Any(a => PortOf(a) == metricsPort))
+                    warnings.Add($"Server:MetricsPort {metricsPort} was asked for but is not bound (Kestrel's own endpoints replace the urls): /metricz is off");
+            }
+            foreach (string warning in warnings)
+            {
+                lifetime.LogWarning("start: {Warning}", warning);
+                if (!jsonLog)
+                    Console.Error.WriteLine("warning: " + warning);
+            }
+        });
         // Runs after the listener has drained and every hosted job has stopped, so nothing writes any more.
         app.Lifetime.ApplicationStopped.Register(() =>
         {

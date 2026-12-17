@@ -468,15 +468,18 @@ internal sealed class SqliteSession : IStoreSession
         Execute("DELETE FROM upload_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
     }
 
-    public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset idleBefore)
+    public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset savesOnlyIdleBefore, DateTimeOffset idleBefore)
     {
+        // The last sign-in: the newest session (retention keeps each player's newest), or the creation when none.
+        const string lastSignIn = "COALESCE((SELECT MAX(created_at) FROM sessions x WHERE x.player_id = p.player_id), p.created_at)";
+        const string neverFought = "NOT EXISTS (SELECT 1 FROM defences d WHERE d.player_id = p.player_id) " +
+                                   " AND NOT EXISTS (SELECT 1 FROM fights f WHERE f.attacker_id = p.player_id OR f.defender_id = p.player_id)";
         using SqliteCommand command = Command(
             "SELECT p.player_id FROM players p WHERE " +
-            "(p.created_at < $unused AND NOT EXISTS (SELECT 1 FROM defences d WHERE d.player_id = p.player_id) " +
-            " AND NOT EXISTS (SELECT 1 FROM saves s WHERE s.player_id = p.player_id) " +
-            " AND NOT EXISTS (SELECT 1 FROM fights f WHERE f.attacker_id = p.player_id OR f.defender_id = p.player_id)) " +
-            "OR COALESCE((SELECT MAX(created_at) FROM sessions x WHERE x.player_id = p.player_id), p.created_at) < $idle " +
-            "ORDER BY p.player_id;", ("$unused", Time(unusedBefore)), ("$idle", Time(idleBefore)));
+            "(p.created_at < $unused AND " + neverFought + " AND NOT EXISTS (SELECT 1 FROM saves s WHERE s.player_id = p.player_id)) " +
+            "OR (" + neverFought + " AND " + lastSignIn + " < $savesOnly) " +
+            "OR " + lastSignIn + " < $idle " +
+            "ORDER BY p.player_id;", ("$unused", Time(unusedBefore)), ("$savesOnly", Time(savesOnlyIdleBefore)), ("$idle", Time(idleBefore)));
         using SqliteDataReader reader = command.ExecuteReader();
         var ids = new List<string>();
         while (reader.Read())

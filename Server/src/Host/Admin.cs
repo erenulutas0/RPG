@@ -12,7 +12,7 @@ namespace Cryptforge.Server.Host;
 public static class Admin
 {
     public const string Usage =
-        "admin backup <file> | restore <file> | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
+        "admin backup <file> | restore <file> [--create] | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
 
     public static int Run(string[] args, TextWriter output, string databasePath, TimeProvider? clock = null)
     {
@@ -36,7 +36,9 @@ public static class Admin
                 case "backup" when args.Length == 2:
                     return Backup(databasePath, args[1], output);
                 case "restore" when args.Length == 2:
-                    return Restore(args[1], databasePath, output);
+                    return Restore(args[1], databasePath, output, create: false);
+                case "restore" when args.Length == 3 && args[2] == "--create":
+                    return Restore(args[1], databasePath, output, create: true);
                 case "retention":
                 {
                     Retention.Result result = new Retention(SqliteStore.OpenAndMigrate(databasePath), clock).Run();
@@ -126,9 +128,15 @@ public static class Admin
     }
 
     // Puts a backup in place of the database. The server must be stopped. The backup is checked first; the current
-    // database is kept beside it as <name>.before-restore.
-    private static int Restore(string file, string databasePath, TextWriter output)
+    // database is kept beside it as <name>.before-restore. A target with no database is refused unless --create says a
+    // new one is meant (task 42e): a mistyped --db must not become a second, silent database.
+    private static int Restore(string file, string databasePath, TextWriter output, bool create)
     {
+        if (!create && !File.Exists(databasePath))
+        {
+            output.WriteLine($"failed: no database at {databasePath}; to restore into a new one there, add --create");
+            return 1;
+        }
         if (!File.Exists(file))
         {
             output.WriteLine("failed: no such backup");
@@ -174,6 +182,9 @@ public static class Admin
             if (File.Exists(databasePath + side))
                 File.Delete(databasePath + side);
         }
+        string? folder = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+        if (!string.IsNullOrEmpty(folder))
+            Directory.CreateDirectory(folder);
         File.Copy(file, databasePath, overwrite: true);
         SqliteStore store = SqliteStore.OpenAndMigrate(databasePath);
         output.WriteLine($"restored: schema {store.SchemaVersion}, {store.Read(s => s.CountPlayers())} players");

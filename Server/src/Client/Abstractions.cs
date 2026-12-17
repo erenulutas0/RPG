@@ -76,6 +76,10 @@ namespace Cryptforge.Server.Client
         // Signed in with Play Games, not a secret (task 24): an account found on a new phone, or one whose secret was
         // replaced on another phone. Each new token takes a fresh code from the game (ClientOptions.PlayGamesCode).
         public bool playGames;
+        // The account this phone held before UsePlayGamesAccount replaced it with another (task 42b): kept, so the player
+        // can go back to it (ArenaClient.UsePreviousAccount). Empty when nothing was replaced.
+        public string previousPlayerId = "";
+        public string previousSecret = "";
     }
 
     [Serializable]

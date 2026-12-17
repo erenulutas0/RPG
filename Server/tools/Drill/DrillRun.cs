@@ -27,8 +27,11 @@ public static class DrillRun
 {
     // DownSeconds: how long the server stays down between the stop and the start, as a real update's restart takes; long
     // enough that the clients' own retries give up and the game resends its fights with their keys.
-    // Hard: the stop does not wait - connections are cut with requests in flight, as a crash or a killed process would,
-    // so a fight can be made and its answer lost; the next start must still give it to its player under the new table.
+    // Hard: the stop does not wait - StopAsync with its wait already cancelled, inside this process. Kestrel cuts the
+    // connections with requests in flight, so a fight can be made and its answer lost, and the next start must still give
+    // it to its player under the new table. It is not a process kill (task 42f): the process lives on, the requests'
+    // own code runs to its end and the stop's callbacks run. A real kill inside an open write is
+    // StoreTests.AKilledProcessLeavesNoHalfWrittenFight, which kills a process of its own.
     public sealed record Options(int Players, int FightsEach, string Folder, double DownSeconds = 8, bool Hard = false);
 
     public sealed record Report(bool Hard, int Players, int FightsEach, long Answered, long AnsweredBeforeStop, int InFlightAtStop, double StopMs,
@@ -266,7 +269,9 @@ public static class DrillRun
         var md = new StringBuilder();
         md.AppendLine("| Measure | Value |").AppendLine("|---|---|");
         void Row(string name, object value) => md.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {name} | {value} |"));
-        Row("Stop", r.Hard ? "hard (connections cut, nothing waited for)" : "graceful");
+        Row("Stop", r.Hard
+            ? "hard: StopAsync with its wait cancelled, connections cut in this process - not a process kill (that is StoreTests.AKilledProcessLeavesNoHalfWrittenFight)"
+            : "graceful");
         Row("Players, fights each", $"{r.Players}, {r.FightsEach}");
         Row("Fights answered (of all)", $"{r.Answered} of {(long)r.Players * r.FightsEach}");
         Row("Answered before the stop", r.AnsweredBeforeStop);

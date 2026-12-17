@@ -67,6 +67,9 @@ namespace Cryptforge.Server.Client
         NoAccount,
         Offline,
         UpdateRequired,
+        // This phone's account signs in by Play Games, and the game gave no code (the plugin is signed out, or gave none):
+        // nothing is known about the account yet. The game signs Play Games in and checks again (task 42a).
+        PlayGamesNeeded,
     }
 
     public sealed class AccountCheck
@@ -97,6 +100,9 @@ namespace Cryptforge.Server.Client
         private readonly SemaphoreSlim _signIn = new SemaphoreSlim(1, 1);
         private string _token;
         private DateTimeOffset _tokenExpires;
+        // The last sign-in of a Play Games account found no code to send (ClientOptions.PlayGamesCode gave none): its
+        // SignedOut says nothing about the account (task 42a).
+        private bool _noPlayGamesCode;
 
         public ArenaClient(ITransport transport, IJson json, IClock clock, IClientStore store, ClientOptions options = null)
         {
@@ -273,8 +279,11 @@ namespace Cryptforge.Server.Client
             // before the fight was sent (status 0) - since a fight made under that key must still be shown (task 16).
             // SignedOut too: the sign-in before the fight was refused, so the fight was never sent (the account may come
             // back, e.g. by a pending secret). DiscardPendingFight is the game's way out of a fight never answered.
+            // A 429 is kept only when it is the rate limit's: ticket_empty is the server's answer about this fight - kept,
+            // it was resent until the day turned and then fought with yesterday's request (task 42h, the soak's herd).
             bool unanswered = result.Outcome == CallOutcome.Offline || result.Outcome == CallOutcome.SignedOut ||
-                              result.Outcome == CallOutcome.Refused && (result.Status == 0 || result.Status == 429 || result.Status >= 500);
+                              result.Outcome == CallOutcome.Refused && (result.Status == 0 || result.Status >= 500 ||
+                                                                         result.Status == 429 && result.ErrorCode != ErrorCodes.TicketEmpty);
             if (!unanswered)
                 _store.ClearPendingFight();
             return result;
@@ -301,9 +310,11 @@ namespace Cryptforge.Server.Client
         // ---- Play Games (task 24) ----
 
         // Links Play Games to the signed-in account. Linking the same one again is the same link; another player's Play
-        // Games, or another Play Games for an account already linked, is Refused with ErrorCodes.PlayGamesTaken.
+        // Games, or another Play Games for an account already linked, is Refused with ErrorCodes.PlayGamesTaken. Not
+        // retried: the code works once (task 42c), so a lost answer reads Offline and the game asks the plugin for a new
+        // code (linking again is the same link).
         public Task<CallResult<AccountReply>> LinkPlayGames(string authCode, CancellationToken cancellation = default) =>
-            Call<AccountReply>("POST", "/v1/account/play-games", new PlayGamesRequest { authCode = authCode ?? "" }, authed: true, retry: true,
+            Call<AccountReply>("POST", "/v1/account/play-games", new PlayGamesRequest { authCode = authCode ?? "" }, authed: true, retry: false,
                 cancellation);
 
         // A Play Games code works once (task 25): its sign-in is never resent with it - a lost answer reads Offline, and the
@@ -326,6 +337,10 @@ namespace Cryptforge.Server.Client
                 storedSignsIn = outcome == null;
                 if (outcome != null && outcome != CallOutcome.SignedOut)
                     return new AccountCheck { State = AccountState.Offline, StoredPlayerId = check.StoredPlayerId };
+                // A Play Games account the game gave no code for: unknown, never Lost - Lost takes a 401 to a fresh code
+                // (task 42a). With a code passed here, the Play Games look below decides.
+                if (outcome == CallOutcome.SignedOut && stored.playGames && _noPlayGamesCode && string.IsNullOrEmpty(playGamesAuthCode))
+                    return new AccountCheck { State = AccountState.PlayGamesNeeded, StoredPlayerId = check.StoredPlayerId };
             }
             if (!string.IsNullOrEmpty(playGamesAuthCode))
             {
@@ -365,7 +380,7 @@ namespace Cryptforge.Server.Client
             else if (found)
             {
                 // This very account, its secret refused here (replaced on another phone): sign in by Play Games from now on.
-                Adopt(check);
+                Adopt(check, stored.previousPlayerId, stored.previousSecret);
                 check.State = AccountState.SignedIn;
                 check.ViaPlayGames = true;
             }
@@ -375,20 +390,50 @@ namespace Cryptforge.Server.Client
         }
 
         // Makes the account Play Games is linked to this phone's (after PlayGamesAccountFound or OtherAccount, on the
-        // player's word). A fight still pending for another account is given up: it was that account's.
+        // player's word). A fight still pending for another account is given up: it was that account's. The account it
+        // replaces is kept in the stored account's previous slot (task 42b), so the player can go back to it
+        // (UsePreviousAccount); a slot already holding one keeps the older, the phone's own.
         public void UsePlayGamesAccount(AccountCheck check)
         {
             if (check == null || check.PlayGamesSession == null || string.IsNullOrEmpty(check.PlayGamesPlayerId))
                 throw new ArgumentException("Only an account CheckAccount found through Play Games can be used.", nameof(check));
             StoredAccount stored = _store.LoadAccount();
+            string previousPlayerId = stored?.previousPlayerId ?? "", previousSecret = stored?.previousSecret ?? "";
             if (stored != null && stored.playerId != check.PlayGamesPlayerId)
+            {
                 _store.ClearPendingFight();
-            Adopt(check);
+                // Only an account with a secret can be kept: one signed in by Play Games is found again through Play Games.
+                if (previousPlayerId.Length == 0 && !stored.playGames && !string.IsNullOrEmpty(stored.secret))
+                {
+                    previousPlayerId = stored.playerId;
+                    previousSecret = stored.secret;
+                }
+            }
+            if (previousPlayerId == check.PlayGamesPlayerId)
+                previousPlayerId = previousSecret = "";
+            Adopt(check, previousPlayerId, previousSecret);
         }
 
-        private void Adopt(AccountCheck check)
+        // Goes back to the account UsePlayGamesAccount replaced on this phone (task 42b): it signs in by its secret again,
+        // and the Play Games account is left to Play Games (CheckAccount finds it as OtherAccount). A fight pending for the
+        // Play Games account is given up. False when there is none to go back to.
+        public bool UsePreviousAccount()
         {
-            _store.SaveAccount(new StoredAccount { playerId = check.PlayGamesPlayerId, playGames = true });
+            StoredAccount stored = _store.LoadAccount();
+            if (stored == null || string.IsNullOrEmpty(stored.previousPlayerId) || string.IsNullOrEmpty(stored.previousSecret))
+                return false;
+            _store.ClearPendingFight();
+            _store.SaveAccount(new StoredAccount { playerId = stored.previousPlayerId, secret = stored.previousSecret });
+            _token = null;
+            return true;
+        }
+
+        private void Adopt(AccountCheck check, string previousPlayerId = "", string previousSecret = "")
+        {
+            _store.SaveAccount(new StoredAccount
+            {
+                playerId = check.PlayGamesPlayerId, playGames = true, previousPlayerId = previousPlayerId ?? "", previousSecret = previousSecret ?? "",
+            });
             TakeToken(check.PlayGamesSession);
         }
 
@@ -496,6 +541,7 @@ namespace Cryptforge.Server.Client
                 if (_token != null && _clock.UtcNow < _tokenExpires - _options.RenewBefore)
                     return null;
                 StoredAccount account = _store.LoadAccount();
+                _noPlayGamesCode = false;
                 if (account == null)
                     return CallOutcome.SignedOut;
                 if (account.playGames)
@@ -503,7 +549,10 @@ namespace Cryptforge.Server.Client
                     // An account signed in by Play Games: a fresh code from the game for each token.
                     string code = _options.PlayGamesCode == null ? null : await _options.PlayGamesCode(cancellation);
                     if (string.IsNullOrEmpty(code))
+                    {
+                        _noPlayGamesCode = true;
                         return CallOutcome.SignedOut;
+                    }
                     CallResult<SessionReply> byPlayGames = await Call<SessionReply>("POST", "/v1/sessions/play-games",
                         new PlayGamesRequest { authCode = code }, authed: false, retry: false, cancellation);
                     if (byPlayGames.Outcome == CallOutcome.Refused && byPlayGames.Status == 401)

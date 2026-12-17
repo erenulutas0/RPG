@@ -11,7 +11,8 @@ public static class AccountEndpoints
         // A new account: a player id, a secret shown once, a drawn name.
         app.MapPost("/v1/accounts", (IStore store, TimeProvider clock, StorageGuard storage) =>
         {
-            if (storage.IsFull)
+            // At 90 % of the ceiling (task 42g): the rest is kept for the uploads of the players already here.
+            if (storage.AccountsFull)
                 return Operations.StorageFull();
             string playerId = Credentials.NewPlayerId();
             string secret = Credentials.NewSecret();

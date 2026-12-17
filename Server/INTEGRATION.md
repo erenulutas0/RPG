@@ -29,6 +29,7 @@ The client is built once, with the game's own pieces behind four interfaces:
 | `StoredAccount.playerId`, `.secret` | The account. | Kept for the account's life. Lose them and the account is gone, unless Play Games is linked. |
 | `StoredAccount.pendingSecret` | A new secret sent whose answer did not come back. | Kept until the client clears it. |
 | `StoredAccount.playGames` | The phone signs in with Play Games, not a secret. | Set by the client (`CheckAccount`, `UsePlayGamesAccount`). |
+| `StoredAccount.previousPlayerId`, `.previousSecret` | The account `UsePlayGamesAccount` replaced on this phone. | Set and cleared by the client (`UsePlayGamesAccount`, `UsePreviousAccount`). Keep it like the account itself: it is the only way back to that account. |
 | `PendingFight` (key and request) | A fight sent without an answer. | Saved before the fight leaves and cleared only by its answer. Write it to disk at once: an app killed in a fight resends it with the same key, and it is fought once. |
 | Each claim id granted | The league's rewards. | The game grants a claim once by its id, whatever the server answers again. |
 | The save backup's last revision | The base of the next upload. | From `UploadSave` and `DownloadSave`. |
@@ -56,18 +57,26 @@ The client is built once, with the game's own pieces behind four interfaces:
 | `SignedIn` | This phone's account signs in. With `ViaPlayGames`, the secret this phone held was refused (a damaged save, an old backup), but Play Games is linked to this very account: the phone now signs in by Play Games. | The arena. Offer the Play Games link if not linked yet (`Account().playGamesLinked`). |
 | `NoAccount` | No account here, and none linked to Play Games. | `CreateAccount()`, then the name (`RedrawName()` for another). |
 | `PlayGamesAccountFound` | No account here, but Play Games is linked to one: a new phone, or a reinstall. | "Continue as `<name>`?" Yes calls `UsePlayGamesAccount(check)`; No calls `CreateAccount()`. |
-| `OtherAccount` | This phone holds one account, and Play Games is linked to another (`StoredPlayerId`, `PlayGamesPlayerId`). **This is "a wrong account".** | Ask which to keep, with both names. `UsePlayGamesAccount(check)` switches and gives up a fight pending for the old account. Keeping this phone's account changes nothing. |
-| `Lost` | This phone's account is refused and Play Games knows no account. **This is "a lost account":** it was deleted, removed by retention (unused 30 days, or no sign-in for 400), or its secret was replaced on a phone with no Play Games link. | "Your arena account is gone" and `CreateAccount()` (clear the stored account first). Without Play Games, lost and replaced cannot be told apart. |
+| `OtherAccount` | This phone holds one account, and Play Games is linked to another (`StoredPlayerId`, `PlayGamesPlayerId`). **This is "a wrong account".** | Ask which to keep, with both names. `UsePlayGamesAccount(check)` switches and gives up a fight pending for the old account. The old account is kept on the phone (`previousPlayerId`); see "Going back" below. Keeping this phone's account changes nothing. |
+| `PlayGamesNeeded` | This phone's account signs in by Play Games, and the game gave no code (the plugin is signed out, or gave none). Nothing is known about the account yet. | "Sign in to Play Games to reach your arena account", with the plugin's sign-in. Then `CheckAccount(code)` again. **Never** "your account is gone": the account may be alive. |
+| `Lost` | This phone's account is refused and Play Games knows no account: a secret refused, or, for a Play Games account, a fresh code refused (401). **This is "a lost account":** it was deleted, removed by retention (unused 30 days; saves but no defence and no fight, 90 days without a sign-in; no sign-in for 400), or its secret was replaced on a phone with no Play Games link. | "Your arena account is gone" and `CreateAccount()` (clear the stored account first). Without Play Games, lost and replaced cannot be told apart. |
 | `Offline` / `UpdateRequired` | As above. | As above. |
+
+**Going back** (after `UsePlayGamesAccount` replaced this phone's account): while `previousPlayerId` is set, the
+settings show "Use this phone's earlier arena account" with its id. `UsePreviousAccount()` makes it the phone's account
+again; it signs in by its secret. The Play Games account stays linked to Play Games, so the next `CheckAccount(code)`
+reads `OtherAccount` and the player can choose again. A fight pending for the Play Games account is given up. An earlier
+account that signed in by Play Games is not kept: Play Games finds it again.
 
 **The Play Games link:** `LinkPlayGames(code)`.
 - Linking the same one again is the same link.
+- Not retried: the code works once. `Offline` means: ask the plugin for a new code and link again.
 - `Refused` `play_games_taken` means that Play Games is another player's, or this account already has another. Show "linked
   to another arena account".
 - **Renewing the secret (`RenewSecret`, the "stolen?" button) unlinks Play Games** (task 16). Offer the link again
   afterwards.
 
-**Not retried:** `RedrawName` (each call draws a new name) and `DeleteAccount`.
+**Not retried:** `RedrawName` (each call draws a new name), `LinkPlayGames` (its code works once) and `DeleteAccount`.
 
 ## 2. The defence
 
@@ -96,7 +105,7 @@ The client is built once, with the game's own pieces behind four interfaces:
 
 | `ErrorCode` | Meaning |
 |---|---|
-| `ticket_empty` | No tickets left today. |
+| `ticket_empty` | No tickets left today. The fight is not pending: it was never made, and is not resent tomorrow. |
 | `opponent_not_offered` | Already fought, or another offer's. Refresh the offers. |
 | `idempotency_conflict` | Cannot happen through the client. |
 | `UpdateRequired` | The rules changed. The pending fight is forgotten; it was never fought (the key comes first, task 17). |
@@ -154,9 +163,10 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
 |---|---|
 | `payload_too_large` | Over 512 KB. |
 | `upload_quota` | 20 a UTC day. |
-| `storage_full` | The server is full. |
+| `storage_full` | The server is full. New accounts get it first, at 90 % of the server's ceiling; uploads at 100 %. |
 
-**Reading:** `DownloadSave()` gives the newest; `SaveHistory()` gives the last 5 headers. Kept 400 days.
+**Reading:** `DownloadSave()` gives the newest; `SaveHistory()` gives the last 5 headers. Kept while the account is:
+400 days after the last sign-in, or 90 days when the account has no defence and no fight.
 
 ## 8. Delete my account
 
