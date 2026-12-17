@@ -90,7 +90,7 @@ public sealed class FightTests
         Assert.That(reply.defender.build.heroId, Is.EqualTo(ArenaRules.Ilya), "the defence as stored");
         Assert.That(reply.rulesHash, Is.EqualTo(CoreIdentity.Hex(CoreIdentity.RulesHash)));
         Assert.That(reply.ticketsLeft, Is.EqualTo(4));
-        Assert.That(reply.eventLogVersion, Is.EqualTo(EventLogCodec.Current));
+        Assert.That(reply.eventLogVersion, Is.AnyOf(EventLogCodec.Compact, EventLogCodec.Wide), "version 2, or 3 when a kind needs it");
         Assert.That(reply.why, Has.All.StartWith(reply.winner == "attacker" ? "attacker:" : "defender:"), "the why is the winner's");
         if (reply.winner == "draw")
             Assert.That(reply.why, Is.Empty);

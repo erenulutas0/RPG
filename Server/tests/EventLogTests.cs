@@ -32,8 +32,9 @@ public sealed class EventLogTests
         {
             byte[] plain = EventLogCodec.EncodePlain(log);
             byte[] compact = EventLogCodec.EncodeCompact(log);
-            byte[] wide = EventLogCodec.Encode(log);
-            Assert.That(wide[3], Is.EqualTo(EventLogCodec.Wide), "the server writes version 3");
+            byte[] wide = EventLogCodec.EncodeWide(log);
+            Assert.That(wide[3], Is.EqualTo(EventLogCodec.Wide));
+            Assert.That(EventLogCodec.Encode(log), Is.EqualTo(compact), "the server writes version 2 while every kind fits");
             Assert.That(EventLogCodec.Decode(plain).Events, Is.EqualTo(log.Events));
             Assert.That(EventLogCodec.Decode(wide).Events, Is.EqualTo(log.Events));
             DuelLog back = EventLogCodec.Decode(compact);
