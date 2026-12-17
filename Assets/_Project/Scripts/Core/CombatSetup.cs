@@ -64,6 +64,8 @@ namespace Cryptforge.Core
         private float _burnFactor = 1f;
         // This run's id when telemetry gave it none (a run ended before it began recording): one fresh GUID a run.
         private string _fallbackRunId;
+        // The climb's checkpoint (docs/75 section 9), null without development/resume.txt.
+        private ClimbCheckpoints _climb;
 
         // The floor this run began on: 1, or the deeper map chosen before this load (MapChoiceView, DescentStart).
         public int StartFloor { get; private set; } = 1;
@@ -276,6 +278,14 @@ namespace Cryptforge.Core
             Loot = new RunLoot(Run, ItemTemplates(), !Profile.Gear.FirstArmourGiven, _economy.AtRiskGoldLoss, Tier);
             // Created before any view subscribes to Run.Ended, so banked gold and loot reach the profile before results show.
             Bank = new RunBank(Run, Profile, Loot);
+            // docs/75 section 9 (development/resume.txt): a fresh run drops any climb's checkpoint, and every run's end drops
+            // its own - on Ending, before the run-end deposits on Ended, so a kill after them finds none. Nothing without it.
+            if (DevelopmentStart.Resume())
+            {
+                _climb = new ClimbCheckpoints(ProfileLocation.Resolve());
+                _climb.Clear();
+                Run.Ending += _climb.Clear;
+            }
             // Right after the bank's deposit and before any view: the result is written once more, and ResultSaved says
             // whether that write landed (docs/58 3.1: no video before the run is saved).
             Run.Ended += SaveResult;
@@ -1617,6 +1627,76 @@ namespace Cryptforge.Core
             // docs/70's Ember Mines go out with their floor too (the simulation's SharedWeaponsLeaveFloor; none without them).
             _attack.ClearMines();
             _encounters.DescendToNextFloor();
+            // After the gate's deposits and the floor's change, so the checkpoint names the floor below and its earlier
+            // floors' rooms and halls; a kill between the deposits and this write replays the floor above, and the profile's
+            // climb ledger keeps its gate from banking twice (docs/75 section 8).
+            WriteClimbCheckpoint();
+        }
+
+        // For tests: the climb's checkpoint, null without development/resume.txt.
+        internal ClimbCheckpoints Climb => _climb;
+
+        // docs/75 section 9: the gate's checkpoint (development/resume.txt only). A failed write leaves none at all.
+        private void WriteClimbCheckpoint()
+        {
+            if (_climb == null)
+                return;
+            WeaponLoadout loadout = Upgrades.Loadout;
+            int slots = loadout != null ? loadout.Count : 0;
+            var state = new ClimbStateData
+            {
+                experience = Run.Experience,
+                level = Run.Level,
+                bonusUpgrades = Run.BonusUpgrades,
+                upgradesApplied = Run.UpgradesApplied,
+                gold = Run.Gold,
+                securedGold = Run.SecuredGold,
+                startFloor = _encounters.StartFloorNumber,
+                roomsOnEarlierFloors = _encounters.RoomsClearedOnEarlierFloors,
+                hallsOnEarlierFloors = _encounters.HallsOnEarlierFloors,
+                outworksChannelOpen = FoundryMap.OutworksChannelOpen,
+                health = _hero.Current,
+                maximumHealth = _hero.Maximum,
+                stamina = _hero.TryGetComponent(out HeroMovementInput movement) && movement.Stamina != null
+                    ? movement.Stamina.Current
+                    : 0f,
+                weaponIds = new string[slots],
+                weaponLevels = new int[slots],
+                lootMoments = Loot.Moments,
+                securedMaterials = new int[GearCurrency.MaterialCount],
+                securedBoosters = new int[GearCurrency.BoosterCount],
+                bankDeposited = Bank.Deposited,
+                materialsDeposited = new int[GearCurrency.MaterialCount],
+                boostersDeposited = new int[GearCurrency.BoosterCount],
+                deepestFloorClearedAtStart = DeepestFloorClearedAtStart,
+                runId = RunId
+            };
+            for (int i = 0; i < slots; i++)
+            {
+                state.weaponIds[i] = loadout.At(i).WeaponId;
+                state.weaponLevels[i] = loadout.At(i).Level;
+            }
+            for (int i = 0; i < GearCurrency.MaterialCount; i++)
+            {
+                state.securedMaterials[i] = Loot.SecuredMaterial((MaterialKind)i);
+                state.materialsDeposited[i] = Bank.MaterialDeposited((MaterialKind)i);
+            }
+            for (int i = 0; i < GearCurrency.BoosterCount; i++)
+            {
+                state.securedBoosters[i] = Loot.SecuredBooster((BoosterKind)i);
+                state.boostersDeposited[i] = Bank.BoosterDeposited((BoosterKind)i);
+            }
+            var checkpoint = new RunCheckpoint
+            {
+                GameVersion = Application.version,
+                Seed = Run.Seed,
+                HeroId = Hero.Id,
+                TierId = DifficultyTiers.Id(Tier),
+                Floor = _encounters.FloorNumber,
+                State = ClimbCheckpoints.StateBytes(state)
+            };
+            if (!_climb.Write(checkpoint))
+                Debug.LogWarning($"[Climb] the checkpoint for floor {checkpoint.Floor} was not written: {_climb.LastProblem}", this);
         }
 
         private void OnChoicesChanged()

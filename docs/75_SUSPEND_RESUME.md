@@ -267,3 +267,52 @@ the envelope guards. The pure envelope does not care.
 | `AGateBankedBeforeAKillDoesNotBankAgain` | the ledger (task 38's finding 4) |
 | `TheLedgerTravelsWithTheSave` | the ledger; the save's three fields |
 | `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (new) |
+
+## 9. The scene, step 1: the checkpoint is written (the lead, 2026-12-17)
+
+Behind `development/resume.txt` (`DevelopmentStart.Resume`; any text but "off", the Editor and development builds only), so a
+release build writes nothing and plays as before.
+
+- **Written at every Descend.** `CombatSetup.WriteClimbCheckpoint` runs after `Run.SecureGold()`, `Loot.Secure()` and
+  `DescendToNextFloor()`, so it names the floor below and that floor's earlier rooms and halls. A kill between the deposits and
+  the write replays the floor above, and the ledger (section 8) keeps its gate from banking twice.
+- **Dropped as a run starts and as any run ends.** A fresh run clears the store in `Awake`. `Run.Ending` clears it, which comes
+  before `Ended` and so before the run-end and extract deposits: a death, the walk-out and an Extract all leave nothing.
+- **A failed write leaves none at all** (`ClimbCheckpoints.Write` catches, clears and logs a warning). An earlier gate's
+  checkpoint can then never be resumed past a gate the profile banked.
+- **The state** is `Core/ClimbStateData` as JSON in the envelope's `State`. Today it holds:
+  - `RunState`'s six numbers;
+  - the start floor, the earlier floors' rooms and halls, and `FoundryMap.OutworksChannelOpen`;
+  - health, maximum health and stamina;
+  - each loadout slot's weapon id and level;
+  - the loot stream's index and the secured materials and boosters;
+  - the bank's ledger;
+  - the depth record at the start and the run id.
+- **Not yet in it:**
+  - the pick log (cards, books, evolutions, forge picks, altars) and `UpgradeService`'s counters;
+  - each weapon's clocks and `AttacksMade`;
+  - the skills' cooldowns and uses;
+  - the relic's second wind;
+  - the hero passives' counters;
+  - the chest index;
+  - the pit's clock;
+  - the three floor-kind decisions;
+  - the hero's position.
+
+  Each needs a getter, and a restore, in its owner's file. They come with step 2.
+- **Test:** `ClimbCheckpointFlowTests` (PlayMode).
+  - A Descend writes floor 2 with the run's seed, hero and state.
+  - A death then leaves no copy.
+  - An older run's file is dropped as a run starts.
+  - Without the switch, nothing is written.
+
+**Step 2, the resume**, is section 6's table read the other way. Its order:
+1. `RunStartRequest` carries "resume" and the seed.
+2. `Awake` loads the checkpoint before anything is built.
+3. The run is built at the checkpoint's floor with `RunBank(resumedClimb: true)`.
+4. `RestoreLedger`, then `RestoreMoments`, then `RunState`'s numbers.
+5. The pick log replayed through `UpgradeService`.
+6. The counters.
+
+Section 7's open question decides where the offer to resume is shown: before the menu, or with the gear's ids kept in the
+checkpoint. Until the owner answers it, step 2 stays behind the same switch.

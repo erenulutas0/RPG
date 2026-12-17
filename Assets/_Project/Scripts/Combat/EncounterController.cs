@@ -173,6 +173,9 @@ namespace Cryptforge.Combat
         // The floor the run began on: 1, or the map the player chose (Initialize's startFloor). A development start-floor
         // file keeps 1 here, as it keeps FloorNumber.
         public int StartFloorNumber { get; private set; } = 1;
+        // The rooms cleared and the halls held on the floors above this one (docs/75: a climb's checkpoint keeps both).
+        public int RoomsClearedOnEarlierFloors => _roomsClearedOnEarlierFloors;
+        public int HallsOnEarlierFloors => _hallsOnEarlierFloors;
         // The difficulty tier the run is played on (docs/54 section 21, Initialize's tier): every enemy's health and damage
         // on every floor times the tier's (FloorScaling.TierHealth and TierDamage on the floor's own tier), and its gold
         // times the tier's reward. Forged changes nothing.

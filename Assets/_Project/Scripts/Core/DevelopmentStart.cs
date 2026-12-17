@@ -246,6 +246,13 @@ namespace Cryptforge.Core
         // every hero's cards may hand them over - with bastion.txt, voltwright.txt and beaconkeeper.txt, the six-hero roster
         // docs/70 measured. Only the Editor and a development build look; nothing without the file, so a release build, the
         // default batch and the simulation play the shipped pool.
+        // docs/75 section 9: any text in it but "off" writes the climb's checkpoint at every Descend and clears it as a run
+        // starts and ends (ClimbCheckpoints). Nothing resumes from it yet. Only the Editor and a development build look;
+        // nothing without the file, so a release build writes no checkpoint.
+        public const string ResumeFileName = "resume.txt";
+        public static string ResumePath => PathOf(ResumeFileName);
+        public static bool Resume() => SwitchOn(ResumeFileName);
+
         public const string SharedWeaponsFileName = "shared-weapons.txt";
         public static string SharedWeaponsPath => PathOf(SharedWeaponsFileName);
         public static bool SharedWeapons() => SwitchOn(SharedWeaponsFileName);
