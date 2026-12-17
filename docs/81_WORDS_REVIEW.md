@@ -36,13 +36,13 @@ Bunların dışında da okunup kurala uyduğu görülen sayılar şunlar: "+3'e 
 | upgrade_damage.name | Tavlı Ağız | Su Verilmiş Ağız (ya da Çelik Ağız) | Sözlük: Tempered = Su Verilmiş. docs/60 "tavla-"yı reddediyor (tavlamak metali yumuşatır, argoda "kandırmak") |
 | arena.boon.force | Güç: +%{value} hasar | Kuvvet: +%{value} hasar | Lütuflar ciltlerin aynası; Kuvvet cildi "Kuvvet" |
 | anvil.bag.equipped_mark | (kuşanılı) | (kuşanıldı) | "Kuşanılı" kullanılmıyor; sözlük ve yanındaki düğme "Kuşanıldı" |
-| enemy_arc_hound.name | Yay Tazısı | Ark Tazısı | "Yay" her yerde silah (Ocak Yayı); elektrik arkı "ark" |
+| enemy_arc_hound.name | Yay Tazısı | Kavis Tazısı (ya da Hilal Tazısı, Yörünge Tazısı) | "Yay" her yerde silah (Ocak Yayı). İlk öneri "Ark Tazısı" geri çekildi (görev 46): tazı elektrik değil, avlanan pirinç bir kavis (docs/72 11). "Kavis" biçimi söylüyor; "Hilal" ve "Yörünge" Kül Gözlemevi'nin gök diline yaslanıyor |
 | weapon_cinder_saw.name (ve üç line_cinder_saw_*) | Kor Testeresi | Kül Testeresi | Sözlük: Cinder = Kül, Ember = Kor (Kor Mayınları). docs/60 13 bunu çalışma adı sayıyor: sözlüğü değiştirmek de olur |
 | prototype.result_build_format | Yapı: {0} \| {1} | Dizilim: {0} \| {1} | Arena bir yapıya "dizilim" diyor |
-| weapon_staff.description | … her düşmana %{2:0} patlama | … her düşmana %{2:0} hasarla patlar | Fiil yok; öteki kartlar fiille bitiyor |
-| anvil.bag.inherit_confirm | … aktar düğmesine dokun. | … Aktar'a dokun. | Sözlüğün "Efsun'a dokun" kalıbı; daha kısa |
+| weapon_staff.description | … Hedefin yakınındaki her düşmana %{2:0} patlama | … Patlaması hedefin yakınındaki her düşmana %{2:0} vurur | Fiil yok; öteki kartlar fiille bitiyor. Özne "patlaması": Magma Havanı'nın satırıyla aynı kalıp |
+| anvil.bag.inherit_confirm | … aktar düğmesine dokun. | **Şimdiki kalsın** ("Aktar'a dokun" önerisi geri çekildi, görev 46) | O anda düğmede "Aktar" yazmıyor: `anvil.bag.inherit_move` "{level} aktar\n{gold} altın" gösteriyor. "Efsun'a dokun" adı sabit bir sekmeyi gösteriyor; burada sabit ad yok, "aktar düğmesi" doğru |
 | skills.own | İlk seferden beri hazır | İlk seferden itibaren hazır | "Beri" geçmişe bakar; ileriye "itibaren" |
-| gear.stat.ability_cooldown, arena.why.ability_cooldown | Yetenek beklemesi / Kısa bekleme süreleri | Yetenek bekleme süresi / Kısalan bekleme süreleri | Tek söz; "beklemesi" tek başına tuhaf |
+| gear.stat.ability_cooldown, arena.why.ability_cooldown | Yetenek beklemesi / Kısa bekleme süreleri | Yetenek bekleme süresi / Kısalan bekleme süreleri | Tek söz; "beklemesi" tek başına tuhaf. **Sığması telefonda bakılmalı:** önerilen etiket İngilizcenin 1,4 katı (aşağıdaki tablonun altı) |
 | gear.stat.pickup_radius | Toplama alanı | Toplama menzili | Aynı listede "Alan" (Area) var; erişim oyunda "menzil" |
 | ability_flame_sigil.name, item_gloam_signet.name | Alev Mührü / Loş Mühür | Alev Damgası / Loş Yüzük | Forge Seal'in kısa adı zaten "Mühür"; üç şey aynı adı taşırdı (arena.skill.flame_sigil, arena.why.flame_sigil de değişir) |
 | store.purchase_pending | Satın alma bekliyor | Satın alma beklemede | Mağaza dili "beklemede" |
@@ -59,13 +59,16 @@ Bunların dışında da okunup kurala uyduğu görülen sayılar şunlar: "+3'e 
 | prototype.pause_title | Duraklatıldı | 2,0 |
 | gear.rarity.epic | Destansı | 2,0 |
 | arena.result.draw | Berabere | 2,0 |
-| skills.title | | 1,8 |
+| skills.title | Kahraman Yetenekleri | 1,8 |
 | hud.stamina_label | HAREKET | 1,75 (docs/60 7 zaten "ADIM" öneriyor) |
-| ability_barrage.name | | 1,7 |
+| ability_barrage.name | Yaylım Ateşi | 1,7 |
 | anvil.tab.skills | Yetenekler | 1,7 (186 px'lik sekme, Örs ve Çanta'nın yanında) |
-| anvil.efsun.lines | | 1,6 |
-| room.star_stair.name | | 1,6 |
-| prototype.hall_direction | | 1,4 |
+| anvil.efsun.lines | Efsunlar | 1,6 |
+| room.star_stair.name | Yıldız Merdiveni | 1,6 |
+| prototype.hall_direction | SONRAKİ SALON | 1,4 |
+
+Önerilenlerden biri de bakılacaklara girer: gear.stat.ability_cooldown'ın "Yetenek bekleme süresi"si (22 harf, "Ability cooldown" 16), bugünkü
+"Yetenek beklemesi"nden (17) beş harf uzun ve 1,4'e dayanıyor. Eşyanın değer listesinde sığdığı görülmeden satır değişmesin.
 
 `TurkishScreensTests` kendi çizdiği ekranlarda sığmayı ölçüyor; burada Unity yok, çalıştırılamadı.
 

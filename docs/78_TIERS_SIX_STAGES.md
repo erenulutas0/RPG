@@ -27,8 +27,29 @@ placed with their own crowds, Choirmaster Nine and the Starved Astronomer at the
 **All three tiers pass the bar, every cohort.** Every CI lies wholly above zero, so by docs/56 rule 3 all nine are easings: the matched set
 plays its tier more easily than an ungeared player plays Forged.
 
-The easings are **larger than on four floors**. Compare docs/54's confirmation (Tempered clumsy +2.6, Abyssal clumsy +2.9) with Abyssal clumsy
-+5.3 and Tempered first-card +3.0 here. The two extra floors give gear more fights to tell in.
+The easings are **a little larger than on four floors**, read on the same seeds (corrected 2026-12-17, docs/73 task 46). The first version
+compared docs/54's confirmation (seeds 5201-8400, Tempered clumsy +2.6, Abyssal clumsy +2.9) with these, so most of the gap was the
+seeds. Today's four-floor climb (`TIER_CLIMB` unset), seeds 1-1000, both heroes, typical hands, re-read on 2026-12-17 (lead-task-46 at
+2e2ec8d9, 54 minutes):
+
+| Tier (gear) | Cohort | Four floors: points (90 % CI) | Five floors (the table above) | Five minus four |
+|---|---|---|---|---|
+| Tempered (+5) | clumsy | +2.95 (+1.20 to +4.70) | +3.25 | +0.30 |
+| Tempered (+5) | careful | +0.40 (-0.25 to +1.10) | +0.85 | +0.45 |
+| Tempered (+5) | first-card | +2.80 (+1.65 to +3.90) | +3.00 | +0.20 |
+| Inferno (+9) | clumsy | +2.80 (+1.05 to +4.55) | +3.25 | +0.45 |
+| Inferno (+9) | careful | +0.35 (-0.30 to +1.00) | +1.35 | +1.00 |
+| Inferno (+9) | first-card | +2.35 (+1.20 to +3.50) | +3.15 | +0.80 |
+| Abyssal (+9g) | clumsy | +5.00 (+3.20 to +6.85) | +5.30 | +0.30 |
+| Abyssal (+9g) | careful | +0.60 (-0.05 to +1.25) | +1.60 | +1.00 |
+| Abyssal (+9g) | first-card | +2.50 (+1.40 to +3.60) | +3.40 | +0.90 |
+
+- Five floors ease more in all nine cells, by 0.2 to 1.0 points: most for careful and first-card, least for clumsy.
+- Each gap is inside the two reads' CIs, so no single cell proves it; nine of nine in one direction is the evidence. The two extra floors
+  give gear more fights to tell in.
+- Abyssal clumsy's +5.3 is not new to five floors: on four floors these seeds give +5.0.
+- The five-floor table was read on f826cf46's code. What changed since (resume, the profile's write check, the loot ledger) is outside the
+  fights, but five floors were not read again on today's code.
 
 **The bosses** on five floors are in the PR's tables (`difficulty-tiers.md`), including Nine on floor 4 and the Astronomer on floor 5.
 - Their P50s move by at most a second or two between tiers.
@@ -58,7 +79,7 @@ meant to take back, because a five-floor climb compounds it over six fights.
 
 ## 3. What is proposed
 
-**Keep the shipped multipliers.** They meet the bar on five floors as on four, with larger easings. If the lead wants the easings trimmed, the
+**Keep the shipped multipliers.** They meet the bar on five floors as on four, with easings a little larger (0.2-1.0 points on the same seeds). If the lead wants the easings trimmed, the
 step to try is about a quarter of the one above (Abyssal about x1.22 / x1.16, Tempered about x1.10 / x1.03). That was not tried here; it
 would be read on 1-400 and confirmed on a block the lead assigns.
 

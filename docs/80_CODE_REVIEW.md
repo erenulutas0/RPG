@@ -70,6 +70,14 @@ latent Turkish text bug. All four files are compiled by `Tools/CombatChecks`.
 | b3 | `Analytics/TelemetryLog.cs` `Enqueue` (a full buffer drops the oldest line), `TelemetrySession.Start`, RunTelemetry's firsts | `first_open` (and `first_death`, `first_basma`) are saved as taken before their line reaches the disk. While writes fail (another process holds the file, a full disk) and 512 more lines come, the buffer dropped its oldest line: the install's only `first_open`, so its cohort line was gone for good | Possible; reproduced with a small buffer | `AFirstIsNotTheLineTheFullBufferDrops` | A first is enqueued as kept: a full buffer drops the oldest other line |
 | b4 | `Localisation/LocTable.cs` `Unquote` | Any cell that began and ended with `"` was read as a spreadsheet's quoting, so a Turkish line `"Ateş" ve "Buz"` would show `Ateş" ve "Buz`. No row has that shape today; `LocalisationChecks` compares the English column with the code, so only a Turkish cell would slip | Sure that it would; latent today | `QuotesThatAreTheTextStay` (a spreadsheet's `"Altın ""bol"""` still reads `Altın "bol"`) | A cell is unquoted only when no single quote stands inside it |
 
+**b1's edge, said plainly (task 46):** the skip holds only while the retried batch still begins with the bytes the failed append wrote.
+Between the two the log keeps taking lines, and a failure stops only the count trigger (`FlushIfDue` retries every 10 s, and the scene's own
+flushes still come). If the disk stays full long enough for 512 lines to wait, `Enqueue` drops the oldest line that is not a first: the
+batch's first line, which is already on disk. The retry then no longer starts with the kept bytes, `Append` forgets them, and the rest of
+that prefix is written a second time once the disk has room. The dropped line is also counted in `Dropped` (and `telemetry_dropped`) though
+it is in `events.1.jsonl`. The same happens when a retry fails in `Open` before its first write: the kept bytes were forgotten just before.
+So b1 is fixed for a short failure, not for a long one; DevicePull still drops the repeated (session, seq) pairs. Not changed.
+
 **Not fixed, said plainly:** b3 still loses a first when the app is killed before any write of it succeeds, since the counter was saved as taken.
 Writing the first again on the next launch would trade a lost line for a doubled one. That is the owner's choice, and LifetimeTelemetry's comment
 says "written twice, never lost", which is not quite true.
@@ -227,7 +235,7 @@ only from the next frame, so strikes land either way.
 | # | Where | What would be seen | How sure | Done |
 |---|---|---|---|---|
 | e1 | `UI/Duel/ArenaText.cs` `Speed`, called every frame from `DuelPlaybackView.Render` (line ~680) | Nothing on screen. Two small strings every frame of a duel replay (about 120 a second), so pressure on the garbage collector; the label itself was only rewritten on change | Sure (the call chain read) | **Fixed.** The few speeds' strings are built once. Test: `CodeReviewUiTests.TheSpeedLabelIsBuiltOnce` failed first ("the same speed, the same string") and checks a thousand calls allocate nothing |
-| e2 | `UI/Arena/OpenMapView.cs:104-105, 192`, labels from `Art/OpenMapGreybox.cs` `LabelOf` (838-853) | Developer letters ("E", "S", "A1", "P'", "#" and others) beside the open map's markers, not from the string table | Possible: only when the greybox plan carries labels, which the `Build(map, stone.IsComplete, !objects)` flag may turn off on painted floors (not checked). The file calls itself a greybox | **Not changed:** scene code, not compiled by `Tools/CombatChecks`. Hide the labels outside development builds, or give the letters keys; that is the lead's |
+| e2 | `UI/Arena/OpenMapView.cs:74-75, 104-105`, labels from `Art/OpenMapGreybox.cs` `PlanMarkers` (825-826) and `LabelOf` | Developer letters ("E", "S", "A1", "P'", "#" and others) beside the open map's markers, not from the string table | **Not seen by players** (downgraded 2026-12-17, task 46): `Build(map, stone.IsComplete, !objects)` passes `stone.IsComplete` as `painted`, and a label is planned only `if (!painted)`. The letters show only when `stone.IsComplete` is false; the lead's check below says when that is | **Left as it is.** Scene code, not compiled by `Tools/CombatChecks`. Should an open map ever ship without its stone, hide the labels outside development builds or give the letters keys |
 
 **The lead's check of e2 (2026-12-17):** not seen by players. `OpenMapView` passes `stone.IsComplete` as `painted`, and labels are
 planned only when `painted` is false. Floors 4 and 5 are the only shipped open maps, and both have all three textures in
