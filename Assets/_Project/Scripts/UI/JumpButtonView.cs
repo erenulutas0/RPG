@@ -172,6 +172,9 @@ namespace Cryptforge.UI
         {
             if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
                 return;
+            // docs/80 f1: the second tap of the one that closed a screen (CombatSetup.HoldsHudAfterThaw) is not a jump.
+            if (_setup != null && _setup.HoldsHudAfterThaw)
+                return;
             Press();
         }
 

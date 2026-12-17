@@ -259,6 +259,9 @@ namespace Cryptforge.UI
         // left thumb steers while the right one taps).
         private void OnTap()
         {
+            // docs/80 f1: the second tap of the one that closed a screen (CombatSetup.HoldsHudAfterThaw) is not a skill's.
+            if (_setup != null && _setup.HoldsHudAfterThaw)
+                return;
             if (!IsUsable)
             {
                 // Taken on the last frame's look, refused on this one's (the hold began, or the skill was just spent).

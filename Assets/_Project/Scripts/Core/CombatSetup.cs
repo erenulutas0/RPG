@@ -2000,7 +2000,16 @@ namespace Cryptforge.Core
 
             _timeFrozen = frozen;
             Time.timeScale = frozen ? 0f : 1f;
+            if (!frozen)
+                _thawedAt = Time.unscaledTime;
         }
+
+        // docs/80 f1: the tap that closes a screen over the run (the pause's Resume, a level-up's card) is often the first of
+        // two, and the HUD's skill and jump buttons sit under Resume's right part and the lowest card. For this long after the
+        // run thaws their presses are dropped, so a double tap does not spend a skill or jump.
+        public const float ThawHoldSeconds = .3f;
+        private float _thawedAt = float.NegativeInfinity;
+        public bool HoldsHudAfterThaw => Time.unscaledTime - _thawedAt < ThawHoldSeconds;
 
         private void OnDestroy()
         {

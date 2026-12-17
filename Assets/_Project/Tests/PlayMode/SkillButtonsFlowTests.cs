@@ -93,6 +93,29 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/80 f1: skill 2's button sits under the pause's Resume. The second tap of a double tap on Resume lands on it as
+        // the overlay goes; for CombatSetup.ThawHoldSeconds after the run thaws a tap spends nothing, and after it the skill
+        // fires as ever.
+        [UnityTest]
+        public IEnumerator TheTapAfterResumeDoesNotSpendASkill()
+        {
+            PlayerProfile seed = Cleared(2, 900);
+            Assert.That(seed.TryForgeSkill("hero_vanguard", 2), Is.True);
+            yield return Load(seed);
+            AbilityButtonView second = _first.SkillButton(2);
+            Assert.That(_setup.Pause.TryPause(), Is.True);
+            yield return null;
+            Assert.That(_setup.Pause.TryResume(), Is.True);
+            Tap(second.Button);
+            Assert.That(_ability.SkillAt(2).IsReady, Is.True, "The tap that followed Resume spent nothing.");
+            float until = Time.realtimeSinceStartup + CombatSetup.ThawHoldSeconds + .1f;
+            while (Time.realtimeSinceStartup < until)
+                yield return null;
+            Tap(second.Button);
+            Assert.That(_ability.SkillAt(2).IsReady, Is.False, "A tap after the hold fires the skill.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest]
         public IEnumerator AForgedSkillIsLiveAndCoolsDownAtItsAnchor()
         {
