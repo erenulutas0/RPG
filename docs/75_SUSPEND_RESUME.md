@@ -143,7 +143,7 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 
 | Static | What a resume must do |
 |---|---|
-| `Art.FoundryMap.OutworksChannelOpen` | **Set it from the checkpoint.** A floor opens the Outworks' channel, and pursuit reads it (`FoundryPursuit`). A resumed process starts with `false`. |
+| `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
 
@@ -995,3 +995,120 @@ Nothing changes:
   - `FoundryClimbResumeFlowTests.AKilledFoundryClimbGoesOnWithItsWeaponsTomesAndPit` (extended);
   - `ClimbCheckpointFlowTests` (all five: `CurrentVersion` is 4, and `BeginRun`'s resume goes through `RestoreClimbStep`);
   - `TelemetryFlowTests`, `SkillTelemetryFlowTests` (touched by `BeginRun` and the recorder).
+
+## 14. The review's fixes (2026-12-17)
+
+A read-only review of sections 8-13 found three faults. Each is fixed below, and each fix has a test that failed first.
+
+### 1. A gate is one deposit, and a run's end banks no more than the gate it replays (medium)
+
+**The faults.** The gate ledger (section 8) guarded only the Descend:
+- **Scenario A.** A kill after gate N's deposits, before the new checkpoint, replays floor N from gate N-1's checkpoint. An
+  Extract at gate N then deposited all of floor N again through `OnRunEnded`. A death on the replayed floor deposited its
+  kept share again in the same way.
+- **Scenario B.** The gate's gold and its loot were two deposits and two saves (`Run.SecureGold`, then `Loot.Secure`). A kill
+  between them left the gate's gold and its ledger mark saved, and its loot not. The replay's Descend found the gate banked
+  and only marked the loot: it was lost.
+
+**The fix, (i): one deposit, one save.**
+- `RunBank.SecureGate()` is the scene's Descend (`CombatSetup.OnCheckpointChosen`). It secures the run's gold and the
+  satchel and holds back the bank's own handlers of those two events. It then decides the gate once (`TryBankGate`), and
+  makes one `PlayerProfile.DepositSecured(gold, materials, boosters)`.
+- `DepositSecured` adds all three and raises `Changed` once, so one `CombatSetup.SaveProfile` carries the gate's gold, its
+  loot and the ledger's gate.
+- A gate with nothing to deposit still moves the ledger (in memory, saved with the next change). The deposit has nothing to
+  lose, and the bank needs to know its last gate (below).
+- Called alone, `Run.SecureGold` and `Loot.Secure` still bank through the events as before. The economy tests use them.
+
+**The fix, (ii): the rule at the run's end.**
+- What a run has not secured belongs to the floor past its last gate. The bank keeps that gate in `_gateFloor`: the gate it
+  last banked or marked. A resumed bank takes it from its checkpoint (`RunBank.RestoreClimb`: `lootLastFloorCleared`, the
+  gate banked before the checkpoint was written).
+- If the profile's ledger holds a later gate of this climb (`ProfileGear.GateBankedPast(seed, _gateFloor)`), that gate was
+  banked before a kill, and the floor in play is its replay. Its part is in the profile already. So the end deposits only
+  secured gold and loot not yet in the profile (none, after a gate), and marks the rest deposited.
+  - An Extract at that gate deposits nothing more.
+  - A death on the way deposits nothing of the floor's part.
+- Past the replayed gate (marked, not banked) `_gateFloor` catches up with the ledger, and the climb banks as an uncut one.
+- The run's end is one deposit too: banked gold, secured loot not yet deposited and the kept share, in one
+  `DepositSecured`.
+
+**The rule is exact.** In a fresh climb the ledger moves only through `GateBanks`, which sets `_gateFloor` to the same floor.
+So the ledger is never past `_gateFloor` and the end banks as before. The ledger can be at most one gate past a resumed
+bank's `_gateFloor`: checkpoint N is written after gate N-1's deposit and before gate N's.
+
+### 2. An ended climb's checkpoint is refused (low)
+
+`RunCheckpointStore.Clear` swallows a failed delete, so an ended run's checkpoint could stay on disk with the ledger's seed.
+
+**The fix.** The run's end marks the climb ended in the ledger, in the same three integers:
+- `ProfileGear.EndClimb(seed)` sets `ClimbLootMoments` and `ClimbGateFloor` to `int.MaxValue`: every moment and gate of the
+  climb banked. `ClimbEnded` reads it.
+- The bank sets the mark just before the end's one deposit, so its save carries both. `CombatSetup.SaveResult` saves after
+  it anyway.
+- `CombatSetup.ResumeProblem` refuses such a checkpoint ("the profile's climb ledger says the climb ended").
+- No save version changes. `Restore` keeps the value (`Math.Max(0, …)`), and a fresh climb's `BeginClimb` starts over.
+- An older build reads the mark as a ledger past every moment and gate of that seed. It starts over at any other climb, and
+  that build has no resume.
+
+### 3. The Outworks' channel is not set on a resume (low)
+
+`FinishResume` set the static `FoundryMap.OutworksChannelOpen` from the checkpoint without its owner
+(`EncounterController._channelOpenedBy`). Had it ever been true, no later run would have shut it. At a real gate it is
+always false: the phase opens and shuts it.
+
+**The fix.**
+- The resume no longer writes the static.
+- `ResumeProblem` refuses a checkpoint with `outworksChannelOpen` true ("the Outworks' channel was open at its gate").
+- The field stays: the capture writes it and the refusal reads it, so `CurrentVersion` stays 4.
+- Section 4's table says so.
+
+### Tests
+
+- **CombatChecks** (`LootLedgerTests`, new; the climb is played as the scene plays it: `SecureGate`, and the checkpoint's
+  text restored into a resumed bank):
+
+| Test | Fails without |
+|---|---|
+| `AGatesGoldAndLootAreOneSaveSoAKillAtItLosesNothing` | (i): the gate as two saves (a kill at the first loses the loot) |
+| `AnExtractAtAGateBankedBeforeAKillBanksNothingAgain` | (ii) |
+| `ADeathOnAFloorWhoseGateWasBankedBeforeAKillBanksNothingAgain` | (ii) |
+| `PastTheReplayedGateTheClimbBanksAsUncut` | an over-wide rule; the uncut climb is the reference |
+| `ADeathOnAResumedFloorWhoseGateWasNotBankedKeepsItsShare` | the resumed bank's gate from its checkpoint |
+| `TheRunsEndMarksTheClimbEndedInTheSaveOfItsDeposit` | `EndClimb` (finding 2); the end as one save |
+| `AFreshClimbBanksExactlyAsTheTwoEventsDid` | (i) as two saves; the rule with `>=` |
+
+  Each was run against those wrong variants first.
+- **PlayMode** (`ClimbCheckpointFlowTests`, new):
+  - `ADescendBanksTheGatesGoldAndLootInOneSave`: the profile changes once in the Descend, with the gate's gold, its
+    materials and the ledger's gate. The save on disk matches.
+  - `AnEndedClimbsCheckpointLeftOnDiskIsNotResumed`: a death after a Descend, then the checkpoint's files put back. One
+    warning, a fresh run on floor 1, the checkpoint dropped.
+  - `ACheckpointWithTheChannelOpenIsNotResumed`: the gate's checkpoint rewritten with the channel open. One warning, a fresh
+    run, the static still false.
+
+### Without `resume.txt`
+
+The amounts banked are those of before:
+- No bank is made with `resumedClimb`, so `_gateFloor` follows the ledger, and `GateBankedPast` is always false (the rule
+  above).
+- `SecureGate` deposits what `SecureGold` then `Secure` deposited alone:
+  - `AFreshClimbBanksExactlyAsTheTwoEventsDid` compares both over 150 seeds and three ends, gate by gate;
+  - it also checks the end against the run's own numbers: `GoldBanked`, secured plus kept materials and boosters.
+- The economy tests that pin the deposits use the events and the end, and pass unchanged:
+  - `RelicForgeTests.RunBankDepositsSecuredGoldAtTheCheckpointAndTheRestAtTheEnd` keeps its exact list of saves;
+  - `RunLootTests`, `MutantsEconomyTests`, `ClimbRestoreTests.TheSatchelAndTheBankAreRestored`.
+- What changes is the number of saves: one per gate instead of up to two, and one at the end instead of up to three.
+- The ledger's end mark is written in every build's profile. It is read only by `ResumeProblem` and the bank.
+
+### Still not, or not read
+
+- **Telemetry's `run_bank` lines** report the run's own numbers (`GoldBanked`, secured plus kept). On a replayed floor's end
+  the ledger holds that part back, and the lines still count it. This happens on resumed runs alone.
+- **The result screen** lists the replayed floor's loot as banked. It is in the profile, from the gate banked before the kill.
+
+### For the lead to check in Unity
+
+- **EditMode:** `RunLootTests`, `RelicForgeTests`, `RunTelemetryTests` (the bank's end deposit changed).
+- **PlayMode:** `ClimbCheckpointFlowTests` (all eight, three new), `FoundryClimbResumeFlowTests` (the Descend and the
+  resume changed).

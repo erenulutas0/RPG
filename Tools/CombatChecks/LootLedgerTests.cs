@@ -236,5 +236,262 @@ namespace Cryptforge.Tests
             Assert.That(profile.Gold, Is.EqualTo(20));
             Assert.Throws<System.ArgumentException>(() => bank.RestoreLedger(0, new int[1], new int[GearCurrency.BoosterCount]));
         }
+
+        // ---- docs/75 section 14: the review's fixes (2026-12-17) ----------------------------------------------------------
+        //
+        // The climb as the scene plays it: each Descend through RunBank.SecureGate, the gate's checkpoint captured after it
+        // (docs/75 section 10), and a resume restored from that checkpoint's text into a bank made with resumedClimb.
+
+        private static void Descend(Climb climb, int floor)
+        {
+            climb.Loot.FloorCleared(floor);
+            climb.Bank.SecureGate();
+        }
+
+        private static ClimbStateData Checkpoint(Climb climb)
+        {
+            var state = new ClimbStateData();
+            climb.Bank.CaptureClimb(state);
+            climb.Loot.CaptureClimb(state);
+            climb.Run.CaptureClimb(state);
+            return ClimbRestoreTests.RoundTrip(state);
+        }
+
+        private static Climb Resume(int seed, PlayerProfile profile, ClimbStateData checkpoint)
+        {
+            var climb = new Climb { Run = new RunState(10, 0.5f, 0, seed) };
+            climb.Loot = new RunLoot(climb.Run, Items, false);
+            climb.Bank = new RunBank(climb.Run, profile, climb.Loot, resumedClimb: true);
+            ClimbStateData state = ClimbRestoreTests.RoundTrip(checkpoint);
+            climb.Bank.RestoreClimb(state);
+            climb.Loot.RestoreClimb(state);
+            climb.Run.RestoreClimb(state);
+            return climb;
+        }
+
+        // Everything a run banks: gold, materials and boosters by kind, and the bag.
+        private static string Holdings(PlayerProfile profile) =>
+            profile.Gold + " | " +
+            string.Join(",", Enumerable.Range(0, GearCurrency.MaterialCount).Select(i => profile.Gear.Material((MaterialKind)i))) + " | " +
+            string.Join(",", Enumerable.Range(0, GearCurrency.BoosterCount).Select(i => profile.Gear.Booster((BoosterKind)i))) + " | " +
+            string.Join(";", Bag(profile));
+
+        // Floor 1 to its Descend, the checkpoint of floor 2 written, floor 2 played to its gate and the Descend taken there.
+        // The profile is then as gate 2's deposit left it, and the checkpoint is still gate 1's: the kill between them.
+        private static ClimbStateData ToGateTwo(int seed, PlayerProfile profile, out Climb climb)
+        {
+            climb = Start(seed, profile);
+            Floor(climb, 1, 2, gold: 25);
+            Descend(climb, 1);
+            ClimbStateData checkpoint = Checkpoint(climb);
+            Floor(climb, 2, Elites, gold: 40);
+            Descend(climb, 2);
+            return checkpoint;
+        }
+
+        // Finding 1, scenario B: the gate's gold and its loot were two saves, and a kill between them left the gate banked
+        // with its loot not; the replay's gate then only marked the loot. One deposit, one save: a kill after it replays the
+        // floor and its gate banks nothing again, and the profile is the uncut climb's.
+        [Test]
+        public void AGatesGoldAndLootAreOneSaveSoAKillAtItLosesNothing()
+        {
+            int seed = SeedWithItems();
+            var uncut = new PlayerProfile();
+            ToGateTwo(seed, uncut, out _);
+
+            var profile = new PlayerProfile();
+            Climb climb = Start(seed, profile);
+            Floor(climb, 1, 2, gold: 25);
+            Descend(climb, 1);
+            ClimbStateData checkpoint = Checkpoint(climb);
+            Floor(climb, 2, Elites, gold: 40);
+            var saves = new List<PlayerProfile>();
+            profile.Changed += () => saves.Add(Reload(profile));
+            Descend(climb, 2);
+
+            Assert.That(saves, Is.Not.Empty);
+            foreach (PlayerProfile killed in saves)
+            {
+                Climb resumed = Resume(seed, killed, checkpoint);
+                Floor(resumed, 2, Elites, gold: 40);
+                Descend(resumed, 2);
+                Assert.That(Holdings(killed), Is.EqualTo(Holdings(uncut)), "killed at a save of gate 2, floor 2 replayed and descended");
+            }
+            Assert.That(saves.Count, Is.EqualTo(1), "the gate's gold, materials and boosters in one save");
+        }
+
+        // Finding 1, scenario A: a kill after gate 2's deposit, before its checkpoint; floor 2 is replayed from gate 1's and
+        // the player extracts at gate 2. Its gold and loot are in the profile already.
+        [Test]
+        public void AnExtractAtAGateBankedBeforeAKillBanksNothingAgain()
+        {
+            int seed = SeedWithItems();
+            var profile = new PlayerProfile();
+            ClimbStateData checkpoint = ToGateTwo(seed, profile, out _);
+            profile = Reload(profile);
+            string banked = Holdings(profile);
+
+            Climb resumed = Resume(seed, profile, checkpoint);
+            Floor(resumed, 2, Elites, gold: 40);
+            resumed.Loot.FloorCleared(2);
+            resumed.Run.End(RunOutcome.Extracted);
+            Assert.That(Holdings(profile), Is.EqualTo(banked), "floor 2's gold, materials and boosters were banked at its gate");
+            Assert.That(resumed.Bank.Deposited, Is.EqualTo(resumed.Run.GoldBanked), "marked deposited");
+        }
+
+        // The same kill, and a death on the replayed floor before its gate: its part was banked at gate 2 already.
+        [Test]
+        public void ADeathOnAFloorWhoseGateWasBankedBeforeAKillBanksNothingAgain()
+        {
+            int seed = SeedWithItems();
+            var profile = new PlayerProfile();
+            ClimbStateData checkpoint = ToGateTwo(seed, profile, out _);
+            profile = Reload(profile);
+            string banked = Holdings(profile);
+
+            Climb resumed = Resume(seed, profile, checkpoint);
+            Floor(resumed, 2, Elites / 2, gold: 20);
+            resumed.Run.End(RunOutcome.Defeat);
+            Assert.That(Holdings(profile), Is.EqualTo(banked), "nothing of floor 2's part again");
+        }
+
+        // The rule is exact: past the replayed gate (marked, not banked) floor 3 is the climb's own, and a death there keeps its
+        // share as the uncut climb's does.
+        [Test]
+        public void PastTheReplayedGateTheClimbBanksAsUncut()
+        {
+            int seed = SeedWithItems();
+            var uncutProfile = new PlayerProfile();
+            ToGateTwo(seed, uncutProfile, out Climb uncut);
+            Floor(uncut, 3, 3, gold: 30);
+            uncut.Run.End(RunOutcome.Defeat);
+
+            var profile = new PlayerProfile();
+            ClimbStateData checkpoint = ToGateTwo(seed, profile, out _);
+            profile = Reload(profile);
+            Climb resumed = Resume(seed, profile, checkpoint);
+            Floor(resumed, 2, Elites, gold: 40);
+            Descend(resumed, 2);
+            Floor(resumed, 3, 3, gold: 30);
+            resumed.Run.End(RunOutcome.Defeat);
+            Assert.That(Holdings(profile), Is.EqualTo(Holdings(uncutProfile)));
+        }
+
+        // A kill on floor 2 after its checkpoint (no gate banked past it): the resumed run's death keeps floor 2's share as
+        // the uncut climb's does. The resumed bank knows its last gate from the checkpoint (RunBank.RestoreClimb).
+        [Test]
+        public void ADeathOnAResumedFloorWhoseGateWasNotBankedKeepsItsShare()
+        {
+            int seed = SeedWithItems();
+            foreach (RunOutcome outcome in new[] { RunOutcome.Defeat, RunOutcome.Extracted })
+            {
+                var uncutProfile = new PlayerProfile();
+                Climb uncut = Start(seed, uncutProfile);
+                Floor(uncut, 1, 2, gold: 25);
+                Descend(uncut, 1);
+                Floor(uncut, 2, Elites, gold: 40);
+                if (outcome == RunOutcome.Extracted)
+                    uncut.Loot.FloorCleared(2);
+                uncut.Run.End(outcome);
+
+                var profile = new PlayerProfile();
+                Climb climb = Start(seed, profile);
+                Floor(climb, 1, 2, gold: 25);
+                Descend(climb, 1);
+                ClimbStateData checkpoint = Checkpoint(climb);
+                Floor(climb, 2, 2, gold: 10);
+                profile = Reload(profile);
+                Climb resumed = Resume(seed, profile, checkpoint);
+                Floor(resumed, 2, Elites, gold: 40);
+                if (outcome == RunOutcome.Extracted)
+                    resumed.Loot.FloorCleared(2);
+                resumed.Run.End(outcome);
+                Assert.That(Holdings(profile), Is.EqualTo(Holdings(uncutProfile)), outcome.ToString());
+            }
+        }
+
+        // Finding 2: the run's end marks the climb ended in the ledger, in the one save of its end deposit, so a checkpoint
+        // whose deletion failed is refused (CombatSetup.ResumeProblem). A fresh climb on the seed starts the ledger again.
+        [Test]
+        public void TheRunsEndMarksTheClimbEndedInTheSaveOfItsDeposit()
+        {
+            int seed = SeedWithItems();
+            foreach (RunOutcome outcome in new[] { RunOutcome.Extracted, RunOutcome.Defeat, RunOutcome.Victory })
+            {
+                var profile = new PlayerProfile();
+                Climb climb = Start(seed, profile);
+                Floor(climb, 1, 2, gold: 25);
+                Descend(climb, 1);
+                Floor(climb, 2, 3, gold: 40);
+                var saves = new List<PlayerProfile>();
+                profile.Changed += () => saves.Add(Reload(profile));
+                climb.Run.End(outcome);
+
+                Assert.That(saves.Count, Is.EqualTo(1), $"{outcome}: the run's end is one save");
+                PlayerProfile saved = saves[0];
+                Assert.That((saved.Gear.ClimbSeed, saved.Gear.ClimbEnded), Is.EqualTo((seed, true)), outcome.ToString());
+                Assert.That(saved.Gold, Is.EqualTo(climb.Run.GoldBanked), outcome.ToString());
+                Assert.That(saved.Gear.TryBankLootMoment(seed, climb.Loot.Moments), Is.False, "nothing more of the climb banks");
+
+                new RunBank(new RunState(10, 0.5f, 0, seed), saved);
+                Assert.That(saved.Gear.ClimbEnded, Is.False, "a fresh climb on the seed");
+            }
+        }
+
+        // Without resume.txt (a fresh climb, nothing replayed) the gate's one deposit banks what the two events bank alone,
+        // and the run's end what the run and its satchel say: the banked gold, every secured material and booster and the
+        // share of the rest the end keeps. Many seeds, the three ends.
+        [Test]
+        public void AFreshClimbBanksExactlyAsTheTwoEventsDid()
+        {
+            foreach (RunOutcome outcome in new[] { RunOutcome.Extracted, RunOutcome.Defeat, RunOutcome.Victory })
+                for (int seed = 1; seed <= 150; seed++)
+                {
+                    var byEvents = new PlayerProfile();
+                    var byGate = new PlayerProfile();
+                    Climb events = Start(seed, byEvents);
+                    Climb gate = Start(seed, byGate);
+                    int gateSaves = 0;
+                    byGate.Changed += () => gateSaves++;
+                    for (int floor = 1; floor <= 3; floor++)
+                    {
+                        foreach (Climb climb in new[] { events, gate })
+                        {
+                            Floor(climb, floor, 1 + (seed + floor) % 5, gold: 7 * floor + seed % 11);
+                            climb.Loot.BossFelled(floor);
+                        }
+                        if (floor == 3)
+                            break;
+                        Gate(events, floor);
+                        int before = gateSaves;
+                        Descend(gate, floor);
+                        Assert.That(gateSaves - before, Is.EqualTo(1), $"seed {seed} gate {floor}: one save");
+                        Assert.That(Holdings(byGate), Is.EqualTo(Holdings(byEvents)), $"seed {seed} gate {floor}");
+                        Assert.That(gate.Bank.Deposited, Is.EqualTo(events.Bank.Deposited));
+                    }
+                    foreach (Climb climb in new[] { events, gate })
+                    {
+                        if (outcome != RunOutcome.Defeat)
+                            climb.Loot.FloorCleared(3);
+                        climb.Run.End(outcome);
+                    }
+                    Assert.That(Holdings(byGate), Is.EqualTo(Holdings(byEvents)), $"seed {seed} {outcome}");
+                    for (int i = 0; i < GearCurrency.MaterialCount; i++)
+                        Assert.That(gate.Bank.MaterialDeposited((MaterialKind)i), Is.EqualTo(events.Bank.MaterialDeposited((MaterialKind)i)));
+                    for (int i = 0; i < GearCurrency.BoosterCount; i++)
+                        Assert.That(gate.Bank.BoosterDeposited((BoosterKind)i), Is.EqualTo(events.Bank.BoosterDeposited((BoosterKind)i)));
+
+                    // What the run and its satchel say, independent of the bank: no item melted (the bag is far from full).
+                    LootSettlement settlement = gate.Loot.Settlement;
+                    Assert.That(byGate.Gold, Is.EqualTo(gate.Run.GoldBanked), $"seed {seed} {outcome}: gold");
+                    for (int i = 0; i < GearCurrency.MaterialCount; i++)
+                        Assert.That(byGate.Gear.Material((MaterialKind)i),
+                            Is.EqualTo(gate.Loot.SecuredMaterial((MaterialKind)i) + settlement.MaterialsKept[i]), $"seed {seed} material {i}");
+                    for (int i = 0; i < GearCurrency.BoosterCount; i++)
+                        Assert.That(byGate.Gear.Booster((BoosterKind)i),
+                            Is.EqualTo(gate.Loot.SecuredBooster((BoosterKind)i) + settlement.BoostersKept[i]), $"seed {seed} booster {i}");
+                    Assert.That(byGate.Gear.Bag.Count, Is.EqualTo(gate.Loot.Items.Count));
+                }
+        }
     }
 }

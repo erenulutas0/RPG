@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Cryptforge.Art;
 using Cryptforge.Combat;
@@ -18,7 +20,8 @@ namespace Cryptforge.Tests
     // Descend, after the gate's deposits, naming the floor below with the run's seed, hero and state; the run's end drops it.
     // Without the file nothing is written. docs/75 section 11 (step 2b): a start that finds a checkpoint it can resume goes on
     // at its floor with the run as the gate left it; a damaged one starts a fresh run with one warning; without the file a
-    // checkpoint on disk is neither resumed nor touched.
+    // checkpoint on disk is neither resumed nor touched. docs/75 section 14 (the review's fixes): a gate banks in one save, an
+    // ended climb's checkpoint and one with the Outworks' channel open are refused.
     public sealed class ClimbCheckpointFlowTests
     {
         private const string GameplayScene = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -236,6 +239,103 @@ namespace Cryptforge.Tests
             Assert.That(File.Exists(CheckpointPath), Is.True, "Left alone.");
             Assert.That(File.ReadAllBytes(CheckpointPath), Is.EqualTo(before));
         }
+
+        // docs/75 section 14, finding 1: the gate's gold and its loot reach the profile as one change with the climb ledger's
+        // gate (RunBank.SecureGate), so one save carries them: a kill can no longer leave the gold banked and the loot not.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator ADescendBanksTheGatesGoldAndLootInOneSave()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            _setup.Run.AddGold(25);
+            int unsecured = Enumerable.Range(0, GearCurrency.MaterialCount).Sum(i => _setup.Loot.UnsecuredMaterial((MaterialKind)i));
+            Assert.That(unsecured, Is.GreaterThan(0), "Floor 1's clear dropped materials.");
+            int gold = _setup.Profile.Gold, materials = MaterialSum(_setup.Profile);
+            var changes = new List<(int Gold, int Materials, int Gate)>();
+            void Record() => changes.Add((_setup.Profile.Gold, MaterialSum(_setup.Profile), _setup.Profile.Gear.ClimbGateFloor));
+            _setup.Profile.Changed += Record;
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            _setup.Profile.Changed -= Record;
+
+            var expected = (_setup.Profile.Gold, materials + unsecured, 1);
+            Assert.That(expected.Item1, Is.GreaterThanOrEqualTo(gold + 25), "The gate banked the run's unsecured gold.");
+            Assert.That(changes.Where(change => change.Gold != gold || change.Materials != materials), Is.EqualTo(new[] { expected }),
+                "One change: the gate's gold, its materials and the ledger's gate together.");
+            yield return null;
+            PlayerProfile saved = TestProfile.ReadSaved();
+            Assert.That((saved.Gold, MaterialSum(saved), saved.Gear.ClimbGateFloor), Is.EqualTo(expected), "On disk.");
+        }
+
+        // docs/75 section 14, finding 2: the run's end marks the climb ended in the ledger, saved with its deposit. A checkpoint
+        // whose deletion failed (RunCheckpointStore.Clear swallows the failure) is then refused with one warning and dropped.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AnEndedClimbsCheckpointLeftOnDiskIsNotResumed()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            var copies = new Dictionary<string, byte[]>();
+            foreach (string copy in CheckpointCopies)
+            {
+                string path = Path.Combine(TestProfile.Folder, copy);
+                if (File.Exists(path))
+                    copies[path] = File.ReadAllBytes(path);
+            }
+            Assert.That(copies, Is.Not.Empty, "The Descend wrote the checkpoint.");
+            int seed = _setup.Run.Seed;
+
+            GameObject.Find("Vanguard").GetComponent<Health>().ApplyDamage(new DamageContext(PackTestUtility.Lethal));
+            yield return null;
+            Assert.That(_setup.Run.HasEnded, Is.True);
+            Assert.That(AnyCheckpointCopy(), Is.False, "The run's end drops the checkpoint.");
+            PlayerProfile saved = TestProfile.ReadSaved();
+            Assert.That((saved.Gear.ClimbSeed, saved.Gear.ClimbEnded), Is.EqualTo((seed, true)), "The end's save marks the climb ended.");
+
+            // The deletion that failed: the checkpoint is back on disk, its seed still the ledger's.
+            foreach (KeyValuePair<string, byte[]> copy in copies)
+                File.WriteAllBytes(copy.Key, copy.Value);
+            yield return KillTheApp();
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"^\[Climb\] the checkpoint was not resumed \(the profile's climb ledger says the climb ended\): a fresh run starts\."));
+            yield return LoadScene();
+
+            Assert.That(_setup.IsResumedClimb, Is.False);
+            Assert.That(_encounters.FloorNumber, Is.EqualTo(1), "A fresh run on floor 1.");
+            Assert.That(_setup.Run.Level, Is.Zero, "A fresh run has no level yet.");
+            Assert.That(AnyCheckpointCopy(), Is.False, "The ended climb's checkpoint is dropped.");
+        }
+
+        // docs/75 section 14, finding 3: the Outworks' channel is shut at every gate, and a resume never sets the static (it
+        // would have no owner to shut it). A checkpoint saying it was open is refused with one warning and dropped.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator ACheckpointWithTheChannelOpenIsNotResumed()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            yield return KillTheApp();
+
+            var checkpoints = new ClimbCheckpoints(TestProfile.Folder);
+            Assert.That(checkpoints.Load(out RunCheckpoint checkpoint), Is.EqualTo(CheckpointRead.Resumed));
+            ClimbStateData state = ClimbCheckpoints.StateOf(checkpoint.State);
+            Assert.That(state.outworksChannelOpen, Is.False, "Shut at the gate.");
+            state.outworksChannelOpen = true;
+            checkpoint.State = ClimbCheckpoints.StateBytes(state);
+            Assert.That(checkpoints.Write(checkpoint), Is.True);
+            LogAssert.Expect(LogType.Warning,
+                new Regex(@"^\[Climb\] the checkpoint was not resumed \(the Outworks' channel was open at its gate\): a fresh run starts\."));
+            yield return LoadScene();
+
+            Assert.That(_setup.IsResumedClimb, Is.False);
+            Assert.That(_encounters.FloorNumber, Is.EqualTo(1), "A fresh run on floor 1.");
+            Assert.That(FoundryMap.OutworksChannelOpen, Is.False, "Not set from the checkpoint.");
+            Assert.That(AnyCheckpointCopy(), Is.False, "The refused checkpoint is dropped.");
+        }
+
+        private static int MaterialSum(PlayerProfile profile) =>
+            Enumerable.Range(0, GearCurrency.MaterialCount).Sum(i => profile.Gear.Material((MaterialKind)i));
 
         // A checkpoint of floor 2 in this build's envelope and state version, written without playing.
         private static void WriteCheckpoint()
