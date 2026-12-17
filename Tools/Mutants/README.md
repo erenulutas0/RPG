@@ -92,7 +92,8 @@ It passes on main and fails on the mutant (`Failed: 1`). It needs `using System.
 
 Seed 55, a sample of 60 a folder, the filter wide (below). Stopped by the lead when the week's budget ran out: Analytics at 57
 of its 60, Core at 38. Every kill below was checked by hand on a copy (the mutant applied, `Failed: 1` on its test, the rest
-passing). The tests are `Tools/CombatChecks/Mutants{Localisation,Analytics,Monetisation,Core}Tests.cs`. "Open" is a survivor
+passing) but six whose check the stop cut short - `RunTelemetry.cs:1714` and `:1762`, `RewardOfferCoordinator.cs:183`, `:272`
+and `:277`, `ProfileGear.cs:310`: their tests pass on main and fail on the mutant by reading, not yet by a run. The tests are `Tools/CombatChecks/Mutants{Localisation,Analytics,Monetisation,Core}Tests.cs`. "Open" is a survivor
 not yet looked at closely: it needs a test or a word, not a fix. `||` is written `\|\|` in the tables.
 
 ### Localisation/: 60 of 397 mutants, 59 built, 40 killed, 19 survived
