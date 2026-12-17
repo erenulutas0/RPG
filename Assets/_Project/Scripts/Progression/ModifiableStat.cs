@@ -7,7 +7,7 @@ namespace Cryptforge.Progression
     // Percents are summed rather than compounded so stacking stays linear (05_ECONOMY_BALANCING). A Multiply modifier is
     // the gear's own layer (docs/54 section 20): a factor apart from the cards' and tomes' percents. With none the factor
     // is 1 and is never multiplied in, so a stat without gear is the stat it always was, to the bit.
-    public sealed class ModifiableStat
+    public sealed partial class ModifiableStat
     {
         private float _flat;
         private float _percent;
@@ -38,6 +38,14 @@ namespace Cryptforge.Progression
             else
                 _percent += modifier.Amount;
 
+            Recompute();
+        }
+
+        // The value from the sums: one body, never inlined, for a modifier added and for a resume's sums set back
+        // (RestoreClimb, docs/75 section 10), so both round alike in every assembly.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void Recompute()
+        {
             float value = (Base + _flat) * (1f + _percent);
             if (_factor != 1f)
                 value = Factored(value, _factor);

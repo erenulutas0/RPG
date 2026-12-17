@@ -316,3 +316,261 @@ release build writes nothing and plays as before.
 
 Section 7's open question decides where the offer to resume is shown: before the menu, or with the gear's ids kept in the
 checkpoint. Until the owner answers it, step 2 stays behind the same switch.
+
+## 10. Step 2a: the state restored, not replayed (2026-12-17)
+
+**The decision (the lead's, replacing section 6's pick log).** A resume sets the run's state back as it stood at the gate. It does
+not replay the picks.
+- **Exact sums.** `ModifiableStat`'s three sums (`_flat`, `_percent`, `_factor`) are kept by their bits and set back. The value is
+  recomputed through the one body `AddModifier` uses (`Recompute`, never inlined), so it rounds alike in every assembly
+  (the Mono float lesson). Nothing depends on the order the picks came in.
+- **No replay of offers.** The offers' stream index (`_offersCreated`) is set back, never re-drawn. A replay would have to draw
+  every offer and book again in its order, with the hero's level and luck as they were at each.
+- **Floats by their bits.** Every float is an `int` of its bits (`ClimbBits`), so JsonUtility's text cannot round it.
+- **Definitions by id.** Cards, tomes, weapons, evolutions and the relic are found by id among the build's own objects
+  (section 3's three traps: no identity-keyed dictionary is copied, no definition is copied, every callback is the fresh
+  build's).
+
+### The classes and what each keeps
+
+Each class has a `Resume.cs` file of its own (`partial`), with an `internal` `CaptureClimb` and `RestoreClimb`. The data is
+`Core/ClimbStateData` (version 2): public fields, nested `[Serializable]` classes and arrays only.
+
+| Class (file) | What it keeps |
+|---|---|
+| `RunState` | the six numbers (step 1's fields). Silent: no event, since a pending-upgrades event would draw an offer |
+| `ModifiableStat` | the three sums, by their bits |
+| `HeroStats` | each stat's sums and the guard's armour. Raises `Changed` once, so the binding sets the maximums |
+| `UpgradeService` | each card's stacks and each tome's level by id; the evolutions by weapon id; `_offersCreated`; books, evolutions and overlevels taken; the hold and the sitting; the crowd-only flag. It puts the weapons back first (below). An offer open at the gate is drawn again at its index (`offerOpen`) |
+| `WeaponLoadout` | each slot's id and level, the tomes' global record (replayed onto a weapon picked up later), the gear's share factor |
+| `WeaponRuntime` | each of the eight stats' sums, `_cooldown`, both shares, `Seed`, `AttacksMade`, the pulse, splinter, kill-burst and mine counters, the last strike's facts |
+| `HealthState` | the maximum and the health held, armour's share, a ward, Phase Dash's guard, the healing factor |
+| `HeroStamina` | the bar's length and what it holds |
+| `HeroMotion` | where the hero stands, and its walk |
+| `AbilityRuntime` | the cooldown (as the gear left it), what is left of it, the effect's seconds, the uses; the kind is checked |
+| `RelicRuntime` | the second wind spent and the triggers; the relic is checked by id |
+| `MomentumState` | the stride walked, its clock, the crits spent |
+| `HeroDash` | the travel and guard left, the guard's frame, the heading, the dashes |
+| `RetortState` | the halo's bank, all it banked, the flares |
+| `KindleState` | the stacks and the kindled shots. Its target is an enemy of the floor above, gone; the next shot starts again, as it would have |
+| `PitEruptionClock` | the seconds |
+| `EmberMineField` | the mines laid, expired and replaced. **Found by the proof, not in section 2's list:** the count laid is the next spot's turn (`EmberMineRule.Spot`), so a field begun again lays the resumed floor's mines elsewhere |
+| `GroundDrops` | the next drop's serial, the magnet's first serial, both reaches. Also not in section 2 |
+| `EncounterProgress` | the encounters begun over the climb, the last one's clock, hits and wait. Also not in section 2 |
+| `RunLoot` | the stream's index (`RestoreMoments`), the secured arrays, the gift owed, the floor last cleared (the gate the bank's ledger knows), the items dropped |
+| `RunBank` | the ledger, through `RestoreLedger` |
+
+**Weapons picked up are put back by id.** `UpgradeService.RestoreClimb` makes each weapon past the starting one from its own
+card, adds it to the loadout and raises `WeaponAcquired`, so whoever drives or shows a weapon wires it afresh. Only then does
+`WeaponLoadout.RestoreClimb` set the levels, the global record and each runtime's state over whatever the wiring did.
+
+**The order** (the simulation's `RestoreClimb`, and the scene's in step 2b):
+1. `RunBank.RestoreClimb` (the ledger), then `RunLoot.RestoreClimb`, before anything drops or is secured.
+2. `RunState.RestoreClimb`.
+3. `HeroStats.RestoreClimb`: the binding sets the maximum health, the walk and the bar.
+4. `UpgradeService.RestoreClimb`: the weapons, the loadout, the cards.
+5. `HealthState`, `HeroStamina`, `HeroMotion`: what the binding cannot set.
+6. The skills, the relic, the stride, the dashes, the halo, the kindling, the pit, the drops, the encounters, the mines.
+
+### Left out, and why
+
+- **`UpgradeService.LastSelected`:** the offer the last pick came from. Telemetry and `RunFeedbackView` read it only as a pick
+  is answered.
+- **`RunBank.ItemDeposits`:** the result screen's list of the items stored and melted. They are `ItemInstance`s with the
+  profile's uids. **The lead decides:** keep their uids in the checkpoint, or show only the resumed part's.
+- **`RunBank._gateFloor`, `_gateBanks`:** the gate's decision, made again at the next gate's first deposit from the profile's
+  ledger.
+- **What the floor above leaves:** its enemies and packs, a strike's scratch (`WeaponRuntime._felled`), the kill reward's guard
+  over dead enemies (`RewardService._rewarded`), the kindling's target, a mine's empty slots. The floor below is built anew.
+- **The MonoBehaviours' own state, listed, not faked** (the simulation carries its stand-ins, below):
+  - `ChestSpawner._chestIndex`, `ChestsOpened`, `BooksTaken`;
+  - `HeroMovementInput`'s last heading (Phase Dash's heading without a stick);
+  - the `HeroKit` counters (`PassiveKills`, `ArmourPrevented`, `RetortDealt`, `ArcJumps`, `ArcDealt`, `OverclockSeconds`,
+    `KindleDealt`, `Marks`, `MarkDealt`, `MarkedKills`) and the Beaconkeeper's mark;
+  - `RunTelemetry`'s counters;
+  - `EncounterController`'s rooms on earlier floors and the floor-kind decisions.
+
+  Only their pure parts (`RetortState`, `KindleState`, `HeroDash`, `EncounterProgress`, `EmberMineField`) are covered here.
+  `HeroKits.cs` and `ChestSpawner.cs` are not in the checks.
+
+### The proof (`Tools/CombatChecks/ClimbRestoreTests`, `DescentSimulation.Restore.cs`)
+
+The simulation's part of the proof lives in `Tools/CombatChecks`, not in `Tests/Support`: the restores are `internal` to
+Project.Gameplay, and only the checks compile everything as one assembly.
+
+**Each cut:**
+1. A climb is played to a gate exactly as `ClimbToGate` plays it (`CutAtGate`).
+2. Its state is captured through the classes' `CaptureClimb` alone (`CaptureState`), then written to text and read back.
+   The checks cannot call JsonUtility, so System.Text.Json stands in, over the same public fields. `ClimbStateData`'s sections
+   hold no dictionary, property or float, so both write the same fields.
+3. **A fresh run** is built the way a resume builds it: the same seed, hero, tier and levers, and the floors above walked
+   through without a frame played (`BuildBelowGate`: the Descends' structure, the deeper start). It checks that it opened the
+   checkpoint's `hallsOnEarlierFloors`.
+4. The state is restored into it in the order above.
+5. The simulation's own part is carried (below), and the floor's start is noted again with the hero where it stood
+   (`NoteFloorStart`).
+6. The run plays on. The floors below are compared value by value, floats by their bits, with the uncut climb's, exactly as
+   `ClimbCheckpointTests` compares them.
+
+**The simulation's own part.** `CarrySimulation` copies every value field of `FoundryRun` that the fresh build did not make
+alike, plus the pilot's dice and the research clocks. It never copies a field holding a game object. These fields are the
+simulation's stand-in for the scene, not the game's state:
+- its fixed-step clock (`_seconds`, `_frame`, the floor's, room's and wave's start times);
+- the pilot's hands (`_dice`, lapses, aims);
+- the chest (`_chestIndex` and the chest's spot and reward);
+- the walk step's heading.
+
+`WhatTheSimulationCarries` leaves each out in turn (table below).
+
+**The graph.** `ARestoredRunIsTheCutButTheFloorAbovesLeftovers` walks the restored run and the cut side by side (`GraphDiff`:
+every field, floats by bits, collections in order, shared definitions by reference) before the first frame. Every
+difference must be a listed leftover of the floor above (the `Leftover` pattern). This catches state that the floors below
+happened not to read.
+
+**Results:**
+
+| Test | Hands, seeds | Cuts | Differing |
+|---|---|---|---|
+| `AClimbRestoredAtAnyGateEndsAsTheUncutOne` (default batch) | careful, 1-2, six heroes, every gate | 56 | 0 |
+| `ARestoredRunIsTheCutButTheFloorAbovesLeftovers` (default batch) | clumsy, 1-2 | 21 | 0 |
+| `ClimbRestoreResearch.TwoHundredSeedsSixHeroesEveryGate` | careful and clumsy, 1-200 | 8,664 | 0 |
+
+`ClimbRestoreResearch.TwoHundredSeedsSixHeroesEveryGate` (seeds 1-200, about 30 minutes on 9 threads) reaches the same cuts as
+section 3's whole-graph copy:
+
+| Hands | Vanguard | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|
+| careful: cuts compared (differing) | 939 (0) | 971 (0) | 877 (0) | 997 (0) | 981 (0) | 909 (0) |
+| clumsy: cuts compared (differing) | 346 (0) | 621 (0) | 279 (0) | 918 (0) | 627 (0) | 199 (0) |
+
+**8,664 cuts, none differing,** now through the explicit restore alone, with no reflective copy of the game's objects.
+
+Unit tests restore what the six-stage climb never holds at a gate:
+- the legacy engine with an offer open and a book taken, on new option objects (`TheLegacyEngineIsRestoredWithItsOpenOffer`);
+- a spent second wind (`ASpentSecondWindStaysSpent`);
+- the satchel and the bank, with the run's end depositing what the uncut climb's does (`TheSatchelAndTheBankAreRestored`);
+- a live movement budget, the magnet's serials and a ward (`ABudgetTheMagnetAndAWardAreRestored`);
+- the floats' bits through the text: negative zero, NaN, the extremes (`TheStateSurvivesItsTextExactly`).
+
+### Fails without
+
+`ClimbRestoreResearch.EachRestoreIsNeeded` checks each piece in turn. A whole restore is left out, or a piece of the captured
+state is spoilt to what a fresh run below the gate holds. It runs both proofs:
+- the floors below: careful hands, seeds 1-2, six heroes, 12 climbs;
+- the graph: careful and clumsy hands.
+
+A class the climb never exercises is answered by its unit test, with the restore commented out.
+
+| Piece left out (restore commented out, or its data spoilt to a fresh run's) | Floors below differ (careful, 12 climbs) | Graph differs (clumsy, 12 climbs) | Unit test that fails |
+|---|---|---|---|
+| `RunState` | 12 | 6 | |
+| `HeroStats` (whole) / its sums | 12 / 12 | 6 / 6 | |
+| `UpgradeService` (whole) | 12 | 6 | |
+| - stacks / `_offersCreated` / tome levels | 12 / 12 / 12 | 6 / 6 / 6 | |
+| - evolutions taken (`_evolved`) / `EvolutionsTaken` | 2 / 12 | 1 / 5 | |
+| - `BooksGranted` | 0 | 3 | |
+| - an offer open at the gate drawn again | | | `TheLegacyEngineIsRestoredWithItsOpenOffer` |
+| - the legacy engine's one weapon | | | `TheLegacyEngineIsRestoredWithItsOpenOffer` |
+| `WeaponLoadout`: levels / global record | 12 / 0 | 6 / 6 | |
+| `WeaponRuntime`: stat sums / `AttacksMade` | 12 / 8 | 6 / 6 | `AWeaponMidCooldownIsRestored` (`AttacksMade`) |
+| - `_cooldown` | 0 | 0 | `AWeaponMidCooldownIsRestored` |
+| - fired counters / last strike | 0 / 0 | 4 / 6 | |
+| `HealthState` (whole) / the health held | 12 / 12 | 6 / 6 | |
+| - the ward | | | `ABudgetTheMagnetAndAWardAreRestored` |
+| `HeroStamina` | 0 | 0 (24*) | `ABudgetTheMagnetAndAWardAreRestored` |
+| `HeroMotion` (whole) / the position | 12 / 12 | 6 / 6 | |
+| `AbilityRuntime` (whole) / `Remaining` / `UsesMade` | 1 / 1 / 0 | 6 / 3 / 6 | |
+| `MomentumState` | 2 | 1 | |
+| `HeroDash` | 0 | 3 of 24* | |
+| `RetortState` | 1 | 2 | |
+| `KindleState` | 0 | 2 of 24* | |
+| `PitEruptionClock` | 12 | 6 | |
+| `EmberMineField` (whole) / the count laid | 6 / 6 | 3 / 3 | |
+| `GroundDrops` (whole) / the serial | 0 / 0 | 6 / 6 | `ABudgetTheMagnetAndAWardAreRestored` (the magnet's first serial) |
+| `EncounterProgress` (whole) / the number | 0 / 0 | 6 / 6 | |
+| `RelicRuntime` | | | `ASpentSecondWindStaysSpent` |
+| `RunLoot`: moments / secured / gift owed / last floor cleared / items | | | `TheSatchelAndTheBankAreRestored`, each |
+| `RunBank`: the ledger | | | `TheSatchelAndTheBankAreRestored` |
+
+How to read it:
+- A climb counts once, however many of its gates differ. A climb that reached no gate cannot fail: clumsy hands reach a gate
+  in 6 of the 12 climbs.
+- \* These rows were run again with the graph over careful and clumsy hands (24 climbs). Clumsy hands alone never brought
+  a Beaconkeeper or a Riftblade dash to a gate.
+- **Every piece fails at least one proof.** A 0 in the floors column means the six-stage climb happens not to read that piece
+  on the floors below:
+  - counters (only a report reads them);
+  - the global record (it matters only to a weapon picked up after the gate, and these climbs hold three by then);
+  - the drops' serial (the magnet is off as shipped);
+  - the cooldowns (every weapon is ready again at a gate);
+  - the budget (off as shipped).
+- **`Seed` and the shares are not left out on their own.** `WeaponLoadout.TryAdd` derives the seed again (`SeedFor`) and
+  `HandShares` derives the shares, so their restore sets back the same value. They are kept so the checkpoint is exact on
+  its own.
+
+### What the simulation carries itself
+
+`ClimbRestoreResearch.WhatTheSimulationCarries` leaves each carried field out in turn. It runs careful and clumsy hands,
+seeds 1-3, six heroes and every gate: 36 climbs. The fields were found in cuts at gates 1-3. Fields that only a floor 4 or 5
+rule sets (`_ruleClock`, `_ashTideCounted`) were carried but not left out.
+
+| Field | Climbs that differ without it | What it stands for in the game |
+|---|---|---|
+| `_seconds`, `_floorStartedAt` | 27 of 36 (without `_seconds` the floor's clock runs backwards and the simulation throws) | the simulation's fixed-step clock. The game's floor clock starts again on the resumed floor and needs nothing |
+| `_dice`, `_lapseUntil`, `_nextLapseAt` | 27 of 36 each | the pilot's human hands, whose dice run on across gates (section 5). The game has none |
+| `_chestIndex` | 14 of 36 | **`ChestSpawner._chestIndex`**, the chests' stream index (section 2). The scene must carry it |
+| `_chestY` | 16 of 36 | **A chest left closed at the gate.** It stays where it stood until the floor below's first wave places the next one, and the hero can still open it. The scene's `ChestSpawner` keeps it the same way. The scene must carry it (spot, reward, open), or the lead decides a resume drops it |
+| the other 35 (aims, marks, the floor above's rule and gate positions, the wait's tallies, `_frame`, the walk step's heading, `_lastHeroHit`, `_lastStrike`, the chest's other fields) | 0 of 36 each | leftovers of the floor above, or read only after the floor below sets them again |
+
+The walk step's heading (`_dashHeadingX/Y`, `_lastHeadingX/Y`, `HeroMovementInput`'s in the scene) never changed a climb here.
+It is listed so the scene can decide.
+
+### What is left for the scene (step 2b)
+
+1. **`RunStartRequest`** carries "resume" and the seed (today it carries neither).
+2. **`CombatSetup.Awake`** loads the checkpoint before anything is built and drops it with its reason when it is not `Resumed`.
+   On a resume it then:
+   - builds the run with the checkpoint's seed, hero and tier;
+   - builds `RunBank` with **`resumedClimb: true`**;
+   - never calls `CatchUpToStartFloor` (a deeper start's catch-up levels): the restore replaces them.
+3. **`EncounterController.Initialize`** at the checkpoint's floor. Today `DescentStart.IsStart` allows only the map choice's
+   floors, so a resume at floors 4-6 needs its own path. It needs:
+   - `StartFloorNumber` set to the checkpoint's `startFloor`, not to the floor resumed;
+   - `_roomsClearedOnEarlierFloors` from the checkpoint;
+   - `_hallsOnEarlierFloors` from `DescentFloor`, checked against the checkpoint's, as the simulation checks it;
+   - its `EncounterProgress` handed to `RestoreClimb` (it is private today).
+4. **The restores, in section 10's order, before the first wave forms.** The first wave forms round the hero, so
+   `HeroMotion.RestoreClimb` must come first, then the hero's transform from it.
+   - The listeners must be wired before `UpgradeService.RestoreClimb` raises `WeaponAcquired` for each weapon picked up:
+     `AttackController`'s and the Riftblade's Daggers' reach (`RiftbladeReachRule.Extend`).
+   - The listeners must be wired before `HeroStats.RestoreClimb` raises `Changed`: `HeroStatsBinding`.
+   - `AbilityController`'s slots in order (skill 1, then 2 and 3) take `abilities`.
+   - The Ember Mines' field is `AttackController`'s. It must exist with the checkpoint's count before the first lay.
+5. **Filling the sections at the write.** `WriteClimbCheckpoint` fills only step 1's fields. Each section is one call:
+   `Run.CaptureClimb(state)`, `Upgrades.CaptureClimb(state)`, `HeroStats.CaptureClimb()`, and so on. The scene's objects that
+   hold them are named in the table above.
+6. **The views refreshed** after the restore: `RunState` raises nothing, and the HUD, the XP bar, the weapon cards and the
+   skill buttons read the state afresh.
+7. **The scene's own state** listed under "Left out", carried by fields of the checkpoint the scene adds.
+8. **`FoundryMap.OutworksChannelOpen`** set from the checkpoint (section 4).
+9. **Telemetry's continue event.**
+
+### For the lead to decide
+
+1. **Step 1's flat fields:** `health`, `maximumHealth`, `stamina`, `weaponIds`, `weaponLevels` are written as floats and ids.
+   Step 2a's restore reads the sections (`healthState`, `staminaState`, `loadout`) instead. Drop the flat ones in step 2b,
+   or keep them for a reader of the file.
+2. **The result screen's item deposits** across a resume (see "Left out").
+3. **An offer open at the gate** is drawn again at its index from the restored state. It is the same offer unless something
+   changed the eligible cards between its draw and the gate. The game opens no offer after a floor's sweep, so this should
+   never happen; the restore throws if the offer cannot be drawn.
+4. **The floor-kind decisions** (open map, Outworks, new floors on floor 1): the six-stage climb plays none of them, so the
+   proof does not cover them. They decide floor 1 only, which a resume (floor 2 or deeper) never replays.
+5. **The gear at resume (section 7):** `AbilityRuntime.Cooldown`, the shares and the reaches are restored as the gear left
+   them at the gate. Gear changed at the Anvil between the kill and the resume would not apply to them, while the binding's
+   maximums would follow the new gear. Decide with section 7.
+6. **A chest left closed at the gate** stays on the floor below in the scene and in the simulation, and it can still be opened
+   there. A resume carries it (`ChestSpawner`'s spot, reward and open flag, beside `_chestIndex`) or drops it.
+7. **The proof's own scope.** `CarrySimulation` copies the simulation's value fields that the fresh build left apart. That
+   is the simulation's stand-in for the scene and its pilot, listed above. The game's objects come only through
+   `ClimbStateData`, and the graph test holds every difference to the listed leftovers.

@@ -5,7 +5,7 @@ namespace Cryptforge.Combat
 {
     // The hero's position on the arena floor and how it walks: a steering direction from the player's drag, a fixed speed,
     // and the platform's edge as a wall. The floor origin is the arena's centre, where every run starts.
-    public sealed class HeroMotion
+    public sealed partial class HeroMotion
     {
         // How far inside the platform's rim the hero stops, so the feet never hang over the void.
         public const float EdgeMargin = 0.6f;

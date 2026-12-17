@@ -10,7 +10,7 @@ namespace Cryptforge.Progression
     // This holds numbers and nothing else. HeroStatsBinding is what pushes them into the health, the motion and the
     // movement budget, and both the scene and the Descent simulation call it, so one card changes one fight the same
     // way in both.
-    public sealed class HeroStats
+    public sealed partial class HeroStats
     {
         // Armor is not a percentage: it is a pool that buys reduction with diminishing returns, reduction =
         // armor / (armor + Softness), so 50 armor takes a third off, 100 takes half, and no amount ever takes it all.

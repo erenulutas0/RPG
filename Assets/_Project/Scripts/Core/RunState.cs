@@ -3,7 +3,7 @@ using System;
 namespace Cryptforge.Core
 {
     // Temporary per-run progression. Nothing here is persisted; a new Play session starts at zero.
-    public sealed class RunState
+    public sealed partial class RunState
     {
         private readonly int _experiencePerLevel;
         private readonly int _experienceGrowth;

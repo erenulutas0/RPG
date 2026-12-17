@@ -76,7 +76,7 @@ namespace Cryptforge.Combat
     // each with its spot and its age on combat time (held with the fight while the boss's reveal holds it, as a burn is).
     // Plain state, stepped by whoever owns the weapon - the simulation's run, the scene's attacker - so both keep the same
     // field. A floor's end clears it (the mines go out with the floor they were laid on).
-    public sealed class EmberMineField
+    public sealed partial class EmberMineField
     {
         private readonly float[] _x;
         private readonly float[] _y;

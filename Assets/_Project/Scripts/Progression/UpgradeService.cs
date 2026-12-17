@@ -38,7 +38,7 @@ namespace Cryptforge.Progression
     // offer is first a kind of pick - a new weapon, a level of a carried one, a new tome, a level of a held one, or a
     // general card - drawn from OfferWeights, and then a card of that kind. Without them it is the engine every run so
     // far has played, untouched: nothing below that reads the loadout runs unless one was handed in.
-    public sealed class UpgradeService
+    public sealed partial class UpgradeService
     {
         // At most three distinct tomes (the report's 40 section 6.2), each to the level a weapon reaches.
         public const int MaxTomes = 3;

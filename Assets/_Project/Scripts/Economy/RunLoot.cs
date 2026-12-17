@@ -33,7 +33,7 @@ namespace Cryptforge.Economy
     // a share of what the floor it ended on dropped (half: floor of the materials, a seeded coin per booster). Items are
     // always kept (the lead, 2026-11-16): each goes to the profile the moment it drops (RunBank). Nothing here touches the
     // fight: loot is never on the ground, and its draws are its own stream (RunRandom.Loot).
-    public sealed class RunLoot
+    public sealed partial class RunLoot
     {
         private readonly RunState _run;
         private readonly ItemTemplate[] _items;

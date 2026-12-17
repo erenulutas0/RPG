@@ -37,7 +37,7 @@ namespace Cryptforge.Combat
     }
 
     // The eruption clock: it runs only while a fight is on.
-    public sealed class PitEruptionClock
+    public sealed partial class PitEruptionClock
     {
         public float Seconds { get; private set; }
         public bool IsWarning => Seconds >= PitEruptionRule.Period - PitEruptionRule.Warning;

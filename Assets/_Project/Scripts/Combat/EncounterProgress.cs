@@ -3,7 +3,7 @@ using System;
 namespace Cryptforge.Combat
 {
     // Rules for one encounter at a time: per-fight hits and scaled clear time, and when the next fight may start.
-    public sealed class EncounterProgress
+    public sealed partial class EncounterProgress
     {
         private readonly float _advanceDelay;
         private float _waited;

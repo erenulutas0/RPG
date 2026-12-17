@@ -16,7 +16,7 @@ namespace Cryptforge.Combat
     }
 
     // A per-attacker snapshot. Definitions are never mutated by combat; upgrades modify these runtime stats.
-    public sealed class WeaponRuntime
+    public sealed partial class WeaponRuntime
     {
         // Safety floors, not balance values: damage cannot go negative and cadence cannot stall.
         private const float MinimumDamage = 0f;

@@ -11,7 +11,7 @@ namespace Cryptforge.Combat
     // Spending is measured in seconds of movement: a full bar buys Bar seconds of walking, and standing refills it at
     // Refill bar-seconds for every second the hero really stands. "Really" is displacement, not the steer that was
     // asked for: a steer under the dead band, or one into the rim, moves nothing and so costs nothing.
-    public sealed class HeroStamina
+    public sealed partial class HeroStamina
     {
         // Part 5's recommended setting. The empty speed matters more than the refill: at 0.7 the hero still outwalks a
         // Grunt on an empty bar and the budget does nothing, at 0 it is pinned in place and reads as a punishment.
