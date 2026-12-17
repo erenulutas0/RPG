@@ -10,11 +10,20 @@ using Cryptforge.Mutants;
 //   dotnet run --project Tools/Mutants -c Release -- --source E:/Cryptforge-server --work E:/server-tmp/mutants
 //       --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel" [--max 60] [--seed 39]
 //       [--out E:/server-tmp/mutants-arena.md] [--fresh]
-var options = new Dictionary<string, string>(StringComparer.Ordinal);
-for (int i = 0; i + 1 < args.Length; i += 2)
-    options[args[i].TrimStart('-')] = args[i + 1];
-if (args.Contains("--fresh"))
-    options["fresh"] = "1";
+//
+// Options come in any order, `--name value` or `--name=value`; --fresh deletes the work copy first. Without it the copy is
+// still checked against the source by hash every run (Copy.Prepare).
+Dictionary<string, string> options;
+try
+{
+    options = Options.Parse(args);
+}
+catch (ArgumentException e)
+{
+    Console.Error.WriteLine(e.Message);
+    Console.Error.WriteLine("Options: --source --work --folder --filter --max --seed --out (each with a value), --fresh.");
+    return 1;
+}
 string source = Path.GetFullPath(options.GetValueOrDefault("source", "."));
 string work = Path.GetFullPath(options.GetValueOrDefault("work", Path.Combine(Path.GetTempPath(), "cryptforge-mutants")));
 string folder = options.GetValueOrDefault("folder", "Assets/_Project/Scripts/Arena");
@@ -29,7 +38,11 @@ if (work.StartsWith(source.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, Str
     return 2;
 }
 
-Copy.Prepare(source, work, options.ContainsKey("fresh"));
+Copy.Sync sync = Copy.Prepare(source, work, options.ContainsKey("fresh"));
+Console.WriteLine($"work copy checked by hash: {sync.Files} files, {sync.Copied} copied, {sync.Deleted} deleted");
+// A stopped run puts the mutated file back before it goes (a run killed outright: the next run's hash check does).
+Console.CancelKeyPress += (_, _) => Guard.Restore();
+AppDomain.CurrentDomain.ProcessExit += (_, _) => Guard.Restore();
 string project = Path.Combine(work, "Tools", "CombatChecks", "CombatChecks.csproj");
 Console.WriteLine($"work copy at {work}; baseline build and tests ({filter}) ...");
 if (Run.Dotnet($"build \"{project}\" -c Release -p:NuGetAudit=false", work, TimeSpan.FromMinutes(15)) != 0 ||
@@ -54,8 +67,10 @@ var results = new List<(Mutant Mutant, string Verdict)>();
 var watch = Stopwatch.StartNew();
 foreach (Mutant m in chosen)
 {
+    byte[] bytes = File.ReadAllBytes(m.File);
     string original = File.ReadAllText(m.File);
     string verdict;
+    Guard.Hold(m.File, bytes);
     try
     {
         File.WriteAllText(m.File, Mutator.Apply(original, m));
@@ -69,7 +84,7 @@ foreach (Mutant m in chosen)
     }
     finally
     {
-        File.WriteAllText(m.File, original);
+        Guard.Restore();
     }
     results.Add((m, verdict));
     Console.WriteLine($"{results.Count,3}/{chosen.Count} {verdict,-18} {m}");
@@ -92,27 +107,6 @@ if (report != null)
     File.WriteAllText(report, page);
 Console.WriteLine(page);
 return 0;
-
-static class Compiled
-{
-    // The full paths of every source file a project's <Compile Include> items name (a * in a file name is a pattern).
-    public static HashSet<string> Files(string project)
-    {
-        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string folder = Path.GetDirectoryName(project)!;
-        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(project), "<Compile Include=\"([^\"]+)\""))
-        {
-            string include = m.Groups[1].Value.Replace('\\', '/');
-            string dir = Path.GetFullPath(Path.Combine(folder, Path.GetDirectoryName(include) ?? "."));
-            string name = Path.GetFileName(include);
-            if (!Directory.Exists(dir))
-                continue;
-            foreach (string file in Directory.GetFiles(dir, name))
-                files.Add(Path.GetFullPath(file));
-        }
-        return files;
-    }
-}
 
 static class Run
 {
@@ -137,44 +131,5 @@ static class Run
             return TimedOut;
         }
         return process.ExitCode;
-    }
-}
-
-static class Copy
-{
-    // The parts Tools/CombatChecks compiles and reads (the CI workflow's sparse set).
-    private static readonly string[] Parts =
-    {
-        "Assets/_Project/Scripts", "Assets/_Project/Tests", "Assets/_Project/Data", "Assets/_Project/Resources/Localisation",
-        "Assets/_Project/Resources/DevelopmentHeroes", "Tools/CombatChecks", "Tools/BalanceRule", "Tools/Release", "docs/research"
-    };
-
-    public static void Prepare(string source, string work, bool fresh)
-    {
-        if (fresh && Directory.Exists(work))
-            Directory.Delete(work, true);
-        if (Directory.Exists(Path.Combine(work, "Tools", "CombatChecks")))
-            return;
-        foreach (string part in Parts)
-            Tree(Path.Combine(source, part), Path.Combine(work, part));
-    }
-
-    private static void Tree(string from, string to)
-    {
-        if (!Directory.Exists(from))
-            return;
-        Directory.CreateDirectory(to);
-        foreach (string file in Directory.GetFiles(from))
-        {
-            if (!file.EndsWith(".meta", StringComparison.Ordinal))
-                File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
-        }
-        foreach (string dir in Directory.GetDirectories(from))
-        {
-            string name = Path.GetFileName(dir);
-            if (name is "bin" or "obj" or "TestResults")
-                continue;
-            Tree(dir, Path.Combine(to, name));
-        }
     }
 }
