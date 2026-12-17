@@ -125,6 +125,12 @@ namespace Cryptforge.Tests
                     continue;
                 }
                 device.Runs++;
+                // docs/75 section 13: a climb killed and resumed is one run of the owner's, its resumes counted beside it.
+                if (run.Resumes > 0)
+                {
+                    device.ResumedRuns++;
+                    device.Resumes += run.Resumes;
+                }
                 foreach ((int floor, float seconds) in run.Cleared)
                     device.Floors.Add(new FoundryGate.DeviceFloor
                         { HeroId = run.HeroId, Floor = floor, Cleared = true, Seconds = seconds, Finale = floor == run.FinaleFloor });
@@ -321,6 +327,16 @@ namespace Cryptforge.Tests
             public SkillTally[] Skills = { new SkillTally(), new SkillTally(), new SkillTally() };
             // run_end's or run_interrupted's active_sec: the run's play the skills' uses are read over.
             public float ActiveSeconds = float.NaN;
+            // docs/75 section 13: a climb killed and resumed in a later launch (run_resume under this run's id) is one run.
+            // Resumes counts its run_resume lines; each gap runs from the part before it's last line to the resumed part's
+            // opening (its first wave and a second, or its first seconds): the app was dead, then loading, never in play.
+            public int Resumes;
+            public List<(DateTime From, DateTime To)> Gaps = new List<(DateTime, DateTime)>();
+
+            // Whether a moment, or a window from-to, falls between two parts of the run (the slack after a part's last line
+            // is still that part's).
+            public bool InGap(DateTime at) => Gaps.Any(g => g.From.AddSeconds(SlackSeconds) < at && at < g.To);
+            public bool CrossesGap(DateTime from, DateTime to) => Gaps.Any(g => g.From.AddSeconds(SlackSeconds) < to && from < g.To);
         }
 
         // One skill slot of one run: its uses, the taps the HUD refused (by reason: planted since 2026-12-04, an unknown one
@@ -391,16 +407,39 @@ namespace Cryptforge.Tests
         // since 2026-12-04 a later launch writes one line under an earlier run's id - the result of an offer that launch's
         // app left open and never came back to (reward_result "left", docs/58 7.3) - which tells nothing of the run's floors
         // and must not stand for a run whose own lines rotated away.
+        //
+        // docs/75 section 13 (development/resume.txt): a climb killed below a gate goes on in a later launch, whose session
+        // writes run_resume under the run's id and then the run's lines through to its run_end (or the next kill's
+        // run_interrupted). Those lines - a later session's, from its run_resume on - are the run's too, read after the
+        // parts before them: the killed part's run_interrupted is then no end, and the run is read once with its resumes
+        // counted. The floor resumed is played again from its start, so what an earlier part logged of it and below is
+        // dropped at the run_resume; the counters run_end writes (floors_completed, active_sec) are the whole climb's,
+        // carried through the checkpoint.
         public static List<RunRecord> Runs(IEnumerable<TelemetryEvent> events)
         {
+            List<TelemetryEvent> all = events.ToList();
+            var resumedFrom = new Dictionary<(string, string), long>();
+            foreach (TelemetryEvent e in all)
+                if (e.Name == "run_resume" && e.Run != null && e.Session != null && !IsOwnRun(e) &&
+                    (!resumedFrom.TryGetValue((e.Session, e.Run), out long seq) || e.Seq < seq))
+                    resumedFrom[(e.Session, e.Run)] = e.Seq;
+            bool OfTheRun(TelemetryEvent e) => e.Run != null &&
+                (IsOwnRun(e) || resumedFrom.TryGetValue((e.Session, e.Run), out long from) && e.Seq >= from);
+
             var runs = new List<RunRecord>();
-            foreach (IGrouping<string, TelemetryEvent> group in events.Where(e => e.Run != null && IsOwnRun(e)).GroupBy(e => e.Run))
+            foreach (IGrouping<string, TelemetryEvent> group in all.Where(OfTheRun).GroupBy(e => e.Run))
             {
-                TelemetryEvent[] lines = group.OrderBy(e => e.Seq).ToArray();
+                // The run's own session first, then each resumed part in the order it began, each part's lines in order.
+                TelemetryEvent[] lines = group.GroupBy(e => e.Session)
+                    .OrderBy(part => IsOwnRun(part.First()) ? 0 : 1).ThenBy(part => part.Min(e => e.Utc))
+                    .SelectMany(part => part.OrderBy(e => e.Seq)).ToArray();
                 var run = new RunRecord { Id = group.Key, Start = lines[0].Utc, End = lines[lines.Length - 1].Utc };
                 int floor = 0, lastCleared = 0;
                 float clearedSeconds = 0f;
                 DateTime? firstWave = null;
+                // The resumed parts: where each began, the line before it, and its first wave.
+                var parts = new List<(DateTime From, DateTime Start, DateTime? FirstWave)>();
+                DateTime previous = lines[0].Utc;
                 foreach (TelemetryEvent e in lines)
                 {
                     JsonElement f = e.Fields;
@@ -466,8 +505,10 @@ namespace Cryptforge.Tests
                             }
                             break;
                         case "wave_start":
-                            if (!firstWave.HasValue)
+                            if (!firstWave.HasValue && parts.Count == 0)
                                 firstWave = e.Utc;
+                            if (parts.Count > 0 && !parts[parts.Count - 1].FirstWave.HasValue)
+                                parts[parts.Count - 1] = (parts[parts.Count - 1].From, parts[parts.Count - 1].Start, e.Utc);
                             break;
                         case "horde_sample":
                             run.Samples.Add((e.Utc, Int(f, "horde_alive", 0) + Int(f, "wave_alive", 0)));
@@ -503,8 +544,35 @@ namespace Cryptforge.Tests
                             run.Result = "interrupted";
                             run.ActiveSeconds = Float(f, "active_sec");
                             break;
+                        case "run_resume":
+                            // The part before ended here: its run_interrupted is no end, and the floor resumed (and any below
+                            // it) is played again from its start.
+                            run.Resumes++;
+                            parts.Add((previous, e.Utc, null));
+                            run.End = lines[lines.Length - 1].Utc;
+                            run.Result = null;
+                            run.Cause = null;
+                            run.Seconds = float.NaN;
+                            run.ActiveSeconds = float.NaN;
+                            int resumedAt = Int(f, "floor_index", 0);
+                            if (resumedAt > 0)
+                            {
+                                run.Cleared.RemoveAll(c => c.Floor >= resumedAt);
+                                clearedSeconds = run.Cleared.Sum(c => c.Seconds);
+                                lastCleared = run.Cleared.Count > 0 ? run.Cleared.Max(c => c.Floor) : 0;
+                                floor = Math.Min(floor, resumedAt - 1);
+                                if (run.FinaleFloor >= resumedAt)
+                                {
+                                    run.FinaleStart = null;
+                                    run.FinaleFloor = -1;
+                                }
+                            }
+                            break;
                     }
+                    previous = e.Utc;
                 }
+                foreach ((DateTime from, DateTime start, DateTime? wave) in parts)
+                    run.Gaps.Add((from, wave.HasValue && wave.Value >= start ? wave.Value.AddSeconds(WaveSettleSeconds) : start.AddSeconds(OpeningSeconds)));
                 if (run.Result != "defeat" && run.Result != "victory" && run.Result != "extracted" && floor > lastCleared)
                     run.Unfinished = true;
                 run.OpeningEnd = firstWave.HasValue && firstWave.Value >= run.Start
@@ -734,7 +802,7 @@ namespace Cryptforge.Tests
         // A moment in play: inside a run past its opening (or within its slack after its end), and not inside the next
         // run's load, which can fall in the last run's slack. Long frames and ramp work read it alike.
         private static bool InPlay(List<RunRecord> runs, DateTime at) =>
-            runs.Any(r => r.OpeningEnd <= at && at <= r.End.AddSeconds(SlackSeconds)) &&
+            runs.Any(r => r.OpeningEnd <= at && at <= r.End.AddSeconds(SlackSeconds) && !r.InGap(at)) &&
             !runs.Any(r => r.Start.AddSeconds(-OpeningSeconds) <= at && at < r.OpeningEnd);
 
         // A window ending at end and lasting seconds: in play when its time scale is 1 and it lies inside a run past the
@@ -745,7 +813,8 @@ namespace Cryptforge.Tests
             if (!end.HasValue)
                 return;
             DateTime start = end.Value.AddSeconds(-seconds);
-            window.Play = scale >= .5 && runs.Any(r => r.OpeningEnd <= start && end.Value <= r.End.AddSeconds(SlackSeconds));
+            window.Play = scale >= .5 && runs.Any(r => r.OpeningEnd <= start && end.Value <= r.End.AddSeconds(SlackSeconds) &&
+                !r.CrossesGap(start, end.Value));
             window.Finale = window.Play && runs.Any(r => r.FinaleStart.HasValue && r.FinaleStart.Value <= start && end.Value <= r.End.AddSeconds(SlackSeconds));
             window.Alive = Alive(runs, waves, start.AddSeconds(-SlackSeconds), end.Value.AddSeconds(SlackSeconds));
         }

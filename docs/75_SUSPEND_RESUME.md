@@ -807,11 +807,13 @@ unchanged, `AssertLogShape` included.
     part's lines (a later session, an earlier session's run id) are left out, as `reward_result` "left" is.
   - `Pull-DeviceEvidence.ps1` counts the killed part's `run_interrupted` and the resumed part's `run_end` as two ends.
 
-  Reading a resumed climb as one run is for when the resume ships.
+  Reading a resumed climb as one run is for when the resume ships. (Done in section 13.)
 - **`run_end`'s counters** are the resumed part's (above). `RunTelemetry`'s counters are not in the checkpoint (section 10).
+  (Done in section 13.)
 - **`first_death`'s `lifetime_run`** is null for a resumed run that falls: the run was counted by the launch that began it.
+  (Done in section 13.)
 - **An offer open at the gate** is drawn again by the restore (section 10). The resumed recorder logs it as
-  `upgrade_offered`, so it may appear twice under the run id. The game opens none after a floor's sweep.
+  `upgrade_offered`, so it may appear twice under the run id. The game opens none after a floor's sweep. (Done in section 13.)
 - **A restore that fails in `FinishResume`** (after `BeginRun`) writes `run_resume`, then the reload's `run_interrupted`.
 - **The tomes' badge order** (above).
 - As section 11 for the rest: the chest left at the gate, the kit counters, the unlock feats' counts, `ItemDeposits`,
@@ -827,3 +829,169 @@ unchanged, `AssertLogShape` included.
 - **EditMode:** `RunTelemetryTests` (one new test, and `AssertLogShape`), `TelemetrySessionTests` (one new test).
 - **By hand,** as section 11 asks: a foundry run with `resume.txt`, the app killed on floor 2, and the skill buttons, the XP
   bar and the camera checked. The test covers the weapon badges.
+
+## 13. Step 2d: the run's telemetry carried (2026-12-17)
+
+Behind `development/resume.txt` only, as steps 1 to 2c. Section 12's list of what the log's readers could not join is the brief.
+
+### The counters ride in the checkpoint
+
+`ClimbStateData` is version 4. Its new section `telemetry` (`ClimbStateData.TelemetryData`) holds `RunTelemetry`'s per-run
+counters at the gate:
+- `kills`, `floorsCompleted`, `roomsCompleted`, `hordeKills`, and the floor's rooms since its last `floor_complete`;
+- the run's active, choice, pause and background seconds, and the floor's active, choice and pause seconds since its last
+  `floor_complete` (the gate's checkpoint panel counts for the floor below, as in an uncut climb);
+- the burn's, the bleed's and the dash's counts and the dash's hold;
+- each skill slot's uses;
+- the install's run number (`lifetime_run`, with whether it was known);
+- the index of the open offer whose `upgrade_offered` was already written (-1 for none).
+
+Times are doubles kept by their bits as a `long` (`ClimbBits.OfDouble`, `ClimbBits.Double`), so the text round trip is exact,
+as the floats' (`ClimbRestoreTests.TheStateSurvivesItsTextExactly` now checks the doubles too).
+
+**The code:**
+- `Analytics/RunTelemetry.Resume.cs` (new, `partial`): `internal CaptureClimb()`, not held when nothing is recorded (before
+  `Begin`, after the run's end).
+- `RunTelemetry.Resume(runId, floor, carried)` (internal overload): sets the counters back before `run_resume` is written.
+  Counters no run can hold (a negative count, a time that is NaN, infinite or negative, more than three skill slots) throw
+  `ArgumentOutOfRangeException` before anything is written. Null or not held: the resumed part's counters, as
+  `Resume(runId, floor)` (section 12), which is unchanged.
+- `RunTelemetryBridge.CaptureClimb` and `Resume(runId, floor, carried)` forward them.
+- `CombatSetup.CaptureClimbState` fills `state.telemetry` from the bridge.
+- `CombatSetup.BeginRun` calls the overload with `_resume.telemetry` through `RestoreClimbStep`. A section that throws fails
+  the resume as any other section does: one warning, the checkpoint cleared, the scene loaded again for a fresh run, and no
+  `run_resume` written.
+
+**Result:** a resumed run's `run_end` reports the whole climb's floors, rooms, kills, horde kills, skill uses and times, as
+an uncut run's would. The resumed floor's `floor_complete` reads the gate's panel seconds as an uncut climb's floor 2 does.
+`pulses`, `momentum_crits` and the build were already whole (the weapons' and the stride's own counters are restored, section
+10).
+
+### What the times mean across a kill
+
+**The run's clock stops at the checkpoint (the gate's Descend) and goes on at the resume.**
+- The wall-clock gap between the kill and the next launch counts nowhere, not as background either.
+- The play between the Descend and the kill is not counted either. That floor is played again from its start, as the run's
+  state is. Only the killed part's `run_interrupted` holds those seconds, and its kills are not in `run_end`.
+- So `run_end.active_sec` is the gate's active seconds plus the resumed part's, and `run_end.active_sec` less the floors'
+  `floor_complete.active_sec` is still the floor it ended on (the identity `DevicePull` reads a death's floor by).
+- A second kill and resume carries the same way: the resumed recorder's counters are captured at the next gate.
+
+### `first_death` and the duplicate offer
+
+- **`lifetime_run`** is carried, so a resumed run that falls as the install's first death writes `first_death` with the
+  run's own number (the launch that began it counted it). Without install counters at the gate it stays null.
+- **The offer left open at the gate** is not logged twice. The capture keeps the open offer's index when its
+  `upgrade_offered` was written. `ReportUpgradeOfferIfNew` takes an offer at that index as reported. This is safe: offer
+  indices only rise within a run (`UpgradeService._offersCreated`), the restore draws the open offer again at its own index,
+  and the field is -1 on every run that was not resumed with counters, so nothing else ever matches it. Its pick is logged
+  as usual (`upgrade_selected` with that `offer_index`).
+
+### `DevicePull` reads a resumed climb as one run
+
+A run's lines are those under its run id across sessions:
+- its own session's (`IsOwnRun`, as before);
+- and, from a later session, every line from that session's first `run_resume` under the id on.
+
+A later session's line under an earlier id with no `run_resume` before it in that session (`reward_result` "left") is still
+nobody's.
+
+**The parts.** The run's own session comes first, then each resumed part in the order it began; within a part, by `seq`.
+At each `run_resume`:
+- `Resumes` is counted;
+- the part before is no end: the result, cause and seconds are cleared and the run's end moves to its last line;
+- the floor resumed and any below it are dropped from the floors cleared, and the finale with them if it was there. That
+  floor is played again from its start, and `run_end.floors_completed` (now the whole climb's) counts it once.
+
+**The gaps.** The time from the part before's last line to the resumed part's opening (its first wave and a second, or its
+first five seconds) is out of play. A long frame or a `[Perf]` window there (the app dead, then loading the resume) is not
+judged.
+
+**The report.** `DeviceEvidence.ResumedRuns` and `Resumes` count the owner's resumed runs. The floor row's basis says
+"N runs of them killed and resumed (M resumes), each read as one run" when there are any. Nothing changes without one.
+
+### `Pull-DeviceEvidence.ps1` counts a run once
+
+`run_interrupted` and `run_resume` are counted by run id. A run's interrupted ends are its `run_interrupted` lines less its
+`run_resume` lines (never below 0: a process killed hard may write no `run_interrupted`). This works in any file order.
+Resumes get a line of their own, only when there are any. There are no tests of the repo's .ps1 scripts, so the script was
+run with `-FromFolder` on a small fixture:
+- a Vanguard climb killed on floor 2, resumed, won;
+- an Ilya climb killed on floor 3, resumed, killed again, resumed, died;
+- a third run killed on floor 1 and never resumed.
+
+Before (`HEAD`'s script):
+
+```
+    4 sessions; runs begun: hero_cinder_arcanist 1, hero_vanguard 2; ended: defeat 1, interrupted 4, victory 1; floors cleared: floor 1 2, floor 2 2, floor 3 1
+    deaths by run_end's cause: killed_by:pit_eruption 1
+```
+
+After:
+
+```
+    4 sessions; runs begun: hero_cinder_arcanist 1, hero_vanguard 2; ended: defeat 1, interrupted 1, victory 1; floors cleared: floor 1 2, floor 2 2, floor 3 1
+    resumed after a kill (docs/75, development/resume.txt): 2 runs, 3 resumes; each begun and ended once above, the run_interrupted before a run_resume not counted as an end
+    deaths by run_end's cause: killed_by:pit_eruption 1
+```
+
+On the sample pull `Tools/CombatChecks/DeviceSamples/device-20261112-182500` (no resume) both scripts print the same lines
+(diffed). "floors cleared" stays a count of `floor_complete` lines by eye: a floor cleared before a kill at its gate and again
+after the resume is counted twice there. The batch report (`DevicePull`) reads it once.
+
+### Tests
+
+- **EditMode and CombatChecks:**
+  - `RunTelemetryTests.AResumedClimbCarriesItsCountersTimesAndInstallRunThroughTheCheckpoint` (new). A first launch clears
+    floor 1, waits 3 s at the gate, descends with an offer open, and the counters are captured. It then plays on and is
+    killed. A second launch draws the offer again and resumes with the counters. Checked:
+    - no second `upgrade_offered`, its pick logged;
+    - floor 2's `floor_complete` with the gate's 3 choice seconds;
+    - `run_end`'s floors 2, rooms 2, kills 3, `active_sec` 16 (10 before the Descend, 6 after the resume; the killed
+      launch's 5 s on floor 2 left out), skill 1's uses 2;
+    - `first_death`'s `lifetime_run` 1;
+    - nothing carried reads as section 12;
+    - counters no run holds are refused before anything is written.
+  - `RunTelemetryTests.AClimbResumedInALaterLaunchGoesOnUnderItsRunIdWithRunResume` (section 12's) is unchanged: it resumes
+    without counters.
+- **CombatChecks only:**
+  - `DevicePullTests.AKilledAndResumedClimbIsReadAsOneRunWithItsResumes` (new): the two climbs above (one resumed once, one
+    twice, with a floor cleared before a kill at its gate). Two runs with 1 and 2 resumes; each floor once; the death on
+    floor 3 at 600 - 515 = 85 s; the Descent's 618 s; the report's sentence. Four long frames: two in play (before the kill,
+    after the resume's opening) and two out of it (the app dead, the resume loading).
+  - `ClimbRestoreTests.TheStateSurvivesItsTextExactly` (extended): the doubles' bits.
+- **PlayMode:** `FoundryClimbResumeFlowTests.AKilledFoundryClimbGoesOnWithItsWeaponsTomesAndPit` (extended):
+  - In the Descend's frame the recorder holds floor 1's floor, rooms, kills and active time, and the checkpoint's
+    `telemetry` equals them.
+  - As the resumed load returns, the recorder holds the same counts, skill uses and `lifetime_run`. Its active seconds are
+    the gate's, or at most two frames more. Choice, pause and the floor's choice seconds are not below the gate's.
+  - The second kill's `run_interrupted` reads at least the gate's active seconds.
+
+### Without `resume.txt`
+
+Nothing changes:
+- `_climb` is null, so `WriteClimbCheckpoint` returns before `CaptureClimbState`, and `CaptureClimb` has no other caller.
+- `IsResumedClimb` is false, so `BeginRun` calls `Begin` as before.
+- `_offerReportedBeforeResume` stays -1 and no offer has a negative index, so `ReportUpgradeOfferIfNew` reports as before.
+- `DevicePull` and the script read a log without `run_resume` exactly as before: every existing `DevicePullTests` test passes
+  unchanged, and the script's output on the sample pull is the same line for line.
+- The full CombatChecks suite passes, the EditMode telemetry tests among them.
+
+### Still not carried, or not read
+
+- **The kit counters** (`HeroKitKeys`: the retort's, the arcs', the beacon's, the shared weapons' `run_end` keys) are the
+  `HeroKit`s' own, not the recorder's: still the resumed part's (section 11).
+- **The skills' rate on the device.** `DevicePull` counts the killed part's skill uses after the Descend, whose seconds the
+  whole climb's `active_sec` leaves out: a slight overcount, only on resumed runs.
+- **A version 3 checkpoint** (written by an earlier build) is refused with section 11's warning and cleared, as any other
+  version is; the envelope's game version already drops another build's checkpoint.
+- As section 12 for the rest: a restore that fails in `FinishResume` after `run_resume`, the chest left at the gate, the
+  unlock feats' counts, `ItemDeposits`, `LastSelected`, the tomes' badge order.
+
+### For the lead to check in Unity
+
+- **EditMode:** `RunTelemetryTests` (one new test; `ReportUpgradeOfferIfNew` changed, so all of them).
+- **PlayMode:**
+  - `FoundryClimbResumeFlowTests.AKilledFoundryClimbGoesOnWithItsWeaponsTomesAndPit` (extended);
+  - `ClimbCheckpointFlowTests` (all five: `CurrentVersion` is 4, and `BeginRun`'s resume goes through `RestoreClimbStep`);
+  - `TelemetryFlowTests`, `SkillTelemetryFlowTests` (touched by `BeginRun` and the recorder).

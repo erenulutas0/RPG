@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Cryptforge.Analytics;
 using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
@@ -25,6 +26,10 @@ namespace Cryptforge.Tests
     // Temper's own grant), so the resume has more than ClimbCheckpointFlowTests' one hall weapon to carry: the loadout's
     // slots with their levels and stats, the tomes, the stat sheet, the pit's clock, the weapons the hero's attacker fires,
     // and the HUD's badges. The telemetry then reads run_resume under the run's own id, and no second run_start.
+    //
+    // docs/75 section 13: the recorder's counters (RunTelemetry.CaptureClimb) are the checkpoint's at the gate and are set
+    // back on the resume, so the resumed part goes on counting the whole climb, and the second kill's run_interrupted
+    // reads the climb's active time, not the resumed part's.
     public sealed class FoundryClimbResumeFlowTests
     {
         // The shipped floor 1's gate waits for its floor's clock (FloorDefinition.FoundryGateNotBeforeSeconds, 210 s);
@@ -98,6 +103,15 @@ namespace Cryptforge.Tests
             Assert.That(atGate.PitSeconds, Is.GreaterThan(0f), "Floor 1's fights ran the pit's clock.");
             atGate.AssertTheHeroFiresTheLoadout(setup, "At the gate");
             Assert.That(File.Exists(Path.Combine(TestProfile.Folder, RunCheckpointStore.FileName)), Is.True);
+            // The run's telemetry counters in the same frame: floor 1 behind the climb, and the checkpoint keeps them.
+            ClimbStateData.TelemetryData countersAtGate = Counters(setup);
+            Assert.That(countersAtGate.held, Is.True, "The recorder is recording at the gate.");
+            Assert.That(countersAtGate.floorsCompleted, Is.EqualTo(1), "Floor 1's floor_complete is counted.");
+            Assert.That(countersAtGate.roomsCompleted, Is.GreaterThan(0), "Floor 1's rooms are counted.");
+            Assert.That(countersAtGate.kills, Is.GreaterThan(0), "Floor 1's kills are counted.");
+            Assert.That(ClimbBits.Double(countersAtGate.activeBits), Is.GreaterThan(0d), "Floor 1's active time is counted.");
+            Assert.That(setup.Climb.Load(out RunCheckpoint checkpoint), Is.EqualTo(CheckpointRead.Resumed));
+            AssertCarried(countersAtGate, ClimbCheckpoints.StateOf(checkpoint.State).telemetry, 0d, "The checkpoint");
             yield return null;
             int profileGold = TestProfile.ReadSaved().Gold;
             Assert.That(profileGold, Is.EqualTo(setup.Profile.Gold), "The gate's deposit is on disk before the kill.");
@@ -116,6 +130,9 @@ namespace Cryptforge.Tests
             Record resumed = Record.Of(setup);
             atGate.AssertSame(resumed);
             resumed.AssertTheHeroFiresTheLoadout(setup, "Resumed");
+            // The gate's counters are the resumed recorder's: nothing counted again from zero. The resumed floor's first frame
+            // may already have added its seconds.
+            AssertCarried(countersAtGate, Counters(setup), 2d * Time.maximumDeltaTime, "Resumed");
             Assert.That(setup.RunId, Is.EqualTo(atGate.RunId), "The run keeps its id.");
             Assert.That(setup.Profile.Gold, Is.EqualTo(profileGold), "Nothing was deposited again on the resume.");
             FoundryRunDriver.HoldHero();
@@ -139,7 +156,36 @@ namespace Cryptforge.Tests
             yield return FoundryRunDriver.Until(setup, hero, () => encounters.RoomNumber >= 1, 10f);
             Assert.That(encounters.RoomNumber, Is.GreaterThanOrEqualTo(1), "Floor 2's first room has begun.");
             yield return KillTheApp();
-            AssertTheResumedRunIsLogged(TelemetryFlowTests.ReadLog(), atGate);
+            AssertTheResumedRunIsLogged(TelemetryFlowTests.ReadLog(), atGate, ClimbBits.Double(countersAtGate.activeBits));
+        }
+
+        // The scene's recorder's counters as they stand (RunTelemetryBridge.CaptureClimb, what the checkpoint writes).
+        private static ClimbStateData.TelemetryData Counters(CombatSetup setup)
+        {
+            var bridge = setup.GetComponent<RunTelemetryBridge>();
+            Assert.That(bridge, Is.Not.Null, "The scene records its run.");
+            return bridge.CaptureClimb();
+        }
+
+        // Every count as the gate left it; the times not below the gate's, the active time at most later seconds ahead.
+        private static void AssertCarried(ClimbStateData.TelemetryData gate, ClimbStateData.TelemetryData now, double later, string what)
+        {
+            Assert.That(now.held, Is.True, what + ": held.");
+            Assert.That((now.kills, now.floorsCompleted, now.roomsCompleted, now.floorRoomsCompleted, now.hordeKills),
+                Is.EqualTo((gate.kills, gate.floorsCompleted, gate.roomsCompleted, gate.floorRoomsCompleted, gate.hordeKills)),
+                what + ": kills, floors, rooms, the floor's rooms, horde kills.");
+            Assert.That((now.burnSeen, now.burnKills, now.burnSpreads, now.bleedsOpened, now.bleedKills, now.dashTurned, now.dashSlamsTurned),
+                Is.EqualTo((gate.burnSeen, gate.burnKills, gate.burnSpreads, gate.bleedsOpened, gate.bleedKills, gate.dashTurned,
+                    gate.dashSlamsTurned)), what + ": the burn's, the bleed's and the dash's counts.");
+            Assert.That(now.skillUses, Is.EqualTo(gate.skillUses), what + ": each skill's uses.");
+            Assert.That((now.lifetimeRunKnown, now.lifetimeRun), Is.EqualTo((gate.lifetimeRunKnown, gate.lifetimeRun)),
+                what + ": the install's run (first_death's lifetime_run).");
+            double active = ClimbBits.Double(gate.activeBits);
+            Assert.That(ClimbBits.Double(now.activeBits), Is.InRange(active, active + later), what + ": the run's active seconds.");
+            Assert.That(ClimbBits.Double(now.choiceBits), Is.GreaterThanOrEqualTo(ClimbBits.Double(gate.choiceBits)), what + ": choice seconds.");
+            Assert.That(ClimbBits.Double(now.pauseBits), Is.GreaterThanOrEqualTo(ClimbBits.Double(gate.pauseBits)), what + ": pause seconds.");
+            Assert.That(ClimbBits.Double(now.floorChoiceBits), Is.GreaterThanOrEqualTo(ClimbBits.Double(gate.floorChoiceBits)),
+                what + ": the floor's choice seconds (the gate's own).");
         }
 
         // Bonus offers (the forge's Temper grants one the same way) until the run holds a second weapon and a tome: a new
@@ -192,7 +238,8 @@ namespace Cryptforge.Tests
         // docs/75 section 12: one run_start for the run's id (the first scene's), its run_interrupted at the kill, then
         // run_resume under the same id at floor 2 with the climb's floor, hero, seed and tier, then the floor below's lines
         // under it, closed by the second kill's run_interrupted. No second run_start for the id.
-        private static void AssertTheResumedRunIsLogged(List<TelemetryFlowTests.Line> log, Record atGate)
+        // docs/75 section 13: the second kill's run_interrupted reads the climb's active seconds, the gate's among them.
+        private static void AssertTheResumedRunIsLogged(List<TelemetryFlowTests.Line> log, Record atGate, double activeAtGate)
         {
             string runId = atGate.RunId;
             int starts = 0, resumes = 0, interrupted = 0;
@@ -237,6 +284,8 @@ namespace Cryptforge.Tests
             Assert.That(at, Is.LessThan(log.Count), "The second kill closes the resumed part.");
             Assert.That(log[at].Run, Is.EqualTo(runId), log[at].Raw);
             Assert.That(floorTwoRoom, Is.True, "The floor below is logged as usual: its first room_start.");
+            Assert.That(log[at].Number("active_sec"), Is.GreaterThanOrEqualTo(activeAtGate - .001),
+                "The resumed part's run_interrupted counts the climb's time from its start: " + log[at].Raw);
         }
 
         // What the run holds, read the same way in the Descend's frame and as the resumed scene's load returns.

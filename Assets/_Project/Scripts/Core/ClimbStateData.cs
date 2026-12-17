@@ -17,10 +17,13 @@ namespace Cryptforge.Core
     // and reads them back as it resumes (CombatSetup.RestoreClimbState). Step 1's flat copies of the health, the bar and the
     // weapons are gone: healthState, staminaState and loadout hold them by their bits. The scene's own part is `chest` and
     // `placesNewFloors`.
+    //
+    // docs/75 section 13 (step 2d, version 4): `telemetry`, RunTelemetry's counters at the gate (RunTelemetry.CaptureClimb),
+    // so a resumed run's run_end counts the whole climb and its first_death names the install's run.
     [Serializable]
     public sealed class ClimbStateData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version = CurrentVersion;
 
@@ -57,7 +60,7 @@ namespace Cryptforge.Core
         public int[] boostersDeposited = new int[0];
 
         // The depth record when the run began, and the run's id (CombatSetup.RunId), which a resumed run keeps. A resume
-        // writes no run_start; a continue event is left for later (docs/75 section 11).
+        // writes no run_start but run_resume under this id (docs/75 section 12).
         public int deepestFloorClearedAtStart;
         public string runId = "";
 
@@ -88,6 +91,8 @@ namespace Cryptforge.Core
         // The scene's chests (ChestSpawner): their stream index and the counters. The simulation's stand-in is its own
         // (_chestIndex, _chestY), carried apart.
         public ChestData chest = new ChestData();
+        // RunTelemetry's counters at the gate (docs/75 section 13); `held` false where the scene recorded nothing.
+        public TelemetryData telemetry = new TelemetryData();
 
         // ModifiableStat's three sums (ModifiableStat.CaptureClimb).
         [Serializable]
@@ -307,6 +312,41 @@ namespace Cryptforge.Core
             public int booksTaken;
         }
 
+        // RunTelemetry at the gate (docs/75 section 13): what run_end counts over the whole run, the floor's time since the
+        // last floor_complete, the install's run number (first_death's lifetime_run) and the offer it reported last if that
+        // offer is still open. Times are doubles by their bits (ClimbBits.OfDouble), so the text round trip is exact.
+        [Serializable]
+        public sealed class TelemetryData
+        {
+            public bool held;
+            public int kills;
+            public int floorsCompleted;
+            public int roomsCompleted;
+            public int floorRoomsCompleted;
+            public int hordeKills;
+            public long activeBits;
+            public long choiceBits;
+            public long pauseBits;
+            public long backgroundBits;
+            public long floorActiveBits;
+            public long floorChoiceBits;
+            public long floorPauseBits;
+            public bool burnSeen;
+            public int burnKills;
+            public int burnSpreads;
+            public int bleedsOpened;
+            public int bleedKills;
+            public int dashTurned;
+            public int dashSlamsTurned;
+            public long dashHoldBits;
+            public int[] skillUses = new int[0];
+            // run_start's lifetime_run; lifetimeRunKnown false where it was null (no install counters).
+            public bool lifetimeRunKnown;
+            public long lifetimeRun;
+            // The open offer's index (UpgradeOffer.Index) whose upgrade_offered the killed launch already wrote; -1 for none.
+            public int offerReported = -1;
+        }
+
         // An ItemDrop: its template's id and name, slot, rarity, first lines, floor and source.
         [Serializable]
         public sealed class ItemData
@@ -328,5 +368,8 @@ namespace Cryptforge.Core
     {
         public static int Of(float value) => BitConverter.SingleToInt32Bits(value);
         public static float Float(int bits) => BitConverter.Int32BitsToSingle(bits);
+        // A double the same way (docs/75 section 13: telemetry's seconds), as a long JsonUtility writes as an integer.
+        public static long OfDouble(double value) => BitConverter.DoubleToInt64Bits(value);
+        public static double Double(long bits) => BitConverter.Int64BitsToDouble(bits);
     }
 }

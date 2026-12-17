@@ -162,6 +162,10 @@ namespace Cryptforge.Tests
             // the simulation's Forged runs are read against.
             public int TieredRuns;
             public int UnfinishedFloors;
+            // docs/75 section 13 (development/resume.txt): the owner's runs killed below a gate and resumed in a later launch,
+            // each read as one run (DevicePull.Runs), and their resumes.
+            public int ResumedRuns;
+            public int Resumes;
             // FrameTimeProbe's [Perf] windows and RenderStatsProbe's [RenderStats] ones, in time order, on that APK; the
             // frames past 35 ms the [Perf] lines name one by one; the windows the log held from before the install.
             public string FrameSource;
@@ -651,7 +655,10 @@ namespace Cryptforge.Tests
                 left.Add($"{Many(device.UnfinishedFloors, "floor")} never finished (the app closed, the run still on at the pull, or its lines rotated away on the phone)");
             string basis =
                 $"The owner's runs pulled from the phone ({device.Source}{(device.Model != null ? ", " + device.Model : string.Empty)}), {Many(device.Runs, "run")} on {ApkText(device)}: " +
-                (heroes.Count > 0 ? string.Join("; ", heroes) + "." : "no floor finished or died on.") + extra +
+                (heroes.Count > 0 ? string.Join("; ", heroes) + "." : "no floor finished or died on.") +
+                (device.ResumedRuns > 0
+                    ? $" {Many(device.ResumedRuns, "run")} of them killed and resumed ({Many(device.Resumes, "resume")}), each read as one run: its floors from the parts after each resume, the floor resumed played again from its start."
+                    : string.Empty) + extra +
                 (double.IsNaN(p50) ? $" No run of the {v01}'s finished floor 1 or died on it, and the {v01}'s floor 1 decides." : string.Empty) +
                 " A floor's active seconds: floor_complete's active_sec where it was cleared, run_end's less the floors before it where the run died on it - the autopilot's row's floor, from its first frame to the gate held or a death - over every run, the deaths with the clears." +
                 (device.InstalledUtc.HasValue

@@ -273,6 +273,18 @@ namespace Cryptforge.Analytics
                 _telemetry.Resume(runId, floorNumber);
         }
 
+        // docs/75 section 13: the same, with the counters the gate's checkpoint kept set back first (RunTelemetry.Resume), so
+        // the run's run_end counts the whole climb.
+        internal void Resume(string runId, int floorNumber, Cryptforge.Core.ClimbStateData.TelemetryData carried)
+        {
+            if (_telemetry != null)
+                _telemetry.Resume(runId, floorNumber, carried);
+        }
+
+        // The recorder's counters for the gate's checkpoint (RunTelemetry.CaptureClimb); not held without a recorder.
+        internal Cryptforge.Core.ClimbStateData.TelemetryData CaptureClimb() =>
+            _telemetry != null ? _telemetry.CaptureClimb() : new Cryptforge.Core.ClimbStateData.TelemetryData();
+
         private void Bind(RunTelemetry telemetry, EncounterController encounters, AbilityController ability, ChestSpawner chests)
         {
             _telemetry = telemetry;
