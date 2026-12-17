@@ -84,6 +84,14 @@ namespace Cryptforge.Arena
             public int HeatExtra;
             public int Stacks;
             public bool Struck;
+            // What the blow does to the foe beside its damage, settled only when it is not turned away (docs/73 task 41,
+            // the lead's decision; the six heroes' table keeps its own, ArenaRules.TurnedBlowsControl): a daze and its
+            // effect, the Anvil's pin, a slow.
+            public int Stun;
+            public ArenaEffect StunEffect;
+            public bool Pin;
+            public int SlowTicks;
+            public int SlowPermille;
         }
 
         private sealed class Side
@@ -109,6 +117,8 @@ namespace Cryptforge.Arena
             // docs/74 section 11: the weapon's pattern (the Anvil's pin, the Mines' field) and the field's mines - their
             // positions and ages, oldest first.
             public ArenaWeaponPattern Pattern;
+            // docs/73 task 41: the hero's passive rides on its own weapon alone, never a shared one (ArenaFighter.OwnWeapon).
+            public bool OwnWeapon;
             public long[] MineX = new long[DuelRules.MineCap];
             public int[] MineAge = new int[DuelRules.MineCap];
             public int Mines;
@@ -178,6 +188,9 @@ namespace Cryptforge.Arena
             public int ZonePower;
             public int ZoneSlow;
             public ArenaEffect PendingStunEffect = ArenaEffect.ShieldRush;
+            // The Anvil's pin: one landed this tick, and the ticks left before another can (the pin's and the immunity's).
+            public bool PendingPin;
+            public int PinImmune;
             // What the foe's act did to this side this tick, settled once both have acted and landed.
             public int PendingStacks;
             public bool PendingConsume;
@@ -316,9 +329,9 @@ namespace Cryptforge.Arena
                 sb.X += onB;
                 Walked(sa, backA + onA, tick, sink);
                 Walked(sb, backB + onB, tick, sink);
-                if (sa.Passive == ArenaPassive.Stride)
+                if (sa.Passive == ArenaPassive.Stride && sa.OwnWeapon)
                     Stride(sa, backA + onA, tick, sink);
-                if (sb.Passive == ArenaPassive.Stride)
+                if (sb.Passive == ArenaPassive.Stride && sb.OwnWeapon)
                     Stride(sb, backB + onB, tick, sink);
                 sa.OutCount = 0;
                 sb.OutCount = 0;
@@ -418,10 +431,11 @@ namespace Cryptforge.Arena
                     : BurnTickOf(coefficient, 0, 0, 0, Total(ArenaStat.BurnDamage)),
                 BurnOnHit = hero.BurnOnHit,
                 Bold = f.Policy == ArenaPolicy.Bold,
-                Reach = (long)(weapon.Reach + hero.ReachBonus) * Precision,
+                Reach = (long)f.Reach * Precision,
                 Speed = (long)hero.SpeedPerTick * Precision * (10000 + Total(ArenaStat.MoveSpeed)) / 10000,
                 Kites = weapon.Kites,
                 Pattern = weapon.Pattern,
+                OwnWeapon = f.OwnWeapon,
                 X = (long)entry * Precision,
                 Dice = ArenaRandom.Stream(seed, ArenaRandom.Crits, index)
             };
@@ -569,8 +583,9 @@ namespace Cryptforge.Arena
                     bool rhythm = s.CritEvery > 0 && s.Strikes % s.CritEvery == 0;
                     bool crit = s.Dice.NextBelow(1000) < s.CritPermille;
                     // docs/74: a primed strike (the stride's, or any under the Flurry) is a crit x2; a rhythm crit does not
-                    // spend the stride's.
-                    bool primed = !rhythm && (s.Primed || s.FlurryTicks > 0);
+                    // spend the stride's. The stride and the Flurry prime the Daggers alone (MomentumRule): never a shared
+                    // weapon.
+                    bool primed = !rhythm && s.OwnWeapon && (s.Primed || s.FlurryTicks > 0);
                     if (primed && s.FlurryTicks <= 0)
                         s.Primed = false;
                     int extra = rhythm ? s.Damage * (s.RhythmPercent - 100) / 100 :
@@ -578,12 +593,9 @@ namespace Cryptforge.Arena
                     Queue(s, ArenaEffect.Weapon, DuelEventKind.Strike, -1, s.Damage + extra, extra, rhythm, 0, 0, true);
                     if (s.BurnOnHit)
                         foe.PendingStacks++;
-                    // docs/74 section 11: the Anvil's blow pins, as a burn stack is caught at the strike.
-                    if (s.Pattern == ArenaWeaponPattern.Pin && DuelRules.PinDazeTicks > foe.PendingStun)
-                    {
-                        foe.PendingStun = DuelRules.PinDazeTicks;
-                        foe.PendingStunEffect = ArenaEffect.Pin;
-                    }
+                    // docs/74 section 11: the Anvil's blow pins, unless the foe is immune or turns it (Land).
+                    if (s.Pattern == ArenaWeaponPattern.Pin)
+                        s.Out[s.OutCount - 1].Pin = true;
                     if (s.Passive != ArenaPassive.None || s.MarkTicks > 0)
                         StrikeExtras(s, s.Damage + extra, tick, sink);
                 }
@@ -615,12 +627,11 @@ namespace Cryptforge.Arena
             Zone(s, foe);
         }
 
-        // docs/74 section 11: a mine on the lane between the wielder and its foe, MineRingMilli out (inside the walls); past
-        // the cap it takes the oldest's place.
+        // docs/74 section 11: a mine laid at the foe's place (docs/73 task 41: the lane's "step on it"); past the cap it takes
+        // the oldest's place.
         private static void Lay(Side s, Side foe, int tick, Sink sink)
         {
-            int toward = foe.X >= s.X ? 1 : -1;
-            long x = Clamp(s.X + toward * (long)DuelRules.MineRingMilli * Precision);
+            long x = Clamp(foe.X);
             if (s.Mines == DuelRules.MineCap)
                 Drop(s, 0);
             s.MineX[s.Mines] = x;
@@ -683,19 +694,22 @@ namespace Cryptforge.Arena
         private static void StrikeExtras(Side s, int landing, int tick, Sink sink)
         {
             ArenaRules rules = s.F.Rules;
-            if (s.Passive == ArenaPassive.Retort && s.BankReady)
+            // docs/73 task 41: the flare, the arcs and the kindle ride on the hero's own weapon alone (the Saw, the Mortar,
+            // the Bow); the mark is on every weapon the hero carries (BeaconkeeperKit), and Retort's bank fills whatever the
+            // weapon (BastionKit.Kept: Groundbreak cashes it).
+            if (s.Passive == ArenaPassive.Retort && s.BankReady && s.OwnWeapon)
             {
                 Queue(s, ArenaEffect.Retort, DuelEventKind.Hit, -1, Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)), 0, false, 0, 0, true);
                 s.Bank = 0;
                 s.BankReady = false;
             }
-            if (s.Passive == ArenaPassive.Conductive && rules.ArcPermille > 0)
+            if (s.Passive == ArenaPassive.Conductive && rules.ArcPermille > 0 && s.OwnWeapon)
             {
                 int arcs = s.OverclockTicks > 0 ? 2 : 1;
                 for (int a = 0; a < arcs; a++)
                     Queue(s, ArenaEffect.Conductive, DuelEventKind.Hit, -1, (int)((long)landing * rules.ArcPermille / 1000), 0, false, 0, 0, true);
             }
-            if (s.Passive == ArenaPassive.Kindle)
+            if (s.Passive == ArenaPassive.Kindle && s.OwnWeapon)
             {
                 if (s.KindleStacks > 0)
                 {
@@ -743,8 +757,7 @@ namespace Cryptforge.Arena
             if (!due || Math.Abs(foe.X - s.ZoneX) > s.ZoneRadius)
                 return;
             Queue(s, ArenaEffect.CoilAnchor, DuelEventKind.Hit, -1, s.ZonePower, 0, false, 0, 0, false);
-            foe.PendingSlowTicks = Math.Max(foe.PendingSlowTicks, DuelRules.BurnTickTicks + 1);
-            foe.PendingSlowPermille = Math.Max(foe.PendingSlowPermille, s.ZoneSlow);
+            Slows(s, DuelRules.BurnTickTicks + 1, s.ZoneSlow);
         }
 
         // A bleed payment, landed as a blow of the wound's owner: the pool paid evenly over the payments left.
@@ -804,7 +817,7 @@ namespace Cryptforge.Arena
                         s.PendingMove = true;
                     }
                     QueueSkill(s, skill, i, s.SkillPower[i]);
-                    foe.PendingStun = Math.Max(foe.PendingStun, skill.StunTicks);
+                    Dazes(s, skill.StunTicks, ArenaEffect.ShieldRush);
                     return true;
                 case ArenaSkillKind.Vent:
                     // Careful: four stacks on the foe; bold: any.
@@ -869,8 +882,7 @@ namespace Cryptforge.Arena
                     QueueSkill(s, skill, i, s.SkillPower[i] + Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)));
                     s.Bank = 0;
                     s.BankReady = false;
-                    foe.PendingStun = Math.Max(foe.PendingStun, skill.StunTicks);
-                    foe.PendingStunEffect = skill.Effect;
+                    Dazes(s, skill.StunTicks, skill.Effect);
                     return true;
                 case ArenaSkillKind.Line:
                     if (distance > radius)
@@ -911,8 +923,7 @@ namespace Cryptforge.Arena
                     if (distance > radius)
                         return false;
                     QueueSkill(s, skill, i, s.SkillPower[i]);
-                    foe.PendingSlowTicks = Math.Max(foe.PendingSlowTicks, skill.DurationTicks);
-                    foe.PendingSlowPermille = Math.Max(foe.PendingSlowPermille, s.SkillSlow[i]);
+                    Slows(s, skill.DurationTicks, s.SkillSlow[i]);
                     return true;
                 default:
                     return false;
@@ -941,6 +952,48 @@ namespace Cryptforge.Arena
             blow.HeatExtra = heatExtra;
             blow.Stacks = stacks;
             blow.Struck = struck;
+            blow.Stun = 0;
+            blow.StunEffect = ArenaEffect.ShieldRush;
+            blow.Pin = false;
+            blow.SlowTicks = 0;
+            blow.SlowPermille = 0;
+        }
+
+        // The last blow queued dazes the foe (Shield Rush's, Groundbreak's) or slows it (Scatter Shot's, a zone's tick).
+        private static void Dazes(Side s, int ticks, ArenaEffect effect)
+        {
+            Blow blow = s.Out[s.OutCount - 1];
+            blow.Stun = ticks;
+            blow.StunEffect = effect;
+        }
+
+        private static void Slows(Side s, int ticks, int permille)
+        {
+            Blow blow = s.Out[s.OutCount - 1];
+            blow.SlowTicks = ticks;
+            blow.SlowPermille = permille;
+        }
+
+        // What a blow does to the victim beside its damage, waiting in the victim's Pending fields until Settle: a daze (the
+        // longer wins, with its effect), the Anvil's pin unless the victim is immune, a slow.
+        private static void Control(Side victim, Blow blow)
+        {
+            if (blow.Stun > 0 && blow.Stun >= victim.PendingStun)
+            {
+                victim.PendingStun = blow.Stun;
+                victim.PendingStunEffect = blow.StunEffect;
+            }
+            if (blow.Pin && victim.PinImmune == 0 && DuelRules.PinDazeTicks > victim.PendingStun)
+            {
+                victim.PendingStun = DuelRules.PinDazeTicks;
+                victim.PendingStunEffect = ArenaEffect.Pin;
+                victim.PendingPin = true;
+            }
+            if (blow.SlowTicks > 0)
+            {
+                victim.PendingSlowTicks = Math.Max(victim.PendingSlowTicks, blow.SlowTicks);
+                victim.PendingSlowPermille = Math.Max(victim.PendingSlowPermille, blow.SlowPermille);
+            }
         }
 
         // The caster's glyph: a foe standing in it is slowed while it stands there and catches a burn stack every
@@ -991,10 +1044,14 @@ namespace Cryptforge.Arena
             for (int i = 0; i < striker.OutCount; i++)
             {
                 Blow blow = striker.Out[i];
+                // docs/74: a blow turned away (Phase Dash's guard, Mirror Riposte) - every blow but a burn's or a bleed's tick.
+                bool turned = (victim.DashTurnTicks > 0 || victim.RiposteTicks > 0) && blow.Kind != DuelEventKind.Burn && blow.Kind != DuelEventKind.Bleed;
+                // A turned blow neither pins, nor dazes, nor slows (docs/73 task 41); the six heroes' table keeps its own.
+                if (!turned || victim.F.Rules.TurnedBlowsControl)
+                    Control(victim, blow);
                 if (blow.Raw <= 0)
                     continue;
-                // docs/74: a blow turned away (Phase Dash's guard, Mirror Riposte) - every blow but a burn's or a bleed's tick.
-                if ((victim.DashTurnTicks > 0 || victim.RiposteTicks > 0) && blow.Kind != DuelEventKind.Burn && blow.Kind != DuelEventKind.Bleed)
+                if (turned)
                 {
                     ArenaEffect by = victim.DashTurnTicks > 0 ? ArenaEffect.PhaseDash : ArenaEffect.MirrorRiposte;
                     victim.Tally.Kept[(int)by] += blow.Raw;
@@ -1037,8 +1094,8 @@ namespace Cryptforge.Arena
                         striker.PendingStacks += victim.WardStacks;
                 }
                 victim.Health -= after;
-                // The Bleed: a crit of a striding hero's weapon (rhythm, rolled or primed) opens a wound of its landing.
-                if (striker.Passive == ArenaPassive.Stride && blow.Source == ArenaEffect.Weapon && blow.CritExtra > 0)
+                // The Bleed: a crit of a striding hero's own weapon (rhythm, rolled or primed) opens a wound of its landing.
+                if (striker.Passive == ArenaPassive.Stride && striker.OwnWeapon && blow.Source == ArenaEffect.Weapon && blow.CritExtra > 0)
                     Wound(victim, striker, (int)((long)after * DuelRules.BleedPermille / 1000), tick, sink);
 
                 DuelTally t = striker.Tally;
@@ -1094,6 +1151,11 @@ namespace Cryptforge.Arena
             }
             if (s.BurnStacks != stacksBefore)
                 sink.Emit(tick, DuelEventKind.Stacks, s.Index, ArenaEffect.EmberBurn, s.BurnStacks, 0, 0);
+            if (s.PendingPin)
+            {
+                s.PinImmune = DuelRules.PinDazeTicks + DuelRules.PinImmuneTicks;
+                s.PendingPin = false;
+            }
             if (s.PendingStun > 0)
             {
                 s.StunTicks = Math.Max(s.StunTicks, s.PendingStun);
@@ -1123,6 +1185,8 @@ namespace Cryptforge.Arena
                 s.GuardTicks--;
             if (s.StunTicks > 0)
                 s.StunTicks--;
+            if (s.PinImmune > 0)
+                s.PinImmune--;
             if (s.SlowTicks > 0 && --s.SlowTicks == 0)
                 s.SlowPermille = 0;
             if (s.SigilTicks > 0)

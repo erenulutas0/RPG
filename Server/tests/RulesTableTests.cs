@@ -22,9 +22,21 @@ public sealed class RulesTableTests
         Assert.That(ServerRules.Named(null), Is.SameAs(ArenaRules.Current));
         Assert.That(ServerRules.Named("current"), Is.SameAs(ArenaRules.Current));
         Assert.That(ServerRules.Named("six"), Is.SameAs(ArenaRules.SixHeroes));
+        Assert.That(ServerRules.Named("shared"), Is.SameAs(ArenaRules.SharedWeapons));
+        Assert.That(ServerRules.ForMatch(ArenaRules.SharedWeapons.Version, CoreIdentity.Hex(ArenaRules.SharedWeapons.Hash)), Is.SameAs(ArenaRules.SharedWeapons));
         Assert.That(() => ServerRules.Named("seven"), Throws.ArgumentException);
         Assert.That(ServerRules.ForMatch(ArenaRules.SixHeroes.Version, CoreIdentity.Hex(ArenaRules.SixHeroes.Hash)), Is.SameAs(ArenaRules.SixHeroes));
         Assert.That(ServerRules.ForMatch(2, "0000000000000000"), Is.Null);
+    }
+
+    // docs/73 task 41 (f): every effect a match can credit has a stable id for the "why" the server sends (the shared
+    // weapons' Pin and Mines among them), each its own.
+    [Test]
+    public void EveryEffectHasAStableId()
+    {
+        string[] ids = Enum.GetValues<ArenaEffect>().Select(DuelSummary.Id).ToArray();
+        Assert.That(ids, Is.Unique);
+        Assert.That((DuelSummary.Id(ArenaEffect.Pin), DuelSummary.Id(ArenaEffect.Mines)), Is.EqualTo(("pin", "mines")));
     }
 
     [Test]
@@ -95,8 +107,9 @@ public sealed class RulesTableTests
         }
         string today = FightUnder(ArenaRules.Current, "c");
         string six = FightUnder(ArenaRules.SixHeroes, "s");
+        string shared = FightUnder(ArenaRules.SharedWeapons, "w");
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        foreach (string fight in new[] { today, six })
+        foreach (string fight in new[] { today, six, shared })
         {
             var output = new StringWriter();
             Assert.That(Admin.Run(new[] { "replay", fight }, output, db.Path), Is.EqualTo(0), output.ToString());

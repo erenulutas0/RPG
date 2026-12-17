@@ -60,11 +60,13 @@ namespace Cryptforge.Arena
         // Phase Dash is pressed with the foe beyond the weapon's reach + DashGap.
         public const int DashGap = 1_000;
 
-        // docs/74 section 11 (task 37), the shared weapons' table only (SharedWeaponsHashInto). The Gravity Anvil's pin:
-        // GravityAnvilRule.DazeSeconds 0.8 s. Ember Mines (EmberMineRule): a mine 1.6 from the wielder, armed in 0.3 s,
-        // bursting with the foe within 0.8, lying at most 6 s, eight at once.
-        public const int PinDazeTicks = 48;
-        public const int MineRingMilli = 1_600;
+        // docs/74 section 11 (task 37), the shared weapons' table only (SharedWeaponsHashInto). The Gravity Anvil's pin: 0.25 s,
+        // then the foe is immune to it for 1.8 s (docs/73 task 41, the lead's: GravityAnvilRule.DazeSeconds' 0.8 s on every
+        // blow stun-locked a lone foe, and the game never pins a gate boss). Ember Mines (EmberMineRule): a mine at the foe's
+        // place (task 41: the lane's "step on it"; the game's ring 1.6 from the wielder never met a kiting foe), armed in
+        // 0.3 s, bursting with the foe within 0.8, lying at most 6 s, eight at once.
+        public const int PinDazeTicks = 15;
+        public const int PinImmuneTicks = 108;
         public const int MineArmTicks = 18;
         public const int MineTriggerMilli = 800;
         public const int MineLifeTicks = 360;
@@ -93,7 +95,7 @@ namespace Cryptforge.Arena
 
         internal static void SharedWeaponsHashInto(ref ulong hash)
         {
-            foreach (int value in new[] { PinDazeTicks, MineRingMilli, MineArmTicks, MineTriggerMilli, MineLifeTicks, MineCap })
+            foreach (int value in new[] { PinDazeTicks, PinImmuneTicks, MineArmTicks, MineTriggerMilli, MineLifeTicks, MineCap })
                 hash = ArenaHash.Mix(hash, value);
         }
     }
@@ -184,6 +186,11 @@ namespace Cryptforge.Arena
         // The six heroes' mechanics and fields: version 3 and the tables built on it.
         public bool IsSixHeroes => Version == SixHeroesVersion || Version == SharedWeaponsVersion;
         public bool IsSharedWeapons => Version == SharedWeaponsVersion;
+        // docs/73 task 41: a blow turned away (Phase Dash's guard, Mirror Riposte) neither pins, nor dazes, nor slows - the
+        // lead's decision, docs/74's "turned away" read as the rule. The six heroes' table (version 3) keeps its own
+        // behaviour, a turned Shield Rush or Groundbreak still dazing and a turned Scatter Shot or zone still slowing, so
+        // its pins hold. Read from the version, so it needs no hash of its own.
+        public bool TurnedBlowsControl => Version == SixHeroesVersion;
 
         private ArenaRules()
         {
@@ -384,20 +391,32 @@ namespace Cryptforge.Arena
         // own. In the lane: the Anvil a blast that pins (48 every 1.8 s at 3.5); the Mines a field on the lane (34 a burst,
         // a mine every 1.0 s with the foe within 2.4); the Lance a heavy blow at 4 (40 every 1.6 s; it kites) - its line
         // and its +50 % on elites have nothing to strike with one foe and no elite, so the lane plays its blow alone.
+        // The coefficients are task 41's calibration over the 26 identities (ArenaSixHeroesResearch.CalibrateTheSharedWeapons,
+        // docs/74 section 11): the new heroes' damage (Nix 1.073, Tess 0.960, Sable 0.649), Orr's damage set to 0.500 and his
+        // health turned to 0.356, and the weapons' damage (the Anvil 0.958, the Mines 1.048, the Lance 1.078). Not every
+        // goal is met; the section says by how much.
         private static ArenaRules SharedWeaponsTable()
         {
             ArenaRules six = SixHeroTable();
             var weapons = new List<ArenaWeapon>(six._weapons)
             {
-                new ArenaWeapon(GravityAnvil, "Gravity Anvil", 48_000, 108, 3_500, false, ArenaWeaponPattern.Pin, 0, 0, 1000),
-                new ArenaWeapon(EmberMines, "Ember Mines", 34_000, 60, 2_400, false, ArenaWeaponPattern.Mines, 0, 0, 1000),
-                new ArenaWeapon(SearingLance, "Searing Lance", 40_000, 96, 4_000, true, ArenaWeaponPattern.DirectHit, 0, 0, 1000)
+                new ArenaWeapon(GravityAnvil, "Gravity Anvil", 48_000, 108, 3_500, false, ArenaWeaponPattern.Pin, 0, 0, 958, shared: true),
+                new ArenaWeapon(EmberMines, "Ember Mines", 34_000, 60, 2_400, false, ArenaWeaponPattern.Mines, 0, 0, 1048, shared: true),
+                new ArenaWeapon(SearingLance, "Searing Lance", 40_000, 96, 4_000, true, ArenaWeaponPattern.DirectHit, 0, 0, 1078, shared: true)
+            };
+            var coefficients = new Dictionary<string, (int damage, int health)>
+            {
+                { Riftblade, (1073, 1000) },
+                { Bastion, (500, 356) },
+                { Voltwright, (960, 1000) },
+                { Beaconkeeper, (649, 1000) }
             };
             var heroes = new List<ArenaHero>();
             foreach (ArenaHero h in six._heroes)
             {
                 var carried = new List<string>(h.WeaponIds) { GravityAnvil, EmberMines, SearingLance };
-                heroes.Add(new ArenaHero(h.Id, h.Name, h.Health, h.SpeedPerTick, h.BurnOnHit, h.DamagePermille, h.HealthPermille,
+                (int damage, int health) = coefficients.TryGetValue(h.Id, out (int damage, int health) c) ? c : (h.DamagePermille, h.HealthPermille);
+                heroes.Add(new ArenaHero(h.Id, h.Name, h.Health, h.SpeedPerTick, h.BurnOnHit, damage, health,
                     new List<string>(h.SkillIds).ToArray(), carried.ToArray(), h.ReachBonus, h.PlatePoints, h.Passive));
             }
             var rules = (ArenaRules)six.MemberwiseClone();
@@ -606,7 +625,11 @@ namespace Cryptforge.Arena
                 DuelRules.SixHeroesHashInto(ref hash);
                 // docs/74 section 11: the shared weapons' constants, mixed in for their table alone, so version 3's input stands.
                 if (IsSharedWeapons)
+                {
                     DuelRules.SharedWeaponsHashInto(ref hash);
+                    foreach (ArenaWeapon w in _weapons)
+                        hash = ArenaHash.Mix(hash, w.Shared ? 1 : 0);
+                }
                 foreach (ArenaHero h in _heroes)
                 {
                     hash = ArenaHash.Mix(hash, h.ReachBonus);

@@ -258,87 +258,191 @@ Without it, Tess has no answer to anyone, so it stays at 250.
    the careful case only (as Iron Resolve is) would narrow his builds.
 
 
-## 11. The shared weapons in the lane (task 37)
-
-> **The lead's note (2026-12-16).** This section's numbers are inflated for the four new heroes: in table v4 each new hero's passive
-> (Stride and its primed crit, Bleed, the reach bonus, Retort, Conductive arcs, Kindle) fires on any weapon it holds, while in the game
-> each belongs to its own weapon alone (`RiftbladeReachRule`, `MomentumRule`, `BleedRule`, `BastionRule`, `VoltwrightRule`,
-> `BeaconkeeperRule`). The Gravity Anvil's pin is still too strong on its own (the Vanguard with it: 88 %). A v4 log also cannot pass the
-> server's compact codec (event kind 16 does not fit its four bits). Table v4 is research and ships nothing; docs/73 task 41 fixes it.
+## 11. The shared weapons in the lane (tasks 37 and 41)
 
 **The table.** `ArenaRules.SharedWeapons` is version 4: the six-hero table with docs/70's three shared weapons, which every hero carries
-beside its own. It is pinned with hash `4359E1413B84A061` and fingerprint `03CA26B966743D4E`. Versions 2 and 3 are untouched.
+beside its own. Task 37 built it (2026-12-16). The lead's review of it found three faults: every new hero's passive fired on any weapon,
+the Anvil's pin was a stun-lock, and a v4 log broke the server's compact codec. Task 41 (2026-12-17) fixed them and calibrated the table.
+Table v4 is research and ships nothing.
+
+**The pins.**
+
+| Table | Hash | Pinned batch's fingerprint | Note |
+|---|---|---|---|
+| v2 (`Current`) | `1AF9F58A1ED37422` | `0E7077FD7DB78B0E` | untouched |
+| v3 (`SixHeroes`) | `B3DD934090CEF616` | `4EEDE88DEB400A8A` | untouched (see (b)) |
+| v4 (`SharedWeapons`), task 37 | `4359E1413B84A061` | `03CA26B966743D4E` | |
+| v4, task 41 | **`072A45A363A33FE6`** | **`063032336B54B993`** | re-pinned in `ArenaSharedWeaponsTests` |
 
 **The weapons.**
-- **The Gravity Anvil:** a blast (48 every 1.8 s at 3.5) whose blow **pins**. The foe it lands on is dazed 0.8 s
-  (`DuelRules.PinDazeTicks`, GravityAnvilRule's `DazeSeconds`): no walk, no swing, no skill. The pin is caught at the strike, as a burn
-  stack is.
-- **Ember Mines:** a field on the lane, a new pattern.
-  - A ready weapon with the foe within 2.4 lays a mine 1.6 from the wielder toward the foe.
-  - Armed after 0.3 s, it bursts with the foe within 0.8, for the weapon's damage, never critical.
-  - It lies at most 6 s, and eight lie at once, a new one taking the oldest's place.
-  - These are EmberMineRule's numbers. The log has `MineLaid`, and the burst is a Hit with effect `Mines`; `DuelLog.SchemaVersion` is 3.
-- **The Searing Lance:** a heavy blow (40 every 1.6 s at 4; it kites). Its line and its +50 % on elites have nothing to strike with one foe
-  and no elite, so the lane plays the blow alone. That is the stand-in.
+- **The Gravity Anvil:** a blast, 48 every 1.8 s at 3.5, whose blow **pins**. The foe is dazed for 0.25 s (`DuelRules.PinDazeTicks`, 15
+  ticks), then is immune to the pin for 1.8 s (`PinImmuneTicks`, 108 ticks, counted from the pin's end). Both values are hashed into v4
+  alone. With no attack-speed line, every other blow pins. Task 37 used the game's 0.8 s on every blow (`GravityAnvilRule.DazeSeconds`),
+  which held a lone foe still 44 % of the time. The game never pins a gate boss (`DazeOn`), and the lead's pin is closer to that.
+- **Ember Mines:** a field on the lane. A ready weapon with the foe within 2.4 lays a mine **at the foe's place** (task 41: the lane's
+  "step on it"). The mine arms after 0.3 s and bursts with the foe within 0.8, for the weapon's damage, never critical. It lies at most
+  6 s, and eight lie at once. Task 37 laid it 1.6 from the wielder, as `EmberMineRule`'s ring does, and a kiting foe never stood on it.
+  `MineRingMilli` is gone. The log's `MineLaid` carries the place; the burst is a Hit with effect `Mines`.
+- **The Searing Lance:** a heavy blow, 40 every 1.6 s at 4; it kites. Its line and its +50 % on elites have nothing to strike with one
+  foe and no elite, so the lane plays the blow alone. Unchanged.
 
-**Tests** (`Tools/CombatChecks/ArenaSharedWeaponsTests`):
-- the older tables are untouched;
-- the new one is pinned;
-- the Anvil pins, the Mines lay and burst (log and credits);
-- every match replays from its log alone;
-- sequential equals parallel.
+**What task 41 changed (docs/73 task 41, the lead's decisions).**
+- **(a) A new hero's passive and its reach bonus ride on its own weapon alone,** as in the game (`RiftbladeReachRule`, `MomentumRule`,
+  `BleedRule`, `BastionKit`, `VoltwrightKit`, `BeaconkeeperKit`). `ArenaWeapon.Shared` marks the three weapons and is hashed into v4
+  alone; `ArenaFighter.OwnWeapon` and `ArenaFighter.Reach` read it. With a shared weapon:
+  - Nix's +0.4 reach is gone, the stride primes nothing, Quicksilver Flurry primes nothing, and a crit opens no wound. Mirror Riposte's
+    wounds stay: the riposte is a skill.
+  - Orr's flare does not fire. His bank still fills and Groundbreak still cashes it, as the game's `BastionKit` banks every hit.
+  - Tess's arcs do not fire.
+  - Sable's kindle does not fire. Signal Flare's mark holds on every weapon, as the game's `BeaconkeeperKit` marks every weapon she
+    carries.
+- **(b) The pin**, as above. Also, **a blow turned away (Phase Dash's guard, Mirror Riposte) neither pins, nor dazes, nor slows.** This
+  covers Shield Rush, Groundbreak, Scatter Shot, a Coil Anchor tick and the Anvil. Each such effect now rides on its blow (`DuelCore`'s
+  `Blow.Stun`, `Pin`, `SlowTicks`) and settles only when the blow lands unturned. This would move v3, whose fingerprint would read
+  `11758FEE8CDD7383`. So v3 keeps its own behaviour through `ArenaRules.TurnedBlowsControl`, which is true for version 3 alone. The flag
+  is read from the version, so it needs no hash of its own. v3's pins hold.
+- **(c) The Mines**, as above.
+- **(f) The server.**
+  - `EventLogCodec` version 3 is version 2 with a whole byte for the kind. The head byte keeps the side and the two flags, and the kind
+    follows it. The server writes version 3, and versions 1 and 2 stay readable. Version 2's encoder now refuses a kind past its four
+    bits; before, it wrote another log.
+  - `DuelSummary.Id` names `pin` and `mines`.
+  - `Server:Rules` takes `shared` as a third table, and `ServerRules.Known` replays its matches.
 
-### Against 23c's goals (seeds 1-2000, today's coefficients, `ArenaSixHeroesResearch.TheSharedWeapons`)
+**Tests.** `Tools/CombatChecks/ArenaSharedWeaponsTests`. The four new ones failed first against task 37's core:
+- 362 stride events with shared weapons;
+- a 48-tick pin;
+- 120 dazes and 9 slows on Nix from blows he turned;
+- a mine 0.8 off the foe's place.
+- The older tables are untouched, and the new one is pinned.
+- Each passive and the reach bonus rides on the hero's own weapon: no `Primed`, crit `Wound`, `Retort` flare, `Conductive` arc or
+  `Kindle` with a shared weapon, each present with the own weapon. Nix's crit rate with the Anvil and the Lance is the Vanguard's.
+- The pin is 15 ticks, at least 123 ticks apart.
+- A turned blow neither dazes nor slows Nix in v4, and still does in v3.
+- A mine lies where the foe stands.
+- The Anvil pins, and the Mines lay and burst.
+- Every match replays from its log alone, and sequential equals parallel.
 
-| Identity | Against the field | Round P50 / P90 s |
+Server tests:
+- a v4 match round-trips through version 3;
+- version 2 refuses kind 16;
+- corruption is refused in all three versions;
+- `shared` is named and replays in admin replay;
+- every effect has a unique id.
+
+### Before and after, against 23c's goals (seeds 1-2000)
+
+The readings use `ArenaSixHeroesResearch.TheSharedWeapons` and `CalibrateTheSharedWeapons`. Each identity is read against the field: every
+ranked build of 26 identities (600 builds) plays opponents drawn per seed, an identity evenly and then one of its builds. The columns:
+- **Task 37:** the old section 11's reading.
+- **(a)-(c):** task 41's rules with 23c's coefficients and the weapons at 1.000.
+- **Calibrated:** the table as it stands.
+
+| Identity | Task 37 | (a)-(c), 23c's coefficients | Calibrated | Calibrated round P50 / P90 s |
+|---|---|---|---|---|
+| Vanguard + Sword | 35.1 % | 52.3 % | 50.4 % | 23.1 / 28.4 |
+| Vanguard + Staff | 36.8 % | 54.0 % | 52.1 % | 22.9 / 28.3 |
+| Vanguard + Daggers | 33.1 % | 49.6 % | 48.2 % | 23.3 / 28.4 |
+| Ilya + Staff | 39.7 % | 58.3 % | 49.0 % | 18.4 / 22.3 |
+| Nix + Daggers | 39.1 % | 57.0 % | 49.0 % | 18.5 / 22.6 |
+| Orr + Cinder Saw | 44.0 % | 53.1 % | 50.9 % | 12.1 / 15.6 |
+| Tess + Magma Mortar | 41.7 % | 49.2 % | 51.0 % | 16.9 / 19.8 |
+| Sable + Forge Bow | 32.8 % | 46.8 % | 50.4 % | 19.3 / 22.6 |
+| Vanguard + Anvil | 88.2 % | 93.1 % | 85.1 % | 21.9 / 27.5 |
+| Vanguard + Mines | 68.8 % | 95.8 % | 96.8 % | 18.8 / 23.5 |
+| Vanguard + Lance | 61.7 % | 78.0 % | 85.4 % | 21.0 / 26.2 |
+| Ilya + Anvil | 85.5 % | 85.7 % | 76.2 % | 18.8 / 23.2 |
+| Ilya + Mines | 18.1 % | 39.8 % | 45.0 % | 18.4 / 22.9 |
+| Ilya + Lance | 55.5 % | 73.6 % | 74.9 % | 18.1 / 21.9 |
+| Nix + Anvil | 97.6 % | 56.4 % | 42.8 % | 20.2 / 25.4 |
+| Nix + Mines | 23.8 % | 39.9 % | 48.8 % | 18.4 / 22.6 |
+| Nix + Lance | 78.4 % | 31.5 % | 43.5 % | 19.3 / 24.0 |
+| Orr + Anvil | 61.1 % | 17.8 % | 12.7 % | 15.1 / 22.9 |
+| Orr + Mines | 21.2 % | 26.8 % | 32.8 % | 13.1 / 17.1 |
+| Orr + Lance | 22.9 % | 11.4 % | 12.9 % | 14.6 / 21.9 |
+| Tess + Anvil | 92.1 % | 75.7 % | 68.5 % | 17.2 / 20.0 |
+| Tess + Mines | 42.8 % | 61.4 % | 67.6 % | 14.7 / 18.5 |
+| Tess + Lance | 69.1 % | 49.5 % | 65.9 % | 16.4 / 19.0 |
+| Sable + Anvil | 76.0 % | 19.8 % | 15.2 % | 21.0 / 26.3 |
+| Sable + Mines | 4.5 % | 9.7 % | 8.2 % | 18.9 / 24.0 |
+| Sable + Lance | 31.4 % | 13.3 % | 14.8 % | 20.2 / 24.9 |
+
+| Goal (docs/55 10.4) | Task 37 | (a)-(c) | Calibrated | Met? |
+|---|---|---|---|---|
+| Every pair within 45-55 % | 21 of 325 | 24 of 325 | 29 of 325 | **no** |
+| No build above 60 % | best 98.3 % (Nix + Anvil) | best 97.7 % (Vanguard + Mines) | best 98.3 % (Vanguard + Mines, damage/health/armour, careful); worst 5.6 % | **no** |
+| No line type a must-pick | gaps -1.1 to +0.7 | -2.6 to 0.0 | -2.4 to -0.2 | **yes** |
+| Rounds of 20-40 s (P50 inside) | 15 of 26 (Orr's P90 at the 90 s limit) | 15 of 26 (Orr's P90 at the limit) | 8 of 26 (P50 12.1-23.3 s, P90 15.6-28.4 s) | **no** |
+
+**The confirmation** ran once, on seeds 2001-4000. It reads the same within 0.9 point for every identity: 298 pairs outside, and the best
+build 98.0 %.
+
+### The calibration (task 41 e)
+
+`ArenaSixHeroesResearch.CalibrateTheSharedWeapons` is 23c's loop over the 26 identities. It takes a damped multiplicative step, at most
+15 % a pass, halved each time a knob crosses even. It searches on seeds 1-400, then reports on 1-2000 and confirms once on 2001-4000. It
+settled in 9 passes. A run of everything takes 2-4 minutes on 9 threads, depending on what else the machine runs:
+
+    ARENA_SIX_CONFIRM=1 ARENA_PARALLEL=9 ARENA_OUT=<folder> dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false \
+      --filter "FullyQualifiedName~ArenaSixHeroesResearch.CalibrateTheSharedWeapons"
+
+It starts where task 37 left the table: 23c's coefficients and the weapons at 1.000. Orr starts at the lead's aim, his damage set to 0.500
+and held, his health at 0.750. A hero's knob steers its own weapon's identity, as 23c's did. A weapon's knob steers the mean of its six
+identities. The shipped identities keep their coefficients.
+
+| Knob | Start | Calibrated (in the table) |
 |---|---|---|
-| Vanguard + Sword | 35.1 % | 23.9 / 45.0 |
-| Vanguard + Staff | 36.8 % | 23.9 / 45.1 |
-| Vanguard + Daggers | 33.1 % | 24.0 / 45.0 |
-| Ilya + Staff | 39.7 % | 19.2 / 34.1 |
-| Nix + Daggers | 39.1 % | 19.2 / 36.3 |
-| Orr + Cinder Saw | 44.0 % | 35.2 / 90.0 |
-| Tess + Magma Mortar | 41.7 % | 18.3 / 30.1 |
-| Sable + Forge Bow | 32.8 % | 20.8 / 35.2 |
-| Vanguard + Anvil | 88.2 % | 24.0 / 40.6 |
-| Vanguard + Mines | 68.8 % | 21.3 / 36.6 |
-| Vanguard + Lance | 61.7 % | 23.7 / 42.1 |
-| Ilya + Anvil | 85.5 % | 20.9 / 34.3 |
-| Ilya + Mines | 18.1 % | 19.6 / 37.0 |
-| Ilya + Lance | 55.5 % | 20.0 / 33.7 |
-| Nix + Anvil | 97.6 % | 15.4 / 27.5 |
-| Nix + Mines | 23.8 % | 20.7 / 63.2 |
-| Nix + Lance | 78.4 % | 15.1 / 29.1 |
-| Orr + Anvil | 61.1 % | 56.0 / 90.0 |
-| Orr + Mines | 21.2 % | 37.4 / 90.0 |
-| Orr + Lance | 22.9 % | 38.6 / 90.0 |
-| Tess + Anvil | 92.1 % | 16.1 / 25.9 |
-| Tess + Mines | 42.8 % | 16.8 / 28.6 |
-| Tess + Lance | 69.1 % | 16.2 / 25.6 |
-| Sable + Anvil | 76.0 % | 21.6 / 35.3 |
-| Sable + Mines | 4.5 % | 19.6 / 44.0 |
-| Sable + Lance | 31.4 % | 20.5 / 34.7 |
+| Nix's damage | 1.082 | **1.073** |
+| Orr's damage (held) | 0.175 in v3 | **0.500** |
+| Orr's health | 0.750 | **0.356** |
+| Tess's damage | 0.922 | **0.960** |
+| Sable's damage | 0.619 | **0.649** |
+| The Anvil's damage | 1.000 | **0.958** |
+| The Mines' damage | 1.000 | **1.048** |
+| The Lance's damage | 1.000 | **1.078** |
 
-**None of the goals holds**, and by how much:
-- **Pairs within 45-55 %:** 21 of 325; 304 are outside.
-- **No build above 60 %:** the best is Nix + Anvil at **98.3 %** (damage, health, armour, careful). Eleven identities stand above 60 % against
-  the field, and seven of them carry the Anvil or the Lance.
-- **No line type a must-pick:** **holds.** The gaps are -1.1 to +0.7 points.
-- **Fights of 20-40 s:** partly. Orr's rounds run 35-56 s P50 and reach the 90 s limit at P90; Nix and Tess with the Anvil or the Lance
-  finish in 15-16 s.
+Every knob met its own target, within a point of even. The eight identities of the six-hero table are within 48-52 % of the field, and each
+weapon's six average 50 %. The misses are in the spread inside each mean.
 
-**What is wrong, read from the table:**
-1. **The Anvil's pin is a near stun-lock in a lane with one foe.** A 0.8 s daze every 1.8 s holds the foe still 44 % of the time, and every
-  hero with it wins 61-98 %. In the game the pin is crowd control on many weak enemies, and a gate boss is never pinned (`DazeOn`). The
-  lane's foe is a hero, so the right stand-in is closer to a boss's.
-  **Proposed:** no pin on a hero, or a pin of 0.2 s with the foe immune for the next 1.8 s. Not tried: 23c's rule is to show the miss and
-  stop.
-2. **The Mines lose for everyone but the Vanguard.** A kiting foe never stands within 0.8 of a mine 1.6 out, and a melee foe stands on the
-  ring only when it closes. They are a close-in weapon for heroes the crowd comes to, which a duel is not.
-  **Proposed:** lay the mine at the foe's position (the lane's "step on it"), or count the burst within the weapon's reach.
-3. **The Lance is strong on fast heroes** (Nix 78 %, Tess 69 %) and weak on Orr (23 %). It is a plain blow at the Mortar's reach; its
-  coefficient is a calibration away.
-4. **Orr is still too slow to finish** a round (P90 at the limit), as in section 10.
+**Where a goal misses, and by how much (the loop stopped there).**
+1. **A hero's coefficient cannot even out its own weapon and the shared ones at once.**
+   - A coefficient prices the hero's passive with its own weapon: Sable's 0.649 pays for the kindle on her Bow.
+   - With a shared weapon the passive is gone (a), but the coefficient stays. So the Vanguard (1.000, no passive) wins 85-97 % with every
+     shared weapon and Ilya 45-76 %, while Sable wins 8-15 % and Orr 13-33 %.
+   - Steering each hero's knob by the mean of all four of its identities (`ARENA_KNOB_STEER=all`) does not help. The knobs settle (Nix
+     1.161, Orr's health 0.540, Tess 0.949, Sable 0.901, the weapons 0.919 / 1.004 / 1.027), but the shared weapons drag Orr's Saw and
+     Sable's Bow to 90-94 % and the shipped Vanguard to 20-27 %. Only 5 identities are inside 45-55 %, against 10
+     here.
+   - **Proposed:** a second coefficient for each hero on the shared weapons (six knobs), or shared weapons that take no hero
+     coefficient. These are rule changes for the lead, not tried.
+2. **The Mines are the strongest weapon in melee hands** (the Vanguard 96.8 %, Tess 67.6 %) and weak in Sable's (8.2 %). Laid at the
+   foe's place, a mine bursts under any foe that stands to trade blows. A kiting foe steps off it.
+   - **Proposed:** a burst only on a foe that walks onto an armed mine, or a shorter trigger.
+3. **Orr's health lands at 0.356, not 0.75.** With the Saw's flare back on its own weapon, Orr at damage 0.5 wins too much unless he dies
+   fast. His P50 is 12.1 s, and his shared weapons' P50s are 13-15 s.
+   - A side reading with his damage held at 0.300 (`ARENA_ORR_DAMAGE=300`, the same loop) settles his health at 0.564-0.570, a two-step
+     cycle. His P50 is then 20.7 s and the rounds goal holds for 15 of 26 identities. The pairs are worse there: 307 of 325 outside.
+   - Health near 0.75 needs his damage below 0.3. Which way to go is the lead's call.
+4. **The rounds are short.** Tess's and Orr's P50s are 12-17 s with every weapon.
+   - The goal's 20-40 s holds for 8 of 26 identities (P50). It held for 15 of 26 before calibration, but with Orr's P90 at the 90 s
+     limit.
 
-**Nothing is calibrated here.** The coefficients are 23c's for the six heroes, and the shared weapons carry 1.000. A calibration over 26
-identities with the pin unchanged would only bury the Anvil under a low coefficient, so the pin's rule comes first; that is the lead's call.
+### For the lead (task 41's choices)
+- **Own weapon = not shared.** `ArenaWeapon.Shared` marks docs/70's three, so a hero's own weapons are the rest. The Vanguard has three
+  own weapons and no passive. The alternative was the hero's starting weapon.
+- **What a shared weapon keeps, as in the game.**
+  - Kept: Retort's bank fills on every hit, so Groundbreak cashes it; Signal Flare's mark multiplies every weapon; Overclock speeds every
+    weapon (its extra arc is Conductive's, so it goes).
+  - Gone: Quicksilver Flurry's priming, which is the Daggers' alone (`RiftbladeSkillRule`).
+  - Not given: Sable's mark does not reach a mine's burst. A burst is a Hit, not a strike.
+- **The pin's immunity** counts 1.8 s from the pin's end (123 ticks from the pin's landing), not from its start. A pin that a longer
+  daze in the same tick swallows, such as a Shield Rush, still starts the immunity.
+- **A turned blow** loses only its pin, daze and slow. A burn stack from Ilya's strike and the ward's stacks still come with a turned
+  blow, as before; the lead's text named pin, daze and slow.
+- **Ilya's glyph slow** is not a blow, so it is never turned.
+- **The daze's effect** is now that of the longest daze in the tick. In task 37, a Shield Rush landing with a pin was logged as a pin. v3
+  never meets the case, and its pins hold.
+- **The calibration is applied to v4.** v3 keeps 23c's coefficients (Orr 0.175 / 1.000). Undoing it means writing task 37's values back
+  in `SharedWeaponsTable`.
+- **`EventLogCodec.Current` is 3.** The phone does not decode server logs yet, so no client changes. `FightTests` now checks
+  `eventLogVersion` against `Current`.

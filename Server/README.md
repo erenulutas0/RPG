@@ -152,7 +152,8 @@ bound (Kestrel's own endpoints replace the urls), is a warning at the start, on 
    The refusal names the file and why. Then run the right build, or restore a backup.
 4. **A rules change** is `Server:Rules`:
    - `current`, today's table, is the default;
-   - `six` is docs/74's table.
+   - `six` is docs/74's table;
+   - `shared` is docs/74 section 11's, the six heroes with docs/70's shared weapons (research's until the lead ships it).
    Phones on the other table get 426 `update_required` for new fights. A fight already made is still answered by its key
    under either table. `admin replay` re-runs a match under the table it was fought under.
 
@@ -406,6 +407,9 @@ checkpoint between batches.
   or rounds going backwards, unknown kinds, effects or sides, and any log whose events do not match its fingerprint,
   always as `InvalidDataException`; inflation stops at the count's bound (a 64 MB deflate bomb allocates under 8 MB).
   Version 1 stays readable but has no checksum and is no longer written.
+  **Version 3 (docs/73 task 41)** is version 2 with a whole byte for the kind: the six heroes' and the shared weapons'
+  kinds passed four bits (`MineLaid` is 16). The head byte keeps the side and the two flags, the kind follows it. The
+  server writes version 3; versions 1 and 2 stay readable, and version 2's encoder refuses a kind past its four bits.
 - **09a.** The hidden rating is Glicko-2 exactly as Glickman's 2012 example paper (tau 0.5; the paper's worked example
   is a test: 1464.06 / 151.52 / 0.05999). The arena is asynchronous, so a rating period is one fight, both sides
   updated against the other's pre-fight rating; an idle day grows the deviation as the paper's step 6, never past a
