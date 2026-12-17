@@ -274,3 +274,113 @@ worker waits for a fifth.
 
 40 first: the resume work cannot ship without it. 47 runs long in the background; do 43-46 while it runs. When the owner is back they ask for a
 short Turkish summary: what is done, what is open, the three things the lead should read first.
+
+## 8. The fifth list (2026-12-17, evening)
+
+The fourth list is done. The lead finished 41-55 (li69, li70). Task 47 is done only in part: docs/82's levers are built, but its
+reads are not. The resume works behind `development/resume.txt`. Like section 6's list, this one is sized for about 18 hours
+alone. Sections 1-4, 6.1 and 7's changes hold, with what follows. Read `docs/HANDOFF_REPORTS.md`'s last two entries first.
+
+### 8.1 The rules for this list
+
+- **Every task branches alone from `origin/main`** (`srv/NN-short-name`), one PR each. A task marked "after N" branches from N's
+  branch, and its PR is based on it. Nothing else is stacked.
+- **Unity.** You never run it. A task that changes a scene-side file (`Scripts/Art/`, `Scripts/UI/`, `Core/CombatSetup.cs` or another
+  scene service in `Core/`) carries `[unity]` in its PR title and says "not run" in its text. The lead runs the gate before merging it.
+- **What ships does not move**, as 6.1 says. After any change to `Assets/_Project/Scripts/` or `Tests/Support/`, the default batch is
+  byte-identical to `origin/main`'s and all of `Tools/CombatChecks` passes. A fix that must move the batch is a PR of its own, with
+  the read before and after.
+- **Seeds.** Explore on 1-2000. The fresh block 32001-35200 is the lead's: never read it. The arena confirms on 2001-4000 once, as
+  23c did.
+- **The machine.** One batch at a time, with `FOUNDRY_PARALLEL` at most 9. The reads of 57 and 58 hold that slot for most of the
+  run, so do the writing tasks while they go. Raw output goes to `E:/server-tmp`.
+- **`E:/lead-tmp` is the lead's.** Read it only for task 57's two scripts.
+- **Proposed, not applied.** Every balance read ends in a page. No lever becomes a default in this list.
+- **Nothing here waits for the owner.** What does is in 8.7. Do not start any of it, even in part.
+
+### 8.2 Finishing today's work
+
+| # | Task | May change | Done when |
+|---|---|---|---|
+| 56 | **The throw that did not reproduce** (docs/82 section 2). A read at 6 threads threw `OpenMap.PlacePack`'s "too little separated floor in sight for the pack" after 27 minutes. The same cell read again threw nothing. Find what the parallel runs share: every mutable static a climb writes (docs/75 section 4's list; `FoundryMap.OutworksChannelOpen` is one, and the walk tests read it), plus lazy tables and caches. If it is a race, give the state to the run. If it is not, find a seed and spot where the hero can stand and `PlacePack` fails. The scene calls it too (`EntrySides.Place`). At most four hours | `Scripts/Art/` (then `[unity]`), `Tests/Support/`, `Tools/CombatChecks/` | The cause with its evidence, and a test that failed first: sequential against 9 threads, or the throw on its own. Or "not found", with what was ruled out. Say which earlier reads (docs/71, 77, 82) it could have touched. Seeds 1-50 of docs/77, read again one run at a time, equal `whole29`'s rows |
+| 57 | **The boss band, read** (the rest of task 47). Run docs/82 section 4's commands as written: g3h with `clock-ahead` on seeds 1-2000, paired with docs/77's runs (`E:/server-tmp/whole29`); then `size.py` for each docs/69 hero's share; then candidate A (`sig=`) and candidate B (`own=`), on the three docs/69 heroes only. First copy `size.py` and `band.py` from `E:/lead-tmp/t47/` into `Tools/BossBand/`, so the page's commands run from the repository. Stop before the confirmation: name the candidate you would confirm, and why | `Tools/BossBand/`, `Tools/CombatChecks/`, levers in `Tests/Support/`, docs/82 | docs/82's status line says what was read. g3h and each candidate are set against docs/56's bar with 90 % CIs. The page gives gate fights by hero, cohort and floor against 45-65 s, with the pit's deaths beside them. Nothing applied |
+| 58 | **The whole climb's other findings** (docs/77 section 3, rows 2-4). Each gets one research switch in `WholeClimbResearch`, with its design reason written before the read. Read seeds 1-400, then 1-2000 for what moves. (a) **The pit.** It has no lever yet. Build one: a floor-1 eruption with a longer warning or less harm, the default untouched. (b) **The Anvil's gap, without the survivorship.** Completion by weapon offered and taken by floor 2's gate, against offered and declined. Add the pick's floor to the record. (c) **The Bastion's forgiveness.** Its health or its plate through `HeroLever`, with clumsy completion beside the other five heroes. After 57's reads | as 57; page docs/77 section 4 | Each lever's before and after on the same seeds. "Nothing moved" is a finding. No default changes |
+| 59 | **The arena's open proposals, as research** (docs/74 section 11, "where a goal misses"). No new table, only research options in `ArenaSixHeroesResearch`. (a) A second coefficient per hero on the shared weapons (six knobs), and shared weapons that take no hero coefficient. (b) Ember Mines that burst only on a foe that walks onto an armed mine, and a shorter trigger. (c) Orr at damage 0.3 against 0.5, with his health free. Each goes through 23c's loop: search 1-400, report 1-2000, confirm 2001-4000 once | `Tools/CombatChecks/Arena*`; research hooks in `Scripts/Arena/` that stay off unless a test asks for them | v2's, v3's and v4's pins do not move. docs/74 section 13 gives each proposal against v4: the pairs inside 45-55 %, the builds over 60 % and the round lengths against 20-40 s. Which one to take is the owner's |
+| 60 | **The resume's loose ends** (docs/75 sections 11-14, "still not carried"). (a) **The unlock feats' counts** (`SlamsTaken`, `ThreeKillStrikes`, `SwiftElites`) start again at 0 on a resume. A feat checked at a later floor's clear can be lost. Carry them. (b) **`RunBank.ItemDeposits`.** The result screen lists only the resumed part's items, and lists the replayed floor's items as newly banked. Carry the killed part's deposits in the checkpoint, and mark the replayed floor's items as banked before. (c) **Telemetry's `run_bank`.** On a replayed floor's end it counts what the ledger held back. Report what was banked. Raise `ClimbStateData`'s version, not the profile's | the pure `Core/` files, `Economy/RunBank.cs`, `Analytics/`, `Save/`, tests; a change to `Core/CombatSetup.cs` makes it `[unity]` | Each fix has a failing test first. The cut-and-resume proof still ends bit for bit. The default batch is byte-identical |
+| 61 | **The achievements' missing data** (`ArtDirection/2026-12-17/achievements-ui/README.md`, "Data that is missing"). (a) A `Tier` on `AchievementDefinition`: docs/44's letter for each of the 60. (b) A progress read, `TryProgress(id, out value, out threshold)`, for the first at-least check, and each id's best in one run, kept. (c) The ids granted and not yet seen: the page writes them, the engine never reads them. (d) The run number at each grant. All of it goes in `AchievementSave` version 2. Version 1 reads into it with nothing lost, and a newer section is kept verbatim (docs/76 section 5). `ProfileSaveData` is not touched | `Progression/Achievements/`, docs/76 sections 1 and 5, tests | A test pins the tiers (E 22, M 26, H 11, S 1). The property test over random event streams also holds that a best never falls and nothing is granted twice |
+| 62 | **The resume under fire**, as task 33 did for the saves. Take the checkpoint (`RunCheckpointStore`) and the profile's ledger together, over a Descend and a run's end. Cut at every byte, flip one byte, and kill the process at each step: the deposit, the ledger's mark and the checkpoint's write, twice in one climb. Then run the cut-and-resume proof on seeds 1-2000, at every gate, for all six heroes (task 27 read 200) | tests; fixes only in `Save/`, `Economy/` and the pure `Core/` files | Nothing banks an item, gold or a gate twice, loses a good copy, or resumes an ended climb. Each defect has a failing test first. The PR gives the proof's count and time |
+
+### 8.3 New work
+
+| # | Task | May change | Done when |
+|---|---|---|---|
+| 63 | **Attack the lead's work**, as tasks 16 and 38 did. Nobody else has read what the lead wrote on 2026-12-16 and 17. Four PRs: (a) the resume (docs/75 sections 9-14), the ledger and `RunBank.SecureGate`; (b) the arena: v4 and codec v3 (task 41), the local arena for six heroes (51), the server's review points (42); (c) the achievements' engine and adapter (43, 50, and docs/76 3.1's `boss_harm`), and the closed test's report (44); (d) the faster simulation (48) and the rule clock (49): is every shortcut exact? | the files of what it attacks | Findings with failing tests first. As task 34 asked, try to refute each before you write it down |
+| 64 | **The server, brought up to date.** (a) `THREATS.md` still lists T34 and T35 as "open", with "None yet" for tests. Section 5 decided both, and task 18 built them (`Leagues.RivalWin`). Rewrite the rows with the tests that hold them. (b) Add a test that reads `THREATS.md` and fails when a row names a test that does not exist, the way `PRIVACY.md`'s columns are checked. (c) Check `INTEGRATION.md` and the README against today: six heroes, `Server:Rules` `shared`, codec v3, `PlayGamesNeeded` | `Server/` | `dotnet test Server` is green, and every row's test is found by name |
+| 65 | **The achievements in the closed test's report.** `Tools/TelemetryReport` feeds each phone's lines through the achievements' adapter (`AchievementTelemetry`) and reports what was earned on day 1, by D7 and in the first hour, by cohort. It sets these against docs/76 section 4's simulated table, and does the same for the sample pulls in `DeviceSamples` | `Tools/TelemetryReport/` | Tested on generated phones with known answers. Every percentage has its count beside it |
+| 66 | **The words still pending, on one page.** docs/83 section 7 lists the words that the three `ArtDirection/2026-12-17` pages add and docs/83 does not have: the achievements page's keys, the arena page's role labels and `arena.build.unlock_first`, the resume offer's notices and buttons, and a call-out for `Turned` if one is wanted. Each line says where it shows and its length limit, with the Turkish by docs/60's rules. Mark which of docs/83's 176 lines are now in `Strings.txt` (the arena's 30 went in with task 51) | docs/83 | A Turkish summary the owner can read in fifteen minutes. Nothing is added to `Strings.txt` |
+| 67 | **Mutants on the server.** Teach `Tools/Mutants` a second project (`Server`, its tests and a filter). Then run it on `Server/src/Rules`: Glicko-2, leagues, seasons, the offers, the build check and the event log's codec | `Tools/Mutants/`, `Server/tests/` | One PR for the tool and one for the survivors, each killed by a test that states the rule |
+
+### 8.4 `[unity]` tasks: you write them, the lead runs them
+
+| # | Task | May change | Done when |
+|---|---|---|---|
+| 68 | `[unity]` **The arena's rivals drawn as themselves** (docs/74 section 12, "Not done"; `ArtDirection/2026-12-17/arena-six/README.md` section 6, item 5). A rival whose hero has no switch on is drawn as the painted Vanguard, because `ArtFor` reads only loaded definitions. Load the definition for its art only (`Resources.Load<HeroDefinition>("DevelopmentHeroes/Hero_...")`). `Playable` never reads it. Where the definition is missing, keep today's fallback | `Scripts/UI/Duel/`, `Scripts/UI/Arena/`, a PlayMode or EditMode test | The PR says "not run". With `arena-six.txt` off, nothing changes |
+| 69 | `[unity]` **The four services' script order** (docs/80 d2). `AltarService`, `PitEruptionService`, `BellService` and `AshTideService` have no `DefaultExecutionOrder`, while the simulation steps them after the weapons. Give each an order after `AttackController`, and make `TheScenesScriptOrderIsTheSimulations` pin all four | those four files in `Core/`, `Tests/EditMode/` | The PR says "not run". The default batch is untouched |
+
+### 8.5 Until the time is up
+
+| # | Task | May change | Done when |
+|---|---|---|---|
+| 70 | **Mutants on what is new**, as in 39 and 55. Order: Core's sample up to 60 (task 55 stopped at 38) and Analytics' last 3; the arena's v4 (`DuelCore` with task 41's pin and turned blows, `EventLogCodec` v3); the resume's pure files and the ledger (`ProfileGear`, `RunBank.SecureGate`); `Progression/Achievements/` with its adapter; `Tools/TelemetryReport` | tests; a real bug's fix in its own PR | One PR a folder: the survivors that matter, each killed by a test that states the rule |
+
+### 8.6 Order
+
+56, 57, 60, 61, 62, 59, 64, 63a, 63b, 58, 63c, 63d, 65, 66, 67, 68, 69, 70.
+
+- **56 comes first, for four hours at most.** If it finds a race that can change a result, fix it before 57's reads. If not, start
+  them and say so in 56's PR.
+- **57's reads run in the background** from then on, one after another. 58 takes the slot when they are done. Do the other
+  tasks in order while the batches run.
+- Task 70 has no end, so there is always work. A finished, honest task is still worth more than three begun. If the budget ends
+  first, the order is the priority.
+- When the owner is back, they ask for a short Turkish summary: what is done, what is open, and the three things the lead should
+  read first.
+
+### 8.7 Waiting for the owner (not tasks: do not start them)
+
+- **The resume offer:** where it shows (A, B or C), whether it may be declined, and whether the Anvil opens before a resume
+  (docs/75 section 7; `ArtDirection/2026-12-17/resume-offer/README.md`). Then the lead builds `ResumeOfferView` and its notices,
+  and the switch can come off.
+- **The achievements:**
+  - the reward types: the 14 named rewards as cosmetics or as gear, and whether any POWER reward is wanted at all (docs/76 6.1);
+  - three tier frames or four, the progress bar, and whether Nix, Orr and Tess are hidden in release;
+  - where the toast goes, the first run's flood, and "Başarım" or "Görev";
+  - whether One More Page and Hard as Iron are too easy;
+  - the Beaconkeeper's ten, and Serel's three that could move to another hero.
+
+  Then the lead wires the section into the profile (version 7) and builds the views.
+- **The arena:** the shared weapons' balance (docs/74 section 11; task 59's tables are for this choice); the six-hero page in layout
+  A or B, with its role words; the bust portraits.
+- **The words:**
+  - docs/83's 176 lines and task 66's section;
+  - docs/81's lines;
+  - the result screen's ash line ("külle" or "külde") and the three shorter lock hints at size 20
+    (`result-and-hints/README.md`);
+  - the seven Turkish names, and the Vanguard's subtitle.
+- **The climb's length:** whether 37 minutes for a person is too short (docs/77, row 5).
+- **A lost first line** (docs/80 b3): write `first_open` again on the next launch, which can double the line, or lose it.
+- **The store picture, and a phone test of floors 4-5.**
+
+### 8.8 Also from the reviews of 2026-12-17 (fold into 60, 61, 63 or 65 as fits)
+
+- `DevicePull`: skill uses of the play between a resumed run's checkpoint and its kill are counted twice (`AddSkills` ignores
+  `run_resume`); cut the tallies back as `AchievementTelemetry.BeforeCheckpoint` does, or take run_end's carried counts.
+- `AchievementTelemetry`: a run read from its `run_resume` alone starts the engine's run counters at zero, so run-wide "none of X"
+  achievements (`ach_found_not_bought`, `ach_the_unpaid_debt`) could be granted falsely once the phone feeds the engine; carry the
+  engine's run counters in the checkpoint, or mark such a feed partial and refuse run-wide "none" checks on it.
+- `AchievementTelemetry`: order a run's parts with its own session first (not by wall clock); clamp run_end's `evolutions` loop;
+  note that its game time is the session clock, not active seconds, before any windowed trigger is fed from telemetry.
+- `Pull-DeviceEvidence.ps1`: a run is interrupted when its last run line is `run_interrupted`, not by subtracting resumes.
+- Server: the lead fixed the review's points on 2026-12-17 (branches lead-w70s1/s2) if they are on main; otherwise take them from
+  the review: saves-only retention counting uploads, the /48 budget, `_noPlayGamesCode`, `RenewSecret`'s account check,
+  `retry: false` on a 401, aborted requests as 499, codec v2 when it fits.
