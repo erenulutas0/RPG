@@ -30,6 +30,11 @@ namespace Cryptforge.Progression.Achievements
         public const string HazardEscaped = "hazard_escaped";
         public const string PitDodged = "pit_dodged";
 
+        // A boss kill's tag (docs/73 task 50): its source read the gate boss's blows on the hero through the fight (player_damaged
+        // with "boss", slam_hit), so "no harm from it" can be judged. A source that cannot read them (today's telemetry lines)
+        // leaves it off, and the two harm-free kills are never granted from it rather than granted to everyone.
+        public const string HarmRead = "harm_read";
+
         private static EventFilter On(string kind, string subject = null, params string[] tags) =>
             new EventFilter { Kind = kind, Subject = subject, AllTags = tags };
 
@@ -72,7 +77,7 @@ namespace Cryptforge.Progression.Achievements
                     new[] { C("kept", On(AchievementEvents.DamageMitigated, "ability_iron_resolve"), CounterScope.Group, Aggregation.Sum) }, AtLeast("kept", 40)),
                 A("ach_vanguard_a_second_door", Vanguard, On(AchievementEvents.EnemyKilled, null, "elite"),
                     new[] { C("wind", On(RelicTriggered, "relic_second_wind"), CounterScope.Run) }, AtLeast("wind", 1)),
-                A("ach_vanguard_the_unbroken_watch", Vanguard, On(AchievementEvents.BossKilled, Warden),
+                A("ach_vanguard_the_unbroken_watch", Vanguard, On(AchievementEvents.BossKilled, Warden, HarmRead),
                     new[] { C("hurt", On(AchievementEvents.PlayerDamaged, null, "boss"), CounterScope.Floor) }, None("hurt")),
 
                 // ---- Ilya ----
@@ -115,7 +120,7 @@ namespace Cryptforge.Progression.Achievements
                 A("ach_nix_pinpoint", Nix, On(AchievementEvents.EnemyHit, null, "crit", "elite"),
                     new[] { C("crits", On(AchievementEvents.EnemyHit, null, "crit", "elite"), CounterScope.Group) }, AtLeast("crits", 10)),
                 A("ach_nix_the_clean_escape", Nix, On(AchievementEvents.ExtractCompleted, "gate", "under_quarter")),
-                A("ach_nix_never_there", Nix, On(AchievementEvents.BossKilled, Warden),
+                A("ach_nix_never_there", Nix, On(AchievementEvents.BossKilled, Warden, HarmRead),
                     new[] { C("slammed", On(SlamHit, Warden), CounterScope.Floor) }, None("slammed")),
 
                 // ---- Orr (a development hero) ----

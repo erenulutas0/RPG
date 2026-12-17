@@ -147,7 +147,7 @@ earned in development builds today.
 |---|---|
 | `run_started`, `floor_entered`, `floor_completed`, `run_ended` | Telemetry `run_start`, `room_start` / `floor_complete`, `run_end` |
 | `altar_taken`, `chest_opened`, `forge_used`, `weapon_evolved` | Telemetry `altar_taken`, `chest_opened`, `forge_selected`; `run_end.evolutions` (needs one event each) |
-| `boss_killed` (tags `by_burn`, `during_overclock`) | Telemetry `boss_end` (result defeated); the tags need the last hit's source |
+| `boss_killed` (tags `by_burn`, `during_overclock`, `harm_read`) | Telemetry `boss_end` (result defeated); the tags need the last hit's source; `harm_read` needs the boss's blows on the hero (section 3.1) |
 | `extract_completed` (`gate` or `swarm`, value seconds; tags `relic`, `under_quarter`) | Telemetry `extract_choice`, `swarm_exit` |
 | `hazard_resolved` (pit; group the eruption, value its kills) | Telemetry `pit_eruption.enemies_killed` |
 | `player_damaged` (tags `boss`, `hazard`; subject `pit`) | `Health.Damaged` (the source is there; needs a boss / hazard tag) |
@@ -166,47 +166,173 @@ earned in development builds today.
 3. The proximity and harm-free distance counters (3).
 4. The slam dodge's timing (1).
 
+### 3.1 The adapter: the same counting from the phone and the simulation (docs/73 task 50)
+
+**The shape.** One feed writes the engine's events, and two front-ends hand it a run's moments in the order they happened:
+- **`AchievementRunFeed`** (`Scripts/Progression/Achievements`, pure): one method a moment (a floor entered, an altar, a chest,
+  the Forge, a skill's use, a card and its stacks, a pit spill with its kills and whether it burnt the hero, a burn kill, the
+  boss's blow or slam, the boss felled, the run's seconds, a floor cleared, the swarm's walk-out, the gate's Extract, an
+  evolution, the end). It writes the kind, subject, tags, floor, the run's sequence number and game time, the same for both.
+- **`AchievementTelemetry`** (the same folder, pure): the game's telemetry lines.
+  - `Line.TryParse` reads a line as `TelemetryJson` writes it (a flat object; a cut line or a nested value does not parse).
+  - `Reader` reads line by line: the phone, live or from its file.
+  - `Events` and `Runs` read a whole log: a device pull, or the closed test's folders. Runs come in the order they began; a
+    line two pulls share is read once.
+- **`AchievementRecord`** (`Tools/CombatChecks`): the simulation's record of a run, `FoundryResult` floor by floor.
+
+| Moment | Telemetry line | Simulation record |
+|---|---|---|
+| Floor entered, cleared; the run's seconds | `room_start`, `floor_complete` (`active_sec`), `run_end` | each floor's result, `FloorSeconds` |
+| Altar, chest, the Forge | `altar_taken`, `chest_opened`, `forge_selected` | `AltarsTaken`, `ChestsOpened` (counts), a Forge room reached |
+| A card and its stacks | `upgrade_selected` (`stacks`) | `Picks`, counted |
+| A pit spill: its kills, the hero burnt | `pit_eruption` | `Eruptions`, `EruptionsOnHero`, the pit's kills grouped by frame |
+| The gate boss felled | `boss_end` (defeated) | the floor cleared, its boss from `Data/Floors` |
+| The boss's blows and slams on the hero | **none** | `TakenFromWarden`, `TakenFromSlams`, `SlamHits` |
+| A burn kill at its second | **none** (`run_end.burn_kills` is a total) | `Kills` with `By` burn |
+| A skill's use | `ability_used` | not fed (no achievement of the shipped heroes reads it) |
+| The swarm's walk-out; the gate's Extract | `swarm_exit`; `run_end` extracted (`relic_id`, `hero_hp`) | `SwarmSeconds`; never (the pilots descend) |
+| Evolutions; a death | `run_end` (`evolutions`, defeat) | `Evolutions`, `Died` |
+
+The record's counts carry no moment within their floor, so it writes them at the floor's end, before the boss's fall. The
+telemetry has them there too: `boss_end` is written as the boss's room closes, at the gate.
+
+**What neither reads.** Hits, kills by weapon or cast, statuses, crowds, distances, slams turned or dodged, relics' triggers,
+the Anvil: the other achievements wait for section 3's new signals.
+
+**`harm_read` (a catalogue change).** *The Unbroken Watch* asks for no damage from the Warden, and *Never There* for no slam
+landing. No telemetry line holds the boss's blows on the hero, so a boss kill read from a line would grant both to everyone
+who fells the Warden. Their trigger now asks for the `harm_read` tag:
+- a source that reads the blows (the record; the scene, when it feeds the engine) sets it;
+- the telemetry never does, so both are granted from the record or the scene, never from today's lines.
+
+One more field on `boss_end`, the health the boss's own blows took, would let the telemetry read them.
+
+**A run killed and resumed** (docs/75 sections 12-13) is one run under one run id:
+- `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`.
+- The resumed floor is entered again at its next `room_start`, as it is played again from its start.
+- Read from a whole log (`Runs`), the play between the checkpoint and the kill is dropped, because that play was lost and
+  played again. The part before keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
+  floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
+  deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
+  the run's, as `DevicePull` reads it.
+- The phone after a kill reads the resumed part alone: a feed under the run's id starts at `run_resume`, and its run counters
+  start again (section 5). It could rebuild them by feeding the run's kept lines from its own file first; nothing is granted
+  twice either way.
+
+**Two things the game's own telemetry does, which the record mirrors:**
+- **The spill that fells the hero is never logged.** The run ends inside it (`CombatSetup.OnHeroDied`), before
+  `PitEruptionService.Erupted` reaches the recorder. So a *Hot Potato* on the hero's last spill is lost.
+- **Seconds are read at the line's three decimals.** A clock of 1/60 s float steps lands a hair under a whole second
+  (66.99997); a line writes 67.000.
+
+**The proof** ("a run's telemetry and the simulation's record of the same seed earn the same"). The simulation cannot write
+telemetry lines. Its trace (`RunFoundry`'s `trace`: each moment in the telemetry's names, at the run's active second) drives
+the game's own recorder instead (`SimulationTelemetry`): `RunTelemetry` over the real `RunState`, Forge, checkpoint, choices
+and pause, its session, log and JSON writer, with the trace's seconds between the lines. Two things are not the recorder's own
+work there, as the harness does not replay the simulation's build:
+- a level-up's pick is written through the session with the recorder's keys;
+- the evolutions are set into the real `UpgradeService` by its resume restore, so `run_end` writes them.
+
+Each seed's record goes through `AchievementRecord`, and its telemetry through `AchievementTelemetry`.
+
+**The result.** Seeds 1-200 for both shipped heroes and the three cohorts: 1,200 runs, 3,861 floors cleared, typical hands.
+- Every moment both front-ends feed is the same, floor by floor.
+- Both earn the same achievements, and the telemetry never grants the three it cannot read (`AchievementRecord.RecordOnly`).
+- Earned from both: 13 (*First Footstep*, *A Better Bargain*, *What Could Go Wrong?*, *Open for Business*, *Hot Potato*,
+  *No More Waiting*, *Upward Bound*, *One More Page*, *Another Tomorrow*, *Found, Not Bought*, *First Shift*, *Hard as Iron*,
+  *No Fuel Wasted*). From the record alone: *Ash to Ash* and *The Unbroken Watch*.
+- The proof found the two mirrors above before they were written: the lost spill (first in a clumsy Vanguard's seed 2), and
+  the swarm's second (6 runs in 600).
+
+**Tests** (`Tools/CombatChecks/AchievementAdapterTests`, 6, and one explicit):
+- the proof above on seeds 1-4 (24 runs); the explicit one reads `ACH_PROOF_SEEDS` seeds;
+- a climb killed three times and resumed three times reads as the uncut climb, event for event. Its lost play held an altar or
+  a chest, which counts once;
+- a resumed part read alone goes on under its run id;
+- the sample pulls (`DeviceSamples`) earn what their floors say, and no boss kill from a line says the harm was read;
+- a line reads as `TelemetryJson` writes it;
+- a harm-free boss kill needs `harm_read`.
+
+**Not wired.** Nothing feeds the engine in the game yet. The closed test's report (`Tools/TelemetryReport`) does not count
+achievements. The two telemetry files are pure and need no Unity, so the report can compile them (its `Nullable` setting may
+need `#nullable disable` in them).
+
 ## 4. When each is earned, by simulated players
 
-`AchievementResearch.WhenEachIsEarned`: 40 simulated players for each hero (V Vanguard, I Ilya) and each of the careful, first-card and
-clumsy cohorts. Each player plays 60 runs of today's climb in a row, typical hands, and the run's floor results are turned into the engine's
-events.
+`AchievementResearch.WhenEachIsEarned` (task 28; again from the adapter by task 50, 2026-12-17): 40 simulated players for each
+hero (V Vanguard, I Ilya) and each of the careful, first-card and clumsy cohorts. Each player plays 60 runs of today's climb in a
+row, typical hands, seeds 1-2400. Each run's record goes through the adapter's record front-end (section 3.1): the same feed the
+telemetry goes through, so the phone would count a run as this table does.
 
-How to read a cell:
+How to read a cell ("40/40, run 1, 14 min, 100 %"):
 - "40/40" is how many players earned it in their 60 runs.
 - "run" is the median run it came in.
 - "min" is the median simulated play time by then.
-- A person's time is about 1.7 times that: the owner plays a floor in 7-9 minutes, the pilots in 4-5. So "the first hour" means 35 simulated
-  minutes or less in every cell.
+- "%" (new) is the share of single runs whose own events grant it, each run in a fresh engine: how often one run meets the
+  condition.
+- A person's time is about 1.7 times the simulated one: the owner plays a floor in 7-9 minutes, the pilots in 4-5. So "the first
+  hour" means 35 simulated minutes or less in every cell.
 
 | Achievement | careful | first-card | clumsy | When |
 |---|---|---|---|---|
-| ach_a_better_bargain | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
-| ach_a_quiet_bell | I 0/40, run -, - min; V 0/40, run -, - min | I 0/40, run -, - min; V 0/40, run -, - min | I 0/40, run -, - min; V 0/40, run -, - min | practically never |
-| ach_another_tomorrow | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 18 min | the first hour |
-| ach_first_footstep | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
-| ach_found_not_bought | I 40/40, run 4, 57 min; V 40/40, run 3, 42 min | I 40/40, run 6, 84 min; V 40/40, run 4, 44 min | I 40/40, run 5, 59 min; V 40/40, run 6, 58 min | later |
-| ach_no_more_waiting | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
-| ach_one_more_page | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
-| ach_upward_bound | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 2, 15 min | the first hour |
-| ach_vanguard_first_shift | V 40/40, run 1, 14 min | V 40/40, run 1, 14 min | V 40/40, run 1, 4 min | the first hour |
-| ach_vanguard_no_easy_debt | V 0/40, run -, - min | V 0/40, run -, - min | V 0/40, run -, - min | practically never |
-| ach_vanguard_the_unbroken_watch | V 40/40, run 2, 29 min | V 40/40, run 4, 50 min | V 40/40, run 8, 72 min | later |
-| ach_what_could_go_wrong | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 14 min | I 40/40, run 1, 14 min; V 40/40, run 1, 4 min | the first hour |
+| ach_first_footstep | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 4 min, 100 % | every run |
+| ach_a_better_bargain | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 4 min, 100 % | every run |
+| ach_what_could_go_wrong | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 4 min, 100 % | every run |
+| ach_open_for_business | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 100 % | I 40/40, run 1, 14 min, 100 %; V 40/40, run 1, 14 min, 92.1 % | I 40/40, run 1, 14 min, 96.8 %; V 40/40, run 1, 8 min, 76.5 % | nearly every run |
+| ach_vanguard_first_shift | V 40/40, run 1, 14 min, 100 % | V 40/40, run 1, 14 min, 100 % | V 40/40, run 1, 4 min, 99.9 % | nearly every run |
+| ach_one_more_page | I 40/40, run 1, 14 min, 99.8 %; V 40/40, run 1, 14 min, 99 % | I 40/40, run 1, 14 min, 91.8 %; V 40/40, run 1, 14 min, 77.6 % | I 40/40, run 1, 14 min, 86.3 %; V 40/40, run 2, 15 min, 58.5 % | the first hour |
+| ach_no_more_waiting | I 40/40, run 1, 14 min, 99.3 %; V 40/40, run 1, 14 min, 96.3 % | I 40/40, run 1, 14 min, 99.2 %; V 40/40, run 1, 14 min, 84.1 % | I 40/40, run 1, 14 min, 77.8 %; V 40/40, run 2, 15 min, 49 % | the first hour |
+| ach_upward_bound | I 40/40, run 1, 14 min, 99.3 %; V 40/40, run 1, 14 min, 96.3 % | I 40/40, run 1, 14 min, 99.2 %; V 40/40, run 1, 14 min, 84.1 % | I 40/40, run 1, 14 min, 77.8 %; V 40/40, run 2, 15 min, 49 % | the first hour |
+| ach_another_tomorrow | I 40/40, run 1, 14 min, 98.8 %; V 40/40, run 1, 14 min, 93.2 % | I 40/40, run 1, 14 min, 95.8 %; V 40/40, run 1, 14 min, 74.2 % | I 40/40, run 1, 14 min, 65.6 %; V 40/40, run 2, 18 min, 36.7 % | the first hour |
+| ach_vanguard_hard_as_iron | V 40/40, run 1, 14 min, 66.9 % | V 40/40, run 2, 15 min, 38.4 % | V 40/40, run 3, 19 min, 28.2 % | the first hour |
+| ach_ilya_no_fuel_wasted | I 40/40, run 2, 29 min, 37.8 % | I 40/40, run 2, 28 min, 37.7 % | I 1/40, run 13, 132 min, 0 % | the second run; the clumsy never |
+| ach_found_not_bought | I 40/40, run 4, 57 min, 16.5 %; V 40/40, run 3, 42 min, 21.9 % | I 40/40, run 6, 84 min, 16.2 %; V 40/40, run 4, 44 min, 18.1 % | I 40/40, run 5, 59 min, 13.6 %; V 40/40, run 6, 58 min, 9.7 % | later (run 3-6) |
+| ach_hot_potato | I 40/40, run 6, 84 min, 15.8 %; V 40/40, run 4, 58 min, 19.5 % | I 40/40, run 5, 65 min, 15.9 %; V 40/40, run 3, 42 min, 15.8 % | I 40/40, run 8, 98 min, 11.8 %; V 40/40, run 5, 35 min, 12.7 % | later (run 3-8) |
+| ach_vanguard_the_unbroken_watch | V 40/40, run 5, 71 min, 9.9 % | V 40/40, run 6, 71 min, 9.1 % | V 35/40, run 18, 146 min, 3.5 % | later (run 5-18); record only |
+| ach_ilya_ash_to_ash | I 40/40, run 7, 99 min, 12.2 % | I 40/40, run 9, 122 min, 7.8 % | I 40/40, run 7, 90 min, 8.3 % | later (run 7-9); record only |
+| ach_a_quiet_bell | I 0/40, run -, - min, 0 %; V 1/40, run 29, 383 min, 0 % | I 0/40, run -, - min, 0 %; V 0/40, run -, - min, 0 % | I 0/40, run -, - min, 0 %; V 1/40, run 51, 445 min, 0 % | practically never |
+| ach_vanguard_no_easy_debt | V 0/40, run -, - min, 0 % | V 0/40, run -, - min, 0 % | V 0/40, run -, - min, 0 % | never by the pilots |
 
-**What the simulation can feed:** floors entered and cleared, altars, chests, the Warden's harm, evolutions, the finale's walk-out, deaths.
-That covers the twelve above. The other 48 read hits, kills, statuses or inputs, which the simulation's results do not keep per event; they
-wait for the scene's events (section 3).
+**What changed against task 28's table** (the same seeds, hands and cohorts):
+- **17 measured, up from 12:**
+  - *Hard as Iron*, from the cards' stacks;
+  - *Open for Business*, from the Forge room;
+  - *Hot Potato* and *No Fuel Wasted*, from the pit's spills;
+  - *Ash to Ash*, from the burn's kills (the record alone: no telemetry line holds a kill).
+- **The Unbroken Watch now counts the Warden's slams as harm.** Task 28 read its strikes only. It now comes at run 5-6, not 2-4,
+  and the clumsy cohort's at run 18 (35 of 40), not 8.
+- **The Final Swarm's walk-out clears its floor**, as the game writes it (`floor_complete` before `run_end`; task 28 left it out).
+  The finale has the court's altars, and 2 players of 240 left one there: *A Quiet Bell*, which task 28 never saw.
+- The other ten are the same numbers.
 
 **What the table says:**
-- Nine of the twelve come in the first hour, mostly in the very first run.
-- *Found, Not Bought* takes 3-6 runs.
-- *The Unbroken Watch* takes 2-8 runs, by cohort.
-- *A Quiet Bell* and *No Easy Debt* (a floor or the Foundry cleared with no altar) never come. The pilots take every altar. A person who
-  leaves one earns them at once, so "practically never" is the pilots' habit, not the condition's difficulty.
-- *One More Page* (a weapon evolved) comes in the first run for nearly everyone. That reads `FoundryResult.Evolutions` as the first-run
-  simulation keeps it. If evolutions really come that early, its condition could ask for more, for example two in a run.
+- **Earned too often.** Four come in every run, from the first: *First Footstep*, *A Better Bargain*, *What Could Go Wrong?*
+  (the pilots take every altar) and *Open for Business* (every floor has a Forge room). *First Shift* comes in every run too.
+  These are first-run achievements by nature. But two read as harder than they are:
+  - *One More Page* (a weapon evolved) comes in 58-100 % of runs. Two evolutions in a run would make it a goal.
+  - *Hard as Iron* (Iron Skin at five stacks) comes in 28-67 % of the Vanguard's runs, the careful pilots' armour habit.
+- **Later, and worth having:** *Found, Not Bought* (run 3-6, 10-22 % of runs), *Hot Potato* (run 3-8, 12-20 %), *Ash to Ash*
+  (Ilya, run 7-9, 8-12 %) and *The Unbroken Watch* (run 5-6; the clumsy run 18). *No Fuel Wasted* comes in Ilya's second run,
+  but the clumsy cohort earns it once in 40 players: its pilots stand in the spill.
+- **Never by the pilots:** *No Easy Debt*, and *A Quiet Bell* (2 of 240 players). The pilots take every altar; a person who
+  leaves one earns them at once, so "never" is the pilots' habit, not the condition's difficulty.
+- **Not measured:**
+  - the gate's Extract three (*Double or Nothing*, *The Unpaid Debt*, *Keep Your Receipt*): the record feeds them, but the
+    pilots always descend;
+  - 14 of the Vanguard's, Ilya's and the general ones, which read hits, kills by weapon or cast, statuses, crowds, the slam's
+    dodge or the Anvil: they wait for the scene's events (section 3);
+  - the 26 of Nix, Orr and Tess, development heroes this table does not play.
 
+**For the lead (task 50):**
+- **`harm_read`** (section 3.1) is a catalogue change; the easier one to undo is to drop the tag, which would grant *The
+  Unbroken Watch* from every line's Warden kill. The better fix is one field on `boss_end` (the health the boss's own blows
+  took), a `RunTelemetry` change outside this task.
+- **One More Page and Hard as Iron are near free** (above). Asking for two evolutions in a run, or more Iron Skin, is the
+  owner's call.
+- **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`
+  writes, and the closed test's report can compile the two files.
+- **A resumed run on the phone starts its run counters again** (section 5). Feeding the run's kept lines from the file first
+  would rebuild them.
 
 ## 5. The save section (proposed; `ProfileSaveData`'s version is not raised)
 

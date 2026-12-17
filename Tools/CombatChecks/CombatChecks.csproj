@@ -147,6 +147,11 @@
     <Compile Include="../../Assets/_Project/Scripts/Progression/Achievements/*.cs" />
     <Compile Include="AchievementTests.cs" />
     <Compile Include="AchievementResearch.cs" />
+    <!-- docs/73 task 50: the achievements from real events - the simulation's record as the adapter's second front-end, a
+         simulated run written as the game's telemetry by its own recorder, and the proof that both earn the same. -->
+    <Compile Include="AchievementRecord.cs" />
+    <Compile Include="SimulationTelemetry.cs" />
+    <Compile Include="AchievementAdapterTests.cs" />
     <!-- docs/60's localisation core (the gear's, the loot's and the cards' words go through it): pure only, the Unity
          subfolder is compiled by Unity and UnityCompileCheck. Its checks over the string table run here too. -->
     <Compile Include="../../Assets/_Project/Scripts/Localisation/*.cs" />

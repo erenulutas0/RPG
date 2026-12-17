@@ -11,66 +11,30 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/76 (task 28): the achievements fed from the simulation. A "player" of a cohort plays runs one after another
-    // (today's climb: floors 1-3 and the finale, the shipped heroes), each run's floors turned into the engine's events
-    // from what a floor's result holds; when each achievement comes, by run. The simulation keeps floor-level facts (floors
-    // entered and cleared, altars, chests, the Warden's harm, evolutions, deaths, the finale's walk-out), not each hit and
-    // kill: the achievements that read those are listed as not measured here.
+    // docs/76 section 4 (task 28, again from the adapter by task 50): the achievements fed from the simulation. A "player" of a
+    // cohort plays runs one after another (today's climb: floors 1-3 and the finale, the shipped heroes), each run's record
+    // turned into the engine's events by the adapter's record front-end (AchievementRecord, the same feed the telemetry's
+    // front-end writes through); when each achievement comes, by run, and how often a single run meets it. The record keeps
+    // floor-level facts and the burn's and the pit's kills, not each hit and kill by weapon or cast: the achievements that
+    // read those are not measured here (AchievementRecord.Reads).
     //   ACH_PLAYERS (40 a hero and cohort), ACH_RUNS (60), FOUNDRY_PARALLEL (9), FOUNDRY_REALISM (typical), FOUNDRY_OUT.
-    [Explicit("docs/76 task 28: the achievements over simulated players; run it by name.")]
+    [Explicit("docs/76 tasks 28 and 50: the achievements over simulated players; run it by name.")]
     public sealed class AchievementResearch
     {
         private static int Setting(string name, int fallback) =>
             int.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : fallback;
 
-        private static readonly string[] FloorIds = { AchievementCatalogue.Foundry, AchievementCatalogue.Vaults, "floor_gloam_gardens", "floor_final_swarm" };
-
-        // One run's events, from its floors' results.
-        internal static IEnumerable<AchievementEvent> Events(DescentSimulation.FoundryResult first, string runId, string hero)
+        private sealed class Row
         {
-            long seq = 0, ms = 0;
-            AchievementEvent Make(string kind, string floor, string subject = null, long value = 0, string group = null, params string[] tags) =>
-                new AchievementEvent(kind, runId, ++seq, ms, hero, floor, subject, null, group, value, tags);
-            yield return Make(AchievementEvents.RunStarted, FloorIds[0]);
-            DescentSimulation.FoundryResult last = first;
-            float alive = 0;
-            for (DescentSimulation.FoundryResult floor = first; floor != null; floor = floor.NextFloor)
-            {
-                string id = FloorIds[Math.Min(FloorIds.Length - 1, Math.Max(0, floor.Floor - 1))];
-                bool finale = floor.Floor >= DescentSimulation.FinaleFloor;
-                yield return Make(AchievementEvents.FloorEntered, id, id);
-                for (int i = 0; i < floor.AltarsTaken; i++)
-                    yield return Make(AchievementEvents.AltarTaken, id);
-                for (int i = 0; i < floor.ChestsOpened; i++)
-                    yield return Make(AchievementEvents.ChestOpened, id);
-                alive += Math.Max(0, floor.FloorSeconds);
-                ms = (long)(alive * 1000);
-                yield return Make(AchievementEvents.Survived, id, null, (long)alive);
-                if (floor.Floor == 1 && floor.TakenFromWarden > 0)
-                    yield return Make(AchievementEvents.PlayerDamaged, id, null, (long)floor.TakenFromWarden, null, "boss");
-                if (floor.Cleared && !finale)
-                {
-                    yield return Make(AchievementEvents.BossKilled, id, floor.Floor == 1 ? AchievementCatalogue.Warden : "boss_floor_" + floor.Floor);
-                    yield return Make(AchievementEvents.FloorCompleted, id, id);
-                }
-                if (floor.Cleared && finale)
-                    yield return Make(AchievementEvents.ExtractCompleted, id, "swarm", (long)floor.FloorSeconds);
-                last = floor;
-            }
-            for (int i = 0; i < Evolutions(last); i++)
-                yield return Make(AchievementEvents.WeaponEvolved, FloorIds[0]);
-            yield return Make(AchievementEvents.RunEnded, FloorIds[0], last.Outcome == DescentSimulation.FoundryOutcome.Died ? "death" : "end");
+            public string Cohort;
+            public string Hero;
+            public string Id;
+            public readonly List<int> Runs = new List<int>();
+            public readonly List<float> Minutes = new List<float>();
+            // Runs whose own events (a fresh engine) grant it, of every run played.
+            public int RunsMeeting;
+            public int RunsPlayed;
         }
-
-        private static int Evolutions(DescentSimulation.FoundryResult last) => Math.Max(0, last.Evolutions);
-
-        // What the simulation's events can reach: the rest read hits, kills, statuses or inputs the results do not hold.
-        internal static readonly HashSet<string> Measured = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "ach_vanguard_first_shift", "ach_vanguard_no_easy_debt", "ach_vanguard_the_unbroken_watch", "ach_first_footstep",
-            "ach_a_better_bargain", "ach_what_could_go_wrong", "ach_no_more_waiting", "ach_upward_bound", "ach_one_more_page",
-            "ach_a_quiet_bell", "ach_another_tomorrow", "ach_found_not_bought"
-        };
 
         [Test]
         public void WhenEachIsEarned()
@@ -82,18 +46,21 @@ namespace Cryptforge.Tests
             PilotRealism realism = realismWord == "none" ? null : PilotRealism.Named(realismWord);
             var options = new ParallelOptions { MaxDegreeOfParallelism = Setting("FOUNDRY_PARALLEL", 9) };
             List<AchievementDefinition> catalogue = AchievementCatalogue.All();
+            var reads = new HashSet<string>(AchievementRecord.Reads, StringComparer.Ordinal);
             string[] cohortNames = { "careful", "first-card", "clumsy" };
-            var rows = new List<(string cohort, string hero, string id, List<int> runs, List<float> minutes)>();
+            var rows = new List<Row>();
             foreach (string cohortName in cohortNames)
             foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
             {
                 AutopilotCohort cohort = AutopilotCohort.Cohorts.First(c => c.Name == cohortName);
                 DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, realism);
                 var earned = new Dictionary<string, (int run, float minutes)>[players];
+                var meeting = new Dictionary<string, int>[players];
                 Parallel.For(0, players, options, p =>
                 {
                     var engine = new AchievementEngine(catalogue);
                     var at = new Dictionary<string, (int, float)>(StringComparer.Ordinal);
+                    var met = new Dictionary<string, int>(StringComparer.Ordinal);
                     float played = 0;
                     for (int r = 0; r < runs; r++)
                     {
@@ -101,32 +68,50 @@ namespace Cryptforge.Tests
                         DescentSimulation.FoundryResult run = DescentSimulation.RunFoundry(hero, seed, levers);
                         for (DescentSimulation.FoundryResult f = run; f != null; f = f.NextFloor)
                             played += Math.Max(0, f.FloorSeconds);
-                        foreach (AchievementEvent e in Events(run, $"p{p}-r{r}", hero.Id))
+                        var events = new List<AchievementEvent>();
+                        AchievementRecord.Feed(run, hero.Id, $"p{p}-r{r}", events.Add);
+                        var alone = new AchievementEngine(catalogue);
+                        foreach (AchievementEvent e in events)
+                        {
                             foreach (string id in engine.Feed(e))
                                 at[id] = (r + 1, played / 60f);
+                            foreach (string id in alone.Feed(e))
+                                met[id] = met.TryGetValue(id, out int n) ? n + 1 : 1;
+                        }
                     }
                     earned[p] = at;
+                    meeting[p] = met;
                 });
-                foreach (AchievementDefinition d in catalogue.Where(d => Measured.Contains(d.Id) && (d.HeroId == null || d.HeroId == hero.Id)))
+                foreach (AchievementDefinition d in catalogue.Where(d => reads.Contains(d.Id) && (d.HeroId == null || d.HeroId == hero.Id)))
                 {
-                    var got = earned.Where(e => e.ContainsKey(d.Id)).Select(e => e[d.Id]).ToList();
-                    rows.Add((cohortName, hero.Id, d.Id, got.Select(g => g.run).ToList(), got.Select(g => g.minutes).ToList()));
+                    var row = new Row { Cohort = cohortName, Hero = hero.Id, Id = d.Id, RunsPlayed = players * runs };
+                    foreach (Dictionary<string, (int run, float minutes)> player in earned)
+                    {
+                        if (!player.TryGetValue(d.Id, out (int run, float minutes) got))
+                            continue;
+                        row.Runs.Add(got.run);
+                        row.Minutes.Add(got.minutes);
+                    }
+                    row.RunsMeeting = meeting.Sum(m => m.TryGetValue(d.Id, out int n) ? n : 0);
+                    rows.Add(row);
                 }
                 TestContext.Progress.WriteLine($"{cohortName} {hero.Id} done");
             }
             var md = new StringBuilder();
-            md.AppendLine($"{players} simulated players a hero and cohort, {runs} runs each (today's climb, {realismWord} hands). " +
-                          "Run: the median run the achievement came in, among the players who earned it; minutes: the simulated play " +
-                          "time by then (the owner plays a floor in 7-9 minutes against the pilots' 4-5, so a person's is about 1.7 times).").AppendLine();
-            md.AppendLine("| Achievement | Hero | Cohort | Earned by | Median run | Median minutes |");
-            md.AppendLine("|---|---|---|---|---|---|");
-            foreach (var row in rows.OrderBy(r => r.id, StringComparer.Ordinal).ThenBy(r => r.hero).ThenBy(r => Array.IndexOf(cohortNames, r.cohort)))
+            md.AppendLine($"{players} simulated players a hero and cohort, {runs} runs each (today's climb, {realismWord} hands), fed through " +
+                          "the adapter's record front-end. Earned by: the players who earned it in their runs; run: the median run it came in, " +
+                          "among them; minutes: the simulated play time by then (the owner plays a floor in 7-9 minutes against the pilots' 4-5, " +
+                          "so a person's is about 1.7 times); a run: the share of single runs whose own events grant it.").AppendLine();
+            md.AppendLine("| Achievement | Hero | Cohort | Earned by | Median run | Median minutes | A run |");
+            md.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (Row row in rows.OrderBy(r => r.Id, StringComparer.Ordinal).ThenBy(r => r.Hero).ThenBy(r => Array.IndexOf(cohortNames, r.Cohort)))
             {
-                var sortedRuns = row.runs.OrderBy(x => x).ToList();
-                var sortedMinutes = row.minutes.OrderBy(x => x).ToList();
-                md.AppendLine($"| {row.id} | {row.hero} | {row.cohort} | {row.runs.Count} of {players} | " +
+                var sortedRuns = row.Runs.OrderBy(x => x).ToList();
+                var sortedMinutes = row.Minutes.OrderBy(x => x).ToList();
+                md.AppendLine($"| {row.Id} | {row.Hero} | {row.Cohort} | {row.Runs.Count} of {players} | " +
                               (sortedRuns.Count > 0 ? sortedRuns[sortedRuns.Count / 2].ToString(CultureInfo.InvariantCulture) : "-") + " | " +
-                              (sortedMinutes.Count > 0 ? sortedMinutes[sortedMinutes.Count / 2].ToString("0", CultureInfo.InvariantCulture) : "-") + " |");
+                              (sortedMinutes.Count > 0 ? sortedMinutes[sortedMinutes.Count / 2].ToString("0", CultureInfo.InvariantCulture) : "-") + " | " +
+                              (100.0 * row.RunsMeeting / row.RunsPlayed).ToString("0.0", CultureInfo.InvariantCulture) + " % |");
             }
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "achievements");
             Directory.CreateDirectory(output);
