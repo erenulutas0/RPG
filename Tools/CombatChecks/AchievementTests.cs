@@ -288,5 +288,84 @@ namespace Cryptforge.Tests
             var old = new AchievementSave { granted = new[] { "ach_first_footstep", "", null } };
             Assert.That(new AchievementEngine(AchievementCatalogue.All(), old).Granted, Is.EquivalentTo(new[] { "ach_first_footstep" }));
         }
+        // The achievements page's tier (ArtDirection 2026-12-17 achievements-ui): docs/44's letter on every achievement;
+        // 60 = E 22, M 26, H 11, S 1, and the release's 34 (Vanguard, Ilya and any hero) = E 13, M 14, H 6, S 1.
+        [Test]
+        public void EveryAchievementHasDocs44sTier()
+        {
+            List<AchievementDefinition> all = AchievementCatalogue.All();
+            Assert.That(all.Where(a => a.Tier == AchievementTier.Unset).Select(a => a.Id), Is.Empty);
+            Assert.That(all.Count(a => a.Tier == AchievementTier.Easy), Is.EqualTo(22));
+            Assert.That(all.Count(a => a.Tier == AchievementTier.Medium), Is.EqualTo(26));
+            Assert.That(all.Count(a => a.Tier == AchievementTier.Hard), Is.EqualTo(11));
+            Assert.That(all.Count(a => a.Tier == AchievementTier.Secret), Is.EqualTo(1));
+            List<AchievementDefinition> release = all.Where(a => a.HeroId == null || a.HeroId == AchievementCatalogue.Vanguard || a.HeroId == AchievementCatalogue.Ilya).ToList();
+            Assert.That(release, Has.Count.EqualTo(34));
+            Assert.That(release.Count(a => a.Tier == AchievementTier.Easy), Is.EqualTo(13));
+            Assert.That(release.Count(a => a.Tier == AchievementTier.Medium), Is.EqualTo(14));
+            Assert.That(release.Count(a => a.Tier == AchievementTier.Hard), Is.EqualTo(6));
+            Assert.That(release.Count(a => a.Tier == AchievementTier.Secret), Is.EqualTo(1));
+            Assert.That(AchievementCatalogue.TierOf("ach_the_unpaid_debt"), Is.EqualTo(AchievementTier.Secret));
+            Assert.That(AchievementCatalogue.TierOf("ach_tess_all_circuits_live"), Is.EqualTo(AchievementTier.Medium));
+            Assert.That(AchievementCatalogue.TierOf("ach_not_in_the_catalogue"), Is.EqualTo(AchievementTier.Unset));
+            Assert.That(AchievementCatalogue.TierOf(null), Is.EqualTo(AchievementTier.Unset));
+        }
+
+        // Seen ids: a grant is new until the page marks it seen; an id not granted is never new, and marking it does nothing.
+        [Test]
+        public void AGrantIsNewUntilMarkedSeen()
+        {
+            var engine = new AchievementEngine(AchievementCatalogue.All());
+            Assert.That(engine.IsNew("ach_a_better_bargain"), Is.False, "not granted");
+            engine.MarkSeen("ach_a_better_bargain");
+            engine.MarkSeen(null);
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            Assert.That(engine.IsGranted("ach_a_better_bargain"), Is.True);
+            Assert.That(engine.IsNew("ach_a_better_bargain"), Is.True, "marking before the grant did not count");
+            engine.MarkSeen("ach_a_better_bargain");
+            Assert.That(engine.IsNew("ach_a_better_bargain"), Is.False);
+            Assert.That(engine.IsNew(null), Is.False);
+        }
+
+        // Seen ids round-trip through the save: seen stays seen, unseen stays new.
+        [Test]
+        public void SeenIdsRoundTripThroughTheSave()
+        {
+            var engine = new AchievementEngine(AchievementCatalogue.All());
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            engine.Feed(E(AchievementEvents.ForgeUsed, 2));
+            engine.MarkSeen("ach_a_better_bargain");
+            AchievementSave save = engine.Save();
+            Assert.That(save.version, Is.EqualTo(AchievementSave.CurrentVersion));
+            Assert.That(save.seen, Is.EqualTo(new[] { "ach_a_better_bargain" }));
+            var back = new AchievementEngine(AchievementCatalogue.All(), save);
+            Assert.That(back.Granted, Is.EquivalentTo(new[] { "ach_a_better_bargain", "ach_open_for_business" }));
+            Assert.That(back.IsNew("ach_a_better_bargain"), Is.False);
+            Assert.That(back.IsNew("ach_open_for_business"), Is.True);
+            Assert.That(back.Save().seen, Is.EqualTo(save.seen));
+            // A seen id that is not granted (a hand-edited or damaged section) is dropped.
+            var odd = new AchievementSave { granted = new[] { "ach_open_for_business" }, seen = new[] { "ach_a_better_bargain", "", null } };
+            var oddEngine = new AchievementEngine(AchievementCatalogue.All(), odd);
+            Assert.That(oddEngine.IsNew("ach_open_for_business"), Is.True);
+            Assert.That(oddEngine.Save().seen, Is.Empty);
+        }
+
+        // A version 1 section has no seen list: everything it granted reads as seen, so nothing earned before shows as new.
+        // What is granted after the load is new.
+        [Test]
+        public void AVersionOneSectionReadsAsAllSeen()
+        {
+            var v1 = new AchievementSave { version = 1, granted = new[] { "ach_first_footstep", "ach_a_better_bargain" }, seen = null };
+            Assert.That(v1.IsReadable, Is.True);
+            var engine = new AchievementEngine(AchievementCatalogue.All(), v1);
+            Assert.That(engine.Granted, Is.EquivalentTo(new[] { "ach_first_footstep", "ach_a_better_bargain" }));
+            Assert.That(engine.IsNew("ach_first_footstep"), Is.False);
+            Assert.That(engine.IsNew("ach_a_better_bargain"), Is.False);
+            engine.Feed(E(AchievementEvents.ForgeUsed, 1));
+            Assert.That(engine.IsNew("ach_open_for_business"), Is.True);
+            AchievementSave saved = engine.Save();
+            Assert.That(saved.version, Is.EqualTo(2));
+            Assert.That(saved.seen, Is.EqualTo(new[] { "ach_a_better_bargain", "ach_first_footstep" }));
+        }
     }
 }

@@ -9,7 +9,10 @@ namespace Cryptforge.Progression.Achievements
     [Serializable]
     public sealed class AchievementSave
     {
-        public const int CurrentVersion = 1;
+        // 2: seen, the granted ids the achievements page has shown. A version 1 section has none, and reads as everything
+        // granted already seen (nothing it earned shows as new again).
+        public const int CurrentVersion = 2;
+        public const int SeenVersion = 2;
 
         [Serializable]
         public sealed class LifetimeEntry
@@ -21,12 +24,13 @@ namespace Cryptforge.Progression.Achievements
         public int version = CurrentVersion;
         public string[] granted = new string[0];
         public LifetimeEntry[] lifetime = new LifetimeEntry[0];
+        public string[] seen = new string[0];
 
         // A section from a newer build is not read (its achievements stay where they are; nothing is granted twice when
         // that build comes back); an older one is read as it is.
         public bool IsReadable => version >= 1 && version <= CurrentVersion;
 
-        internal void Restore(HashSet<string> into, Action<string, long> lifetimeCounter)
+        internal void Restore(HashSet<string> into, Action<string, long> lifetimeCounter, HashSet<string> seenInto = null)
         {
             if (!IsReadable)
                 return;
@@ -34,6 +38,22 @@ namespace Cryptforge.Progression.Achievements
             {
                 if (!string.IsNullOrEmpty(id))
                     into.Add(id);
+            }
+            if (seenInto != null)
+            {
+                if (version < SeenVersion)
+                {
+                    seenInto.UnionWith(into);
+                }
+                else
+                {
+                    // Only a granted id can be seen.
+                    foreach (string id in seen ?? new string[0])
+                    {
+                        if (!string.IsNullOrEmpty(id) && into.Contains(id))
+                            seenInto.Add(id);
+                    }
+                }
             }
             if (lifetimeCounter == null)
                 return;
