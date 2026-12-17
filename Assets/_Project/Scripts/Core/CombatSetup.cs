@@ -691,8 +691,15 @@ namespace Cryptforge.Core
             Pause.SetAwaitingStart(false);
             if (!Run.HasEnded)
                 KeepScreenOn();
-            // docs/75 section 11: a resumed climb writes no second run_start; its continue event is left for later.
-            if (!IsResumedClimb)
+            // docs/75 sections 11 and 12: a resumed climb writes no second run_start. Its recorder goes on under the run's id
+            // (the checkpoint's: RunId reads it until the recorder holds one) with run_resume at the checkpoint's floor; a
+            // restore that failed logs nothing, since the scene loads again for a fresh run (FinishResume).
+            if (IsResumedClimb)
+            {
+                if (!_resumeFailed)
+                    _telemetry.Resume(RunId, _resumeCheckpoint.Floor);
+            }
+            else
                 _telemetry.Begin();
             MonetisationRuntime.BeginRun();
         }

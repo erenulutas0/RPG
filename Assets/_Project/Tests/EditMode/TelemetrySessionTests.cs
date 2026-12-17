@@ -255,6 +255,34 @@ namespace Cryptforge.Tests
             Assert.That(session.RunId, Is.EqualTo(newer));
         }
 
+        // docs/75 section 12: a later launch resumes a run an earlier one began. Its lines carry that run's id until EndRun,
+        // the session's own runs keep counting from its first, and a resumed run always names its id.
+        [Test]
+        public void AResumedRunGoesOnUnderItsOwnIdWithoutCountingARun()
+        {
+            var clock = new TelemetryLogTests.FakeClock();
+            var store = new TelemetryLogTests.MemoryStore();
+            var session = new TelemetrySession(new TelemetryLog(store, clock), clock, "s2");
+            session.Start(null);
+
+            Assert.Throws<ArgumentException>(() => session.ResumeRun(null));
+            Assert.Throws<ArgumentException>(() => session.ResumeRun(string.Empty));
+            Assert.That(session.RunId, Is.Null);
+            Assert.That(session.ResumeRun("s1-3"), Is.EqualTo("s1-3"));
+            Assert.That((session.RunId, session.RunOrdinal), Is.EqualTo(("s1-3", 0)), "The run is not this session's.");
+            session.Emit("run_resume");
+            session.EndRun();
+            Assert.That(session.BeginRun(), Is.EqualTo("s2-1"), "The session's own first run.");
+            session.Emit("run_start");
+            session.Flush();
+
+            List<string> lines = store.Lines();
+            Assert.That(Events(lines), Is.EqualTo(new[] { "session_start", "run_resume", "run_start" }));
+            Assert.That(RunPattern.Match(lines[1]).Groups[1].Value, Is.EqualTo("s1-3"));
+            Assert.That(RunPattern.Match(lines[2]).Groups[1].Value, Is.EqualTo("s2-1"));
+            Assert.That(Sequence(lines[2]), Is.EqualTo(3L), "One sequence across both.");
+        }
+
         [Test]
         public void BadNamesAndArgumentsAreRejectedWithoutUsingASequenceNumber()
         {

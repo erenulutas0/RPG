@@ -1128,6 +1128,94 @@ namespace Cryptforge.Tests
             Assert.That(Events(idleLines), Is.EqualTo(new[] { "session_start", "run_start", "room_start", "room_complete", "run_end" }));
         }
 
+        // docs/75 section 12: a climb killed below its gate and resumed in the next launch goes on under the run id its first
+        // launch gave it. run_resume stands where run_start would - the floor it goes on at, the floor the climb began on,
+        // the hero, the seed, the tier (Forged's too) and the level the gate left - and no run is counted again over the
+        // install. Neither first_kill nor a floor above is reported again; the floor below is logged as usual through to
+        // run_end, whose counters are the resumed part's. Resume is once, Begin never follows it, and it names its run.
+        [Test]
+        public void AClimbResumedInALaterLaunchGoesOnUnderItsRunIdWithRunResume()
+        {
+            var counters = new LifetimeCounters();
+            Action<RunTelemetryContext> climb = c =>
+            {
+                c.Seed = 4242;
+                c.Tier = DifficultyTier.Tempered;
+            };
+            var first = new Telemetry(512, new LifetimeTelemetry(counters));
+            var killed = new Scene(first.Session, false, climb);
+            killed.Recorder.Begin();
+            killed.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            killed.Kill("enemy_grunt", 0, 5);
+            killed.ClearFloor(1, Floor1, false);
+            Assert.That(killed.Choose(CheckpointKind.Descend), Is.True);
+            string runId = killed.Recorder.RunId;
+            Assert.That(runId, Is.EqualTo("s1-1"));
+            // The app is killed on the way down: the scene goes, and its recorder closes the run as interrupted.
+            killed.Recorder.Dispose();
+            List<Line> killedLines = first.Lines();
+            AssertLogShape(killedLines);
+            Assert.That(killedLines[killedLines.Count - 1].Event, Is.EqualTo("run_interrupted"));
+            int runsCounted = counters.RunsStarted;
+            Assert.That(runsCounted, Is.EqualTo(1));
+
+            // The next launch: the run's state is set back before its log begins (a level taken, the gate's gold secured).
+            var second = new Telemetry(512, new LifetimeTelemetry(counters), "s2");
+            var resumed = new Scene(second.Session, false, climb);
+            resumed.Run.AddExperience(resumed.Run.ExperienceForNextLevel - resumed.Run.Experience);
+            Assert.That(resumed.PickUpgrade(0), Is.True);
+            resumed.Run.AddGold(5);
+            resumed.Run.SecureGold();
+            Assert.Throws<ArgumentException>(() => resumed.Recorder.Resume(null, 2));
+            Assert.Throws<ArgumentException>(() => resumed.Recorder.Resume(string.Empty, 2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => resumed.Recorder.Resume(runId, 1), "A climb resumes below a gate.");
+            Assert.That(resumed.Recorder.RunId, Is.Null, "A refused resume begins nothing.");
+
+            resumed.Recorder.Resume(runId, 2);
+            resumed.Recorder.Resume("s1-9", 3);
+            resumed.Recorder.Begin();
+            Assert.That((resumed.Recorder.RunId, second.Session.RunId), Is.EqualTo((runId, runId)));
+            Assert.That(second.Session.RunOrdinal, Is.Zero, "The run is not this launch's.");
+            Assert.That(counters.RunsStarted, Is.EqualTo(runsCounted), "A resume counts no second run over the install.");
+
+            // A floor above reported late is never reported again; the floor below plays out to the Descent's end.
+            resumed.Recorder.RecordFloorCleared(1, Floor1);
+            resumed.Room(2, Floor2, 1, RoomKind.Combat, "enemy_grunt");
+            resumed.Kill("enemy_grunt", 0, 3);
+            resumed.ClearFloor(2, Floor2, true);
+
+            List<Line> lines = second.Lines();
+            AssertLogShape(lines);
+            Assert.That(Events(lines), Is.EqualTo(new[]
+            {
+                "session_start", "run_resume", "room_start", "currency_earned", "room_complete", "floor_complete",
+                "currency_earned", "run_end"
+            }), "No run_start, no first_kill, no floor_complete for floor 1.");
+            for (int i = 1; i < lines.Count; i++)
+                Assert.That(lines[i].Text("run"), Is.EqualTo(runId), "Every line of the resumed part is the run's: " + lines[i].Event);
+
+            Line resume = Single(lines, "run_resume");
+            Assert.That(resume.Keys, Is.EqualTo(With(Envelope, "floor_index", "start_floor", "hero_id", "seed", "tier", "run_level")));
+            Assert.That((resume.Text("session"), resume.Integer("floor_index"), resume.Integer("start_floor"), resume.Text("hero_id")),
+                Is.EqualTo(("s2", 2L, 1L, "hero_vanguard")));
+            Assert.That((resume.Integer("seed"), resume.Text("tier"), resume.Integer("run_level")), Is.EqualTo((4242L, "tempered", 1L)));
+
+            Line floor = Single(lines, "floor_complete");
+            Assert.That((floor.Integer("floor_index"), floor.Text("floor_id"), floor.Integer("rooms")), Is.EqualTo((2L, Floor2, 1L)));
+            Line end = Single(lines, "run_end");
+            Assert.That((end.Text("result"), end.Integer("floors_completed"), end.Integer("rooms_completed"), end.Integer("kills")),
+                Is.EqualTo(("victory", 1L, 1L, 1L)), "The resumed part's counts.");
+            Assert.That((end.Integer("run_level"), end.Integer("gold"), end.Integer("gold_banked")), Is.EqualTo((1L, 8L, 8L)),
+                "The run's own numbers, the gate's gold among them.");
+            Assert.That(second.Session.RunId, Is.Null, "run_end closes the resumed run on the session.");
+
+            // Forged writes its tier too: run_resume is new, so it has no line of an older run to keep.
+            var forged = new Telemetry(512, null, "s3");
+            var forgedScene = new Scene(forged.Session);
+            forgedScene.Recorder.Resume(runId, 2);
+            Assert.That(Single(forged.Lines(), "run_resume").Text("tier"), Is.EqualTo("forged"));
+        }
+
         [Test]
         public void ARestartedSceneLogsANewRunInTheSameSessionWithoutDuplicates()
         {
@@ -2165,7 +2253,8 @@ namespace Cryptforge.Tests
                     Assert.That(line.Event, Is.Not.EqualTo("session_start"), where);
 
                 string run = line.Has("run") ? line.Text("run") : null;
-                if (line.Event == "run_start")
+                // docs/75 section 12: run_resume opens a run an earlier launch began, under that run's id.
+                if (line.Event == "run_start" || line.Event == "run_resume")
                 {
                     Assert.That(openRun, Is.Null, "A run starts only after the previous one closed: " + where);
                     Assert.That(run, Is.Not.Null, where);
@@ -2277,10 +2366,10 @@ namespace Cryptforge.Tests
             public readonly TelemetryLogTests.MemoryStore Store = new TelemetryLogTests.MemoryStore();
             public readonly TelemetrySession Session;
 
-            public Telemetry(int maxBufferedEvents = 512, LifetimeTelemetry lifetime = null)
+            public Telemetry(int maxBufferedEvents = 512, LifetimeTelemetry lifetime = null, string sessionId = "s1")
             {
                 var log = new TelemetryLog(Store, Clock, maxBufferedEvents, Math.Min(64, maxBufferedEvents));
-                Session = new TelemetrySession(log, Clock, "s1", lifetime);
+                Session = new TelemetrySession(log, Clock, sessionId, lifetime);
                 Session.Start(new TelemetryFields().Add("app_version", "test").Add("platform", "editor").Add("development", true));
             }
 
@@ -2338,7 +2427,8 @@ namespace Cryptforge.Tests
             // Force and Precision as tomes, and Vital Surge as the only general card left once the weapon cards leave. Six
             // choices outnumber every card such a run can be shown at once, so each offer shows them all and a test takes
             // exactly the card it names.
-            public Scene(TelemetrySession session, bool categories = false)
+            // configure, when given, changes the recorder's context before the recorder is made (a seed, a tier).
+            public Scene(TelemetrySession session, bool categories = false, Action<RunTelemetryContext> configure = null)
             {
                 Relics = new RelicShop(Profile, new[]
                 {
@@ -2370,7 +2460,11 @@ namespace Cryptforge.Tests
                 Pause = new RunPause(Run);
                 Choices.Changed += () => Pause.SetChoiceOpen(Choices.IsOpen);
                 if (session != null)
-                    Recorder = new RunTelemetry(ContextFor(session));
+                {
+                    RunTelemetryContext context = ContextFor(session);
+                    configure?.Invoke(context);
+                    Recorder = new RunTelemetry(context);
+                }
                 Checkpoint.Chosen += OnCheckpointChosen;
             }
 
