@@ -269,5 +269,8 @@ is one FNV-1a pass over about 1.5 KB a save. Skip 53.
 
 **Tasks 41-46 are taken by the lead (2026-12-17, the owner's word).** Do not start them; go on with 47, then 49, 48, 50, 51, 55.
 
+**Tasks 47-51 and 55 are taken by the lead too (2026-12-17, later the same day).** The fourth list is the lead's to finish; the
+worker waits for a fifth.
+
 40 first: the resume work cannot ship without it. 47 runs long in the background; do 43-46 while it runs. When the owner is back they ask for a
 short Turkish summary: what is done, what is open, the three things the lead should read first.
