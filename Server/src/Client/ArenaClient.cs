@@ -496,7 +496,11 @@ namespace Cryptforge.Server.Client
                     return ok;
                 }
                 ErrorReply error = ReadError(response.Body);
-                if (response.Status == 401 && authed && token == null && !renewed)
+                if (response.Status == 401 && authed && token == null && !retry)
+                    // A call that is never resent (a one-time code, task 42c) is not resent after a sign-in either: the
+                    // dead token is dropped so the next call signs in, and this one reads Refused (the review of task 42).
+                    _token = null;
+                else if (response.Status == 401 && authed && token == null && !renewed)
                 {
                     // The token died early (signed out elsewhere, revoked): sign in again once and retry.
                     renewed = true;

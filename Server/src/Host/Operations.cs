@@ -80,13 +80,13 @@ public static class Operations
         {
             double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             string route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(none)";
-            int status = failed ? StatusCodes.Status500InternalServerError : context.Response.StatusCode;
+            int status = LoggedStatus(context, failed);
             Requests.Add(1);
             Latency.Record(ms);
             Interlocked.Increment(ref _requests);
             long n = Interlocked.Increment(ref _latencyCount);
             RecentLatency[(n - 1) % RecentLatency.Length] = ms;
-            if (status >= 400)
+            if (CountsAsError(status))
             {
                 Refusals.Add(1);
                 Interlocked.Increment(ref _errors);
@@ -100,6 +100,18 @@ public static class Operations
             log.LogInformation("request {Method} {Route} {Status} {Milliseconds}", context.Request.Method, route, status, Math.Round(ms, 1));
         }
     }
+
+    // The status the log records: a client that hung up mid-answer is 499 (nginx's "client closed request") whatever the
+    // server was doing - it is not the server's error (the review of task 42); an exception otherwise is a 500.
+    public const int ClientClosedRequest = 499;
+
+    public static int LoggedStatus(HttpContext context, bool failed) =>
+        context.RequestAborted.IsCancellationRequested ? ClientClosedRequest
+        : failed ? StatusCodes.Status500InternalServerError
+        : context.Response.StatusCode;
+
+    // Counted in "errors" and "refusals": every status from 400, except a client's hang-up.
+    public static bool CountsAsError(int status) => status >= 400 && status != ClientClosedRequest;
 
     // GET /metricz on its own loopback port only (Server:MetricsPort, task 19: behind a reverse proxy on the same machine
     // every caller is loopback, so "loopback only" on the public port was public). Off without the port; and on the
@@ -173,6 +185,8 @@ public sealed class Retention
     // The last run's batches and its longest, in milliseconds (for the README's measure and the tests).
     public int Batches { get; private set; }
     public double LongestBatchMs { get; private set; }
+    // A test seam: runs between the list of dead accounts and each delete (the review of task 42g).
+    public Action<string>? BeforeDelete { get; set; }
 
     public Result Run()
     {
@@ -200,9 +214,14 @@ public sealed class Retention
         while (true);
         _store.Write(s => s.DeleteSpentSessions(now));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept));
+        int accounts = 0;
         foreach (string playerId in dead)
-            _store.Write(s => s.DeletePlayer(playerId));
-        return new Result(fights, dead.Count);
+        {
+            BeforeDelete?.Invoke(playerId);
+            if (_store.Write(s => s.DeleteDeadAccount(playerId, now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept)))
+                accounts++;
+        }
+        return new Result(fights, accounts);
     }
 }
 

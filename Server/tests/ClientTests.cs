@@ -300,6 +300,31 @@ public sealed class ClientTests
         }
     }
 
+    // Review of task 42: a 401 on a call that is never resent (a Play Games code works once) does not sign in again and
+    // resend the code; it reads Refused, and the next call signs in again.
+    [Test]
+    public async Task ARefusedOneTimeCodeIsNotSentAgainAfterASignIn()
+    {
+        Rig rig = await Start();
+        await using (rig.Host)
+        {
+            Assert.That((await rig.Client.CreateAccount()).IsOk);
+            Assert.That((await rig.Client.Account()).IsOk);
+            IStore store = rig.Host.App.Services.GetRequiredService<IStore>();
+            store.Write(s =>
+            {
+                s.RevokeSessions(rig.Store.Account!.playerId, rig.Host.Clock.GetUtcNow());
+                return 0;
+            });
+            int sent = rig.Network.Sent;
+            CallResult<AccountReply> link = await rig.Client.LinkPlayGames("one-time-code");
+            Assert.That(link.Outcome, Is.EqualTo(CallOutcome.Refused));
+            Assert.That(link.Status, Is.EqualTo(401));
+            Assert.That(rig.Network.Sent - sent, Is.EqualTo(1), "the code went once: no sign-in, no resend");
+            Assert.That((await rig.Client.Account()).IsOk, "the next call signs in again");
+        }
+    }
+
     [Test]
     public async Task NoAccountIsSignedOutAndAWrongSecretToo()
     {

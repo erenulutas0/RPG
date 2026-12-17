@@ -342,6 +342,84 @@ public sealed class ServerReviewTests
         Assert.That(result.Accounts, Is.EqualTo(1));
     }
 
+    // Review of task 42: a client that hangs up mid-answer is logged 499, not 500, and not counted as an error - whatever
+    // the server was doing when the connection went.
+    [Test]
+    public void AClientHangUpIsLogged499AndIsNoError()
+    {
+        using var hungUp = new CancellationTokenSource();
+        hungUp.Cancel();
+        var aborted = new DefaultHttpContext { RequestAborted = hungUp.Token };
+        aborted.Response.StatusCode = 200;
+        Assert.That(Operations.LoggedStatus(aborted, failed: true), Is.EqualTo(499), "cut while the answer was written");
+        Assert.That(Operations.LoggedStatus(aborted, failed: false), Is.EqualTo(499));
+        Assert.That(Operations.CountsAsError(499), Is.False);
+        var thrown = new DefaultHttpContext();
+        thrown.Response.StatusCode = 200;
+        Assert.That(Operations.LoggedStatus(thrown, failed: true), Is.EqualTo(500), "the server's own failure stays a 500");
+        Assert.That(Operations.CountsAsError(500), Is.True);
+        thrown.Response.StatusCode = 404;
+        Assert.That(Operations.LoggedStatus(thrown, failed: false), Is.EqualTo(404));
+        Assert.That(Operations.CountsAsError(404), Is.True);
+    }
+
+    // Review of 42g, T36: a save upload is activity - the saves-only clock runs from the later of the last sign-in and the
+    // last upload, so a campaign player who backs up is not taken for a filler.
+    [Test]
+    public async Task ASaveUploadKeepsASavesOnlyAccountAsASignInDoes()
+    {
+        await using TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:LeagueCloser"] = "false");
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+        SessionReply session = await AccountTests.SignIn(host.Client, account);
+        host.Clock.Advance(TimeSpan.FromHours(23));
+        HttpResponseMessage saved = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Put, "/v1/save", session.token,
+            new SaveUploadRequest { baseRevision = 0, data = Convert.ToBase64String(new byte[] { 1, 2, 3 }) }));
+        Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        // The sign-in is now 90 days and 12 hours old, the upload 89 days and 13 hours.
+        host.Clock.Advance(TimeSpan.FromDays(90) - TimeSpan.FromHours(11));
+        Retention retention = host.App.Services.GetRequiredService<Retention>();
+        Assert.That(retention.Run().Accounts, Is.EqualTo(0));
+        Assert.That(store.Read(s => s.FindPlayer(account.playerId)), Is.Not.Null, "uploaded 89 days ago");
+        host.Clock.Advance(TimeSpan.FromDays(1));
+        Assert.That(retention.Run().Accounts, Is.EqualTo(1));
+        Assert.That(store.Read(s => s.FindPlayer(account.playerId)), Is.Null, "90 days past the upload");
+    }
+
+    // Review of 42g, T36: the rule is asked again inside each delete, so a player who signs in after the list was read and
+    // before its turn is kept.
+    [Test]
+    public async Task RetentionAsksTheRuleAgainInsideEachDelete()
+    {
+        await using TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:LeagueCloser"] = "false");
+        IStore store = host.App.Services.GetRequiredService<IStore>();
+        async Task<CreateAccountReply> WithASave()
+        {
+            CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
+            SessionReply session = await AccountTests.SignIn(host.Client, account);
+            HttpResponseMessage saved = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Put, "/v1/save", session.token,
+                new SaveUploadRequest { baseRevision = 0, data = Convert.ToBase64String(new byte[] { 1, 2, 3 }) }));
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            return account;
+        }
+        CreateAccountReply gone = await WithASave();
+        CreateAccountReply back = await WithASave();
+        host.Clock.Advance(TimeSpan.FromDays(91));
+        Retention retention = host.App.Services.GetRequiredService<Retention>();
+        var asked = new List<string>();
+        retention.BeforeDelete = playerId =>
+        {
+            asked.Add(playerId);
+            if (playerId == back.playerId)
+                AccountTests.SignIn(host.Client, back).GetAwaiter().GetResult();
+        };
+        Retention.Result result = retention.Run();
+        Assert.That(asked, Is.EquivalentTo(new[] { gone.playerId, back.playerId }), "both were on the list");
+        Assert.That(store.Read(s => s.FindPlayer(gone.playerId)), Is.Null);
+        Assert.That(store.Read(s => s.FindPlayer(back.playerId)), Is.Not.Null, "signed in after the list was read");
+        Assert.That(result.Accounts, Is.EqualTo(1));
+    }
+
     // (g) T36: new accounts stop at 90 % of the ceiling while uploads go on to 100 %, so the players already here can
     // still back up when a filler drives the database toward its ceiling.
     [Test]
@@ -509,6 +587,56 @@ public sealed class ServerReviewTests
             Assert.That(after["requests"] - before["requests"], Is.EqualTo(2), "the failed request and the first /metricz");
             Assert.That(after["errors"] - before["errors"], Is.EqualTo(1));
             Assert.That(capture.All(), Does.Contain("request GET /test/fails-midway 500"));
+        }
+        finally
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
+    }
+
+    // Review of task 42: a client that hangs up mid-answer, through the real pipeline - logged 499, and "errors" does not
+    // move.
+    [Test]
+    public async Task AClientThatHangsUpIsLogged499ThroughThePipeline()
+    {
+        using var db = new TempDatabase();
+        int metricsPort = FreePort();
+        var capture = new ReviewTests.Capture();
+        WebApplication app = ServerApp.Build(Array.Empty<string>(), b =>
+        {
+            b.WebHost.UseUrls("http://127.0.0.1:0");
+            b.Configuration["Server:Database"] = db.Path;
+            b.Configuration["Server:RetentionJob"] = "false";
+            b.Configuration["Server:LeagueCloser"] = "false";
+            b.Configuration["Server:MetricsPort"] = metricsPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            b.Logging.AddProvider(capture);
+        });
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.MapGet("/test/hung-up", async (HttpContext context) =>
+        {
+            await context.Response.WriteAsync("{\"half\":");
+            await context.Response.Body.FlushAsync();
+            reached.TrySetResult();
+            await Task.Delay(TimeSpan.FromSeconds(30), context.RequestAborted);
+        });
+        await app.StartAsync();
+        try
+        {
+            string publicUrl = app.Urls.First(u => !u.EndsWith(":" + metricsPort, StringComparison.Ordinal));
+            using var metrics = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{metricsPort}") };
+            Dictionary<string, double> before = (await metrics.GetFromJsonAsync<Dictionary<string, double>>("/metricz"))!;
+            using (var http = new HttpClient { BaseAddress = new Uri(publicUrl) })
+            {
+                HttpResponseMessage answer = await http.GetAsync("/test/hung-up", HttpCompletionOption.ResponseHeadersRead);
+                await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                answer.Dispose();
+            }
+            for (int i = 0; i < 100 && !capture.All().Contains("request GET /test/hung-up"); i++)
+                await Task.Delay(50);
+            Assert.That(capture.All(), Does.Contain("request GET /test/hung-up 499"));
+            Dictionary<string, double> after = (await metrics.GetFromJsonAsync<Dictionary<string, double>>("/metricz"))!;
+            Assert.That(after["errors"] - before["errors"], Is.EqualTo(0), "a hang-up is not the server's error");
         }
         finally
         {
