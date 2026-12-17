@@ -210,7 +210,7 @@ namespace Cryptforge.Tests
             Assert.That(_setup.IsResumedClimb, Is.False);
             Assert.That(_encounters.FloorNumber, Is.EqualTo(1), "A fresh run on floor 1.");
             Assert.That(_encounters.StartFloorNumber, Is.EqualTo(1));
-            Assert.That(_setup.Run.Level, Is.EqualTo(1));
+            Assert.That(_setup.Run.Level, Is.Zero, "A fresh run has no level yet.");
             Assert.That(_setup.Run.Seed, Is.Not.EqualTo(WrittenSeed), "Not the checkpoint's seed.");
             Assert.That(AnyCheckpointCopy(), Is.False, "The damaged checkpoint is dropped.");
             yield return null;
@@ -230,7 +230,7 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Climb, Is.Null);
             Assert.That(_setup.IsResumedClimb, Is.False);
             Assert.That(_encounters.FloorNumber, Is.EqualTo(1));
-            Assert.That(_setup.Run.Level, Is.EqualTo(1));
+            Assert.That(_setup.Run.Level, Is.Zero, "A fresh run has no level yet.");
             Assert.That(_setup.Run.Seed, Is.Not.EqualTo(WrittenSeed));
             yield return null;
             Assert.That(File.Exists(CheckpointPath), Is.True, "Left alone.");
