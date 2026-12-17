@@ -58,10 +58,29 @@ public static class Operations
         app.Use(async (context, next) =>
         {
             long started = Stopwatch.GetTimestamp();
-            await next(context);
+            // An exception after the answer started passes the error middleware (it cannot rewrite a started answer) and
+            // the connection is cut; it is still logged and counted, as a 500 (task 42, the review of task 17).
+            bool failed = false;
+            try
+            {
+                await next(context);
+            }
+            catch (Exception)
+            {
+                failed = true;
+                throw;
+            }
+            finally
+            {
+                Record(context, started, failed);
+            }
+        });
+
+        void Record(HttpContext context, long started, bool failed)
+        {
             double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             string route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(none)";
-            int status = context.Response.StatusCode;
+            int status = failed ? StatusCodes.Status500InternalServerError : context.Response.StatusCode;
             Requests.Add(1);
             Latency.Record(ms);
             Interlocked.Increment(ref _requests);
@@ -79,7 +98,7 @@ public static class Operations
             if (code == Contracts.ErrorCodes.Busy || code is null && status == StatusCodes.Status503ServiceUnavailable)
                 Interlocked.Increment(ref _busy);
             log.LogInformation("request {Method} {Route} {Status} {Milliseconds}", context.Request.Method, route, status, Math.Round(ms, 1));
-        });
+        }
     }
 
     // GET /metricz on its own loopback port only (Server:MetricsPort, task 19: behind a reverse proxy on the same machine
@@ -117,11 +136,15 @@ public static class Operations
 }
 
 // Retention (docs/73 task 13; docs/55 4.3): fights older than 90 days go with their matches, sides and keys; accounts
-// that never played (no defence, no save, no fight) go after 30 days; accounts with no sign-in for 400 days go too.
+// that never played (no defence, no save, no fight) go after 30 days; accounts with saves but no defence and no fight go
+// after 90 days without a sign-in (task 42g); accounts with no sign-in for 400 days go too.
 public sealed class Retention
 {
     public static readonly TimeSpan FightsKept = TimeSpan.FromDays(90);
     public static readonly TimeSpan UnusedAccountKept = TimeSpan.FromDays(30);
+    // An account with no defence and no fight - saves only - goes after 90 days without a sign-in (task 42g, T36): a
+    // filler's saves no longer keep its accounts 400 days.
+    public static readonly TimeSpan SavesOnlyAccountKept = TimeSpan.FromDays(90);
     public static readonly TimeSpan IdleAccountKept = TimeSpan.FromDays(400);
 
     // Old fights go in short transactions (task 20): a day of 50,000 never holds the write lock long, and the fights'
@@ -176,7 +199,7 @@ public sealed class Retention
         }
         while (true);
         _store.Write(s => s.DeleteSpentSessions(now));
-        IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - IdleAccountKept));
+        IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept));
         foreach (string playerId in dead)
             _store.Write(s => s.DeletePlayer(playerId));
         return new Result(fights, dead.Count);

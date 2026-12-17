@@ -13,8 +13,13 @@ It reads the game's own telemetry from many phones and writes one Markdown page 
 
 **The page.** Every share is printed with its count, `n of m (x %)`, never alone; a test checks it. The page has:
 - builds (`app_version`, development);
-- retention D1, D7 and D30 by first-open day on Europe/Istanbul days, each day counted only for cohorts old enough to have it;
-- play session length and sessions a day against 6-10 minutes and 2-4 a day;
+- retention D1, D7 and D30 by first-open day on Europe/Istanbul days. A phone is back on a day it began a play session, by a launch
+  (`session_start`) or a return that started a new one (`play_session`). Each day is counted only for phones old enough to have it by
+  their own pull's date, the `yyyyMMdd` of the pull folder's name (`device-yyyyMMdd-HHmmss`, the PC's clock; a phone pulled twice takes
+  the later). A folder that names no date is cut off at the latest session begun in any phone's files;
+- play session length (from `play_session`) and play sessions begun a day, launches and returns, against 6-10 minutes and 2-4 a day;
+- a climb killed and resumed in a later launch (`run_resume`, docs/75 section 13) is one run: begun by its `run_start`, ended by its
+  one `run_end`; the page counts such runs and their resumes;
 - each phone's first run, step by step;
 - deaths by floor and killer;
 - frame times by phone;
@@ -29,7 +34,12 @@ It reads the game's own telemetry from many phones and writes one Markdown page 
 - a rotated pair of files with three lines in both;
 - a cut last line and a broken line;
 - an empty folder;
-- a phone with no ended session.
+- a phone with no ended session;
+- a day of one launch and two returns (three play sessions);
+- a phone back the next day by a return alone (an active day);
+- two pulls dated by their folders, one too early for D7;
+- a climb killed on floor 2 and resumed in a later launch;
+- the numbers below, read again from the samples.
 
-**Run on `Tools/CombatChecks/DeviceSamples`** (two real pulls from 2026-11-12, schema 1, trimmed), it reads 2 phones, 4 sessions and 54
-lines, and their `[Perf]` windows.
+**Run on `Tools/CombatChecks/DeviceSamples`** (two real pulls from 2026-11-12, schema 1, trimmed), it reads 1 phone, 3 sessions and 51
+lines, and 17 `[Perf]` windows. The two pulls share a session, so they are one phone pulled twice (task 38), its 3 lines in both read once.

@@ -56,7 +56,8 @@ public static class Limits
                     TokenKey(context) is { } token
                         ? RateLimitPartition.GetFixedWindowLimiter("t:" + token, _ => Window(limits().PerToken, TimeSpan.FromMinutes(1)))
                         : RateLimitPartition.GetNoLimiter("none")));
-            options.AddPolicy(Accounts, context => RateLimitPartition.GetFixedWindowLimiter("acc:" + Address(context),
+            // Account creation counts an IPv6 caller by its /48 (task 42g, T36): a filler holds 65,536 /64s in one /48.
+            options.AddPolicy(Accounts, context => RateLimitPartition.GetFixedWindowLimiter("acc:" + Address(context, AccountPrefixBits),
                 _ => Window(limits().AccountsPerAddressPerHour, TimeSpan.FromHours(1))));
             options.AddPolicy(Sessions, context => RateLimitPartition.GetFixedWindowLimiter("ses:" + Address(context),
                 _ => Window(limits().SessionsPerAddress, TimeSpan.FromMinutes(1))));
@@ -86,9 +87,12 @@ public static class Limits
 
     // The caller's address: the connection's, or - only when the connection comes from a listed proxy - the last hop of
     // X-Forwarded-For that is not a listed proxy (task 19, THREATS.md T20).
-    private static string Address(HttpContext context) =>
+    private static string Address(HttpContext context, int ipv6PrefixBits = 64) =>
         AddressKey(ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
-            context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None));
+            context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None), ipv6PrefixBits);
+
+    // The IPv6 network account creation counts as one caller (T36): a /48, the block a site or a rented server is given.
+    public const int AccountPrefixBits = 48;
 
     // The client behind the connection. A header from an address that is not a listed proxy is a forgery and is not read;
     // from a listed proxy, the hops are read from the right, each listed proxy skipped, and the first that is not one is
@@ -129,8 +133,10 @@ public static class Limits
     }
 
     // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
-    // the network one machine or household is normally given, so rotating addresses inside it gains nothing.
-    public static string AddressKey(System.Net.IPAddress? address)
+    // the network one machine or household is normally given, so rotating addresses inside it gains nothing. Account
+    // creation passes 48 (AccountPrefixBits); requests and sessions keep the /64, so the households of one provider's
+    // /48 never share a request limit.
+    public static string AddressKey(System.Net.IPAddress? address, int ipv6PrefixBits = 64)
     {
         if (address is null)
             return "unknown";
@@ -138,7 +144,8 @@ public static class Limits
             address = address.MapToIPv4();
         if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
             return address.ToString();
-        return Convert.ToHexStringLower(address.GetAddressBytes().AsSpan(0, 8)) + "/64";
+        int bytes = Math.Clamp(ipv6PrefixBits, 8, 128) / 8;
+        return Convert.ToHexStringLower(address.GetAddressBytes().AsSpan(0, bytes)) + "/" + (bytes * 8).ToString(CultureInfo.InvariantCulture);
     }
 
     // A short hash of the bearer token, so the limiter never holds the token itself.
@@ -207,7 +214,7 @@ public sealed class TrustedProxies
 }
 
 // Task 20 (docs/73 section 5, T36): the database file's ceiling (Server:Limits:MaxDatabaseMb, 20,480 by default). Past it,
-// new accounts and save uploads answer 503 storage_full; fights go on. The file and its WAL are measured at most every
+// save uploads answer 503 storage_full, and new accounts already past 90 % of it (task 42g); fights go on. The file and its WAL are measured at most every
 // five seconds, never per request.
 public sealed class StorageGuard
 {
@@ -219,9 +226,14 @@ public sealed class StorageGuard
     private long _measuredAt = long.MinValue;
 
     public StorageGuard(string path, int maxMb)
+        : this(path, (long)maxMb * 1024 * 1024)
+    {
+    }
+
+    public StorageGuard(string path, long ceilingBytes)
     {
         _path = path;
-        _ceiling = (long)maxMb * 1024 * 1024;
+        _ceiling = ceilingBytes;
     }
 
     public long Bytes
@@ -242,6 +254,12 @@ public sealed class StorageGuard
     }
 
     public bool IsFull => Bytes >= _ceiling;
+
+    // New accounts stop at 90 % of the ceiling (task 42g, T36), uploads at 100 %: the last tenth is kept for the saves of
+    // the players already here, so a filler driving the database to its ceiling shuts out new players before old ones.
+    public const double AccountsShare = 0.9;
+
+    public bool AccountsFull => Bytes >= (long)(_ceiling * AccountsShare);
 
     // The database's pages in use, WAL included (page_count reads the newest state), free pages excluded: what rows hold,
     // which shrinks as rows go, while the file's length never does without VACUUM and the WAL keeps its largest size

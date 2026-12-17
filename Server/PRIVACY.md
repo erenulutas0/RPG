@@ -25,7 +25,7 @@ Operators with access to the machine can read everything; that access is the own
 
 | Table.column | What it holds | Why | Kept | Player data | Seen by |
 |---|---|---|---|---|---|
-| players.player_id | Random id, `p` + 32 hex | The account's key | Until the account is deleted, or 30 days unused, or 400 days without a sign-in | Yes (pseudonymous id) | The player; its opponents (in a fight's reply) |
+| players.player_id | Random id, `p` + 32 hex | The account's key | Until the account is deleted, or 30 days unused, or 90 days without a sign-in when it has saves but no defence and no fight (task 42), or 400 days without a sign-in | Yes (pseudonymous id) | The player; its opponents (in a fight's reply) |
 | players.display_name | A name drawn from a word list | Shown to opponents and the league | As the account | Yes (linked to the id) | Everyone it fights or shares a group with |
 | players.created_at | When the account was made | Retention of unused accounts | As the account | Yes | The player (export) |
 | players.secret_hash | SHA-256 of the account's secret | Sign-in | As the account; replaced when the player renews it | Yes (credential) | Nobody |

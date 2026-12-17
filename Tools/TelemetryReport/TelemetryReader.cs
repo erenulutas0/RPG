@@ -38,11 +38,27 @@ public sealed class Phone
     public List<double> FrameP95 = new();
     public int FramesOver35;
     public int Frames;
+    // The pull's date (task 44): the yyyyMMdd of its folder's name (Pull-DeviceEvidence.ps1's device-yyyyMMdd-HHmmss, the PC's
+    // clock); a phone pulled twice keeps the later. Null for a folder whose name holds none (a copied telemetry folder).
+    public DateOnly? Pulled;
 }
 
 public static class TelemetryReader
 {
     private static readonly string[] Envelope = { "v", "seq", "t", "st", "session", "run", "event" };
+
+    private static readonly Regex PullStamp = new(@"(?<!\d)(?<day>\d{8})-\d{6}(?!\d)", RegexOptions.CultureInvariant);
+
+    public static DateOnly? PullDay(string name)
+    {
+        DateOnly? day = null;
+        foreach (Match m in PullStamp.Matches(name))
+        {
+            if (DateOnly.TryParseExact(m.Groups["day"].Value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly d) && (day is null || d > day))
+                day = d;
+        }
+        return day;
+    }
 
     private static readonly Regex PerfWindow = new(
         @"\[Perf\] window \d+: (?<frames>\d+) frames in (?<seconds>[\d.]+) s\b.*?\bp95 (?<p95>[\d.]+),.*?\bmax (?<max>[\d.]+) ms, over 20 ms (?<over20>\d+), over 35 ms (?<over35>\d+);",
@@ -81,6 +97,8 @@ public static class TelemetryReader
             same.FrameP95.AddRange(pull.FrameP95);
             same.Frames += pull.Frames;
             same.FramesOver35 += pull.FramesOver35;
+            if (pull.Pulled is DateOnly pulled && (same.Pulled is null || pulled > same.Pulled))
+                same.Pulled = pulled;
             Order(same);
         }
         return phones;
@@ -95,6 +113,7 @@ public static class TelemetryReader
     public static Phone ReadPhone(string folder, SearchOption depth = SearchOption.AllDirectories)
     {
         var phone = new Phone { Name = Path.GetFileName(folder.TrimEnd('/', '\\')) };
+        phone.Pulled = PullDay(phone.Name);
         var seen = new HashSet<(string, long)>();
         foreach (string file in Directory.GetFiles(folder, "*.jsonl", depth).OrderBy(f => f, StringComparer.Ordinal))
         {

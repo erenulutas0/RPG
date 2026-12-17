@@ -102,8 +102,20 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
 ## Limits
 
 `Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressPerHour` (10),
-`SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). The threat model, with the test that
-covers each attack, is `Server/THREATS.md`.
+`SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB). An IPv6 caller is its /64, except for
+account creation, which counts its /48 (task 42). `MaxDatabaseMb` (20,480): new accounts stop at 90 % of it, save uploads
+at 100 %; see "The disk" below. The threat model, with the test that covers each attack, is `Server/THREATS.md`.
+
+### The disk
+
+The ceiling reads the pages in use (`page_count` less `freelist_count`), not the file. The disk the database takes is
+the file's high-water mark plus the WAL:
+- **The file never shrinks.** SQLite reuses freed pages but gives none back without `VACUUM`. Once retention or a deletion
+  frees room, the ceiling clears, while the file keeps its largest size.
+- **Fights go on past the ceiling.** Only new accounts and uploads stop, so the file can grow beyond `MaxDatabaseMb`. Plan
+  the disk for the ceiling plus the fights of the days an operator needs to make room.
+- **The WAL comes on top.** It stays near 4 MB under SQLite's automatic checkpoints (task 14). A long read, such as an
+  online backup, holds the checkpoint back, and the WAL grows meanwhile.
 
 ## Runbook
 
@@ -111,8 +123,8 @@ Every command runs against the database without starting the server (`--db <path
 `.data/arena.db` in the current folder). Stop the server before a restore; everything else can run beside it.
 
     dotnet run --project Server/src/Host -- admin backup backups/arena-2026-12-14.db   # online, consistent, checked
-    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore
-    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, idle > 400 days
+    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore; --create for a new path
+    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days unsigned-in, idle > 400 days
     dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
     dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
     dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
@@ -121,7 +133,8 @@ Every command runs against the database without starting the server (`--db <path
 
 The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
 nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
-and P95; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
+and P95. A `MetricsPort` that is also a public port stops the start; one that is not a port, or is asked for but not
+bound (Kestrel's own endpoints replace the urls), is a warning at the start, on the error stream when the log is off; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
 `OperationsTests.EveryAdminCommandRuns` runs each command above.
 
 ### Updating the server (task 21)
@@ -150,7 +163,10 @@ turn fall in the same minute, and every answer is checked against the database.
     dotnet run --project Server/tools/Drill -c Release -- 200 4 8 E:/server-tmp/drill hard  # the stop cuts connections
 
 Its exit code is 0 only when no fight is missing, doubled or unanswered. Results: see the PR of task 21. `DrillTests`
-runs both stops with 40 players.
+runs both stops with 40 players. The "hard" stop is `StopAsync` with its wait cancelled, inside the drill's own
+process: Kestrel cuts the connections with requests in flight, but the process lives on and the stop's callbacks run.
+It is not a process kill. A real kill inside an open write is `StoreTests.AKilledProcessLeavesNoHalfWrittenFight`,
+which kills a process of its own (`tests/CrashWriter`).
 
 ## Load (task 14)
 
@@ -518,3 +534,27 @@ checkpoint between batches.
     The file is measured at most every five seconds.
   - **Retention.** It deletes in adapting batches (above). Migration 11 indexes `fight_keys` by fight. `SchemaTests`
     checks every foreign key.
+- **42.** The review points on lists two and three (docs/73 task 42), each with a test that failed first
+  (`ServerReviewTests`):
+  - (a) `CheckAccount` read `Lost` for a living Play Games account when the game gave no code; it now reads
+    `PlayGamesNeeded`, and `Lost` only after a 401 to a fresh code.
+  - (b) `UsePlayGamesAccount` keeps the account it replaces (`StoredAccount.previousPlayerId`, `.previousSecret`);
+    `UsePreviousAccount` goes back to it.
+  - (c) `LinkPlayGames` is not retried: its code works once.
+  - (d) A `MetricsPort` equal to a public port stops the start; asked for but not bound, or not a port, it is warned.
+  - (e) `admin restore` to a path with no database says so and needs `--create`.
+  - (f) The drill's "hard" stop is named for what it is: `StopAsync` with its wait cancelled, inside the process, not a
+    kill.
+  - (g) T36, as the lead decided:
+    - account creation counts an IPv6 caller by its /48 (requests and sessions stay /64);
+    - an account with no defence and no fight goes after 90 days without a sign-in, its saves with it;
+    - new accounts stop at 90 % of `MaxDatabaseMb`, uploads at 100 %.
+  - (h) The soak's herd. The client kept a fight refused `ticket_empty` (429) pending, as if the server were busy. The
+    soak resent a pending fight at once, without its wait, so every player resent its fight in a loop until 00:00 UTC.
+    At the day's turn, all 2,000 pending fights were fought in the same instant. A game would also have resent
+    yesterday's fight on its next launch. `ticket_empty` now clears the pending fight, and the soak waits before a
+    resend. The soak's table also gives the fight call's P95 from the server's own request log (`ServerRequestLog`),
+    beside the client's.
+  - (i) The disk bound, above ("The disk").
+  - From the review of task 17: an exception after the answer started escaped the request log. Such a request is now
+    logged and counted as a 500.

@@ -1,4 +1,9 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Progression;
 using NUnit.Framework;
@@ -8,20 +13,19 @@ namespace Cryptforge.Tests
     // docs/73 task 39, Progression/: the rules a mutant survived, each stated as a test (Tools/Mutants' run of 2026-12-15).
     public sealed class MutantsProgressionTests
     {
-        // AnvilTable.cs:24-27: the Anvil's table is docs/54's, level by level (Tools/Economy/gear_economy.py's constants).
+        // AnvilTable.cs:24-27, a parity check (docs/73 task 45): the Anvil's tables are Tools/Economy/gear_economy.py's, read
+        // from the model's own source, level by level - chance, pity, ceiling, gold and material - with the melt-down by
+        // rarity, the Forge Seal's and the Master's Hammer's numbers. A change on one side alone fails here.
         [Test]
-        public void TheAnvilsTableIsDocs54s()
+        public void TheAnvilsTablesAreTheEconomyModels()
         {
-            int[] chance = { 100, 100, 100, 90, 75, 60, 45, 30, 20 };
-            int[] pity = { 0, 0, 0, 5, 5, 5, 4, 3, 2 };
-            int[] ceiling = { 0, 0, 0, 2, 3, 4, 6, 8, 10 };
-            int[] gold = { 50, 80, 120, 180, 250, 400, 700, 1300, 2400 };
-            (MaterialKind kind, int amount)?[] material =
-            {
-                null, null, null, (MaterialKind.EmberShard, 2), (MaterialKind.EmberShard, 3), (MaterialKind.EmberShard, 4),
-                (MaterialKind.QuicksilverBead, 3), (MaterialKind.GloamSpore, 4), (MaterialKind.GloamSpore, 6)
-            };
-            for (int level = 1; level <= 9; level++)
+            string model = File.ReadAllText(Path.Combine(Repository(), "Tools", "Economy", "gear_economy.py"));
+            int[] chance = Ints(model, "BASE_CHANCE"), pity = Ints(model, "PITY_STEP"), ceiling = Ints(model, "PITY_CEILING");
+            int[] gold = Ints(model, "GOLD");
+            List<(MaterialKind kind, int amount)?> material = Materials(model);
+            Assert.That(new[] { chance.Length, pity.Length, ceiling.Length, gold.Length, material.Count },
+                Is.All.EqualTo(AnvilTable.MaxLevel), "a strike to each of +1..+9 in every table");
+            for (int level = 1; level <= AnvilTable.MaxLevel; level++)
             {
                 int i = level - 1;
                 Assert.That((AnvilTable.BaseChancePercent(level), AnvilTable.PityStepPercent(level), AnvilTable.CeilingFailures(level), AnvilTable.GoldCost(level)),
@@ -29,6 +33,78 @@ namespace Cryptforge.Tests
                 bool has = AnvilTable.TryMaterialCost(level, out MaterialKind kind, out int amount);
                 Assert.That(has ? ((MaterialKind, int)?)(kind, amount) : null, Is.EqualTo(material[i]), $"+{level}'s material");
             }
+            int[] meltGold = Ints(model, "SALVAGE_GOLD"), meltEmber = Ints(model, "SALVAGE_EMBER");
+            var rarities = new[] { UpgradeRarity.Common, UpgradeRarity.Rare, UpgradeRarity.Epic, UpgradeRarity.Gold };
+            Assert.That(rarities.Select(AnvilTable.MeltGold), Is.EqualTo(meltGold), "melt-down gold by rarity");
+            Assert.That(rarities.Select(AnvilTable.MeltEmber), Is.EqualTo(meltEmber), "melt-down Ember Shards by rarity");
+            Assert.That((AnvilTable.SealBonusPercent, AnvilTable.SealsPerStrike, AnvilTable.HammerMaxLevel),
+                Is.EqualTo((Int(model, "SEAL_BONUS"), Int(model, "SEALS_PER_STRIKE"), Int(model, "HAMMER_MAX_LEVEL"))));
+        }
+
+        private static string Repository()
+        {
+            string directory = TestContext.CurrentContext.TestDirectory;
+            while (directory != null && !Directory.Exists(Path.Combine(directory, "Assets", "_Project")))
+                directory = Path.GetDirectoryName(directory);
+            Assert.That(directory, Is.Not.Null, "the repository holding Assets/_Project");
+            return directory;
+        }
+
+        // A top-level `NAME = ...` line of the model, its comment dropped.
+        private static string Constant(string model, string name)
+        {
+            Match m = Regex.Match(model, "^" + name + @"\s*=\s*([^#\r\n]+)", RegexOptions.Multiline);
+            Assert.That(m.Success, Is.True, $"gear_economy.py defines {name}");
+            return m.Groups[1].Value.Trim();
+        }
+
+        private static int Int(string model, string name) => int.Parse(Constant(model, name), CultureInfo.InvariantCulture);
+
+        private static int[] Ints(string model, string name)
+        {
+            string list = Constant(model, name);
+            Assert.That(list, Does.StartWith("[").And.EndWith("]"), name + " is a list");
+            return list.Trim('[', ']').Split(',').Select(x => int.Parse(x.Trim(), CultureInfo.InvariantCulture)).ToArray();
+        }
+
+        // MATERIAL: None, or ("E" | "Q" | "S", count) - Ember Shard, Quicksilver Bead, Gloam Spore (the model's own key).
+        private static List<(MaterialKind kind, int amount)?> Materials(string model)
+        {
+            var kinds = new Dictionary<string, MaterialKind>
+            {
+                ["E"] = MaterialKind.EmberShard, ["Q"] = MaterialKind.QuicksilverBead, ["S"] = MaterialKind.GloamSpore
+            };
+            return Regex.Matches(Constant(model, "MATERIAL"), @"None|\(""(\w)"",\s*(\d+)\)")
+                .Select(m => m.Value == "None"
+                    ? ((MaterialKind, int)?)null
+                    : (kinds[m.Groups[1].Value], int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                .ToList();
+        }
+
+        // UpgradeService.cs:514 (docs/73 task 45): outside category mode an offer is drawn from the front UpgradePool.WidthAt
+        // cards of the pool, not one more - below level 12 the sixth authored card is never offered, at 12 it is. Category
+        // mode (the foundry as it ships) offers the whole pool, where the mutant `i <= width` is the same rule.
+        [Test]
+        public void AnOfferIsNoWiderThanThePoolsWidth()
+        {
+            UpgradeOption[] pool = Enumerable.Range(1, 7)
+                .Select(n => new UpgradeOption("card_" + n, "Card " + n, "+{0:0}", UpgradeStat.Damage, new StatModifier(ModifierOperation.Flat, 1f), 50))
+                .ToArray();
+            var run = new RunState(10);
+            var service = new UpgradeService(run, new WeaponRuntime(10f, 0.8f, 3f), pool, pool.Length);
+            run.AddExperience(10);
+            Assert.That(run.Level, Is.EqualTo(1));
+            Assert.That(service.CurrentOffer.Choices.Select(c => c.Id),
+                Is.EquivalentTo(pool.Take(UpgradePool.BaseWidth).Select(c => c.Id)), "level 1: the first five, no sixth");
+            run.AddExperience(10 * (UpgradePool.FirstExtraAtLevel - 2));
+            Assert.That(run.Level, Is.EqualTo(UpgradePool.FirstExtraAtLevel - 1));
+            Assert.That(service.TrySelect(service.CurrentOffer, 0), Is.True);
+            Assert.That(service.CurrentOffer.Choices, Has.Count.EqualTo(UpgradePool.BaseWidth), "level 11: still five");
+            run.AddExperience(10);
+            Assert.That(run.Level, Is.EqualTo(UpgradePool.FirstExtraAtLevel));
+            Assert.That(service.TrySelect(service.CurrentOffer, 0), Is.True);
+            Assert.That(service.CurrentOffer.Choices.Select(c => c.Id),
+                Is.EquivalentTo(pool.Take(UpgradePool.BaseWidth + 1).Select(c => c.Id)), "level 12: the sixth, not the seventh");
         }
 
         // CheckpointService.cs:41: a choice outside the offer is refused and the offer stands.
