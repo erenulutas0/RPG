@@ -57,9 +57,11 @@ namespace Cryptforge.Tests
             // docs/80 d1 (task 34d): the new floors' rule clock (the bell, the ash, the Husher, the Astronomer's call) steps
             // only on the frames the horde's clock steps, as the scene's BellService and AshTideService read
             // EncounterController.FloorClockSeconds: never in the Forge, the descent, the walk out of the gate or with no
-            // horde. Off by default, so what the research has read stands until the lead takes it; on, the simulation is
-            // the scene's.
-            public bool RuleClockFollowsHorde;
+            // horde. On by default since docs/73 task 49 (the simulation is the scene's; the six-stage readings' change is
+            // docs/71 section 18); off, the rule clock steps on every frame but the run's end, a death, a choice and the
+            // reveal, as every new-floor reading before 2026-12-17 was taken. Read only on a floor that plays a new floor's
+            // rule, so the default batch never meets it.
+            public bool RuleClockFollowsHorde = true;
             // The finale re-read at floor 6 (ClimbScaling.Raised, x1.96 on its authored health and damage); off, it keeps
             // its authored 1 / 0.92. Read only with the placement.
             public bool NewFloorsFinaleRaised;

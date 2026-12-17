@@ -9,18 +9,18 @@ namespace Cryptforge.Tests
     public sealed class CodeReviewCoreTests
     {
         // d1: the scene's bell steps on the floor's horde clock (BellService reads EncounterController.FloorClockSeconds),
-        // which stands still in the Forge, the descent and the walk out of the gate. With the lever the simulation's rule
-        // clock is that clock to the frame at the Choir's first toll.
+        // which stands still in the Forge, the descent and the walk out of the gate. With the lever - on by default since
+        // docs/73 task 49 - the simulation's rule clock is that clock to the frame at the Choir's first toll.
         [Test]
         public void TheBellsClockIsTheHordesWithTheLever()
         {
+            Assert.That(new DescentSimulation.FoundryLevers().RuleClockFollowsHorde, Is.True, "the lever is on by default (docs/73 task 49)");
             AutopilotCohort careful = AutopilotCohort.Cohorts.First(c => c.Name == "careful");
             int read = 0;
             for (int seed = 1; seed <= 12 && read < 3; seed++)
             {
                 DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(careful, DescentSimulation.PlacedFinaleFloor, null).Copy("d1");
                 levers.NewFloorsPlaced = true;
-                levers.RuleClockFollowsHorde = true;
                 DescentSimulation.FoundryResult four = FoundryBatch.FloorOf(DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, levers), 4);
                 if (four == null || four.FirstTollHordeSeconds < 0f)
                     continue;
@@ -33,8 +33,8 @@ namespace Cryptforge.Tests
             Assert.That(read, Is.GreaterThan(0), "some careful Vanguard reached the Choir and heard a toll");
         }
 
-        // d1, today's default: the simulation's rule clock runs ahead of the horde's by the descent's and the Forge's frames.
-        // Pinned so that taking the lever's way is a decision someone sees.
+        // d1 with the lever off (the research's way before docs/73 task 49): the simulation's rule clock runs ahead of the
+        // horde's by the descent's and the Forge's frames. Pinned so that the lever still turns the old reading back on.
         [Test]
         public void WithoutTheLeverTheRuleClockRunsAhead()
         {
@@ -43,6 +43,7 @@ namespace Cryptforge.Tests
             {
                 DescentSimulation.FoundryLevers levers = FoundryCohorts.Levers(careful, DescentSimulation.PlacedFinaleFloor, null).Copy("d1 off");
                 levers.NewFloorsPlaced = true;
+                levers.RuleClockFollowsHorde = false;
                 DescentSimulation.FoundryResult four = FoundryBatch.FloorOf(DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, levers), 4);
                 if (four == null || four.FirstTollHordeSeconds < 0f)
                     continue;

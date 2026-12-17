@@ -2423,3 +2423,47 @@ luminance 0.365 (asked 0.30-0.36; the test's ceiling is 0.38).
   not. Android 4.68 MiB, the front idle 0.355.
 - **Open.** Not played on a phone. The Observatory is still the greybox floor. The beam is drawn on the floor from his feet,
   not from the painted lens.
+
+## 18. The rule clock follows the horde (docs/73 task 49, 2026-12-17)
+
+docs/80 d1 found the simulation's new-floor rule ahead of the scene's. Its clock (the bell, the ash, the Husher's due time, the
+Astronomer's call) stepped on every frame but a choice and the reveal, so it also ran through the Forge, the descent and the walk out of
+the gate. The scene's `BellService` and `AshTideService` step on `EncounterController.FloorClockSeconds`, the horde's clock, which stands
+still there. **`FoundryLevers.RuleClockFollowsHorde` is now on by default**: the simulation steps the rule only on the frames the horde's
+clock steps. Off, it is the rule clock every reading on this page before today was taken with. The default batch never meets the lever:
+it is read only on a floor that plays a new floor's rule.
+
+**The read.** `NewFloorsPlacedResearch`, `kept` (section 9) and `tiered` (section 10), the release roster, the four cohorts with typical
+hands, seeds 1-400 (6,400 six-stage climbs a side). Before: a binary at main `0dc0a7b4`. After: this change. Paired by seed; 90 % CI from
+10,000 resamples of seeds, both heroes of a seed together.
+
+    FOUNDRY_SEEDS=400 FOUNDRY_PARALLEL=6 PLACED_VARIANTS=kept,tiered \
+      dotnet test Tools/CombatChecks -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~NewFloorsPlacedResearch.TheSixStageClimb"
+
+Floors 1-3 are the same run for run (3,200 of 3,200 a variant, every field of the CSV), so every change is floors 4-6's.
+
+| Variant | Cohort | Climbs completed, of 800: before / after | Change, points (90 % CI) | Floor 4 / floor 5 cleared of reaching | The stand-in's fight, floor 4 ; 5 (the cohort's P50 s) | Floor 5's deaths to the rule (the ash) |
+|---|---|---|---|---|---|---|
+| kept | careful | 301 / 308 | +0.88 (-0.88 to +2.62) | 95.8 -> 97.0 % / 41.0 -> 41.4 % | 55.3 -> 57.5 ; 56.9 -> 56.6 | 32 -> 26 |
+| kept | standing | 157 / 154 | -0.38 (-1.50 to +0.75) | 90.8 -> 91.0 % / 23.7 -> 23.2 % | 51.2 -> 52.1 ; 48.3 -> 48.2 | 0 -> 3 |
+| kept | first-card | 162 / 156 | -0.75 (-2.38 to +0.75) | 95.2 -> 94.2 % / 24.8 -> 24.2 % | 52.1 -> 53.0 ; 52.3 -> 51.9 | 24 -> 24 |
+| kept | clumsy | 160 / 168 | +1.00 (-0.12 to +2.12) | 90.2 -> 89.9 % / 44.8 -> 47.2 % | 52.8 -> 53.0 ; 57.3 -> 59.2 | 8 -> 17 |
+| tiered | careful | 741 / 742 | +0.12 (-0.38 to +0.62) | 99.7 -> 99.7 % / 96.9 -> 97.0 % | 53.1 -> 54.6 ; 57.7 -> 57.4 | 5 -> 2 |
+| tiered | standing | 665 / 663 | -0.25 (-1.12 to +0.62) | 98.6 -> 99.2 % / 92.4 -> 91.6 % | 49.6 -> 49.9 ; 52.3 -> 52.4 | 2 -> 1 |
+| tiered | first-card | 641 / 645 | +0.50 (-0.50 to +1.50) | 99.9 -> 99.6 % / 93.7 -> 94.6 % | 50.2 -> 51.8 ; 54.1 -> 53.4 | 5 -> 8 |
+| tiered | clumsy | 369 / 370 | +0.12 (-0.50 to +0.75) | 97.2 -> 98.0 % / 95.8 -> 95.4 % | 50.8 -> 51.3 ; 56.6 -> 56.8 | 3 -> 5 |
+
+- **No cohort's completion moves measurably** on either variant: every CI holds 0. The largest points are the low-completing `kept`
+  cohorts (+0.9 careful, +1.0 clumsy, -0.8 first-card), which carry the widest intervals. The floors' lengths move by 0-2 s.
+- **The floor-4 gate fight is 0.3-2.2 s longer** in every cohort; floor 5's move -0.7 to +1.9 s. The likely cause is the bell: its clock
+  no longer runs through the descent and the Forge, so its tolls fall at other moments of the fight, and a toll chips the stand-in
+  (`BellRule.BossShare`). Not traced.
+- **The ash's deaths on floor 5** move in both directions, all of them small counts.
+- **The lead's earlier read** on seeds 1-400 (careful -0.12, clumsy +0.25 points) sits inside these intervals. This read is on main
+  `0dc0a7b4`'s code.
+- **Not re-read**: M2's floor-1 greybox (`FoundryLevers.NewFloor`, `NewFloorsResearch`), which reads the lever too; the whole climb
+  (docs/77), whose re-read with the lever on is docs/82's "today".
+
+**Tests** (`Tools/CombatChecks/CodeReviewCoreTests.cs`):
+- `TheBellsClockIsTheHordesWithTheLever` now pins the default (on) and reads the Choir's first toll at the default.
+- `WithoutTheLeverTheRuleClockRunsAhead` turns the lever off by name, so the old reading stays one switch away.
