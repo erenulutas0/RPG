@@ -98,7 +98,7 @@ namespace Cryptforge.Tests
         }
 
         // The property: over random streams, nothing is granted twice; repeating events (a retry, a replay, a duplicated
-        // delivery) never changes what is granted; and an engine restored from its save, fed the same events again, grants
+        // delivery) never changes what is granted; reordered events grant what the ones kept grant in order; and an engine restored from its save, fed the same events again, grants
         // nothing new.
         [Test]
         public void OrderAndRepetitionNeverGrantTwice()
@@ -109,7 +109,7 @@ namespace Cryptforge.Tests
                 .Select(f => (f.Kind, f.Subject, f.AllTags)).Distinct().ToArray();
             string[] heroes = { AchievementCatalogue.Vanguard, AchievementCatalogue.Ilya, AchievementCatalogue.Nix, AchievementCatalogue.Orr, AchievementCatalogue.Tess };
             string[] floors = { AchievementCatalogue.Foundry, AchievementCatalogue.Vaults };
-            int grantedSomewhere = 0;
+            int grantedSomewhere = 0, dropped = 0, droppedLeft = 0;
             for (int trial = 0; trial < 200; trial++)
             {
                 var random = new Random(trial);
@@ -151,6 +151,46 @@ namespace Cryptforge.Tests
                 Assert.That(seenTwice.Count, Is.EqualTo(seenTwice.Distinct().Count()), $"trial {trial}: granted twice with repeats");
                 Assert.That(seenTwice.OrderBy(x => x), Is.EqualTo(seen.OrderBy(x => x)), $"trial {trial}: repeats changed what was granted");
 
+                // A true reorder (task 43): neighbours of a run swapped, and a run's last event swapped with the next run's
+                // first. An event that comes after a later one of its run, or after its run was left, is dropped: the engine
+                // grants exactly what the events it keeps grant in order, and nothing twice.
+                var arrived = new List<AchievementEvent>(stream);
+                for (int i = 0; i + 1 < arrived.Count; i++)
+                {
+                    bool boundary = arrived[i].RunId != arrived[i + 1].RunId;
+                    if (boundary ? random.Next(2) == 0 : random.Next(8) == 0)
+                    {
+                        (arrived[i], arrived[i + 1]) = (arrived[i + 1], arrived[i]);
+                        i++;
+                    }
+                }
+                var kept = new List<AchievementEvent>();
+                var lastOfRun = new Dictionary<string, long>();
+                string current = null;
+                foreach (AchievementEvent e in arrived)
+                {
+                    bool left = lastOfRun.ContainsKey(e.RunId) && e.RunId != current;
+                    if (left || (lastOfRun.TryGetValue(e.RunId, out long last) && e.Sequence <= last))
+                    {
+                        dropped += left ? 0 : 1;
+                        droppedLeft += left ? 1 : 0;
+                        continue;
+                    }
+                    lastOfRun[e.RunId] = e.Sequence;
+                    current = e.RunId;
+                    kept.Add(e);
+                }
+                var reordered = new AchievementEngine(catalogue);
+                var seenReordered = new List<string>();
+                foreach (AchievementEvent e in arrived)
+                    seenReordered.AddRange(reordered.Feed(e));
+                var inOrder = new AchievementEngine(catalogue);
+                var seenKept = new List<string>();
+                foreach (AchievementEvent e in kept)
+                    seenKept.AddRange(inOrder.Feed(e));
+                Assert.That(seenReordered.Count, Is.EqualTo(seenReordered.Distinct().Count()), $"trial {trial}: granted twice reordered");
+                Assert.That(seenReordered, Is.EqualTo(seenKept), $"trial {trial}: a dropped event changed what was granted");
+
                 // Saved and restored, then fed it all again: nothing new.
                 var restored = new AchievementEngine(catalogue, once.Save());
                 foreach (AchievementEvent e in stream)
@@ -158,6 +198,85 @@ namespace Cryptforge.Tests
                 grantedSomewhere += seen.Count;
             }
             Assert.That(grantedSomewhere, Is.GreaterThan(200), "the random streams reach the conditions");
+            Assert.That(dropped, Is.GreaterThan(1000), "late events within a run");
+            Assert.That(droppedLeft, Is.GreaterThan(100), "late events of a run already left");
+        }
+
+        private static AchievementDefinition WithCounter(CounterScope scope, Aggregation aggregation, long windowMs = 0) =>
+            new AchievementDefinition
+            {
+                Id = "ach_test", Trigger = new EventFilter { Kind = AchievementEvents.EnemyKilled },
+                Counters = new[]
+                {
+                    new CounterSpec
+                    {
+                        Name = "c", Filter = new EventFilter { Kind = AchievementEvents.EnemyKilled }, Scope = scope, Aggregation = aggregation,
+                        WindowMs = windowMs
+                    }
+                },
+                Checks = new[] { new Check { Counter = "c", Comparison = Comparison.AtLeast, Threshold = 1 } }
+            };
+
+        // Task 43: a window holds (time, amount) pairs and sums them, so only a Count reads right through one (a windowed
+        // Distinct would count hits, a windowed Max would add values up). The constructor refuses the rest.
+        [Test]
+        public void AWindowIsOnlyOnACount()
+        {
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Run, Aggregation.Count, 4000) }), Throws.Nothing);
+            foreach (Aggregation aggregation in new[] { Aggregation.Sum, Aggregation.Distinct, Aggregation.Max })
+                Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Run, aggregation, 4000) }), Throws.ArgumentException,
+                    aggregation + " in a window");
+        }
+
+        // Task 43: the save keeps a lifetime counter as one number, so a lifetime counter that is more than a number (a set of
+        // distinct targets, a window's queue) would be dropped at the first reload without a word. The constructor refuses it
+        // (docs/76 section 1 says why refused, not saved).
+        [Test]
+        public void ALifetimeCounterIsOneNumber()
+        {
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Lifetime, Aggregation.Count) }), Throws.Nothing);
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Lifetime, Aggregation.Sum) }), Throws.Nothing);
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Lifetime, Aggregation.Max) }), Throws.Nothing);
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Lifetime, Aggregation.Distinct) }), Throws.ArgumentException);
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Lifetime, Aggregation.Count, 4000) }), Throws.ArgumentException);
+            Assert.That(() => new AchievementEngine(new[] { WithCounter(CounterScope.Run, Aggregation.Distinct) }), Throws.Nothing);
+        }
+
+        // Task 43, the rule: an event that comes after a later one of its run is dropped, never applied late.
+        [Test]
+        public void ALateEventIsDropped()
+        {
+            var engine = new AchievementEngine(AchievementCatalogue.All());
+            engine.Feed(E(AchievementEvents.AltarTaken, 2));
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            Assert.That(engine.IsGranted("ach_what_could_go_wrong"), Is.False, "the late altar was dropped");
+            engine.Feed(E(AchievementEvents.AltarTaken, 3));
+            Assert.That(engine.IsGranted("ach_what_could_go_wrong"), Is.True);
+        }
+
+        // Task 43: so is an event of a run the engine has left; it must not reopen that run and wipe the current one's counters.
+        [Test]
+        public void AnEventOfARunAlreadyLeftIsDropped()
+        {
+            var engine = new AchievementEngine(AchievementCatalogue.All());
+            engine.Feed(E(AchievementEvents.AltarTaken, 1, run: "r1"));
+            engine.Feed(E(AchievementEvents.AltarTaken, 1, run: "r2"));
+            Assert.That(engine.Feed(E(AchievementEvents.ChestOpened, 2, run: "r1")), Is.Empty);
+            engine.Feed(E(AchievementEvents.AltarTaken, 2, run: "r2"));
+            Assert.That(engine.IsGranted("ach_what_could_go_wrong"), Is.True, "r2's two altars on one floor");
+        }
+
+        // Task 43: a section the engine could not read is never written over: Save gives nothing, and the profile keeps the
+        // section's text as it was (docs/76 section 5).
+        [Test]
+        public void AnUnreadableSectionIsNeverWrittenOver()
+        {
+            var newer = new AchievementSave { version = AchievementSave.CurrentVersion + 1, granted = new[] { "ach_first_footstep" } };
+            var engine = new AchievementEngine(AchievementCatalogue.All(), newer);
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            Assert.That(engine.Save(), Is.Null);
+            Assert.That(new AchievementEngine(AchievementCatalogue.All(), new AchievementSave()).Save(), Is.Not.Null);
+            Assert.That(new AchievementEngine(AchievementCatalogue.All()).Save(), Is.Not.Null);
         }
 
         [Test]

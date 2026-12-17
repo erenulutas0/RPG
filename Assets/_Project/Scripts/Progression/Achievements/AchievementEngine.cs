@@ -7,8 +7,8 @@ namespace Cryptforge.Progression.Achievements
     // game has); counters fed by them, kept per run, per floor, per group (a cast, a proc chain) or for the profile's
     // lifetime, optionally over a sliding window of game time; conditions as data; each achievement granted once.
     // Repetition never counts twice: an event is known by its run and its sequence number, and one already seen (or older
-    // than the run's last) is ignored. No reward here gives fighting power (docs/44 section 4.7); the engine only names
-    // what was earned.
+    // than the run's last, or of a run the engine has left) is dropped, never applied late. No reward here gives fighting
+    // power (docs/44 section 4.7); the engine only names what was earned.
 
     // One gameplay event. Sequence is the event's number within its run (strictly rising as the game makes them).
     public readonly struct AchievementEvent
@@ -106,7 +106,9 @@ namespace Cryptforge.Progression.Achievements
         public EventFilter Filter;
         public CounterScope Scope;
         public Aggregation Aggregation;
-        // A sliding window of game time (0: none): only the events of the last WindowMs count.
+        // A sliding window of game time (0: none): only the events of the last WindowMs count. Only on a Count (a window
+        // sums what it holds, so a windowed Distinct would count hits and a windowed Max would add values up), and never on
+        // a lifetime counter: the engine refuses both.
         public long WindowMs;
     }
 
@@ -148,6 +150,8 @@ namespace Cryptforge.Progression.Achievements
         private readonly HashSet<string> _granted = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, Counter> _counters = new Dictionary<string, Counter>(StringComparer.Ordinal);
         private readonly Dictionary<string, long> _lastSequence = new Dictionary<string, long>(StringComparer.Ordinal);
+        // A section the engine could not read (a newer build's): never written over, so Save gives nothing.
+        private readonly bool _unreadable;
         private string _run;
 
         public AchievementEngine(IEnumerable<AchievementDefinition> definitions, AchievementSave saved = null)
@@ -162,6 +166,15 @@ namespace Cryptforge.Progression.Achievements
                     throw new ArgumentException("Each achievement needs an id of its own: " + d.Id, nameof(definitions));
                 if (d.Trigger == null)
                     throw new ArgumentException(d.Id + " has no trigger.", nameof(definitions));
+                foreach (CounterSpec spec in d.Counters)
+                {
+                    if (spec.WindowMs > 0 && spec.Aggregation != Aggregation.Count)
+                        throw new ArgumentException($"{d.Id}: a window only reads a Count, not {spec.Aggregation} ({spec.Name}).", nameof(definitions));
+                    // The save keeps a lifetime counter as one number (docs/76 section 1): a set of targets or a window's
+                    // queue would be dropped at the first reload, so neither is taken.
+                    if (spec.Scope == CounterScope.Lifetime && (spec.Aggregation == Aggregation.Distinct || spec.WindowMs > 0))
+                        throw new ArgumentException($"{d.Id}: a lifetime counter is a count, a sum or a max, with no window ({spec.Name}).", nameof(definitions));
+                }
                 foreach (Check check in d.Checks)
                 {
                     if (Array.Find(d.Counters, c => c.Name == check.Counter) == null)
@@ -170,18 +183,23 @@ namespace Cryptforge.Progression.Achievements
             }
             _definitions = list.ToArray();
             if (saved != null)
+            {
+                _unreadable = !saved.IsReadable;
                 saved.Restore(_granted, RestoreLifetime);
+            }
         }
 
         public IReadOnlyCollection<string> Granted => _granted;
 
         public bool IsGranted(string id) => _granted.Contains(id);
 
-        // Feeds one event; returns the achievements it granted (usually none). An event already seen in its run is ignored.
+        // Feeds one event; returns the achievements it granted (usually none). A late event is dropped: one whose run already
+        // had this sequence number or a later one, or one of a run the engine has left (a new run's first event closes the
+        // last run; reopening it would wipe the current run's counters).
         public List<string> Feed(in AchievementEvent e)
         {
             var newly = new List<string>();
-            if (_lastSequence.TryGetValue(e.RunId, out long last) && e.Sequence <= last)
+            if (_lastSequence.TryGetValue(e.RunId, out long last) && (e.Sequence <= last || e.RunId != _run))
                 return newly;
             _lastSequence[e.RunId] = e.Sequence;
             if (_run != e.RunId)
@@ -227,13 +245,16 @@ namespace Cryptforge.Progression.Achievements
             return newly;
         }
 
-        // What to save: the granted ids and the lifetime counters (run counters die with the run).
+        // What to save: the granted ids and the lifetime counters (run counters die with the run). Null when the engine was
+        // given a section it could not read: the profile keeps that section's text as it was (docs/76 section 5).
         public AchievementSave Save()
         {
+            if (_unreadable)
+                return null;
             var lifetime = new List<AchievementSave.LifetimeEntry>();
             foreach (KeyValuePair<string, Counter> kv in _counters)
             {
-                if (kv.Key.StartsWith("L|", StringComparison.Ordinal) && kv.Value.Distinct == null && kv.Value.Window == null)
+                if (kv.Key.StartsWith("L|", StringComparison.Ordinal))
                     lifetime.Add(new AchievementSave.LifetimeEntry { key = kv.Key, value = kv.Value.Value });
             }
             lifetime.Sort((a, b) => string.CompareOrdinal(a.key, b.key));

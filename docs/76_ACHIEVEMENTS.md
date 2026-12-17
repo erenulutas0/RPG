@@ -11,7 +11,7 @@ engine's contract. This page has five parts:
 
 **No reward gives fighting power.** The engine only names what was earned. None of docs/44's reward types exist in the game
 today: no portrait borders, VFX, skins, Codex, companions or titles. So the rewards are the owner's to build, or to swap for
-what exists. Section 6 lists what exists.
+what exists. Section 6 lists what exists, and marks every reward that would give fighting power (task 43).
 
 ## 1. The engine
 
@@ -37,20 +37,43 @@ A counter's scope is one of:
 
 Windows read game time, so a paused device does not run a window out (docs/44 7.3).
 
-**Granted once, whatever repeats.** An event is known by (run, sequence). One already seen, or older than its run's last,
-is ignored, so a retried, replayed or doubled delivery changes nothing. An id is granted once and never again, also after
+**What the constructor refuses** (task 43), so a definition that would read wrong never runs:
+- **A window on a counter that is not a Count.** A window holds (time, amount) pairs and sums them. A windowed Distinct would
+  count hits, not targets, and a windowed Max would add values up.
+- **A lifetime Distinct counter, and a lifetime window.** The save keeps a lifetime counter as one number. A set of targets
+  or a window's queue would be dropped at the first reload without a word. **Refused, not saved**, because:
+  - a target is an instance of one run (`grunt#3`), so a set of them across runs means nothing;
+  - none of the 60 needs one (the only lifetime counter is *The Furnace Remembers*' deaths, a Count);
+  - a saved set grows without bound.
+
+  If an achievement ever needs one (say, every floor boss felled once), it should get a bounded saved set of its own then.
+
+**Granted once, whatever repeats.** An event is known by (run, sequence). An id is granted once and never again, also after
 a reload from the save.
 
-**Tests** (`Tools/CombatChecks/AchievementTests`, 7):
+**A late event is dropped** (task 43). The engine never applies an event late. An event is dropped when:
+- its run already had this sequence number or a later one (a retried, replayed or doubled delivery, or one overtaken by a
+  later event);
+- its run is one the engine has left. A new run's first event closes the last run. Reopening it would wipe the current
+  run's counters.
+
+So a reordered stream grants exactly what the events kept grant in order. The scene should hand events over in the order it
+makes them: a dropped event that mattered (a chest that overtook the boss kill) is lost, not counted late.
+
+**Tests** (`Tools/CombatChecks/AchievementTests`, 13):
 - the catalogue holds the 60 that can work;
 - docs/44 7.4's design tests: five hits on one enemy are not "five enemies"; one eruption felling six grants, and three
   and two in two eruptions do not;
 - a window is game time;
 - scopes end where they should;
-- a newer build's section is not read;
-- **the property:** over 200 random event streams (three runs of 400 events each, every shape the catalogue reads), with
-  repeats and late duplicates mixed in, and with a save-and-reload fed the same stream again, nothing is ever granted
-  twice and repeats never change what is granted.
+- a newer build's section is not read, and is never written over (`Save` gives null);
+- a window only on a Count; a lifetime counter is a count, a sum or a max, with no window;
+- a late event is dropped, within its run and from a run already left;
+- **the property:** over 200 random event streams (three runs of 400 events each, every shape the catalogue reads):
+  - with repeats and late duplicates mixed in, nothing is ever granted twice and repeats never change what is granted;
+  - **truly reordered** (neighbours in a run swapped, a run's last event swapped with the next run's first), the engine
+    grants exactly what the events the rule keeps grant in order, and nothing twice;
+  - a save-and-reload fed the same stream again grants nothing new.
 
 ## 2. The 78, mapped to the game
 
@@ -216,6 +239,14 @@ wait for the scene's events (section 3).
   `achievements = new AchievementSave()`, so an old profile reads as "nothing earned yet".
 - **Reading.** A section of a newer version is not read (`IsReadable`), so nothing is granted twice when that build comes
   back.
+- **An unreadable section is kept verbatim, never overwritten** (task 43). An older build that meets a newer section keeps it
+  as it was and writes it back unchanged:
+  - The profile must hold the section's **JSON text**, not the object. JsonUtility drops fields it does not know, so reading
+    it into this build's `AchievementSave` and writing that back would lose the newer build's data.
+  - The engine helps: built with an unreadable section, its `Save()` gives null. The profile writer reads null as "keep
+    what is there".
+  - Meanwhile that build grants nothing it can keep. Achievements earned on it are lost, not merged; the newer build has the
+    true record.
 - **What is not saved.** Run counters live only during the run. A run cut by a kill (docs/75) starts its counters again on
   resume; nothing is granted twice either way.
 
@@ -223,7 +254,55 @@ wait for the scene's events (section 3).
 
 - **Rewards.** docs/44's rewards do not exist. What does exist: forge gold, the two relics, gear (materials, boosters, the
   Anvil and Efsun), hero unlocks by feat, map starts, tiers and skill slots. Whether achievements give any of these, or
-  only a badge, is the owner's call. The engine does not care.
+  only a badge, is the owner's call. The engine does not care. Below, every reward is marked for fighting power.
+
+### 6.1 Rewards that give fighting power (task 43)
+
+docs/44 4.7: no core power unlock only behind a flawless boss kill. docs/44 7.5: rewards mostly cosmetic or Codex, never a
+power upgrade that breaks a build. Against both, **every achievement reward with fighting power is marked POWER** here, and it is
+the owner's to allow.
+
+**The rewards that exist in the game, if achievements gave them:**
+
+| Reward | Fighting power |
+|---|---|
+| Forge gold | POWER: it buys relics at the Relic Forge |
+| A relic (Counterweight, Second Wind) | POWER |
+| Gear: materials, boosters, an Anvil or Efsun step | POWER: stats on every run after |
+| Tiers, skill slots | POWER |
+| A hero unlock | POWER: a new kit, a side-step rather than a raise; docs/44 section 6 already gives heroes by feat |
+| A map start (a deeper floor) | no fighting power, but it skips the floors that build a run; the owner's call |
+| A badge, a title, a profile line | no |
+
+**docs/44's own rewards for the 60 in the catalogue.** By docs/44's words none gives fighting power:
+- **cosmetic** (a border, an icon, a badge, a title, a tint, a colour, a skin, a charm, VFX, a trail, a glow);
+- **Codex** (a C-number: lore text);
+- or *No More Waiting*'s **F2 access**, which the game already gives for the Warden's fall.
+
+But **14 are names with no kind**. Built as cosmetics they give none. Built as gear with stats, each would be POWER:
+
+| # | Achievement | Reward | Fighting power |
+|---|---|---|---|
+| 6 | No Easy Debt | Unbranded Buckle | POWER if gear |
+| 7 | Iron Resolve | Rustproof Visor | POWER if gear |
+| 14 | Hot Footwork | Cooling Boots | POWER if gear |
+| 17 | Against the Flame | Cinder Mantle | POWER if gear |
+| 26 | Pinpoint | Silver Iris | POWER if gear |
+| 27 | The Clean Escape | Courier Cloak | POWER if gear |
+| 36 | Reflected Heat | Molten Trim armor | POWER if gear |
+| 38 | Patient Stone | Stillwater Plating | POWER if gear |
+| 43 | Over My Head | Copper Goggles | POWER if gear |
+| 47 | Not in the Manual | Copper Crown | POWER if gear |
+| 70 | One More Page | Gilded Bookmark | POWER if gear |
+| 71 | Keep Your Receipt | Stamped Receipt | POWER if gear |
+| 75 | Double or Nothing | Gilt Scales | POWER if gear |
+| 76 | Found, Not Bought | Sealed Satchel | POWER if gear |
+
+The two flawless boss kills, *The Unbroken Watch* (9, Warden's Crest shield skin) and *Never There* (28, Afterimage effect),
+must stay cosmetic under 4.7. They are.
+
+**The owner decides:** the reward types; whether the 14 are cosmetics (then no achievement gives fighting power) or gear;
+and whether any POWER reward from the first table is wanted at all.
 - **Thresholds I lowered or translated** (all C rows) are my choice, written in the catalogue next to each. The easier one
   to undo is to drop a C row from the catalogue.
 - **Achievements for the Beaconkeeper** do not exist in docs/44 (it wrote Serel). Writing ten is the owner's.
