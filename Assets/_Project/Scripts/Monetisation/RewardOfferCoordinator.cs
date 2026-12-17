@@ -309,7 +309,7 @@ namespace Cryptforge.Monetisation
         // Once a launch, at boot (MonetisationRuntime): the last launch left an offer open and never came back to it (the
         // process ended in the background), so its run's one reward_result is written now, left, under that run's id. The
         // record goes first: an app killed between the two loses the line, never doubles it. Its ad_counters were written
-        // as the app left. True when a line was written.
+        // as the app left. The record is cleared with or without an analytics sink; true only when a line was written.
         public bool ReportLeftOffer()
         {
             string runId = _ledger.LeftOpenRunId;
@@ -317,7 +317,7 @@ namespace Cryptforge.Monetisation
                 return false;
             SaveLedger();
             if (_analytics == null)
-                return true;
+                return false;
             _analytics.EmitForRun(runId, MonetisationTelemetry.RewardResultEvent,
                 MonetisationTelemetry.RewardResult(RewardResultKind.Left, false, 0));
             _analytics.Flush();

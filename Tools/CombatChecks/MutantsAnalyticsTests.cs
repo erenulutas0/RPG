@@ -96,7 +96,7 @@ namespace Cryptforge.Tests
                 Assert.That(earned.Count(l => l.Contains("\"currency\":\"" + currency + "\"")), Is.EqualTo(1), currency);
         }
 
-        // RunTelemetry.cs:1714: a strike that spends no material (+0 to +1) writes no material and a count of 0.
+        // RunTelemetry.cs:1769 (task 55's :1714): a strike that spends no material (+0 to +1) writes no material and a count of 0.
         [Test]
         public void AStrikeWithoutMaterialWritesACountOfNone()
         {
@@ -110,7 +110,7 @@ namespace Cryptforge.Tests
             Assert.That(attempt, Does.Contain("\"material\":\"\"").And.Contain("\"material_count\":0,"));
         }
 
-        // RunTelemetry.cs:1762: a piece melted at the Anvil writes its item_melted line with what it gave back.
+        // RunTelemetry.cs:1817 (task 55's :1762): a piece melted at the Anvil writes its item_melted line with what it gave back.
         [Test]
         public void AMeltedPieceIsLogged()
         {
@@ -121,6 +121,33 @@ namespace Cryptforge.Tests
             Assert.That(recorder.Anvil.TryMelt(piece), Is.True);
             Assert.That(recorder.Lines().Count(l => l.Contains("\"event\":\"item_melted\"") && l.Contains("\"item_id\":\"item_test_plate\"")),
                 Is.EqualTo(1));
+        }
+
+        // SessionClock.cs:154: a return without a trip changes nothing and reports nothing - no new session, no trip, and an
+        // ended length of none.
+        [Test]
+        public void AReturnWithoutATripReportsNothing()
+        {
+            var clock = new SessionClock();
+            clock.Start(3);
+            SessionResume resume = clock.Foregrounded(40);
+            Assert.That((resume.NewSession, resume.ExternalTrip, resume.VideoTrip, resume.TripSeconds, resume.Ordinal, resume.EndedLength),
+                Is.EqualTo((false, false, false, 0d, 1, 0d)));
+            Assert.That(clock.Length(40), Is.EqualTo(37d), "the session goes on");
+        }
+
+        // TelemetryLog.cs:41: a buffer of one event is a buffer - it holds the newest line, drops the one before, and
+        // writes it; only a buffer of none is refused.
+        [Test]
+        public void ABufferOfOneEventHoldsTheNewest()
+        {
+            var store = new TelemetryLogTests.MemoryStore();
+            var log = new TelemetryLog(store, new TelemetryLogTests.FakeClock(), 1, 1);
+            log.Enqueue("a");
+            log.Enqueue("b");
+            Assert.That((log.Buffered, log.Dropped), Is.EqualTo((1, 1L)));
+            Assert.That(log.Flush(), Is.True);
+            Assert.That(store.Lines(), Is.EqualTo(new[] { "b" }));
         }
 
         // A run's recorder over the pure services, as RunTelemetryTests' scene wires them, writing to memory; categories: the

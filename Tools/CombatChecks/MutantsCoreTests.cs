@@ -106,8 +106,8 @@ namespace Cryptforge.Tests
             Assert.Throws<InvalidOperationException>(() => gear.SpendBooster(BoosterKind.ForgeSeal, 1));
         }
 
-        // ProfileGear.cs:310: a restored bag whose next uid lags behind its items' takes the one after the highest - an item
-        // that comes back without a uid gets it, and the next one follows.
+        // ProfileGear.cs:326 (`highest + 1`): a restored bag whose next uid lags behind its items' takes the one after the
+        // highest - an item that comes back without a uid gets it, and the next one follows.
         [Test]
         public void TheNextUidFollowsTheHighestRestored()
         {
@@ -122,6 +122,53 @@ namespace Cryptforge.Tests
             });
             Assert.That(gear.Bag.Select(i => i.Uid), Is.EqualTo(new[] { 5, 6 }));
             Assert.That(gear.NextItemUid, Is.EqualTo(7));
+        }
+
+        // ProfileGear.cs:326 (`highest == int.MaxValue ? 1`, task 55's ProfileGear.cs:310:101): an item whose uid is the
+        // largest an int holds has no "one after", so the next uid starts again from 1 - the first free one - and an item
+        // that comes back without a uid gets 1, not 2.
+        [Test]
+        public void AUidAtTheTopOfTheRangeStartsTheNextAtOne()
+        {
+            ProfileGear gear = ProfileGear.Restore(new GearSnapshot
+            {
+                NextItemUid = 0,
+                Items = new[]
+                {
+                    new GearRecord { Uid = int.MaxValue, ItemId = "item_test_plate", Slot = (int)GearSlot.Armour },
+                    new GearRecord { Uid = 0, ItemId = "item_test_charm", Slot = (int)GearSlot.Amulet }
+                }
+            });
+            Assert.That(gear.Bag.Select(i => i.Uid), Is.EqualTo(new[] { int.MaxValue, 1 }));
+            Assert.That(gear.NextItemUid, Is.EqualTo(2));
+        }
+
+        // PlayerProfile.cs:298 (TrySpendGold, task 55's PlayerProfile.cs:274): a gear operation that costs no gold is paid -
+        // nothing spent, not refused, and no throw; only a negative amount is a caller's error.
+        [Test]
+        public void AGearOperationThatCostsNoGoldIsPaid()
+        {
+            var profile = new PlayerProfile(0, null, null, 0);
+            Assert.That(profile.TrySpendGold(0), Is.True);
+            Assert.That(profile.Gold, Is.Zero);
+            Assert.That(profile.TrySpendGold(1), Is.False, "short of gold");
+            Assert.Throws<ArgumentOutOfRangeException>(() => profile.TrySpendGold(-1));
+        }
+
+        // ProfileSkills.cs:45 (ToastShown): skill 3's toast, once shown, reads as shown - else docs/57 5.2's one-line toast
+        // that introduces it on its first run would show on every run that carries it.
+        [Test]
+        public void SkillThreesToastIsShownOnce()
+        {
+            const string vanguard = "hero_vanguard";
+            var profile = new PlayerProfile(HeroSkillUnlock.SkillTwoPrice + HeroSkillUnlock.SkillThreePrice, null, null,
+                HeroSkillUnlock.SkillThreeFloor);
+            Assert.That(profile.TryForgeSkill(vanguard, 2) && profile.TryForgeSkill(vanguard, 3), Is.True);
+            Assert.That(profile.HasShownSkillToast(vanguard, 3), Is.False);
+            Assert.That(profile.MarkSkillToastShown(vanguard, 3), Is.True);
+            Assert.That(profile.HasShownSkillToast(vanguard, 3), Is.True);
+            Assert.That(profile.MarkSkillToastShown(vanguard, 3), Is.False, "once");
+            Assert.That(profile.HasShownSkillToast(vanguard, 2), Is.False, "skill 2's toast is its own");
         }
     }
 }
