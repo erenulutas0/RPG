@@ -702,6 +702,89 @@ namespace Cryptforge.Tests
             }
         }
 
+        // A pocket walled within the ring's 3.5 units in every straight line: the pack is drawn in toward the point it is
+        // placed round - nearer rings in sight and apart, then in sight as far apart as the ground lets - and never throws.
+        [Test]
+        public void APackIsDrawnInWhereTheRingHasNoFloorInSight()
+        {
+            OpenMap map = Grid(new[]
+            {
+                "#######",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#.....#",
+                "#######"
+            });
+            At(map, 3f, 2.5f, out float hx, out float hy);
+            Assert.That((hx, hy), Is.EqualTo((0f, 3f)));
+            var slots = new EntryPlacement[8];
+            map.PlacePack(5, 3, hx, hy, .9f, slots);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(map.Contains(slots[i].X, slots[i].Y, OpenMap.SpawnMargin), Is.True);
+                Assert.That(map.Segment(hx, hy, slots[i].X, slots[i].Y, Margin), Is.True);
+                Assert.That(slots[i].Side, Is.EqualTo(EntrySides.SideOf(5, i)));
+                Assert.That(ArenaFloor.FloorDistanceSquared(slots[i].X, slots[i].Y, hx, hy), Is.LessThan(3.5f * 3.5f), "Drawn in.");
+                for (int j = 0; j < i; j++)
+                    Assert.That(ArenaFloor.FloorDistanceSquared(slots[i].X, slots[i].Y, slots[j].X, slots[j].Y), Is.GreaterThanOrEqualTo(.9f * .9f));
+            }
+            // More than the pocket holds apart: every slot still enters, in sight.
+            map.PlacePack(5, 8, hx, hy, .9f, slots);
+            for (int i = 0; i < 8; i++)
+                Assert.That(map.Contains(slots[i].X, slots[i].Y, OpenMap.SpawnMargin) && map.Segment(hx, hy, slots[i].X, slots[i].Y, Margin), Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => map.PlacePack(0, 1, float.NaN, hy, .9f, slots));
+            Assert.Throws<ArgumentOutOfRangeException>(() => map.PlacePack(0, 1, hx, hy, -1f, slots));
+            Assert.Throws<ArgumentOutOfRangeException>(() => map.PlacePack(0, 9, hx, hy, .9f, slots));
+        }
+
+        // Round every point a walker reaches on every map the game plays (the Outworks' three, the Choir of Gears, the Ashen
+        // Observatory) - each lattice node the walk reaches from the entry and its box's four corners, 0.39 out - a wave
+        // of eight enters for two turns of the ring, every slot on the floor with a spawn's margin and in sight of the hero.
+        // Before the drawn-in slots, the Observatory's pocket beside its west stairway threw (AshenObservatoryTests).
+        [Test]
+        public void AWaveEntersRoundEveryPointAWalkerReaches()
+        {
+            var layouts = new List<OpenMapLayout>(OpenMapLayouts.All) { ChoirOfGearsLayout.Layout, AshenObservatoryLayout.Layout };
+            var slots = new EntryPlacement[8];
+            foreach (OpenMapLayout layout in layouts)
+            {
+                OpenMap map = layout.Build();
+                OpenMapSite entry = map.Sites[map.SiteIndex(OpenMapSiteKind.Entry, 1)];
+                var reached = new bool[map.NodeCount];
+                var queue = new Queue<int>();
+                int start = map.EntryNode(entry.X, entry.Y);
+                reached[start] = true;
+                queue.Enqueue(start);
+                int points = 0;
+                while (queue.Count > 0)
+                {
+                    int node = queue.Dequeue();
+                    for (int d = 0; d < OpenMap.Directions; d++)
+                        if ((map.Moves(node) & (1 << d)) != 0 && !reached[map.Step(node, d)])
+                        {
+                            reached[map.Step(node, d)] = true;
+                            queue.Enqueue(map.Step(node, d));
+                        }
+                    for (int corner = 0; corner < 5; corner++)
+                    {
+                        float hx = map.NodeX(node) + (corner == 4 ? 0f : (corner & 1) == 0 ? -.39f : .39f);
+                        float hy = map.NodeY(node) + (corner == 4 ? 0f : (corner & 2) == 0 ? -.39f : .39f);
+                        Assert.That(map.Contains(hx, hy, Margin), Is.True, layout.Key + " " + hx + ", " + hy);
+                        points++;
+                        foreach (int ordinal in new[] { 0, 21 })
+                        {
+                            map.PlacePack(ordinal, 8, hx, hy, .9f, slots);
+                            for (int i = 0; i < 8; i++)
+                                if (!map.Contains(slots[i].X, slots[i].Y, OpenMap.SpawnMargin) || !map.Segment(hx, hy, slots[i].X, slots[i].Y, Margin))
+                                    Assert.Fail(layout.Key + ": slot " + i + " round (" + hx + ", " + hy + "), ordinal " + ordinal);
+                        }
+                    }
+                }
+                Assert.That(points, Is.GreaterThan(1000), layout.Key);
+            }
+        }
+
         // docs/65 3.7's contract, asked through the seam as B0's callers will ask it.
         [Test]
         public void TheOpenMapAnswersTheSeamsContract()

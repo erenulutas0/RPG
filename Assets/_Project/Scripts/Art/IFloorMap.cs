@@ -69,8 +69,9 @@ namespace Cryptforge.Art
         // Lays a wave of count enemies (1 .. PackLayout.MaxPackSize, at most output.Length) round a hero at (heroX, heroY)
         // into output[0 .. count): each spot Contains(spot, HeroMotion.EdgeMargin + 0.02), a straight walk from the hero
         // (Segment with HeroMotion.EdgeMargin) and at least separation from the wave's earlier spots
-        // (ArenaFloor.FloorDistanceSquared), its side EntrySides.SideOf(ordinal, slot) and its lateral 0. Throws
-        // InvalidOperationException when the ground round the hero cannot hold the wave.
+        // (ArenaFloor.FloorDistanceSquared), its side EntrySides.SideOf(ordinal, slot) and its lateral 0. Where the
+        // ground round the hero cannot hold the wave so, the court throws InvalidOperationException; the open map draws the
+        // slot in toward the hero, still in sight (OpenMap.PlacePack), and never throws for it.
         void PlacePack(int ordinal, int count, float heroX, float heroY, float separation, EntryPlacement[] output);
     }
 

@@ -120,9 +120,9 @@ namespace Cryptforge.Tests
         }
 
         // The scene lays the Keeper's pack (the Captain's post's first wave: four) round the stop it walks on at, and the
-        // challenge's wave (the Slag Gate's first: four) round its ring, by IFloorMap.PlacePack, which throws where the ground
-        // cannot hold a wave: on every layout, at every stop of the loop and at the ring, for any wave ordinal, it holds them
-        // at the scene's body spacing.
+        // challenge's wave (the Slag Gate's first: four) round its ring, by IFloorMap.PlacePack, which draws a slot in toward
+        // the point where its ring of 3.5-12 units cannot hold it: on every layout, at every stop of the loop and at the ring,
+        // for any wave ordinal, the ring holds them at the scene's body spacing.
         [Test]
         public void TheKeepersPackAndTheChallengesWaveFitRoundTheirSites()
         {
@@ -141,10 +141,17 @@ namespace Cryptforge.Tests
                         Assert.DoesNotThrow(() => phase.Map.PlacePack(ordinal, 4, x, y, spacing, placements),
                             layout.Key + " K" + (k + 1) + ", ordinal " + ordinal);
                         for (int i = 0; i < 4; i++)
+                        {
                             Assert.That(phase.Map.Contains(placements[i].X, placements[i].Y, HeroMotion.EdgeMargin), Is.True);
+                            Assert.That(ArenaFloor.FloorDistanceSquared(placements[i].X, placements[i].Y, x, y), Is.GreaterThanOrEqualTo(3.49f * 3.49f),
+                                "On the ring, not drawn in.");
+                        }
                     }
                     Assert.DoesNotThrow(() => phase.Map.PlacePack(ordinal, 4, phase.Challenge.X, phase.Challenge.Y, spacing,
                         placements), layout.Key + " W, ordinal " + ordinal);
+                    for (int i = 0; i < 4; i++)
+                        Assert.That(ArenaFloor.FloorDistanceSquared(placements[i].X, placements[i].Y, phase.Challenge.X, phase.Challenge.Y),
+                            Is.GreaterThanOrEqualTo(3.49f * 3.49f), "On the ring, not drawn in.");
                 }
             }
         }
