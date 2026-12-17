@@ -89,9 +89,13 @@ namespace Cryptforge.Arena
         public readonly int CritEvery;
         public readonly int RhythmPercent;
         public readonly int DamagePermille;
+        // docs/74 section 11 (task 41): one of docs/70's shared weapons, which any hero may carry. A hero's passive and its
+        // reach bonus ride on its own weapon alone, never on a shared one (as in the game: RiftbladeReachRule, MomentumRule,
+        // BleedRule, BastionKit, VoltwrightKit, BeaconkeeperKit). Hashed into the shared weapons' table alone.
+        public readonly bool Shared;
 
         public ArenaWeapon(string id, string name, int damage, int intervalTicks, int reach, bool kites,
-            ArenaWeaponPattern pattern, int critEvery, int rhythmPercent, int damagePermille)
+            ArenaWeaponPattern pattern, int critEvery, int rhythmPercent, int damagePermille, bool shared = false)
         {
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("A weapon id is required.", nameof(id));
@@ -109,10 +113,11 @@ namespace Cryptforge.Arena
             CritEvery = critEvery;
             RhythmPercent = rhythmPercent;
             DamagePermille = damagePermille;
+            Shared = shared;
         }
 
         public ArenaWeapon WithCoefficient(int damagePermille) =>
-            new ArenaWeapon(Id, Name, Damage, IntervalTicks, Reach, Kites, Pattern, CritEvery, RhythmPercent, damagePermille);
+            new ArenaWeapon(Id, Name, Damage, IntervalTicks, Reach, Kites, Pattern, CritEvery, RhythmPercent, damagePermille, Shared);
     }
 
     // One of docs/57's six skills at rank I; the duel plays it at ArenaRules.SkillRank (Power and SlowPermille grow by

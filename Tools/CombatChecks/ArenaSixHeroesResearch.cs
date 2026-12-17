@@ -44,27 +44,20 @@ namespace Cryptforge.Tests
             (ArenaRules.Voltwright, "Tess"), (ArenaRules.Beaconkeeper, "Sable")
         };
 
-        // docs/74 section 11 (task 37): the shared weapons' table (version 4) against 23c's goals - the six heroes' eight
-        // identities and every hero with each shared weapon. A reading at today's coefficients, no calibration.
-        //   ARENA_SIX_REPORT (2000), ARENA_PARALLEL (9), ARENA_OUT.
+        // docs/74 section 11 (tasks 37 and 41): the shared weapons' table (version 4) against 23c's goals - the six heroes'
+        // eight identities and every hero with each shared weapon. A reading of the table as it is, no calibration.
+        //   ARENA_SIX_REPORT (2000), ARENA_SIX_FIRST (1, the first seed), ARENA_PARALLEL (9), ARENA_OUT.
         [Test]
         public void TheSharedWeapons()
         {
             var watch = Stopwatch.StartNew();
             ArenaBalanceResearch.Identity[] six = SixIdentities();
-            var shared = new List<ArenaBalanceResearch.Identity>(six);
-            foreach ((string id, string name) in HeroNames)
-            {
-                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.GravityAnvil, name + " + Anvil"));
-                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.EmberMines, name + " + Mines"));
-                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.SearingLance, name + " + Lance"));
-            }
-            Identities = shared.ToArray();
+            Identities = SharedIdentities();
             try
             {
-                int report = Env("ARENA_SIX_REPORT", 2000);
+                int report = Env("ARENA_SIX_REPORT", 2000), first = Env("ARENA_SIX_FIRST", 1);
                 ArenaRules rules = ArenaRules.SharedWeapons;
-                string md = Report(rules, Play(rules, Seeds(1, report)), $"The shared weapons' table (version {rules.Version}), seeds 1-{report}");
+                string md = Report(rules, Play(rules, Seeds(first, report)), $"The shared weapons' table (version {rules.Version}), seeds {first}-{first + report - 1}");
                 md += $"{watch.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s on {Threads} threads.\n";
                 string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
                 Directory.CreateDirectory(output);
@@ -75,6 +68,146 @@ namespace Cryptforge.Tests
             {
                 Identities = six;
             }
+        }
+
+        // The 26 identities of the shared weapons' table: the six heroes' eight, then every hero with each shared weapon.
+        private static ArenaBalanceResearch.Identity[] SharedIdentities()
+        {
+            var shared = new List<ArenaBalanceResearch.Identity>(SixIdentities());
+            foreach ((string id, string name) in HeroNames)
+            {
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.GravityAnvil, name + " + Anvil"));
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.EmberMines, name + " + Mines"));
+                shared.Add(new ArenaBalanceResearch.Identity(id, ArenaRules.SearingLance, name + " + Lance"));
+            }
+            return shared.ToArray();
+        }
+
+        // A knob of the shared weapons' calibration (docs/73 task 41 e): a hero's damage coefficient, Orr's health
+        // coefficient, or a shared weapon's damage coefficient - its value in a table, how to set it, and the identities whose
+        // mean against the field it steers (the hero's four, or the weapon's six).
+        private sealed class Knob
+        {
+            public string Name;
+            public Func<ArenaRules, int> Get;
+            public Func<ArenaRules, int, ArenaRules> Set;
+            public Func<ArenaBalanceResearch.Identity, bool> Steers;
+        }
+
+        private static bool SteersAll => Environment.GetEnvironmentVariable("ARENA_KNOB_STEER") == "all";
+
+        // A hero's identities a hero's knob steers: its own weapon's (23c's), or all four.
+        private static bool HeroSteers(string id, ArenaBalanceResearch.Identity x) =>
+            x.Hero == id && (SteersAll || ArenaRules.SharedWeapons.Hero(id).StartingWeaponId == x.Weapon);
+
+        private static Knob HeroDamage(string id, string name) => new Knob
+        {
+            Name = name + " damage",
+            Get = r => r.Hero(id).DamagePermille,
+            Set = (r, v) => r.WithHero(r.Hero(id).WithCoefficients(v, r.Hero(id).HealthPermille)),
+            Steers = x => HeroSteers(id, x)
+        };
+
+        private static Knob HeroHealth(string id, string name) => new Knob
+        {
+            Name = name + " health",
+            Get = r => r.Hero(id).HealthPermille,
+            Set = (r, v) => r.WithHero(r.Hero(id).WithCoefficients(r.Hero(id).DamagePermille, v)),
+            Steers = x => HeroSteers(id, x)
+        };
+
+        private static Knob WeaponDamage(string id, string name) => new Knob
+        {
+            Name = name,
+            Get = r => r.Weapon(id).DamagePermille,
+            Set = (r, v) => r.WithWeapon(r.Weapon(id).WithCoefficient(v)),
+            Steers = x => x.Weapon == id
+        };
+
+        // docs/73 task 41 (e): 23c's calibration over the shared weapons' 26 identities. The knobs: Nix's, Tess's and Sable's
+        // damage, Orr's health (his damage set near 0.5 and held, his health from near 0.75: section 10's proposal), and the
+        // three shared weapons' damage; the shipped identities keep theirs. A hero's knob steers the hero's own identity, as
+        // 23c's did (ARENA_KNOB_STEER=all: the mean of its four identities instead); a weapon's steers its six. The loop on
+        // seeds 1-400 (ARENA_SIX_SEARCH, ARENA_SIX_PASSES), the report on 1-2000 (ARENA_SIX_REPORT) and, once, the
+        // confirmation on 2001-4000 (ARENA_SIX_CONFIRM=1). ARENA_ORR_DAMAGE and ARENA_ORR_HEALTH move Orr's start (500, 750).
+        [Test]
+        public void CalibrateTheSharedWeapons()
+        {
+            var watch = Stopwatch.StartNew();
+            ArenaBalanceResearch.Identity[] six = SixIdentities();
+            Identities = SharedIdentities();
+            try
+            {
+                // The loop starts where task 37 left the table: 23c's coefficients for Nix, Tess and Sable, the shared weapons
+                // at 1.000, and Orr at ARENA_ORR_DAMAGE and ARENA_ORR_HEALTH.
+                ArenaRules start = ArenaRules.SharedWeapons;
+                foreach (string id in new[] { ArenaRules.Riftblade, ArenaRules.Voltwright, ArenaRules.Beaconkeeper })
+                    start = start.WithHero(start.Hero(id).WithCoefficients(ArenaRules.SixHeroes.Hero(id).DamagePermille, ArenaRules.SixHeroes.Hero(id).HealthPermille));
+                foreach (string id in new[] { ArenaRules.GravityAnvil, ArenaRules.EmberMines, ArenaRules.SearingLance })
+                    start = start.WithWeapon(start.Weapon(id).WithCoefficient(1000));
+                start = start.WithHero(start.Hero(ArenaRules.Bastion).WithCoefficients(Env("ARENA_ORR_DAMAGE", 500), Env("ARENA_ORR_HEALTH", 750)));
+                Knob[] knobs =
+                {
+                    HeroDamage(ArenaRules.Riftblade, "Nix"), HeroHealth(ArenaRules.Bastion, "Orr"), HeroDamage(ArenaRules.Voltwright, "Tess"),
+                    HeroDamage(ArenaRules.Beaconkeeper, "Sable"), WeaponDamage(ArenaRules.GravityAnvil, "Anvil"),
+                    WeaponDamage(ArenaRules.EmberMines, "Mines"), WeaponDamage(ArenaRules.SearingLance, "Lance")
+                };
+                int search = Env("ARENA_SIX_SEARCH", 400);
+                var md = new StringBuilder();
+                md.AppendLine($"## The shared weapons' calibration loop (seeds 1-{search})").AppendLine();
+                md.AppendLine($"Orr's damage held at {start.Hero(ArenaRules.Bastion).DamagePermille}; a hero's knob steers " +
+                              (SteersAll ? "the mean of its four identities." : "its own weapon's identity.")).AppendLine();
+                ArenaRules tuned = Calibrate(start, knobs, Seeds(1, search), Env("ARENA_SIX_PASSES", 40), md);
+                md.AppendLine();
+                md.AppendLine("Calibrated: " + string.Join(", ", knobs.Select(k => $"{k.Name} {k.Get(tuned)}")) + ".").AppendLine();
+                int report = Env("ARENA_SIX_REPORT", 2000);
+                md.Append(Report(tuned, Play(tuned, Seeds(1, report)), $"Calibrated, seeds 1-{report}"));
+                if (Env("ARENA_SIX_CONFIRM", 0) == 1)
+                    md.Append(Report(tuned, Play(tuned, Seeds(2001, 2000)), "Confirmation, seeds 2001-4000 (once, at the end)"));
+                md.AppendLine($"{watch.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s on {Threads} threads.");
+                string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, "arena-shared-calibration.md"), md.ToString());
+                TestContext.Progress.WriteLine(md.ToString());
+            }
+            finally
+            {
+                Identities = six;
+            }
+        }
+
+        // The loop over any knobs: each moved toward an even mean of the identities it steers, with Calibrate's damped
+        // multiplicative step (at most 15 % a pass, halved each time its identities cross even). Settled when every knob's
+        // identities are within a point of even.
+        private static ArenaRules Calibrate(ArenaRules r, Knob[] knobs, int[] seeds, int passes, StringBuilder md)
+        {
+            var limit = knobs.Select(_ => 0.15).ToArray();
+            var side = new int[knobs.Length];
+            md.AppendLine("| Pass | " + string.Join(" | ", knobs.Select(k => k.Name)) + " | Knobs' means | Best / worst build |");
+            md.AppendLine("|---|" + string.Join("|", knobs.Select(_ => "---")) + "|---|---|");
+            for (int pass = 0; pass < passes; pass++)
+            {
+                Field f = Play(r, seeds);
+                double[] means = knobs.Select(k => Enumerable.Range(0, Identities.Length).Where(x => k.Steers(Identities[x])).Average(x => IdentityMean(f, x))).ToArray();
+                md.AppendLine($"| {pass} | {string.Join(" | ", knobs.Select(k => k.Get(r)))} | {string.Join(", ", means.Select(P))} | " +
+                              $"{P(f.Share.Max())} / {P(f.Share.Min())} |");
+                bool settled = true;
+                for (int i = 0; i < knobs.Length; i++)
+                {
+                    double mean = Math.Min(0.995, Math.Max(0.005, means[i]));
+                    if (Math.Abs(mean - 0.5) > 0.01)
+                        settled = false;
+                    int now = Math.Sign(0.5 - mean);
+                    if (side[i] != 0 && now != 0 && now != side[i])
+                        limit[i] = Math.Max(0.01, limit[i] / 2);
+                    side[i] = now;
+                    double factor = Math.Min(1 + limit[i], Math.Max(1 - limit[i], Math.Pow((1 - mean) / mean, 0.25)));
+                    r = knobs[i].Set(r, Math.Max(100, (int)Math.Round(knobs[i].Get(r) * factor)));
+                }
+                if (settled)
+                    break;
+            }
+            return r;
         }
 
         private static readonly string[] Knobs = { ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper };

@@ -11,14 +11,19 @@ namespace Cryptforge.Server.Rules;
 //   each as one byte (kind in the low four bits, side in the next two, bit 6 "a new round", bit 7 "an effect follows"),
 //   the effect byte when flagged, the tick as a delta from the previous event's in its round, and value, extra and aux
 //   zig-zag LEB128 varints. The fingerprint is checked after decoding, so a corruption that still decodes is refused.
+//   Version 3, compact with a whole byte for the kind (docs/73 task 41: the six heroes' and the shared weapons' kinds
+//   passed four bits - MineLaid is 16): as version 2, but the head byte keeps the side in its low two bits (bits 2-5
+//   zero), and the kind follows it as a byte of its own. Version 2 is still read; it is no longer written, and it refuses
+//   a kind it cannot hold rather than writing another log.
 // Decoding refuses a corrupt, truncated, padded or oversized log with InvalidDataException - never another exception,
 // never more than a bounded allocation.
 public static class EventLogCodec
 {
     public const int Plain = 1;
     public const int Compact = 2;
+    public const int Wide = 3;
     // The version the server writes.
-    public const int Current = Compact;
+    public const int Current = Wide;
     // A best of three is a few hundred events; five rounds at the limit stay far under this.
     public const int MaxEvents = 20_000;
 
@@ -56,14 +61,20 @@ public static class EventLogCodec
         return version switch
         {
             Plain => DecodePlain(bytes[HeaderBytes..], count),
-            Compact => DecodeCompact(bytes[HeaderBytes..], count),
+            Compact => DecodeCompact(bytes[HeaderBytes..], count, false),
+            Wide => DecodeCompact(bytes[HeaderBytes..], count, true),
             _ => throw new InvalidDataException($"Event log version {version} is not one this server reads."),
         };
     }
 
-    public static byte[] Encode(DuelLog log) => EncodeCompact(log);
+    public static byte[] Encode(DuelLog log) => EncodeWide(log);
 
-    public static byte[] EncodeCompact(DuelLog log)
+    // Version 2, as logs were written before version 3; a kind past its four bits is refused.
+    public static byte[] EncodeCompact(DuelLog log) => EncodeCompact(log, false);
+
+    public static byte[] EncodeWide(DuelLog log) => EncodeCompact(log, true);
+
+    private static byte[] EncodeCompact(DuelLog log, bool wide)
     {
         ArgumentNullException.ThrowIfNull(log);
         if (log.Count > MaxEvents)
@@ -83,8 +94,16 @@ public static class EventLogCodec
             }
             if (e.Tick < tick)
                 throw new ArgumentException("The log's ticks go backwards inside a round.", nameof(log));
-            int head = (int)e.Kind | (e.Side << 4) | (newRound ? 0x40 : 0) | (e.Effect != 0 ? 0x80 : 0);
+            if (e.Side < 0 || e.Side > 2)
+                throw new ArgumentException("An event's side is out of range.", nameof(log));
+            if ((int)e.Kind < 0 || (int)e.Kind > (wide ? 0xFF : 0xF) || (int)e.Effect < 0 || (int)e.Effect > 0xFF)
+                throw new ArgumentException($"Event kind {(int)e.Kind} or effect {(int)e.Effect} does not fit event log version {(wide ? Wide : Compact)}.", nameof(log));
+            int head = wide
+                ? e.Side | (newRound ? 0x40 : 0) | (e.Effect != 0 ? 0x80 : 0)
+                : (int)e.Kind | (e.Side << 4) | (newRound ? 0x40 : 0) | (e.Effect != 0 ? 0x80 : 0);
             raw.WriteByte((byte)head);
+            if (wide)
+                raw.WriteByte((byte)e.Kind);
             if (newRound)
                 raw.WriteByte((byte)e.Round);
             if (e.Effect != 0)
@@ -100,15 +119,16 @@ public static class EventLogCodec
         using (var deflate = new DeflateStream(packed, CompressionLevel.SmallestSize, leaveOpen: true))
             deflate.Write(raw.GetBuffer(), 0, (int)raw.Length);
         byte[] bytes = packed.ToArray();
-        WriteHeader(bytes, Compact, log.Count);
+        WriteHeader(bytes, wide ? Wide : Compact, log.Count);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(HeaderBytes), log.Fingerprint());
         return bytes;
     }
 
-    // At most this many bytes of events a compact event can inflate to (head, round, effect, four varints of five).
-    private const int MaxCompactEventBytes = 3 + 4 * 5;
+    // At most this many bytes of events a compact event can inflate to (head, the kind's byte in version 3, round, effect,
+    // four varints of five).
+    private const int MaxCompactEventBytes = 4 + 4 * 5;
 
-    private static DuelLog DecodeCompact(ReadOnlySpan<byte> body, int count)
+    private static DuelLog DecodeCompact(ReadOnlySpan<byte> body, int count, bool wide)
     {
         if (body.Length < 8)
             throw new InvalidDataException("The log is truncated.");
@@ -119,8 +139,12 @@ public static class EventLogCodec
         for (int i = 0; i < count; i++)
         {
             int head = Byte(events, ref at);
-            if (((head >> 4) & 0x3) == 3)
+            int side = wide ? head & 0x3 : (head >> 4) & 0x3;
+            if (side == 3)
                 throw new InvalidDataException("An event's side is out of range.");
+            if (wide && (head & 0x3C) != 0)
+                throw new InvalidDataException("An event's head has bits it does not use.");
+            int kind = wide ? Byte(events, ref at) : head & 0xF;
             if ((head & 0x40) != 0)
             {
                 int next = Byte(events, ref at);
@@ -141,7 +165,7 @@ public static class EventLogCodec
             int value = UnZigZag(ReadVarint(events, ref at));
             int extra = UnZigZag(ReadVarint(events, ref at));
             int aux = UnZigZag(ReadVarint(events, ref at));
-            log.Add(Event(round, tick, head & 0xF, (head >> 4) & 0x3, effect, value, extra, aux));
+            log.Add(Event(round, tick, kind, side, effect, value, extra, aux));
         }
         if (at != events.Length)
             throw new InvalidDataException("The log has bytes after its last event.");

@@ -317,6 +317,9 @@ namespace Cryptforge.Arena
                 case ArenaEffect.SignalFlare: return ArenaRules.SignalFlare;
                 case ArenaEffect.PiercingVolley: return ArenaRules.PiercingVolley;
                 case ArenaEffect.ScatterShot: return ArenaRules.ScatterShot;
+                // docs/74 section 11, the shared weapons' table only (docs/73 task 41: the server names its matches' "why").
+                case ArenaEffect.Pin: return "pin";
+                case ArenaEffect.Mines: return "mines";
                 default: throw new ArgumentOutOfRangeException(nameof(effect));
             }
         }

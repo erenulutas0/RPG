@@ -44,6 +44,13 @@ namespace Cryptforge.Arena
 
         public int Total(ArenaStat stat) => _totals[(int)stat];
         public int Credited(ArenaStat stat) => _credited[(int)stat];
+
+        // docs/74 section 11 (docs/73 task 41): whether the hero's passive and its reach bonus ride on this weapon - its own,
+        // never one of the shared weapons (as in the game: RiftbladeReachRule, MomentumRule, BastionKit and the others).
+        public bool OwnWeapon => !Weapon.Shared;
+
+        // The weapon's reach in milli-units, with the hero's reach bonus on its own weapon (Nix's Riftblade, docs/74).
+        public int Reach => Weapon.Reach + (OwnWeapon ? Hero.ReachBonus : 0);
     }
 
     // Re-resolves a stored build under the fight's rules (docs/55 section 3.6). Repairs rather than rejects, as the profile

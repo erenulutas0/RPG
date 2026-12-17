@@ -28,12 +28,12 @@ namespace Cryptforge.Arena
         // The Cinder Saw (docs/74 section 3): a ring round the wielder; in the lane, the foe within its reach. No rhythm.
         Aura = 3,
         // docs/74 section 11 (task 37): the Gravity Anvil - its blow pins: the foe it lands on is dazed
-        // DuelRules.PinDazeTicks (no walk, no swing, no skill; its clocks run on), as Groundbreak's daze.
+        // DuelRules.PinDazeTicks (no walk, no swing, no skill; its clocks run on), as Groundbreak's daze, and is then immune
+        // to the pin for PinImmuneTicks (task 41). A blow turned away does not pin.
         Pin = 4,
-        // Ember Mines: a ready weapon with the foe within its reach lays a mine on the lane between them,
-        // DuelRules.MineRingMilli from the wielder; armed after MineArmTicks it bursts when the foe stands within
-        // MineTriggerMilli (the weapon's damage, never critical); MineLifeTicks at most, MineCap at once (a new one takes
-        // the oldest's place).
+        // Ember Mines: a ready weapon with the foe within its reach lays a mine at the foe's place (task 41); armed after
+        // DuelRules.MineArmTicks it bursts when the foe stands within MineTriggerMilli (the weapon's damage, never
+        // critical); MineLifeTicks at most, MineCap at once (a new one takes the oldest's place).
         Mines = 5
     }
 
