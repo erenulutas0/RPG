@@ -457,3 +457,15 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Lead fixes on the way in: the research copy of the horde target (`FoundryHordeTuning`) now rounds to a float before the cast, as `HordeDirector` does since #21 (Mono only); `combat-checks.yml` also runs when the data its tests read changes; the .meta files for the worker's new scripts; lead notes in docs/77 (the Warden x1.3 fails docs/56) and docs/74 (v4 passives).
 - Checks on 2b9296cd: full gate EditMode 2314/2314; PlayMode 675 + the 6 known skips. CombatChecks 1758/1758, Server 270/270. APK `Builds/Android/Cryptforge-Prototype-2b9296cd.apk`, 90,344,755 bytes (+0.06 MB), A693BBE5..., not installed.
 - Waiting for the owner: the achievement rewards (badge only?), the Beaconkeeper's ten achievements, the Turkish lines in docs/81, the store picture (A, B or C; the lead recommends B), the seven Turkish names, a phone test of floors 4-5.
+
+---
+
+## 2026-12-17 04:40 - lead (Claude Opus 5.5), li64: the loot ledger, and the first step of leaving a climb and coming back
+
+**Özet:** Kaldığın kattan devam etme işinin iki parçası main'de. Birincisi, yeniden başlayan bir katta eşyaların ve kapının parasının iki kez bankaya girmesini engelliyor (ikinci hesabın görev 40'ı). İkincisi, geliştirici anahtarı açıkken her kapıda kayıt yazıyor ve koşu bitince siliyor. Oyuncunun gördüğü hiçbir şey değişmedi. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- Task 40 (docs/73, docs/75 section 8): the profile keeps `(climbSeed, climbLootMoments, climbGateFloor)` within version 6. A replayed floor banks neither its items nor its gate twice; a fresh climb on the same seed banks again; an older profile banks everything. The worker pushed the branch but opened no PR and went idle at 01:18; the lead reviewed, gated and merged it, and docs/73 7.3 tells the worker to go on with 41.
+- Resume step 1 (docs/75 section 9), behind `development/resume.txt` only: `CombatSetup` writes the climb's checkpoint at every Descend after the gate's deposits, clears it as a run starts and on `Run.Ending` (before the run-end deposits), and a failed write leaves none. The state is `Core/ClimbStateData` (JSON). Nothing resumes from it yet: step 2a (the state restored exactly, proven in the simulation) is being built on `lead-resume-b`.
+- docs/80 e2 checked: the open map's developer letters are never drawn on floors 4-5 (their stone is complete), only on a development open map.
+- Checks on 7b112bcd: full gate EditMode 2314/2314; PlayMode 677 + the 6 known skips (2 new: ClimbCheckpointFlowTests). CombatChecks 1765/1765. APK `Builds/Android/Cryptforge-Prototype-7b112bcd.apk`, 90,349,719 bytes, D1037036..., not installed.
+- Waiting for the owner: where the offer to resume is shown (before the menu, or the gear kept in the checkpoint; docs/75 section 7), the achievement rewards, the Turkish lines in docs/81, the store picture, the seven Turkish names, a phone test of floors 4-5.

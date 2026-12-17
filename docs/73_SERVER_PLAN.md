@@ -255,5 +255,9 @@ pages, real tests, and the misses said plainly. Six reviewers read every PR; wha
 
 40, 41, 42, 47, 43, 44, 45, 46, 49, 48, 50, 51, 52, 53, 54, 55.
 
+**Task 40 is merged (the lead, 2026-12-17).** The pushed branch `srv/40-loot-ledger` (a3156ae8) was reviewed, gated and
+merged into main without a PR: the worker was idle for hours and the resume work builds on it (docs/75 section 9). Do not
+open a PR for it: GitHub would find no new commits. Go on with 41.
+
 40 first: the resume work cannot ship without it. 47 runs long in the background; do 43-46 while it runs. When the owner is back they ask for a
 short Turkish summary: what is done, what is open, the three things the lead should read first.
