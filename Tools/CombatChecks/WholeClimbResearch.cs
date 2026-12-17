@@ -15,8 +15,12 @@ namespace Cryptforge.Tests
     // runs with everything built and switched on together - the six heroes (the Riftblade and docs/69's three on the roster,
     // so the shared weapons join the pool, docs/70), skills 1-3, docs/71's placed floors with their own bosses and the
     // Astronomer, docs/72's crowds on floors 4 and 5, tiered - for four cohorts with a human's hands.
-    //   WHOLE_SEEDS (2000), WHOLE_FIRST (1), FOUNDRY_PARALLEL (9), FOUNDRY_REALISM (typical), FOUNDRY_OUT; WHOLE_COHORTS;
-    //   WHOLE_LEVER (none, or a word of Levers' list below, for the worst five's trials).
+    //   WHOLE_SEEDS (2000), WHOLE_FIRST (1), WHOLE_CONFIRM (a fresh block past 2000, "<first>-<last>"), FOUNDRY_PARALLEL (9),
+    //   FOUNDRY_REALISM (typical), FOUNDRY_OUT; WHOLE_COHORTS;
+    //   WHOLE_LEVER (none, or words of ApplyLever's list below joined by '+': the worst five's trials, docs/82's g3h and
+    //   its per-hero candidates); WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
+    //   is read on those alone, the others' runs being today's line for line); WHOLE_TAG (the files' prefix; the lever's
+    //   words by default).
     [Explicit("docs/77 task 29: the whole climb; run it by name.")]
     public sealed class WholeClimbResearch
     {
@@ -43,12 +47,62 @@ namespace Cryptforge.Tests
             return levers;
         }
 
-        // The worst five's trial levers (filled in once the first read names them; "none" is today's).
+        // docs/82 (docs/73 task 47): docs/70 section 7's g3h on the shipped gates - each boss's share up by about half, its
+        // blow and own weapon at about 0.7 of the share ratio, so the longer fight costs what the shorter one did.
+        internal const string G3hGates = "f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46";
+
+        // ...and docs/71's g3h frame on the new floors' bosses as built at B0b's tier: section 0's ratio of the g3h share to
+        // today's (Nine 4.7 / 3.1, the Astronomer 3.1 / 2.0, both about x1.5, as g3h raised the shipped gates) on the
+        // fitted shares (NineGateShare 3.5, AstronomerGateShare 3.4), and section 0's 0.45 on each one's blow and own
+        // weapon against today's (Nine's baton 2.5, NineGateWeaponScale, the Astronomer's sextant 1). Not fitted: docs/71
+        // 11.10 left g3h's frame unread.
+        internal const float G3hNineShare = 5.3f;
+        internal const float G3hAstronomerShare = 5.3f;
+        internal const float G3hNewFloorScale = .45f;
+
+        // Whether the lever's words climb GloamChain (the shipped gates' shares are read through it, as NewHeroesResearch
+        // and NewFloorsPlacedResearch read GATE_SHARES); today's climb is the run's own chain, as docs/77 read it.
+        internal static bool ClimbsGloamChain(string lever) => Words(lever).Contains("g3h");
+
+        private static string[] Words(string lever) =>
+            (lever ?? "none").Split('+').Select(w => w.Trim()).Where(w => w.Length > 0).ToArray();
+
+        // The trial levers, each a word, joined by '+' ("none" is today's): docs/77's worst five, docs/82's g3h and its
+        // per-hero gate-boss shares (HeroLever).
         internal static void ApplyLever(DescentSimulation.FoundryLevers levers, string lever)
         {
+            foreach (string word in Words(lever))
+                ApplyWord(levers, word);
+        }
+
+        private static void ApplyWord(DescentSimulation.FoundryLevers levers, string lever)
+        {
+            if (lever.StartsWith("sig=", StringComparison.Ordinal) || lever.StartsWith("own=", StringComparison.Ordinal))
+                return; // the hero's kit: HeroLever
             switch (lever)
             {
                 case "none":
+                    return;
+                // docs/82: the new floors' rule clock as docs/77 read the climb (ahead of the horde's, docs/71 section 18), so
+                // a read pairs with docs/77's own runs.
+                case "clock-ahead":
+                    levers.RuleClockFollowsHorde = false;
+                    return;
+                // docs/56's A/A for a change from floor 1: the game itself, one unread draw of the pilot's dice on entering
+                // floor 1 (HeroSkillsDescentResearch's aa-f1).
+                case "aa-f1":
+                    levers.NudgeFloor = 1;
+                    return;
+                // docs/82: g3h on the whole climb - floors 1-3 at docs/70's shares and scales (GloamChain reads floors 2 and
+                // 3's), Nine and the Astronomer at docs/71's g3h frame.
+                case "g3h":
+                    NewHeroesResearch.GateShares(G3hGates)(levers);
+                    levers.NineHealthShare = G3hNineShare;
+                    levers.NineBlowScale = G3hNewFloorScale;
+                    levers.NineWeaponScale = DescentSimulation.NineGateWeaponScale * G3hNewFloorScale;
+                    levers.AstronomerHealthShare = G3hAstronomerShare;
+                    levers.AstronomerBlowScale = G3hNewFloorScale;
+                    levers.AstronomerWeaponScale = G3hNewFloorScale;
                     return;
                 // The floor-1 Warden's fight is short of its 45-65 s band (P50 38 s): its health share x1.3.
                 case "warden-health":
@@ -66,12 +120,38 @@ namespace Cryptforge.Tests
             }
         }
 
-        // A trial lever that lives on the hero rather than the run: Retort's share is the Bastion's kit's.
+        // A trial lever that lives on the hero rather than the run: Retort's share is the Bastion's kit's, and docs/82's
+        // per-hero gate-boss shares are each new hero's kit's - "sig=orr:S,tess:S,sable:S" the signature's alone (the kit's
+        // SignatureBossShare), "own=..." the signature's and the skills' together (SkillsBossShare too); a hero not named
+        // keeps 1.
         internal static void HeroLever(DescentSimulation.FoundryHero hero, string lever)
         {
-            if (lever == "retort" && hero.Kit != null && hero.Id == BastionRule.HeroId)
-                hero.Kit.RetortShare = BastionRule.RetortShare * 0.7f;
+            foreach (string word in Words(lever))
+            {
+                if (word == "retort" && hero.Kit != null && hero.Id == BastionRule.HeroId)
+                    hero.Kit.RetortShare = BastionRule.RetortShare * 0.7f;
+                bool own = word.StartsWith("own=", StringComparison.Ordinal);
+                if (hero.Kit == null || !(own || word.StartsWith("sig=", StringComparison.Ordinal)))
+                    continue;
+                foreach (string part in word.Substring(4).Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] pair = part.Split(':');
+                    if (pair.Length != 2 || !ShortNames.TryGetValue(pair[0].Trim(), out string id))
+                        throw new ArgumentException("docs/82's shares are orr:S, tess:S or sable:S: " + part);
+                    if (id != hero.Id)
+                        continue;
+                    float share = float.Parse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture);
+                    hero.Kit.SignatureBossShare = share;
+                    if (own)
+                        hero.Kit.SkillsBossShare = share;
+                }
+            }
         }
+
+        private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
+        {
+            ["orr"] = BastionRule.HeroId, ["tess"] = VoltwrightRule.HeroId, ["sable"] = BeaconkeeperRule.HeroId
+        };
 
         internal sealed class Climb
         {
@@ -81,9 +161,19 @@ namespace Cryptforge.Tests
             public float[] FloorSeconds = new float[DescentSimulation.PlacedFinaleFloor];
             public float[] BossSeconds = new float[DescentSimulation.PlacedFinaleFloor];
             public float Total;
+            // docs/82, a floor a cell: the gate boss's health and what took it - the hero's signature (its first weapon), every
+            // weapon (the signature's and the kits' passives with it), skill 1, skills 2 and 3, burns, the pit; 0 where the
+            // floor has no gate boss or was never reached.
+            public float[] BossHealth = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossBySignature = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossByWeapons = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossByAbility = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossBySkills = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossByBurn = new float[DescentSimulation.PlacedFinaleFloor];
+            public float[] BossByPit = new float[DescentSimulation.PlacedFinaleFloor];
         }
 
-        internal static Climb Read(DescentSimulation.FoundryResult first, string hero, string cohort, int seed)
+        internal static Climb Read(DescentSimulation.FoundryResult first, string hero, string cohort, int seed, string signature = null)
         {
             var climb = new Climb { Hero = hero, Cohort = cohort, Seed = seed };
             for (int i = 0; i < climb.BossSeconds.Length; i++)
@@ -99,6 +189,15 @@ namespace Cryptforge.Tests
                 {
                     climb.FloorSeconds[i] = floor.FloorSeconds;
                     climb.BossSeconds[i] = floor.BossSeconds;
+                    climb.BossHealth[i] = floor.WardenHealth;
+                    climb.BossByWeapons[i] = floor.WardenFromWeapons;
+                    climb.BossByAbility[i] = floor.WardenFromAbility;
+                    climb.BossBySkills[i] = floor.WardenFromSkills;
+                    climb.BossByBurn[i] = floor.WardenFromBurn;
+                    climb.BossByPit[i] = floor.WardenFromPit;
+                    foreach (DescentSimulation.FoundryWeaponWork work in floor.WeaponWork)
+                        if (work.Id == signature)
+                            climb.BossBySignature[i] += work.DealtWarden;
                 }
                 climb.Total += floor.FloorSeconds;
                 climb.Reached = floor.Floor;
@@ -123,44 +222,85 @@ namespace Cryptforge.Tests
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             int seeds = Setting("WHOLE_SEEDS", 2000);
             int first = Setting("WHOLE_FIRST", 1);
-            Assert.That(first >= 1 && first + seeds - 1 <= 2000, Is.True, "an exploration: seeds 1-2000 only (docs/56 rule 1)");
+            // docs/56 rule 1: explore on seeds 1-2000; a confirmation reads one fresh block once, named in WHOLE_CONFIRM as
+            // "<first>-<last>" (the block docs/56 section 10 records) - today, the A/A (aa-f1) and at most two candidates,
+            // each its own run on the same block (docs/82 section 4).
+            string confirm = Environment.GetEnvironmentVariable("WHOLE_CONFIRM");
+            if (string.IsNullOrEmpty(confirm))
+                Assert.That(first >= 1 && first + seeds - 1 <= 2000, Is.True, "an exploration: seeds 1-2000 only (docs/56 rule 1); a confirmation names its block in WHOLE_CONFIRM");
+            else
+            {
+                Assert.That(confirm, Is.EqualTo($"{first}-{first + seeds - 1}"), "The confirmation reads exactly the block it names.");
+                Assert.That(first, Is.GreaterThan(2000), "A confirmation block is fresh: past the exploration seeds.");
+            }
             string realismWord = Environment.GetEnvironmentVariable("FOUNDRY_REALISM") ?? "typical";
             PilotRealism realism = realismWord == "none" ? null : PilotRealism.Named(realismWord);
             string cohortWord = Environment.GetEnvironmentVariable("WHOLE_COHORTS") ?? "careful,standing,first-card,clumsy";
             List<AutopilotCohort> cohorts = AutopilotCohort.Cohorts.Where(c => cohortWord.Split(',').Select(w => w.Trim()).Contains(c.Name)).ToList();
             string lever = Environment.GetEnvironmentVariable("WHOLE_LEVER") ?? "none";
+            string heroWord = Environment.GetEnvironmentVariable("WHOLE_HEROES");
             var options = new ParallelOptions { MaxDegreeOfParallelism = Setting("FOUNDRY_PARALLEL", 9) };
             int[] seedList = FoundryBatch.Seeds(first, seeds);
             var climbs = new List<Climb>();
+            var thrown = new List<string>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            foreach (DescentSimulation.FoundryHero hero in Heroes())
+            bool gloam = ClimbsGloamChain(lever);
+            foreach (DescentSimulation.FoundryHero hero in Heroes().Where(h => string.IsNullOrWhiteSpace(heroWord) ||
+                                                                               heroWord.Split(',').Select(w => w.Trim()).Contains(h.Id)))
             foreach (AutopilotCohort cohort in cohorts)
             {
                 HeroLever(hero, lever);
                 DescentSimulation.FoundryLevers levers = Levers(cohort, realism, lever);
                 var played = new Climb[seedList.Length];
-                Parallel.For(0, seedList.Length, options, i => played[i] = Read(DescentSimulation.RunFoundry(hero, seedList[i], levers), hero.Id, cohort.Name, seedList[i]));
-                climbs.AddRange(played);
+                // docs/82: a climb that throws is listed in the report and left out of every table, never lost silently - one
+                // of docs/82's reads met OpenMap.PlacePack's "too little separated floor" once, and the same cell read again
+                // whole did not (section 2). A reader pairing two files drops that seed's climbs from both.
+                Parallel.For(0, seedList.Length, options, i =>
+                {
+                    try
+                    {
+                        played[i] = Read(
+                            DescentSimulation.RunFoundry(hero, seedList[i], levers, gloam ? DescentSimulation.GloamChain(levers) : null),
+                            hero.Id, cohort.Name, seedList[i], hero.Weapon.Id);
+                    }
+                    catch (Exception e) when (!(e is OutOfMemoryException))
+                    {
+                        lock (thrown)
+                            thrown.Add($"{hero.Id} {cohort.Name} seed {seedList[i]}: {e.GetType().Name}: {e.Message}");
+                    }
+                });
+                climbs.AddRange(played.Where(c => c != null));
                 TestContext.Progress.WriteLine($"{hero.Name} {cohort.Name}: {watch.Elapsed.TotalMinutes:0.0} min");
             }
             string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "whole-climb");
             Directory.CreateDirectory(output);
-            string tag = lever == "none" ? "" : lever + "-";
+            string tag = Environment.GetEnvironmentVariable("WHOLE_TAG") ?? (lever == "none" ? "" : lever + "-");
             File.WriteAllText(Path.Combine(output, tag + "whole-climb.csv"), Csv(climbs));
-            File.WriteAllText(Path.Combine(output, tag + "whole-climb.md"), Report(climbs, cohorts, first, seeds, realismWord, lever, watch.Elapsed.TotalMinutes));
+            File.WriteAllText(Path.Combine(output, tag + "whole-climb.md"), Report(climbs, cohorts, first, seeds, realismWord, lever, watch.Elapsed.TotalMinutes) +
+                (thrown.Count == 0 ? "" : "#### Climbs that threw (left out of every table)\n\n" + string.Join("\n", thrown.OrderBy(t => t, StringComparer.Ordinal).Select(t => "- " + t)) + "\n"));
+            foreach (string t in thrown)
+                TestContext.Progress.WriteLine("THREW " + t);
             Assert.That(climbs.Count, Is.GreaterThan(0));
         }
 
         private static string Csv(List<Climb> climbs)
         {
+            // docs/82's columns after docs/77's, so a reader of the old ones reads them where they were: a floor with a gate
+            // boss (1-5) its health and what took it.
+            int gates = DescentSimulation.PlacedFinaleFloor - 1;
             var csv = new StringBuilder("hero,cohort,seed,done,reached,died_on,killer,phase,level,total_s," +
                                         string.Join(",", Enumerable.Range(1, DescentSimulation.PlacedFinaleFloor).Select(f => $"floor{f}_s,boss{f}_s")) +
-                                        ",weapons,tomes\n");
+                                        ",weapons,tomes," +
+                                        string.Join(",", Enumerable.Range(1, gates).Select(f => $"boss{f}_hp,boss{f}_sig,boss{f}_weapons,boss{f}_skill1,boss{f}_skills,boss{f}_burn,boss{f}_pit")) +
+                                        "\n");
             foreach (Climb c in climbs)
             {
                 csv.Append($"{c.Hero},{c.Cohort},{c.Seed},{(c.Done ? 1 : 0)},{c.Reached},{c.DiedOn},{c.Killer},{c.DeathPhase},{c.Level},{c.Total:0.0},");
                 csv.Append(string.Join(",", Enumerable.Range(0, DescentSimulation.PlacedFinaleFloor).Select(i => $"{c.FloorSeconds[i]:0.0},{c.BossSeconds[i]:0.0}")));
-                csv.Append($",\"{c.Weapons}\",\"{c.Tomes}\"\n");
+                csv.Append($",\"{c.Weapons}\",\"{c.Tomes}\",");
+                csv.Append(string.Join(",", Enumerable.Range(0, gates).Select(i =>
+                    $"{c.BossHealth[i]:0},{c.BossBySignature[i]:0},{c.BossByWeapons[i]:0},{c.BossByAbility[i]:0},{c.BossBySkills[i]:0},{c.BossByBurn[i]:0},{c.BossByPit[i]:0}")));
+                csv.Append('\n');
             }
             return csv.ToString();
         }
@@ -226,6 +366,22 @@ namespace Cryptforge.Tests
             }
             var whole = climbs.Where(c => c.Done).Select(c => c.Total).ToList();
             md.AppendLine().AppendLine($"The whole climb, done ones: P50 {T(Quantile(whole, 0.5))}, P90 {T(Quantile(whole, 0.9))}.").AppendLine();
+
+            // docs/82: the gate fights by hero and cohort - the band (45-65 s) is read per hero, the careful row first.
+            md.AppendLine("#### Gate fights by hero and cohort, P50 s (share of the felled fights in 45-65 s)").AppendLine();
+            md.AppendLine("| Hero | Cohort | " + string.Join(" | ", Enumerable.Range(1, DescentSimulation.PlacedFinaleFloor - 1).Select(f => $"floor {f}")) + " |");
+            md.AppendLine("|---|---|" + string.Join("|", Enumerable.Range(1, DescentSimulation.PlacedFinaleFloor - 1).Select(_ => "---")) + "|");
+            foreach (string hero in heroes)
+            foreach (AutopilotCohort co in cohorts)
+            {
+                var mine = climbs.Where(c => c.Hero == hero && c.Cohort == co.Name).ToList();
+                md.AppendLine($"| {hero} | {co.Name} | " + string.Join(" | ", Enumerable.Range(0, DescentSimulation.PlacedFinaleFloor - 1).Select(f =>
+                {
+                    var fights = mine.Where(c => c.Reached > f + 1 || (c.Reached == f + 1 && c.Done)).Select(c => c.BossSeconds[f]).Where(x => x >= 0).ToList();
+                    return fights.Count == 0 ? "-" : $"{Quantile(fights, 0.5):0.0} ({P(fights.Count(x => x >= 45f && x <= 65f) / (double)fights.Count)})";
+                })) + " |");
+            }
+            md.AppendLine();
 
             md.AppendLine("#### Weapons and tomes held at the end, and winning").AppendLine();
             md.AppendLine("| Held | Climbs holding it | Their completion | Climbs without | Their completion | Gap |");

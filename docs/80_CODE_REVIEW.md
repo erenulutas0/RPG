@@ -172,6 +172,8 @@ horde clock, which does stop there.
 steps. It is a lever, not a change of the default, because turning it on moves the six-stage climb's numbers (the gate's `six` reading). docs/73
 6.1 says what ships must not move without the lead. The size, lever off against on, is in the PR.
 
+**Taken (docs/73 task 49, 2026-12-17):** the lever is on by default. The six-stage readings before and after are docs/71 section 18.
+
 **Tests** (`Tools/CombatChecks/CodeReviewCoreTests.cs`):
 - `TheBellsClockIsTheHordesWithTheLever` failed before the guard: rule 16.02 s against horde 15.03 s at the Choir's first toll, the descent's
   second. It passes after: within three frames.

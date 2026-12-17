@@ -3028,6 +3028,10 @@ namespace Cryptforge.Tests
                     (GateMarked || !GateHoldsWeaponFor(_levers.WardenGuardOpenSeconds)))
                     context = new DamageContext(context.Amount * _levers.WardenGuardShare, context.Source, context.IsCritical);
                 DamageSource source = _source;
+                // docs/82 (research): a docs/69 hero's skills on a gate boss at its kit's share; 1 as built, untouched.
+                if (foe.GateBoss && _kit != null && _kit.SkillsBossShare != 1f &&
+                    (source == DamageSource.Ability || source == DamageSource.Skill))
+                    context = new DamageContext(ScaleOf(context.Amount, _kit.SkillsBossShare), context.Source, context.IsCritical);
                 FoundryWeaponWork striking = source == DamageSource.Weapon ? _striking : null;
                 if (striking != null && striking.Id == DaggersId && foe.GateBoss && _levers.DaggersWardenDamage != 1f)
                     context = new DamageContext(ScaleOf(context.Amount, _levers.DaggersWardenDamage), context.Source, context.IsCritical);
