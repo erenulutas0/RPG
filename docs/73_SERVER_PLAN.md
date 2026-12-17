@@ -281,6 +281,11 @@ The fourth list is done. The lead finished 41-55 (li69, li70). Task 47 is done o
 reads are not. The resume works behind `development/resume.txt`. Like section 6's list, this one is sized for about 18 hours
 alone. Sections 1-4, 6.1 and 7's changes hold, with what follows. Read `docs/HANDOFF_REPORTS.md`'s last two entries first.
 
+**Lead note (2026-12-17, 20:00):** task 57's reads are done by the lead (docs/82 sections 4-8: g3h, A and B on seeds 1-2000). Task 57 now
+keeps only its first step: copy `size.py` and `band.py` from `E:/lead-tmp/t47/` into `Tools/BossBand/`. Run the reads single-threaded in
+parts, not with `FOUNDRY_PARALLEL`: the parallel run hangs (docs/82 section 4). The next step, fitting the floors 4-5 g3h frame and
+re-reading B, is the lead's.
+
 ### 8.1 The rules for this list
 
 - **Every task branches alone from `origin/main`** (`srv/NN-short-name`), one PR each. A task marked "after N" branches from N's
