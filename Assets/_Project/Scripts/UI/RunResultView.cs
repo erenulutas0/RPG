@@ -103,9 +103,14 @@ namespace Cryptforge.UI
                     _titleLabel.text = _text.ResultDefeatTitle;
                     _titleLabel.color = _defeatColor;
                     // The pit's spill has no attacker: it named the enemy whose hit landed before it (CombatSetup.LastHurtByPit).
+                    // Nor have a new floor's hazards (CombatSetup.LastHurtByHazard, docs/83 group 1): the bell's toll, the
+                    // ash's drain and the Astronomer's beam each have their own line, as the pit has.
+                    string hazardFormat = _setup.LastHurtByPit ? null : HazardCauseFormat(_setup.LastHurtByHazard);
                     _causeLabel.text = _setup.LastHurtByPit
                         ? string.Format(Loc.Numbers, _text.ResultPitCauseFormat, hero, roomName.Length > 0 ? roomName : floorName)
-                        : string.Format(Loc.Numbers, _text.ResultDefeatCauseFormat, hero, enemyName, roomName);
+                        : hazardFormat != null
+                            ? string.Format(Loc.Numbers, hazardFormat, hero, roomName.Length > 0 ? roomName : floorName)
+                            : string.Format(Loc.Numbers, _text.ResultDefeatCauseFormat, hero, enemyName, roomName);
                     break;
             }
 
@@ -128,6 +133,26 @@ namespace Cryptforge.UI
             SetButtonsInteractable(false);
             _inputEnabledAt = Time.unscaledTime + _inputDelay;
             _awaitingInputDelay = true;
+        }
+
+        // The death line for each killer id CombatSetup.LastHurtByHazard can hold (its every value, set in OnHeroDamaged):
+        // the bell's toll, the floor's or Nine's; the ash's drain, the floor's tide or the Astronomer's called ash; his
+        // beam. Null for none (an enemy's line).
+        private string HazardCauseFormat(string killerId)
+        {
+            switch (killerId)
+            {
+                case BellService.KillerId:
+                case BellService.NineKillerId:
+                    return _text.ResultBellCauseFormat;
+                case AshTideService.KillerId:
+                case AshTideService.CalledKillerId:
+                    return _text.ResultAshCauseFormat;
+                case WardenSlamService.BeamKillerId:
+                    return _text.ResultBeamCauseFormat;
+                default:
+                    return null;
+            }
         }
 
         // The run's banked gold, and the offer's bonus with it once credited (docs/58 7.4).

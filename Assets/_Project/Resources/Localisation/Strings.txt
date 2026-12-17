@@ -57,6 +57,9 @@ prototype.result_extracted_cause_format	{0} escaped after clearing {1}	{0}, {1} 
 prototype.result_defeat_cause_format	{0} fell to a {1} in {2}	{0}, {2} içinde bir {1} karşısında düştü	{0} hero, {1} enemy, {2} room.
 prototype.result_finale_cause_format	{0} walked out of {1}	{0}, {1} katından sağ çıktı	{0} hero, {1} floor.
 prototype.result_pit_cause_format	{0} was burnt by the pit's eruption in {1}	{0}, {1} içinde çukurun püskürmesiyle yandı	{0} hero, {1} room (or floor).
+prototype.result_bell_cause_format	{0} fell to the bell's toll in {1}	{0}, {1} içinde çanın vuruşuyla düştü	{0} hero, {1} room (or floor). The floor's bell or Nine's toll; draft: the owner reviews (docs/83).
+prototype.result_ash_cause_format	{0} was choked by the ash in {1}	{0}, {1} içinde külde boğuldu	{0} hero, {1} room (or floor). The ash tide or the Astronomer's called ash; draft: the owner reviews (docs/83).
+prototype.result_beam_cause_format	{0} was burnt by the lens's beam in {1}	{0}, {1} içinde merceğin ışınıyla yandı	{0} hero, {1} room (or floor). The Starved Astronomer's beam; draft: the owner reviews (docs/83).
 prototype.result_progress_format	Floor {0}  |  {1} rooms  |  Level {2}  |  XP {3}	Kat {0}  |  {1} oda  |  Seviye {2}  |  XP {3}	Result. No plural after a number.
 prototype.result_gold_format	Gold banked: {0}	Kazanılan altın: {0}	Result.
 prototype.result_gold_lost_format	Gold banked: {0}  |  lost: {1}	Kazanılan altın: {0}  |  kayıp: {1}	Result.

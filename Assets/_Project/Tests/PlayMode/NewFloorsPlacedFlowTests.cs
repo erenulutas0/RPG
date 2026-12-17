@@ -444,6 +444,100 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // ---- Death lines (docs/83 group 1) --------------------------------------------------------------------------------
+
+        // A start on floor 4, the hero in the Choir's open lane: the frame before the floor's toll reaches it, it is left a
+        // hundredth of a point (no enemy near), and the toll fells it. The result screen names the bell, not the enemy whose
+        // hit landed last (CombatSetup.LastHurtByHazard = bell_toll).
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheBellsTollThatFellsTheHeroOnFloorFourIsTheResultScreensCause()
+        {
+            yield return Load(true, startFloor: 4, held: true);
+            CombatSetup setup = FoundryRunDriver.Setup;
+            Health hero = FoundryRunDriver.Hero;
+            BellService bell = setup.Bell;
+            Assert.That(setup.Encounters.FloorNumber, Is.EqualTo(4));
+            yield return UntilTheFirstWave(setup, hero);
+            yield return FoundryRunDriver.Until(setup, hero, () => bell.IsRunning, 10f);
+            Assert.That(bell.IsRunning, Is.True);
+            NewFloorSpots.Exposed(Object.FindFirstObjectByType<ArenaView>().OpenMap, out float ex, out float ey);
+            FoundryRunDriver.Place(hero, ex, ey);
+            bell.SkipBell(BellRule.PeriodSeconds - bell.Clock.Seconds - .3f);
+            float deadline = Time.realtimeSinceStartup + 90f;
+            while (!setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Place(hero, ex, ey);
+                bool reaching = NineFlowTests.FrontReachesNext(bell, ex, ey);
+                FoundryRunDriver.Keep(setup, hero, !reaching);
+                if (reaching)
+                {
+                    NineFlowTests.ClearBiters(setup.Encounters, ex, ey, 6f);
+                    NineFlowTests.Wound(hero, .01f);
+                }
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "The toll fells the hero.");
+            Assert.That(setup.LastHurtByHazard, Is.EqualTo(BellService.KillerId));
+            yield return null;
+            AssertHazardCause(setup, "{0} fell to the bell's toll in {1}");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A start on floor 5, the hero in the Observatory's basin under the first tide's ash: the frame before a tick of the
+        // drain lands, it is left a hundredth of a point (no enemy near), and the tick fells it. The result screen names the
+        // ash (CombatSetup.LastHurtByHazard = ash_tide).
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheAshThatFellsTheHeroOnFloorFiveIsTheResultScreensCause()
+        {
+            yield return Load(true, startFloor: 5, held: true);
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            AshTideService ash = setup.AshTide;
+            Assert.That(encounter.FloorNumber, Is.EqualTo(5));
+            yield return UntilTheFirstWave(setup, hero);
+            yield return FoundryRunDriver.Until(setup, hero, () => ash.IsRunning, 10f);
+            Assert.That(ash.IsRunning, Is.True);
+            FoundryRunDriver.Place(hero, NewFloorSpots.InAshX, NewFloorSpots.InAshY);
+            encounter.SkipFloorClock(AshTideRule.FirstTideSeconds + 6f - encounter.FloorClockSeconds);
+            float deadline = Time.realtimeSinceStartup + 90f;
+            while (!setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Place(hero, NewFloorSpots.InAshX, NewFloorSpots.InAshY);
+                AshExposure exposure = ash.Exposure;
+                bool drainsNext = ash.HeroInAsh && exposure.TickShare + 1.5f * Step / exposure.TickSeconds >= 1f;
+                FoundryRunDriver.Keep(setup, hero, !drainsNext);
+                if (drainsNext)
+                {
+                    NineFlowTests.ClearBiters(encounter, NewFloorSpots.InAshX, NewFloorSpots.InAshY, 6f);
+                    NineFlowTests.Wound(hero, .01f);
+                }
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "The drain fells the hero.");
+            Assert.That(setup.LastHurtByHazard, Is.EqualTo(AshTideService.KillerId));
+            yield return null;
+            AssertHazardCause(setup, "{0} was choked by the ash in {1}");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The result screen's cause after a defeat by a new floor's hazard (docs/83 group 1), read off its label: the
+        // hazard's English line with the hero's name and the room (the floor's while no room stands), as RunResultView
+        // writes it - not the enemy line ("fell to a"). NineFlowTests and AstronomerFlowTests read their bosses' hazards
+        // with it.
+        internal static void AssertHazardCause(CombatSetup setup, string english)
+        {
+            EncounterController encounter = setup.Encounters;
+            string room = encounter.CurrentRoom != null ? encounter.CurrentRoom.DisplayName : string.Empty;
+            string expected = string.Format(english, HeroText.Name(setup.Hero), room.Length > 0 ? room : encounter.Floor.DisplayName);
+            string cause = FoundryRunDriver.Label("Cause Label");
+            TestContext.Out.WriteLine("The result screen's cause: " + cause);
+            Assert.That(setup.Run.Outcome, Is.EqualTo(RunOutcome.Defeat));
+            Assert.That(setup.LastHurtByPit, Is.False);
+            Assert.That(cause, Is.EqualTo(expected), "The hazard is the cause, not the last enemy.");
+            Assert.That(cause, Does.Not.Contain(" fell to a "));
+        }
+
         // ---- The switch ---------------------------------------------------------------------------------------------------
 
         // The switch with new-floor.txt, open-map.txt and outworks.txt beside it: floor 1 plays the court as shipped - no new
