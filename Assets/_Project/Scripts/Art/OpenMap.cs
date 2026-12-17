@@ -560,11 +560,17 @@ namespace Cryptforge.Art
 
         // FoundryMap.PlacePack on the open map: each slot on a ring 3.5-12 units out, on the floor with the margin, in
         // sight of the point it is placed round (on its surface, not across a ledge) and a separation clear of the slots
-        // before it.
+        // before it. Where the ring holds no such spot for a slot - the point stands in a pocket walled closer than 3.5
+        // units in every straight line - the slot is drawn in toward the point (DrawnIn), so a wave never fails to enter;
+        // a wave the ring holds is laid out exactly as it always was.
         public void PlacePack(int ordinal, int count, float hx, float hy, float separation, EntryPlacement[] output)
         {
             if (output == null || count < 0 || count > output.Length)
                 throw new ArgumentOutOfRangeException(nameof(count));
+            if (float.IsNaN(hx) || float.IsInfinity(hx) || float.IsNaN(hy) || float.IsInfinity(hy))
+                throw new ArgumentOutOfRangeException(nameof(hx));
+            if (float.IsNaN(separation) || float.IsInfinity(separation) || separation < 0f)
+                throw new ArgumentOutOfRangeException(nameof(separation));
             for (int slot = 0; slot < count; slot++)
             {
                 bool found = false;
@@ -588,8 +594,77 @@ namespace Cryptforge.Art
                         found = true;
                     }
                 if (!found)
-                    throw new InvalidOperationException("The open map has too little separated floor in sight for the pack.");
+                    output[slot] = DrawnIn(ordinal, slot, hx, hy, separation, output);
             }
+        }
+
+        // The rings DrawnIn reads, by index: the ring's own twelve, 3.5-11.75 units out (PlacePack's), then four drawn in,
+        // 2.75, 2, 1.25 and 0.5 (every one a multiple of a quarter, so exact as a float).
+        private const int PackRingRadii = 12;
+        private const int PackRadii = 16;
+
+        private static float PackRadius(int index) =>
+            index < PackRingRadii ? 3.5f + .75f * index : 2.75f - .75f * (index - PackRingRadii);
+
+        // PlacePack's slot where the ring holds no spot for it: the point stands in a pocket - the Ashen Observatory's
+        // beside its west stairway, between the map's west edge, the Forge's hearth to the north, the stair's post to the
+        // east and the basin's ledge to the south, where every straight line is walled within 3.5 units. The slot is drawn
+        // in toward the point, as EntrySides.Place draws a wave in on a platform too small for it, and keeps the ring's
+        // other rules: on the floor with a spawn's margin, in sight of the point. In order: the four nearer rings, nearest
+        // the ring first, a separation clear of the slots before it; else the spot of all sixteen rings in sight farthest
+        // from the slots before it (the bodies apart as far as the ground lets them); else - nothing in sight holds a
+        // spawn's margin, which no walker's point the lattice reaches meets - the point itself. Each spot is the ring's
+        // turn (ordinal and slot) as PlacePack's, every float operation cast to float so the scene's Mono lays it as the
+        // simulation does.
+        private EntryPlacement DrawnIn(int ordinal, int slot, float hx, float hy, float separation, EntryPlacement[] output)
+        {
+            EntrySide side = EntrySides.SideOf(ordinal, slot);
+            float apart = (float)(separation * separation);
+            for (int r = PackRingRadii; r < PackRadii; r++)
+                for (int k = 0; k < 64; k++)
+                    if (PackSpot(ordinal, slot, k, PackRadius(r), hx, hy, out float x, out float y) &&
+                        !(NearestSquared(x, y, slot, output) < apart))
+                        return new EntryPlacement(side, 0, x, y);
+            bool any = false;
+            float bestX = hx, bestY = hy, best = 0f;
+            for (int r = 0; r < PackRadii; r++)
+                for (int k = 0; k < 64; k++)
+                {
+                    if (!PackSpot(ordinal, slot, k, PackRadius(r), hx, hy, out float x, out float y))
+                        continue;
+                    float nearest = NearestSquared(x, y, slot, output);
+                    if (any && !(nearest > best))
+                        continue;
+                    any = true;
+                    best = nearest;
+                    bestX = x;
+                    bestY = y;
+                }
+            return new EntryPlacement(side, 0, bestX, bestY);
+        }
+
+        // The spot k of a slot's ring of this radius, turned as PlacePack turns it (ordinal and slot); true where it stands
+        // on the floor with a spawn's margin and in sight of the point. One body, never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bool PackSpot(int ordinal, int slot, int k, float radius, float hx, float hy, out float x, out float y)
+        {
+            double angle = (k + (ordinal + slot) * 17) * Math.PI / 32;
+            x = (float)(hx + (float)((float)Math.Cos(angle) * radius));
+            y = (float)(hy + (float)((float)Math.Sin(angle) * radius));
+            return Contains(x, y, HeroMotion.EdgeMargin + .02f) && Segment(hx, hy, x, y, HeroMotion.EdgeMargin);
+        }
+
+        // The squared floor distance from (x, y) to the nearest of the first count placements; infinity for none.
+        private static float NearestSquared(float x, float y, int count, EntryPlacement[] output)
+        {
+            float nearest = float.PositiveInfinity;
+            for (int j = 0; j < count; j++)
+            {
+                float d = ArenaFloor.FloorDistanceSquared(x, y, output[j].X, output[j].Y);
+                if (d < nearest)
+                    nearest = d;
+            }
+            return nearest;
         }
 
         // ---- Sites -------------------------------------------------------------------------------------------------

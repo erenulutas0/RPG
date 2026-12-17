@@ -81,11 +81,33 @@ fight.
 - Either candidate.
 - The bar's CIs, the fights under g3h and the pit's deaths beside them: all wait on those reads.
 
-**One run threw.** A first read of today with the rule clock following the horde (docs/73 task 49's default) threw
-`OpenMap.PlacePack`'s "too little separated floor in sight for the pack" after 27 minutes, in the Vanguard's careful cell. The same
-cell read again whole (seeds 1-2000, same lever) threw nothing. So it does not reproduce, and a race between the parallel runs is
-suspected. Not chased. The scene calls the same `PlacePack` (through `EntrySides.Place`) when a wave spawns round the hero on an open
-map, so if the hero can really stand where it fails, the scene would throw too. Worth a look.
+**One run threw - a real spot, now fixed.** A first read of today with the rule clock following the horde (docs/73 task 49's
+default) threw `OpenMap.PlacePack`'s "too little separated floor in sight for the pack" after 27 minutes. A race was suspected; it
+was not one, and it was not the Vanguard's careful cell:
+- The failing binary, run again on the careful cell one thread at a time, threw nothing and matched the 6-thread re-read row for
+  row (2,000 climbs). The simulation does not change with the thread count.
+- The throw was the Vanguard's first-card cell (the third), **seed 1706**. That seed throws alone on one thread, in the failing
+  binary and in this code alike.
+- Where: floor 5, the Astronomer's gate wave, the pilot waiting at (-18.74, 21.14). That is the Ashen Observatory's pocket beside
+  its west stairway: the middle terrace's strip between the hall's west wall and the west stair's post, under the Forge's hearth.
+  Every straight line from its south end is walled within 3.5 units, so the pack's ring (3.5-12 units out, in sight) had no spot
+  for the wave's third body.
+- The scene lays its waves out with the same `PlacePack` (`EntrySides.Place`), so a player standing there as a wave spawned
+  would have broken the floor. A sweep of every point a walker reaches on the five open maps (0.1 apart, every turn of the
+  ring, waves up to 12) finds such spots on the Observatory only; the court's own `FoundryMap.PlacePack` has none (four turns read).
+
+The fix (`OpenMap.PlacePack`): where the ring holds no spot for a slot, the slot is drawn in toward the hero, as
+`EntrySides.Place` draws a wave in on a platform too small for it - nearer rings (2.75, 2, 1.25, 0.5 units) in sight and apart,
+then in sight as far apart as the ground allows. A wave the ring holds is laid out exactly as before, so no report changes:
+- docs/69 12.4's gate at 4 threads (the default batch on 2 and 4 floors, P0a's Outworks probe) and the placed six-stage climb
+  (100 seeds, `kept`), from HEAD `fdbab08d` and the fix: 17 of 19 files byte-identical, `foundry-batch.md` (2 and 4 floors)
+  differing only in its date line and `Wall s`.
+- The Vanguard's whole climb, all four cohorts on seeds 1-2000: the 7,999 climbs read before are the same row for row; the
+  8,000th is seed 1706, now done.
+
+Pinned by `AshenObservatoryTests.AWaveEntersRoundAHeroInThePocketBesideTheWestStairway` and
+`OpenMapTests.APackIsDrawnInWhereTheRingHasNoFloorInSight` / `AWaveEntersRoundEveryPointAWalkerReaches`. The research still
+lists any climb that throws.
 
 ## 3. The candidates (design reasons written before any read)
 

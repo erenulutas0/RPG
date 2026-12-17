@@ -253,8 +253,9 @@ namespace Cryptforge.Tests
                 DescentSimulation.FoundryLevers levers = Levers(cohort, realism, lever);
                 var played = new Climb[seedList.Length];
                 // docs/82: a climb that throws is listed in the report and left out of every table, never lost silently - one
-                // of docs/82's reads met OpenMap.PlacePack's "too little separated floor" once, and the same cell read again
-                // whole did not (section 2). A reader pairing two files drops that seed's climbs from both.
+                // of docs/82's reads met OpenMap.PlacePack's "too little separated floor" (the Vanguard's first-card seed 1706,
+                // a real spot on the Observatory, since fixed: section 2). A reader pairing two files drops that seed's climbs
+                // from both.
                 Parallel.For(0, seedList.Length, options, i =>
                 {
                     try

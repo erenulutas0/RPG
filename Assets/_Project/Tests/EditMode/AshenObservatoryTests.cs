@@ -348,6 +348,49 @@ namespace Cryptforge.Tests
             Assert.That(flooded.NormalEscape, Is.GreaterThan(v0().NormalEscape));
         }
 
+        // The pocket beside the west stairway's top: the middle terrace's strip between the hall's west wall and the west
+        // stair's post (owner x 1-3), under the Forge's hearth (owner y 25-30), open to the terrace only east of the post.
+        // A hero backed into its south end stands on the floor the walk reaches, and every straight line from it is walled
+        // within 3.5 units - the basin's ledge south, the post east, the hearth north, the map's edge west - so the pack's
+        // ring of 3.5-12 units (IFloorMap.PlacePack, where EntrySides.Place lays a wave round the hero) has no spot in sight.
+        // It threw there once in docs/82's whole-climb reads (the scene would have thrown mid-floor alike); now the wave is
+        // drawn in toward the hero: every slot on the floor with a spawn's margin, in sight of the hero, on its side, and
+        // apart for a wave of floor 5's size.
+        [Test]
+        public void AWaveEntersRoundAHeroInThePocketBesideTheWestStairway()
+        {
+            OpenMap map = Map();
+            const float hx = -18.7f, hy = 22.3f, spacing = .9f;
+            Assert.That(map.Contains(hx, hy, HeroMotion.EdgeMargin), Is.True, "The hero stands there.");
+            OpenMapSite entry = map.Sites[AshenObservatoryLayout.Entry(map)];
+            Assert.That(map.Nav.PathUnits(hx, hy, entry.X, entry.Y), Is.LessThan(40f), "The walk from the entry reaches it.");
+            for (float radius = 3.5f; radius <= 12; radius += .75f)
+                for (int k = 0; k < 64; k++)
+                {
+                    float x = hx + (float)System.Math.Cos(k * System.Math.PI / 32) * radius;
+                    float y = hy + (float)System.Math.Sin(k * System.Math.PI / 32) * radius;
+                    Assert.That(map.Contains(x, y, OpenMap.SpawnMargin) && map.Segment(hx, hy, x, y, HeroMotion.EdgeMargin), Is.False,
+                        "Nothing on the ring is in sight: " + radius + ", " + k);
+                }
+            var slots = new EntryPlacement[PackLayout.MaxPackSize];
+            for (int ordinal = 0; ordinal < 64; ordinal++)
+                for (int count = 1; count <= 5; count++)
+                {
+                    int o = ordinal, c = count;
+                    Assert.DoesNotThrow(() => map.PlacePack(o, c, hx, hy, spacing, slots), "ordinal " + o + ", " + c);
+                    for (int i = 0; i < count; i++)
+                    {
+                        Assert.That(map.Contains(slots[i].X, slots[i].Y, OpenMap.SpawnMargin), Is.True);
+                        Assert.That(map.Segment(hx, hy, slots[i].X, slots[i].Y, HeroMotion.EdgeMargin), Is.True);
+                        Assert.That(slots[i].Side, Is.EqualTo(EntrySides.SideOf(ordinal, i)));
+                        Assert.That(ArenaFloor.FloorDistanceSquared(slots[i].X, slots[i].Y, hx, hy), Is.GreaterThanOrEqualTo(1f));
+                        for (int j = 0; j < i; j++)
+                            Assert.That(ArenaFloor.FloorDistanceSquared(slots[i].X, slots[i].Y, slots[j].X, slots[j].Y),
+                                Is.GreaterThanOrEqualTo(spacing * spacing), "ordinal " + ordinal + ", slots " + j + " and " + i);
+                    }
+                }
+        }
+
         private static ObservatoryValidation _defaults;
         private static ObservatoryValidation v0() => _defaults ?? (_defaults = AshenObservatoryValidator.Validate());
 
