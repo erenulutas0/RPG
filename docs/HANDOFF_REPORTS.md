@@ -508,3 +508,18 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Design proposals for the owner (ArtDirection/2026-12-17, not committed): the resume offer (A/B/C), the achievements UI, the six-hero arena page, the result and lock-hint Turkish, a Turkish review of 230 draft lines, the HUD readability audit, the first ten minutes, the store copy.
 - Checks on 74aebd18: full gate EditMode 2335/2335; PlayMode 695 + the 6 known skips. CombatChecks 1866/1866, Server 287/287. APK `Builds/Android/Cryptforge-Prototype-74aebd18.apk`, 90,493,779 bytes, 9CAFEB00..., not installed.
 - Waiting for the owner: the resume offer (A, B or C; the lead and the designer recommend A) and the Anvil before a resume (recommend no); the achievements' rewards (recommend badges only) and the page's place; the arena page (B now); the Turkish lines (docs/83, the tr-review page); the store picture; a phone test.
+
+---
+
+## 2026-12-17 19:50 - lead (Claude Opus 5.5), li71: the floor-five crash fix, the server review fixes, the arena pin and the achievement tiers
+
+**Özet:** 5. kattaki bir dalganın oyunu çökertebildiği hata düzeltildi (dalga artık her zaman yer buluyor). Sunucu incelemesinin bulguları düzeltildi: bulut kayıtları 90 günde silinmiyor, hesap açma sınırı daha adil. Arenada uzun sersemletme bekleyen örs sabitlemesini temizliyor. Başarımlar artık zorluk kademesi ve "yeni" işaretini taşıyor. Belgelerde 28 düzeltme yapıldı. Tam test geçti, gönderildi. Telefona kurulmadı.
+
+- OpenMap.PlacePack: a wave whose ring has no floor in sight (seed 1706, an Observatory pocket on floor 5) no longer throws; the slot is drawn in.
+- Server review fixes: a save upload keeps a saves-only account alive (no deletion at 90 days), retention asks its rule again inside each delete, a refused one-time code is not resent, a client hang-up is logged 499; account creation counts the /64 (10/h) and gives the /48 its own budget (150/h); RenewSecret writes only its own account; the event log stays version 2 unless a kind needs 3.
+- Arena v4: a longer daze that replaces a pending Anvil pin clears the pin.
+- Achievements UI data: a tier on every achievement (AchievementTier) and seen ids (MarkSeen / IsNew; AchievementSave version 2).
+- Review fixes: the telemetry store's torn line after a failed first append, the replay gets the arena's rules, RunTelemetryBridge unsubscribes by reference.
+- Docs: the audit's corrections across docs/73-83 and the handoff's owner list.
+- Checks on 4bf9909a: full gate EditMode 2338/2338; PlayMode 695 + the 6 known skips (one flaky frost-allocation test failed once under load, passed alone and in the rerun). CombatChecks 1875/1875, Server 297/297. APK `Builds/Android/Cryptforge-Prototype-4bf9909a.apk`, 90,499,483 bytes, CFE52DE4..., not installed.
+- Waiting for the owner: unchanged from li70 (the resume offer, the achievements' rewards and page, the arena page, the Turkish lines, the store picture, a phone test).
