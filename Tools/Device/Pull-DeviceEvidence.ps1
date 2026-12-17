@@ -238,6 +238,9 @@ try {
 
   # What was found: a count by eye; the batch report reads it properly. A file the game holds open (FileTelemetryStore's
   # hold) reads the same; a run with no run_end is still on, or the app was killed in it.
+  # docs/75 section 13 (development/resume.txt): a climb killed below a gate and resumed in a later launch writes
+  # run_interrupted, then run_resume under the same run id, then its run_end: one run, begun once and ended once. A
+  # run_interrupted a run_resume of its run follows is no end, whatever order the files are read in.
   $lines = @(foreach ($file in ($telemetry | Sort-Object Name -Descending)) { Get-Content -LiteralPath $file.FullName })
   $heroes = @{}
   $ends = @{}
@@ -245,6 +248,8 @@ try {
   $probes = @{}
   $floors = @{}
   $sessions = @{}
+  $interrupted = @{}
+  $resumed = @{}
   # docs/57 5.3's skills (schema 2): each slot's uses, the taps the HUD refused by reason, the uses that found nothing in
   # reach, the drags begun on a skill button. A schema 1 file holds none of them (its ability_used names no slot).
   $skillUses = @{}
@@ -262,10 +267,22 @@ try {
       $ends[$Matches.result] = 1 + [int]$ends[$Matches.result]
       if ($Matches.result -eq 'defeat' -and $entry -match '"cause":"(?<cause>[^"]+)"') { $causes[$Matches.cause] = 1 + [int]$causes[$Matches.cause] }
     }
-    elseif ($entry -match '"event":"run_interrupted"') { $ends['interrupted'] = 1 + [int]$ends['interrupted'] }
+    elseif ($entry -match '"event":"run_interrupted"') {
+      $run = if ($entry -match '"run":"(?<run>[^"]+)"') { $Matches.run } else { '' }
+      $interrupted[$run] = 1 + [int]$interrupted[$run]
+    }
+    elseif ($entry -match '"event":"run_resume"') {
+      $run = if ($entry -match '"run":"(?<run>[^"]+)"') { $Matches.run } else { '' }
+      $resumed[$run] = 1 + [int]$resumed[$run]
+    }
     elseif ($entry -match '"event":"floor_complete".*?"floor_index":(?<floor>\d+)') { $floors[[int]$Matches.floor] = 1 + [int]$floors[[int]$Matches.floor] }
     if ($entry -match '"run":"(?<run>[^"]+)".*"hero_max_hp":(?<max>\d+)' -and [double]$Matches.max -ge 1000000) { $probes[$Matches.run] = 1 }
   }
+  foreach ($run in $interrupted.Keys) {
+    $left = $interrupted[$run] - [int]$resumed[$run]
+    if ($left -gt 0) { $ends['interrupted'] = $left + [int]$ends['interrupted'] }
+  }
+  $resumes = ($resumed.Values | Measure-Object -Sum).Sum
   $times = @($lines | ForEach-Object { if ($_ -match '"t":"(?<t>[^"]+)"') { $Matches.t } } | Sort-Object)
   $perf = @($logLines | Where-Object { $_ -match '\[Perf\] window ' })
   $render = @($logLines | Where-Object { $_ -match '\[RenderStats\] t=' })
@@ -286,6 +303,7 @@ try {
     Write-Output ("    $($sessions.Count) sessions; runs begun: $(if ($heroes.Count) { ($heroes.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', ' } else { 'none' }); " +
       "ended: $(if ($ends.Count) { ($ends.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', ' } else { 'none' }); " +
       "floors cleared: $(if ($floors.Count) { ($floors.GetEnumerator() | Sort-Object Name | ForEach-Object { "floor $($_.Name) $($_.Value)" }) -join ', ' } else { 'none' })")
+    if ($resumed.Count -gt 0) { Write-Output "    resumed after a kill (docs/75, development/resume.txt): $($resumed.Count) run$(if ($resumed.Count -ne 1) { 's' }), $resumes resume$(if ($resumes -ne 1) { 's' }); each begun and ended once above, the run_interrupted before a run_resume not counted as an end" }
     if ($causes.Count -gt 0) { Write-Output "    deaths by run_end's cause: $(($causes.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', ')" }
     if ($probes.Count -gt 0) { Write-Output "    the density probe's runs (its hero at a million health): $($probes.Count), left out of the owner's floors" }
     if ($skillUses.Count + $refusals.Count + $wasted + $drags -gt 0) {

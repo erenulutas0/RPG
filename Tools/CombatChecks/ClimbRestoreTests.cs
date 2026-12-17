@@ -162,6 +162,13 @@ namespace Cryptforge.Tests
                 Assert.That(RoundTrip(state).pitSecondsBits, Is.EqualTo(ClimbBits.Of(odd)));
                 Assert.That(ClimbBits.Of(ClimbBits.Float(state.pitSecondsBits)), Is.EqualTo(ClimbBits.Of(odd)));
             }
+            // docs/75 section 13: telemetry's seconds are doubles, kept as a long's bits.
+            foreach (double odd in new[] { -0d, double.NaN, double.Epsilon, double.MaxValue, 1234.5678901234567, 0.1 })
+            {
+                state.telemetry.activeBits = ClimbBits.OfDouble(odd);
+                Assert.That(RoundTrip(state).telemetry.activeBits, Is.EqualTo(ClimbBits.OfDouble(odd)));
+                Assert.That(ClimbBits.OfDouble(ClimbBits.Double(state.telemetry.activeBits)), Is.EqualTo(ClimbBits.OfDouble(odd)));
+            }
         }
 
         // The legacy engine, restored with an offer open and a book taken: a fresh service on new option objects (found by id,

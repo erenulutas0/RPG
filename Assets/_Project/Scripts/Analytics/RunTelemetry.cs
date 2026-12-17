@@ -14,7 +14,7 @@ namespace Cryptforge.Analytics
     // run ends or descends in response. Kills and progress arrive through the Record/Observe calls; the scene forwards them
     // from Unity components. Every call is cheap and allocation-free unless an event is written, because progress arrives on
     // every hit.
-    public sealed class RunTelemetry : IDisposable
+    public sealed partial class RunTelemetry : IDisposable
     {
         // How many seconds of the run's active time lie between two horde_sample lines.
         public const double HordeSampleSeconds = 5.0;
@@ -375,10 +375,17 @@ namespace Cryptforge.Analytics
         // on, the hero, the seed, the tier (every tier, Forged too: the line is new) and the level the gate left. run_start,
         // its run_ordinal and the install's lifetime_run stay the launch's that began the run, so a resume counts no second
         // run. Every later line is written as after run_start, through to run_end; the counters (kills, rooms and floors
-        // completed, the times) are the resumed part's, and the floors above it are never reported again, nor is first_kill
-        // (a gate is behind the run, so its first kill is too). Call before the first wave spawns, after the run's state is
-        // restored. Once, and never after Begin.
-        public void Resume(string runId, int floorNumber)
+        // completed, the times) are the resumed part's unless the overload below carries the gate's, and the floors above it
+        // are never reported again, nor is first_kill (a gate is behind the run, so its first kill is too). Call before the
+        // first wave spawns, after the run's state is restored. Once, and never after Begin.
+        public void Resume(string runId, int floorNumber) => Resume(runId, floorNumber, null);
+
+        // docs/75 section 13: the same, with the counters the gate's checkpoint kept (CaptureClimb) set back first, so run_end
+        // counts the whole climb - its floors, rooms, kills and times - as an uncut run's would, first_death names the
+        // install's run, and an offer the killed launch already reported is not reported again. Null or not held: the
+        // resumed part's counters, as Resume(runId, floorNumber). Counters that cannot be a run's throw before anything is
+        // written.
+        internal void Resume(string runId, int floorNumber, ClimbStateData.TelemetryData carried)
         {
             if (string.IsNullOrEmpty(runId))
                 throw new ArgumentException("A resumed run goes on under its own id.", nameof(runId));
@@ -386,8 +393,13 @@ namespace Cryptforge.Analytics
                 throw new ArgumentOutOfRangeException(nameof(floorNumber), "A climb resumes below a gate: floor 2 or deeper.");
             if (_disposed || _begun)
                 return;
+            bool carries = carried != null && carried.held;
+            if (carries)
+                CheckCarried(carried);
 
             _begun = true;
+            if (carries)
+                SetCarried(carried);
             _runId = _session.ResumeRun(runId);
             _lastFloorCompleted = floorNumber - 1;
             _firstKillReported = true;
@@ -1505,6 +1517,10 @@ namespace Cryptforge.Analytics
                 return;
 
             _reportedOffer = offer;
+            // docs/75 section 13: the offer a gate left open, drawn again at its index by the resume, was reported by the
+            // launch that drew it first.
+            if (offer.Index == _offerReportedBeforeResume)
+                return;
             bool categories = _upgrades.IsCategoryMode;
             _choiceIds.Clear();
             _choiceRarities.Clear();

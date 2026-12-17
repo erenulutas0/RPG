@@ -693,12 +693,11 @@ namespace Cryptforge.Core
                 KeepScreenOn();
             // docs/75 sections 11 and 12: a resumed climb writes no second run_start. Its recorder goes on under the run's id
             // (the checkpoint's: RunId reads it until the recorder holds one) with run_resume at the checkpoint's floor; a
-            // restore that failed logs nothing, since the scene loads again for a fresh run (FinishResume).
+            // restore that failed logs nothing, since the scene loads again for a fresh run (FinishResume). Section 13: the
+            // gate's counters set back first, so run_end counts the whole climb; counters no run can hold fail the resume as
+            // any other section does.
             if (IsResumedClimb)
-            {
-                if (!_resumeFailed)
-                    _telemetry.Resume(RunId, _resumeCheckpoint.Floor);
-            }
+                RestoreClimbStep(() => _telemetry.Resume(RunId, _resumeCheckpoint.Floor, _resume.telemetry));
             else
                 _telemetry.Begin();
             MonetisationRuntime.BeginRun();
@@ -1772,6 +1771,9 @@ namespace Cryptforge.Core
             ChestSpawner chests = Chests();
             if (chests != null)
                 state.chest = chests.CaptureClimb();
+            // docs/75 section 13: the run's telemetry counters, so a resumed run's run_end counts the whole climb.
+            if (_telemetry != null)
+                state.telemetry = _telemetry.CaptureClimb();
             return state;
         }
 

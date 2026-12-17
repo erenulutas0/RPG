@@ -797,6 +797,105 @@ namespace Cryptforge.Tests
             });
         }
 
+        // docs/75 section 13 (development/resume.txt): a climb killed below a gate and resumed in a later launch is one run.
+        // The Vanguard's is killed on floor 2 and resumed once, through to its victory; Ilya's is killed on floor 3, resumed,
+        // killed again at floor 3's gate after its floor_complete (the checkpoint still floor 3's), resumed again and dies on
+        // floor 3. Each later session's lines from its run_resume on are the run's: no run_interrupted reads as an end, the
+        // floor resumed counts once (its replay's), and run_end's counters - the whole climb's, carried through the
+        // checkpoint - set the floor died on. A long frame while the app was dead or loading the resume is out of play.
+        [Test]
+        public void AKilledAndResumedClimbIsReadAsOneRunWithItsResumes()
+        {
+            string[] lines =
+            {
+                Event("s1", 1, 0, null, "session_start", "\"schema\":2", 2),
+                Event("s1", 2, 1, "s1-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\",\"ability_id\":\"ability_forge_burst\"", 2),
+                Event("s1", 3, 1, "s1-1", "room_start", Room(1, "combat"), 2),
+                Event("s1", 4, 2, "s1-1", "wave_start", "\"floor_index\":1,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
+                Event("s1", 5, 300, "s1-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":280.000,\"rooms\":7", 2),
+                Event("s1", 6, 310, "s1-1", "room_start", Room(2, "combat"), 2),
+                Event("s1", 7, 320, "s1-1", "ability_used", "\"ability_id\":\"ability_forge_burst\",\"floor_index\":2,\"room_index\":1,\"slot\":1", 2),
+                Event("s1", 8, 330, "s1-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":2,\"room_index\":1,\"active_sec\":300.000", 2),
+                // The next launch resumes floor 2 from its start; the climb's clock goes on from the gate's 280 s.
+                Event("s2", 1, 400, null, "session_start", "\"schema\":2", 2),
+                Event("s2", 2, 405, "s1-1", "run_resume", "\"floor_index\":2,\"start_floor\":1,\"hero_id\":\"hero_vanguard\",\"seed\":5,\"tier\":\"forged\",\"run_level\":12", 2),
+                Event("s2", 3, 405, "s1-1", "room_start", Room(2, "combat"), 2),
+                Event("s2", 4, 406, "s1-1", "wave_start", "\"floor_index\":2,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
+                Event("s2", 5, 700, "s1-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":270.000,\"rooms\":6", 2),
+                Event("s2", 6, 705, "s1-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 7, 775, "s1-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":68.000,\"rooms\":1", 2),
+                Event("s2", 8, 776, "s1-1", "run_end",
+                    "\"result\":\"victory\",\"cause\":\"cleared\",\"floors_completed\":3,\"active_sec\":618.000,\"skill_1_uses\":1", 2),
+                // Ilya's climb: floors 1 and 2, killed on floor 3.
+                Event("s2", 9, 800, "s2-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_cinder_arcanist\"", 2),
+                Event("s2", 10, 800, "s2-1", "room_start", Room(1, "combat"), 2),
+                Event("s2", 11, 1070, "s2-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":265.000,\"rooms\":7", 2),
+                Event("s2", 12, 1080, "s2-1", "room_start", Room(2, "combat"), 2),
+                Event("s2", 13, 1330, "s2-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":250.000,\"rooms\":6", 2),
+                Event("s2", 14, 1340, "s2-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 15, 1360, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":535.000", 2),
+                // Resumed at floor 3, which it clears; killed at the gate before the Descend: the checkpoint is still floor 3's.
+                Event("s3", 1, 1500, null, "session_start", "\"schema\":2", 2),
+                Event("s3", 2, 1505, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
+                Event("s3", 3, 1505, "s2-1", "room_start", Room(3, "swarm"), 2),
+                Event("s3", 4, 1545, "s2-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":40.000,\"rooms\":1", 2),
+                Event("s3", 5, 1550, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":560.000", 2),
+                // Resumed at floor 3 again, and dies on it to the pit.
+                Event("s4", 1, 1700, null, "session_start", "\"schema\":2", 2),
+                Event("s4", 2, 1705, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
+                Event("s4", 3, 1705, "s2-1", "room_start", Room(3, "swarm"), 2),
+                Event("s4", 4, 1706, "s2-1", "wave_start", "\"floor_index\":3,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
+                Event("s4", 5, 1800, "s2-1", "run_end",
+                    "\"result\":\"defeat\",\"cause\":\"killed_by:pit_eruption\",\"floors_completed\":2,\"active_sec\":600.000", 2)
+            };
+
+            InTemp(root =>
+            {
+                string folder = Path.Combine(root, "device-20261217-120000");
+                Directory.CreateDirectory(Path.Combine(folder, "telemetry"));
+                File.WriteAllLines(Path.Combine(folder, "telemetry", "events.jsonl"), lines);
+                File.WriteAllLines(Path.Combine(folder, DevicePull.ManifestName), new[] { "pulled_utc: 2026-11-13T12:00:00Z", "logcat_offset: +0000" });
+                File.WriteAllLines(Path.Combine(folder, "logcat-unity.txt"), new[]
+                {
+                    Log(200, "[Perf] long frame 41.3 ms, main thread 39.0 ms, allocated 80.2 KB, time scale 1"),
+                    Log(360, "[Perf] long frame 52.0 ms, main thread 50.0 ms, allocated 80.2 KB, time scale 1"),
+                    Log(404, "[Perf] long frame 61.0 ms, main thread 60.0 ms, allocated 80.2 KB, time scale 1"),
+                    Log(500, "[Perf] long frame 44.0 ms, main thread 40.0 ms, allocated 80.2 KB, time scale 1")
+                });
+
+                List<DevicePull.RunRecord> runs = DevicePull.Runs(DevicePull.ReadEvents(new[] { Path.Combine(folder, "telemetry") }));
+                Assert.That(runs.Select(r => (r.Id, r.Started, r.Resumes, r.Result)),
+                    Is.EqualTo(new[] { ("s1-1", true, 1, "victory"), ("s2-1", true, 2, "defeat") }), "Two runs, each once.");
+                DevicePull.RunRecord vanguard = runs[0];
+                Assert.That(vanguard.Cleared, Is.EqualTo(new[] { (1, 280f), (2, 270f), (3, 68f) }), "Floor 2 once: its replay's.");
+                Assert.That((vanguard.Start, vanguard.End, vanguard.Seconds), Is.EqualTo((Day.AddSeconds(1), Day.AddSeconds(776), 618f)));
+                Assert.That(vanguard.FinaleStart, Is.EqualTo(Day.AddSeconds(705)));
+                Assert.That(vanguard.Skills[0].Uses, Is.EqualTo(1), "The killed part's use counted; its time is in the gate's carried seconds.");
+                Assert.That(vanguard.Gaps, Is.EqualTo(new[] { (Day.AddSeconds(330), Day.AddSeconds(407)) }),
+                    "From the killed part's last line to the resumed part's first wave and a second.");
+                DevicePull.RunRecord ilya = runs[1];
+                Assert.That(ilya.Cleared, Is.EqualTo(new[] { (1, 265f), (2, 250f) }), "Floor 3's clear before the second kill is played again.");
+                Assert.That((ilya.DiedFloor, ilya.DiedSeconds, ilya.Cause, ilya.Unfinished), Is.EqualTo((3, 85f, "killed_by:pit_eruption", false)),
+                    "run_end's 600 s, the whole climb's, less floors 1 and 2.");
+                Assert.That(ilya.Gaps.Count, Is.EqualTo(2));
+
+                FoundryGate.DeviceEvidence device = DevicePull.Read(new[] { folder });
+                Assert.That((device.Runs, device.ResumedRuns, device.Resumes, device.UnfinishedFloors), Is.EqualTo((2, 2, 3, 0)));
+                Assert.That(device.Floors.Select(f => (f.HeroId, f.Floor, f.Cleared, f.Seconds)), Is.EqualTo(new[]
+                {
+                    ("hero_vanguard", 1, true, 280f), ("hero_vanguard", 2, true, 270f), ("hero_vanguard", 3, true, 68f),
+                    ("hero_cinder_arcanist", 1, true, 265f), ("hero_cinder_arcanist", 2, true, 250f), ("hero_cinder_arcanist", 3, false, 85f)
+                }));
+                Assert.That(device.Descents.Select(d => (d.HeroId, d.Floors, d.Seconds)), Is.EqualTo(new[] { ("hero_vanguard", 3, 618f) }));
+                Assert.That(device.LongFrames.Select(f => (f.Ms, f.Play)),
+                    Is.EqualTo(new[] { (41.3f, true), (52f, false), (61f, false), (44f, true) }),
+                    "In play before the kill and after the resume's opening; not while the app was dead or loading.");
+                Assert.That(FoundryGate.Section(Batches(), null, new FoundryGate.Evidence { Device = device }),
+                    Does.Contain("2 runs of them killed and resumed (3 resumes), each read as one run"));
+                return 0;
+            });
+        }
+
         // The sample pulls' two frames past 35 ms are both out of play: counted apart, never judged.
         [Test]
         public void LongFramesOutOfPlayAreCountedApart()

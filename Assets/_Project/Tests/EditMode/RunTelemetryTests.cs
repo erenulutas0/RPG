@@ -1216,6 +1216,102 @@ namespace Cryptforge.Tests
             Assert.That(Single(forged.Lines(), "run_resume").Text("tier"), Is.EqualTo("forged"));
         }
 
+        // docs/75 section 13: the gate's counters carried through the checkpoint (CaptureClimb, then Resume with them), so the
+        // resumed run's floor_complete and run_end count the whole climb as an uncut run's would, its first_death names the
+        // install's run, and the offer the gate left open is reported once. The run's clock stops at the Descend and goes
+        // on at the resume: the killed launch's play on floor 2 after the Descend is lost with it.
+        [Test]
+        public void AResumedClimbCarriesItsCountersTimesAndInstallRunThroughTheCheckpoint()
+        {
+            var counters = new LifetimeCounters();
+            var first = new Telemetry(512, new LifetimeTelemetry(counters));
+            var killed = new Scene(first.Session);
+            killed.Recorder.Begin();
+            killed.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            killed.Recorder.Tick(10f, 10f);
+            killed.Kill("enemy_grunt", 0, 5);
+            killed.Kill("enemy_grunt", 0, 5);
+            killed.Recorder.RecordAbilityUsed(1);
+            killed.ClearFloor(1, Floor1, false);
+            killed.Recorder.Tick(3f, 3f);
+            Assert.That(killed.Choose(CheckpointKind.Descend), Is.True);
+            // An offer open at the Descend (the restore draws it again at its index).
+            killed.Run.GrantBonusUpgrade();
+            int offerIndex = killed.Upgrades.CurrentOffer.Index;
+            ClimbStateData.TelemetryData carried = killed.Recorder.CaptureClimb();
+            Assert.That((carried.held, carried.kills, carried.floorsCompleted, carried.roomsCompleted, carried.offerReported),
+                Is.EqualTo((true, 2, 1, 1, offerIndex)));
+            Assert.That((ClimbBits.Double(carried.activeBits), ClimbBits.Double(carried.choiceBits), ClimbBits.Double(carried.floorChoiceBits)),
+                Is.EqualTo((10.0, 3.0, 3.0)), "The run's time, and the floor's since floor 1's floor_complete.");
+            Assert.That((carried.lifetimeRunKnown, carried.lifetimeRun), Is.EqualTo((true, 1L)));
+            Assert.That(carried.skillUses, Is.EqualTo(new[] { 1, 0, 0 }));
+            // The killed launch plays on past the checkpoint, then dies with the app: that play is not the checkpoint's.
+            Assert.That(killed.PickUpgrade(0), Is.True);
+            killed.Room(2, Floor2, 1, RoomKind.Combat, "enemy_grunt");
+            killed.Recorder.Tick(5f, 5f);
+            killed.Kill("enemy_grunt", 0, 5);
+            string runId = killed.Recorder.RunId;
+            killed.Recorder.Dispose();
+            Assert.That(Single(first.Lines(), "run_interrupted").Number("active_sec"), Is.EqualTo(15.0));
+
+            // The next launch: the offer drawn again at its index before the log begins, then the counters set back.
+            var second = new Telemetry(512, new LifetimeTelemetry(counters), "s2");
+            var resumed = new Scene(second.Session);
+            resumed.Run.GrantBonusUpgrade();
+            Assert.That(resumed.Upgrades.CurrentOffer.Index, Is.EqualTo(offerIndex));
+            resumed.Recorder.Resume(runId, 2, carried);
+            Assert.That(resumed.PickUpgrade(0), Is.True);
+            resumed.Run.GrantBonusUpgrade();
+            Assert.That(resumed.PickUpgrade(0), Is.True);
+            resumed.Room(2, Floor2, 1, RoomKind.Combat, "enemy_grunt");
+            resumed.Recorder.Tick(4f, 4f);
+            resumed.Kill("enemy_grunt", 0, 5);
+            resumed.Recorder.RecordAbilityUsed(1);
+            resumed.ClearFloor(2, Floor2, false);
+            Assert.That(resumed.Choose(CheckpointKind.Descend), Is.True);
+            resumed.Room(3, "floor_final_swarm", 1, RoomKind.Swarm, null);
+            resumed.Recorder.Tick(2f, 2f);
+            resumed.Die("enemy_grunt");
+
+            List<Line> lines = second.Lines();
+            AssertLogShape(lines);
+            List<Line> offers = All(lines, "upgrade_offered");
+            Assert.That(offers.Count, Is.EqualTo(1), "The gate's offer was the killed launch's to report; the next one is reported.");
+            Assert.That(offers[0].Integer("offer_index"), Is.EqualTo(offerIndex + 1L));
+            Assert.That(All(lines, "upgrade_selected")[0].Integer("offer_index"), Is.EqualTo((long)offerIndex), "Its pick is the run's.");
+
+            Line floor = Single(lines, "floor_complete");
+            Assert.That((floor.Integer("floor_index"), floor.Number("active_sec"), floor.Number("choice_sec"), floor.Integer("rooms")),
+                Is.EqualTo((2L, 4.0, 3.0, 1L)), "The gate's choice counts for the floor below, as an uncut climb's does.");
+            Line end = Single(lines, "run_end");
+            Assert.That((end.Integer("floors_completed"), end.Integer("rooms_completed"), end.Integer("kills")), Is.EqualTo((2L, 2L, 3L)),
+                "The whole climb's, the killed launch's floor 2 left out.");
+            Assert.That((end.Number("active_sec"), end.Number("choice_sec"), end.Integer("skill_1_uses")), Is.EqualTo((16.0, 3.0, 2L)),
+                "10 s before the Descend and 6 s after the resume; nothing of the kill's gap.");
+            Line death = Single(lines, "first_death");
+            Assert.That((death.Integer("lifetime_run"), death.Integer("floor_index"), death.Number("active_sec")), Is.EqualTo((1L, 3L, 16.0)),
+                "The install's first run, which the first launch counted.");
+            Assert.That((counters.RunsStarted, counters.Deaths), Is.EqualTo((1, 1)));
+
+            // Nothing carried (an older checkpoint, or no recorder at the gate): the resumed part's counts, as section 12's.
+            var third = new Telemetry(512, null, "s3");
+            var bare = new Scene(third.Session);
+            bare.Recorder.Resume("s1-7", 2, new ClimbStateData.TelemetryData());
+            bare.Die(null);
+            Assert.That(Single(third.Lines(), "run_end").Integer("kills"), Is.Zero);
+
+            // Counters no run can hold are refused before anything is written, and the recorder may still resume.
+            var fourth = new Telemetry(512, null, "s4");
+            var refused = new Scene(fourth.Session);
+            var negative = new ClimbStateData.TelemetryData { held = true, kills = -1 };
+            Assert.Throws<ArgumentOutOfRangeException>(() => refused.Recorder.Resume("s1-8", 2, negative));
+            var notANumber = new ClimbStateData.TelemetryData { held = true, activeBits = ClimbBits.OfDouble(double.NaN) };
+            Assert.Throws<ArgumentOutOfRangeException>(() => refused.Recorder.Resume("s1-8", 2, notANumber));
+            Assert.That(refused.Recorder.RunId, Is.Null);
+            Assert.That(Events(fourth.Lines()), Is.EqualTo(new[] { "session_start" }));
+            Assert.That(new Scene(fourth.Session).Recorder.CaptureClimb().held, Is.False, "Nothing recorded, nothing held.");
+        }
+
         [Test]
         public void ARestartedSceneLogsANewRunInTheSameSessionWithoutDuplicates()
         {
