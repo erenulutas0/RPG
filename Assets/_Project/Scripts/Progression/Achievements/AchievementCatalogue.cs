@@ -37,6 +37,11 @@ namespace Cryptforge.Progression.Achievements
         // everyone.
         public const string HarmRead = "harm_read";
 
+        private const AchievementTier E = AchievementTier.Easy;
+        private const AchievementTier M = AchievementTier.Medium;
+        private const AchievementTier H = AchievementTier.Hard;
+        private const AchievementTier S = AchievementTier.Secret;
+
         private static EventFilter On(string kind, string subject = null, params string[] tags) =>
             new EventFilter { Kind = kind, Subject = subject, AllTags = tags };
 
@@ -56,6 +61,82 @@ namespace Cryptforge.Progression.Achievements
         // A counter of the trigger's own value at its largest, in the run: "the value reached N".
         private static AchievementDefinition Reaches(string id, string hero, EventFilter trigger, long n, CounterScope scope = CounterScope.Run) =>
             A(id, hero, trigger, new[] { C("v", trigger, scope, Aggregation.Max) }, AtLeast("v", n));
+
+        // docs/44's tier letter of each (its "Zorluk" column): E easy, M medium, H hard, S secret. docs/76's changed conditions
+        // keep docs/44's letter.
+        private static readonly Dictionary<string, AchievementTier> Tiers = new Dictionary<string, AchievementTier>
+        {
+                // Vanguard
+                ["ach_vanguard_first_shift"] = E,
+                ["ach_vanguard_proper_form"] = E,
+                ["ach_vanguard_hammer_time"] = E,
+                ["ach_vanguard_hard_as_iron"] = M,
+                ["ach_vanguard_hold_the_door"] = M,
+                ["ach_vanguard_no_easy_debt"] = M,
+                ["ach_vanguard_iron_resolve"] = M,
+                ["ach_vanguard_a_second_door"] = H,
+                ["ach_vanguard_the_unbroken_watch"] = H,
+                // Ilya
+                ["ach_ilya_a_spark_of_trouble"] = E,
+                ["ach_ilya_ash_to_ash"] = E,
+                ["ach_ilya_a_little_venting"] = E,
+                ["ach_ilya_hot_footwork"] = M,
+                ["ach_ilya_kindling_chain"] = M,
+                ["ach_ilya_too_hot_to_hold"] = M,
+                ["ach_ilya_against_the_flame"] = M,
+                ["ach_ilya_controlled_combustion"] = H,
+                ["ach_ilya_no_fuel_wasted"] = H,
+                // Nix
+                ["ach_nix_keep_moving"] = E,
+                ["ach_nix_first_cut"] = E,
+                ["ach_nix_mind_the_gap"] = E,
+                ["ach_nix_quick_delivery"] = M,
+                ["ach_nix_bleeding_edge"] = M,
+                ["ach_nix_pinpoint"] = M,
+                ["ach_nix_the_clean_escape"] = M,
+                ["ach_nix_never_there"] = H,
+                // Orr
+                ["ach_orr_built_to_stay"] = E,
+                ["ach_orr_a_proper_shield"] = E,
+                ["ach_orr_not_a_doorstop"] = E,
+                ["ach_orr_ground_rules"] = M,
+                ["ach_orr_a_wall_with_feelings"] = M,
+                ["ach_orr_reflected_heat"] = M,
+                ["ach_orr_someone_to_protect"] = M,
+                ["ach_orr_patient_stone"] = H,
+                ["ach_orr_the_whole_weight"] = H,
+                // Tess
+                ["ach_tess_jump_start"] = E,
+                ["ach_tess_a_closed_circuit"] = E,
+                ["ach_tess_over_my_head"] = E,
+                ["ach_tess_anchor_point"] = M,
+                ["ach_tess_no_loose_ends"] = M,
+                ["ach_tess_lightning_rod"] = M,
+                ["ach_tess_not_in_the_manual"] = H,
+                ["ach_tess_all_circuits_live"] = M,
+                ["ach_tess_grounded"] = H,
+                // Any hero
+                ["ach_first_footstep"] = E,
+                ["ach_the_furnace_remembers"] = E,
+                ["ach_a_better_bargain"] = E,
+                ["ach_hot_potato"] = E,
+                ["ach_open_for_business"] = E,
+                ["ach_what_could_go_wrong"] = M,
+                ["ach_no_more_waiting"] = E,
+                ["ach_upward_bound"] = E,
+                ["ach_one_more_page"] = M,
+                ["ach_keep_your_receipt"] = M,
+                ["ach_dont_blink"] = M,
+                ["ach_a_quiet_bell"] = M,
+                ["ach_another_tomorrow"] = M,
+                ["ach_double_or_nothing"] = H,
+                ["ach_found_not_bought"] = H,
+                ["ach_the_unpaid_debt"] = S,
+        };
+
+        // docs/44's tier of an achievement in this catalogue; Unset for an id it does not hold.
+        public static AchievementTier TierOf(string id) =>
+            id != null && Tiers.TryGetValue(id, out AchievementTier tier) ? tier : AchievementTier.Unset;
 
         public static List<AchievementDefinition> All()
         {
@@ -208,7 +289,10 @@ namespace Cryptforge.Progression.Achievements
                     }, None("altars"), AtLeast("floors", 2)),
             };
             foreach (AchievementDefinition d in all)
+            {
                 d.Hidden = false;
+                d.Tier = TierOf(d.Id);
+            }
             return all;
         }
     }

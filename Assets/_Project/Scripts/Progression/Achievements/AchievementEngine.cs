@@ -122,6 +122,16 @@ namespace Cryptforge.Progression.Achievements
             Comparison == Comparison.AtLeast ? value >= Threshold : Comparison == Comparison.AtMost ? value <= Threshold : value == Threshold;
     }
 
+    // docs/44's difficulty letter (E, M, H, S) of an achievement, for the achievements page. Unset is no tier given.
+    public enum AchievementTier
+    {
+        Unset = 0,
+        Easy,
+        Medium,
+        Hard,
+        Secret
+    }
+
     // An achievement as data: when its trigger event comes (for its hero, or any), every check on its counters - read in
     // the trigger's own run, floor and group - must hold; then it is granted, once.
     public sealed class AchievementDefinition
@@ -130,6 +140,7 @@ namespace Cryptforge.Progression.Achievements
         // Null: any hero.
         public string HeroId;
         public bool Hidden;
+        public AchievementTier Tier;
         public EventFilter Trigger;
         public CounterSpec[] Counters = Array.Empty<CounterSpec>();
         public Check[] Checks = Array.Empty<Check>();
@@ -148,6 +159,8 @@ namespace Cryptforge.Progression.Achievements
 
         private readonly AchievementDefinition[] _definitions;
         private readonly HashSet<string> _granted = new HashSet<string>(StringComparer.Ordinal);
+        // Granted ids the achievements page has shown; a granted id not here is new.
+        private readonly HashSet<string> _seen = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, Counter> _counters = new Dictionary<string, Counter>(StringComparer.Ordinal);
         private readonly Dictionary<string, long> _lastSequence = new Dictionary<string, long>(StringComparer.Ordinal);
         // A section the engine could not read (a newer build's): never written over, so Save gives nothing.
@@ -185,13 +198,24 @@ namespace Cryptforge.Progression.Achievements
             if (saved != null)
             {
                 _unreadable = !saved.IsReadable;
-                saved.Restore(_granted, RestoreLifetime);
+                saved.Restore(_granted, RestoreLifetime, _seen);
             }
         }
 
         public IReadOnlyCollection<string> Granted => _granted;
 
         public bool IsGranted(string id) => _granted.Contains(id);
+
+        // The achievements page showed a granted id: it is no longer new. An id not granted is not marked (it would be
+        // "seen" before it was earned).
+        public void MarkSeen(string id)
+        {
+            if (id != null && _granted.Contains(id))
+                _seen.Add(id);
+        }
+
+        // Granted and not yet shown on the achievements page.
+        public bool IsNew(string id) => id != null && _granted.Contains(id) && !_seen.Contains(id);
 
         // Feeds one event; returns the achievements it granted (usually none). A late event is dropped: one whose run already
         // had this sequence number or a later one, or one of a run the engine has left (a new run's first event closes the
@@ -260,7 +284,12 @@ namespace Cryptforge.Progression.Achievements
             lifetime.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
             var granted = new List<string>(_granted);
             granted.Sort(StringComparer.Ordinal);
-            return new AchievementSave { version = AchievementSave.CurrentVersion, granted = granted.ToArray(), lifetime = lifetime.ToArray() };
+            var seen = new List<string>(_seen);
+            seen.Sort(StringComparer.Ordinal);
+            return new AchievementSave
+            {
+                version = AchievementSave.CurrentVersion, granted = granted.ToArray(), lifetime = lifetime.ToArray(), seen = seen.ToArray()
+            };
         }
 
         private void RestoreLifetime(string key, long value) => _counters[key] = new Counter { Value = value };
