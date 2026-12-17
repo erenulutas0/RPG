@@ -67,6 +67,16 @@ public static class ClosedTestReport
         return (start != null ? Day(start.Time) : Day(phone.Lines.Min(l => l.Time)), false);
     }
 
+    // A phone's active days (task 44): the days it began a play session, by a launch (session_start) or by a return that
+    // started a new one (play_session: a phone left open overnight and back in the morning writes no session_start).
+    public static bool BeginsASession(TelemetryLine line) => line.Event is "session_start" or "play_session";
+
+    public static HashSet<DateOnly> ActiveDays(Phone phone) => new(phone.Lines.Where(BeginsASession).Select(l => Day(l.Time)));
+
+    // The last day a phone's cohort days can be known (task 44): its own pull's date, from its folder's name; a phone whose
+    // folder names no date takes `lastDay`, the latest session begun in any phone's files.
+    public static DateOnly CutOff(Phone phone, DateOnly lastDay) => phone.Pulled ?? lastDay;
+
     public static List<Cohort> Retention(List<Phone> phones, DateOnly lastDay)
     {
         var cohorts = new SortedDictionary<DateOnly, Cohort>();
@@ -76,13 +86,14 @@ public static class ClosedTestReport
             if (!cohorts.TryGetValue(day, out Cohort? cohort))
                 cohorts[day] = cohort = new Cohort { Day = day };
             cohort.Installs++;
-            var active = new HashSet<DateOnly>(phone.Lines.Where(l => l.Event == "session_start").Select(l => Day(l.Time)));
+            HashSet<DateOnly> active = ActiveDays(phone);
+            DateOnly cutOff = CutOff(phone, lastDay);
             for (int i = 0; i < RetentionDays.Length; i++)
             {
                 if (day > DateOnly.MaxValue.AddDays(-RetentionDays[i]))
                     continue;
                 DateOnly target = day.AddDays(RetentionDays[i]);
-                if (target > lastDay)
+                if (target > cutOff)
                     continue;
                 cohort.Mature[i]++;
                 if (active.Contains(target))
@@ -99,14 +110,21 @@ public static class ClosedTestReport
         if (all.Count == 0)
             return "# The closed test\n\nNo telemetry lines were read.\n";
         var sessions = phones.SelectMany(p => p.Lines.GroupBy(l => l.Session).Select(g => (Phone: p, Lines: g.OrderBy(l => l.Seq).ToList()))).ToList();
-        // The last day read: the latest session start (task 38) - a line from a clock thrown ahead mid-session would
-        // otherwise make every cohort old enough for D7 and D30, with nobody back.
-        DateOnly lastDay = sessions.Select(s => s.Lines.FirstOrDefault(l => l.Event == "session_start") ?? s.Lines[0]).Max(l => Day(l.Time));
+        // The last day read: the latest session begun, by a launch or a return (tasks 38 and 44) - a line from a clock thrown
+        // ahead mid-session would otherwise make every cohort old enough for D7 and D30, with nobody back. A pull whose folder
+        // names its date is cut off at that date instead (CutOff).
+        DateOnly lastDay = sessions.Select(s => s.Lines.FirstOrDefault(l => l.Event == "session_start") ?? s.Lines[0])
+            .Concat(all.Where(l => l.Event == "play_session")).Max(l => Day(l.Time));
         int jumped = sessions.Count(s => ClockJumped(s.Lines));
+        // docs/75 section 13: a climb killed and resumed in a later launch writes run_resume under its first launch's run id
+        // in place of a second run_start, so every count below that goes by run_start, run_end or run id reads it once.
+        var resumes = phones.SelectMany(p => p.Lines.Where(l => l.Event == "run_resume" && l.Run != null).Select(l => (p.Name, l.Run))).ToList();
         md.AppendLine("# The closed test: telemetry against docs/59 section 5").AppendLine();
         md.AppendLine($"{phones.Count} phones, {sessions.Count} sessions (launches), {all.Count} lines, Istanbul days {all.Min(l => Day(l.Time)):yyyy-MM-dd} to {lastDay:yyyy-MM-dd}. " +
                       $"Lines that did not parse (cut or broken): {phones.Sum(p => p.Broken)}; lines read twice (the same session and sequence) and dropped: {phones.Sum(p => p.Doubled)}; " +
-                      $"sessions whose phone clock jumped: {Pct(jumped, sessions.Count)} (their days are the phone's clock's).").AppendLine();
+                      $"sessions whose phone clock jumped: {Pct(jumped, sessions.Count)} (their days are the phone's clock's)." +
+                      (resumes.Count == 0 ? "" : $" Runs killed and resumed (`run_resume`, docs/75 section 13), each read as one run: " +
+                                                 $"{resumes.Distinct().Count()} runs, {resumes.Count} resumes.")).AppendLine();
         md.AppendLine("**One tester is a large step**: in a closed test of 12-24 people one phone moves a share by 4-8 points (docs/59). The page reads behaviour and bugs, not market fit.").AppendLine();
 
         // Builds.
@@ -125,8 +143,11 @@ public static class ClosedTestReport
         // Retention.
         List<Cohort> cohorts = Retention(phones, lastDay);
         int unseen = phones.Count(p => p.Lines.Count > 0 && !FirstOpen(p).seen);
+        int undated = phones.Count(p => p.Lines.Count > 0 && p.Pulled is null);
         md.AppendLine("## Retention by first-open day (Istanbul)").AppendLine();
-        md.AppendLine("Targets (docs/59): D1 30-35 %, D7 10-12 %, D30 4-6 %. A day is counted only for cohorts old enough to have it (\"mature\"); D30 only after a cohort's full 30 days. " +
+        md.AppendLine("Targets (docs/59): D1 30-35 %, D7 10-12 %, D30 4-6 %. A phone is back on a day it began a play session (a launch, or a return that started a new one: `play_session`). " +
+                      "A day is counted only for phones old enough to have it (\"mature\") by their own pull's date, read from the pull folder's name (`device-yyyyMMdd-HHmmss`); D30 only after a cohort's full 30 days. " +
+                      $"Phones whose folders name no date are cut off at the last day read ({lastDay:yyyy-MM-dd}): {Pct(undated, phones.Count)}. " +
                       $"Phones whose first_open was not in their files (an install older than its pull's files, or counters not this build's) take their first session's day: {Pct(unseen, phones.Count)}.").AppendLine();
         md.AppendLine("| First-open day | Installs | D1 | D7 | D30 |");
         md.AppendLine("|---|---|---|---|---|");
@@ -137,14 +158,15 @@ public static class ClosedTestReport
 
         // Sessions.
         var lengths = all.Where(l => l.Event == "play_session").Select(l => l.Number("ended_sec")).Where(v => v is > 0).Select(v => v!.Value / 60.0).OrderBy(v => v).ToList();
-        var perDay = phones.SelectMany(p => p.Lines.Where(l => l.Event == "session_start").Select(l => (p.Name, Day(l.Time))).Distinct()
-            .Select(d => p.Lines.Count(l => l.Event == "play_session" && (p.Name, Day(l.Time)) == d))).OrderBy(v => v).Select(v => (double)v).ToList();
+        // Play sessions begun a day (task 44): launches and returns, over each phone's active days.
+        var perDay = phones.SelectMany(p => p.Lines.Where(BeginsASession).GroupBy(l => Day(l.Time)).Select(g => (double)g.Count())).OrderBy(v => v).ToList();
         md.AppendLine("## Sessions").AppendLine();
-        md.AppendLine("Targets (docs/59): play sessions of 6-10 minutes, 2-4 a day. A play session is `play_session` (written when the app comes back from a trip that ended it); " +
-                      "a session still open when the files were pulled has no `play_session` yet and is not counted.").AppendLine();
+        md.AppendLine("Targets (docs/59): play sessions of 6-10 minutes, 2-4 a day. A play session begins at a launch (`session_start`) or at a return from a trip long enough to end the one before " +
+                      "(`play_session`, written on that return with the ended session's length). A length is read from `play_session`, so a session still open when the files were pulled, " +
+                      "or the last one before the app was closed, has none.").AppendLine();
         md.AppendLine($"- Play session length, minutes: P25 / P50 / P75 **{F(Quantile(lengths, .25))} / {F(Quantile(lengths, .5))} / {F(Quantile(lengths, .75))}** of {lengths.Count} ended sessions; " +
                       $"in 6-10 minutes: {Pct(lengths.Count(v => v >= 6 && v <= 10), lengths.Count)}.");
-        md.AppendLine($"- Play sessions ended a day, of the phone-days with a launch: P50 {F(Quantile(perDay, .5), "0")}; 2-4: {Pct(perDay.Count(v => v >= 2 && v <= 4), perDay.Count)}.").AppendLine();
+        md.AppendLine($"- Play sessions begun a day (launches and returns), of the phone-days with either: P50 {F(Quantile(perDay, .5), "0")}; 2-4: {Pct(perDay.Count(v => v >= 2 && v <= 4), perDay.Count)}.").AppendLine();
 
         // The first run.
         md.AppendLine("## The first run's steps (each phone's first run)").AppendLine();

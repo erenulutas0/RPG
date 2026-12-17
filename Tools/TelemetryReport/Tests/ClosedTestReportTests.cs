@@ -85,7 +85,9 @@ public sealed class ClosedTestReportTests
             Run = null;
         }
 
-        public void PlaySession(double minutes) => Write("play_session", $"\"ordinal\":1,\"ended_sec\":{(minutes * 60).ToString("0.000", CultureInfo.InvariantCulture)}");
+        // A return that starts a new play session, `after` seconds on (the trip away): its line ends the one before.
+        public void PlaySession(double minutes, double after = 1) =>
+            Write("play_session", $"\"ordinal\":1,\"ended_sec\":{(minutes * 60).ToString("0.000", CultureInfo.InvariantCulture)}", after);
 
         public void Save(string folder, string file = "events.jsonl", int from = 0, int count = -1, string tail = "")
         {
@@ -247,5 +249,108 @@ public sealed class ClosedTestReportTests
     public void NothingReadIsAPageThatSaysSo()
     {
         Assert.That(ClosedTestReport.Build(TelemetryReader.ReadAll(_root)), Does.Contain("No telemetry lines were read."));
+    }
+
+    // Task 44: a play session begins at a launch (session_start) or at a return that starts a new one (play_session, docs/58
+    // 7.8 point 4). A day of one launch and two returns is three sessions, not the two play_session lines.
+    [Test]
+    public void SessionsADayCountLaunchesAndReturns()
+    {
+        var p = new PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.PlaySession(7, 1800);
+        p.PlaySession(8, 1800);
+        p.Launch(Day1.AddDays(1));
+        p.Save(Path.Combine(_root, "phone"));
+        string page = ClosedTestReport.Build(TelemetryReader.ReadAll(_root));
+        TestContext.Out.WriteLine(page);
+        // Day 1: one launch and two returns, 3; day 2: one launch, 1.
+        StringAssert.Contains("P50 3; 2-4: 1 of 2 (50 %)", page);
+    }
+
+    // Task 44: a phone left open overnight and back the next morning writes no session_start that day, only play_session.
+    // That day is an active day: the phone came back.
+    [Test]
+    public void APlaySessionDayIsAnActiveDay()
+    {
+        var p = new PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.PlaySession(6, 86400);
+        p.Save(Path.Combine(_root, "phone"));
+        List<Phone> phones = TelemetryReader.ReadAll(_root);
+        List<ClosedTestReport.Cohort> cohorts = ClosedTestReport.Retention(phones, ClosedTestReport.Day(Day1).AddDays(7));
+        Assert.That(cohorts[0].Retained[0], Is.EqualTo(1), "back on day 2 by a return");
+        // The page's own last day reads the return too, so day 2 is mature.
+        StringAssert.Contains("| **All** | 1 | 1 of 1 (100 %) | not yet | not yet |", ClosedTestReport.Build(phones));
+    }
+
+    // Task 44: each phone's cohort days are mature up to its own pull's date (Pull-DeviceEvidence.ps1's device-yyyyMMdd-HHmmss
+    // folder), not the latest day any phone was read: a phone pulled on day 3 cannot show its D7.
+    [Test]
+    public void TheMatureCutOffIsEachPullsOwnDate()
+    {
+        // Opens 1 February, never back, pulled 3 February: D1 known (no), D7 not yet.
+        var early = new PhoneWriter();
+        early.Launch(Day1, first: true);
+        early.PlaySession(7);
+        early.Save(Path.Combine(_root, "device-20270203-120000", "telemetry"));
+        // Opens 1 February, back on 8 February, pulled 10 February: D1 no, D7 yes.
+        var late = new PhoneWriter();
+        late.Launch(Day1, first: true);
+        late.Launch(Day1.AddDays(7));
+        late.Save(Path.Combine(_root, "device-20270210-120000", "telemetry"));
+        List<Phone> phones = TelemetryReader.ReadAll(_root);
+        string page = ClosedTestReport.Build(phones);
+        TestContext.Out.WriteLine(page);
+        StringAssert.Contains("| **All** | 2 | 0 of 2 (0 %) | 1 of 1 (100 %) | not yet |", page);
+    }
+
+    // Task 44: the README's numbers for Tools/CombatChecks/DeviceSamples are what the reader reads there.
+    [Test]
+    public void TheReadmeSampleNumbersAreTheSamples()
+    {
+        DirectoryInfo? repo = new(TestContext.CurrentContext.TestDirectory);
+        while (repo != null && !Directory.Exists(Path.Combine(repo.FullName, "Tools", "CombatChecks", "DeviceSamples")))
+            repo = repo.Parent;
+        Assert.That(repo, Is.Not.Null, "the repository above the test's folder");
+        string readme = File.ReadAllText(Path.Combine(repo!.FullName, "Tools", "TelemetryReport", "README.md"));
+        Match m = Regex.Match(readme, @"it reads (\d+) phones?,\s+(\d+) sessions\s+and\s+(\d+)\s+lines");
+        Assert.That(m.Success, "the README's sentence on the samples");
+        List<Phone> phones = TelemetryReader.ReadAll(Path.Combine(repo.FullName, "Tools", "CombatChecks", "DeviceSamples"));
+        var lines = phones.SelectMany(p => p.Lines).ToList();
+        Assert.That((int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)),
+            Is.EqualTo((phones.Count, lines.Select(l => l.Session).Distinct().Count(), lines.Count)));
+    }
+
+    // docs/75 section 13: a climb killed on floor 2 and resumed in a later launch (run_resume under the first launch's run
+    // id) is one run, begun once and ended once, its death on the floor it fell on.
+    [Test]
+    public void AClimbKilledAndResumedIsOneRun()
+    {
+        var p = new PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.Run = "s1-1";
+        p.Write("run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\"", 20);
+        p.Write("room_start", "\"floor_index\":1,\"room_index\":0");
+        p.Write("room_complete", "\"floor_index\":1,\"room_index\":0,\"result\":\"cleared\"", 30);
+        p.Write("floor_complete", "\"floor_index\":1", 5);
+        p.Write("extract_choice", "\"floor_index\":1,\"choice\":\"descend\"");
+        p.Write("run_interrupted", "\"reason\":\"quit\"", 2);
+        p.Run = null;
+        p.Launch(Day1.AddMinutes(30));
+        p.Run = "s1-1";
+        p.Write("run_resume", "\"floor_index\":2,\"start_floor\":1,\"hero_id\":\"hero_vanguard\",\"seed\":7,\"tier\":0,\"run_level\":4", 10);
+        p.Write("room_start", "\"floor_index\":2,\"room_index\":0");
+        p.Write("run_end", "\"result\":\"defeat\",\"cause\":\"killed_by:enemy_forge_warden\"", 60);
+        p.Run = null;
+        p.Save(Path.Combine(_root, "phone"));
+        string page = ClosedTestReport.Build(TelemetryReader.ReadAll(_root));
+        TestContext.Out.WriteLine(page);
+        StringAssert.Contains("| 0.1.0 | no | 1 | 2 | 1 | 0 of 1 (0 %) | 1 of 1 (100 %) |", page);
+        StringAssert.Contains("| Ended the first run (death, extract or victory) | 1 of 1 (100 %) |", page);
+        StringAssert.Contains("| Started a second run | 0 of 1 (0 %) |", page);
+        StringAssert.Contains("| 2 | 1 of 1 (100 %) |", page);
+        StringAssert.Contains("| enemy_forge_warden | 1 of 1 (100 %) | 2: 1 |", page);
+        StringAssert.Contains("Runs killed and resumed (`run_resume`, docs/75 section 13), each read as one run: 1 runs, 1 resumes", page);
     }
 }
