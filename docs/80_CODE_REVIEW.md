@@ -248,3 +248,111 @@ tracked). The letters show only on an open map without its stone, which today me
   RunChoiceView, AbilityButtonView, BleedMarksView, BossBarkView, BossFeelView, OpenMapView, HallPropsView and FoundrySurface. Also a sweep
   of every `+=`, `-=`, `.text =`, Update body, `AddListener` and static field in the 162 files.
 - Not read beyond those sweeps: the region scenery generators and the character animators.
+
+## (f) A second UI review: the screens one by one (docs/73 task 54, 2026-12-17)
+
+**Sahibe özet:** Ekranlar tek tek, baştan sona okundu. Oyuncunun gerçekten görebileceği tek şey: duraklatmada "Devam"a çift
+dokunulursa ikinci dokunuş alttaki 2. yetenek ya da zıplama düğmesine düşüyor ve yeteneği boşa harcatıyor. Geri kalanlar yalnız
+geliştirme anahtarlarının (arena.txt, resume.txt) ya da henüz kapalı öğelerin arkasında (stamina yazısı "HAREKET" kutusuna
+sığmıyor). Hiçbiri `Tools/CombatChecks`'in derlediği bir dosyada değil; kod değişmedi, düzeltmeler lead'e önerildi.
+
+Section (e) swept every file for subscriptions and handlers. This one reads the screens one by one:
+- the forge and its tabs (the relics, the skills, the Anvil, Efsun and the Bag);
+- the map choice;
+- the run's HUD: the loadout badges, the skill buttons, the floor clock, the danger readout;
+- the result screen and its offer;
+- the arena's pages;
+- the settings (the pause overlay's language toggle and skip entry);
+- the pause.
+
+Each screen was put to the same four questions:
+1. Does anything outlive a scene reload?
+2. What does a second tap do, in the same frame or as the screen closes?
+3. What happens when the screen opens during a pause or over another screen?
+4. Does any Turkish text overflow?
+
+The fifth question was a resumed climb (docs/75 sections 11-12).
+
+Taps are placed on the 1080-wide canvas (1080×1920, width matched), measured from the bottom of the safe area. Every finding
+was refuted first, and what is below survived.
+
+| # | Where | What would be seen | How sure | Done |
+|---|---|---|---|---|
+| f1 | `UI/PauseView.cs:163-169` (Resume), with `:96` (the overlay hidden in the tap's own frame); `UI/AbilityButtonView.cs:39-40, 94-104, 260`; `UI/JumpButtonView.cs:26, 171`; `Gameplay.unity` "Resume Button" (:2248) | **A double tap on Resume spends a skill or jumps.** Resume spans x 64-1016, y 300-560. Under its right part stand three things: skill 2 (x 814-990, y 341-517), the top of skill 3 (x 598-774, y 300-336), and, on the open-map floors, the jump button (about x 655-805, y 340-490). Resume closes the overlay at once, and nothing holds the HUD's input after it. The second tap therefore fires skill 2 (a dash in the stick's last heading, the slow or the glyph) or jumps, because the jump acts on pointer down. `AbilityController.TryUse` and `TryJump` check neither the pause nor a delay. Both canvases anchor these to the bottom of the same safe area, so every phone shape meets it. **Less often, the same thing** happens after the lowest card of a level-up on a 16:9 screen. A three-card offer stacks its third card at y 407-597, and picking a card closes the panel in the tap's frame | Sure on the geometry and on the missing guard. Likely for a player who double taps | **Proposed.** After a resume (and a choice's close), hold the HUD's skill and jump presses for PauseView's 0.3 s. Two ways: `RunPause` stamps the resume, and `AbilityButtonView` and `JumpButtonView` refuse a press inside the delay; or `PauseView` keeps a clear raycast blocker up for the delay. This is scene code, which `Tools/CombatChecks` does not compile |
+| f2 | `UI/DangerReadoutView.cs:69, 86-89` (the first `Refresh` in `Initialize`), made in `UI/RunHud.cs:157` | **Resume only** (`development/resume.txt`). A climb resumed after an evolution or an altar has `HeroStats.Difficulty` above 1. As the floor loads, its danger readout swells once (0.6 s, ember to flare), as if the danger had just risen. On a fresh run the first `Refresh` reads 0, and nothing pulses. docs/75 section 11's "nothing is celebrated" covers HeroFeelView and RunFeedbackView, not this view | Sure (the code read). Cosmetic | **Proposed.** `Initialize`'s first `Refresh` sets `_shownPercent` without arming the pulse |
+| f3 | `UI/Duel/ArenaDevelopmentEntry.cs:64-80` | **Development only** (`development/arena.txt`). The entry opens the arena a frame after every gameplay load, including loads with no map choice holding the run: the reload after another hero, tier or language on floor 1; a resumed climb; a gate arrival; a start floor. There the run has begun, and `ArenaScreen` neither pauses nor freezes, so the horde fights the hero unseen under the arena's backdrop | Likely | **Proposed.** Also require `setup.IsChoosingMap` in `OnSceneLoaded` / `OpenNextFrame`, as the class's own comment says ("over the map choice, which holds the run") |
+| f4 | `ArenaDevelopmentEntry.cs:79` (`ArenaScreen.Open(setup, null, arena)`), with `UI/MapChoiceView.cs:385-396` | **Development only.** This path passes no close callback, so `MapChoiceView.OnArenaClosed` never restarts the panel's input delay. The arena's Close sits over the map choice's Arena button, so a double tap on Close opens the arena again. A slightly different spot reaches another map-choice control | Likely | **Proposed.** Open through the map choice so `OnArenaClosed` is wired. Alternatively, `MapChoiceView.Update` holds the delay while `ArenaScreen.Current` is open, which covers every opener |
+| f5 | `Gameplay.unity` "Movement Label" (:9073), bound in `UI/HeroStaminaView.cs:55` to `hud.stamina_label` | **Turkish, latent.** "HAREKET" measures 106 px in a 94×28 box (22 bold, no best fit, wrap and truncate). The word breaks, and its tail is cut. English "MOVE" is 65 px. Today the bar and its word are hidden: `HeroStamina.CurrentRulesEnabled` is false, and `ArtHudFlowTests` pins the label's absence | Sure on the measure (Arial's widths, the built-in font's) | **Proposed, for when stamina is turned on:** best fit or a wider box in the scene, or a shorter Turkish word (the owner's tr column) |
+| f6 | `UI/HeroChoiceView.cs:93-98, 164`, `prototype.hero_choice_format` (`{0}\n<size=20>{1}</size>`) | **Turkish, development roster only.** The forge's hero chooser shows the first locked hero's unlock hint at a fixed `<size=20>`. Bastion's Turkish hint wraps to five lines in the box of about 213×124. That is about 136 px even at the smallest size, so the last line is cut. In English it takes three lines. The shipped roster's locked hero, the Cinder Arcanist, fits in both languages | Likely. Whether best fit scales a `<size>` tag needs Unity | **Proposed, before the roster grows:** drop the fixed `<size=20>`, or shorten the hint shown there |
+
+**Looked at and left out, each refuted:**
+- **A pause over another screen.**
+  - `CanPause` is false while a choice is open, before the run (the map choice and the arena over it) and after the end.
+    Leaving the app goes through `TryPause` too.
+  - The canvases stand in this order, from the bottom: HUD 0, choice 10, result and forge 20, pause 30, Anvil 90, map
+    choice 100, arena 110. The notice is at 120 and does not take taps.
+  - A pause tapped in the frame a choice opens can leave both open. The overlay then stands above the choice, and either
+    can be closed first.
+- **`Time.timeScale`.** Only CombatSetup writes it: `ApplyPause`, `RestartRun` and `OnDestroy`. A run that ends with a choice
+  open leaves 0 under the result screen and the forge. Everything there runs on unscaled time: the delays, the offer, the
+  Anvil's hold-to-strike and the moment's fade.
+- **Taps as a screen closes.**
+  - **The result screen's Forge, double tapped.** It lies over the forge's skills card (y 390-514 against 403-620). The
+    forge's 0.25 s delay holds it, and the card only opens the Skills tab.
+  - **The Anvil's Forge tab, double tapped.** It lands on the forge's status line and headers.
+  - **The map choice's Foundry card, double tapped.** It lands on the open floor: a step of the hero at most.
+  - **The map choice's language toggle.** It lies over the HUD's pause button, but the toggle does not close the panel, and
+    the button is hidden while the run awaits its start.
+- **Every forge, Anvil, Efsun, Bag and Skills control is gated:** by `Ready()`, by `interactable`, or by `Profile.Changed`
+  re-arming the forge's delay. `HeroChoiceView.Cycle` has no delay of its own, but its button is in the forge's
+  `SetInteractable`.
+- **The result's offer.** `RedrawOffer` may re-enable the ways out while the forge is open, but they lie under the forge
+  panel's full-screen raycast target.
+- **Lifetimes.** Each screen's subscriptions were read again, and each is removed: MapChoiceView, AnvilView, HeroChoiceView,
+  RunHud, FloorClockView, DangerReadoutView, RelicForgeView and the offer.
+  - The arena: `ArenaScreen.Current` is cleared, and `sceneLoaded` is removed before it is added.
+  - Nothing on these screens is asynchronous.
+- **A resumed climb.** `FinishResume` is the last step of `Awake`, and these all read the run after it:
+  - RunHud and the XP bar, LoadoutBadgesView, FloorClockView and PauseView, in `Start`;
+  - skills 2 and 3's buttons, made in the slot-1 button's `Update` from the restored runtimes.
+
+  The tome badges' order is known (docs/75 section 12). A restore that fails in `FinishResume` reloads from `Awake`, and the
+  views' `Start` then run once on a half-restored scene before the reload. Development only, and not chased.
+- **A language switch mid-run.** The HUD follows: RunHud, the floor clock, the danger readout, the altar's line (read each
+  frame) and every `LocalisedLabel`. The loadout badges' abbreviations do not, by design (section (e)). RunChoiceView's cards
+  do not listen, but no choice can be open while the overlay's toggle is reachable.
+- **Turkish that shrinks but fits:**
+  - the Anvil's "Yetenekler" tab (36 to 28);
+  - the floor clock's "Kapının açılmasına 1:23" (44 to about 35);
+  - the duel's round banner (96 to 58; English 78);
+  - the tier "Su Verilmiş" (36 to 34).
+
+  Every other label on these screens fits in both languages.
+- **Three-line weapon descriptions cut in a three-card offer** (RunChoiceView's restack: the Gravity Anvil, the Ember Mines,
+  the Searing Lance): English too, and those weapons are docs/70's research only.
+- **The gate arrival reads raw touches:** a development start, and skipping it on a pause is meant.
+
+**What was read.**
+- **In full:** PauseView, RunPause, LanguageToggleView, MapChoiceView, RunHud, LoadoutBadgesView, AbilityButtonView,
+  FloorClockView, DangerReadoutView, RunResultView and its offer, RelicForgeView, HeroChoiceView, JumpButtonView and
+  GateArrivalView.
+- **In part:**
+  - AnvilView: its open, close and build, every handler, `Update` and `OnDestroy`, and the Skills page (not the painters or
+    the page layouts);
+  - RunChoiceView: show, lay out and choose;
+  - CombatSetup: `StartOnMap`, `BeginRun`, the pause, `RestartRun` and `FinishResume`.
+- **The arena, in full:** ArenaScreen, ArenaUi, ArenaText, DuelPlaybackView, DuelPlayback, ArenaDevelopmentEntry, DuelFigure,
+  DuelLaneBackdrop, ArenaSaveStore and LocalisedLabel. ArenaLadder and ProfileNoticeView were skimmed.
+- **The Turkish fit:**
+  - every Text in `Gameplay.unity`, and every Text these screens build in code;
+  - each element's longest tr and en, from `Resources/Localisation/Strings.txt`;
+  - measured with Arial's advance widths, the built-in LegacyRuntime font's, word-wrapped with best fit at 1080×1920.
+- **docs/75 sections 11 and 12.** Section 12 was read from the lead's 0bb45525; this branch ends at 11, and there is no
+  section 13.
+- **Not read beyond their pause checks:** SkillToastView, CatchUpAutoPickView (section (e) read it), BossRevealView,
+  BossBarkView, OutworksView and OpenMapObjectivesView.
+
+**For the lead to check in Unity:**
+- **f1, by hand.** With skill 2 forged, pause, then double tap Resume on its right half. On floor 4 or 5, do the same over
+  the jump button.
+- **f6.** Check whether best fit scales a `<size>` tag: the Bastion line in Turkish, with the development roster.
