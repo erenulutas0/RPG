@@ -639,12 +639,12 @@ namespace Cryptforge.Analytics
                 _jump.Refused -= OnJumpRefused;
                 _jump = null;
             }
-            if (_harmHero != null)
+            if (!ReferenceEquals(_harmHero, null))
             {
                 _harmHero.Damaged -= OnHeroHurt;
                 _harmHero = null;
             }
-            if (_harmWarden != null)
+            if (!ReferenceEquals(_harmWarden, null))
             {
                 _harmWarden.Slammed -= OnBossSlammed;
                 _harmWarden = null;

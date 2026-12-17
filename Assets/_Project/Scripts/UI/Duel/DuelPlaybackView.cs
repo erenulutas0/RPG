@@ -261,9 +261,12 @@ namespace Cryptforge.UI
         }
 
         // A new duel to play: the log, the two sides' names, their identities (hero and weapon) and art. The speed chosen
-        // for the last duel stays.
-        public void Play(DuelLog log, string[] names, string[] identities, string[] weaponIds, DuelSideArt[] art)
+        // for the last duel stays. The rules are the arena's table the duel was fought under (its skills and boons); none
+        // is ArenaRules.Current.
+        public void Play(DuelLog log, string[] names, string[] identities, string[] weaponIds, DuelSideArt[] art,
+            ArenaRules rules = null)
         {
+            _rules = rules ?? ArenaRules.Current;
             _state = new DuelPlaybackState(log);
             _clock = new DuelPlaybackClock(_state.Timeline.TotalTicks, _speedChoice);
             _names = (string[])names.Clone();

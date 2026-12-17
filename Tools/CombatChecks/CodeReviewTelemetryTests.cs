@@ -115,6 +115,22 @@ namespace Cryptforge.Tests
             Assert.That(lines[lines.Length - 1], Is.EqualTo("{\"a\":1}"));
         }
 
+        // (b2, the append that fails) The first append, refused before it closed the torn line (another process holds the
+        // file), leaves the torn line for the next append to close: its first line still starts a line of its own.
+        [Test]
+        public void AFailedFirstAppendStillLeavesTheTornLineToBeClosed()
+        {
+            string path = Path.Combine(_folder, "events.jsonl");
+            File.WriteAllBytes(path, Encoding.UTF8.GetBytes("{\"v\":2,\"seq\":1"));
+            var store = new FileTelemetryStore(_folder);
+            // Read shared, write refused: the tail can be read, the file cannot be opened for writing.
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                Assert.Throws<IOException>(() => store.Append("{\"a\":1}\n"));
+            store.Append("{\"a\":1}\n");
+            string[] lines = File.ReadAllLines(path);
+            Assert.That(lines, Is.EqualTo(new[] { "{\"v\":2,\"seq\":1", "{\"a\":1}" }));
+        }
+
         // (b3) The install's first_open survives a buffer that overflows while writes fail: the oldest ordinary line goes.
         [Test]
         public void AFirstIsNotTheLineTheFullBufferDrops()

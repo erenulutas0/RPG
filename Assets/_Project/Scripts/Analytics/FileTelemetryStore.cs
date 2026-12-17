@@ -140,9 +140,9 @@ namespace Cryptforge.Analytics
 
             byte[] bytes = Utf8.GetBytes(text);
             // A last line torn by a power loss or a killed write (no newline at the file's end) is closed before anything
-            // follows it, so this append's first line is not glued to it (docs/80 b2). Looked at once a store.
+            // follows it, so this append's first line is not glued to it (docs/80 b2). Looked at once a store, and again by
+            // the next append when this one fails before the newline is written.
             bool closeTorn = !_tailChecked && EndsTorn();
-            _tailChecked = true;
             // The bytes of this text's whole lines already on disk, should a later write fail (docs/80 b1).
             int written = 0;
             FileStream stream = null;
@@ -155,6 +155,7 @@ namespace Cryptforge.Analytics
                     Write(stream, Newline, 0, 1);
                     length++;
                 }
+                _tailChecked = true;
 
                 // Walk the lines (0x0A never occurs inside a multi-byte UTF-8 sequence) and write them in runs that fit.
                 int chunkStart = 0;
