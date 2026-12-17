@@ -181,6 +181,12 @@ namespace Cryptforge.Tests
             // Beaconkeeper's BossShare as built; apart since docs/70 section 17's research: the "boss" word sets both).
             public float BossShare = .5f;
             public float MarkBossShare = .5f;
+            // docs/82 (docs/73 task 47), research: what a gate boss takes of the hero's signature - handed to it as the
+            // loadout hands every weapon its own share (the Sword's 1.5, WardenRule.GateBossShareOf), so each of its
+            // landings and what the passive reads from a landing (the kindling, the mark) carry it - and of the damage of its
+            // skills 1-3 (skill 1's and skills 2-3's own strikes, in the run's one damage path). 1 as built: nothing read.
+            public float SignatureBossShare = 1f;
+            public float SkillsBossShare = 1f;
             // The Voltwright: Conductive's jumps, reach and share, and the jumps Overclock adds.
             public int ArcJumps = VoltwrightRule.ArcJumps;
             public float ArcReach = VoltwrightRule.ArcReach;
@@ -324,6 +330,10 @@ namespace Cryptforge.Tests
                     _retort = new RetortState(_kit.RetortThreshold);
                 if (_kit.Hero == NewHero.Beaconkeeper)
                     _kindles = new KindleState[WeaponLoadout.MaxSlots];
+                // docs/82's research share of the signature on a gate boss, after the gear handed every weapon its shares
+                // (GearStats.Apply), through the loadout's one body; at 1, as built, nothing is touched.
+                if (_kit.SignatureBossShare != 1f)
+                    _loadout.Primary.GateBossShare = WeaponLoadout.ShareOf(_loadout.Primary.GateBossShare, _kit.SignatureBossShare);
                 if (_kit.Skill2 == null && _kit.Skill3 == null)
                     return;
                 _kitSkills = new[] { _kit.Skill2, _kit.Skill3 };
