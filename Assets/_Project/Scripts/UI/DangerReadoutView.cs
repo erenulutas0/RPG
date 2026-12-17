@@ -66,7 +66,9 @@ namespace Cryptforge.UI
             labelObject.SetActive(false);
             _setup.HeroStats.Changed += Refresh;
             Loc.Changed += Rewrite;
-            Refresh();
+            // The danger the floor loads with is shown, not celebrated: a climb resumed after an evolution or an altar
+            // (docs/75 section 11) starts above 1.0, and that is no rise (docs/80 f2).
+            Show(false);
         }
 
         // The language changed: the same percent in the new words, without a swell.
@@ -77,14 +79,17 @@ namespace Cryptforge.UI
         }
 
         // On the stats' change event only; the string is rebuilt when the shown percent moves, never per frame.
-        private void Refresh()
+        private void Refresh() => Show(true);
+
+        // swell: a rise swells the readout; the first reading, at Initialize, only sets it.
+        private void Show(bool swell)
         {
             int percent = PercentOf(_setup.HeroStats.Difficulty);
             if (percent == _shownPercent)
                 return;
             using (PerformanceMarkers.PickHud.Auto())
             {
-                if (percent > _shownPercent)
+                if (swell && percent > _shownPercent)
                     _pulsePending = true;
                 _shownPercent = percent;
                 _label.text = string.Format(Loc.Numbers, _text.DangerFormat, percent);

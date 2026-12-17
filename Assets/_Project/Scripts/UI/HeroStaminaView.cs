@@ -50,11 +50,29 @@ namespace Cryptforge.UI
                 return;
             }
             _fillColor = _fill.color;
-            // The bar's word ("MOVE" in the scene) in the language the game speaks.
+            // The bar's word ("MOVE" in the scene) in the language the game speaks, fitted to its box.
             if (_label != null && _label.TryGetComponent(out Text word))
+            {
+                FitWord(word);
                 LocalisedLabel.Bind(word, () => Loc.Text("hud.stamina_label", "MOVE"));
+            }
             _stamina.Changed += Refresh;
             Refresh();
+        }
+
+        // The smallest size the bar's word may shrink to.
+        public const int WordMinSize = 16;
+
+        // The scene's box for the word is 94x28 at size 22 with no best fit: "MOVE" fits, the Turkish "HAREKET" (106 units
+        // at 22) broke and lost its tail (docs/80 f5). Best fit from the authored size down to WordMinSize keeps the box,
+        // English at its size and the scene as it is; "HAREKET" stands on one line at about 19.
+        internal static void FitWord(Text word)
+        {
+            if (word == null)
+                return;
+            word.resizeTextMaxSize = word.fontSize;
+            word.resizeTextMinSize = Mathf.Min(WordMinSize, word.fontSize);
+            word.resizeTextForBestFit = true;
         }
 
         private void OnDestroy()

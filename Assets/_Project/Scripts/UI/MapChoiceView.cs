@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Cryptforge.Arena;
 using Cryptforge.Art;
 using Cryptforge.Content;
 using Cryptforge.Core;
@@ -383,6 +384,18 @@ namespace Cryptforge.UI
             if (ArenaScreen.Current != null && ArenaScreen.Current.IsOpen)
                 return;
             ArenaScreen.Open(_setup, OnArenaClosed);
+        }
+
+        // The development entry's open (ArenaDevelopmentEntry, development/arena.txt) as the scene loads: the Arena button's,
+        // in the given mode and without waiting for the panel's input delay, and wired the same way, so closing the arena
+        // begins that delay again (docs/80 f4). Null when the panel is not open for it.
+        public ArenaScreen OpenArenaOver(ArenaMode mode)
+        {
+            if (_chosen || !IsOpen)
+                return null;
+            if (ArenaScreen.Current != null && ArenaScreen.Current.IsOpen)
+                return null;
+            return ArenaScreen.Open(_setup, OnArenaClosed, mode);
         }
 
         // The arena closed: the panel stands as it was, its input delay begun again - the arena's Close sits over this

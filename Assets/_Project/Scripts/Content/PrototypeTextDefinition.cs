@@ -37,8 +37,10 @@ namespace Cryptforge.Content
         [SerializeField] private string _gateOpensFormat = "Gate opens in {0}:{1:00}";
         public string FloorClockFormat => Loc.Text("prototype.floor_clock_format", _floorClockFormat);
         // The hero chooser on the Relic Forge panel (docs/45): {0} the hero, {1} the character's own name or, while a hero
-        // is locked, HeroLockedFormat - {0} that hero, {1} how to unlock it.
-        [SerializeField] private string _heroChoiceFormat = "{0}\n<size=20>{1}</size>";
+        // is locked, HeroLockedFormat - {0} that hero, {1} how to unlock it. The second line at 17, not 20: the longest
+        // Turkish unlock hints (the Bastion's, the Beaconkeeper's) took five lines at 20 in the chooser's box, about
+        // 213x124, and the last was cut; at 17 every hint takes three in both languages (docs/80 f6).
+        [SerializeField] private string _heroChoiceFormat = "{0}\n<size=17>{1}</size>";
         [SerializeField] private string _heroLockedFormat = "{0}: {1}";
         public string HeroChoiceFormat => Loc.Text("prototype.hero_choice_format", _heroChoiceFormat);
         public string HeroLockedFormat => Loc.Text("prototype.hero_locked_format", _heroLockedFormat);

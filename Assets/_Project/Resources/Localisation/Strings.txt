@@ -23,7 +23,7 @@ prototype.danger_format	Danger +{0}%	Tehlike +%{0}	HUD, 288 px wide. {0}: percen
 prototype.floor_clock_format	{0}:{1:00}	{0}:{1:00}	HUD floor clock. {0} minutes, {1} seconds.
 prototype.overrun_format	OVERRUN +{0}:{1:00}	İSTİLA +{0}:{1:00}	HUD floor clock once the horde overruns the floor (red).
 prototype.gate_opens_format	Gate opens in {0}:{1:00}	Kapının açılmasına {0}:{1:00}	HUD floor clock while the gate room waits. 420 px wide.
-prototype.hero_choice_format	{0}\n<size=20>{1}</size>	{0}\n<size=20>{1}</size>	Forge hero chooser: {0} hero, {1} subtitle or unlock hint.
+prototype.hero_choice_format	{0}\n<size=17>{1}</size>	{0}\n<size=17>{1}</size>	Forge hero chooser: {0} hero, {1} subtitle or unlock hint.
 prototype.hero_locked_format	{0}: {1}	{0}: {1}	{0} hero, {1} how to unlock it.
 prototype.loadout_evolved_format	{0}+	{0}+	HUD loadout badge of an evolved weapon. {0} short name.
 prototype.card_new_weapon	NEW WEAPON	YENİ SİLAH	Level-up card kind line.

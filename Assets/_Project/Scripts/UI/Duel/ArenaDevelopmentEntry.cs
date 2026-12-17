@@ -66,17 +66,25 @@ namespace Cryptforge.UI
             if (!scene.IsValid() || !Requested(out ArenaMode arena))
                 return;
             var setup = UnityEngine.Object.FindFirstObjectByType<CombatSetup>();
-            if (setup == null || setup.gameObject.scene != scene)
+            // Only over the map choice, which holds the run: a load that starts the run at once (another hero, tier or
+            // language on floor 1, a resumed climb, a gate arrival, a start floor) would leave the horde fighting the hero
+            // unseen under the arena (docs/80 f3).
+            if (setup == null || setup.gameObject.scene != scene || !setup.IsChoosingMap)
                 return;
             // A frame later, once the scene's Start has built the map choice the arena opens over.
             setup.StartCoroutine(OpenNextFrame(setup, arena));
         }
 
+        // Through the map choice, as its Arena button opens it, so closing the arena begins the panel's input delay again:
+        // the arena's Close stands over the Arena button, and a double tap on it reopened the arena (docs/80 f4).
         private static IEnumerator OpenNextFrame(CombatSetup setup, ArenaMode arena)
         {
             yield return null;
-            if (setup != null && ArenaScreen.Current == null)
-                ArenaScreen.Open(setup, null, arena);
+            if (setup == null || !setup.IsChoosingMap || ArenaScreen.Current != null)
+                yield break;
+            var choice = setup.GetComponent<MapChoiceView>();
+            if (choice != null)
+                choice.OpenArenaOver(arena);
         }
 
         private static string ReadFirstLine(string path)

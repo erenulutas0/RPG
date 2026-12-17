@@ -8,9 +8,10 @@ namespace Cryptforge.Analytics
     // Buffers serialized lines and hands them to the store in batches, so an event costs a string and never a file
     // write. Flush() writes everything buffered in one Append; FlushIfDue() does so when enough lines wait or enough time
     // passed since the last attempt. Only IOException and UnauthorizedAccessException from the store are caught: the
-    // lines stay buffered for the next attempt, and FailedWrites and LastError record it, so a full disk never reaches
-    // gameplay. Any other exception is a bug and propagates. The buffer is bounded: past maxBufferedEvents the oldest line
-    // is dropped and counted. Nothing here logs to a console. Used from the main thread only.
+    // lines stay buffered for the next attempt (all but those the store says it wrote before failing), and FailedWrites
+    // and LastError record it, so a full disk never reaches gameplay. Any other exception is a bug and propagates. The
+    // buffer is bounded: past maxBufferedEvents the oldest line is dropped and counted. Nothing here logs to a console.
+    // Used from the main thread only.
     public sealed class TelemetryLog
     {
         private readonly ITelemetryStore _store;
@@ -137,6 +138,16 @@ namespace Cryptforge.Analytics
 
         private bool RecordFailure(Exception exception)
         {
+            // The batch's first lines the store wrote before it failed (a rotation refused part-way, docs/80 b1) are written:
+            // they leave the buffer and count as written, so no retry writes them again and no overflow counts them dropped,
+            // however long the store goes on failing.
+            int written = Math.Min(TelemetryAppendFailure.LinesWritten(exception), _lines.Count);
+            if (written > 0)
+            {
+                _lines.RemoveRange(0, written);
+                _keep.RemoveRange(0, written);
+                Written += written;
+            }
             FailedWrites++;
             LastError = exception.GetType().Name + ": " + exception.Message;
             return false;

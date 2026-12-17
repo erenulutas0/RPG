@@ -139,25 +139,16 @@ namespace Cryptforge.Analytics
                 throw new ArgumentException("Telemetry text must end with a complete line.", nameof(text));
 
             byte[] bytes = Utf8.GetBytes(text);
-            // The lines of the last append that failed part-way and are already on disk (docs/80 b1): the log retries the
-            // whole batch, so a batch that begins with them skips them.
-            int skip = 0;
-            if (_writtenOfFailed != null)
-            {
-                if (bytes.Length >= _writtenOfFailed.Length && StartsWith(bytes, _writtenOfFailed))
-                    skip = _writtenOfFailed.Length;
-                _writtenOfFailed = null;
-            }
-            if (skip == bytes.Length)
-                return;
             // A last line torn by a power loss or a killed write (no newline at the file's end) is closed before anything
             // follows it, so this append's first line is not glued to it (docs/80 b2). Looked at once a store.
             bool closeTorn = !_tailChecked && EndsTorn();
             _tailChecked = true;
-            FileStream stream = Open();
-            int written = skip;
+            // The bytes of this text's whole lines already on disk, should a later write fail (docs/80 b1).
+            int written = 0;
+            FileStream stream = null;
             try
             {
+                stream = Open();
                 long length = stream.Seek(0, SeekOrigin.End);
                 if (closeTorn && length > 0)
                 {
@@ -166,8 +157,8 @@ namespace Cryptforge.Analytics
                 }
 
                 // Walk the lines (0x0A never occurs inside a multi-byte UTF-8 sequence) and write them in runs that fit.
-                int chunkStart = skip;
-                int lineStart = skip;
+                int chunkStart = 0;
+                int lineStart = 0;
                 while (lineStart < bytes.Length)
                 {
                     int lineEnd = Array.IndexOf(bytes, (byte)'\n', lineStart) + 1;
@@ -195,17 +186,15 @@ namespace Cryptforge.Analytics
                 if (lineStart > chunkStart)
                     Write(stream, bytes, chunkStart, lineStart - chunkStart);
             }
-            catch
+            catch (Exception exception)
             {
                 // A held file that failed is opened afresh by the next append.
                 if (stream != null)
                     Close(stream);
                 stream = null;
-                if (written > 0)
-                {
-                    _writtenOfFailed = new byte[written];
-                    Array.Copy(bytes, _writtenOfFailed, written);
-                }
+                // The lines that reached the file before a rotation failed are said on the failure, so the log takes them
+                // off its buffer rather than retrying them (docs/80 b1).
+                TelemetryAppendFailure.SetLinesWritten(exception, CountLines(bytes, written));
                 throw;
             }
             finally
@@ -216,17 +205,17 @@ namespace Cryptforge.Analytics
         }
 
         private static readonly byte[] Newline = { (byte)'\n' };
-        private byte[] _writtenOfFailed;
         private bool _tailChecked;
 
-        private static bool StartsWith(byte[] bytes, byte[] prefix)
+        private static int CountLines(byte[] bytes, int length)
         {
-            for (int i = 0; i < prefix.Length; i++)
+            int lines = 0;
+            for (int i = 0; i < length; i++)
             {
-                if (bytes[i] != prefix[i])
-                    return false;
+                if (bytes[i] == (byte)'\n')
+                    lines++;
             }
-            return true;
+            return lines;
         }
 
         // Whether the current file is there, not empty, and does not end with a newline. A file that cannot be read is
