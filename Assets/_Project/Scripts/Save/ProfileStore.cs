@@ -142,7 +142,10 @@ namespace Cryptforge.Save
             ProfileGearSave.Write(profile.Gear.Snapshot(), data);
             ProfileTiersSave.Write(profile.Tiers.Snapshot(), data);
             ProfileSkillsSave.Write(profile.Skills.Snapshot(), data);
-            string json = JsonUtility.ToJson(data, true);
+            // docs/73 task 53: sealed as the other small saves are (SaveCheck), so a copy with one byte changed on the disk is
+            // skipped for the backup instead of read as more gold, a lost field or a higher revision. An older build reads
+            // the sealed file as before: the key is unknown to it and skipped.
+            string json = SaveCheck.Seal(JsonUtility.ToJson(data, true));
 
             if (IsReadOnly)
             {
@@ -206,6 +209,11 @@ namespace Cryptforge.Save
             catch (IOException exception)
             {
                 _problems.Add($"{Path.GetFileName(path)} could not be read: {exception.Message}");
+                return null;
+            }
+            if (!SaveCheck.Holds(json))
+            {
+                _problems.Add($"{Path.GetFileName(path)} does not match its check: a byte changed on the disk.");
                 return null;
             }
             return Parse(json, Path.GetFileName(path), out newer);

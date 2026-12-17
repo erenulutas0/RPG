@@ -259,5 +259,10 @@ pages, real tests, and the misses said plainly. Six reviewers read every PR; wha
 merged into main without a PR: the worker was idle for hours and the resume work builds on it (docs/75 section 9). Do not
 open a PR for it: GitHub would find no new commits. Go on with 41.
 
+**Task 53 is done too (the lead, 2026-12-17)**, with Unity: `Tests/EditMode/ProfileUnderFireTests` cuts, flips and kills the
+profile's writes as task 33 did the others. One byte changed read a state never written 7 times in 1,503 (a gold digit, the
+`gold` key, the version). `ProfileStore` now seals with `SaveCheck` and skips a copy whose check fails for the backup; the cost
+is one FNV-1a pass over about 1.5 KB a save. Skip 53.
+
 40 first: the resume work cannot ship without it. 47 runs long in the background; do 43-46 while it runs. When the owner is back they ask for a
 short Turkish summary: what is done, what is open, the three things the lead should read first.
