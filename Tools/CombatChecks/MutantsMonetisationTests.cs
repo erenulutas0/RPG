@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using Cryptforge.Monetisation;
 using NUnit.Framework;
 
@@ -87,7 +90,7 @@ namespace Cryptforge.Tests
                 Video = new FakeRewardedVideo(), Consent = new FakeAdConsent(true), OwnsSkip = () => false, Ledger = ledger
             });
             Assert.That(offer.Open("run_2", 0, () => true, gold => { }), Is.EqualTo(RewardOfferState.NoGold));
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => offer.Open("run_3", -1, () => true, gold => { }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => offer.Open("run_3", -1, () => true, gold => { }));
         }
 
         // RewardOfferCoordinator.cs:272 and :277: a closed screen forgets its run (no id, no gold, no bonus), and the launch
@@ -109,6 +112,99 @@ namespace Cryptforge.Tests
             Assert.That(ledger.CompletedRuns, Is.EqualTo(33));
             Assert.That(offer.Open("run_2", 100, () => true, gold => { }), Is.EqualTo(RewardOfferState.Resolved));
             Assert.That(ledger.CompletedRuns, Is.EqualTo(33), "the second-oldest is not counted again");
+        }
+
+        // RewardOfferCoordinator.cs:320 (ReportLeftOffer; its comment and its code now agree): with no
+        // analytics sink the offer left open is still forgotten - the ledger written once - but no line is written, so the
+        // answer is false.
+        [Test]
+        public void AnOfferLeftOpenIsForgottenWithoutASinkAndWritesNothing()
+        {
+            var ledger = new RewardLedger();
+            Assert.That(ledger.MarkLeftOpen("run_1"), Is.True);
+            int saves = 0;
+            var offer = new RewardOfferCoordinator(new RewardOfferContext
+            {
+                Video = new FakeRewardedVideo(), Consent = new FakeAdConsent(true), OwnsSkip = () => false, Ledger = ledger,
+                SaveLedger = l => saves++
+            });
+            Assert.That(offer.ReportLeftOffer(), Is.False, "no line written");
+            Assert.That((ledger.LeftOpenRunId, saves), Is.EqualTo(((string)null, 1)));
+            Assert.That(offer.ReportLeftOffer(), Is.False);
+            Assert.That(saves, Is.EqualTo(1), "nothing left to forget");
+        }
+
+        // FlatJson.cs:335: a number is at least one digit after its sign - a lone '-' is no value (the file is not read),
+        // and a one-digit negative number is one.
+        [Test]
+        public void ALoneMinusIsNoNumberAndOneDigitAfterItIs()
+        {
+            Assert.That(FlatJson.Read("{\"a\": -}"), Is.Null);
+            Assert.That(FlatJson.Read("{\"a\": -, \"b\": 2}"), Is.Null);
+            Assert.That(FlatJson.Long(FlatJson.Read("{\"a\": -5}"), "a", 0), Is.EqualTo(-5));
+        }
+
+        // FlatJson.cs:338-339: a fraction or an exponent is read past whole - its digits 0 to 9, its signs - and kept as
+        // text no field takes, so the rest of the file still reads.
+        [Test]
+        public void AFractionIsReadPastAndTheRestStillReads()
+        {
+            foreach (string number in new[] { "1.09", "2.5e-3", "7E+10" })
+            {
+                Dictionary<string, object> o = FlatJson.Read("{\"ratio\": " + number + ", \"revision\": 4}");
+                Assert.That(o, Is.Not.Null, number);
+                Assert.That(FlatJson.Long(o, "ratio", -1), Is.EqualTo(-1), number + ": no whole number");
+                Assert.That(FlatJson.String(o, "ratio"), Is.EqualTo(number), number + ": kept as its text");
+                Assert.That(FlatJson.Long(o, "revision", 0), Is.EqualTo(4), number);
+            }
+        }
+
+        // FlatJson.cs:352: true, false and null are read only whole and exact - a misspelt word is no value.
+        [Test]
+        public void AMisspeltWordIsNoValue()
+        {
+            foreach (string word in new[] { "ture", "fals", "nul ", "nulx", "tr" })
+                Assert.That(FlatJson.Read("{\"a\": " + word + "}"), Is.Null, word);
+            Assert.That(FlatJson.Bool(FlatJson.Read("{\"a\": true}"), "a", false), Is.True);
+        }
+
+        // IStoreEntitlements.cs:39: a failed query (offline, the store unavailable) lists no product at all - not one empty
+        // one.
+        [Test]
+        public void AFailedQueryListsNoProduct()
+        {
+            StoreQueryResult failed = StoreQueryResult.Failed();
+            Assert.That(failed.Succeeded, Is.False);
+            Assert.That(failed.Owned, Is.Empty);
+        }
+
+        // SmallSaveFile.cs:57: any one of the three copies - the file, its temp, its backup - alone says the file has been
+        // written in the folder; a folder with none has not.
+        [Test]
+        public void AnyOneCopyAloneMeansTheFileWasWritten()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "cryptforge-smallsave-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var file = new SmallSaveFile(folder, "rewards.json");
+                Assert.That(file.AnyCopyExists(), Is.False, "nothing written");
+                file.Write("{}");
+                string path = Path.Combine(folder, "rewards.json");
+                Assert.That((File.Exists(path), File.Exists(path + ".tmp"), File.Exists(path + ".bak")), Is.EqualTo((true, false, false)),
+                    "the first write leaves the file alone");
+                Assert.That(file.AnyCopyExists(), Is.True, "the file alone");
+                File.Move(path, path + ".tmp");
+                Assert.That(file.AnyCopyExists(), Is.True, "the temp alone");
+                File.Move(path + ".tmp", path + ".bak");
+                Assert.That(file.AnyCopyExists(), Is.True, "the backup alone");
+                File.Delete(path + ".bak");
+                Assert.That(file.AnyCopyExists(), Is.False);
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
         }
     }
 }

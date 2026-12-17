@@ -1,4 +1,4 @@
-# Mutants (docs/73 tasks 39, 45 and 55)
+# Mutants (docs/73 tasks 39, 45 and 55, and their loose ends)
 
 A mutation tool of our own, no package. On a copy of the repository (never the worktree) it changes one operator, constant
 or boolean in a pure rule's file, builds `Tools/CombatChecks`, runs the tests that cover the folder, and reports what still
@@ -42,58 +42,27 @@ Each was applied by hand on a copy of main and the tests run against it.
 |---|---|
 | `BellThrallRule.cs:196`, `WasInside = false` to `true` after a ring | **Killed** by `MutantsCombatTests.AGoneRingLeavesNothingBehind` (`Failed: 1` on the mutant). No caller reads `WasInside` outside a ring today (the simulation reads it on `Rang`, just set), so the mutant changed nothing a player sees; the test holds the property to its word. |
 | `UpgradeService.cs:514`, `i < width` to `i <= width` | **Killed** by `MutantsProgressionTests.AnOfferIsNoWiderThanThePoolsWidth`. **Not a bug:** main has `<`. The mutant would offer, outside category mode, the card one past `UpgradePool.WidthAt`: the sixth authored card in a Descent below level 12. In category mode (the foundry as it ships) the width is the whole pool and the two are the same rule. |
-| `DuelCore.cs:567` (832 on today's main), the Ward's `return false` to `return true` | **Not equivalent; a test proposed below, not added** (task 41 is changing the arena's core). The mutant spends a careful side's Cinder Ward whenever its clock comes round, warded or not. On the shipped table (v2) Ilya was always under 70 % by then in the tried seeds, which is why it survived; on v3 it shows: Ilya against Bastion, seed 1, round 1, tick 643, a careful Ward at 562,092 of 799,200 (70.3 %). Main is right; nothing to fix. |
+| `DuelCore.cs:567` (832 on today's main), the Ward's `return false` to `return true` | **Killed** by `MutantsArenaTests.ACarefulWardWaitsUntilTheSideIsHurt` (added after task 41; see below). The mutant spends a careful side's Cinder Ward whenever its clock comes round, warded or not. On the shipped table (v2) Ilya was always under 70 % by then in the tried seeds, which is why it survived; on v3 it shows: Ilya against Bastion, seed 1, round 1, tick 643, a careful Ward at 562,092 of 799,200 (70.3 %). Main is right; nothing to fix. |
 | `AnvilTable.cs:26` (task 39's kill) | **Now a parity check:** `MutantsProgressionTests.TheAnvilsTablesAreTheEconomyModels` reads `Tools/Economy/gear_economy.py`'s `BASE_CHANCE`, `PITY_STEP`, `PITY_CEILING`, `GOLD`, `MATERIAL`, `SALVAGE_GOLD`, `SALVAGE_EMBER`, `SEAL_BONUS`, `SEALS_PER_STRIKE` and `HAMMER_MAX_LEVEL` from the model's source and compares each with `AnvilTable`. A change on either side alone fails it (tried: a material amount, a melt-down's gold, the model's +9 gold). The CI workflow's sparse checkout now holds `Tools/Economy`. |
 
-### The proposed test for the Ward (for `MutantsArenaTests`, after task 41)
+### The Ward's test (added after task 41)
 
-It passes on main and fails on the mutant (`Failed: 1`). It needs `using System.Linq;`.
-
-    // DuelCore.cs:832 (Use, the Ward): a careful side raises its Cinder Ward only when hurt - under
-    // DuelRules.CarefulHealthPermille of its arena health, read from the log as DuelReplay reads it - and never at a
-    // higher share as its clock comes round. Every table that deals the Ward, every foe, both of the foe's policies.
-    [Test]
-    public void ACarefulWardWaitsUntilTheSideIsHurt()
-    {
-        int wards = 0;
-        foreach (ArenaRules rules in new[] { ArenaRules.Current, ArenaRules.SixHeroes, ArenaRules.SharedWeapons })
-        {
-            ArenaFighter Fighter(ArenaHero hero, ArenaPolicy policy) => ArenaResolver.Resolve(ArenaBuild.Ranked(hero.Id,
-                hero.StartingWeaponId, hero.SkillIds, policy, rules.RankedPool(hero).Take(rules.RankedLines), rules.Version), rules);
-            foreach (ArenaHero warded in rules.Heroes.Where(h => h.SkillIds.Contains(ArenaRules.CinderWard)))
-            foreach (ArenaHero foe in rules.Heroes)
-            {
-                for (int seed = 1; seed <= 10; seed++)
-                {
-                    var log = new DuelLog();
-                    DuelCore.BestOfThree(Fighter(warded, ArenaPolicy.Careful), Fighter(foe, (ArenaPolicy)(seed % 2)), seed, log);
-                    long max = 0, health = 0;
-                    foreach (DuelEvent e in log.Events)
-                    {
-                        if (e.Kind == DuelEventKind.RoundStart && e.Side == 0)
-                            max = health = e.Value;
-                        if (e.Side == 1 && (e.Kind == DuelEventKind.Strike || e.Kind == DuelEventKind.Hit ||
-                                            e.Kind == DuelEventKind.Burn || e.Kind == DuelEventKind.Bleed))
-                            health -= e.Value;
-                        if (e.Kind == DuelEventKind.Skill && e.Side == 0 && e.Effect == ArenaEffect.CinderWard)
-                        {
-                            Assert.That(health * 1000, Is.LessThan(max * DuelRules.CarefulHealthPermille),
-                                $"v{rules.Version}, {foe.Id}, seed {seed}, round {e.Round}, tick {e.Tick}: a careful Ward at {health} of {max}");
-                            wards++;
-                        }
-                    }
-                }
-            }
-        }
-        Assert.That(wards, Is.GreaterThan(0), "the careful Ward is raised");
-    }
+`MutantsArenaTests.ACarefulWardWaitsUntilTheSideIsHurt`, as task 45 wrote it, now over v2, v3 and v4 and asserting a careful
+Ward on each table. The mutant is `DuelCore.cs:845` today (`Use`, the `Ward` case, `return false` -> `return true`). It
+passes on main and fails on the mutant (`Failed: 1`: v3, `hero_bastion`, seed 1, round 1, tick 643, a careful Ward at
+562,092 of 799,200). Run table by table on the mutant, only v3 catches it: v2 and v4 pass even over 200 seeds, every foe
+and both of the foe's policies. On those two tables every careful Ward the mutant raises comes when the side is already
+under 70 %, as on main. The test still holds the rule on all three.
 
 ## Task 55: Localisation/, Analytics/, Monetisation/, Core/'s pure rules (2026-12-17)
 
 Seed 55, a sample of 60 a folder, the filter wide (below). Stopped by the lead when the week's budget ran out: Analytics at 57
 of its 60, Core at 38. Every kill below was checked by hand on a copy (the mutant applied, `Failed: 1` on its test, the rest
-passing) but six whose check the stop cut short - `RunTelemetry.cs:1714` and `:1762`, `RewardOfferCoordinator.cs:183`, `:272`
-and `:277`, `ProfileGear.cs:310`: their tests pass on main and fail on the mutant by reading, not yet by a run. The tests are `Tools/CombatChecks/Mutants{Localisation,Analytics,Monetisation,Core}Tests.cs`. "Open" is a survivor
+passing). Six were first checked by reading only, because the stop cut their runs short. The loose ends (below) ran them:
+`RunTelemetry.cs:1714` and `:1762` (1769 and 1817 today) and `RewardOfferCoordinator.cs:183`, `:272` and `:277` fail on
+their mutants as stated. `ProfileGear.cs:310:101` (326 today) did **not**: its column is the `1` of
+`highest == int.MaxValue ? 1`, which `TheNextUidFollowsTheHighestRestored` (uid 5) never reaches, so it survived its test.
+`AUidAtTheTopOfTheRangeStartsTheNextAtOne` now kills it. The line numbers in the tables are task 55's. The tests are `Tools/CombatChecks/Mutants{Localisation,Analytics,Monetisation,Core}Tests.cs`. "Open" is a survivor
 not yet looked at closely: it needs a test or a word, not a fix. `||` is written `\|\|` in the tables.
 
 ### Localisation/: 60 of 397 mutants, 59 built, 40 killed, 19 survived
@@ -140,8 +109,8 @@ Filter: every class whose file names the folder's types (17 classes), less the a
 | `RunTelemetry.cs:1714:89` | `0` -> `1` | Killed: AStrikeWithoutMaterialWritesACountOfNone |
 | `RunTelemetry.cs:1753:27` | `\|\|` -> `&&` | Equivalent: unsubscribed before _disposed is set, and the Anvil raises LineAdded only with an owned piece |
 | `RunTelemetry.cs:1762:35` | `==` -> `!=` | Killed: AMeltedPieceIsLogged |
-| `SessionClock.cs:154:75` | `0` -> `1` | Open: a return without a trip would report an ended length of 1; a test would state it |
-| `TelemetryLog.cs:41:35` | `<` -> `<=` | Open: a buffer of one event would be refused |
+| `SessionClock.cs:154:75` | `0` -> `1` | Killed: AReturnWithoutATripReportsNothing |
+| `TelemetryLog.cs:41:35` | `<` -> `<=` | Killed: ABufferOfOneEventHoldsTheNewest |
 
 ### Monetisation/: 60 of 447 mutants, 58 built, 39 killed, 19 survived
 
@@ -159,11 +128,15 @@ Filter: every class whose file names the folder's types (9 classes), less the ar
 | `RewardOfferCoordinator.cs:183:27` | `0` -> `1` | Killed: ARunWithNoGoldOpensItsOfferAsNoGold |
 | `RewardOfferCoordinator.cs:272:43` | `0` -> `1` | Killed: AClosedScreenKeepsTheNewestRunsAndForgetsItsOwn |
 | `RewardOfferCoordinator.cs:277:23` | `0` -> `1` | Killed: AClosedScreenKeepsTheNewestRunsAndForgetsItsOwn |
-| `FlatJson.cs:335:49`, `:338:108`, `:339:51`, `:339:68`, `:352:50` | number and word edges | Open: the reader's edges (a lone `-`, a fraction read past, a word cut at the end) - no file the game writes has them |
-| `IStoreEntitlements.cs:39:72` | `0` -> `1` | Open: a failed query would list one empty product |
+| `FlatJson.cs:335:49` | `1` -> `2` | Killed: ALoneMinusIsNoNumberAndOneDigitAfterItIs (the mutant reads a lone `-` as text and refuses `-5`) |
+| `FlatJson.cs:338:108` | `\|\|` -> `&&` | Killed: AFractionIsReadPastAndTheRestStillReads (the mutant stops at a fraction's digits and loses the file) |
+| `FlatJson.cs:339:51` | `>=` -> `>` | Killed: AFractionIsReadPastAndTheRestStillReads (`1.09`) |
+| `FlatJson.cs:339:68` | `<=` -> `<` | Killed: AFractionIsReadPastAndTheRestStillReads (`1.09`) |
+| `FlatJson.cs:352:50` | `\|\|` -> `&&` | Killed: AMisspeltWordIsNoValue (the mutant reads `ture` as true) |
+| `IStoreEntitlements.cs:39:72` | `0` -> `1` | Killed: AFailedQueryListsNoProduct |
 | `RewardOfferRule.cs:54:26` | `>` -> `>=` | Equivalent: at int.MaxValue both give int.MaxValue |
-| `SmallSaveFile.cs:57:59` | `\|\|` -> `&&` | Open: a folder with only the file would read as never written |
-| `RewardOfferCoordinator.cs:320:24` | `true` -> `false` | **Comment and code disagree** (proposed, not applied): `ReportLeftOffer` says "True when a line was written", yet returns true with no telemetry sink, when nothing is written. The one caller (MonetisationRuntime) ignores the answer: nothing a player sees. Either return false there or reword the comment |
+| `SmallSaveFile.cs:57:59` | `\|\|` -> `&&` | Killed: AnyOneCopyAloneMeansTheFileWasWritten (a first write leaves the file alone, which the mutant reads as never written) |
+| `RewardOfferCoordinator.cs:320:24` | `true` -> `false` | **Fixed:** `ReportLeftOffer` said "True when a line was written" but returned true with no telemetry sink, when nothing is written. It now returns false there; the record is still cleared and the ledger written. The one caller (MonetisationRuntime) ignores the answer, so no behaviour changed. AnOfferLeftOpenIsForgottenWithoutASinkAndWritesNothing kills `false` -> `true` |
 
 ### Core/: 38 of 543 mutants, 38 built, 23 killed, 15 survived
 
@@ -182,19 +155,21 @@ Filter: every class whose file names the profile, the run state, the climb state
 | `ProfileGear.cs:114:30` | `0` -> `1` | Killed: TheAnvilsDrawIndexWrapsToZero |
 | `ProfileGear.cs:122:79` | `0` -> `1` | Killed: ADroppedItemStartsAtLevelZeroWithNoPity |
 | `ProfileGear.cs:166:24` | `<` -> `<=` | Killed: SpendingNoBoosterChangesNothing |
-| `ProfileGear.cs:310:101` | `1` -> `2` | Killed: TheNextUidFollowsTheHighestRestored |
+| `ProfileGear.cs:310:101` | `1` -> `2` | Killed: AUidAtTheTopOfTheRangeStartsTheNextAtOne (not TheNextUidFollowsTheHighestRestored, which kills `highest + 1` -> `+ 2`) |
 | `ProfileGear.cs:350:110` | `>` -> `=` | Equivalent: an empty array gives no lines, and the lines' own count check (> 0) drops it |
-| `PlayerProfile.cs:274:26` | `<` -> `<=` | Open |
-| `ProfileSkills.cs:45:75` | `3` -> `4` | Open, worth a test: the mutant reads skill 3's toast as never shown, so its first-run toast would show every run |
+| `PlayerProfile.cs:274:26` | `<` -> `<=` | Killed: AGearOperationThatCostsNoGoldIsPaid (`TrySpendGold(0)`; the mutant throws) |
+| `ProfileSkills.cs:45:75` | `3` -> `4` | Killed: SkillThreesToastIsShownOnce (the mutant reads skill 3's toast as never shown, so its first-run toast would show every run) |
 
 ### The arena (v3: ArenaRules, DuelCore, ArenaDefinitions, ArenaKinds), survivors only
 
-Stopped at 8 of 1,257 sampled 60 (1 killed, 2 did not build). Task 41 is changing DuelCore, so no test was added:
+Stopped at 8 of 1,257 sampled 60 (1 killed, 2 did not build). Task 41 was changing DuelCore, so task 55 added no test. The
+loose ends killed all five with tests in `MutantsArenaTests`, each run on its mutant (`Failed: 1`). Lines are task 55's
+(`ArenaDefinitions.cs:98` is 102 today and `ArenaRules.cs:194` is 201):
 
-| Survivor | Change | Note |
+| Survivor | Change | Verdict |
 |---|---|---|
-| `ArenaDefinitions.cs:37:32` | `\|\|` -> `&&` | A hero's negative reach or plate is refused only when both are negative: no table passes one |
-| `ArenaDefinitions.cs:41:24` | `<=` -> `<` | A hero of 0 health is let through: no table has one |
-| `ArenaDefinitions.cs:98:49` | `0` -> `1` | A weapon's validation: no table passes such a value |
-| `ArenaKinds.cs:118:19` | `11` -> `12` | An enum value (`Healing`) moved: nothing the tests cover stores it by number |
-| `ArenaRules.cs:194:48` | `>` -> `>=` | The ranked level at the gear table's top is refused: no table sets it |
+| `ArenaDefinitions.cs:37:32` | `\|\|` -> `&&` | Killed: AHeroWithANegativeReachOrPlateIsRefused (the mutant refused one only when both are negative) |
+| `ArenaDefinitions.cs:41:24` | `<=` -> `<` | Killed: AHeroOfNoHealthIsRefused |
+| `ArenaDefinitions.cs:98:49` | `0` -> `1` | Killed: AWeaponThatStrikesEveryTickIsAWeapon (`intervalTicks <= 1`: the mutant refused an interval of 1) |
+| `ArenaKinds.cs:118:19` | `11` -> `12` | Killed: TheArenasStatsAreTheGearsByNameAndNumber. `ArenaBuildTests.TheGearTablesAreTheGamesOwn` compares the tables index by index and passes on the mutant. With the mutant, `TryParse("healing")` gives a value that is not `ArenaStat.Healing` |
+| `ArenaRules.cs:194:48` | `>` -> `>=` | Killed: TheRankedLevelMayBeTheGearTablesTop (`WithRanked(9, ...)`) |
