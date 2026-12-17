@@ -2,10 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace Cryptforge.Mutants;
 
-// One change to one place of a source file: an operator swapped, a constant moved by one, a boolean flipped.
+// One change to one place of a source file: an operator swapped, a constant moved by one, a boolean flipped. Written with
+// its column, counted from 1 (docs/73 task 55: a line holds `0` three times, and the line alone did not say which).
 public sealed record Mutant(string File, int Line, int Column, string From, string To, string Kind)
 {
-    public override string ToString() => $"{Path.GetFileName(File)}:{Line}: {Kind} `{From}` -> `{To}`";
+    public override string ToString() => $"{Path.GetFileName(File)}:{Line}:{Column + 1}: {Kind} `{From}` -> `{To}`";
 }
 
 public static class Mutator
