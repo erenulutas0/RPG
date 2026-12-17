@@ -39,7 +39,8 @@ namespace Cryptforge.Core
         public int startFloor;
         public int roomsOnEarlierFloors;
         public int hallsOnEarlierFloors;
-        // FoundryMap.OutworksChannelOpen (docs/75 section 4): a static, so a resumed process must be told.
+        // FoundryMap.OutworksChannelOpen at the gate (docs/75 section 4): shut at every gate, the Outworks' phase opening and
+        // shutting it. A resume never sets the static; it refuses a checkpoint where this is true (docs/75 section 14).
         public bool outworksChannelOpen;
         // Whether the climb has the new floors placed (development/floors-4-5.txt, EncounterController.PlacesNewFloors): the
         // chain of floors below the gate. A resume under the other chain is refused.

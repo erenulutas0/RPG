@@ -212,25 +212,7 @@ namespace Cryptforge.Core
         public LootDeposit DepositLoot(int[] materials, int[] boosters, IReadOnlyList<ItemDrop> items)
         {
             var deposit = new LootDeposit();
-            bool changed = false;
-            for (int i = 0; materials != null && i < materials.Length && i < GearCurrency.MaterialCount; i++)
-            {
-                if (materials[i] < 0)
-                    throw new ArgumentOutOfRangeException(nameof(materials));
-                if (materials[i] == 0)
-                    continue;
-                Gear.AddMaterial((MaterialKind)i, materials[i]);
-                changed = true;
-            }
-            for (int i = 0; boosters != null && i < boosters.Length && i < GearCurrency.BoosterCount; i++)
-            {
-                if (boosters[i] < 0)
-                    throw new ArgumentOutOfRangeException(nameof(boosters));
-                if (boosters[i] == 0)
-                    continue;
-                Gear.AddBooster((BoosterKind)i, boosters[i]);
-                changed = true;
-            }
+            bool changed = AddLootQuietly(materials, boosters);
             for (int i = 0; items != null && i < items.Count; i++)
             {
                 ItemDrop drop = items[i];
@@ -258,6 +240,48 @@ namespace Cryptforge.Core
             if (changed)
                 Changed?.Invoke();
             return deposit;
+        }
+
+        // The run's bank at a gate or at the run's end (RunBank): its gold, materials and boosters (null for none) as one
+        // change, so one save carries them all, with the climb ledger the bank moved just before (docs/75 section 14). Gold
+        // adds as Deposit does; nothing to add raises nothing.
+        public void DepositSecured(int gold, int[] materials, int[] boosters)
+        {
+            if (gold < 0)
+                throw new ArgumentOutOfRangeException(nameof(gold));
+            bool changed = AddLootQuietly(materials, boosters);
+            if (gold > 0)
+            {
+                Gold += gold;
+                changed = true;
+            }
+            if (changed)
+                Changed?.Invoke();
+        }
+
+        // Materials and boosters by kind (null for none) without raising Changed; whether any was added.
+        private bool AddLootQuietly(int[] materials, int[] boosters)
+        {
+            bool changed = false;
+            for (int i = 0; materials != null && i < materials.Length && i < GearCurrency.MaterialCount; i++)
+            {
+                if (materials[i] < 0)
+                    throw new ArgumentOutOfRangeException(nameof(materials));
+                if (materials[i] == 0)
+                    continue;
+                Gear.AddMaterial((MaterialKind)i, materials[i]);
+                changed = true;
+            }
+            for (int i = 0; boosters != null && i < boosters.Length && i < GearCurrency.BoosterCount; i++)
+            {
+                if (boosters[i] < 0)
+                    throw new ArgumentOutOfRangeException(nameof(boosters));
+                if (boosters[i] == 0)
+                    continue;
+                Gear.AddBooster((BoosterKind)i, boosters[i]);
+                changed = true;
+            }
+            return changed;
         }
 
         internal ItemInstance AddItemQuietly(ItemDrop drop)

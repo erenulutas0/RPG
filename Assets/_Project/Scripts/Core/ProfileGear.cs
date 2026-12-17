@@ -40,9 +40,12 @@ namespace Cryptforge.Core
         // are in the profile, and the deepest gate whose deposit is. A floor resumed from its gate plays the loot stream again
         // from the gate's index; the ledger keeps a moment, or a gate, from banking twice. The bank changes it just before
         // the deposit it guards, whose save carries both. 0, 0, 0 in a profile written before it: everything banks.
+        // A climb whose run has ended keeps its seed with every moment and every gate banked (int.MaxValue, EndClimb): a
+        // checkpoint it left behind is refused (docs/75 section 14).
         public int ClimbSeed { get; private set; }
         public int ClimbLootMoments { get; private set; }
         public int ClimbGateFloor { get; private set; }
+        public bool ClimbEnded => ClimbGateFloor == int.MaxValue;
 
         public int Material(MaterialKind kind) => _materials[(int)kind];
         public int Booster(BoosterKind kind) => _boosters[(int)kind];
@@ -204,6 +207,19 @@ namespace Cryptforge.Core
             ClimbLootMoments = moment == int.MaxValue ? int.MaxValue : moment + 1;
             return true;
         }
+
+        // The climb's run has ended (docs/75 section 14): nothing more of it banks, and no checkpoint of it is resumed. Set
+        // just before the run's end deposit, whose save carries it.
+        internal void EndClimb(int seed)
+        {
+            ClimbSeed = seed;
+            ClimbLootMoments = int.MaxValue;
+            ClimbGateFloor = int.MaxValue;
+        }
+
+        // Whether a gate of this climb past the floor is in the profile already (docs/75 section 14): banked before a kill
+        // that left the checkpoint of an earlier gate, the floor since replayed. Another climb's ledger has none.
+        internal bool GateBankedPast(int seed, int floor) => seed == ClimbSeed && ClimbGateFloor > floor;
 
         // Whether the climb's gate on this floor is new to the profile, marking it banked if so (task 38's finding 4: a kill
         // between a gate's deposit and its checkpoint replays the floor, and its gate must not bank again).

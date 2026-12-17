@@ -1673,8 +1673,9 @@ namespace Cryptforge.Core
                 return;
             }
 
-            Run.SecureGold();
-            Loot.Secure();
+            // The gate's gold and loot secured and banked as one deposit, one save with the climb ledger's gate (docs/75
+            // section 14).
+            Bank.SecureGate();
             // Before the floor changes: the glyph goes out with the floor it was drawn on (the review of 2026-12-04: it
             // burned on into the next floor at the old floor's spot, where the simulation put it out).
             _ability.LeaveFloor();
@@ -1822,6 +1823,13 @@ namespace Cryptforge.Core
                 return $"hero '{checkpoint.HeroId}' is not playable";
             if (Profile.Gear.ClimbSeed != checkpoint.Seed)
                 return "the profile's climb ledger is another climb's";
+            // docs/75 section 14: a checkpoint whose deletion failed as its run ended (RunCheckpointStore.Clear).
+            if (Profile.Gear.ClimbEnded)
+                return "the profile's climb ledger says the climb ended";
+            // The Outworks' channel is shut at every gate (its phase opens and shuts it); a checkpoint saying otherwise is
+            // not of this build's gates, and the static has no owner on a resume to shut it (docs/75 section 14).
+            if (state.outworksChannelOpen)
+                return "the Outworks' channel was open at its gate";
             if (state.placesNewFloors != _encounters.PlacesNewFloors)
                 return "the chain of floors changed (development/floors-4-5.txt)";
             if (checkpoint.Floor < 2 || _encounters.ResolveStartFloor(checkpoint.Floor) != checkpoint.Floor)
@@ -1905,8 +1913,10 @@ namespace Cryptforge.Core
 
         // The floor's part, after the encounter has entered the checkpoint's floor and every service is made: the climb
         // above it (the floor it began on, the rooms behind it, the encounters' count and clock, the halls checked), the hero
-        // where it stood at the gate (before the first wave forms round it), the pit's clock, the chests, and the Outworks'
-        // channel (a static, docs/75 section 4). Then the first wave comes in, or waits for an offer the gate left open.
+        // where it stood at the gate (before the first wave forms round it), the pit's clock and the chests. The Outworks'
+        // channel (a static, docs/75 section 4) is shut at every gate and stays as the load left it: ResumeProblem refuses a
+        // checkpoint that says it was open (docs/75 section 14). Then the first wave comes in, or waits for an offer the gate
+        // left open.
         private void FinishResume(HeroMovementInput movement)
         {
             RestoreClimbStep(() =>
@@ -1921,7 +1931,6 @@ namespace Cryptforge.Core
                 if (Pit != null && Pit.Clock != null)
                     Pit.Clock.RestoreClimb(state.pitSecondsBits);
                 Chests()?.RestoreClimb(state.chest);
-                FoundryMap.OutworksChannelOpen = state.outworksChannelOpen;
             });
             if (_resumeFailed)
             {
