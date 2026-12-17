@@ -259,6 +259,17 @@ namespace Cryptforge.Core
         public static Cryptforge.Progression.SharedWeaponsJoin SharedWeaponsWhen() =>
             SharedWeapons() ? Cryptforge.Progression.SharedWeaponsJoin.Always : Cryptforge.Progression.SharedWeaponsJoin.Never;
 
+        // docs/73 task 51 (docs/74 section 12): any text in it but "off" has the local arena fight under the six heroes'
+        // table, ArenaTables.Local(true) - ArenaRules.SixHeroes, version 3: the ladders' and the open offers' rivals drawn
+        // from all six, a build of any of them, six hero cards on the arena's build page, a save carried across the switch
+        // restamped to the table (ArenaSaveStore.Load). Which of the four new heroes the player may take stays their own
+        // switches' (nix.txt, bastion.txt, voltwright.txt, beaconkeeper.txt): without one, its hero is a rival only. Read
+        // as the arena opens. Only the Editor and a development build look; nothing without the file, so a release build
+        // and the default batch fight under ArenaRules.Current as shipped.
+        public const string ArenaSixHeroesFileName = "arena-six.txt";
+        public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
+        public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

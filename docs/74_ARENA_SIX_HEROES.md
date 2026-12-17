@@ -452,7 +452,8 @@ weapon's six average 50 %. The misses are in the spread inside each mean.
 **The switch.** `ArenaTables.Local(bool)` is the table the phone's local arena fights under, as the server's `Server:Rules` is
 its. Off, it is `ArenaRules.Current` itself, version 2. On, it is `ArenaRules.SixHeroes`, version 3. `ArenaTables.Named` reads the
 server's names, "current" (or nothing) and "six". Any other name gives null, "shared" included: table v4 stays research and is not
-on the phone. Nothing in the scene reads the switch yet; the lead wires it (below).
+on the phone. The scene reads it behind `development/arena-six.txt` since the wiring below (2026-12-17, "Wired in the
+scene").
 
 **What is behind it.** Every piece already took a table; the switch only names it.
 - **The rivals.** `ArenaRivals.Ranked` and `Open` draw a hero from the table's heroes. Under v3 the training ladder, the open
@@ -529,9 +530,13 @@ The tests failed first. They were run against the code without each piece:
 
 ### What the lead wires (scene-side files that Tools/CombatChecks does not compile)
 
+Every item below is wired (2026-12-17); each says where. "Wired in the scene", after the list, says how and with which tests.
+
 1. **The switch.** In `DevelopmentStart`, for example `ArenaSixHeroesFileName = "arena-six.txt"` with
    `ArenaSixHeroes() => SwitchOn(...)`, as the hero switches are made. Or the file's first line through `ArenaTables.Named(line) ??
    ArenaRules.Current`.
+   **Wired:** the first way. `DevelopmentStart.ArenaSixHeroesFileName`, `ArenaSixHeroesPath` and `ArenaSixHeroes()`, through
+   `SwitchOn`: any text but "off". Behind the one gate, so a release build never reads it.
 2. **`ArenaScreen`** keeps one `_rules = ArenaTables.Local(DevelopmentStart.ArenaSixHeroes())`, read when it opens, and uses it at
    each of today's `ArenaRules.Current` or default (line numbers at 17c3f28e):
    - **The store.** `LoadSave` (226): `_store.Load(NewSeed(), _rules)`.
@@ -544,19 +549,26 @@ The tests failed first. They were run against the code without each piece:
      (632).
    - **The hero cards.** The build page has two hero cards (`_heroCards = new Choice[2]`, line 87, laid out in `BuildBuildPage`
      at 822-827). Six need a layout. `MaxWeapons` 3 is enough: each new hero carries one weapon.
+
+   **Wired:** all of the above. `_rules` is set first thing in `Initialize`, before the canvas is built, and every listed line
+   reads it. The only `ArenaRules.Current` left in `ArenaScreen` is `_rules`' starting value. The six cards are laid out in "Wired in the scene" below.
 3. **Who may be played.** `Playable` takes a hero only when its `HeroDefinition` is loaded, and a new hero's definition loads
    behind its own switch (`nix.txt`, `bastion.txt`, `voltwright.txt`, `beaconkeeper.txt`). So with the arena's switch alone, the
    new heroes are rivals but not the player's. With a hero's switch too, the player may take it. The rivals need nothing: their
    names come from `ArenaText`'s fallback, and a hero with no definition is drawn as the painted Vanguard (`ArtFor`'s fallback).
-4. **Proposed, not made (scene-side):**
+   **Wired as written:** `Playable` reads `_rules` and is otherwise unchanged. A new hero's card is shown either way. It is
+   picked only where the hero's own switch loaded its definition; without that, the card reads "Locked" and does nothing.
+4. **Proposed, not made (scene-side).** **Both made (2026-12-17):**
    - `DuelPlaybackView.Show(DuelEvent)` (around line 442) draws nothing for a `Bleed` payment. The bars are right now (the fix above). A
      number as a burn's, in the wound's red:
      `case DuelEventKind.Bleed: ShowNumber(1 - side, DuelNumbers.Points(e.Value).ToString(), new Color(.9f, .2f, .25f, 1f), 40); break;`.
      Docs/74 section 7's other events (`Primed`, `Wound`, `Turned`, `Retort`, `Mark`, `Kindle`) draw shapes, not words. A Coil
      Anchor tick and a flare are Hits and already show.
+     **Made:** the case as proposed, its red named `DuelPlaybackView.BleedColour`.
    - `DuelFigure` (line 86) reads the weapon from `ArenaRules.Current`: a new weapon gets a 1 s strike and, on the painted
      Vanguard, the sword and buckler. `ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId)` gives the
      strike its time.
+     **Made:** that line.
    - `DuelPlaybackView._rules` (line 71) may stay `Current`: it reads only the boons, Forge Burst and Flame Sigil, the same in
      both tables.
 
@@ -566,3 +578,52 @@ The tests failed first. They were run against the code without each piece:
 - `Resources/Localisation/Strings.txt`: 30 rows.
 
 All are pure and compiled by Tools/CombatChecks. `ArenaProfileBuild` needed no change: it already took a table.
+
+### Wired in the scene (2026-12-17)
+
+**The switch.** `<profile folder>/development/arena-six.txt`. Any text but "off" turns it on, as with the hero switches; an empty
+file, "off" or no file leaves it off. It is read once, when the arena opens. Only the Editor and a development build look. To
+let the player take a new hero, turn on that hero's own switch too:
+
+    adb shell "echo on > /sdcard/Android/data/com.cryptforge.prototype/files/development/arena-six.txt"
+    adb shell "echo on > /sdcard/Android/data/com.cryptforge.prototype/files/development/nix.txt"
+
+**The six cards.** The two cards are laid out exactly as before: same loop, same numbers. Six cards stand three across in two
+rows, in the weapon chips' columns: 310 x 196 each, rows 208 apart. In each card the portrait fills the top 55 % and the name
+and its second line sit under it. A hero with no portrait loaded (a rival only) has its words across the whole card. The grid
+ends at 634, which is 174 lower than the two cards' 460. Every row under it moves down by those 174: the weapon, lines and
+policy headings, the chips and the note. The policy chips then end at 1,558, clear of Continue at 1,650, which stays where it
+was. The switch-off path adds 0, so every position is the same number as before.
+
+**Why the switch-off path cannot change.** `ArenaTables.Local(false)` is `ArenaRules.Current` itself: the same object every
+call defaulted to, given by name now. The changes that touch the scene with the switch off:
+- `Opponents` now gets the table. Given `Current`, it offers what it offered without one (the EditMode proof above). The only
+  difference is that it no longer offers a past hero `Current` does not know, and such a hero exists only after the switch
+  was on.
+- The `DuelFigure` fallback reads `SixHeroes` only for a weapon `Current` does not know, and a v2 duel has none.
+- The `Bleed` number shows only on a `Bleed` event, and a v2 log has none.
+
+**The tests.**
+- PlayMode `ArenaScreenTests` (all of it), unchanged. The switch is off in every one, since each test has a new profile folder.
+- PlayMode `ArenaScreenSixHeroesTests`, new:
+  - `TheSwitchShowsSixHeroCardsAndNixFightsARankedFightUnderV3`, with arena-six.txt and nix.txt on and a v2 arena save
+    (seed 51) from before the switch:
+    - the screen's table is `SixHeroes`, and the save is the player's own, restamped to v3 with its training rivals drawn from
+      all six;
+    - six cards, in order, at their grid places, with no button overlapping another or a heading, all inside the surface;
+      every label fits in English and Turkish, and none shows a key;
+    - Vanguard, Ilya and Nix can be picked; the Bastion, Voltwright and Beaconkeeper cards read "Locked" and picking one does
+      nothing;
+    - Nix is picked: Daggers, three lines, Continue;
+    - ranked fights under v3, at most 8, until one is decided and one has bled. Each record carries v3 and its hash, and the
+      log played is the fight's own. A bleed's payment shows over the wounded in `BleedColour`. A decided fight's summary lines
+      are `DuelSummary.Line` word for word, with no placeholder left. The save on disk holds every fight as v3.
+  - `WithTheSwitchOffTheArenaIsAsShipped`, with the file saying "off" and nix.txt on:
+    - the table is `Current`, and the v2 save's rivals are the same hash for hash;
+    - two heroes on two cards, every position as before;
+    - one fight under v2.
+- EditMode `DevelopmentSwitchTests`: the release-build test now writes arena-six.txt as well, and a new
+  `TheArenaSixFileHasTheLocalArenaFightUnderTheSixHeroesTable` checks the file's values.
+
+**Not done.** The new heroes' rendered sets in the duel are read through `ArtFor` as written. Nix's set (with nix.txt on) is the
+first new set the duel has drawn. A rival without its own switch is drawn as the painted Vanguard, as section 12 says.

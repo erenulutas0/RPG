@@ -65,6 +65,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.BeaconkeeperPath, "on");
                 Write(DevelopmentStart.ProgressionPath, "on");
                 Write(DevelopmentStart.SharedWeaponsPath, "on");
+                Write(DevelopmentStart.ArenaSixHeroesPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -91,6 +92,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Progression(), Is.True, "docs/67's progression lever.");
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                     Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three in the pool.");
+                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -121,6 +123,9 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                     Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "The shipped pool in a release build.");
+                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "The shipped arena's table in a release build.");
+                Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
+                    Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -304,6 +309,28 @@ namespace Cryptforge.Tests
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                 Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "A release build ignores it.");
+        }
+
+        // docs/73 task 51's arena-six.txt (docs/74 section 12): any text in it but "off" has the local arena fight under the
+        // six heroes' table, ArenaTables.Local(true); no file, nothing in it or "off" is ArenaRules.Current itself, the very
+        // object every default reads. A release build ignores the file.
+        [TestCase("on", true)]
+        [TestCase("six", true)]
+        [TestCase("  yes \n", true)]
+        [TestCase("off", false)]
+        [TestCase("   ", false)]
+        public void TheArenaSixFileHasTheLocalArenaFightUnderTheSixHeroesTable(string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "No file, the shipped table.");
+            Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()), Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
+            Write(DevelopmentStart.ArenaSixHeroesPath, text);
+            Assert.That(Path.GetFileName(DevelopmentStart.ArenaSixHeroesPath), Is.EqualTo("arena-six.txt"));
+            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.EqualTo(on));
+            Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
+                Is.SameAs(on ? Cryptforge.Arena.ArenaRules.SixHeroes : Cryptforge.Arena.ArenaRules.Current));
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);
