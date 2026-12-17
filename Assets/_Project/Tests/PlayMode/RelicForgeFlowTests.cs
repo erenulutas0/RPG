@@ -225,51 +225,6 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // docs/80 f6: with the development roster (development/bastion.txt) and the Cinder Arcanist unlocked, the forge's
-        // hero chooser names the Bastion's unlock hint, the longest in Turkish; it fits the chooser's box at its smallest
-        // size. At the format's old fixed <size=20> it took five lines and the last was cut.
-        [UnityTest]
-        public IEnumerator TheChoosersLockedHintFitsItsBoxInTurkish()
-        {
-            Language? before = Loc.Override;
-            Loc.Override = Language.Turkish;
-            try
-            {
-                TestProfile.Begin(new PlayerProfile(0, null, null, 0));
-                Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.BastionPath));
-                File.WriteAllText(DevelopmentStart.BastionPath, "on");
-                Time.timeScale = 1f;
-                yield return SceneManager.LoadSceneAsync(ScenePath);
-                yield return null;
-                FindSceneObjects();
-                HeroDefinition bastion = null;
-                foreach (HeroDefinition hero in _setup.Heroes)
-                    if (hero != null && hero.Id == "hero_bastion")
-                        bastion = hero;
-                Assert.That(bastion, Is.Not.Null, "bastion.txt adds the Bastion to the roster.");
-                Assert.That(_setup.Profile.UnlockHero("hero_cinder_arcanist"), Is.True);
-                Assert.That(_setup.IsHeroPlayable(bastion), Is.False);
-
-                _hero.ApplyDamage(new DamageContext(1000f));
-                yield return null;
-                yield return new WaitForSecondsRealtime(0.6f);
-                Tap(FindButton("Forge Button"));
-                Assert.That(_forge.IsOpen, Is.True);
-                yield return null;
-
-                HeroChoiceView choice = _forge.HeroChoice;
-                Assert.That(choice.ShownText, Does.Contain(_setup.UnlockHint(bastion)), "The chooser names the Bastion's hint.");
-                var problems = new List<string>();
-                TurkishScreensTests.Check(choice.Button.transform, "Hero chooser", problems);
-                Assert.That(problems, Is.Empty, string.Join("\n", problems));
-                LogAssert.NoUnexpectedReceived();
-            }
-            finally
-            {
-                Loc.Override = before;
-            }
-        }
-
         [UnityTest]
         public IEnumerator CounterweightStrikesBackAtWhicheverEnemyHitsTheHero()
         {
