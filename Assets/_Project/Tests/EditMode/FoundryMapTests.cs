@@ -605,5 +605,80 @@ namespace Cryptforge.Tests
             FoundryMap.ToDesign(placements[0].X,placements[0].Y,out _,out float bv);
             Assert.That(bv,Is.EqualTo(ev).Within(.001f),"The boss walks out on the door's axis.");
         }
+
+        // docs/73 task 48: Segment's broad phase skips only slab tests whose answers it knows, so it never changes an answer.
+        // Each query is asked with it on and off - lines across the court and its void, short steps, points, and lines
+        // running along a room's, an island's, a corner cut's or the bridge's edge within a few hundredths of where the
+        // broad phase decides - with the channel open and shut. Run in Unity, this holds the claim in the Editor's Mono too.
+        [Test] public void TheBroadPhaseNeverChangesAnAnswer()
+        {
+            var random=new System.Random(48);
+            float Between(float low,float high)=>low+(float)random.NextDouble()*(high-low);
+            float[] margins={0f,.6f,.65f,HeroMotion.EdgeMargin+.02f,1.5f};
+            var edges=new System.Collections.Generic.List<float>();
+            for(int r=0;r<FoundryMap.RectangleCount;r++)for(int k=0;k<4;k++)edges.Add(FoundryMap.Bound(r,k));
+            for(int i=0;i<FoundryMap.WorkIslandCount;i++)for(int k=0;k<4;k++)edges.Add(FoundryMap.WorkIslandBound(i,k));
+            // Across (u - v): the bridge's sides, the court's corner cuts; along (u + v): the bridge's ends, the corner cuts.
+            const int west=FoundryMap.West,south=FoundryMap.South,east=FoundryMap.East,north=FoundryMap.North;
+            const int cut=FoundryMap.CornerCut,northCut=FoundryMap.NorthCornerCut;
+            float[] slantEdges=
+            {
+                -FoundryMap.BridgeHalfWidth,FoundryMap.BridgeHalfWidth,west-north+northCut,east-south-cut,
+                FoundryMap.BridgeStart,FoundryMap.BridgeEnd,west+south+cut,east+north-northCut
+            };
+            int asked=0,open=0,differ=0;string first=null;
+            for(int n=0;n<40000;n++)
+            {
+                float margin=margins[n%margins.Length];
+                float u=Between(-70f,32f),v=Between(-24f,22f),tu,tv;
+                switch(n/margins.Length%5)
+                {
+                    case 0:tu=Between(-70f,32f);tv=Between(-24f,22f);break;
+                    case 1:tu=u+Between(-.5f,.5f);tv=v+Between(-.5f,.5f);break;
+                    case 2:tu=u;tv=v;break;
+                    case 3:
+                    {
+                        // Both ends just inside or outside one of a box's edges, offset by the margin either way.
+                        float edge=edges[random.Next(edges.Count)]+margin*random.Next(-1,2);
+                        float a=edge+Between(-.03f,.03f),b=edge+Between(-.03f,.03f),along=Between(-70f,32f);
+                        if(random.Next(2)==0){u=a;tu=b;tv=along;}else{v=a;tv=b;tu=along;}
+                        break;
+                    }
+                    default:
+                    {
+                        // The same at the slanted edges, u - v across and u + v along: the bridge's sides and ends, then
+                        // the court's corner cuts.
+                        int side=random.Next(slantEdges.Length);
+                        bool bridge=side%4<2;
+                        float edge=slantEdges[side]+margin*random.Next(-2,3);
+                        float a=edge+Between(-.03f,.03f),b=edge+Between(-.03f,.03f),across0,across1,along0,along1;
+                        if(side<4)
+                        {
+                            across0=a;across1=b;
+                            along0=bridge?Between(-80f,-10f):Between(-50f,35f);along1=bridge?Between(-80f,-10f):Between(-50f,35f);
+                        }
+                        else
+                        {
+                            along0=a;along1=b;
+                            across0=bridge?Between(-10f,10f):Between(-50f,30f);across1=bridge?Between(-10f,10f):Between(-50f,30f);
+                        }
+                        u=(along0+across0)*.5f;v=(along0-across0)*.5f;tu=(along1+across1)*.5f;tv=(along1-across1)*.5f;
+                        break;
+                    }
+                }
+                FoundryMap.ToFloor(u,v,out float x,out float y);FoundryMap.ToFloor(tu,tv,out float tx,out float ty);
+                bool channel=n%2==1;
+                bool segment=FoundryMap.Segment(x,y,tx,ty,margin,channel),contains=FoundryMap.Contains(x,y,margin,channel);
+                bool fullSegment=FoundryMap.SegmentInFull(x,y,tx,ty,margin,channel),fullContains=FoundryMap.ContainsInFull(x,y,margin,channel);
+                asked++;
+                if(segment)open++;
+                if(segment==fullSegment&&contains==fullContains)continue;
+                differ++;
+                first=first??$"({x:R}, {y:R}) -> ({tx:R}, {ty:R}), margin {margin:R}, channel {channel}: "+
+                    $"segment {segment} against {fullSegment}, contains {contains} against {fullContains}";
+            }
+            Assert.That(differ,Is.Zero,first);
+            Assert.That(open,Is.GreaterThan(asked/10).And.LessThan(asked*9/10),"The queries ask both answers.");
+        }
     }
 }
