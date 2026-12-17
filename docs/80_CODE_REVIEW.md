@@ -244,7 +244,7 @@ only from the next frame, so strikes land either way.
 | e2 | `UI/Arena/OpenMapView.cs:74-75, 104-105`, labels from `Art/OpenMapGreybox.cs` `PlanMarkers` (825-826) and `LabelOf` | Developer letters ("E", "S", "A1", "P'", "#" and others) beside the open map's markers, not from the string table | **Not seen by players** (downgraded 2026-12-17, task 46): `Build(map, stone.IsComplete, !objects)` passes `stone.IsComplete` as `painted`, and a label is planned only `if (!painted)`. The letters show only when `stone.IsComplete` is false; the lead's check below says when that is | **Left as it is.** Scene code, not compiled by `Tools/CombatChecks`. Should an open map ever ship without its stone, hide the labels outside development builds or give the letters keys |
 
 **The lead's check of e2 (2026-12-17):** not seen by players. `OpenMapView` passes `stone.IsComplete` as `painted`, and labels are
-planned only when `painted` is false. Floors 4 and 5 are the only shipped open maps, and both have all three textures in
+planned only when `painted` is false. Floors 4 and 5 are the only built open maps (behind `development/floors-4-5.txt`, not shipped), and both have all three textures in
 `PlatformMaterials.asset` (`_choirStone`, `_observatoryStone`: ChoirPaving/Masonry/CopingV1 and ObservatoryPaving/Masonry/CopingV1, all
 tracked). The letters show only on an open map without its stone, which today means `development/open-map.txt` on floors 1-3. Left as it is.
 
@@ -269,7 +269,8 @@ tracked). The letters show only on an open map without its stone, which today me
 dokunulursa ikinci dokunuş alttaki 2. yetenek ya da zıplama düğmesine düşüyor ve yeteneği boşa harcatıyor. Geri kalanlar yalnız
 geliştirme anahtarlarının (arena.txt, resume.txt) ya da henüz kapalı öğelerin arkasında (stamina yazısı "HAREKET" kutusuna
 sığmıyor). Hiçbiri `Tools/CombatChecks`'in derlediği bir dosyada değil; kod değişmedi, düzeltmeler lead'e önerildi.
-**2026-12-17:** f1'i lead düzeltti; f2-f6 de düzeltildi, her biri bir PlayMode testiyle (tablonun Done sütunu). Bölüm (b)'deki
+**2026-12-17:** f1'i lead düzeltti; f2-f5 de düzeltildi, her biri bir PlayMode testiyle (tablonun Done sütunu). f6'ya
+oyuncu ulaşamıyor: boyut 17 kaldı, test yok (bdd6a168). Bölüm (b)'deki
 b1'in uzun arıza durumu da kapandı.
 
 Section (e) swept every file for subscriptions and handlers. This one reads the screens one by one:
@@ -363,8 +364,8 @@ was refuted first, and what is below survived.
   - every Text in `Gameplay.unity`, and every Text these screens build in code;
   - each element's longest tr and en, from `Resources/Localisation/Strings.txt`;
   - measured with Arial's advance widths, the built-in LegacyRuntime font's, word-wrapped with best fit at 1080×1920.
-- **docs/75 sections 11 and 12.** Section 12 was read from the lead's 0bb45525; this branch ends at 11, and there is no
-  section 13.
+- **docs/75 sections 11 and 12.** Section 12 was read from the lead's 0bb45525; this branch ends at 11. Read through
+  section 12; 13-14 came later and were not read.
 - **Not read beyond their pause checks:** SkillToastView, CatchUpAutoPickView (section (e) read it), BossRevealView,
   BossBarkView, OutworksView and OpenMapObjectivesView.
 
@@ -372,4 +373,5 @@ was refuted first, and what is below survived.
 - **f1, by hand.** With skill 2 forged, pause, then double tap Resume on its right half. On floor 4 or 5, do the same over
   the jump button.
 - **f6.** Check whether best fit scales a `<size>` tag: the Bastion line in Turkish, with the development roster. The fix (17)
-  does not depend on it; `RelicForgeFlowTests.TheChoosersLockedHintFitsItsBoxInTurkish` measures the chooser at its smallest size.
+  does not depend on it. **Later:** f6 was dropped (bdd6a168: not reachable, size 17 kept), so
+  `RelicForgeFlowTests.TheChoosersLockedHintFitsItsBoxInTurkish` was never added and does not exist.

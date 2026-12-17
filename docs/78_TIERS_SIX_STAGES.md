@@ -27,7 +27,7 @@ placed with their own crowds, Choirmaster Nine and the Starved Astronomer at the
 **All three tiers pass the bar, every cohort.** Every CI lies wholly above zero, so by docs/56 rule 3 all nine are easings: the matched set
 plays its tier more easily than an ungeared player plays Forged.
 
-The easings are **a little larger than on four floors**, read on the same seeds (corrected 2026-12-17, docs/73 task 46). The first version
+The easings are **a little larger than on four floors**, read on the same seeds, two code versions (f826cf46 and 2e2ec8d9) (corrected 2026-12-17, docs/73 task 46). The first version
 compared docs/54's confirmation (seeds 5201-8400, Tempered clumsy +2.6, Abyssal clumsy +2.9) with these, so most of the gap was the
 seeds. Today's four-floor climb (`TIER_CLIMB` unset), seeds 1-1000, both heroes, typical hands, re-read on 2026-12-17 (lead-task-46 at
 2e2ec8d9, 54 minutes):
@@ -53,7 +53,7 @@ seeds. Today's four-floor climb (`TIER_CLIMB` unset), seeds 1-1000, both heroes,
 
 **The bosses** on five floors are in the PR's tables (`difficulty-tiers.md`), including Nine on floor 4 and the Astronomer on floor 5.
 - Their P50s move by at most a second or two between tiers.
-- The floor-1 Warden stays at 43-46 s, just under its 45-65 s band, as task 29 found for the whole climb.
+- The floor-1 Warden stays at 43-46 s, at or just under the band's floor (45-65 s), as task 29 found for the whole climb.
 
 ## 2. Steeper multipliers, tried (seeds 1-400, proposed only where they help)
 
@@ -79,7 +79,7 @@ meant to take back, because a five-floor climb compounds it over six fights.
 
 ## 3. What is proposed
 
-**Keep the shipped multipliers.** They meet the bar on five floors as on four, with easings a little larger (0.2-1.0 points on the same seeds). If the lead wants the easings trimmed, the
+**Keep the shipped multipliers.** They meet the bar on five floors as on four, with easings a little larger (0.2-1.0 points on the same seeds, two code versions: f826cf46 and 2e2ec8d9). If the lead wants the easings trimmed, the
 step to try is about a quarter of the one above (Abyssal about x1.22 / x1.16, Tempered about x1.10 / x1.03). That was not tried here; it
 would be read on 1-400 and confirmed on a block the lead assigns.
 

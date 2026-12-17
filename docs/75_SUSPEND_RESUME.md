@@ -273,14 +273,14 @@ the envelope guards. The pure envelope does not care.
 Behind `development/resume.txt` (`DevelopmentStart.Resume`; any text but "off", the Editor and development builds only), so a
 release build writes nothing and plays as before.
 
-- **Written at every Descend.** `CombatSetup.WriteClimbCheckpoint` runs after `Run.SecureGold()`, `Loot.Secure()` and
-  `DescendToNextFloor()`, so it names the floor below and that floor's earlier rooms and halls. A kill between the deposits and
+- **Written at every Descend.** `CombatSetup.WriteClimbCheckpoint` runs after `Bank.SecureGate()` (section 14; it was
+  `Run.SecureGold()` and `Loot.Secure()`) and `DescendToNextFloor()`, so it names the floor below and that floor's earlier rooms and halls. A kill between the deposits and
   the write replays the floor above, and the ledger (section 8) keeps its gate from banking twice.
 - **Dropped as a run starts and as any run ends.** A fresh run clears the store in `Awake`. `Run.Ending` clears it, which comes
   before `Ended` and so before the run-end and extract deposits: a death, the walk-out and an Extract all leave nothing.
 - **A failed write leaves none at all** (`ClimbCheckpoints.Write` catches, clears and logs a warning). An earlier gate's
   checkpoint can then never be resumed past a gate the profile banked.
-- **The state** is `Core/ClimbStateData` as JSON in the envelope's `State`. Today it holds:
+- **The state** is `Core/ClimbStateData` as JSON in the envelope's `State`. It holds (at step 1):
   - `RunState`'s six numbers;
   - the start floor, the earlier floors' rooms and halls, and `FoundryMap.OutworksChannelOpen`;
   - health, maximum health and stamina;
@@ -334,7 +334,7 @@ not replay the picks.
 ### The classes and what each keeps
 
 Each class has a `Resume.cs` file of its own (`partial`), with an `internal` `CaptureClimb` and `RestoreClimb`. The data is
-`Core/ClimbStateData` (version 2): public fields, nested `[Serializable]` classes and arrays only.
+`Core/ClimbStateData` (version 2 then; 4 since section 13): public fields, nested `[Serializable]` classes and arrays only.
 
 | Class (file) | What it keeps |
 |---|---|
@@ -596,7 +596,8 @@ false, and every new branch in `CombatSetup` is keyed on one of the two. A relea
     ledger starts over for another climb, so resuming then would bank the resumed floors' loot again;
   - the chain of floors changed (`floors-4-5.txt`, the new `placesNewFloors` field);
   - the floor is not on the chain, or the halls above it differ from the checkpoint's (as the simulation checks them);
-  - the first weapon is not the run's (`start-weapon.txt` changed).
+  - the first weapon is not the run's (`start-weapon.txt` changed);
+  - the Outworks' channel was open (section 14).
 - **Otherwise the climb resumes at once,** with no panel. Where the offer is shown is the owner's (section 7).
 
 ### What the resumed run is built with
@@ -627,7 +628,8 @@ false, and every new branch in `CombatSetup` is keyed on one of the two. A relea
    1. `EncounterController.RestoreClimb`: the floor the climb began on, the rooms on earlier floors, `EncounterProgress`; the
       halls are checked again.
    2. The hero's walk and transform (`HeroMovementInput.RestoreClimb`), then the camera. The first wave forms round the hero.
-   3. The pit's clock, the chests, `FoundryMap.OutworksChannelOpen`.
+   3. The pit's clock, the chests. (`FoundryMap.OutworksChannelOpen` is no longer restored: a checkpoint with the
+      channel open is refused, section 14.)
    4. The first encounter begins, or waits for an offer the gate left open.
 3. **The views.** `RunState` restores silently. The HUD, the XP bar, the weapon badges and the danger readout read the run
    in `Start`, after `Awake`, so they see the restored run. The views made in `Awake` are made after the restore too.
@@ -668,9 +670,9 @@ take an existing run id, and a schema line. **Left for later.** (Done in section
 - **Counters only a report reads:**
   - the kit counters (`PassiveKills`, `ArmourPrevented`, `RetortDealt`, `ArcJumps`, `ArcDealt`, `OverclockSeconds`,
     `KindleDealt`, `Marks`, `MarkDealt`, `MarkedKills`);
-  - `RiposteTurned`, `RunTelemetry`'s counters.
+  - `RiposteTurned`, `RunTelemetry`'s counters (the telemetry's: done in sections 12-13).
 
-  The resumed part writes no telemetry.
+  The resumed part writes no telemetry. (Done in sections 12-13.)
 - **The unlock feats' counts** (`SlamsTaken`, `ThreeKillStrikes`, `SwiftElites`) start again at 0. A hero whose feat is
   checked at a later floor's clear needs the floors above counted again.
 - **Leftovers of the floor above:** the Beaconkeeper's mark, the walk step's heading (it never changed a climb, section 10).
@@ -1065,7 +1067,7 @@ always false: the phase opens and shuts it.
 
 ### Tests
 
-- **CombatChecks** (`LootLedgerTests`, new; the climb is played as the scene plays it: `SecureGate`, and the checkpoint's
+- **CombatChecks** (`LootLedgerTests`, new, seven new tests; the climb is played as the scene plays it: `SecureGate`, and the checkpoint's
   text restored into a resumed bank):
 
 | Test | Fails without |

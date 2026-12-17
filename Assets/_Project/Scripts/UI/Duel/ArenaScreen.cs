@@ -493,7 +493,7 @@ namespace Cryptforge.UI
                 art[side] = ArtFor(hero);
             }
             Show(Page.Playback);
-            _playback.Play(_log, names, identities, weapons, art);
+            _playback.Play(_log, names, identities, weapons, art, _rules);
         }
 
         // The run's own art for a hero: its rendered set (Ilya; the Vanguard since 2026-11-22, its sword and buckler drawn

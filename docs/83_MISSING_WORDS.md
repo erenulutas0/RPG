@@ -1,15 +1,17 @@
 # 83 - Henüz anahtarı olmayan kelimeler (2026-12-17)
 
-docs/73 görev 52. `Strings.txt`'e **dokunulmadı**; bu sayfa bir öneri listesi.
+docs/73 görev 52. Bu sayfa yazılırken `Strings.txt`'e **dokunulmadı**; bu sayfa bir öneri listesi. **Sonradan:** 176 satırın 33'ü
+artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da); 143'ü hâlâ eksik.
 
 ## Sahip için özet
 
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
-- **Kaç satır:** **176 satır**, beş grupta:
-  - ölüm satırları (kat 4-5'in tehlikeleri): 3;
+- **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
+  ölüm satırı 1e0b4e26'da); **143'ü hâlâ eksik**:
+  - ölüm satırları (kat 4-5'in tehlikeleri): 3 (tabloda, 1e0b4e26; sonuç ekranı artık bu tehlikeleri adıyla yazıyor);
   - sefere devam teklifi: 9;
-  - arenanın altı kahramanlı yetenekleri: 30;
+  - arenanın altı kahramanlı yetenekleri: 30 (tabloda, görev 51, f204fd29; `ArenaText.Why` artık hata atmıyor);
   - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı);
   - paylaşılan silahların evrimleri: 12.
 - **Bugün yayımlanan oyunda anahtarsız görünen satır: yok (0).** Kod tarandı; oyuncunun bugün gördüğü her metin zaten tablodan
@@ -39,8 +41,9 @@ Taranan yerler ve sonucu aşağıdaki İngilizce notta. Kısaca:
 
 ## 1. Ölüm satırı: kat 4-5'in tehlikeleri (sonuç ekranı)
 
-Bugün Çan'ın vuruşu, kül ya da Gökbilimci'nin ışını kahramanı öldürünce sonuç ekranı "{kahraman}, {oda} içinde bir {son vuran
-düşman} karşısında düştü" yazıyor. Yani yanlış düşmanı suçluyor. Çukurun satırı (`prototype.result_pit_cause_format`) gibi
+**Yapıldı (1e0b4e26):** sonuç ekranı artık kat 4-5'in bu üç tehlikesini adıyla yazıyor; aşağıdaki üç satır `Strings.txt`'de.
+Bu sayfa yazılırken Çan'ın vuruşu, kül ya da Gökbilimci'nin ışını kahramanı öldürünce sonuç ekranı "{kahraman}, {oda} içinde bir {son vuran
+düşman} karşısında düştü" yazıyordu, yani yanlış düşmanı suçluyordu. Çukurun satırı (`prototype.result_pit_cause_format`) gibi
 birer satır gerekiyor. Bu yalnız `floors-4-5.txt` / `new-floor.txt` açıkken olur.
 
 | Anahtar | EN | TR taslak | Nerede | Uzunluk |
@@ -276,8 +279,8 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
   - docs/69, docs/71, docs/72 and docs/70: each named word checked against the table's keys.
   - docs/76 and `AchievementCatalogue.cs`: the 60 achievements.
   - docs/74 and `ArenaKinds.cs`, `ArenaText.cs`, `DuelCredits.cs`: the arena's 18 new `ArenaEffect`s.
-  - docs/75 sections 7 and 11, plus section 12 on `lead-integrate-67`: the resume. This worktree's docs/75 ends at section 11,
-    and no section 13 exists yet.
+  - docs/75 sections 7 and 11, plus section 12 on `lead-integrate-67`: the resume, read through section 12; 13-14 came
+    later and were not read.
   - docs/44 sections 4, 5 and 7.4-7.5: the achievements' English.
   - docs/60: the style rules and the glossary.
   - docs/81: the pending review.
@@ -296,16 +299,18 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
 
 **Release blockers: none found.** No player-visible text in the shipped build bypasses `Loc`. One visible text bypasses it in a
 development build: the open map's greybox site letters (`OpenMapGreybox.LabelOf`, "D1", "F", "G", "A1"...). They are drawn only
-on an unpainted map, behind `development/open-map.txt` or `floors-4-5.txt`, and are English initials. They are left out as a
+on an unpainted map, which today means only behind `development/open-map.txt` on floors 1-3 (floors 4-5 have their
+stone), and are English initials. They are left out as a
 greybox aid, but they would need words or icons if an unpainted map ever ships.
 
 **Found while searching (for the lead).**
-- **The result screen blames the wrong enemy.** A hero killed by the bell's toll, the ash or the Astronomer's beam gets
+- **The result screen blamed the wrong enemy. Done (1e0b4e26):** it now names the bell's toll, the ash and the beam,
+  with group 1's three rows in `Strings.txt`. Before, a hero killed by the bell's toll, the ash or the Astronomer's beam gets
   "fell to a {last attacker}" (`RunResultView` reads only `LastHurtByPit`; `CombatSetup.LastHurtByHazard` is telemetry-only).
-  Group 1's rows are the words; the view needs a branch.
-- **The arena's six-hero view would throw.** `ArenaText.Why` throws `ArgumentOutOfRangeException` for every `ArenaEffect` from
+  Group 1's rows are the words; the view needed a branch.
+- **The arena's six-hero view would throw (no longer).** `ArenaText.Why` threw `ArgumentOutOfRangeException` for every `ArenaEffect` from
   `Bleed` (18) on. `SkillName` returns empty for them. Wiring tables v3/v4 to the arena screen needs group 3's rows and cases
-  first. `DuelCredits.Line`'s own English also falls back to the enum name for them. **Done in docs/73 task 51:** group 3's 30
+  first. `DuelSummary.Line`'s own English also fell back to the enum name for them. **Done in docs/73 task 51:** group 3's 30
   rows are in `Strings.txt` with the drafts above, `ArenaText` and `DuelSummary.Line` have their cases, and nothing throws
   (docs/74 section 12).
 - **The Vanguard has no subtitle.** `Hero_Vanguard.asset`'s `_subtitle` is empty, while the other five heroes show their

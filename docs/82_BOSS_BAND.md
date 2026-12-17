@@ -1,6 +1,6 @@
 # 82 - The boss band, by hero (2026-12-17)
 
-docs/73 task 47. docs/77's lead note: the Vanguard, Ilya and Nix fight the gate bosses inside 45-65 s on floors 2-5, while the three
+docs/73 task 47. docs/77's lead note: the Vanguard, Ilya and Nix fight the gate bosses at 44-54 s (careful P50) on floors 2-5, while the three
 docs/69 heroes fight every gate boss in 34-43 s. The task: read docs/70's g3h on the whole climb against today, and if g3h alone does
 not bring the docs/69 heroes into the band, at most two per-hero gate-boss shares.
 
@@ -74,7 +74,7 @@ fight.
 | Tess | 26-32 % | 29-36 % |
 | Sable | 34-39 % | 44-51 % |
 
-**The pit**, from docs/77: 2,148 deaths; 1,298 of them inside a gate fight. Any longer fight raises them (docs/77's note).
+**The pit**, from docs/77: 2,148 deaths; 1,269 of them inside the floor 1-2 boss fights (docs/77:10). Any longer fight raises them (docs/77's note).
 
 **Not read:**
 - g3h on seeds 1-2000. It was stopped after its first cell, so no file was written.

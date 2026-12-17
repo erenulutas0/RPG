@@ -161,7 +161,7 @@ Facts behind the mapping (from the code):
 | 77 | The Ninth Chime | X | No vault clock (a stand-in could be Choirmaster Nine's ninth toll survived) |
 | 78 | The Unpaid Debt | W | No altar on floors 1-2, both cleared, then extract |
 
-**Tally: 37 W, 23 C, 18 X.** The 60 W and C are in `AchievementCatalogue`. Of them, the 30 for Nix, Orr and Tess can only be
+**Tally: 37 W, 23 C, 18 X.** The 60 W and C are in `AchievementCatalogue`. Of them, the 26 for Nix, Orr and Tess can only be
 earned in development builds today.
 
 ## 3. The events, and where the game has them
@@ -258,7 +258,8 @@ then: a run the simulation stops at its floor's limit mid-fight writes `run_inte
   the run's, as `DevicePull` reads it.
 - The phone after a kill reads the resumed part alone: a feed under the run's id starts at `run_resume`, and its run counters
   start again (section 5). It could rebuild them by feeding the run's kept lines from its own file first; nothing is granted
-  twice either way.
+  twice either way. But read alone, the resumed part can falsely grant a run-wide "none of X" achievement
+  (`ach_found_not_bought`, `ach_the_unpaid_debt`): it never saw the floors before the kill. See docs/73 section 8.8.
 
 **Two things the game's own telemetry does, which the record mirrors:**
 - **The spill that fells the hero is never logged.** The run ends inside it (`CombatSetup.OnHeroDied`), before
@@ -341,7 +342,7 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
 | ach_upward_bound | I 40/40, run 1, 14 min, 99.3 %; V 40/40, run 1, 14 min, 96.3 % | I 40/40, run 1, 14 min, 99.2 %; V 40/40, run 1, 14 min, 84.1 % | I 40/40, run 1, 14 min, 77.8 %; V 40/40, run 2, 15 min, 49 % | the first hour |
 | ach_another_tomorrow | I 40/40, run 1, 14 min, 98.8 %; V 40/40, run 1, 14 min, 93.2 % | I 40/40, run 1, 14 min, 95.8 %; V 40/40, run 1, 14 min, 74.2 % | I 40/40, run 1, 14 min, 65.6 %; V 40/40, run 2, 18 min, 36.7 % | the first hour |
 | ach_vanguard_hard_as_iron | V 40/40, run 1, 14 min, 66.9 % | V 40/40, run 2, 15 min, 38.4 % | V 40/40, run 3, 19 min, 28.2 % | the first hour |
-| ach_ilya_no_fuel_wasted | I 40/40, run 2, 29 min, 37.8 % | I 40/40, run 2, 28 min, 37.7 % | I 1/40, run 13, 132 min, 0 % | the second run; the clumsy never |
+| ach_ilya_no_fuel_wasted | I 40/40, run 2, 29 min, 37.8 % | I 40/40, run 2, 28 min, 37.7 % | I 1/40, run 13, 132 min, 0 % | the second run; the clumsy once in 40 |
 | ach_found_not_bought | I 40/40, run 4, 57 min, 16.5 %; V 40/40, run 3, 42 min, 21.9 % | I 40/40, run 6, 84 min, 16.2 %; V 40/40, run 4, 44 min, 18.1 % | I 40/40, run 5, 59 min, 13.6 %; V 40/40, run 6, 58 min, 9.7 % | later (run 3-6) |
 | ach_hot_potato | I 40/40, run 6, 84 min, 15.8 %; V 40/40, run 4, 58 min, 19.5 % | I 40/40, run 5, 65 min, 15.9 %; V 40/40, run 3, 42 min, 15.8 % | I 40/40, run 8, 98 min, 11.8 %; V 40/40, run 5, 35 min, 12.7 % | later (run 3-8) |
 | ach_vanguard_the_unbroken_watch | V 40/40, run 5, 71 min, 9.9 % | V 40/40, run 6, 71 min, 9.1 % | V 35/40, run 18, 146 min, 3.5 % | later (run 5-18); from both since `boss_end`'s harm |
@@ -388,7 +389,8 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
 - **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`
   writes, and the closed test's report can compile the two files.
 - **A resumed run on the phone starts its run counters again** (section 5). Feeding the run's kept lines from the file first
-  would rebuild them.
+  would rebuild them. Read alone, it can also falsely grant a run-wide "none of X" achievement (`ach_found_not_bought`,
+  `ach_the_unpaid_debt`); see docs/73 section 8.8.
 
 ## 5. The save section (proposed; `ProfileSaveData`'s version is not raised)
 
@@ -407,7 +409,8 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
   - Meanwhile that build grants nothing it can keep. Achievements earned on it are lost, not merged; the newer build has the
     true record.
 - **What is not saved.** Run counters live only during the run. A run cut by a kill (docs/75) starts its counters again on
-  resume; nothing is granted twice either way.
+  resume; nothing is granted twice either way, but a run-wide "none of X" achievement (`ach_found_not_bought`,
+  `ach_the_unpaid_debt`) can be granted falsely on the resumed part read alone (docs/73 section 8.8).
 
 ## 6. For the lead
 

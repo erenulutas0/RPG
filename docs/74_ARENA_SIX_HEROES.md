@@ -393,7 +393,7 @@ identities. The shipped identities keep their coefficients.
 | Knob | Start | Calibrated (in the table) |
 |---|---|---|
 | Nix's damage | 1.082 | **1.073** |
-| Orr's damage (held) | 0.175 in v3 | **0.500** |
+| Orr's damage (held) | 0.175 in v3 | **0.500** (held; v3 keeps 0.175) |
 | Orr's health | 0.750 | **0.356** |
 | Tess's damage | 0.922 | **0.960** |
 | Sable's damage | 0.619 | **0.649** |
@@ -559,17 +559,17 @@ Every item below is wired (2026-12-17); each says where. "Wired in the scene", a
    **Wired as written:** `Playable` reads `_rules` and is otherwise unchanged. A new hero's card is shown either way. It is
    picked only where the hero's own switch loaded its definition; without that, the card reads "Locked" and does nothing.
 4. **Proposed, not made (scene-side).** **Both made (2026-12-17):**
-   - `DuelPlaybackView.Show(DuelEvent)` (around line 442) draws nothing for a `Bleed` payment. The bars are right now (the fix above). A
+   - `DuelPlaybackView.Show(DuelEvent)` (around line 442 at 17c3f28e) draws nothing for a `Bleed` payment. The bars are right now (the fix above). A
      number as a burn's, in the wound's red:
      `case DuelEventKind.Bleed: ShowNumber(1 - side, DuelNumbers.Points(e.Value).ToString(), new Color(.9f, .2f, .25f, 1f), 40); break;`.
      Docs/74 section 7's other events (`Primed`, `Wound`, `Turned`, `Retort`, `Mark`, `Kindle`) draw shapes, not words. A Coil
      Anchor tick and a flare are Hits and already show.
      **Made:** the case as proposed, its red named `DuelPlaybackView.BleedColour`.
-   - `DuelFigure` (line 86) reads the weapon from `ArenaRules.Current`: a new weapon gets a 1 s strike and, on the painted
+   - `DuelFigure` (line 86 at 17c3f28e) reads the weapon from `ArenaRules.Current`: a new weapon gets a 1 s strike and, on the painted
      Vanguard, the sword and buckler. `ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId)` gives the
      strike its time.
      **Made:** that line.
-   - `DuelPlaybackView._rules` (line 71) may stay `Current`: it reads only the boons, Forge Burst and Flame Sigil, the same in
+   - `DuelPlaybackView._rules` (line 71 at 17c3f28e) may stay `Current`: it reads only the boons, Forge Burst and Flame Sigil, the same in
      both tables.
 
 **Changed files outside `Scripts/Arena/` and `Core/ArenaProfileBuild.cs`:**
@@ -626,4 +626,4 @@ call defaulted to, given by name now. The changes that touch the scene with the 
   `TheArenaSixFileHasTheLocalArenaFightUnderTheSixHeroesTable` checks the file's values.
 
 **Not done.** The new heroes' rendered sets in the duel are read through `ArtFor` as written. Nix's set (with nix.txt on) is the
-first new set the duel has drawn. A rival without its own switch is drawn as the painted Vanguard, as section 12 says.
+first new set the duel has drawn. A rival without its own switch is drawn as the painted Vanguard, as item 3 above says.

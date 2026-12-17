@@ -104,7 +104,7 @@ The bands are the repository's own:
 
 1. **Every boss fight is short.**
    - P50 is 38-44 s against the 45-65 s band, on all five floors.
-   - Only floor 5's Astronomer reaches 44 s, and only floor 2's Regent and floor 5's P90 enter the band.
+   - Every P90 is in the band; only the P50s (38-44 s) are short. Floor 5's Astronomer's P50 reaches 44 s.
 2. **The heroes forgive the clumsy very unevenly.**
    - Clumsy completion is 92 % with the Bastion, 78 % with Ilya and 73 % with the Voltwright, against 35-37 % with the Vanguard, the
      Riftblade and the Beaconkeeper.
@@ -120,7 +120,7 @@ The bands are the repository's own:
    - The finale (1:07) is in its band.
 
 Inside the bands: the floors' lengths (3:51-4:26 each, P90 within 20 s), deaths on floors 4-5 (0.0-2.9 % a cohort), and the tomes (gaps
-+1.4 to +7.7, none a must-pick).
+-5.1 to +7.7, none a must-pick).
 
 ## 3. The worst five, a lever each (proposed, not applied)
 
@@ -129,10 +129,10 @@ that moved its number was then read on 1-2000.
 
 | # | Lever | Seeds 1-400: what moved | Verdict |
 |---|---|---|---|
-| 1 | `warden-health`: the floor-1 Warden's health share x1.3 (`WardenHealthShare`) | Floor 1's boss P50 38 s to **45 s**, P90 48 to 56 s (into the band). Completion 0-3 points lower a hero, clumsy Ilya 77.5 to 70.5 %. The other floors' bosses do not move | **Works for floor 1**; read on 1-2000 below. Floors 2-5 would each need their own share (`GateHealthShare`, `MyrrHealthShare`, `AstronomerHealthShare`); the same x1.3 is the proposal |
+| 1 | `warden-health`: the floor-1 Warden's health share x1.3 (`WardenHealthShare`) | Floor 1's boss P50 38 s to **45 s**, P90 48 to 56 s. Completion 0-3 points lower a hero, clumsy Ilya 77.5 to 70.5 %. The other floors' bosses do not move | **Works for floor 1** (withdrawn, see the lead's note); read on 1-2000 below. Floors 2-5 would each need their own share (`GateHealthShare`, `MyrrHealthShare`, `AstronomerHealthShare`); the same x1.3 is the proposal |
 | 2 | `retort`: the Bastion's Retort share x0.7 (the kit's `RetortShare`, read at the flare) | **Nothing**: the Bastion's completion 98.0 to 98.1 %, clumsy 92.8 to 92.8 % | **Retort is not why the Bastion forgives.** Its health (130) and plate do it. A lever on those needs the hero's definition; proposal only: the Bastion's plate or health, read the same way |
 | 3 | The pit | - | **No lever in the simulation** (its numbers are `PitEruptionRule`'s constants). Proposal: a softer floor-1 eruption (a longer warning, or less harm on floor 1 only), measured once a lever exists |
-| 4 | `anvil-daze`: the Gravity Anvil's daze halved (`AnvilDazeSeconds`) | **Nothing**: the gap +25.0 to +24.7; completion within a point | **The Anvil's "must-pick" is mostly survivorship.** A weapon held at the end needs a run long enough to pick it, so late picks read as winners. The honest read is completion by the weapon offered and taken *early*. Proposal: measure that before touching the Anvil |
+| 4 | `anvil-daze`: the Gravity Anvil's daze halved (`AnvilDazeSeconds`) | **Nothing**: the gap +25.0 to +24.7; completion within a point | (Withdrawn, see the lead's note.) **The Anvil's "must-pick" is mostly survivorship.** A weapon held at the end needs a run long enough to pick it, so late picks read as winners. The honest read is completion by the weapon offered and taken *early*. Proposal: measure that before touching the Anvil |
 | 5 | The climb's length | - | **No lever proposed:** lengthening floors to reach 40 minutes would change everything above. It is the owner's call whether 37 minutes is wrong |
 
 ### The warden-health lever on seeds 1-2000
@@ -149,13 +149,13 @@ Seeds 1-2000, 48,000 climbs, against today's reading in section 1:
 | Sable | 96.0 % | 80.4 % | 63.5 % | 32.6 % | 68.1 % (69.8) |
 
 - **The fight.** Floor 1's boss is **0:45 P50, 0:56 P90**, in the 45-65 s band; today's is 0:38 / 0:48. The other floors' bosses do not move.
-- **The cost.** Completion falls 0.5-2.1 points a hero overall. Floor-1 deaths rise most for the clumsy (29.4 % to 34.1 % of their climbs),
-  and the clumsy lose 1.5-4.4 points a hero. The climb grows 6 s (P50 21:40).
-- **Proposed, not applied:** the floor-1 Warden's health share x1.3 (`WardenHealthShare` 10 to 13). If the clumsy cost is too much, x1.2
+- **The cost.** Completion falls 0.5-1.9 points a hero overall. Floor-1 deaths rise most for the clumsy (29.4 % to 34.1 % of their climbs),
+  and the clumsy lose 1.9-4.9 points a hero. The climb grows 6 s (P50 21:40).
+- **Proposed, not applied (withdrawn, see the lead's note):** the floor-1 Warden's health share x1.3 (`WardenHealthShare` 10 to 13). If the clumsy cost is too much, x1.2
   would put the P50 near 42-43 s, just under the band; that was not tried. Floors 2-5 would each take the same step on their own shares.
 
 ## For the lead
-- **The fights' band and the hero spread are the two real findings.** The pit is close behind.
+- **The fights' band and the hero spread are the two real findings** (withdrawn, see the lead's note). The pit is close behind.
 - **Two of my levers moved nothing.** That is a finding too: the Bastion's forgiveness and the Anvil's gap are not where the obvious lever
   is.
 - **Nothing is applied.** The levers are research switches in `WholeClimbResearch`; the game is unchanged.
