@@ -124,7 +124,7 @@ Every command runs against the database without starting the server (`--db <path
 
     dotnet run --project Server/src/Host -- admin backup backups/arena-2026-12-14.db   # online, consistent, checked
     dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore; --create for a new path
-    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days unsigned-in, idle > 400 days
+    dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days without a sign-in or upload, idle > 400 days
     dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
     dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
     dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
@@ -465,7 +465,7 @@ checkpoint between batches.
   `Cryptforge.Server`) and a loopback-only `/metricz`. Backup is SQLite's online backup, checked with
   `integrity_check`; restore refuses a broken file and keeps the replaced database beside it. Retention deletes
   fights after 90 days (their matches, sides and keys cascade), accounts that never played after 30 days, and
-  accounts with no sign-in for 400 days, through `DeletePlayer`.
+  accounts with no sign-in or save upload for 400 days, through `DeletePlayer` (the rule asked again inside each delete).
 - **14.** The load generator is a tool project, so it does not rot: a smoke test runs 30 players over 8 days through
   it. In-process writers queue on a `SemaphoreSlim` before SQLite's lock (same patience, the same `StoreBusyException`
   when it runs out). An existing offer is served by a read transaction.
@@ -561,4 +561,5 @@ checkpoint between batches.
     beside the client's.
   - (i) The disk bound, above ("The disk").
   - From the review of task 17: an exception after the answer started escaped the request log. Such a request is now
-    logged and counted as a 500.
+    logged and counted as a 500 - unless the client hung up (`RequestAborted`): that is logged as 499 and is not
+    counted as an error (review of task 42).

@@ -468,23 +468,43 @@ internal sealed class SqliteSession : IStoreSession
         Execute("DELETE FROM upload_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
     }
 
-    public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset savesOnlyIdleBefore, DateTimeOffset idleBefore)
+    // The retention's rule over the players row `p`: one text, so the list and the delete ask the same question.
+    private static string DeadRule()
     {
         // The last sign-in: the newest session (retention keeps each player's newest), or the creation when none.
         const string lastSignIn = "COALESCE((SELECT MAX(created_at) FROM sessions x WHERE x.player_id = p.player_id), p.created_at)";
+        // A save upload is activity too: the clock of a saves-only account runs from the later of the last sign-in and
+        // the last upload (the review of task 42g, T36).
+        const string lastActive = "MAX(" + lastSignIn + ", COALESCE((SELECT MAX(s.uploaded_at) FROM saves s WHERE s.player_id = p.player_id), ''))";
         const string neverFought = "NOT EXISTS (SELECT 1 FROM defences d WHERE d.player_id = p.player_id) " +
                                    " AND NOT EXISTS (SELECT 1 FROM fights f WHERE f.attacker_id = p.player_id OR f.defender_id = p.player_id)";
+        return "((p.created_at < $unused AND " + neverFought + " AND NOT EXISTS (SELECT 1 FROM saves s WHERE s.player_id = p.player_id)) " +
+               "OR (" + neverFought + " AND " + lastActive + " < $savesOnly) " +
+               "OR " + lastActive + " < $idle)";
+    }
+
+    public IReadOnlyList<string> DeadAccounts(DateTimeOffset unusedBefore, DateTimeOffset savesOnlyIdleBefore, DateTimeOffset idleBefore)
+    {
         using SqliteCommand command = Command(
-            "SELECT p.player_id FROM players p WHERE " +
-            "(p.created_at < $unused AND " + neverFought + " AND NOT EXISTS (SELECT 1 FROM saves s WHERE s.player_id = p.player_id)) " +
-            "OR (" + neverFought + " AND " + lastSignIn + " < $savesOnly) " +
-            "OR " + lastSignIn + " < $idle " +
-            "ORDER BY p.player_id;", ("$unused", Time(unusedBefore)), ("$savesOnly", Time(savesOnlyIdleBefore)), ("$idle", Time(idleBefore)));
+            "SELECT p.player_id FROM players p WHERE " + DeadRule() + " ORDER BY p.player_id;",
+            ("$unused", Time(unusedBefore)), ("$savesOnly", Time(savesOnlyIdleBefore)), ("$idle", Time(idleBefore)));
         using SqliteDataReader reader = command.ExecuteReader();
         var ids = new List<string>();
         while (reader.Read())
             ids.Add(reader.GetString(0));
         return ids;
+    }
+
+    public bool DeleteDeadAccount(string playerId, DateTimeOffset unusedBefore, DateTimeOffset savesOnlyIdleBefore, DateTimeOffset idleBefore)
+    {
+        // The rule is asked again inside the delete's own write: a player who signed in or uploaded since the list was
+        // read is kept.
+        using SqliteCommand command = Command(
+            "SELECT 1 FROM players p WHERE p.player_id = $p AND " + DeadRule() + ";", ("$p", playerId),
+            ("$unused", Time(unusedBefore)), ("$savesOnly", Time(savesOnlyIdleBefore)), ("$idle", Time(idleBefore)));
+        if (command.ExecuteScalar() is null)
+            return false;
+        return DeletePlayer(playerId);
     }
 
     public IReadOnlyList<AbuseSignals.Fight> PlayerFightsSince(DateTimeOffset since)
