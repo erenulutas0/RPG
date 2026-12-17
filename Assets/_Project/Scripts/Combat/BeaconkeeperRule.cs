@@ -112,7 +112,7 @@ namespace Cryptforge.Combat
 
     // The Bow's kindling: the target of its last shot and the stacks on it. One a run of the Beaconkeeper; the scene's Bow
     // view reads Stacks for its string's glow.
-    public sealed class KindleState
+    public sealed partial class KindleState
     {
         private object _target;
 

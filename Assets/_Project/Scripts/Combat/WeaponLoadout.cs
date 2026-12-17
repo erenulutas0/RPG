@@ -13,7 +13,7 @@ namespace Cryptforge.Combat
     // describes. What a tome grants is global rather than per weapon, so AddGlobal keeps a record and replays it onto
     // every weapon added later - a hero that picks a weapon up at minute five gets the Force it has been stacking since
     // minute one, as the report's global bucket requires (40 5.3, 6.2 rule 7).
-    public sealed class WeaponLoadout
+    public sealed partial class WeaponLoadout
     {
         public const int MaxSlots = 3;
         public const int MaxLevel = 8;

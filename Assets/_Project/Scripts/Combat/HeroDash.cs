@@ -11,7 +11,7 @@ namespace Cryptforge.Combat
     // step and the simulation's move a dashing hero through the one arithmetic (StepOf, Move): the stamina lesson (docs/21) -
     // two copies of a distance product part in the last bit. Plain state, stepped at the walk step (HeroMovementInput's
     // order in the scene, the simulation's frame start); nothing here draws.
-    public sealed class HeroDash
+    public sealed partial class HeroDash
     {
         private const float Slack = 1e-4f;
 

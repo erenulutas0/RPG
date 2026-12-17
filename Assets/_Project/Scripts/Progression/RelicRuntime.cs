@@ -5,7 +5,7 @@ namespace Cryptforge.Progression
 {
     // One run's copy of the equipped relic. The scene reports each hit the hero takes; the relic reacts through the same
     // damage and heal paths as combat, so rewards, enrage and death rules still apply.
-    public sealed class RelicRuntime
+    public sealed partial class RelicRuntime
     {
         private bool _secondWindSpent;
 

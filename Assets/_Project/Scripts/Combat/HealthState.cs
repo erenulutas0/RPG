@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace Cryptforge.Combat
 {
-    public sealed class HealthState : IDamageable, IHealable
+    public sealed partial class HealthState : IDamageable, IHealable
     {
         public float Maximum { get; private set; }
         public float Current { get; private set; }

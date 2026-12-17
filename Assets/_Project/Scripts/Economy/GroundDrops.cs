@@ -53,7 +53,7 @@ namespace Cryptforge.Economy
 
     // The drops lying on a floor, in the order they fell. Collecting pays the run exactly what the kill would have paid;
     // pure, so the scene and the Descent simulation hold the same drops and pick them up in the same order.
-    public sealed class GroundDrops
+    public sealed partial class GroundDrops
     {
         public readonly struct Drop
         {

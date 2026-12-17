@@ -37,7 +37,7 @@ namespace Cryptforge.Combat
     // The stride tracker: the units walked toward the next primed crit and the seconds since the last was spent, both capped
     // at what priming needs, so that nothing is banked. One per run of a hero with Quicksilver Stride; the weapon that
     // carries the stride reads and spends it in its strike (WeaponRuntime.Momentum).
-    public sealed class MomentumState
+    public sealed partial class MomentumState
     {
         private const float Slack = 1e-4f;
 

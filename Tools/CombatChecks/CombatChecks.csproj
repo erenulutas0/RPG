@@ -137,6 +137,11 @@
     <Compile Include="../../Assets/_Project/Scripts/Economy/RunLoot.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Economy/LootText.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/LootDeposit.cs" />
+    <!-- docs/75 section 10: the state captured and restored explicitly, class by class. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/ClimbStateData.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/RunState.Resume.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Combat/*.Resume.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Economy/*.Resume.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Progression/*.cs" />
     <!-- docs/76 (task 28): the achievements' pure engine and catalogue, and their tests. -->
     <Compile Include="../../Assets/_Project/Scripts/Progression/Achievements/*.cs" />
@@ -568,5 +573,8 @@
     <Compile Include="MutantsCombatTests.cs" />
     <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
     <Compile Include="LootLedgerTests.cs" />
+    <Compile Include="GraphDiff.cs" />
+    <Compile Include="DescentSimulation.Restore.cs" />
+    <Compile Include="ClimbRestoreTests.cs" />
   </ItemGroup>
 </Project>

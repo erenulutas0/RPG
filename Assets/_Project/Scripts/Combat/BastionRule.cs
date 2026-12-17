@@ -111,7 +111,7 @@ namespace Cryptforge.Combat
 
     // The halo's bank: what the armour kept off, until RetortThreshold of it lets the Saw's next strike flare. One a run of
     // the Bastion; the scene's halo view reads Bank for its glow.
-    public sealed class RetortState
+    public sealed partial class RetortState
     {
         public float Threshold { get; }
         public float Bank { get; private set; }

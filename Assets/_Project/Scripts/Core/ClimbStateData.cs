@@ -4,17 +4,23 @@ namespace Cryptforge.Core
 {
     // docs/75 section 9, the lead's first step (2026-12-17): the part of section 2's state the scene writes into a climb's
     // checkpoint (RunCheckpoint.State), as JsonUtility's object. Written at every gate behind development/resume.txt
-    // (DevelopmentStart.Resume); nothing reads it back yet. The restore is the next step, and until it ships a field may be
+    // (DevelopmentStart.Resume); the scene reads nothing back yet. Until the resume ships a field may be
     // added or changed freely: the envelope's game version already drops another build's checkpoint, and Version guards the
     // layout within one build.
+    //
+    // docs/75 section 10 (step 2a, version 2): the run's state restored, not replayed. Each pure class captures its own part
+    // into a section below and sets it back (its Resume.cs file): sums and clocks as they stood, floats by their bits
+    // (ClimbBits) so the text round trip is exact, definitions by id. Public fields and arrays only: JsonUtility keeps no
+    // dictionaries, properties or nulls (a section always exists; `held` says whether the run had one). The scene neither
+    // fills the sections nor reads them yet (step 2b); Tools/CombatChecks' ClimbRestoreTests proves them in the simulation.
     [Serializable]
     public sealed class ClimbStateData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
 
-        // RunState.
+        // RunState (RunState.CaptureClimb).
         public int experience;
         public int level;
         public int bonusUpgrades;
@@ -29,19 +35,25 @@ namespace Cryptforge.Core
         // FoundryMap.OutworksChannelOpen (docs/75 section 4): a static, so a resumed process must be told.
         public bool outworksChannelOpen;
 
-        // The hero's health and stamina at the gate (there is no heal at the gate).
+        // The hero's health and stamina at the gate (there is no heal at the gate). As step 1 writes them; step 2a's restore
+        // reads healthState and staminaState, which keep the bits.
         public float health;
         public float maximumHealth;
         public float stamina;
 
-        // The weapon loadout's slots in order: each weapon's id and level (empty on the legacy hall's single weapon).
+        // The weapon loadout's slots in order: each weapon's id and level (empty on the legacy hall's single weapon). As step
+        // 1 writes them; step 2a's restore reads loadout.
         public string[] weaponIds = new string[0];
         public int[] weaponLevels = new int[0];
 
-        // RunLoot: the loot stream's index and what the gates secured, by kind.
+        // RunLoot: the loot stream's index and what the gates secured, by kind (RunLoot.CaptureClimb).
         public int lootMoments;
         public int[] securedMaterials = new int[0];
         public int[] securedBoosters = new int[0];
+        // RunLoot: the first floor-1 boss's armour still owed, the floor whose clear was rolled last, and the items dropped.
+        public bool lootGiftOwed;
+        public int lootLastFloorCleared;
+        public ItemData[] lootItems = new ItemData[0];
 
         // RunBank's ledger, so the run's end does not deposit twice (RunBank.RestoreLedger).
         public int bankDeposited;
@@ -51,5 +63,257 @@ namespace Cryptforge.Core
         // The depth record when the run began, and the run's telemetry id (a resume writes a continue event, not run_start).
         public int deepestFloorClearedAtStart;
         public string runId = "";
+
+        // Step 2a's sections, one a class (docs/75 section 10).
+        public HeroStatsData heroStats = new HeroStatsData();
+        public UpgradesData upgrades = new UpgradesData();
+        public LoadoutData loadout = new LoadoutData();
+        public HealthData healthState = new HealthData();
+        public StaminaData staminaState = new StaminaData();
+        public MotionData motion = new MotionData();
+        // The run's skills in slot order: the scene's AbilityController slots (1-3); the simulation's skill 1, then its
+        // skills 2 and 3.
+        public AbilityData[] abilities = new AbilityData[0];
+        public RelicData relic = new RelicData();
+        public MomentumData momentum = new MomentumData();
+        // The hero's dashes: the scene's Phase Dash; the simulation's Phase Dash, Shield Rush and Ground Out, in that order.
+        public DashData[] dashes = new DashData[0];
+        public RetortData retort = new RetortData();
+        // The Beaconkeeper's kindling: the scene's one, the simulation's one a slot.
+        public KindleData[] kindles = new KindleData[0];
+        // PitEruptionClock.Seconds: the pit's clock runs on across the gate.
+        public int pitSecondsBits;
+        public DropsData drops = new DropsData();
+        public EncounterData encounter = new EncounterData();
+        // The Ember Mines' field (AttackController's in the scene), where the run holds the weapon.
+        public MinesData mines = new MinesData();
+
+        // ModifiableStat's three sums (ModifiableStat.CaptureClimb).
+        [Serializable]
+        public sealed class StatData
+        {
+            public int flatBits;
+            public int percentBits;
+            public int factorBits = ClimbBits.Of(1f);
+        }
+
+        [Serializable]
+        public sealed class HeroStatsData
+        {
+            public StatData maxHealth = new StatData();
+            public StatData armor = new StatData();
+            public StatData moveSpeed = new StatData();
+            public StatData staminaBar = new StatData();
+            public StatData luck = new StatData();
+            public StatData difficulty = new StatData();
+            public int guardBits;
+        }
+
+        // UpgradeService: each card's stacks and each tome's level by id, the evolutions taken by weapon id, the offers'
+        // stream index and the counters. An offer open at the gate is drawn again at its index (offerOpen).
+        [Serializable]
+        public sealed class UpgradesData
+        {
+            public string[] stackIds = new string[0];
+            public int[] stacks = new int[0];
+            public int offersCreated;
+            public bool offerOpen;
+            public string[] tomeIds = new string[0];
+            public int[] tomeLevels = new int[0];
+            public string[] evolved = new string[0];
+            public int booksGranted;
+            public int evolutionsTaken;
+            public int overlevelsTaken;
+            public bool held;
+            public bool sitting;
+            public bool crowdOnly;
+        }
+
+        // WeaponLoadout: the slots in order, the tomes' global record (replayed onto a weapon picked up later) and the gear's
+        // share factor.
+        [Serializable]
+        public sealed class LoadoutData
+        {
+            public WeaponData[] slots = new WeaponData[0];
+            public int[] globalStats = new int[0];
+            public int[] globalOperations = new int[0];
+            public int[] globalAmountBits = new int[0];
+            public int targetShareFactorBits = ClimbBits.Of(1f);
+        }
+
+        // One slot: its weapon's id and level, and its WeaponRuntime - each stat's sums, the clock, the crit stream's index,
+        // the seed and the counters.
+        [Serializable]
+        public sealed class WeaponData
+        {
+            public string weaponId = "";
+            public int level;
+            public StatData damage = new StatData();
+            public StatData attackSpeed = new StatData();
+            public StatData range = new StatData();
+            public StatData critChance = new StatData();
+            public StatData pulseDamage = new StatData();
+            public StatData critSplash = new StatData();
+            public StatData killBurst = new StatData();
+            public StatData area = new StatData();
+            public int cooldownBits;
+            public int gateBossShareBits;
+            public int eliteShareBits;
+            public int seed;
+            public int attacksMade;
+            public int pulsesFired;
+            public int splintersFired;
+            public int killBurstsFired;
+            public int minesLaid;
+            public int minesBurst;
+            public bool lastStrikeCritical;
+            public bool lastStrikePrimed;
+            public int lastLandingBits;
+        }
+
+        [Serializable]
+        public sealed class HealthData
+        {
+            public int maximumBits;
+            public int currentBits;
+            public int damageReductionBits;
+            public int wardBits;
+            public bool guarded;
+            public int healingReceivedBits = ClimbBits.Of(1f);
+        }
+
+        [Serializable]
+        public sealed class StaminaData
+        {
+            public int barBits;
+            public int currentBits;
+        }
+
+        // HeroMotion: where the hero stood and its walk.
+        [Serializable]
+        public sealed class MotionData
+        {
+            public int xBits;
+            public int yBits;
+            public int speedBits;
+        }
+
+        // One AbilityRuntime: its kind (checked on the restore), the gear's cooldown, what is left of it, the effect's
+        // seconds and the uses.
+        [Serializable]
+        public sealed class AbilityData
+        {
+            public bool held;
+            public int kind;
+            public int cooldownBits;
+            public int remainingBits;
+            public int activeLeftBits;
+            public int usesMade;
+        }
+
+        [Serializable]
+        public sealed class RelicData
+        {
+            public bool held;
+            public string relicId = "";
+            public bool secondWindSpent;
+            public int triggers;
+        }
+
+        // The Riftblade's Quicksilver Stride (MomentumState).
+        [Serializable]
+        public sealed class MomentumData
+        {
+            public bool held;
+            public int walkedBits;
+            public int sinceSpentBits;
+            public int spent;
+        }
+
+        // A HeroDash: Phase Dash's, or a kit's.
+        [Serializable]
+        public sealed class DashData
+        {
+            public bool held;
+            public int travelLeftBits;
+            public int guardLeftBits;
+            public bool guarded;
+            public int headingXBits;
+            public int headingYBits;
+            public int dashes;
+        }
+
+        // The Bastion's halo bank (RetortState).
+        [Serializable]
+        public sealed class RetortData
+        {
+            public bool held;
+            public int bankBits;
+            public int bankedBits;
+            public int flares;
+        }
+
+        // The Beaconkeeper's kindling (KindleState): the stacks and the shots. Its target is an enemy, gone with its floor.
+        [Serializable]
+        public sealed class KindleData
+        {
+            public bool held;
+            public int stacks;
+            public int kindledShots;
+        }
+
+        // GroundDrops: the next drop's serial, the magnet's first serial and the two reaches. The drops themselves are swept
+        // at the gate.
+        [Serializable]
+        public sealed class DropsData
+        {
+            public int added;
+            public int magnetFrom;
+            public int pickupRadiusBits;
+            public int magnetRadiusBits;
+        }
+
+        // EmberMineField: the mines laid over the climb (the next spot's turn), expired and replaced. None lies at a gate.
+        [Serializable]
+        public sealed class MinesData
+        {
+            public bool held;
+            public int laid;
+            public int expired;
+            public int replaced;
+        }
+
+        // EncounterProgress: the encounters begun over the climb and the last one's clock.
+        [Serializable]
+        public sealed class EncounterData
+        {
+            public int encounterNumber;
+            public int hitsTaken;
+            public int elapsedBits;
+            public bool cleared;
+            public int waitedBits;
+        }
+
+        // An ItemDrop: its template's id and name, slot, rarity, first lines, floor and source.
+        [Serializable]
+        public sealed class ItemData
+        {
+            public string itemId = "";
+            public string displayName = "";
+            public int slot;
+            public int rarity;
+            public int[] lineStats = new int[0];
+            public int[] lineTiers = new int[0];
+            public int floor;
+            public int source;
+        }
+    }
+
+    // A float as its bits and back (docs/75 section 10): JsonUtility writes a float as text, the bits as an integer, so the
+    // checkpoint's round trip is exact.
+    public static class ClimbBits
+    {
+        public static int Of(float value) => BitConverter.SingleToInt32Bits(value);
+        public static float Float(int bits) => BitConverter.Int32BitsToSingle(bits);
     }
 }

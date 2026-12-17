@@ -12,7 +12,7 @@ namespace Cryptforge.Economy
     // always kept (the lead, 2026-11-16) and go to the profile the moment they drop.
     // A climb resumed from its gate (docs/75) replays a floor: the profile's climb ledger (ProfileGear.ClimbSeed) banks each
     // loot moment once and each gate once, so neither the replayed floor's items nor a gate banked before a kill bank twice.
-    public sealed class RunBank
+    public sealed partial class RunBank
     {
         private readonly RunState _run;
         private readonly PlayerProfile _profile;

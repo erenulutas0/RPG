@@ -60,7 +60,7 @@ namespace Cryptforge.Combat
 
     // The hero's active ability this run: a burst that strikes every enemy within its radius of the hero, then cools down.
     // Plain state like WeaponRuntime; the scene's AbilityController and the Descent simulation both drive it.
-    public sealed class AbilityRuntime
+    public sealed partial class AbilityRuntime
     {
         public float Damage { get; }
         // Floor units from the hero.
