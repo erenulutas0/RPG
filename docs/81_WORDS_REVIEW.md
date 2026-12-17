@@ -13,7 +13,7 @@ sütununu "Önerilen" ile değiştirmek yeter.
 - kodun istediği ama tabloda olmayan anahtar;
 - hiçbir yerden çağrılmayan anahtar.
 
-Bu görev `Tools/CombatChecks/WordsReviewTests.cs`'e üç test ekledi. Üçü de bugün geçiyor ve bundan sonrasını koruyor:
+Bu görev `Tools/CombatChecks/WordsReviewTests.cs`'e dört test ekledi. Dördü de bugün geçiyor ve bundan sonrasını koruyor:
 - **Yer tutucuya ek yapışmaz.** `{0}'da` gibi bir ek her sayıda doğru okunmaz (3'te, 6'da). Bugün hiçbir satırda yok.
 - **Sayıdan sonra çoğul gelmez.** "3 düşman" denir, "3 düşmanlar" denmez. Bugün temiz.
 - **Metindeki sayı kuralın sabitiyle aynıdır.** Kuralı değişip satırı unutulan metin bu testte düşer:
