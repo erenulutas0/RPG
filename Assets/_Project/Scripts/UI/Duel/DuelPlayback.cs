@@ -306,6 +306,9 @@ namespace Cryptforge.UI
                 case DuelEventKind.Strike:
                 case DuelEventKind.Hit:
                 case DuelEventKind.Burn:
+                // A bleed's payment (docs/74, the six heroes' table) takes health as a burn's tick does, as DuelReplay reads
+                // it (docs/73 task 51: without it a six-hero duel's bars stood above the replay's health).
+                case DuelEventKind.Bleed:
                     DuelSideState victim = _sides[1 - e.Side];
                     victim.Health -= e.Value;
                     // The ward is a pool (a share of the hero's own health, some 20 points), not a window: DuelCore.Land
@@ -316,7 +319,7 @@ namespace Cryptforge.UI
                     // ticks' end.
                     if (e.Value > 0 && victim.WardUntil > e.Tick)
                         victim.WardUntil = e.Tick + 1;
-                    if (e.Kind != DuelEventKind.Burn)
+                    if (e.Kind != DuelEventKind.Burn && e.Kind != DuelEventKind.Bleed)
                     {
                         victim.StruckTick = e.Tick;
                         if (e.Kind == DuelEventKind.Strike)

@@ -446,3 +446,123 @@ weapon's six average 50 %. The misses are in the spread inside each mean.
   in `SharedWeaponsTable`.
 - **`EventLogCodec.Current` is 3.** The phone does not decode server logs yet, so no client changes. `FightTests` now checks
   `eventLogVersion` against `Current`.
+
+## 12. The local arena behind a switch (docs/73 task 51, 2026-12-17)
+
+**The switch.** `ArenaTables.Local(bool)` is the table the phone's local arena fights under, as the server's `Server:Rules` is
+its. Off, it is `ArenaRules.Current` itself, version 2. On, it is `ArenaRules.SixHeroes`, version 3. `ArenaTables.Named` reads the
+server's names, "current" (or nothing) and "six". Any other name gives null, "shared" included: table v4 stays research and is not
+on the phone. Nothing in the scene reads the switch yet; the lead wires it (below).
+
+**What is behind it.** Every piece already took a table; the switch only names it.
+- **The rivals.** `ArenaRivals.Ranked` and `Open` draw a hero from the table's heroes. Under v3 the training ladder, the open
+  ladder and the open offers draw from all six, with the same handicaps by rung (v3 shares v2's training table).
+- **The ranked builds.** `ArenaProfileBuild.Ranked` and `Open`, given v3, make a build of any of the six. A bare profile fights
+  with the hero's own weapon. The three skills come in their slots and the line types as picked, and the resolver takes the build as
+  it is. A server's strict check (`RankedBuilds`) needs exactly that. With the switch off, a new hero's id still falls back to the
+  Vanguard, as an unknown hero always did.
+- **The skill lines.** `ArenaText.SkillName` names the twelve new skills. `ArenaText.Why` has a line for each of the 18 new effects,
+  with docs/83 section 3's keys and English. `Strings.txt` holds the 30 rows with docs/83's Turkish drafts; their notes say the
+  owner reviews them. `DuelSummary.Line` writes the same English. An effect a build has no words for reads the core's English. It
+  never throws: before, every effect from `Bleed` (18) on threw.
+- **A save across the switch.** `ArenaLadder.Restamp` draws the generated rivals of both ladders again when a save was last
+  fought under a table of other heroes. That is two heroes to six, or back; versions 1 and 2 count as one. The store calls it on
+  load (`ArenaSaveStore.Load(seed, rules)`). Each rival keeps its id, name, rung, rating and record. Its build becomes the table's
+  draw at its rung, as a server's rivals change with its table. The player's past heroes stay where they stand.
+  - A past hero the table does not know (a Nix kept with the switch on, and the switch turned off) cannot be fought:
+    `ArenaResolver` refuses an unknown hero. `ArenaLadder.Opponents`, given the table, never offers it. It is offered again once
+    the switch is back on.
+  - Without a table, `Opponents` offers every rival, as before.
+
+**Found on the way, and fixed: the playback lost a bleed.** `DuelPlaybackState` (the replay's pure state) took no health for a
+`Bleed` event, while `DuelReplay` did. A v3 duel's bars stood above the real health: in the season below, the first such round
+ended at 242.7 against the replay's 27.2. A bleed's payment now takes health as a burn's tick does. A v2 log has no `Bleed`
+event, so nothing it plays moves.
+
+### The proof (`Tests/EditMode/ArenaLocalTableTests`, also in Tools/CombatChecks)
+
+A **season** of the local ladder is docs/55 section 3.5's four weeks at five tickets a day: 140 fights. Each day:
+- three ranked fights against the offered training rivals, then two open offers;
+- the save is read back from its JSON;
+- the player takes the table's heroes in turn, each weapon it carries in turn, through `ArenaProfileBuild`;
+- each week's last build is kept as a past hero.
+
+**Switch off: byte-identical.**
+
+| What | Before task 51 (17c3f28e) | After |
+|---|---|---|
+| `Current`'s hash | `1AF9F58A1ED37422` | `1AF9F58A1ED37422` |
+| `Current`'s 50-match pin | `0E7077FD7DB78B0E` | `0E7077FD7DB78B0E` |
+| v3's hash, its pin | `B3DD934090CEF616`, `4EEDE88DEB400A8A` | the same |
+| The season's save, FNV-1a of its JSON (105,447 characters) | `BFC527C800523FB2` | `BFC527C800523FB2` |
+| The season's 140 fights, XOR of their fingerprints | `672EDD06C2ACAC73` | `672EDD06C2ACAC73` |
+
+The season was read on the base commit before any change, then pinned. It reads the same with the table named
+(`ArenaTables.Local(false)`) and without it (today's calls). Three more checks with the switch off:
+- the store's new save and a loaded v2 save are the same text with the table named or not;
+- a save marked version 1 is restamped to the same text: nothing is drawn again between versions 1 and 2;
+- `Opponents` given `Current` offers what it offered without it, at every rating from 600 to 1,600.
+
+**Switch on: a season plays through with all six.** 140 fights, all v3: each record carries version 3 and v3's hash, and each
+re-runs from its record to its fingerprint.
+- Each of the six is the player's hero, is met as a rival and wins.
+- The training ladder's generated rivals are drawn from all six.
+- Past heroes of Nix and Orr stand in it.
+- Every one of the eighteen skills is used, and each is called out by name.
+- 151 of the 379 "why" lines name a docs/74 effect: 12 of v3's 16. Each line is `DuelSummary.Line`'s English word for word, and
+  in Turkish has no placeholder left.
+- The playback's health at every round's end is the replay's, across 2,991 bleed payments.
+- The player ends the training ladder at 47-37 (rating 1,146) and the open arena at 32-24 (1,123).
+
+**A save across the switch** (`ASaveCarriedAcrossTheSwitch...`):
+1. A week under v2, through the store, then loaded with the switch on: every rival in its place with v3's draw. Six heroes stand,
+   and restamping again draws nothing new.
+2. A week under v3 keeps Nix as a past hero. Then the switch goes off: the rivals are v2's draw again. Nix stands but is never
+   offered at any rating, and fighting him under v2 throws, which is why he is not offered. A week under v2 goes by.
+3. On again: Nix is offered again.
+
+The tests failed first. They were run against the code without each piece:
+- without the playback fix, the round's health read 242.7 against 27.2;
+- with the old `ArenaText`, `SkillName` was empty for Phase Dash;
+- without the redraw, a generated rival held a Vanguard where v3 draws Nix;
+- without the filter, Nix (rival 16) was offered.
+
+### What the lead wires (scene-side files that Tools/CombatChecks does not compile)
+
+1. **The switch.** In `DevelopmentStart`, for example `ArenaSixHeroesFileName = "arena-six.txt"` with
+   `ArenaSixHeroes() => SwitchOn(...)`, as the hero switches are made. Or the file's first line through `ArenaTables.Named(line) ??
+   ArenaRules.Current`.
+2. **`ArenaScreen`** keeps one `_rules = ArenaTables.Local(DevelopmentStart.ArenaSixHeroes())`, read when it opens, and uses it at
+   each of today's `ArenaRules.Current` or default (line numbers at 17c3f28e):
+   - **The store.** `LoadSave` (226): `_store.Load(NewSeed(), _rules)`.
+   - **The build.** `RestoreBuild`: the hero list (266), `WeaponOf(..., _rules)` (273) and the pool and line count (276, 285,
+     287). Also `Playable` (316), `Owns` (324), `RankedBuild` and `OpenBuild` (329, 331: pass `_rules` last), `PickHero` (338-339),
+     `ToggleLine` (360, 362) and `BuildReady` (403).
+   - **The fights.** `FightSelected`: `ArenaLadder.Fight(..., _rules, log)` (433) and `FightOffer(..., _rules, log)` (440).
+   - **The pages.** `RefreshBuild` (552) and `RefreshLadder` (619): `ArenaRules rules = _rules`. Also
+     `ArenaLadder.Opponents(ladder, ArenaLadder.Offered, _rules)` (628) and `ArenaLadder.OpenOffers(_save, OpenBuild(), _rules)`
+     (632).
+   - **The hero cards.** The build page has two hero cards (`_heroCards = new Choice[2]`, line 87, laid out in `BuildBuildPage`
+     at 822-827). Six need a layout. `MaxWeapons` 3 is enough: each new hero carries one weapon.
+3. **Who may be played.** `Playable` takes a hero only when its `HeroDefinition` is loaded, and a new hero's definition loads
+   behind its own switch (`nix.txt`, `bastion.txt`, `voltwright.txt`, `beaconkeeper.txt`). So with the arena's switch alone, the
+   new heroes are rivals but not the player's. With a hero's switch too, the player may take it. The rivals need nothing: their
+   names come from `ArenaText`'s fallback, and a hero with no definition is drawn as the painted Vanguard (`ArtFor`'s fallback).
+4. **Proposed, not made (scene-side):**
+   - `DuelPlaybackView.Show(DuelEvent)` (around line 442) draws nothing for a `Bleed` payment. The bars are right now (the fix above). A
+     number as a burn's, in the wound's red:
+     `case DuelEventKind.Bleed: ShowNumber(1 - side, DuelNumbers.Points(e.Value).ToString(), new Color(.9f, .2f, .25f, 1f), 40); break;`.
+     Docs/74 section 7's other events (`Primed`, `Wound`, `Turned`, `Retort`, `Mark`, `Kindle`) draw shapes, not words. A Coil
+     Anchor tick and a flare are Hits and already show.
+   - `DuelFigure` (line 86) reads the weapon from `ArenaRules.Current`: a new weapon gets a 1 s strike and, on the painted
+     Vanguard, the sword and buckler. `ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId)` gives the
+     strike its time.
+   - `DuelPlaybackView._rules` (line 71) may stay `Current`: it reads only the boons, Forge Burst and Flame Sigil, the same in
+     both tables.
+
+**Changed files outside `Scripts/Arena/` and `Core/ArenaProfileBuild.cs`:**
+- `Save/ArenaSaveStore.cs`: `Load` takes the table, null for `Current`.
+- `UI/Duel/ArenaText.cs`, `UI/Duel/DuelPlayback.cs`.
+- `Resources/Localisation/Strings.txt`: 30 rows.
+
+All are pure and compiled by Tools/CombatChecks. `ArenaProfileBuild` needed no change: it already took a table.

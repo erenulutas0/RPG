@@ -543,6 +543,18 @@ arena.skill.shield_rush	Shield Rush	Kalkan Hücumu	Skill call-out in the lane.
 arena.skill.crucible_vent	Crucible Vent	Pota Ağzı	Skill call-out in the lane (docs/60 glossary).
 arena.skill.flame_sigil	Flame Sigil	Alev Mührü	Skill call-out in the lane.
 arena.skill.cinder_ward	Cinder Ward	Kül Siperi	Skill call-out in the lane; "siper" so it does not repeat Kalkan.
+arena.skill.phase_dash	Phase Dash	Faz Atılımı	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.quicksilver_flurry	Quicksilver Flurry	Cıva Fırtınası	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.mirror_riposte	Mirror Riposte	Ayna Karşılığı	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.molten_guard	Molten Guard	Erimiş Kalkan	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.groundbreak	Groundbreak	Yer Kıran	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.halo_cast	Halo Cast	Hale Atışı	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.overclock	Overclock	Hız Aşımı	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.barrage	Barrage	Yaylım Ateşi	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.coil_anchor	Coil Anchor	Bobin Çapası	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.signal_flare	Signal Flare	İşaret Fişeği	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.piercing_volley	Piercing Volley	Delen Ok	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
+arena.skill.scatter_shot	Scatter Shot	Dağınık Atış	Skill call-out in the lane, the six heroes' table only (docs/73 task 51). docs/83 section 3's draft, as the game's skill name; the owner reviews it.
 arena.rival.past_name	You, fight {fight}	Sen, {fight}. dövüş	A past hero of the player's standing on the ladder. {fight} the fight it was kept at.
 arena.tab.training	Training	Antrenman	Ladder tab: the training ladder (ranked against training rivals).
 arena.tab.open	Open arena	Açık arena	Ladder tab: the open arena, gear counts.
@@ -611,6 +623,24 @@ arena.why.move_speed_gear	Move speed from gear	Ekipmandan gelen hareket hızı	S
 arena.why.move_speed_lines	Move speed lines	Hareket hızı efsunları	Summary line, ranked (not in the ranked pool today).
 arena.why.ability_cooldown	Shorter cooldowns added {amount}	Kısa bekleme süreleri {amount} ekledi	Summary line, open arena: the cooldown line.
 arena.why.boon	Boons added {amount}	Lütuflar {amount} ekledi	Summary line: the rounds' dealt boons.
+arena.why.bleed	Bleeding dealt {amount}	Kanama {amount} hasar verdi	Summary line: Nix's Bleed. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.phase_dash	Phase Dash turned away {amount}	Faz Atılımı {amount} hasarı savuşturdu	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.quicksilver_flurry	Quicksilver Flurry dealt {amount}	Cıva Fırtınası {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.mirror_riposte	Mirror Riposte turned away {amount}	Ayna Karşılığı {amount} hasarı savuşturdu	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.retort	The halo's flare dealt {amount}	Halenin geri patlaması {amount} hasar verdi	Summary line: the Bastion's passive (Retort). The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.molten_guard	Molten Guard turned away {amount}	Erimiş Kalkan {amount} hasarı savuşturdu	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.groundbreak	Groundbreak dealt {amount}	Yer Kıran {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.halo_cast	Halo Cast dealt {amount}	Hale Atışı {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.conductive	Arcs dealt {amount}	Arklar {amount} hasar verdi	Summary line: the Voltwright's passive (Conductive). docs/83 asks: "Ark" or the role's "sıçrama". The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.overclock	Overclock added {amount}	Hız Aşımı {amount} ekledi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.barrage	Barrage dealt {amount}	Yaylım Ateşi {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.coil_anchor	Coil Anchor dealt {amount}	Bobin Çapası {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.kindle	Kindling dealt {amount}	Kızışma {amount} hasar verdi	Summary line: the Beaconkeeper's passive (the kindle). The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.signal_flare	Signal Flare dealt {amount}	İşaret Fişeği {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.piercing_volley	Piercing Volley dealt {amount}	Delen Ok {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.scatter_shot	Scatter Shot dealt {amount}	Dağınık Atış {amount} hasar verdi	Summary line. The six heroes' table only (docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.pin	Pins added {amount}	Sabitlemeler {amount} ekledi	Summary line: the Gravity Anvil's pin, the shared weapons' table only (version 4, research; docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
+arena.why.mines	Mine bursts dealt {amount}	Mayın patlamaları {amount} hasar verdi	Summary line: Ember Mines' bursts, the shared weapons' table only (version 4, research; docs/73 task 51). docs/83 section 3's draft; the owner reviews it.
 
 # ---- Localisation pass 2 (docs/60 section 7): the difficulty tiers (TierText), the map choice (MapChoiceView), the HUD (RunHud) and the result (RunResultView)
 tier.forged	Forged	Dövülmüş	Difficulty tier 1 (docs/54 section 21): the tier row, the HUD's floor line, the pause and result titles, the unlock hints. Forged metal, as "dövmek" (docs/60 pass 2).

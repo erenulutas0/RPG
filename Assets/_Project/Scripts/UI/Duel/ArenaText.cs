@@ -53,16 +53,20 @@ namespace Cryptforge.UI
 
         // ---- Names ----
 
-        // A hero's name from its content (<id>.name), the English given or the arena's own.
+        // A hero's name from its content (<id>.name), the English given or the arena's own: the shipped table's, else the
+        // six heroes' (docs/73 task 51: a rival of the six heroes' table whose definition the run has not loaded).
         public static string HeroName(string heroId, string english = null)
         {
             if (english == null)
-                english = heroId == ArenaRules.Ilya ? "Cinder Arcanist" : ArenaRules.Current.Hero(heroId)?.Name ?? heroId;
+                english = heroId == ArenaRules.Ilya
+                    ? "Cinder Arcanist"
+                    : (ArenaRules.Current.Hero(heroId) ?? ArenaRules.SixHeroes.Hero(heroId))?.Name ?? heroId;
             return Loc.Text(ContentKeys.Key(heroId, ContentKeys.Name), english);
         }
 
         public static string WeaponName(string weaponId) =>
-            Loc.Text(ContentKeys.Key(weaponId, ContentKeys.Name), ArenaRules.Current.Weapon(weaponId)?.Name ?? weaponId);
+            Loc.Text(ContentKeys.Key(weaponId, ContentKeys.Name),
+                (ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId))?.Name ?? weaponId);
 
         public static string SkillName(ArenaEffect effect)
         {
@@ -74,6 +78,21 @@ namespace Cryptforge.UI
                 case ArenaEffect.CrucibleVent: return Loc.Text("arena.skill.crucible_vent", "Crucible Vent");
                 case ArenaEffect.FlameSigil: return Loc.Text("arena.skill.flame_sigil", "Flame Sigil");
                 case ArenaEffect.CinderWard: return Loc.Text("arena.skill.cinder_ward", "Cinder Ward");
+                // docs/74's, the six heroes' table (docs/73 task 51; docs/83 section 3's keys).
+                case ArenaEffect.PhaseDash: return Loc.Text("arena.skill.phase_dash", "Phase Dash");
+                case ArenaEffect.QuicksilverFlurry: return Loc.Text("arena.skill.quicksilver_flurry", "Quicksilver Flurry");
+                case ArenaEffect.MirrorRiposte: return Loc.Text("arena.skill.mirror_riposte", "Mirror Riposte");
+                case ArenaEffect.MoltenGuard: return Loc.Text("arena.skill.molten_guard", "Molten Guard");
+                case ArenaEffect.Groundbreak: return Loc.Text("arena.skill.groundbreak", "Groundbreak");
+                case ArenaEffect.HaloCast: return Loc.Text("arena.skill.halo_cast", "Halo Cast");
+                case ArenaEffect.Overclock: return Loc.Text("arena.skill.overclock", "Overclock");
+                case ArenaEffect.Barrage: return Loc.Text("arena.skill.barrage", "Barrage");
+                case ArenaEffect.CoilAnchor: return Loc.Text("arena.skill.coil_anchor", "Coil Anchor");
+                case ArenaEffect.SignalFlare: return Loc.Text("arena.skill.signal_flare", "Signal Flare");
+                case ArenaEffect.PiercingVolley: return Loc.Text("arena.skill.piercing_volley", "Piercing Volley");
+                case ArenaEffect.ScatterShot: return Loc.Text("arena.skill.scatter_shot", "Scatter Shot");
+                // A passive's or a weapon's effect (the Bleed, Retort, the arcs, the kindle, the pin, the mines) is no
+                // skill: nothing is called out, as Ember Memory.
                 default: return string.Empty;
             }
         }
@@ -273,8 +292,47 @@ namespace Cryptforge.UI
                     return Loc.Format("arena.why.ability_cooldown", "Shorter cooldowns added {amount}", ("amount", amount));
                 case ArenaEffect.Boon:
                     return Loc.Format("arena.why.boon", "Boons added {amount}", ("amount", amount));
+                // docs/74's, the six heroes' and the shared weapons' tables (docs/73 task 51; docs/83 section 3's keys).
+                case ArenaEffect.Bleed:
+                    return Loc.Format("arena.why.bleed", "Bleeding dealt {amount}", ("amount", amount));
+                case ArenaEffect.PhaseDash:
+                    return Loc.Format("arena.why.phase_dash", "Phase Dash turned away {amount}", ("amount", amount));
+                case ArenaEffect.QuicksilverFlurry:
+                    return Loc.Format("arena.why.quicksilver_flurry", "Quicksilver Flurry dealt {amount}", ("amount", amount));
+                case ArenaEffect.MirrorRiposte:
+                    return Loc.Format("arena.why.mirror_riposte", "Mirror Riposte turned away {amount}", ("amount", amount));
+                case ArenaEffect.Retort:
+                    return Loc.Format("arena.why.retort", "The halo's flare dealt {amount}", ("amount", amount));
+                case ArenaEffect.MoltenGuard:
+                    return Loc.Format("arena.why.molten_guard", "Molten Guard turned away {amount}", ("amount", amount));
+                case ArenaEffect.Groundbreak:
+                    return Loc.Format("arena.why.groundbreak", "Groundbreak dealt {amount}", ("amount", amount));
+                case ArenaEffect.HaloCast:
+                    return Loc.Format("arena.why.halo_cast", "Halo Cast dealt {amount}", ("amount", amount));
+                case ArenaEffect.Conductive:
+                    return Loc.Format("arena.why.conductive", "Arcs dealt {amount}", ("amount", amount));
+                case ArenaEffect.Overclock:
+                    return Loc.Format("arena.why.overclock", "Overclock added {amount}", ("amount", amount));
+                case ArenaEffect.Barrage:
+                    return Loc.Format("arena.why.barrage", "Barrage dealt {amount}", ("amount", amount));
+                case ArenaEffect.CoilAnchor:
+                    return Loc.Format("arena.why.coil_anchor", "Coil Anchor dealt {amount}", ("amount", amount));
+                case ArenaEffect.Kindle:
+                    return Loc.Format("arena.why.kindle", "Kindling dealt {amount}", ("amount", amount));
+                case ArenaEffect.SignalFlare:
+                    return Loc.Format("arena.why.signal_flare", "Signal Flare dealt {amount}", ("amount", amount));
+                case ArenaEffect.PiercingVolley:
+                    return Loc.Format("arena.why.piercing_volley", "Piercing Volley dealt {amount}", ("amount", amount));
+                case ArenaEffect.ScatterShot:
+                    return Loc.Format("arena.why.scatter_shot", "Scatter Shot dealt {amount}", ("amount", amount));
+                case ArenaEffect.Pin:
+                    return Loc.Format("arena.why.pin", "Pins added {amount}", ("amount", amount));
+                case ArenaEffect.Mines:
+                    return Loc.Format("arena.why.mines", "Mine bursts dealt {amount}", ("amount", amount));
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(why));
+                    // An effect this build has no words for (one appended after it): the core's own English, never a throw
+                    // on the result screen.
+                    return DuelSummary.Line(why, null);
             }
         }
 

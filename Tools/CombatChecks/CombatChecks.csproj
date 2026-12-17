@@ -388,6 +388,9 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaBuildTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaLadderTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaTrainingTests.cs" />
+    <!-- docs/73 task 51: the local arena under one switch, the shipped table or the six heroes' (ArenaTables), a season of
+         the local ladder under each, and a save carried across the switch. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaLocalTableTests.cs" />
     <!-- docs/55 section 11, P0's arena view: its pure playback (the time line, the clock and its x2 and skip, the log
          played to a moment) and its words (the summary's lines, the boons, the cards; arena_fight's telemetry is in the
          Analytics glob above), with their EditMode tests; the screen itself is Unity's. -->
