@@ -174,6 +174,63 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The development entry (development/arena.txt) armed in the test's own profile folder.
+        private static void ArmTheDevelopmentEntry()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ArenaDevelopmentEntry.Path));
+            File.WriteAllText(ArenaDevelopmentEntry.Path, "training");
+        }
+
+        // docs/80 f3: a load that starts the run at once (here the map choice is off, as for a start floor, a resumed climb
+        // or a reload after another hero) gets no arena over it: the run has begun, and nothing would pause it.
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheDevelopmentEntryOpensNothingOverAStartedRun()
+        {
+            ArmTheDevelopmentEntry();
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
+            yield return SceneManager.LoadSceneAsync(ScenePath);
+            for (int i = 0; i < 3; i++)
+                yield return null;
+            var setup = Object.FindFirstObjectByType<CombatSetup>();
+            Assert.That(ArenaDevelopmentEntry.Requested(out _), Is.True, "The entry is armed.");
+            Assert.That(setup.IsChoosingMap, Is.False, "No map choice holds this run.");
+            Assert.That(ArenaScreen.Current == null, Is.True, "No arena opens over a started run.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/80 f4: the entry opens the arena through the map choice, so closing it begins the panel's input delay again
+        // and a double tap on its Close, which stands over the Arena button, opens nothing.
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheDevelopmentEntrysArenaClosesLikeTheButtons()
+        {
+            ArmTheDevelopmentEntry();
+            yield return LoadWithTheMapChoice();
+            float deadline = Time.realtimeSinceStartup + 2f;
+            while (ArenaScreen.Current == null && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            var setup = Object.FindFirstObjectByType<CombatSetup>();
+            var view = Object.FindFirstObjectByType<MapChoiceView>();
+            ArenaScreen screen = ArenaScreen.Current;
+            Assert.That(screen != null, Is.True, "The entry opens the arena over the map choice.");
+            Assert.That(view.IsOpen && setup.IsChoosingMap, Is.True, "The map choice holds the run underneath.");
+
+            // Both delays run out, the map choice's underneath the arena too, before the Close.
+            yield return new WaitForSecondsRealtime(Mathf.Max(ArenaScreen.InputDelay, MapChoiceView.InputDelay) + .2f);
+            Button close = null;
+            foreach (Button button in screen.Panel.GetComponentsInChildren<Button>())
+                if (button.name == "Arena Build Title Close")
+                    close = button;
+            Assert.That(close, Is.Not.Null, "The build page's Close.");
+            close.onClick.Invoke();
+            Assert.That(view.IsOpen, Is.True, "Closing the arena leaves the map choice open.");
+            Assert.That(view.InputEnabledAt, Is.GreaterThan(Time.unscaledTime), "The panel's input delay begins again.");
+            view.ArenaButton.onClick.Invoke();
+            yield return null;
+            Assert.That(ArenaScreen.Current == null, Is.True, "The second tap of a double tap on Close opens nothing.");
+            Assert.That(setup.IsChoosingMap, Is.True, "The map choice still holds the run.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator InTurkishTheArenaButtonIsNamedFromTheTableAndFitsBesideTheTitle()
         {

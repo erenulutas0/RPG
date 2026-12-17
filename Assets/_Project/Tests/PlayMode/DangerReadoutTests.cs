@@ -1,6 +1,8 @@
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using Cryptforge.Combat;
+using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Progression;
 using Cryptforge.UI;
@@ -8,6 +10,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Cryptforge.Tests
 {
@@ -61,6 +64,35 @@ namespace Cryptforge.Tests
             Assert.That(view.ShownScale,Is.EqualTo(1f),"The swell settles back.");
             Harden(setup);
             Assert.That(view.ShownText,Does.Contain("+20%"),"Each rise adds up.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/80 f2: a floor that loads already harder (a climb resumed after an evolution or an altar, docs/75 section
+        // 11) shows its danger without the swell of a rise; a rise after that still swells. The view is built here as RunHud
+        // builds it, over a run whose difficulty is already above 1.0, which is what a resumed climb's HUD meets.
+        [UnityTest, Timeout(90000)] public IEnumerator TheDangerAFloorLoadsWithDoesNotSwell()
+        {
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();
+            var hud=Object.FindFirstObjectByType<RunHud>();
+            const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
+            var text=(PrototypeTextDefinition)typeof(RunHud).GetField("_text",Private).GetValue(hud);
+            var gold=(Text)typeof(RunHud).GetField("_compactGold",Private).GetValue(hud);
+            Assert.That(text!=null&&gold!=null,Is.True,"The HUD's words and its compact gold count.");
+            Harden(setup);
+            yield return new WaitForSecondsRealtime(DangerReadoutView.PulseSeconds+.2f);
+            var view=new GameObject("Resumed Danger Readout").AddComponent<DangerReadoutView>();
+            view.Initialize(setup,text,gold);
+            Assert.That(view.IsShown,Is.True,"The danger the floor loads with is shown.");
+            Assert.That(view.ShownText,Does.Contain("+10%"));
+            Assert.That(view.IsPulsePending,Is.False,"No swell is armed for it.");
+            for(int i=0;i<3;i++)yield return null;
+            Assert.That(view.IsPulsing,Is.False,"Nothing swells as the floor loads.");
+            Assert.That(view.ShownScale,Is.EqualTo(1f));
+            Harden(setup);
+            Assert.That(view.ShownText,Does.Contain("+20%"));
+            yield return WaitForSwell(view);
+            Assert.That(view.ShownScale,Is.GreaterThan(1f),"A rise after the load still swells.");
             LogAssert.NoUnexpectedReceived();
         }
 

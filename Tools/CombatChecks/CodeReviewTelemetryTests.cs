@@ -52,6 +52,58 @@ namespace Cryptforge.Tests
             Assert.That(lines.Count(l => l.StartsWith("B", StringComparison.Ordinal)), Is.EqualTo(1), string.Join("\n", lines));
         }
 
+        // (b1, the long failure) The disk stays full while more lines come than the buffer holds: the overflow drops the
+        // oldest line still waiting, never one of the lines the failed rotation already wrote, and none of those is written
+        // again once the disk has room.
+        [Test]
+        public void ALongFailureNeitherDropsNorRewritesWhatTheRotationWrote()
+        {
+            var store = new FileTelemetryStore(_folder, maxFileBytes: 100, maxFiles: 2);
+            store.Append(new string('x', 38) + "\n");
+            Directory.CreateDirectory(Path.Combine(_folder, "events.1.jsonl"));
+            var clock = new TelemetryLogTests.FakeClock();
+            var log = new TelemetryLog(store, clock, maxBufferedEvents: 3, flushEveryEvents: 1);
+            log.Enqueue("A" + new string('a', 28));
+            log.Enqueue("C" + new string('c', 28));
+            log.Enqueue("B" + new string('b', 28));
+            Assert.That(log.Flush(), Is.False, "the rotation failed after A and C were written");
+            // One more line while the disk is still full: the buffer of three dropped A, and the retry, no longer starting
+            // with A, wrote C a second time.
+            log.Enqueue("D" + new string('d', 28));
+            Assert.That(log.Flush(), Is.False, "still full");
+            Directory.Delete(Path.Combine(_folder, "events.1.jsonl"));
+            Assert.That(log.Flush(), Is.True);
+            List<string> lines = AllLines();
+            foreach (string first in new[] { "A", "C", "B", "D" })
+                Assert.That(lines.Count(l => l.StartsWith(first, StringComparison.Ordinal)), Is.EqualTo(1), first + "\n" + string.Join("\n", lines));
+            Assert.That(log.Dropped, Is.EqualTo(0), "Nothing on disk is counted as dropped.");
+            Assert.That(log.TakeDroppedSinceLastReport(), Is.EqualTo(0), "Nor reported in telemetry_dropped.");
+            Assert.That(log.Written, Is.EqualTo(4));
+        }
+
+        // (b1, the retry that fails to open) A retry refused before its first write (another process holds the file) does
+        // not forget the lines the failed rotation wrote: the next retry still leaves them out.
+        [Test]
+        public void ARetryThatCannotOpenTheFileDoesNotForgetWhatWasWritten()
+        {
+            var store = new FileTelemetryStore(_folder, maxFileBytes: 100, maxFiles: 2);
+            store.Append(new string('x', 59) + "\n");
+            Directory.CreateDirectory(Path.Combine(_folder, "events.1.jsonl"));
+            var clock = new TelemetryLogTests.FakeClock();
+            var log = new TelemetryLog(store, clock);
+            log.Enqueue("A" + new string('a', 28));
+            log.Enqueue("B" + new string('b', 28));
+            Assert.That(log.Flush(), Is.False, "the rotation failed after A was written");
+            using (new FileStream(Path.Combine(_folder, "events.jsonl"), FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.That(log.Flush(), Is.False, "the file is held by another process");
+            Directory.Delete(Path.Combine(_folder, "events.1.jsonl"));
+            Assert.That(log.Flush(), Is.True);
+            List<string> lines = AllLines();
+            Assert.That(lines.Count(l => l.StartsWith("A", StringComparison.Ordinal)), Is.EqualTo(1), string.Join("\n", lines));
+            Assert.That(lines.Count(l => l.StartsWith("B", StringComparison.Ordinal)), Is.EqualTo(1), string.Join("\n", lines));
+            Assert.That(log.Written, Is.EqualTo(2));
+        }
+
         // (b2) A last line cut by a power loss stays alone: the next launch's first line starts a line of its own.
         [Test]
         public void ATornLastLineDoesNotSwallowTheNextLaunchsFirst()

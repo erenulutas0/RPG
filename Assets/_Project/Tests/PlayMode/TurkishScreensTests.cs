@@ -216,6 +216,39 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/80 f5: the stamina bar's word, hidden while stamina is off (HeroStamina.CurrentRulesEnabled), is fitted to its
+        // box as the view binds it: "HAREKET" broke in the scene's 94x28 box at 22 with no best fit, and lost its tail.
+        [UnityTest]
+        public IEnumerator TheStaminaWordFitsItsBoxInTurkish()
+        {
+            yield return null;
+            Text word = null;
+            foreach (Text label in Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (label.name == "Movement Label")
+                    word = label;
+            Assert.That(word, Is.Not.Null, "The scene's Movement Label.");
+            for (Transform shown = word.transform; shown != null; shown = shown.parent)
+                shown.gameObject.SetActive(true);
+            word.text = Loc.Text("hud.stamina_label", "MOVE");
+            Assert.That(word.text, Is.EqualTo("HAREKET"));
+
+            var authored = new List<string>();
+            Check(word.transform, "As authored", authored);
+            Assert.That(authored, Is.Not.Empty, "The finding: the scene's box does not hold the word at its fixed size.");
+
+            HeroStaminaView.FitWord(word);
+            Assert.That(word.resizeTextForBestFit, Is.True);
+            Assert.That(word.resizeTextMaxSize, Is.EqualTo(word.fontSize), "English keeps its authored size.");
+            var problems = new List<string>();
+            Check(word.transform, "Fitted", problems);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            Canvas.ForceUpdateCanvases();
+            var generator = new TextGenerator();
+            generator.Populate(word.text, word.GetGenerationSettings(word.rectTransform.rect.size));
+            Assert.That(generator.lineCount, Is.EqualTo(1), "The word stands whole on one line.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // Every active label under root fits its rect at its smallest size: its best fit's minimum, or its size without one.
         internal static void Check(Transform root, string where, List<string> problems)
         {
