@@ -134,4 +134,30 @@ public sealed class WorkspaceTests
         Assert.That(files, Does.Contain(arena), "Arena/**/*.cs is read");
         Assert.That(files, Does.Not.Contain(removed), "a <Compile Remove> is read");
     }
+
+    // docs/73 task 55: a copy at E:/lead-tmp/m55/Localisation ran 218 tests for a Localisation filter of 18.
+    [Test]
+    public void AFilterWordInTheTestDllsPathIsFound()
+    {
+        const string dll = @"E:\lead-tmp\m55\Localisation\Tools\CombatChecks\bin\Release\net9.0\CombatChecks.dll";
+        Assert.That(Filter.WordsInPath("FullyQualifiedName~Localisation|FullyQualifiedName~WordsReview", dll),
+            Is.EqualTo(new[] { "Localisation" }));
+        Assert.That(Filter.WordsInPath("FullyQualifiedName!~Slow&FullyQualifiedName!~Combat", dll), Is.EqualTo(new[] { "Combat" }),
+            "a !~ drops every test");
+        Assert.That(Filter.WordsInPath("~lead-tmp", dll), Is.EqualTo(new[] { "lead-tmp" }), "a bare ~ is FullyQualifiedName");
+        Assert.That(Filter.WordsInPath("(FullyQualifiedName~m55/Localisation)", dll), Is.EqualTo(new[] { "m55/Localisation" }));
+        Assert.That(Filter.WordsInPath("Name~Localisation|ClassName~Combat", dll), Is.Empty, "other properties hold no path");
+        Assert.That(Filter.WordsInPath("FullyQualifiedName~LocalisationTests|FullyQualifiedName~localisation", dll), Is.Empty,
+            "case counts, as NUnit matches");
+    }
+
+    [Test]
+    public void SkipNamesFilesByPattern()
+    {
+        Assert.That(Skip.Matches(@"E:\w\Assets\Core\FootworkRule.cs", "FootworkRule.cs;*Pilot.cs"), Is.True);
+        Assert.That(Skip.Matches(@"E:\w\Assets\Core\OpenMapPilot.cs", "FootworkRule.cs;*Pilot.cs"), Is.True);
+        Assert.That(Skip.Matches(@"E:\w\Assets\Core\PlayerProfile.cs", "FootworkRule.cs;*Pilot.cs"), Is.False);
+        Assert.That(Skip.Matches(@"E:\w\Assets\Core\Pilot.cs.txt", "*Pilot.cs"), Is.False, "the whole name");
+        Assert.That(Skip.Matches(@"E:\w\Assets\Core\PlayerProfile.cs", null), Is.False);
+    }
 }

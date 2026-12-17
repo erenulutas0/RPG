@@ -9,10 +9,10 @@ using Cryptforge.Mutants;
 //
 //   dotnet run --project Tools/Mutants -c Release -- --source E:/Cryptforge-server --work E:/server-tmp/mutants
 //       --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel" [--max 60] [--seed 39]
-//       [--out E:/server-tmp/mutants-arena.md] [--fresh]
+//       [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
 //
 // Options come in any order, `--name value` or `--name=value`; --fresh deletes the work copy first. Without it the copy is
-// still checked against the source by hash every run (Copy.Prepare).
+// still checked against the source by hash every run (Copy.Prepare). --skip leaves the folder's files it names out.
 Dictionary<string, string> options;
 try
 {
@@ -21,7 +21,7 @@ try
 catch (ArgumentException e)
 {
     Console.Error.WriteLine(e.Message);
-    Console.Error.WriteLine("Options: --source --work --folder --filter --max --seed --out (each with a value), --fresh.");
+    Console.Error.WriteLine("Options: --source --work --folder --filter --max --seed --out --skip (each with a value), --fresh.");
     return 1;
 }
 string source = Path.GetFullPath(options.GetValueOrDefault("source", "."));
@@ -31,6 +31,16 @@ string filter = options.GetValueOrDefault("filter", "FullyQualifiedName~Arena");
 int max = int.Parse(options.GetValueOrDefault("max", "60"), CultureInfo.InvariantCulture);
 int seed = int.Parse(options.GetValueOrDefault("seed", "39"), CultureInfo.InvariantCulture);
 string? report = options.GetValueOrDefault("out");
+string? skip = options.GetValueOrDefault("skip");
+string tests = Path.Combine(work, "Tools", "CombatChecks", "bin", "Release", "net9.0", "CombatChecks.dll");
+List<string> inPath = Filter.WordsInPath(filter, tests);
+if (inPath.Count > 0)
+{
+    Console.Error.WriteLine($"The filter's {string.Join(", ", inPath.Select(w => "`" + w + "`"))} stand(s) in the test DLL's path " +
+                            $"({tests}): NUnit matches the assembly's suite by that path, so the word would select (or with !~ drop) " +
+                            "every test. Name the work folder otherwise.");
+    return 2;
+}
 if (work.StartsWith(source.TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
     string.Equals(work, source, StringComparison.OrdinalIgnoreCase))
 {
@@ -57,6 +67,7 @@ var compiled = Compiled.Files(project);
 var all = Directory.GetFiles(Path.Combine(work, folder), "*.cs", SearchOption.AllDirectories)
     .Where(f => !f.Replace('\\', '/').Contains("/Unity/", StringComparison.Ordinal))
     .Where(f => compiled.Contains(Path.GetFullPath(f)))
+    .Where(f => !Skip.Matches(f, skip))
     .OrderBy(f => f, StringComparer.Ordinal)
     .SelectMany(Mutator.Of).ToList();
 var random = new Random(seed);
@@ -96,12 +107,12 @@ var md = new StringBuilder();
 int built = results.Count(r => r.Verdict != "no build");
 int survived = results.Count(r => r.Verdict == "SURVIVED");
 md.AppendLine($"# Mutants in `{folder}` ({DateTime.UtcNow:yyyy-MM-dd})").AppendLine();
-md.AppendLine($"{chosen.Count} of {all.Count} mutants (seed {seed}), tests `{filter}`: {built} built, **{survived} survived**, " +
+md.AppendLine($"{chosen.Count} of {all.Count} mutants (seed {seed}{(skip != null ? $", files `{skip}` left out" : "")}), tests `{filter}`: {built} built, **{survived} survived**, " +
               $"{results.Count(r => r.Verdict.StartsWith("killed", StringComparison.Ordinal) || r.Verdict.StartsWith("timed", StringComparison.Ordinal))} killed; " +
               $"{watch.Elapsed.TotalMinutes:0} minutes.").AppendLine();
 md.AppendLine("| Verdict | Place | Change |").AppendLine("|---|---|---|");
 foreach ((Mutant m, string verdict) in results.OrderBy(r => r.Verdict == "SURVIVED" ? 0 : 1))
-    md.AppendLine($"| {verdict} | `{Path.GetRelativePath(work, m.File).Replace('\\', '/')}:{m.Line}` | {m.Kind}: `{m.From}` -> `{m.To}` |");
+    md.AppendLine($"| {verdict} | `{Path.GetRelativePath(work, m.File).Replace('\\', '/')}:{m.Line}:{m.Column + 1}` | {m.Kind}: `{m.From}` -> `{m.To}` |");
 string page = md.ToString();
 if (report != null)
     File.WriteAllText(report, page);

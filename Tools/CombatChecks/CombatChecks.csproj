@@ -571,6 +571,11 @@
     <Compile Include="MutantsProgressionTests.cs" />
     <!-- docs/73 task 39, Combat/'s rules: the survivors' rules. -->
     <Compile Include="MutantsCombatTests.cs" />
+    <!-- docs/73 task 55: Localisation/, Analytics/, Monetisation/ and Core/'s pure rules - the survivors' rules. -->
+    <Compile Include="MutantsLocalisationTests.cs" />
+    <Compile Include="MutantsAnalyticsTests.cs" />
+    <Compile Include="MutantsMonetisationTests.cs" />
+    <Compile Include="MutantsCoreTests.cs" />
     <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
     <Compile Include="LootLedgerTests.cs" />
     <Compile Include="GraphDiff.cs" />

@@ -45,5 +45,6 @@ public sealed class MutatorTests
         List<Mutant> m = Of(text);
         Mutant second = m.First(x => x.Line == 2 && x.From == "<");
         Assert.That(Mutator.Apply(text, second), Is.EqualTo("a < b;\nc <= d;\n"));
+        Assert.That(second.ToString(), Does.EndWith(":2:3: boundary `<` -> `<=`"), "the line and the column, from 1");
     }
 }

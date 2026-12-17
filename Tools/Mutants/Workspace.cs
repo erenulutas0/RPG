@@ -9,7 +9,7 @@ namespace Cryptforge.Mutants;
 // the token after it).
 public static class Options
 {
-    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out" };
+    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip" };
     public static readonly string[] Switches = { "fresh" };
 
     public static Dictionary<string, string> Parse(IReadOnlyList<string> args)
@@ -48,6 +48,53 @@ public static class Options
             options[name] = value;
         }
         return options;
+    }
+}
+
+// docs/73 task 55: the test filter against the work copy's path. NUnit's adapter reads `FullyQualifiedName~word` as a match
+// on a test's full name or on any suite above it, and the assembly's suite is named by the test DLL's full path: a word
+// that stands in that path (case counts) selects every test, and its `!~` drops every test - a run of none passes, so
+// every mutant would read as a survivor. Found with a copy at E:/lead-tmp/m55/Localisation and a Localisation filter.
+public static class Filter
+{
+    // The filter's FullyQualifiedName words (`~` and `!~`, a bare `~word` included) that stand in the given path. `Name~`
+    // and the other properties hold no path.
+    public static List<string> WordsInPath(string filter, string path)
+    {
+        var words = new List<string>();
+        string slashes = path.Replace('\\', '/');
+        foreach (string clause in filter.Split('|', '&', '(', ')'))
+        {
+            int tilde = clause.IndexOf('~');
+            if (tilde < 0)
+                continue;
+            string property = clause.Substring(0, tilde).Trim().TrimEnd('!').Trim();
+            if (property.Length > 0 && property != "FullyQualifiedName")
+                continue;
+            string word = clause.Substring(tilde + 1).Trim();
+            if (word.Length > 0 && (path.Contains(word, StringComparison.Ordinal) || slashes.Contains(word, StringComparison.Ordinal)))
+                words.Add(word);
+        }
+        return words;
+    }
+}
+
+// --skip: the folder's files a run leaves out, by name, ;-separated, with * and ? (docs/73 task 55: Core/'s development
+// autopilot, which only the slow simulations measure, beside its pure rules).
+public static class Skip
+{
+    public static bool Matches(string file, string? patterns)
+    {
+        if (string.IsNullOrEmpty(patterns))
+            return false;
+        string name = Path.GetFileName(file);
+        foreach (string pattern in patterns.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string regex = "^" + Regex.Escape(pattern).Replace(@"\*", ".*").Replace(@"\?", ".") + "$";
+            if (Regex.IsMatch(name, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                return true;
+        }
+        return false;
     }
 }
 
