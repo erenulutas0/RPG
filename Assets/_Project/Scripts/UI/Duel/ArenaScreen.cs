@@ -34,6 +34,12 @@ namespace Cryptforge.UI
     // DuelLog, KeepSnapshot when the build changes, Save after each change); each fight writes arena_fight on the launch's
     // telemetry session (ArenaTelemetryWriter). The run underneath is not touched: the map choice already holds it, and the
     // canvas, above the map choice's, takes every touch. Its words are the language's (ArenaText) and follow a change.
+    //
+    // The table (docs/73 task 51, docs/74 section 12): every rule the screen reads - its heroes, the weapons and pools, the
+    // builds, the store's load, the ladders' fights and offers - is _rules', ArenaTables.Local behind
+    // development/arena-six.txt. Off it is ArenaRules.Current itself and the screen is as shipped, its two hero cards
+    // included; on it is the six heroes' table, with six cards in a grid. A new hero is the player's only where its own
+    // switch has loaded its definition (Playable); otherwise it is a rival only.
     public sealed class ArenaScreen : MonoBehaviour
     {
         public enum Page
@@ -59,6 +65,16 @@ namespace Cryptforge.UI
         private const int Cards = ArenaLadder.Offered;
         private const int MaxWeapons = 3;
         private const int MaxLines = 6;
+        // The build page's hero cards: today's two side by side (470 x 230 each), or - under the six heroes' table - three
+        // across in rows (the weapon chips' columns), each with its portrait over its name; every row below the cards moves
+        // down by what the grid adds (BuildHeroGrid), and Continue stays where it stands.
+        private const int TwoHeroCards = 2;
+        private const int HeroColumns = 3;
+        private const float HeroGridWidth = 310f;
+        private const float HeroGridHeight = 196f;
+        private const float HeroGridStep = 208f;
+        // The card's share under its portrait, for the name and its second line.
+        private const float HeroGridTextShare = .45f;
 
         private static readonly ArenaStat[] DefaultLines = { ArenaStat.Damage, ArenaStat.MaxHealth, ArenaStat.Armour };
 
@@ -72,6 +88,12 @@ namespace Cryptforge.UI
         private bool _subscribed;
         private bool _closing;
 
+        // The table the arena fights under (docs/73 task 51, docs/74 section 12), read once as the screen opens:
+        // ArenaRules.Current itself - the very object every default reads, so the arena draws, fights and saves as shipped -
+        // unless development/arena-six.txt is on (DevelopmentStart.ArenaSixHeroes, the Editor and a development build
+        // only), then the six heroes' table, version 3.
+        private ArenaRules _rules = ArenaRules.Current;
+
         // The save.
         private ArenaSaveStore _store;
         private ArenaSaveData _save;
@@ -84,7 +106,8 @@ namespace Cryptforge.UI
         private readonly List<string> _heroIds = new List<string>();
         private readonly List<string> _weaponIds = new List<string>(MaxWeapons);
         private readonly List<ArenaStat> _pool = new List<ArenaStat>(MaxLines);
-        private readonly Choice[] _heroCards = new Choice[2];
+        // Two, or one for each of the table's heroes when it has more (BuildBuildPage lays them out).
+        private Choice[] _heroCards = new Choice[TwoHeroCards];
         private readonly Choice[] _weaponChips = new Choice[MaxWeapons];
         private readonly Choice[] _lineChips = new Choice[MaxLines];
         private readonly Choice[] _policyChips = new Choice[2];
@@ -151,7 +174,10 @@ namespace Cryptforge.UI
         public Button AgainButton => _again;
         public Button NextButton => _next;
         public Button TabButton(ArenaMode mode) => _tabs[(int)mode];
+        public ArenaRules Rules => _rules;
+        public int HeroCardCount => _heroCards.Length;
         public Button HeroButton(int index) => _heroCards[index].Button;
+        public string HeroCardText(int index) => _heroCards[index].Label.text;
         public Button LineButton(int index) => _lineChips[index].Button;
         public Button CardButton(int index) => _rivalCards[index].Button;
         public string CardText(int index) => _rivalCards[index].Label.text;
@@ -206,6 +232,8 @@ namespace Cryptforge.UI
             _setup = setup;
             _closed = closed;
             _mode = mode;
+            _rules = ArenaTables.Local(DevelopmentStart.ArenaSixHeroes());
+            _heroCards = new Choice[Math.Max(TwoHeroCards, _rules.Heroes.Count)];
             var screens = FindFirstObjectByType<ScreenArtView>(FindObjectsInactive.Include);
             _ui = new ArenaUi(null, screens != null ? screens.Art : null);
             BuildCanvas();
@@ -223,7 +251,7 @@ namespace Cryptforge.UI
         private void LoadSave()
         {
             _store = new ArenaSaveStore(ProfileLocation.Resolve());
-            _save = _store.Load(NewSeed());
+            _save = _store.Load(NewSeed(), _rules);
             foreach (string problem in _store.LastLoadProblems)
                 Debug.LogWarning("[Arena] " + problem);
             // A newer build's arena save stands: it is kept, and this session's arena lives in memory only (the store writes
@@ -263,17 +291,17 @@ namespace Cryptforge.UI
         private void RestoreBuild()
         {
             _heroIds.Clear();
-            foreach (ArenaHero hero in ArenaRules.Current.Heroes)
+            foreach (ArenaHero hero in _rules.Heroes)
                 _heroIds.Add(hero.Id);
             ArenaSnapshotData stored = _save.rankedBuild;
             string hero0 = stored != null && Playable(stored.heroId) ? stored.heroId : null;
             if (hero0 == null)
                 hero0 = Playable(_setup.Profile.SelectedHeroId) ? _setup.Profile.SelectedHeroId : ArenaRules.Vanguard;
             _heroId = hero0;
-            _weaponId = ArenaProfileBuild.WeaponOf(_setup.Profile, _heroId, stored != null ? stored.weaponId : null);
+            _weaponId = ArenaProfileBuild.WeaponOf(_setup.Profile, _heroId, stored != null ? stored.weaponId : null, _rules);
             _policy = stored != null && stored.policy == "bold" ? ArenaPolicy.Bold : ArenaPolicy.Careful;
             _lines.Clear();
-            List<ArenaStat> pool = ArenaRules.Current.RankedPool(ArenaRules.Current.Hero(_heroId));
+            List<ArenaStat> pool = _rules.RankedPool(_rules.Hero(_heroId));
             if (stored != null && stored.lineIds != null)
             {
                 foreach (string id in stored.lineIds)
@@ -282,9 +310,9 @@ namespace Cryptforge.UI
                         _lines.Add(stat);
                 }
             }
-            bool linesAsStored = _lines.Count == ArenaRules.Current.RankedLines && stored != null && stored.lineIds != null &&
+            bool linesAsStored = _lines.Count == _rules.RankedLines && stored != null && stored.lineIds != null &&
                 stored.lineIds.Count == _lines.Count;
-            if (_lines.Count != ArenaRules.Current.RankedLines)
+            if (_lines.Count != _rules.RankedLines)
             {
                 _lines.Clear();
                 foreach (ArenaStat stat in DefaultLines)
@@ -313,7 +341,7 @@ namespace Cryptforge.UI
         // A hero the arena knows that the run would let the player take (the same check as the run's hero choice).
         private bool Playable(string heroId)
         {
-            if (string.IsNullOrEmpty(heroId) || ArenaRules.Current.Hero(heroId) == null)
+            if (string.IsNullOrEmpty(heroId) || _rules.Hero(heroId) == null)
                 return false;
             HeroDefinition hero = Definition(heroId);
             return hero != null ? _setup.IsHeroPlayable(hero) : heroId == ArenaRules.Vanguard;
@@ -321,22 +349,22 @@ namespace Cryptforge.UI
 
         private bool Owns(string weaponId)
         {
-            ArenaHero hero = ArenaRules.Current.Hero(_heroId);
+            ArenaHero hero = _rules.Hero(_heroId);
             return hero != null && hero.Carries(weaponId) &&
                    (weaponId == hero.StartingWeaponId || _setup.Profile.OwnsWeapon(weaponId));
         }
 
-        public ArenaBuild RankedBuild() => ArenaProfileBuild.Ranked(_setup.Profile, _heroId, _lines, _policy, _weaponId);
+        public ArenaBuild RankedBuild() => ArenaProfileBuild.Ranked(_setup.Profile, _heroId, _lines, _policy, _weaponId, _rules);
 
-        public ArenaBuild OpenBuild() => ArenaProfileBuild.Open(_setup.Profile, _heroId, _policy, _weaponId);
+        public ArenaBuild OpenBuild() => ArenaProfileBuild.Open(_setup.Profile, _heroId, _policy, _weaponId, _rules);
 
         public void PickHero(string heroId)
         {
             if (!Playable(heroId))
                 return;
             _heroId = heroId;
-            _weaponId = ArenaProfileBuild.WeaponOf(_setup.Profile, heroId, _weaponId);
-            List<ArenaStat> pool = ArenaRules.Current.RankedPool(ArenaRules.Current.Hero(heroId));
+            _weaponId = ArenaProfileBuild.WeaponOf(_setup.Profile, heroId, _weaponId, _rules);
+            List<ArenaStat> pool = _rules.RankedPool(_rules.Hero(heroId));
             _lines.RemoveAll(stat => !pool.Contains(stat));
             Refresh();
         }
@@ -357,9 +385,9 @@ namespace Cryptforge.UI
                 Refresh();
                 return;
             }
-            if (!ArenaRules.Current.InRankedPool(stat, ArenaRules.Current.Hero(_heroId)))
+            if (!_rules.InRankedPool(stat, _rules.Hero(_heroId)))
                 return;
-            if (_lines.Count >= ArenaRules.Current.RankedLines)
+            if (_lines.Count >= _rules.RankedLines)
                 _lines.RemoveAt(0);
             _lines.Add(stat);
             Refresh();
@@ -400,7 +428,7 @@ namespace Cryptforge.UI
         }
 
         private bool BuildReady() =>
-            Playable(_heroId) && Owns(_weaponId) && _lines.Count == ArenaRules.Current.RankedLines;
+            Playable(_heroId) && Owns(_weaponId) && _lines.Count == _rules.RankedLines;
 
         // ---- The ladder ----
 
@@ -430,14 +458,14 @@ namespace Cryptforge.UI
             {
                 if (_selected < 0 || _selected >= _opponents.Count)
                     return;
-                outcome = ArenaLadder.Fight(_save, ArenaMode.Ranked, _opponents[_selected], RankedBuild(), null, log);
+                outcome = ArenaLadder.Fight(_save, ArenaMode.Ranked, _opponents[_selected], RankedBuild(), _rules, log);
                 _rivalName = ArenaText.RivalName(outcome.Rival);
             }
             else
             {
                 if (_selected < 0 || _selected >= _offers.Count)
                     return;
-                outcome = ArenaLadder.FightOffer(_save, _offers[_selected], OpenBuild(), null, log);
+                outcome = ArenaLadder.FightOffer(_save, _offers[_selected], OpenBuild(), _rules, log);
                 _rivalName = outcome.Offer.Name;
             }
             SaveNow();
@@ -549,7 +577,7 @@ namespace Cryptforge.UI
 
         private void RefreshBuild()
         {
-            ArenaRules rules = ArenaRules.Current;
+            ArenaRules rules = _rules;
             for (int i = 0; i < _heroCards.Length; i++)
             {
                 Choice card = _heroCards[i];
@@ -566,6 +594,8 @@ namespace Cryptforge.UI
                 card.Label.text = name + (second.Length > 0 ? "\n<size=26>" + second + "</size>" : string.Empty);
                 card.Picture.sprite = hero != null ? hero.Portrait : null;
                 card.Picture.enabled = card.Picture.sprite != null;
+                if (HeroGrid)
+                    PlaceGridLabel(card, card.Picture.enabled);
                 card.Picture.color = playable ? Color.white : new Color(.35f, .35f, .4f, 1f);
                 card.Button.interactable = playable;
                 _ui.Paint(card.Button, id == _heroId);
@@ -616,7 +646,7 @@ namespace Cryptforge.UI
 
         private void RefreshLadder()
         {
-            ArenaRules rules = ArenaRules.Current;
+            ArenaRules rules = _rules;
             for (int i = 0; i < _tabs.Length; i++)
                 _ui.Paint(_tabs[i], (int)_mode == i);
             ArenaLadderData ladder = _save.Ladder(_mode);
@@ -625,11 +655,11 @@ namespace Cryptforge.UI
             {
                 _status.text = ArenaText.Rung(ArenaText.RungOf(ladder.rating), ArenaLadder.Size) + "     " + ArenaText.Rating(ArenaMode.Ranked, ladder.rating);
                 _ladderNote.text = ArenaText.TrainingNote;
-                _opponents = ArenaLadder.Opponents(ladder);
+                _opponents = ArenaLadder.Opponents(ladder, ArenaLadder.Offered, _rules);
             }
             else
             {
-                _offers = ArenaLadder.OpenOffers(_save, OpenBuild());
+                _offers = ArenaLadder.OpenOffers(_save, OpenBuild(), _rules);
                 int power = _offers.Count > 0 ? _offers[0].PlayerPower : 0;
                 _status.text = ArenaText.Rating(ArenaMode.Open, ladder.rating) + "     " + ArenaText.Gear(power);
                 _ladderNote.text = ArenaText.OpenNote;
@@ -820,43 +850,89 @@ namespace Cryptforge.UI
             LocalisedLabel.Bind(subtitle, () => ArenaText.BuildTitle);
 
             Heading(page, "Arena Hero Heading", 176f, () => ArenaText.HeroHeading);
-            for (int i = 0; i < _heroCards.Length; i++)
+            // Every row under the hero cards moves down by what a grid of them adds: nothing for today's two.
+            float shift = 0f;
+            if (!HeroGrid)
             {
-                int index = i;
-                _heroCards[i] = MakeChoice(page, "Arena Hero " + i, 20f + i * 490f, 230f, 470f, 230f, 40,
-                    () => { if (index < _heroIds.Count) PickHero(_heroIds[index]); }, true);
+                for (int i = 0; i < _heroCards.Length; i++)
+                {
+                    int index = i;
+                    _heroCards[i] = MakeChoice(page, "Arena Hero " + i, 20f + i * 490f, 230f, 470f, 230f, 40,
+                        () => { if (index < _heroIds.Count) PickHero(_heroIds[index]); }, true);
+                }
+            }
+            else
+            {
+                shift = BuildHeroGrid(page);
             }
 
-            Heading(page, "Arena Weapon Heading", 484f, () => ArenaText.WeaponHeading);
+            Heading(page, "Arena Weapon Heading", 484f + shift, () => ArenaText.WeaponHeading);
             for (int i = 0; i < _weaponChips.Length; i++)
             {
                 int index = i;
-                _weaponChips[i] = MakeChoice(page, "Arena Weapon " + i, 20f + i * 325f, 538f, 310f, 116f, 38,
+                _weaponChips[i] = MakeChoice(page, "Arena Weapon " + i, 20f + i * 325f, 538f + shift, 310f, 116f, 38,
                     () => { if (index < _weaponIds.Count) PickWeapon(_weaponIds[index]); });
             }
 
-            _linesHeading = Heading(page, "Arena Lines Heading", 680f, null);
+            _linesHeading = Heading(page, "Arena Lines Heading", 680f + shift, null);
             Text note = _ui.Label(page, "Arena Lines Note", 28, TextAnchor.MiddleLeft, ArenaUi.Muted);
-            ArenaUi.Place(note.rectTransform, 24f, 730f, 952f, 66f);
+            ArenaUi.Place(note.rectTransform, 24f, 730f + shift, 952f, 66f);
             LocalisedLabel.Bind(note, () => ArenaText.LinesNote);
             for (int i = 0; i < _lineChips.Length; i++)
             {
                 int index = i;
-                _lineChips[i] = MakeChoice(page, "Arena Line " + i, 20f + (i % 2) * 490f, 806f + (i / 2) * 120f, 470f, 106f, 36,
+                _lineChips[i] = MakeChoice(page, "Arena Line " + i, 20f + (i % 2) * 490f, 806f + (i / 2) * 120f + shift, 470f, 106f, 36,
                     () => { if (index < _pool.Count) ToggleLine(_pool[index]); });
             }
 
-            Heading(page, "Arena Policy Heading", 1180f, () => ArenaText.PolicyHeading);
+            Heading(page, "Arena Policy Heading", 1180f + shift, () => ArenaText.PolicyHeading);
             for (int i = 0; i < _policyChips.Length; i++)
             {
                 var policy = (ArenaPolicy)i;
-                _policyChips[i] = MakeChoice(page, "Arena Policy " + policy, 20f + i * 490f, 1234f, 470f, 150f, 40, () => PickPolicy(policy));
+                _policyChips[i] = MakeChoice(page, "Arena Policy " + policy, 20f + i * 490f, 1234f + shift, 470f, 150f, 40, () => PickPolicy(policy));
             }
 
             _continue = _ui.Button(page, "Arena Continue Button", 48, out Text label, null);
             ArenaUi.Place((RectTransform)_continue.transform, 180f, 1650f, 640f, 128f);
             LocalisedLabel.Bind(label, () => ArenaText.Continue);
             WireButton(_continue, ConfirmBuild);
+        }
+
+        // Whether the hero cards stand in a grid: under a table of more heroes than today's two (the six heroes').
+        private bool HeroGrid => _heroCards.Length > TwoHeroCards;
+
+        // The six heroes' cards (docs/73 task 51): three across in the weapon chips' columns, a row under another, each
+        // with its portrait across the top and the name and its second line under it. Returns how far the rows below move
+        // down: the grid's foot less the two cards' (230 + 230). Six cards add 174 units, and the policy chips end at 1558,
+        // clear of Continue at 1650.
+        private float BuildHeroGrid(RectTransform page)
+        {
+            for (int i = 0; i < _heroCards.Length; i++)
+            {
+                int index = i;
+                Choice card = MakeChoice(page, "Arena Hero " + i, 20f + i % HeroColumns * 325f, 230f + i / HeroColumns * HeroGridStep,
+                    HeroGridWidth, HeroGridHeight, 40, () => { if (index < _heroIds.Count) PickHero(_heroIds[index]); }, true);
+                RectTransform picture = card.Picture.rectTransform;
+                picture.anchorMin = new Vector2(0f, HeroGridTextShare);
+                picture.anchorMax = Vector2.one;
+                picture.offsetMin = new Vector2(8f, 0f);
+                picture.offsetMax = new Vector2(-8f, -8f);
+                PlaceGridLabel(card, true);
+                _heroCards[i] = card;
+            }
+            int rows = (_heroCards.Length + HeroColumns - 1) / HeroColumns;
+            return 230f + (rows - 1) * HeroGridStep + HeroGridHeight - (230f + 230f);
+        }
+
+        // A grid card's words: under the portrait, or across the whole card for a hero the run has no portrait of (one of
+        // the six whose own switch is off: a rival only).
+        private static void PlaceGridLabel(Choice card, bool underPortrait)
+        {
+            RectTransform label = card.Label.rectTransform;
+            label.anchorMin = Vector2.zero;
+            label.anchorMax = new Vector2(1f, underPortrait ? HeroGridTextShare : 1f);
+            label.offsetMin = new Vector2(12f, 6f);
+            label.offsetMax = new Vector2(-12f, underPortrait ? 0f : -6f);
         }
 
         private void BuildLadderPage(RectTransform page)

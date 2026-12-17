@@ -40,6 +40,9 @@ namespace Cryptforge.UI
         public const float FloorY = 800f;
         public const float UnitWidth = 80f;
         public const float LaneCentre = 500f;
+        // A bleed's payment over the wounded (docs/74, the six heroes' table): a burn tick's size, in the wound's red. A
+        // version-2 duel logs no bleed, so it never shows there.
+        public static readonly Color BleedColour = new Color(.9f, .2f, .25f, 1f);
         private const int NumberCount = 24;
         private const int FlareCount = 12;
         private const int FeedLines = 3;
@@ -209,6 +212,18 @@ namespace Cryptforge.UI
                     shown += number != null && number.Text.enabled ? 1 : 0;
                 return shown;
             }
+        }
+
+        // The numbers on screen now, each its text and colour (a scene test finds a bleed's payment among them).
+        public List<(string Text, Color Colour)> ShownNumbers()
+        {
+            var shown = new List<(string Text, Color Colour)>(NumberCount);
+            foreach (Number number in _numbers)
+            {
+                if (number != null && number.Text.enabled)
+                    shown.Add((number.Text.text, number.Text.color));
+            }
+            return shown;
         }
 
         private SideView BuildSide(int side)
@@ -442,6 +457,9 @@ namespace Cryptforge.UI
                     break;
                 case DuelEventKind.Burn:
                     ShowNumber(1 - side, DuelNumbers.Points(e.Value).ToString(), new Color(1f, .58f, .2f, 1f), 40);
+                    break;
+                case DuelEventKind.Bleed:
+                    ShowNumber(1 - side, DuelNumbers.Points(e.Value).ToString(), BleedColour, 40);
                     break;
                 case DuelEventKind.Skill:
                     // The Shield Rush throws the hero along its leap (DuelPlaybackState.Position): a set that draws the
