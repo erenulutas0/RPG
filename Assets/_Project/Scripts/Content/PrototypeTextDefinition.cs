@@ -85,6 +85,10 @@ namespace Cryptforge.Content
         [SerializeField] private string _resultDefeatCauseFormat;
         [SerializeField] private string _resultFinaleCauseFormat = "{0} walked out of {1}";
         [SerializeField] private string _resultPitCauseFormat = "{0} was burnt by the pit's eruption in {1}";
+        // docs/83 group 1: the new floors' hazards, whose blows have no attacker either (CombatSetup.LastHurtByHazard).
+        [SerializeField] private string _resultBellCauseFormat = "{0} fell to the bell's toll in {1}";
+        [SerializeField] private string _resultAshCauseFormat = "{0} was choked by the ash in {1}";
+        [SerializeField] private string _resultBeamCauseFormat = "{0} was burnt by the lens's beam in {1}";
         [SerializeField] private string _resultProgressFormat;
         [SerializeField] private string _resultGoldFormat;
         [SerializeField] private string _resultGoldLostFormat;
@@ -161,6 +165,13 @@ namespace Cryptforge.Content
         // A defeat whose last blow was the foundry pit's eruption, which no enemy dealt: {0} hero name, {1} room name (the
         // floor's while no room stands).
         public string ResultPitCauseFormat => Loc.Text("prototype.result_pit_cause_format", _resultPitCauseFormat);
+        // A defeat whose last blow was a new floor's hazard (docs/83 group 1), which no enemy dealt either: {0} hero name,
+        // {1} room name (the floor's while no room stands). The bell's toll, the floor's or Choirmaster Nine's.
+        public string ResultBellCauseFormat => Loc.Text("prototype.result_bell_cause_format", _resultBellCauseFormat);
+        // The ash's drain, the Observatory's tide or the Astronomer's called ash.
+        public string ResultAshCauseFormat => Loc.Text("prototype.result_ash_cause_format", _resultAshCauseFormat);
+        // The Starved Astronomer's lens beam.
+        public string ResultBeamCauseFormat => Loc.Text("prototype.result_beam_cause_format", _resultBeamCauseFormat);
         // {0} floor number reached, {1} rooms cleared in total, {2} level, {3} experience.
         public string ResultProgressFormat => Loc.Text("prototype.result_progress_format", _resultProgressFormat);
         // {0} gold banked.

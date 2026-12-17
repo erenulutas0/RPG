@@ -504,7 +504,7 @@ namespace Cryptforge.Tests
 
         // A hero his beam fells in phase two: the pass that struck it (lens_pass, struck), the called tide and his fight
         // (fell false) are logged before run_end, in that order, and run_end names the beam (killed_by:lens_beam); behind the
-        // result screen the lens is not drawn.
+        // result screen the lens is not drawn, and the screen's cause is his beam (docs/83 group 1).
         [UnityTest, Timeout(900000)]
         public IEnumerator TheBeamThatFellsTheHeroLogsHisFightBeforeTheRunsEnd()
         {
@@ -566,6 +566,55 @@ namespace Cryptforge.Tests
             yield return null;
             Assert.That((view.IsBeamShown, view.IsWedgeShown, view.IsFocusShown, view.IsFlareShown),
                 Is.EqualTo((false, false, false, false)), "No lens behind the result screen.");
+            // docs/83 group 1: the result screen names his beam, not the enemy whose hit came last.
+            NewFloorsPlacedFlowTests.AssertHazardCause(setup, "{0} was burnt by the lens's beam in {1}");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/83 group 1: a hero his called ash fells - on the middle terrace, in the called ash alone (never the floor's
+        // own) and out of his beam's lane, the frame before a tick of its drain lands it is left a hundredth of a point (no
+        // enemy near) - is named by the result screen as choked by the ash (CombatSetup.LastHurtByHazard = called_ash), not
+        // by the enemy whose hit came last.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheCalledAshThatFellsTheHeroIsTheResultScreensCause()
+        {
+            yield return LoadOnTheObservatory();
+            CombatSetup setup = FoundryRunDriver.Setup;
+            EncounterController encounter = setup.Encounters;
+            Health hero = FoundryRunDriver.Hero;
+            WardenSlamService warden = setup.Warden;
+            AshTideService ash = setup.AshTide;
+            yield return ToTheGate(setup, hero);
+            Health boss = encounter.GateBoss;
+            yield return FoundryRunDriver.Until(setup, hero, () => !encounter.IsRevealHeld, 30f);
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => ash.IsRunning, 10f);
+            boss.ApplyDamage(new DamageContext(boss.Current - boss.Maximum * .45f));
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => warden.IsEnraged, 5f);
+            Assert.That((warden.AstroCalled, ash.IsCalled), Is.EqualTo((true, true)), "He calls the tide.");
+            FellTheMites(encounter, boss);
+            yield return HoldAt(setup, hero, NorthX, NorthY, () => ash.CalledPhase == CalledTidePhase.Holding, 120f);
+            Assert.That(ash.CalledPhase, Is.EqualTo(CalledTidePhase.Holding), "It holds at its line.");
+
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (!setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                FoundryRunDriver.Place(hero, NewFloorSpots.DryX, NewFloorSpots.DryY);
+                AshExposure exposure = ash.Exposure;
+                bool drainsNext = ash.HeroInCalledAsh && !warden.HeroInLane &&
+                                  exposure.TickShare + 1.5f * Step / exposure.TickSeconds >= 1f;
+                FoundryRunDriver.Keep(setup, hero, !drainsNext);
+                if (drainsNext)
+                {
+                    NineFlowTests.ClearBiters(encounter, NewFloorSpots.DryX, NewFloorSpots.DryY, 6f);
+                    NineFlowTests.Wound(hero, .01f);
+                }
+                yield return null;
+            }
+            Assert.That((setup.Run.HasEnded, hero.IsAlive), Is.EqualTo((true, false)), "His called ash fells the hero.");
+            Assert.That(setup.LastHurtByHazard, Is.EqualTo(AshTideService.CalledKillerId));
+            Assert.That(setup.KillerTelemetryId, Is.EqualTo(AshTideService.CalledKillerId));
+            yield return null;
+            NewFloorsPlacedFlowTests.AssertHazardCause(setup, "{0} was choked by the ash in {1}");
             LogAssert.NoUnexpectedReceived();
         }
 

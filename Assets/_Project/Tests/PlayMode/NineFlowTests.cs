@@ -306,7 +306,7 @@ namespace Cryptforge.Tests
 
         // A hero his toll fells in the open lane: run_end names his toll (killed_by:nine_toll, not the floor's bell_toll), and
         // that toll's account (nine_toll, the hero struck) is logged before it; behind the result screen his count is not
-        // drawn over him.
+        // drawn over him, and the screen's cause is the bell's toll (docs/83 group 1).
         [UnityTest, Timeout(900000)]
         public IEnumerator HisTollThatFellsTheHeroIsLoggedAsHisBeforeTheRunsEnd()
         {
@@ -355,6 +355,8 @@ namespace Cryptforge.Tests
             Assert.That(log, Does.Not.Contain("killed_by:bell_toll"));
             yield return null;
             Assert.That(lights.IsShown, Is.False, "No count over him behind the result screen.");
+            // docs/83 group 1: the result screen names the bell's toll (his is the bell's), not the enemy whose hit came last.
+            NewFloorsPlacedFlowTests.AssertHazardCause(setup, "{0} fell to the bell's toll in {1}");
             LogAssert.NoUnexpectedReceived();
         }
 
