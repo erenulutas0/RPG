@@ -31,8 +31,10 @@ namespace Cryptforge.Progression.Achievements
         public const string PitDodged = "pit_dodged";
 
         // A boss kill's tag (docs/73 task 50): its source read the gate boss's blows on the hero through the fight (player_damaged
-        // with "boss", slam_hit), so "no harm from it" can be judged. A source that cannot read them (today's telemetry lines)
-        // leaves it off, and the two harm-free kills are never granted from it rather than granted to everyone.
+        // with "boss", slam_hit), so "no harm from it" can be judged. The record and, since boss_end carries boss_harm and
+        // boss_slam_hits (docs/76 section 3.1), the telemetry set it; a source that cannot read them (a log older than those
+        // keys, a hall arena's boss) leaves it off, and the two harm-free kills are never granted from it rather than granted to
+        // everyone.
         public const string HarmRead = "harm_read";
 
         private static EventFilter On(string kind, string subject = null, params string[] tags) =>

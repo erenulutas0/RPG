@@ -34,6 +34,8 @@ namespace Cryptforge.Tests
         // FoundryResult.Killer of his toll and his downbeat.
         public const string NineTollHarm = "nine toll";
         public const string NineDownbeatHarm = "nine downbeat";
+        // FoundryResult.Killer of the Warden's, the Regent's and Myrr's slam (docs/76 section 3.1 reads it: AchievementRecord).
+        public const string WardenSlamHarm = "Warden slam";
 
         // His share of his authored 300 at B0b's floor 4 (FoundryLevers.NewFloorsTiered: x2.058 health, the gate boss's
         // x1.3225) in today's frame (his toll and downbeat at scale 1): fitted on seeds 1-200 so the careful pilot's fight

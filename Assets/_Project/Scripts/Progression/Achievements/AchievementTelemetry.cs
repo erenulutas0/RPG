@@ -13,8 +13,10 @@ namespace Cryptforge.Progression.Achievements
     // the run's active seconds, the altars, the chests, the Forge's choice, the skills' uses, the level-ups' cards with their
     // stacks, each spill of the pit (what it felled, whether it burnt the hero), the gate boss felled (boss_end), the walk out
     // of the Final Swarm, the gate's Extract (with the run's relic and the hero's health at the end), the evolutions taken
-    // (run_end) and a death. What they do not tell is not guessed: no hit, kill, status or cast id is in a line, nor the gate
-    // boss's blows on the hero (so a boss kill is never "harm read", and "no harm from the boss" is not granted from here).
+    // (run_end) and a death, and the gate boss's own blows on the hero (boss_end's boss_harm and boss_slam_hits: its fall is
+    // then "harm read"). What they do not tell is not guessed: no hit, kill, status or cast id is in a line, and a boss_end
+    // without the harm's keys (a log older than them, a hall arena's boss) leaves its fall "harm not read", so "no harm from
+    // the boss" is never granted from it.
     //
     // A run killed and resumed (docs/75 sections 12-13) is one run under one run id: run_resume goes on with the run - not a
     // new run, not a second run_start - and the resumed floor is entered again, as it is played again from its start. Read
@@ -28,6 +30,11 @@ namespace Cryptforge.Progression.Achievements
         public const string RunEnd = "run_end";
         public const string RunInterrupted = "run_interrupted";
         public const string ExtractChoice = "extract_choice";
+        // boss_end's keys for a gate boss's fight (RunTelemetry, docs/76 section 3.1): the health its own blows took, and its
+        // slams that landed.
+        public const string BossHarm = "boss_harm";
+        public const string BossSlamHits = "boss_slam_hits";
+        public const long MaxSlamHits = 1000;
 
         // One telemetry line: the envelope (session, seq, run, event, the wall clock t and the session clock st) and every
         // field's JSON token as written. A line is a flat object of strings, numbers, true, false and null (TelemetryJson);
@@ -333,8 +340,7 @@ namespace Cryptforge.Progression.Achievements
                         _feed.Erupted((int)line.Integer("enemies_killed", 0), line.Flag("hero_burnt"), ms);
                         break;
                     case "boss_end":
-                        if (line.Text("result") == "defeated")
-                            _feed.FelledBoss(line.Text("enemy_id"), false, ms);
+                        BossEnd(line, ms);
                         break;
                     case "swarm_exit":
                         _feed.WalkedOut(line.Number("seconds"), ms);
@@ -366,6 +372,26 @@ namespace Cryptforge.Progression.Achievements
                         _feed = null;
                         break;
                 }
+            }
+
+            // A gate boss's fight (docs/76 section 3.1): since boss_end carries boss_harm and boss_slam_hits, its own blows on
+            // the hero are read - hurt or not, each of its slams that landed - and its fall says the harm was read. A line
+            // without them (a hall arena's boss, a log older than the keys) feeds the fall alone, the harm not read.
+            private void BossEnd(Line line, long ms)
+            {
+                string boss = line.Text("enemy_id");
+                double harm = line.Number(BossHarm);
+                bool harmRead = !double.IsNaN(harm) && line.Has(BossSlamHits);
+                if (harmRead)
+                {
+                    if (harm > 0)
+                        _feed.HurtByBoss(ms);
+                    // A fight's slams number in the tens; a damaged count is read no further than MaxSlamHits.
+                    for (long i = Math.Min(line.Integer(BossSlamHits, 0), MaxSlamHits); i > 0; i--)
+                        _feed.Slammed(boss, ms);
+                }
+                if (line.Text("result") == "defeated")
+                    _feed.FelledBoss(boss, harmRead, ms);
             }
 
             private void Enter(Line line, long ms)

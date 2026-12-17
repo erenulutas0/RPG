@@ -225,6 +225,78 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/76 section 3.1: the gate boss's boss_end says what its own blows took off the hero (boss_harm) and how many of
+        // its slams landed (boss_slam_hits), so the achievements can tell whether the boss hurt the hero. The real scene on the
+        // gate proof floor: a blow whose source is the gate boss counts what it took; a blow with no attacker does not; the
+        // boss felled and the gate walked out of close its room, and its line carries both keys last.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AGateBossesBossEndCarriesWhatItsOwnBlowsTook()
+        {
+            TestProfile.Begin(null);
+            Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.StartFloorPath));
+            File.WriteAllText(DevelopmentStart.StartFloorPath, "floor_gate_boss_proof");
+            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
+            yield return LoadScene();
+            // The test deals every blow: no strike of the hero's or the boss's own, and the hero placed by hand.
+            foreach (AttackController attack in UnityEngine.Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))
+                attack.enabled = false;
+            UnityEngine.Object.FindFirstObjectByType<Cryptforge.UI.HeroMovementInput>().enabled = false;
+            for (int i = 0; i < 600 && _encounters.GateBoss == null; i++)
+                yield return null;
+            Health boss = _encounters.GateBoss;
+            Assert.That(boss, Is.Not.Null, "The gate proof floor opens on its boss.");
+            string bossId = _encounters.GateBossDefinition.Id;
+            int slams = 0;
+            _setup.Warden.Slammed += hit => slams += hit ? 1 : 0;
+
+            float before = _hero.Current;
+            _hero.ApplyDamage(new DamageContext(6f, boss));
+            float took = before - _hero.Current;
+            Assert.That(took, Is.GreaterThan(0f), "The boss's blow took health.");
+            float unattributed = _hero.Current;
+            _hero.ApplyDamage(new DamageContext(4f));
+            Assert.That(_hero.Current, Is.LessThan(unattributed), "A blow with no attacker took health too.");
+
+            boss.ApplyDamage(new DamageContext(1000000f));
+            yield return null;
+            AnswerUpgrades();
+            yield return null;
+            AnswerUpgrades();
+            Assert.That(_encounters.IsGateExitOpen, Is.True, "The boss's fall opens the gate.");
+            Cryptforge.Art.FoundryMap.GateExitSpot(out float gateX, out float gateY);
+            _hero.transform.position = new Vector3(gateX, ArenaFloor.WorldY(gateY), 0f);
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (!_setup.Run.HasEnded && Time.realtimeSinceStartup < deadline)
+            {
+                AnswerUpgrades();
+                yield return null;
+            }
+            Assert.That(_setup.Run.HasEnded, Is.True, "Walking out of the last floor's gate ends the run.");
+            Assert.That(slams, Is.Zero, "No slam came down in the test's frames: the boss's harm is the test's blow alone.");
+            yield return UnloadGameplayScene();
+
+            List<Line> log = ReadLog();
+            AssertSessionEnvelopes(log);
+            List<int> ends = IndicesOf(log, "boss_end");
+            Assert.That(ends.Count, Is.EqualTo(1), Describe(log));
+            Line bossEnd = log[ends[0]];
+            Assert.That(bossEnd.Text("result"), Is.EqualTo("defeated"));
+            Assert.That(bossEnd.Text("enemy_id"), Is.EqualTo(bossId));
+            IReadOnlyList<string> keys = bossEnd.Keys;
+            Assert.That(new[] { keys[keys.Count - 2], keys[keys.Count - 1] }, Is.EqualTo(new[] { "boss_harm", "boss_slam_hits" }),
+                "Both last on the line: " + bossEnd.Raw);
+            Assert.That(bossEnd.Number("boss_harm"), Is.EqualTo(took).Within(1e-3), "The boss's own blow alone: " + bossEnd.Raw);
+            Assert.That(bossEnd.Number("boss_slam_hits"), Is.EqualTo(slams));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A level-up opened by the boss's experience pauses the game until it is answered: its first card each time.
+        private void AnswerUpgrades()
+        {
+            for (int i = 0; i < 8 && _setup.Choices.Current != null && _setup.Choices.Current.Kind == ChoiceKind.Upgrade; i++)
+                Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 0), Is.True);
+        }
+
         // The bridge looks the chest spawner up while the scene is still waking; without it chest_opened would silently
         // never be written, so the real walk onto the first room's chest pins that lookup.
         [UnityTest]

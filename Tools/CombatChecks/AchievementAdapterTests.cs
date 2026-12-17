@@ -34,17 +34,20 @@ namespace Cryptforge.Tests
             return new HashSet<string>(engine.Granted, StringComparer.Ordinal);
         }
 
-        // The moments both front-ends feed, floor by floor (the counts carry no moment within their floor in the record).
+        // The moments both front-ends feed, floor by floor (the counts carry no moment within their floor in the record): since
+        // boss_end carries the gate boss's harm (docs/76 section 3.1), its blows on the hero, its slams landed and a boss kill's
+        // harm_read too.
         private static readonly HashSet<string> SharedKinds = new HashSet<string>(StringComparer.Ordinal)
         {
             AchievementEvents.RunStarted, AchievementEvents.FloorEntered, AchievementEvents.AltarTaken, AchievementEvents.ChestOpened,
             AchievementEvents.ForgeUsed, AchievementCatalogue.UpgradeSelected, AchievementEvents.HazardResolved, AchievementEvents.BossKilled,
-            AchievementEvents.FloorCompleted, AchievementEvents.ExtractCompleted, AchievementEvents.WeaponEvolved, AchievementEvents.RunEnded
+            AchievementEvents.FloorCompleted, AchievementEvents.ExtractCompleted, AchievementEvents.WeaponEvolved, AchievementEvents.RunEnded,
+            AchievementEvents.PlayerDamaged, AchievementCatalogue.SlamHit
         };
 
         private static List<string> Moments(IEnumerable<AchievementEvent> events) =>
-            events.Where(e => SharedKinds.Contains(e.Kind) || (e.Kind == AchievementEvents.PlayerDamaged && e.Subject == AchievementRunFeed.Pit))
-                .Select(e => $"{e.FloorId}|{e.Kind}|{e.Subject}|{e.Value}|{string.Join(",", e.Tags.Where(t => t != AchievementCatalogue.HarmRead))}")
+            events.Where(e => SharedKinds.Contains(e.Kind))
+                .Select(e => $"{e.FloorId}|{e.Kind}|{e.Subject}|{e.Value}|{string.Join(",", e.Tags)}")
                 .OrderBy(s => s, StringComparer.Ordinal).ToList();
 
         // ---- The proof ----------------------------------------------------------------------------------------------
@@ -310,7 +313,8 @@ namespace Cryptforge.Tests
 
         // The sample pulls (DeviceSamples, the phone's formats): every line parses (one cut line excepted, as DevicePull
         // skips it), the runs come in the order they began, a run two pulls share is read once, and the log earns what its
-        // floors say. No boss harm is read from a phone's line, so The Unbroken Watch never comes from it.
+        // floors say. The samples are older than boss_end's harm (docs/76 section 3.1): no boss harm is read from them, so The
+        // Unbroken Watch never comes from them.
         [Test]
         public void TheSamplePullsEarnWhatTheirFloorsSay()
         {
@@ -367,6 +371,60 @@ namespace Cryptforge.Tests
                 string.Empty
             })
                 Assert.That(AchievementTelemetry.Line.TryParse(bad, out _), Is.False, bad);
+        }
+
+        // docs/76 section 3.1: a gate boss's boss_end as RunTelemetry writes it reads the boss's own blows on the hero. Unhurt
+        // and never slammed, the Warden's fall grants both harm-free kills; a blow that took health takes The Unbroken Watch; a
+        // slam that landed but was turned away (no health lost) takes Never There alone; a fall the hero did not see (hero_died)
+        // grants neither, though its harm is read; and a boss_end without the keys (an older log) reads as harm not read.
+        [Test]
+        public void ABossEndsHarmReadsTheBosssBlows()
+        {
+            List<AchievementEvent> Fight(string hero, string result, double? harm, int slams)
+            {
+                var store = new TelemetryLogTests.MemoryStore();
+                var clock = new TelemetryLogTests.FakeClock();
+                var session = new TelemetrySession(new TelemetryLog(store, clock, 1 << 10, 64), clock, "s1");
+                session.Start(new TelemetryFields().Add("app_version", "test").Add("platform", "editor").Add("development", true));
+                string run = session.BeginRun();
+                session.Emit("run_start", new TelemetryFields().Add("run_ordinal", 1).Add("hero_id", hero).Add("relic_id", (string)null));
+                session.Emit("room_start", new TelemetryFields().Add("floor_index", 1).Add("floor_id", AchievementCatalogue.Foundry)
+                    .Add("room_index", 7).Add("room_kind", "boss"));
+                clock.Advance(30);
+                var end = new TelemetryFields().Add("floor_index", 1).Add("room_index", 7).Add("enemy_id", AchievementCatalogue.Warden)
+                    .Add("result", result).Add("active_sec", 30.0).Add("hero_hp", 50.0).Add("hero_max_hp", 100.0);
+                if (harm.HasValue)
+                    end.Add(AchievementTelemetry.BossHarm, harm.Value).Add(AchievementTelemetry.BossSlamHits, slams);
+                session.Emit("boss_end", end);
+                Assert.That(run, Is.EqualTo("s1-1"));
+                session.Flush();
+                return AchievementTelemetry.Events(store.Lines());
+            }
+            const string Watch = "ach_vanguard_the_unbroken_watch", Never = "ach_nix_never_there";
+            List<AchievementEvent> clean = Fight(AchievementCatalogue.Vanguard, "defeated", 0.0, 0);
+            Assert.That(clean.Single(e => e.Kind == AchievementEvents.BossKilled).Tags, Is.EqualTo(new[] { AchievementCatalogue.HarmRead }));
+            Assert.That(Grants(clean), Does.Contain(Watch).And.Contain("ach_no_more_waiting"));
+            Assert.That(Grants(Fight(AchievementCatalogue.Nix, "defeated", 0.0, 0)), Does.Contain(Never));
+
+            List<AchievementEvent> hurt = Fight(AchievementCatalogue.Vanguard, "defeated", 12.5, 0);
+            Assert.That(hurt.Count(e => e.Kind == AchievementEvents.PlayerDamaged && e.Tags.Contains("boss")), Is.EqualTo(1));
+            Assert.That(Grants(hurt), Does.Not.Contain(Watch).And.Contain("ach_no_more_waiting"));
+            // The least harm a line writes (RunTelemetry.BossHarmFloor) still reads as harm.
+            Assert.That(Grants(Fight(AchievementCatalogue.Vanguard, "defeated", RunTelemetry.BossHarmFloor, 0)), Does.Not.Contain(Watch));
+
+            List<AchievementEvent> turned = Fight(AchievementCatalogue.Nix, "defeated", 0.0, 2);
+            Assert.That(turned.Count(e => e.Kind == AchievementCatalogue.SlamHit && e.Subject == AchievementCatalogue.Warden), Is.EqualTo(2));
+            Assert.That(Grants(turned), Does.Not.Contain(Never));
+            Assert.That(Grants(Fight(AchievementCatalogue.Vanguard, "defeated", 0.0, 2)), Does.Contain(Watch), "a turned slam took no health");
+
+            List<AchievementEvent> died = Fight(AchievementCatalogue.Vanguard, "hero_died", 40.0, 1);
+            Assert.That(died.Count(e => e.Kind == AchievementEvents.BossKilled), Is.Zero);
+            Assert.That(died.Count(e => e.Kind == AchievementEvents.PlayerDamaged || e.Kind == AchievementCatalogue.SlamHit), Is.EqualTo(2),
+                "the fight's harm is read though the hero fell in it, as the record feeds it");
+
+            List<AchievementEvent> older = Fight(AchievementCatalogue.Vanguard, "defeated", null, 0);
+            Assert.That(older.Single(e => e.Kind == AchievementEvents.BossKilled).Tags, Is.Empty);
+            Assert.That(Grants(older), Does.Not.Contain(Watch).And.Contain("ach_no_more_waiting"));
         }
 
         // The guard (docs/73 task 50): a harm-free boss kill is granted only on a kill whose source read the boss's blows.
