@@ -56,9 +56,12 @@ namespace Cryptforge.Save
         }
 
         // The newest readable save; a new one (ArenaLadder.NewSave with newSeed) when there is none, or when a newer build's
-        // save stands. The session's unsaved save, when one is held for this folder, comes before either.
-        public ArenaSaveData Load(int newSeed)
+        // save stands. The session's unsaved save, when one is held for this folder, comes before either. rules is the table
+        // the arena fights under (docs/73 task 51, ArenaTables.Local; ArenaRules.Current when none is given): a new save is
+        // drawn under it, and a save last fought under another is restamped to it.
+        public ArenaSaveData Load(int newSeed, ArenaRules rules = null)
         {
+            rules = rules ?? ArenaRules.Current;
             _problems.Clear();
             IsReadOnly = false;
             LastLoadWasUnsaved = false;
@@ -77,10 +80,11 @@ namespace Cryptforge.Save
             }
             LastLoadWasNew = best == null;
             if (best == null)
-                return ArenaLadder.NewSave(newSeed);
-            // A save fought under other rules takes the current table's training handicaps (docs/55 section 10.10).
-            if (best.rulesVersion != ArenaRules.Current.Version)
-                ArenaLadder.Restamp(best);
+                return ArenaLadder.NewSave(newSeed, rules);
+            // A save fought under other rules takes the table's training handicaps (docs/55 section 10.10), and across the
+            // switch its generated rivals drawn again (ArenaLadder.Restamp).
+            if (best.rulesVersion != rules.Version)
+                ArenaLadder.Restamp(best, rules);
             return best;
         }
 

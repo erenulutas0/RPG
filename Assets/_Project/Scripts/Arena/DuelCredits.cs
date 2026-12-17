@@ -272,6 +272,43 @@ namespace Cryptforge.Arena
                     return $"Shorter cooldowns added {amount}";
                 case ArenaEffect.Boon:
                     return $"Boons added {amount}";
+                // docs/74's, the six heroes' and the shared weapons' tables (docs/73 task 51: docs/83's words).
+                case ArenaEffect.Bleed:
+                    return $"Bleeding dealt {amount}";
+                case ArenaEffect.PhaseDash:
+                    return $"Phase Dash turned away {amount}";
+                case ArenaEffect.QuicksilverFlurry:
+                    return $"Quicksilver Flurry dealt {amount}";
+                case ArenaEffect.MirrorRiposte:
+                    return $"Mirror Riposte turned away {amount}";
+                case ArenaEffect.Retort:
+                    return $"The halo's flare dealt {amount}";
+                case ArenaEffect.MoltenGuard:
+                    return $"Molten Guard turned away {amount}";
+                case ArenaEffect.Groundbreak:
+                    return $"Groundbreak dealt {amount}";
+                case ArenaEffect.HaloCast:
+                    return $"Halo Cast dealt {amount}";
+                case ArenaEffect.Conductive:
+                    return $"Arcs dealt {amount}";
+                case ArenaEffect.Overclock:
+                    return $"Overclock added {amount}";
+                case ArenaEffect.Barrage:
+                    return $"Barrage dealt {amount}";
+                case ArenaEffect.CoilAnchor:
+                    return $"Coil Anchor dealt {amount}";
+                case ArenaEffect.Kindle:
+                    return $"Kindling dealt {amount}";
+                case ArenaEffect.SignalFlare:
+                    return $"Signal Flare dealt {amount}";
+                case ArenaEffect.PiercingVolley:
+                    return $"Piercing Volley dealt {amount}";
+                case ArenaEffect.ScatterShot:
+                    return $"Scatter Shot dealt {amount}";
+                case ArenaEffect.Pin:
+                    return $"Pins added {amount}";
+                case ArenaEffect.Mines:
+                    return $"Mine bursts dealt {amount}";
                 default:
                     return why.Effect.ToString();
             }

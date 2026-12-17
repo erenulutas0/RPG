@@ -97,30 +97,60 @@ namespace Cryptforge.Arena
             ladder.training = mode == ArenaMode.Ranked;
             for (int rung = 0; rung < Size; rung++)
             {
-                // The open ladder's rivals are drawn at their own indices, so the two ladders do not mirror each other.
-                int index = mode == ArenaMode.Ranked ? rung : Size + rung;
-                ArenaBuild build = mode == ArenaMode.Ranked
-                    ? ArenaRivals.Ranked(seed, index, rules).WithHandicap(rules.TrainingHandicap(rung), rules.Version)
-                    : ArenaRivals.Open(seed, index, ArenaRivals.TopGearPower * rung / (Size - 1), rules);
                 ladder.rivals.Add(new ArenaRivalData
                 {
                     id = (mode == ArenaMode.Ranked ? "ranked-" : "open-") + rung.ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-                    name = ArenaRivals.Name(index),
+                    name = ArenaRivals.Name(RivalIndex(mode, rung)),
                     rating = LowRating + (HighRating - LowRating) * rung / (Size - 1),
                     rung = rung,
-                    build = ArenaSnapshots.ToData(build)
+                    build = ArenaSnapshots.ToData(Draw(mode, seed, rung, rules))
                 });
+            }
+        }
+
+        // The open ladder's rivals are drawn at their own indices, so the two ladders do not mirror each other.
+        private static int RivalIndex(ArenaMode mode, int rung) => mode == ArenaMode.Ranked ? rung : Size + rung;
+
+        // A generated rival's build at its rung: ranked, the rules' training handicap for the rung; open, gear rising with
+        // the rung.
+        private static ArenaBuild Draw(ArenaMode mode, int seed, int rung, ArenaRules rules) =>
+            mode == ArenaMode.Ranked
+                ? ArenaRivals.Ranked(seed, RivalIndex(mode, rung), rules).WithHandicap(rules.TrainingHandicap(rung), rules.Version)
+                : ArenaRivals.Open(seed, RivalIndex(mode, rung), ArenaRivals.TopGearPower * rung / (Size - 1), rules);
+
+        // The heroes and weapons a table's rivals are drawn from, by its version: versions 1 and 2 share the shipped two
+        // (version 2 moved only the training handicaps and the open chance), each later table has its own.
+        private static int Roster(int rulesVersion) => rulesVersion <= ArenaRules.ShippedVersion ? ArenaRules.ShippedVersion : rulesVersion;
+
+        // docs/73 task 51: a ladder's generated rivals drawn again under the rules, each in its place - its id, name, rung,
+        // rating and record kept, its build the rules' draw at its rung, as a server's rivals change with its Server:Rules.
+        // The player's past heroes stay as they stand.
+        private static void Redraw(ArenaLadderData ladder, ArenaMode mode, int seed, ArenaRules rules)
+        {
+            foreach (ArenaRivalData rival in ladder.rivals)
+            {
+                if (rival.pastSelf || rival.rung < 0 || rival.rung >= Size)
+                    continue;
+                rival.build = ArenaSnapshots.ToData(Draw(mode, seed, rival.rung, rules));
             }
         }
 
         // Stamps the rules' training handicaps into a save's training rivals (each by its rung, under the rules' version)
         // and marks the save as fought under those rules: after a rules change that moves the handicap table, and when a
-        // version-1 save is migrated. Past heroes and the open ladder are left alone.
+        // version-1 save is migrated. Past heroes and the open ladder are left alone - except across the local arena's
+        // switch (docs/73 task 51, ArenaTables): a save last fought under a table of other heroes, the shipped two or the
+        // six, has the generated rivals of both ladders drawn again under the rules first (Redraw), so the ladder holds the
+        // table's heroes and never a hero it does not know. Between versions 1 and 2 nothing is drawn again.
         public static void Restamp(ArenaSaveData save, ArenaRules rules = null)
         {
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
             rules = rules ?? ArenaRules.Current;
+            if (Roster(save.rulesVersion) != Roster(rules.Version))
+            {
+                Redraw(save.ranked, ArenaMode.Ranked, save.seed, rules);
+                Redraw(save.open, ArenaMode.Open, save.seed, rules);
+            }
             ArenaLadderData ladder = save.ranked;
             if (ladder.training)
             {
@@ -268,14 +298,20 @@ namespace Cryptforge.Arena
             return favoured ? -gap : gap;
         }
 
-        // The rivals offered: the count nearest the player's rating (ties to the lower index), strongest first.
-        public static List<int> Opponents(ArenaLadderData ladder, int count = Offered)
+        // The rivals offered: the count nearest the player's rating (ties to the lower index), strongest first. Given the
+        // rules, a rival whose hero they do not know is never offered (docs/73 task 51: a past hero kept under the six
+        // heroes' table stands in its place after the switch is turned off, and is offered again once it is back on); it
+        // could not be fought (ArenaResolver refuses an unknown hero). Without rules, every rival, as before.
+        public static List<int> Opponents(ArenaLadderData ladder, int count = Offered, ArenaRules rules = null)
         {
             if (ladder == null)
                 throw new ArgumentNullException(nameof(ladder));
             var order = new List<int>(ladder.rivals.Count);
             for (int i = 0; i < ladder.rivals.Count; i++)
-                order.Add(i);
+            {
+                if (rules == null || Known(ladder.rivals[i], rules))
+                    order.Add(i);
+            }
             int rating = ladder.rating;
             order.Sort((x, y) =>
             {
@@ -289,6 +325,10 @@ namespace Cryptforge.Arena
                 : x.CompareTo(y));
             return offered;
         }
+
+        // Whether the rules know the hero a rival's build names. A rival with no build is left to Fight, which says so.
+        private static bool Known(ArenaRivalData rival, ArenaRules rules) =>
+            rival == null || rival.build == null || string.IsNullOrEmpty(rival.build.heroId) || rules.Hero(rival.build.heroId) != null;
 
         // The player's build against a rival of the mode's ladder: the fight's seed drawn from the save at its fight count,
         // both builds re-resolved under the rules, a best of three, the ratings moved (zero-sum), the history kept.

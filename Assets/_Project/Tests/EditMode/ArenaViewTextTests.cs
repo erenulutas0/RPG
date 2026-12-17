@@ -10,9 +10,10 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // The arena screen's words and its event, pure (docs/55 section 11): the summary's line for every effect is
-    // DuelSummary.Line's English word for word and has its own Turkish, with the language's numbers; the boons and the
-    // skills have their words; an open offer's tag reads its two powers; the rung follows the rating; and arena_fight's
+    // The arena screen's words and its event, pure (docs/55 section 11): the summary's line for every effect - docs/74's
+    // too since docs/73 task 51 - is DuelSummary.Line's English word for word and has its own Turkish, with the language's
+    // numbers; the boons and the skills have their words; an open offer's tag reads its two powers; the rung follows the
+    // rating; and arena_fight's
     // fields reach the game's telemetry in their order and kinds, outside any run. In Unity's EditMode suite and every
     // plain dotnet test of Tools/CombatChecks.
     public sealed class ArenaViewTextTests
@@ -50,10 +51,9 @@ namespace Cryptforge.Tests
             return ArenaResolver.Resolve(build, rules);
         }
 
-        // The effects the shipped table can credit: docs/74's (the six heroes' table, research only) have no text yet - the
-        // lead gives them theirs when that table ships.
-        private static IEnumerable<ArenaEffect> ShippedEffects() =>
-            Enum.GetValues(typeof(ArenaEffect)).Cast<ArenaEffect>().Where(e => (int)e < DuelCredits.FirstSixHeroEffect);
+        // Every effect a table can credit: the shipped table's and docs/74's (the six heroes' and the shared weapons' tables;
+        // docs/73 task 51 gave them docs/83's words, so the six heroes' table behind the local arena's switch reads whole).
+        private static IEnumerable<ArenaEffect> AllEffects() => Enum.GetValues(typeof(ArenaEffect)).Cast<ArenaEffect>();
 
         [Test]
         public void EverySummaryLineIsDuelSummarysEnglishWordForWord()
@@ -62,7 +62,7 @@ namespace Cryptforge.Tests
             foreach (ArenaMode mode in new[] { ArenaMode.Ranked, ArenaMode.Open })
             {
                 ArenaFighter winner = Fighter(mode);
-                foreach (ArenaEffect effect in ShippedEffects())
+                foreach (ArenaEffect effect in AllEffects())
                 {
                     var why = new DuelWhy(0, effect, 1_502_400, 900_000);
                     string line = ArenaText.Why(why, winner.Weapon.Id, mode == ArenaMode.Open);
@@ -77,7 +77,7 @@ namespace Cryptforge.Tests
             ArenaFighter ranked = Fighter(ArenaMode.Ranked);
             var english = new Dictionary<string, string>();
             Loc.Override = Language.English;
-            foreach (ArenaEffect effect in ShippedEffects())
+            foreach (ArenaEffect effect in AllEffects())
             {
                 english["why " + effect] = ArenaText.Why(new DuelWhy(0, effect, 1_502_400, 1), ranked.Weapon.Id, false);
                 english["skill " + effect] = ArenaText.SkillName(effect);
@@ -86,7 +86,7 @@ namespace Cryptforge.Tests
                 english["boon " + boon.Id] = ArenaText.Boon(boon);
 
             Turkish();
-            foreach (ArenaEffect effect in ShippedEffects())
+            foreach (ArenaEffect effect in AllEffects())
             {
                 string line = ArenaText.Why(new DuelWhy(0, effect, 1_502_400, 1), ranked.Weapon.Id, false);
                 Assert.That(line, Is.Not.EqualTo(english["why " + effect]), effect + " has its Turkish.");
@@ -110,6 +110,37 @@ namespace Cryptforge.Tests
             Assert.That(ArenaText.Powers(1020, 1220), Is.EqualTo("Senin ekipmanın +%10,2  Onunki +%12,2"));
             Assert.That(ArenaText.RatingChange(ArenaMode.Ranked, 1000, 1016), Is.EqualTo("Antrenman puanı 1.000 -> 1.016 (+16)"));
             Assert.That(ArenaText.RatingChange(ArenaMode.Open, 1205, 1193), Is.EqualTo("Açık arena puanı 1.205 -> 1.193 (-12)"));
+        }
+
+        // docs/73 task 51: the six heroes' skills are called out by their names, a passive's or a weapon's effect by none (as
+        // Ember Memory), and the result screen never throws on an effect: one this build has no words for (appended after
+        // it) reads the core's own English. The new heroes' and weapons' names read without their content loaded.
+        [Test]
+        public void TheSixHeroesEffectsHaveTheirWordsAndNoEffectThrows()
+        {
+            Loc.Override = Language.English;
+            foreach (ArenaSkill skill in ArenaRules.SixHeroes.Skills)
+                Assert.That(ArenaText.SkillName(skill.Effect), Is.EqualTo(skill.Name), skill.Id);
+            foreach (ArenaEffect passive in new[] { ArenaEffect.Bleed, ArenaEffect.Retort, ArenaEffect.Conductive, ArenaEffect.Kindle,
+                         ArenaEffect.Pin, ArenaEffect.Mines, ArenaEffect.EmberBurn })
+                Assert.That(ArenaText.SkillName(passive), Is.Empty, passive.ToString());
+            Assert.That(ArenaText.Why(new DuelWhy(0, ArenaEffect.Bleed, 12_400, 1), ArenaRules.Daggers, false), Is.EqualTo("Bleeding dealt 12"));
+            Assert.That(ArenaText.Why(new DuelWhy(0, ArenaEffect.Retort, 2_000_000, 1), ArenaRules.CinderSaw, true),
+                Is.EqualTo("The halo's flare dealt 2,000"));
+            var unknown = new DuelWhy(0, (ArenaEffect)DuelCredits.Count, 5_000, 1);
+            Assert.That(() => ArenaText.Why(unknown, ArenaRules.Sword, false), Throws.Nothing);
+            Assert.That(ArenaText.Why(unknown, ArenaRules.Sword, false), Is.EqualTo(DuelSummary.Line(unknown, null)));
+            Assert.That(ArenaText.HeroName(ArenaRules.Riftblade), Is.EqualTo("Riftblade"));
+            Assert.That(ArenaText.HeroName(ArenaRules.Beaconkeeper), Is.EqualTo("Beaconkeeper"));
+            Assert.That(ArenaText.WeaponName(ArenaRules.CinderSaw), Is.EqualTo("Cinder Saw"));
+            Assert.That(ArenaText.WeaponName(ArenaRules.ForgeBow), Is.EqualTo("Forge Bow"));
+
+            Turkish();
+            Assert.That(ArenaText.SkillName(ArenaEffect.PhaseDash), Is.EqualTo("Faz Atılımı"));
+            Assert.That(ArenaText.Why(new DuelWhy(0, ArenaEffect.Kindle, 1_502_400, 1), ArenaRules.ForgeBow, false),
+                Is.EqualTo("Kızışma 1.502 hasar verdi"));
+            Assert.That(ArenaText.HeroName(ArenaRules.Beaconkeeper), Is.EqualTo("Fener Bekçisi"));
+            Assert.That(ArenaText.WeaponName(ArenaRules.CinderSaw), Is.EqualTo("Kor Testeresi"));
         }
 
         [Test]

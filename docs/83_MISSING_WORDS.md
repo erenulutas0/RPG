@@ -305,7 +305,9 @@ greybox aid, but they would need words or icons if an unpainted map ever ships.
   Group 1's rows are the words; the view needs a branch.
 - **The arena's six-hero view would throw.** `ArenaText.Why` throws `ArgumentOutOfRangeException` for every `ArenaEffect` from
   `Bleed` (18) on. `SkillName` returns empty for them. Wiring tables v3/v4 to the arena screen needs group 3's rows and cases
-  first. `DuelCredits.Line`'s own English also falls back to the enum name for them.
+  first. `DuelCredits.Line`'s own English also falls back to the enum name for them. **Done in docs/73 task 51:** group 3's 30
+  rows are in `Strings.txt` with the drafts above, `ArenaText` and `DuelSummary.Line` have their cases, and nothing throws
+  (docs/74 section 12).
 - **The Vanguard has no subtitle.** `Hero_Vanguard.asset`'s `_subtitle` is empty, while the other five heroes show their
   person's name; docs/44 names her Edda Vale. That is a content choice, not a missing key, so it has no row.
 - **The Beaconkeeper has no achievements.** docs/44 wrote Serel's ten (docs/76 section 6).
