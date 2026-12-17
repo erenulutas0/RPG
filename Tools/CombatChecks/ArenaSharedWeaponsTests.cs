@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Cryptforge.Arena;
 using NUnit.Framework;
@@ -13,7 +14,7 @@ namespace Cryptforge.Tests
         // ArenaRules.SharedWeapons's hash and the XOR of the pinned batch's fingerprints under it (research's table: write
         // the new values here when it moves).
         private const ulong PinnedHash = 0x072A45A363A33FE6UL;
-        private const ulong PinnedFingerprint = 0x063032336B54B993UL;
+        private const ulong PinnedFingerprint = 0x070343BD7FA4253AUL;
 
         private static ArenaRules Shared => ArenaRules.SharedWeapons;
 
@@ -189,6 +190,57 @@ namespace Cryptforge.Tests
                 }
             }
             Assert.That(pins, Is.GreaterThan(0));
+        }
+
+        // The Anvil's pin and Groundbreak's longer daze in the same tick (docs/74 section 11): a Bastion carrying the Anvil
+        // swings and casts Groundbreak in one tick, the weapon's blow queued first. The daze wins, no pin is logged, and so
+        // the foe is not made immune to the pin: the Anvil's next blow pins it. DuelCore's own Control and Settle, called in
+        // the order Land and the tick call them (the duels rarely line the two up on a foe open to the pin).
+        [Test]
+        public void ALongerDazeOverThePinLeavesTheFoeOpenToTheNextPin()
+        {
+            const BindingFlags any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+            Type core = typeof(DuelCore);
+            Type sideType = core.GetNestedType("Side", BindingFlags.NonPublic);
+            Type blowType = core.GetNestedType("Blow", BindingFlags.NonPublic);
+            Type sinkType = core.GetNestedType("Sink", BindingFlags.NonPublic);
+            MethodInfo control = core.GetMethod("Control", any);
+            MethodInfo settle = core.GetMethod("Settle", any);
+
+            ArenaFighter bastion = Fighter(Shared.Hero(ArenaRules.Bastion), ArenaRules.GravityAnvil, ArenaPolicy.Bold);
+            Assert.That(bastion.Weapon.Pattern, Is.EqualTo(ArenaWeaponPattern.Pin));
+            ArenaSkill groundbreak = Shared.Skill(ArenaRules.Groundbreak);
+            Assert.That(groundbreak.StunTicks, Is.GreaterThan(DuelRules.PinDazeTicks), "Groundbreak's daze is the longer");
+
+            object foe = Activator.CreateInstance(sideType, true);
+            sideType.GetField("Index").SetValue(foe, 1);
+            var log = new DuelLog();
+            object sink = Activator.CreateInstance(sinkType, true);
+            sinkType.GetField("Log").SetValue(sink, log);
+
+            object Blow(ArenaEffect source, int stun, bool pin)
+            {
+                object blow = Activator.CreateInstance(blowType, true);
+                blowType.GetField("Source").SetValue(blow, source);
+                blowType.GetField("Stun").SetValue(blow, stun);
+                blowType.GetField("StunEffect").SetValue(blow, stun > 0 ? source : ArenaEffect.ShieldRush);
+                blowType.GetField("Pin").SetValue(blow, pin);
+                return blow;
+            }
+
+            // The tick both land: the Anvil's blow, then Groundbreak's.
+            control.Invoke(null, new[] { foe, Blow(ArenaEffect.Weapon, 0, true) });
+            control.Invoke(null, new[] { foe, Blow(ArenaEffect.Groundbreak, groundbreak.StunTicks, false) });
+            settle.Invoke(null, new[] { foe, (object)100, sink });
+            List<DuelEvent> dazes = log.Events.Where(e => e.Kind == DuelEventKind.Daze).ToList();
+            Assert.That(dazes.Select(e => (e.Side, e.Effect, e.Value)), Is.EqualTo(new[] { (1, ArenaEffect.Groundbreak, groundbreak.StunTicks) }));
+            Assert.That(sideType.GetField("PinImmune").GetValue(foe), Is.EqualTo(0), "no pin logged, so no immunity");
+
+            // The Anvil's next blow pins, and only then is the foe immune.
+            control.Invoke(null, new[] { foe, Blow(ArenaEffect.Weapon, 0, true) });
+            settle.Invoke(null, new[] { foe, (object)101, sink });
+            Assert.That(log.Events.Count(e => e.Kind == DuelEventKind.Daze && e.Effect == ArenaEffect.Pin && e.Side == 1), Is.EqualTo(1));
+            Assert.That(sideType.GetField("PinImmune").GetValue(foe), Is.EqualTo(DuelRules.PinDazeTicks + DuelRules.PinImmuneTicks));
         }
 
         // Nix's guard and riposte against every hero with every weapon, the shared table (or another).

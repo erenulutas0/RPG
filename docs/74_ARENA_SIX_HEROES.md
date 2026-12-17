@@ -272,13 +272,18 @@ Table v4 is research and ships nothing.
 | v2 (`Current`) | `1AF9F58A1ED37422` | `0E7077FD7DB78B0E` | untouched |
 | v3 (`SixHeroes`) | `B3DD934090CEF616` | `4EEDE88DEB400A8A` | untouched (see (b)) |
 | v4 (`SharedWeapons`), task 37 | `4359E1413B84A061` | `03CA26B966743D4E` | |
-| v4, task 41 | **`072A45A363A33FE6`** | **`063032336B54B993`** | re-pinned in `ArenaSharedWeaponsTests` |
+| v4, task 41 | `072A45A363A33FE6` | `063032336B54B993` | |
+| v4, the pin fix (2026-12-17) | **`072A45A363A33FE6`** | **`070343BD7FA4253A`** | re-pinned in `ArenaSharedWeaponsTests` |
 
 **The weapons.**
 - **The Gravity Anvil:** a blast, 48 every 1.8 s at 3.5, whose blow **pins**. The foe is dazed for 0.25 s (`DuelRules.PinDazeTicks`, 15
   ticks), then is immune to the pin for 1.8 s (`PinImmuneTicks`, 108 ticks, counted from the pin's end). Both values are hashed into v4
   alone. With no attack-speed line, every other blow pins. Task 37 used the game's 0.8 s on every blow (`GravityAnvilRule.DazeSeconds`),
   which held a lone foe still 44 % of the time. The game never pins a gate boss (`DazeOn`), and the lead's pin is closer to that.
+  **The pin fix (2026-12-17):** the weapon's blow is queued before the skills, so when Groundbreak lands in the pin's tick its
+  longer daze replaced the pin but left `PendingPin` set, and the foe was immune for 123 ticks with no pin logged. A daze that replaces
+  a pending pin now clears it (`DuelCore.Control`; test `ALongerDazeOverThePinLeavesTheFoeOpenToTheNextPin`). The table's hash holds;
+  the pinned batch's fingerprint moved from `063032336B54B993` to `070343BD7FA4253A`. v2 and v3 have no pin and do not move.
 - **Ember Mines:** a field on the lane. A ready weapon with the foe within 2.4 lays a mine **at the foe's place** (task 41: the lane's
   "step on it"). The mine arms after 0.3 s and bursts with the foe within 0.8, for the weapon's damage, never critical. It lies at most
   6 s, and eight lie at once. Task 37 laid it 1.6 from the wielder, as `EmberMineRule`'s ring does, and a kiting foe never stood on it.
