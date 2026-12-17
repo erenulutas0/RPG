@@ -27,12 +27,12 @@ namespace Cryptforge.Tests
             { "floor_gloam_gardens", "enemy_rootmother_myrr" },
         };
 
-        // What the telemetry cannot read today and the record can: the burn's kills (Ash to Ash) and the gate boss's blows
-        // (The Unbroken Watch, Never There). The same seed earns the same achievements from both front-ends outside these;
-        // the telemetry never grants these.
+        // What the telemetry cannot read today and the record can: the burn's kills (Ash to Ash). The same seed earns the same
+        // achievements from both front-ends outside it; the telemetry never grants it. The gate boss's blows (The Unbroken
+        // Watch, Never There) both read since boss_end carries boss_harm and boss_slam_hits (docs/76 section 3.1).
         internal static readonly HashSet<string> RecordOnly = new HashSet<string>(StringComparer.Ordinal)
         {
-            "ach_ilya_ash_to_ash", "ach_vanguard_the_unbroken_watch", "ach_nix_never_there"
+            "ach_ilya_ash_to_ash"
         };
 
         // The achievements of the shipped heroes (the Vanguard and Ilya) and of any hero whose every moment the record feeds;
@@ -61,6 +61,13 @@ namespace Cryptforge.Tests
 
         // FoundryResult.Killer for a hero the pit's spill felled (the simulation's own harm name).
         private const string PitKiller = "pit";
+
+        // FoundryResult.Killer for a hero a gate boss's slam felled: the Warden's, the Regent's or Myrr's, Nine's downbeat, the
+        // Astronomer's sun spot.
+        private static readonly HashSet<string> SlamKillers = new HashSet<string>(StringComparer.Ordinal)
+        {
+            DescentSimulation.WardenSlamHarm, DescentSimulation.NineDownbeatHarm, DescentSimulation.AstronomerSpotHarm
+        };
 
         private static long Ms(double seconds) => (long)Math.Round(seconds * 1000);
 
@@ -126,9 +133,18 @@ namespace Cryptforge.Tests
                 }
                 for (int i = 0; i < eruptions; i++)
                     feed.Erupted(i < pitKills.Count ? pitKills[i] : 0, i < burns, end);
-                if (floor.TakenFromWarden + floor.TakenFromSlams > 0f)
+                // The gate boss's own blows, where its fight closed - cleared, or the hero fell in it - as boss_end is written
+                // then (a run stopped mid-fight at its floor's limit closes no boss room, run_interrupted).
+                bool fightClosed = floor.Cleared || floor.Outcome == DescentSimulation.FoundryOutcome.Died;
+                if (fightClosed && floor.TakenFromWarden + floor.TakenFromSlams > 0f)
                     feed.HurtByBoss(end);
-                for (int i = 0; i < floor.SlamHits; i++)
+                // The slam that fells the hero is never counted: the run ends inside its blow (CombatSetup.OnHeroDied, then
+                // the telemetry's run_end closes the boss room), before WardenSlamService.Slammed reaches the recorder. Its
+                // harm is counted: the hero's Damaged comes before its Died.
+                int slamHits = floor.SlamHits;
+                if (floor.Outcome == DescentSimulation.FoundryOutcome.Died && SlamKillers.Contains(floor.Killer) && slamHits > 0)
+                    slamHits--;
+                for (int i = 0; fightClosed && i < slamHits; i++)
                     feed.Slammed(boss, end);
                 if (floor.Cleared && !finale)
                     feed.FelledBoss(boss, true, end);

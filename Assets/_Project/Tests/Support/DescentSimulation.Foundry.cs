@@ -3542,8 +3542,12 @@ namespace Cryptforge.Tests
                         _result.TakenFromWarden += taken;
                     else
                         _result.TakenFromWave += taken;
+                    // docs/76 section 3.1: the gate boss's own blow and what it took, as the scene's telemetry reads it (boss_end's
+                    // boss_harm; SimulationTelemetry), at full precision.
+                    if (foe.GateBoss && !foe.Horde && _trace != null)
+                        Emit($"boss_harm taken={taken.ToString("R", System.Globalization.CultureInfo.InvariantCulture)} slam={_harmIsSlam}");
                     if (_harmIsSlam)
-                        _lastHarm = _nine != null ? NineDownbeatHarm : _lens != null ? AstronomerSpotHarm : "Warden slam";
+                        _lastHarm = _nine != null ? NineDownbeatHarm : _lens != null ? AstronomerSpotHarm : WardenSlamHarm;
                     if (_newFloorHarm != null)
                         _lastHarm = _newFloorHarm;
                 }

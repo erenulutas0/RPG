@@ -141,6 +141,19 @@ namespace Cryptforge.Tests
                     case "boss_start":
                         AchievementRecord.GateBosses.TryGetValue(floorId, out string boss);
                         recorder.ObserveProgress(floor, floorId, room, RoomKind.Boss, boss ?? "enemy_gate_boss");
+                        // The gate sent its boss out (RunTelemetryBridge.OnProgressChanged's EncounterController.GateBoss).
+                        recorder.ObserveGateBoss();
+                        break;
+                    case "boss_harm":
+                        // A blow of the gate boss's own took health (the bridge's hero Damaged with the gate boss its source).
+                        recorder.RecordGateBossHarm(float.Parse(Word(rest, "taken"), CultureInfo.InvariantCulture));
+                        break;
+                    case "slam_blow":
+                    case "nine_downbeat":
+                    case "astro_spot":
+                        // The gate boss's slam came down (WardenSlamService.Slammed): the Warden's, the Regent's and Myrr's, Nine's
+                        // downbeat, the Astronomer's sun spot.
+                        recorder.RecordGateBossSlam(Word(rest, "hit") == "True");
                         break;
                     case "altar_taken":
                         recorder.RecordAltarTaken((int)Number(rest, "altar"), (float)Number(rest, "difficulty"));

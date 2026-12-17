@@ -170,7 +170,7 @@ earned in development builds today.
 |---|---|
 | `run_started`, `floor_entered`, `floor_completed`, `run_ended` | Telemetry `run_start`, `room_start` / `floor_complete`, `run_end` |
 | `altar_taken`, `chest_opened`, `forge_used`, `weapon_evolved` | Telemetry `altar_taken`, `chest_opened`, `forge_selected`; `run_end.evolutions` (needs one event each) |
-| `boss_killed` (tags `by_burn`, `during_overclock`, `harm_read`) | Telemetry `boss_end` (result defeated); the tags need the last hit's source; `harm_read` needs the boss's blows on the hero (section 3.1) |
+| `boss_killed` (tags `by_burn`, `during_overclock`, `harm_read`) | Telemetry `boss_end` (result defeated); the tags need the last hit's source; `harm_read` from `boss_end`'s `boss_harm` and `boss_slam_hits` (section 3.1) |
 | `extract_completed` (`gate` or `swarm`, value seconds; tags `relic`, `under_quarter`) | Telemetry `extract_choice`, `swarm_exit` |
 | `hazard_resolved` (pit; group the eruption, value its kills) | Telemetry `pit_eruption.enemies_killed` |
 | `player_damaged` (tags `boss`, `hazard`; subject `pit`) | `Health.Damaged` (the source is there; needs a boss / hazard tag) |
@@ -210,7 +210,7 @@ earned in development builds today.
 | A card and its stacks | `upgrade_selected` (`stacks`) | `Picks`, counted |
 | A pit spill: its kills, the hero burnt | `pit_eruption` | `Eruptions`, `EruptionsOnHero`, the pit's kills grouped by frame |
 | The gate boss felled | `boss_end` (defeated) | the floor cleared, its boss from `Data/Floors` |
-| The boss's blows and slams on the hero | **none** | `TakenFromWarden`, `TakenFromSlams`, `SlamHits` |
+| The boss's blows and slams on the hero | `boss_end` (`boss_harm`, `boss_slam_hits`; a fight the hero fell in too) | `TakenFromWarden`, `TakenFromSlams`, `SlamHits` (a fight that closed) |
 | A burn kill at its second | **none** (`run_end.burn_kills` is a total) | `Kills` with `By` burn |
 | A skill's use | `ability_used` | not fed (no achievement of the shipped heroes reads it) |
 | The swarm's walk-out; the gate's Extract | `swarm_exit`; `run_end` extracted (`relic_id`, `hero_hp`) | `SwarmSeconds`; never (the pilots descend) |
@@ -223,12 +223,30 @@ telemetry has them there too: `boss_end` is written as the boss's room closes, a
 the Anvil: the other achievements wait for section 3's new signals.
 
 **`harm_read` (a catalogue change).** *The Unbroken Watch* asks for no damage from the Warden, and *Never There* for no slam
-landing. No telemetry line holds the boss's blows on the hero, so a boss kill read from a line would grant both to everyone
-who fells the Warden. Their trigger now asks for the `harm_read` tag:
-- a source that reads the blows (the record; the scene, when it feeds the engine) sets it;
-- the telemetry never does, so both are granted from the record or the scene, never from today's lines.
+landing. A boss kill read from a line that does not hold the boss's blows would grant both to everyone who fells the Warden.
+Their trigger asks for the `harm_read` tag: a source that reads the blows sets it, and a source that does not leaves it off.
 
-One more field on `boss_end`, the health the boss's own blows took, would let the telemetry read them.
+**The boss's harm on `boss_end` (2026-12-17, docs/73's follow-up to task 50).** A gate boss's `boss_end` now carries, after
+every key it had (docs/10):
+- `boss_harm`: the health the boss's own blows took off the hero through the fight. Its blows are the hero's damage whose source
+  is the gate boss standing (`EncounterController.GateBoss`, the simulation's `foe.GateBoss`): its strikes and its slams. Each
+  counts as it landed, after armour and a ward. A hit Phase Dash's guard turned away takes nothing and counts nothing, as in the
+  simulation. The lethal blow counts its whole landing. Any harm under the line's three decimals is written as 0.001.
+- `boss_slam_hits`: its slams that came down on the hero (`WardenSlamService.Slammed`: the Warden's, the Regent's lanes, Myrr's
+  snare, Nine's downbeat, the Astronomer's sun spot), turned away or not, as the simulation's `SlamHits` counts them.
+
+Written by `RunTelemetryBridge.WatchBossHarm` (the hero's `Damaged` and the slams) into `RunTelemetry`
+(`ObserveGateBoss`, `RecordGateBossHarm`, `RecordGateBossSlam`). The telemetry front-end reads them as the record does: a
+boss blow (`player_damaged` "boss") when `boss_harm` is above 0, one `slam_hit` per landing, then the fall with `harm_read`.
+
+**Why `harm_read` stays.** The field makes the tag one every current line sets, but not unneeded: a `boss_end` without the
+two keys still exists - every log older than them (the sample pulls, the closed test's first folders) and the hall arena's
+boss, which the gate does not send out. Read as "unharmed", each would grant both achievements to everyone who felled that
+boss. So the reader sets `harm_read` only on a line with both keys, and the catalogue keeps asking for it. What changed in
+the catalogue is its comment, not its conditions: both achievements now come from the telemetry too.
+
+The record feeds the boss's blows only for a fight that closed (cleared, or the hero fell in it), as `boss_end` is written
+then: a run the simulation stops at its floor's limit mid-fight writes `run_interrupted`, which closes no boss room.
 
 **A run killed and resumed** (docs/75 sections 12-13) is one run under one run id:
 - `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`.
@@ -260,21 +278,36 @@ Each seed's record goes through `AchievementRecord`, and its telemetry through `
 
 **The result.** Seeds 1-200 for both shipped heroes and the three cohorts: 1,200 runs, 3,861 floors cleared, typical hands.
 - Every moment both front-ends feed is the same, floor by floor.
-- Both earn the same achievements, and the telemetry never grants the three it cannot read (`AchievementRecord.RecordOnly`).
-- Earned from both: 13 (*First Footstep*, *A Better Bargain*, *What Could Go Wrong?*, *Open for Business*, *Hot Potato*,
+- Both earn the same achievements, and the telemetry never grants the one it cannot read (`AchievementRecord.RecordOnly`:
+  *Ash to Ash*; until `boss_end`'s harm it was three).
+- Earned from both: 14 (*First Footstep*, *A Better Bargain*, *What Could Go Wrong?*, *Open for Business*, *Hot Potato*,
   *No More Waiting*, *Upward Bound*, *One More Page*, *Another Tomorrow*, *Found, Not Bought*, *First Shift*, *Hard as Iron*,
-  *No Fuel Wasted*). From the record alone: *Ash to Ash* and *The Unbroken Watch*.
-- The proof found the two mirrors above before they were written: the lost spill (first in a clumsy Vanguard's seed 2), and
-  the swarm's second (6 runs in 600).
+  *No Fuel Wasted*, and since `boss_end`'s harm *The Unbroken Watch*). From the record alone: *Ash to Ash*.
+- Run again on 2026-12-17 with `boss_end`'s harm (`ACH_PROOF_SEEDS=200`): 1,200 runs, 3,861 floors cleared, 0 differences,
+  the boss's blows, its slams and `harm_read` among the moments compared. *Never There* is Nix's, whom the proof does not
+  play; it reads the same keys (`ABossEndsHarmReadsTheBosssBlows`).
+- The proof found the mirrors above before they were written: the lost spill (first in a clumsy Vanguard's seed 2), the
+  swarm's second (6 runs in 600), and, with the harm, the lost slam (26 runs in 1,200): **the slam that fells the hero is never
+  counted**. The run ends inside its blow (`CombatSetup.OnHeroDied`, then `run_end` closes the boss room) before
+  `WardenSlamService.Slammed` reaches the recorder; its health is counted, as the hero's `Damaged` comes before `Died`. The
+  record drops that one slam (`AchievementRecord.SlamKillers`). It grants nothing either way: no boss fell.
 
-**Tests** (`Tools/CombatChecks/AchievementAdapterTests`, 6, and one explicit):
+**Tests** (`Tools/CombatChecks/AchievementAdapterTests`, 7, and one explicit):
 - the proof above on seeds 1-4 (24 runs); the explicit one reads `ACH_PROOF_SEEDS` seeds;
 - a climb killed three times and resumed three times reads as the uncut climb, event for event. Its lost play held an altar or
   a chest, which counts once;
 - a resumed part read alone goes on under its run id;
-- the sample pulls (`DeviceSamples`) earn what their floors say, and no boss kill from a line says the harm was read;
+- the sample pulls (`DeviceSamples`) earn what their floors say, and no boss kill from them says the harm was read (they are
+  older than `boss_end`'s harm);
 - a line reads as `TelemetryJson` writes it;
-- a harm-free boss kill needs `harm_read`.
+- a harm-free boss kill needs `harm_read`;
+- a boss_end's harm reads the boss's blows (`ABossEndsHarmReadsTheBosssBlows`): unhurt and never slammed grants both harm-free
+  kills; a blow that took health takes *The Unbroken Watch*; a turned slam takes *Never There* alone; a `hero_died` line reads
+  its harm but grants no kill; a line without the keys reads as harm not read.
+
+Beside them, `RunTelemetryTests.AGateBossesBossEndSaysWhatItsOwnBlowsTook` (EditMode, also in CombatChecks) pins the keys, their
+place and their counting, and `TelemetryFlowTests.AGateBossesBossEndCarriesWhatItsOwnBlowsTook` (PlayMode) plays the gate proof
+floor: a blow from the gate boss counts, one with no attacker does not.
 
 **Not wired.** Nothing feeds the engine in the game yet. The closed test's report (`Tools/TelemetryReport`) does not count
 achievements. The two telemetry files are pure and need no Unity, so the report can compile them (its `Nullable` setting may
@@ -311,7 +344,7 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
 | ach_ilya_no_fuel_wasted | I 40/40, run 2, 29 min, 37.8 % | I 40/40, run 2, 28 min, 37.7 % | I 1/40, run 13, 132 min, 0 % | the second run; the clumsy never |
 | ach_found_not_bought | I 40/40, run 4, 57 min, 16.5 %; V 40/40, run 3, 42 min, 21.9 % | I 40/40, run 6, 84 min, 16.2 %; V 40/40, run 4, 44 min, 18.1 % | I 40/40, run 5, 59 min, 13.6 %; V 40/40, run 6, 58 min, 9.7 % | later (run 3-6) |
 | ach_hot_potato | I 40/40, run 6, 84 min, 15.8 %; V 40/40, run 4, 58 min, 19.5 % | I 40/40, run 5, 65 min, 15.9 %; V 40/40, run 3, 42 min, 15.8 % | I 40/40, run 8, 98 min, 11.8 %; V 40/40, run 5, 35 min, 12.7 % | later (run 3-8) |
-| ach_vanguard_the_unbroken_watch | V 40/40, run 5, 71 min, 9.9 % | V 40/40, run 6, 71 min, 9.1 % | V 35/40, run 18, 146 min, 3.5 % | later (run 5-18); record only |
+| ach_vanguard_the_unbroken_watch | V 40/40, run 5, 71 min, 9.9 % | V 40/40, run 6, 71 min, 9.1 % | V 35/40, run 18, 146 min, 3.5 % | later (run 5-18); from both since `boss_end`'s harm |
 | ach_ilya_ash_to_ash | I 40/40, run 7, 99 min, 12.2 % | I 40/40, run 9, 122 min, 7.8 % | I 40/40, run 7, 90 min, 8.3 % | later (run 7-9); record only |
 | ach_a_quiet_bell | I 0/40, run -, - min, 0 %; V 1/40, run 29, 383 min, 0 % | I 0/40, run -, - min, 0 %; V 0/40, run -, - min, 0 % | I 0/40, run -, - min, 0 %; V 1/40, run 51, 445 min, 0 % | practically never |
 | ach_vanguard_no_easy_debt | V 0/40, run -, - min, 0 % | V 0/40, run -, - min, 0 % | V 0/40, run -, - min, 0 % | never by the pilots |
@@ -347,9 +380,9 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
   - the 26 of Nix, Orr and Tess, development heroes this table does not play.
 
 **For the lead (task 50):**
-- **`harm_read`** (section 3.1) is a catalogue change; the easier one to undo is to drop the tag, which would grant *The
-  Unbroken Watch* from every line's Warden kill. The better fix is one field on `boss_end` (the health the boss's own blows
-  took), a `RunTelemetry` change outside this task.
+- **`harm_read`** (section 3.1) is a catalogue change. The better fix it waited for is in: `boss_end` carries `boss_harm`
+  and `boss_slam_hits` (2026-12-17), so the telemetry reads *The Unbroken Watch* and *Never There* as the record does. The tag
+  stays, for the lines without those keys.
 - **One More Page and Hard as Iron are near free** (above). Asking for two evolutions in a run, or more Iron Skin, is the
   owner's call.
 - **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`

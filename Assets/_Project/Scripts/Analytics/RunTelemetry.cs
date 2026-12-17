@@ -163,6 +163,13 @@ namespace Cryptforge.Analytics
         private int _roomGoldKills;
         private int _roomGoldChests;
         private string _bossId;
+        // docs/76 section 3.1 (the achievements' harm): the boss room's boss is the gate's own (ObserveGateBoss: the scene
+        // said so), and what its own blows - its strikes and its slams - took off the hero's health through the fight, and
+        // how many of its slams landed on the hero (turned away by a guard or not). boss_end writes them only for a gate
+        // boss, so a hall arena's boss, whose blows nothing reads, says nothing rather than "unharmed".
+        private bool _gateBoss;
+        private double _bossHarm;
+        private int _bossSlamHits;
 
         // The ordinary wave that spawned last and has not fallen yet, and the run's active seconds when it spawned.
         private bool _waveOpen;
@@ -931,6 +938,34 @@ namespace Cryptforge.Analytics
             }
         }
 
+        // The open boss room's boss is the gate's own (EncounterController.GateBoss stands): its boss_end says what the boss's
+        // own blows took (RecordGateBossHarm) and how many of its slams landed (RecordGateBossSlam), none included. Said once
+        // the room is open; anything outside a boss room is ignored.
+        public void ObserveGateBoss()
+        {
+            if (IsRecording && _roomOpen && _roomKind == RoomKind.Boss)
+                _gateBoss = true;
+        }
+
+        // docs/76 section 3.1: a blow of the gate boss's own (its strike or its slam: the hero's damage whose source is the gate
+        // boss) took health off the hero - what landed, after armour and a ward; a hit a guard turned away never lands, so it
+        // is never here. The fight's sum is boss_end's boss_harm, which tells the achievements whether the boss hurt the hero.
+        public void RecordGateBossHarm(float health)
+        {
+            if (!IsRecording || !_roomOpen || !_gateBoss || !(health > 0f) || float.IsInfinity(health))
+                return;
+            _bossHarm += health;
+        }
+
+        // A slam of the gate boss came down (WardenSlamService.Slammed); hit: it landed on the hero, turned away by a guard or
+        // not. The fight's landings are boss_end's boss_slam_hits.
+        public void RecordGateBossSlam(bool hit)
+        {
+            if (!IsRecording || !_roomOpen || !_gateBoss || !hit)
+                return;
+            _bossSlamHits++;
+        }
+
         // A drop is about to pay the run: its gold is kill gold, which is how a room's report tells it from a chest's.
         public void RecordDropCollecting(int gold)
         {
@@ -1267,6 +1302,9 @@ namespace Cryptforge.Analytics
             _roomGoldKills = 0;
             _roomGoldChests = 0;
             _bossId = null;
+            _gateBoss = false;
+            _bossHarm = 0;
+            _bossSlamHits = 0;
             _waveOpen = false;
             _roomTime.Reset();
             _roomGateHold = 0;
@@ -1311,14 +1349,24 @@ namespace Cryptforge.Analytics
 
             if (_bossId == null)
                 return;
-            _session.Emit("boss_end", new TelemetryFields()
+            TelemetryFields end = new TelemetryFields()
                 .Add("floor_index", _roomFloor)
                 .Add("room_index", _roomIndex)
                 .Add("enemy_id", _bossId)
                 .Add("result", heroDied ? "hero_died" : "defeated")
                 .Add("active_sec", _roomTime.Active)
-                .AddHeroHealth(_heroHealth(), _heroMaximumHealth()));
+                .AddHeroHealth(_heroHealth(), _heroMaximumHealth());
+            // docs/76 section 3.1, a gate boss's fight only, after every key a boss_end always had: the health its own blows
+            // took, and its slams that landed. A harm under the line's three decimals is written as 0.001, so a blow that took
+            // health never reads as none.
+            if (_gateBoss)
+                end.Add("boss_harm", _bossHarm > 0 ? Math.Max(_bossHarm, BossHarmFloor) : 0.0)
+                    .Add("boss_slam_hits", _bossSlamHits);
+            _session.Emit("boss_end", end);
         }
+
+        // The least boss_harm a hurt hero's line writes (TelemetryJson.Number's three decimals).
+        public const double BossHarmFloor = 0.001;
 
         private void ReportRoomGold(string source, int amount)
         {

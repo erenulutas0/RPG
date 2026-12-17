@@ -557,6 +557,8 @@ namespace Cryptforge.Core
             }
             Warden = gameObject.AddComponent<WardenSlamService>();
             Warden.Initialize(this, _hero, _attack);
+            // docs/76 section 3.1: the gate boss's own blows on the hero and its slams landed, for boss_end.
+            telemetry.WatchBossHarm(Warden, _hero);
             // docs/71 15.8: the fights and floor rules still running close their accounts as the run ends, before run_end.
             Run.Ending += CloseRunningAccounts;
             // docs/71 N2: Choirmaster Nine, the placed Choir's gate boss, conducts its bell: his count drawn over him and his

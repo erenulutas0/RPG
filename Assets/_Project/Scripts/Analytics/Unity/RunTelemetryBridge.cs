@@ -144,6 +144,43 @@ namespace Cryptforge.Analytics
                     ash.TideDamage, ash.FloorSeconds);
         }
 
+        // docs/76 section 3.1 (the achievements' harm): the gate boss's own blows on the hero - each hit whose source is the
+        // gate boss standing (EncounterController.GateBoss, as the simulation's foe.GateBoss: its strikes and its slams) with
+        // what it took, and each of its slams that landed - for boss_end's boss_harm and boss_slam_hits. A hit the guard turned
+        // away, or a ward took whole, never reaches Damaged, as it never reaches the simulation's harm either.
+        public void WatchBossHarm(Cryptforge.Core.WardenSlamService warden, Health hero)
+        {
+            if (hero == null || _harmHero != null)
+                return;
+            _harmHero = hero;
+            _harmWarden = warden;
+            hero.Damaged += OnHeroHurt;
+            if (warden != null)
+                warden.Slammed += OnBossSlammed;
+        }
+
+        private Health _harmHero;
+        private Cryptforge.Core.WardenSlamService _harmWarden;
+
+        private void OnHeroHurt(DamageContext hit)
+        {
+            if (_telemetry == null || hit.Source == null)
+                return;
+            Health gate = _encounters.GateBoss;
+            if (gate == null || !ReferenceEquals(hit.Source, gate))
+                return;
+            _telemetry.ObserveGateBoss();
+            _telemetry.RecordGateBossHarm(hit.Amount);
+        }
+
+        private void OnBossSlammed(bool hit)
+        {
+            if (_telemetry == null || _encounters.GateBoss == null)
+                return;
+            _telemetry.ObserveGateBoss();
+            _telemetry.RecordGateBossSlam(hit);
+        }
+
         // docs/71 N2: Choirmaster Nine's fight on the placed Choir - each of his tolls as its wave ends (nine_toll: his toll's
         // number in the fight, its phase and hush, the hero struck in the open, in the hushed shadow or out of the hall, or
         // sheltered, what each side paid, and his downbeats since the toll before). A run without the bell writes nothing.
@@ -343,6 +380,9 @@ namespace Cryptforge.Analytics
             }
             _telemetry.ObserveProgress(_encounters.FloorNumber, floor != null ? floor.Id : null, _encounters.RoomNumber, room.Kind,
                 toughestId);
+            // The foundry's gate sent its boss out (a hall arena's boss room has none): its boss_end reads the boss's blows.
+            if (room.Kind == RoomKind.Boss && _encounters.GateBoss != null)
+                _telemetry.ObserveGateBoss();
         }
 
         // A wave spawning: the room it opens is observed first, so wave_start follows its room_start. A swarm room opens
@@ -598,6 +638,16 @@ namespace Cryptforge.Analytics
                 _jump.Launched -= OnJumped;
                 _jump.Refused -= OnJumpRefused;
                 _jump = null;
+            }
+            if (_harmHero != null)
+            {
+                _harmHero.Damaged -= OnHeroHurt;
+                _harmHero = null;
+            }
+            if (_harmWarden != null)
+            {
+                _harmWarden.Slammed -= OnBossSlammed;
+                _harmWarden = null;
             }
             if (_riftWarden != null)
             {

@@ -458,6 +458,69 @@ namespace Cryptforge.Tests
             Assert.That(Single(quietLines, "run_end").Text("cause"), Is.EqualTo("killed"));
         }
 
+        // docs/76 section 3.1: a gate boss's boss_end says, after every key it always had, what the boss's own blows took off
+        // the hero (boss_harm) and how many of its slams landed (boss_slam_hits) - only inside that fight, and only for a boss
+        // the scene named the gate's; the next fight counts from nothing. A boss room the gate sent no boss to (a hall arena)
+        // keeps boss_end's keys as they were, and a hero felled in the fight still reads its harm.
+        [Test]
+        public void AGateBossesBossEndSaysWhatItsOwnBlowsTook()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            string[] bossEndKeys = With(Envelope, "floor_index", "room_index", "enemy_id", "result", "active_sec", "hero_hp", "hero_max_hp");
+
+            scene.Recorder.Begin();
+            // Nothing counts outside a gate boss's fight: before any room, in an ordinary room, before the scene names the gate's.
+            scene.Recorder.ObserveGateBoss();
+            scene.Recorder.RecordGateBossHarm(9f);
+            scene.Room(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            scene.Recorder.ObserveGateBoss();
+            scene.Recorder.RecordGateBossHarm(9f);
+            scene.Recorder.RecordGateBossSlam(true);
+            scene.Room(1, Floor1, 2, RoomKind.Boss, "enemy_warden");
+            scene.Recorder.RecordGateBossHarm(9f);
+            scene.Recorder.RecordGateBossSlam(true);
+            scene.Recorder.ObserveGateBoss();
+            scene.Recorder.RecordGateBossHarm(12.5f);
+            scene.Recorder.RecordGateBossHarm(0f);
+            scene.Recorder.RecordGateBossHarm(-3f);
+            scene.Recorder.RecordGateBossHarm(float.NaN);
+            scene.Recorder.RecordGateBossHarm(7.25f);
+            scene.Recorder.RecordGateBossSlam(false);
+            scene.Recorder.RecordGateBossSlam(true);
+            scene.Recorder.RecordGateBossSlam(true);
+            scene.ClearFloor(1, Floor1, false);
+            Assert.That(scene.Choose(CheckpointKind.Descend), Is.True);
+            // The next gate boss's fight counts from nothing: unhurt, never slammed.
+            scene.Room(2, Floor2, 1, RoomKind.Boss, "enemy_glass_regent");
+            scene.Recorder.ObserveGateBoss();
+            scene.ClearFloor(2, Floor2, false);
+            Assert.That(scene.Choose(CheckpointKind.Descend), Is.True);
+            // A boss room with no gate boss named: the keys stay off.
+            scene.Room(3, "floor_gloam_gardens", 1, RoomKind.Boss, "enemy_hall_boss");
+            scene.Recorder.RecordGateBossHarm(5f);
+            scene.ClearFloor(3, "floor_gloam_gardens", false);
+            Assert.That(scene.Choose(CheckpointKind.Descend), Is.True);
+            // A hero felled in the fight: the harm stands on its hero_died line; a harm under a thousandth reads as one.
+            scene.Room(4, "floor_four", 1, RoomKind.Boss, "enemy_rootmother_myrr");
+            scene.Recorder.ObserveGateBoss();
+            scene.Recorder.RecordGateBossHarm(0.0001f);
+            scene.Die("enemy_rootmother_myrr");
+
+            List<Line> lines = telemetry.Lines();
+            AssertLogShape(lines);
+            List<Line> ends = All(lines, "boss_end");
+            Assert.That(ends.Count, Is.EqualTo(4));
+            Assert.That(ends[0].Keys, Is.EqualTo(With(bossEndKeys, "boss_harm", "boss_slam_hits")), "appended after every key it had");
+            Assert.That((ends[0].Text("result"), ends[0].Number("boss_harm"), ends[0].Integer("boss_slam_hits")),
+                Is.EqualTo(("defeated", 19.75, 2L)), "12.5 and 7.25 landed; two slams of three came down on the hero");
+            Assert.That((ends[1].Text("enemy_id"), ends[1].Number("boss_harm"), ends[1].Integer("boss_slam_hits")),
+                Is.EqualTo(("enemy_glass_regent", 0.0, 0L)));
+            Assert.That(ends[2].Keys, Is.EqualTo(bossEndKeys), "a boss the gate did not send out says nothing of harm");
+            Assert.That((ends[3].Text("result"), ends[3].Number("boss_harm"), ends[3].Integer("boss_slam_hits")),
+                Is.EqualTo(("hero_died", RunTelemetry.BossHarmFloor, 0L)));
+        }
+
         [Test]
         public void WavesAreLoggedInsideTheirRoomWithTheHeroHealthBesideItsMaximum()
         {
