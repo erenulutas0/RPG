@@ -11,7 +11,7 @@ namespace Cryptforge.Combat
     // Puts one chest on the floor for every combat room, on the spot ChestRule picks, and opens it when the hero walks
     // onto it: even rooms mend a quarter of the hero's health, odd rooms pay gold at the floor's rate. A chest stays open
     // where it was until the next room's chest replaces it.
-    public sealed class ChestSpawner : MonoBehaviour
+    public sealed partial class ChestSpawner : MonoBehaviour
     {
         [SerializeField] private EncounterController _encounters;
         [SerializeField] private Health _hero;

@@ -3,20 +3,24 @@ using System;
 namespace Cryptforge.Core
 {
     // docs/75 section 9, the lead's first step (2026-12-17): the part of section 2's state the scene writes into a climb's
-    // checkpoint (RunCheckpoint.State), as JsonUtility's object. Written at every gate behind development/resume.txt
-    // (DevelopmentStart.Resume); the scene reads nothing back yet. Until the resume ships a field may be
-    // added or changed freely: the envelope's game version already drops another build's checkpoint, and Version guards the
-    // layout within one build.
+    // checkpoint (RunCheckpoint.State), as JsonUtility's object, at every gate behind development/resume.txt
+    // (DevelopmentStart.Resume). Until the resume ships a field may be added or changed freely: the envelope's game version
+    // already drops another build's checkpoint, and Version guards the layout within one build.
     //
-    // docs/75 section 10 (step 2a, version 2): the run's state restored, not replayed. Each pure class captures its own part
-    // into a section below and sets it back (its Resume.cs file): sums and clocks as they stood, floats by their bits
-    // (ClimbBits) so the text round trip is exact, definitions by id. Public fields and arrays only: JsonUtility keeps no
-    // dictionaries, properties or nulls (a section always exists; `held` says whether the run had one). The scene neither
-    // fills the sections nor reads them yet (step 2b); Tools/CombatChecks' ClimbRestoreTests proves them in the simulation.
+    // docs/75 section 10 (step 2a): the run's state restored, not replayed. Each pure class captures its own part into a
+    // section below and sets it back (its Resume.cs file): sums and clocks as they stood, floats by their bits (ClimbBits) so
+    // the text round trip is exact, definitions by id. Public fields and arrays only: JsonUtility keeps no dictionaries,
+    // properties or nulls (a section always exists; `held` says whether the run had one). Tools/CombatChecks'
+    // ClimbRestoreTests proves them in the simulation.
+    //
+    // docs/75 section 11 (step 2b, version 3): the scene fills every section at the gate (CombatSetup.WriteClimbCheckpoint)
+    // and reads them back as it resumes (CombatSetup.RestoreClimbState). Step 1's flat copies of the health, the bar and the
+    // weapons are gone: healthState, staminaState and loadout hold them by their bits. The scene's own part is `chest` and
+    // `placesNewFloors`.
     [Serializable]
     public sealed class ClimbStateData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
 
@@ -34,17 +38,9 @@ namespace Cryptforge.Core
         public int hallsOnEarlierFloors;
         // FoundryMap.OutworksChannelOpen (docs/75 section 4): a static, so a resumed process must be told.
         public bool outworksChannelOpen;
-
-        // The hero's health and stamina at the gate (there is no heal at the gate). As step 1 writes them; step 2a's restore
-        // reads healthState and staminaState, which keep the bits.
-        public float health;
-        public float maximumHealth;
-        public float stamina;
-
-        // The weapon loadout's slots in order: each weapon's id and level (empty on the legacy hall's single weapon). As step
-        // 1 writes them; step 2a's restore reads loadout.
-        public string[] weaponIds = new string[0];
-        public int[] weaponLevels = new int[0];
+        // Whether the climb has the new floors placed (development/floors-4-5.txt, EncounterController.PlacesNewFloors): the
+        // chain of floors below the gate. A resume under the other chain is refused.
+        public bool placesNewFloors;
 
         // RunLoot: the loot stream's index and what the gates secured, by kind (RunLoot.CaptureClimb).
         public int lootMoments;
@@ -60,7 +56,8 @@ namespace Cryptforge.Core
         public int[] materialsDeposited = new int[0];
         public int[] boostersDeposited = new int[0];
 
-        // The depth record when the run began, and the run's telemetry id (a resume writes a continue event, not run_start).
+        // The depth record when the run began, and the run's id (CombatSetup.RunId), which a resumed run keeps. A resume
+        // writes no run_start; a continue event is left for later (docs/75 section 11).
         public int deepestFloorClearedAtStart;
         public string runId = "";
 
@@ -76,7 +73,8 @@ namespace Cryptforge.Core
         public AbilityData[] abilities = new AbilityData[0];
         public RelicData relic = new RelicData();
         public MomentumData momentum = new MomentumData();
-        // The hero's dashes: the scene's Phase Dash; the simulation's Phase Dash, Shield Rush and Ground Out, in that order.
+        // The hero's dashes: the scene's one (AbilityController.Dash: Phase Dash or the Shield Rush); the simulation's Phase
+        // Dash, Shield Rush and Ground Out, in that order.
         public DashData[] dashes = new DashData[0];
         public RetortData retort = new RetortData();
         // The Beaconkeeper's kindling: the scene's one, the simulation's one a slot.
@@ -87,6 +85,9 @@ namespace Cryptforge.Core
         public EncounterData encounter = new EncounterData();
         // The Ember Mines' field (AttackController's in the scene), where the run holds the weapon.
         public MinesData mines = new MinesData();
+        // The scene's chests (ChestSpawner): their stream index and the counters. The simulation's stand-in is its own
+        // (_chestIndex, _chestY), carried apart.
+        public ChestData chest = new ChestData();
 
         // ModifiableStat's three sums (ModifiableStat.CaptureClimb).
         [Serializable]
@@ -292,6 +293,18 @@ namespace Cryptforge.Core
             public int elapsedBits;
             public bool cleared;
             public int waitedBits;
+        }
+
+        // ChestSpawner at the gate: the chests placed over the climb (the index the seed decides each one's reward and book
+        // by), and the chests opened and the books they held. A chest left closed at the gate is not kept (docs/75 section
+        // 11): the resumed floor's first room places its own at once.
+        [Serializable]
+        public sealed class ChestData
+        {
+            public bool held;
+            public int index = -1;
+            public int opened;
+            public int booksTaken;
         }
 
         // An ItemDrop: its template's id and name, slot, rarity, first lines, floor and source.

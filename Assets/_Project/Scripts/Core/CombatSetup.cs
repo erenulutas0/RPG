@@ -66,6 +66,16 @@ namespace Cryptforge.Core
         private string _fallbackRunId;
         // The climb's checkpoint (docs/75 section 9), null without development/resume.txt.
         private ClimbCheckpoints _climb;
+        // docs/75 section 11: the checkpoint this load resumes and its state (null on a fresh run), whether a restore failed
+        // (the scene then loads again for a fresh run), and the scene's chests.
+        private RunCheckpoint _resumeCheckpoint;
+        private ClimbStateData _resume;
+        private bool _resumeFailed;
+        private ChestSpawner _chests;
+
+        // docs/75 section 11 (development/resume.txt): this run goes on from a climb's checkpoint, at its floor, with the
+        // hero, tier, seed and state the gate left. Never without the switch.
+        public bool IsResumedClimb { get; private set; }
 
         // The floor this run began on: 1, or the deeper map chosen before this load (MapChoiceView, DescentStart).
         public int StartFloor { get; private set; } = 1;
@@ -247,8 +257,34 @@ namespace Cryptforge.Core
             Relics = new RelicShop(Profile, relics);
             // The map, hero and tier chosen before this load (MapChoiceView), if any: taken here, before the hero is chosen.
             int wanted = RunStartRequest.Take(out string requestedHero, out DifficultyTier? requestedTier);
-            Hero = ChooseHero(requestedHero);
-            Tier = requestedTier.HasValue && Profile.Tiers.IsOpen(requestedTier.Value) ? requestedTier.Value : Profile.Tiers.Selected;
+            // docs/75 sections 9 and 11 (development/resume.txt): the climb's checkpoint is read before anything is built. One
+            // this build and profile can resume names the hero, the tier, the seed and the floor, and the map choice is
+            // skipped; a map the player chose is a new run and drops it, as does every other fresh run, and a checkpoint that
+            // cannot be resumed is dropped with one warning saying why. Nothing at all without the switch.
+            HeroDefinition resumedHero = null;
+            DifficultyTier resumedTier = DifficultyTier.Forged;
+            if (DevelopmentStart.Resume())
+            {
+                _climb = new ClimbCheckpoints(ProfileLocation.Resolve());
+                if (wanted <= 0)
+                    IsResumedClimb = LoadClimb(out resumedHero, out resumedTier);
+                if (!IsResumedClimb)
+                    _climb.Clear();
+            }
+            if (IsResumedClimb)
+            {
+                Hero = resumedHero;
+                Tier = resumedTier;
+                // The run began before the kill: its depth record then, and its id for the result screen's offer.
+                DeepestFloorClearedAtStart = _resume.deepestFloorClearedAtStart;
+                if (!string.IsNullOrEmpty(_resume.runId))
+                    _fallbackRunId = _resume.runId;
+            }
+            else
+            {
+                Hero = ChooseHero(requestedHero);
+                Tier = requestedTier.HasValue && Profile.Tiers.IsOpen(requestedTier.Value) ? requestedTier.Value : Profile.Tiers.Selected;
+            }
             // Every hero starts with its own weapon (the Vanguard its Sword since 2026-11-22, Ilya its Staff); in the Editor
             // and a development build development/start-weapon.txt may start it with another (DevelopmentStart.StartWeaponId).
             // A weapon the retired forge rack sold and the profile still records (PlayerProfile.OwnedWeaponIds) is not read.
@@ -271,21 +307,19 @@ namespace Cryptforge.Core
             }
             Ability = Hero.Ability.CreateRuntime();
             _ability.Initialize(Ability);
-            // A development file may choose the seed; otherwise a fresh one. Either way it is recorded on run_start.
-            int seed = DevelopmentStart.TryRunSeed(out int chosen) ? chosen : RunSeeds.Fresh();
+            // A development file may choose the seed; otherwise a fresh one. Either way it is recorded on run_start. A resumed
+            // climb plays on its own (docs/75 section 11).
+            int seed = IsResumedClimb ? _resumeCheckpoint.Seed : DevelopmentStart.TryRunSeed(out int chosen) ? chosen : RunSeeds.Fresh();
             Run = new RunState(_economy.ExperiencePerLevel, _economy.AtRiskGoldLoss, _economy.ExperienceGrowth, seed);
             _rewards = new RewardService(Run);
             Loot = new RunLoot(Run, ItemTemplates(), !Profile.Gear.FirstArmourGiven, _economy.AtRiskGoldLoss, Tier);
             // Created before any view subscribes to Run.Ended, so banked gold and loot reach the profile before results show.
-            Bank = new RunBank(Run, Profile, Loot);
-            // docs/75 section 9 (development/resume.txt): a fresh run drops any climb's checkpoint, and every run's end drops
-            // its own - on Ending, before the run-end deposits on Ended, so a kill after them finds none. Nothing without it.
-            if (DevelopmentStart.Resume())
-            {
-                _climb = new ClimbCheckpoints(ProfileLocation.Resolve());
-                _climb.Clear();
+            // A resumed climb's bank keeps the profile's climb ledger (docs/75 section 8): its gates and moments banked once.
+            Bank = new RunBank(Run, Profile, Loot, resumedClimb: IsResumedClimb);
+            // docs/75 section 9 (development/resume.txt): every run's end drops the climb's checkpoint - on Ending, before the
+            // run-end deposits on Ended, so a kill after them finds none. Nothing without it.
+            if (_climb != null)
                 Run.Ending += _climb.Clear;
-            }
             // Right after the bank's deposit and before any view: the result is written once more, and ResultSaved says
             // whether that write landed (docs/58 3.1: no video before the run is saved).
             Run.Ended += SaveResult;
@@ -379,14 +413,20 @@ namespace Cryptforge.Core
             // docs/70's three shared weapons (development/shared-weapons.txt): the Anvil's pin, the Lance's line and the mines'
             // ground on the hero's attacker, and their greybox look. Nothing without the switch.
             StartSharedWeapons();
+            // docs/75 section 11: a resumed climb's state set back (section 10's order), with every listener that must hear it
+            // wired - the stat sheet's binding, the weapons joining the attack, the Riftblade's reach, the kits - and before
+            // any view below reads the run.
+            if (IsResumedClimb)
+                RestoreClimbStep(() => RestoreClimbState(movement));
             // docs/57 5.2: the first run that carries a newly forged skill names it and says when to tap it, once per skill
             // and profile. Presentation only; nothing at all for a run with no such skill.
             gameObject.AddComponent<SkillToastView>().Initialize(this, _ability);
             // The map this run starts on (MapChoiceView): the one chosen before this load, if any - the scene reloads to
             // start deeper - or, with none chosen, the choice itself, which holds the first wave and the run's telemetry
             // until the player taps a map.
-            StartFloor = _encounters.ResolveStartFloor(wanted);
-            IsChoosingMap = wanted <= 0 && DevelopmentStart.OffersMapChoice();
+            // A resumed climb began where its checkpoint says, and goes on at the checkpoint's floor without the choice.
+            StartFloor = IsResumedClimb ? _resume.startFloor : _encounters.ResolveStartFloor(wanted);
+            IsChoosingMap = wanted <= 0 && !IsResumedClimb && DevelopmentStart.OffersMapChoice();
             // Nothing runs while the map is chosen, so nothing can be paused (BeginRun lets go), and the phone's screen
             // keeps its own timeout.
             Pause.SetAwaitingStart(IsChoosingMap);
@@ -413,12 +453,15 @@ namespace Cryptforge.Core
             _encounters.Progression = Progression;
             if (!IsChoosingMap)
                 BeginRun();
-            bool catchUp = StartFloor > 1;
+            // A resumed climb never catches up (its level-ups are in the restored state) and plays no arrival: it enters the
+            // checkpoint's floor as a deeper start does, its first encounter held until the floor's state is set back.
+            bool catchUp = !IsResumedClimb && StartFloor > 1;
             // The gate's arrival is the court's: a run on the open map (docs/65 B4a) begins at its entry.
-            bool arrival = !catchUp && DevelopmentStart.GateArrival() && _encounters.OpenMapKeyFor(StartFloor) == null &&
+            bool arrival = !catchUp && !IsResumedClimb && DevelopmentStart.GateArrival() && _encounters.OpenMapKeyFor(StartFloor) == null &&
                            _encounters.NewFloorKeyFor(StartFloor) == null;
-            _encounters.Initialize(Choices, Forge, () => HeroStats.Difficulty, Upgrades, Drops, arrival || IsChoosingMap || catchUp,
-                Run.Seed, StartFloor, Tier);
+            _encounters.Initialize(Choices, Forge, () => HeroStats.Difficulty, Upgrades, Drops,
+                arrival || IsChoosingMap || catchUp || IsResumedClimb, Run.Seed, IsResumedClimb ? _resumeCheckpoint.Floor : StartFloor,
+                Tier);
             if (arrival) gameObject.AddComponent<GateArrivalView>().Initialize(this, movement);
             // docs/62 P0a (development/outworks.txt): an Outworks run's pads walk the hero, no blow lands mid-arc, each anvil
             // captured grants a level-up's offer as an altar does, and the phase is drawn. Nothing without the switch. An
@@ -565,9 +608,12 @@ namespace Cryptforge.Core
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
                 gameObject.AddComponent<MapChoiceView>().Initialize(this, movement);
-            // Last, with every view and service wired: a deeper start's level-ups open the level-up panel one after
-            // another, and the first wave waits until the last is chosen (OnChoicesChanged).
-            if (catchUp)
+            // Last, with every view and service wired: a resumed climb's floor set back and its first wave let in
+            // (FinishResume); a deeper start's level-ups open the level-up panel one after another, and the first wave waits
+            // until the last is chosen (OnChoicesChanged).
+            if (IsResumedClimb)
+                FinishResume(movement);
+            else if (catchUp)
             {
                 gameObject.AddComponent<CatchUpAutoPickView>().Initialize(this);
                 CatchUpToStartFloor();
@@ -645,7 +691,9 @@ namespace Cryptforge.Core
             Pause.SetAwaitingStart(false);
             if (!Run.HasEnded)
                 KeepScreenOn();
-            _telemetry.Begin();
+            // docs/75 section 11: a resumed climb writes no second run_start; its continue event is left for later.
+            if (!IsResumedClimb)
+                _telemetry.Begin();
             MonetisationRuntime.BeginRun();
         }
 
@@ -1636,55 +1684,22 @@ namespace Cryptforge.Core
         // For tests: the climb's checkpoint, null without development/resume.txt.
         internal ClimbCheckpoints Climb => _climb;
 
-        // docs/75 section 9: the gate's checkpoint (development/resume.txt only). A failed write leaves none at all.
+        // docs/75 sections 9 and 11: the gate's checkpoint (development/resume.txt only), every section of the run's state
+        // filled by its owner's CaptureClimb. A failed capture or write leaves none at all.
         private void WriteClimbCheckpoint()
         {
             if (_climb == null)
                 return;
-            WeaponLoadout loadout = Upgrades.Loadout;
-            int slots = loadout != null ? loadout.Count : 0;
-            var state = new ClimbStateData
+            ClimbStateData state;
+            try
             {
-                experience = Run.Experience,
-                level = Run.Level,
-                bonusUpgrades = Run.BonusUpgrades,
-                upgradesApplied = Run.UpgradesApplied,
-                gold = Run.Gold,
-                securedGold = Run.SecuredGold,
-                startFloor = _encounters.StartFloorNumber,
-                roomsOnEarlierFloors = _encounters.RoomsClearedOnEarlierFloors,
-                hallsOnEarlierFloors = _encounters.HallsOnEarlierFloors,
-                outworksChannelOpen = FoundryMap.OutworksChannelOpen,
-                health = _hero.Current,
-                maximumHealth = _hero.Maximum,
-                stamina = _hero.TryGetComponent(out HeroMovementInput movement) && movement.Stamina != null
-                    ? movement.Stamina.Current
-                    : 0f,
-                weaponIds = new string[slots],
-                weaponLevels = new int[slots],
-                lootMoments = Loot.Moments,
-                securedMaterials = new int[GearCurrency.MaterialCount],
-                securedBoosters = new int[GearCurrency.BoosterCount],
-                bankDeposited = Bank.Deposited,
-                materialsDeposited = new int[GearCurrency.MaterialCount],
-                boostersDeposited = new int[GearCurrency.BoosterCount],
-                deepestFloorClearedAtStart = DeepestFloorClearedAtStart,
-                runId = RunId
-            };
-            for (int i = 0; i < slots; i++)
-            {
-                state.weaponIds[i] = loadout.At(i).WeaponId;
-                state.weaponLevels[i] = loadout.At(i).Level;
+                state = CaptureClimbState();
             }
-            for (int i = 0; i < GearCurrency.MaterialCount; i++)
+            catch (InvalidOperationException exception)
             {
-                state.securedMaterials[i] = Loot.SecuredMaterial((MaterialKind)i);
-                state.materialsDeposited[i] = Bank.MaterialDeposited((MaterialKind)i);
-            }
-            for (int i = 0; i < GearCurrency.BoosterCount; i++)
-            {
-                state.securedBoosters[i] = Loot.SecuredBooster((BoosterKind)i);
-                state.boostersDeposited[i] = Bank.BoosterDeposited((BoosterKind)i);
+                _climb.Clear();
+                Debug.LogWarning($"[Climb] the checkpoint for floor {_encounters.FloorNumber} was not written: {exception.Message}", this);
+                return;
             }
             var checkpoint = new RunCheckpoint
             {
@@ -1697,6 +1712,238 @@ namespace Cryptforge.Core
             };
             if (!_climb.Write(checkpoint))
                 Debug.LogWarning($"[Climb] the checkpoint for floor {checkpoint.Floor} was not written: {_climb.LastProblem}", this);
+        }
+
+        // The run's state at the gate, after the deposits and the floor's change: each class's own section (docs/75 section
+        // 10's table), the encounter's climb above the floor, and the scene's own part (the chests, the chain of floors).
+        private ClimbStateData CaptureClimbState()
+        {
+            var state = new ClimbStateData
+            {
+                startFloor = _encounters.StartFloorNumber,
+                roomsOnEarlierFloors = _encounters.RoomsClearedOnEarlierFloors,
+                hallsOnEarlierFloors = _encounters.HallsOnEarlierFloors,
+                outworksChannelOpen = FoundryMap.OutworksChannelOpen,
+                placesNewFloors = PlacesNewFloors,
+                deepestFloorClearedAtStart = DeepestFloorClearedAtStart,
+                runId = RunId
+            };
+            Run.CaptureClimb(state);
+            Loot.CaptureClimb(state);
+            Bank.CaptureClimb(state);
+            Upgrades.CaptureClimb(state);
+            state.heroStats = HeroStats.CaptureClimb();
+            state.healthState = _hero.State.CaptureClimb();
+            HeroMovementInput movement = _hero.GetComponent<HeroMovementInput>();
+            if (movement != null)
+            {
+                if (movement.Stamina != null)
+                    state.staminaState = movement.Stamina.CaptureClimb();
+                state.motion = movement.Motion.CaptureClimb();
+            }
+            state.abilities = new ClimbStateData.AbilityData[AbilityController.SlotCount];
+            for (int slot = 1; slot <= AbilityController.SlotCount; slot++)
+            {
+                AbilityRuntime skill = _ability.SkillAt(slot);
+                state.abilities[slot - 1] = skill != null ? skill.CaptureClimb() : new ClimbStateData.AbilityData();
+            }
+            if (Relic != null)
+                state.relic = Relic.CaptureClimb();
+            if (Momentum != null)
+                state.momentum = Momentum.CaptureClimb();
+            state.dashes = new[] { _ability.Dash != null ? _ability.Dash.CaptureClimb() : new ClimbStateData.DashData() };
+            if (Kit is BastionKit bastion)
+                state.retort = bastion.Retort.CaptureClimb();
+            if (Kit is BeaconkeeperKit beacon)
+                state.kindles = new[] { beacon.Kindle.CaptureClimb() };
+            if (Pit != null && Pit.Clock != null)
+                state.pitSecondsBits = Pit.Clock.CaptureClimb();
+            state.drops = Drops.CaptureClimb();
+            state.encounter = _encounters.CaptureProgress();
+            if (_attack.Mines != null)
+                state.mines = _attack.Mines.CaptureClimb();
+            ChestSpawner chests = Chests();
+            if (chests != null)
+                state.chest = chests.CaptureClimb();
+            return state;
+        }
+
+        // docs/75 section 11: the checkpoint this load resumes, read and checked against this build and profile before
+        // anything is built. False and silent where there is none; false with one warning naming why for any other that
+        // cannot be resumed (the caller drops it).
+        private bool LoadClimb(out HeroDefinition hero, out DifficultyTier tier)
+        {
+            CheckpointRead read = _climb.Load(out RunCheckpoint checkpoint);
+            hero = null;
+            tier = DifficultyTier.Forged;
+            if (read == CheckpointRead.None)
+                return false;
+            string problem = ResumeProblem(read, checkpoint, out ClimbStateData state, out hero, out tier);
+            if (problem != null)
+            {
+                Debug.LogWarning($"[Climb] the checkpoint was not resumed ({problem}): a fresh run starts.", this);
+                return false;
+            }
+            _resumeCheckpoint = checkpoint;
+            _resume = state;
+            return true;
+        }
+
+        // Why this checkpoint cannot be resumed here, or null: the read itself, the state's layout, the tier and the hero by
+        // id, the profile's climb ledger (docs/75 section 8: another climb's ledger would bank the resumed floors' loot again),
+        // the chain of floors, the floor and the halls above it (as the simulation checks them), and the starting weapon.
+        // What only the restore can check (a card, a skill or a relic the build or the profile no longer has) fails there.
+        private string ResumeProblem(CheckpointRead read, RunCheckpoint checkpoint, out ClimbStateData state, out HeroDefinition hero,
+            out DifficultyTier tier)
+        {
+            state = null;
+            hero = null;
+            tier = DifficultyTier.Forged;
+            if (read != CheckpointRead.Resumed)
+                return read.ToString();
+            state = ClimbCheckpoints.StateOf(checkpoint.State);
+            if (state == null)
+                return "its state is not a climb's";
+            if (state.version != ClimbStateData.CurrentVersion)
+                return $"its state is version {state.version}, this build reads {ClimbStateData.CurrentVersion}";
+            if (!DifficultyTiers.TryParse(checkpoint.TierId, out tier) || !Profile.Tiers.IsOpen(tier))
+                return $"tier '{checkpoint.TierId}' is not open";
+            hero = ChooseHero(checkpoint.HeroId);
+            if (hero == null || hero.Id != checkpoint.HeroId)
+                return $"hero '{checkpoint.HeroId}' is not playable";
+            if (Profile.Gear.ClimbSeed != checkpoint.Seed)
+                return "the profile's climb ledger is another climb's";
+            if (state.placesNewFloors != _encounters.PlacesNewFloors)
+                return "the chain of floors changed (development/floors-4-5.txt)";
+            if (checkpoint.Floor < 2 || _encounters.ResolveStartFloor(checkpoint.Floor) != checkpoint.Floor)
+                return $"floor {checkpoint.Floor} is not on this run's chain";
+            if (state.startFloor < 1 || state.startFloor >= checkpoint.Floor)
+                return $"the climb began on floor {state.startFloor}";
+            int halls = _encounters.HallsBefore(checkpoint.Floor);
+            if (halls != state.hallsOnEarlierFloors)
+                return $"floor {checkpoint.Floor} opens after {halls} halls, the checkpoint {state.hallsOnEarlierFloors}";
+            WeaponDefinition weapon = DevelopmentStartWeapon() ?? hero.StartingWeapon;
+            ClimbStateData.WeaponData[] slots = state.loadout.slots;
+            if (slots.Length == 0)
+                return "it holds no weapon";
+            if (!string.IsNullOrEmpty(slots[0].weaponId) && slots[0].weaponId != weapon.Id)
+                return $"its first weapon is {slots[0].weaponId}, this run's {weapon.Id}";
+            return null;
+        }
+
+        // One part of the resume; a restore that throws (the checkpoint holds what this build or profile cannot take back)
+        // drops the checkpoint with one warning, and the scene loads again for a fresh run (FinishResume).
+        private void RestoreClimbStep(Action step)
+        {
+            if (_resumeFailed)
+                return;
+            try
+            {
+                step();
+            }
+            catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
+            {
+                _resumeFailed = true;
+                _climb.Clear();
+                Debug.LogWarning($"[Climb] the checkpoint for floor {_resumeCheckpoint.Floor} could not be restored " +
+                    $"({exception.Message}): a fresh run starts.", this);
+            }
+        }
+
+        // docs/75 section 10's order, the run's part (Awake, before any view): the bank's ledger and the satchel before
+        // anything drops or is secured; the run's numbers (silent); the stat sheet, whose binding sets the maximum health, the
+        // walk and the bar; the cards and the weapons, each weapon picked up announced (WeaponAcquired) to the attack, the
+        // Riftblade's reach and the kits; then what the binding cannot set - the health held, the bar - and the clocks and
+        // counters. The gear is the profile's, read as the run began (docs/75 section 7's question is open); the restore
+        // sets the shares, the cooldowns and the reaches as the gear left them at the gate.
+        private void RestoreClimbState(HeroMovementInput movement)
+        {
+            ClimbStateData state = _resume;
+            Bank.RestoreClimb(state);
+            Loot.RestoreClimb(state);
+            Run.RestoreClimb(state);
+            HeroStats.RestoreClimb(state.heroStats);
+            Upgrades.RestoreClimb(state);
+            _hero.State.RestoreClimb(state.healthState);
+            if (movement != null && movement.Stamina != null)
+                movement.Stamina.RestoreClimb(state.staminaState);
+            for (int slot = 1; slot <= AbilityController.SlotCount; slot++)
+            {
+                AbilityRuntime skill = _ability.SkillAt(slot);
+                ClimbStateData.AbilityData data = slot <= state.abilities.Length ? state.abilities[slot - 1] : new ClimbStateData.AbilityData();
+                ExpectHeld(skill != null, data.held, $"skill {slot}");
+                skill?.RestoreClimb(data);
+            }
+            ExpectHeld(Relic != null, state.relic.held, "a relic");
+            Relic?.RestoreClimb(state.relic);
+            ExpectHeld(Momentum != null, state.momentum.held, "Quicksilver Stride");
+            Momentum?.RestoreClimb(state.momentum);
+            ClimbStateData.DashData dash = state.dashes.Length > 0 ? state.dashes[0] : new ClimbStateData.DashData();
+            ExpectHeld(_ability.Dash != null, dash.held, "a dash");
+            _ability.Dash?.RestoreClimb(dash);
+            var bastion = Kit as BastionKit;
+            ExpectHeld(bastion != null, state.retort.held, "the Bastion's Retort");
+            bastion?.Retort.RestoreClimb(state.retort);
+            var beacon = Kit as BeaconkeeperKit;
+            ClimbStateData.KindleData kindle = state.kindles.Length > 0 ? state.kindles[0] : new ClimbStateData.KindleData();
+            ExpectHeld(beacon != null, kindle.held, "the Beaconkeeper's kindling");
+            beacon?.Kindle.RestoreClimb(kindle);
+            Drops.RestoreClimb(state.drops);
+            // The field as the first lay makes it, with the climb's count, before the resumed floor's first lay.
+            if (state.mines.held)
+                _attack.RestoreMines(state.mines);
+        }
+
+        // The floor's part, after the encounter has entered the checkpoint's floor and every service is made: the climb
+        // above it (the floor it began on, the rooms behind it, the encounters' count and clock, the halls checked), the hero
+        // where it stood at the gate (before the first wave forms round it), the pit's clock, the chests, and the Outworks'
+        // channel (a static, docs/75 section 4). Then the first wave comes in, or waits for an offer the gate left open.
+        private void FinishResume(HeroMovementInput movement)
+        {
+            RestoreClimbStep(() =>
+            {
+                ClimbStateData state = _resume;
+                _encounters.RestoreClimb(state.startFloor, state.roomsOnEarlierFloors, state.hallsOnEarlierFloors, state.encounter);
+                if (movement != null)
+                {
+                    movement.RestoreClimb(state.motion);
+                    SnapCamera();
+                }
+                if (Pit != null && Pit.Clock != null)
+                    Pit.Clock.RestoreClimb(state.pitSecondsBits);
+                Chests()?.RestoreClimb(state.chest);
+                FoundryMap.OutworksChannelOpen = state.outworksChannelOpen;
+            });
+            if (_resumeFailed)
+            {
+                RestartRun();
+                return;
+            }
+            Debug.Log($"[Climb] the climb goes on at floor {_encounters.FloorNumber} (seed {Run.Seed}, level {Run.Level}).", this);
+            if (Choices.IsOpen)
+                _firstWaveAfterChoices = true;
+            else if (!Run.HasEnded)
+                _encounters.BeginFirstEncounter();
+        }
+
+        private static void ExpectHeld(bool runHolds, bool checkpointHolds, string what)
+        {
+            if (runHolds != checkpointHolds)
+                throw new InvalidOperationException(checkpointHolds
+                    ? $"The checkpoint holds {what}; this run has none."
+                    : $"This run has {what}; the checkpoint holds none.");
+        }
+
+        // This scene's chests (a reload may briefly hold the last scene's too); null where the scene has none.
+        private ChestSpawner Chests()
+        {
+            if (_chests != null)
+                return _chests;
+            ChestSpawner[] all = FindObjectsByType<ChestSpawner>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i].gameObject.scene == gameObject.scene)
+                    return _chests = all[i];
+            return null;
         }
 
         private void OnChoicesChanged()
