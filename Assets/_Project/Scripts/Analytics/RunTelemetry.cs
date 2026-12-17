@@ -369,6 +369,45 @@ namespace Cryptforge.Analytics
             ReportUpgradeOfferIfNew();
         }
 
+        // docs/75 section 12 (development/resume.txt): a climb resumed from its checkpoint starts its log here instead of at
+        // Begin. It goes on under the run id the checkpoint kept (the killed launch's, whose last line of the run is its
+        // run_interrupted) and writes run_resume in place of run_start: the floor it goes on at, the floor the climb began
+        // on, the hero, the seed, the tier (every tier, Forged too: the line is new) and the level the gate left. run_start,
+        // its run_ordinal and the install's lifetime_run stay the launch's that began the run, so a resume counts no second
+        // run. Every later line is written as after run_start, through to run_end; the counters (kills, rooms and floors
+        // completed, the times) are the resumed part's, and the floors above it are never reported again, nor is first_kill
+        // (a gate is behind the run, so its first kill is too). Call before the first wave spawns, after the run's state is
+        // restored. Once, and never after Begin.
+        public void Resume(string runId, int floorNumber)
+        {
+            if (string.IsNullOrEmpty(runId))
+                throw new ArgumentException("A resumed run goes on under its own id.", nameof(runId));
+            if (floorNumber < 2)
+                throw new ArgumentOutOfRangeException(nameof(floorNumber), "A climb resumes below a gate: floor 2 or deeper.");
+            if (_disposed || _begun)
+                return;
+
+            _begun = true;
+            _runId = _session.ResumeRun(runId);
+            _lastFloorCompleted = floorNumber - 1;
+            _firstKillReported = true;
+            _goldSeen = _run.Gold;
+            _session.Emit("run_resume", new TelemetryFields()
+                .Add("floor_index", floorNumber)
+                .Add("start_floor", _startFloor)
+                .Add("hero_id", _heroId)
+                .Add("seed", _seed)
+                .Add("tier", DifficultyTiers.Id(_tier))
+                .Add("run_level", _run.Level));
+
+            if (_run.HasEnded)
+            {
+                ReportRunEnd();
+                return;
+            }
+            ReportUpgradeOfferIfNew();
+        }
+
         // Called on every encounter progress notification, which includes every hit, so it only compares numbers unless
         // the room changed. A room number below 1 (between floors) is not a room.
         // Called each time a continuous swarm's ramp moves to its next step, and once as the room opens, so a run's depth

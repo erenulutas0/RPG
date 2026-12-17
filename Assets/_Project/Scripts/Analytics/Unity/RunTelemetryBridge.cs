@@ -265,6 +265,14 @@ namespace Cryptforge.Analytics
                 _telemetry.Begin();
         }
 
+        // docs/75 section 12: a climb resumed from its checkpoint writes run_resume under the run's own id instead of
+        // run_start (RunTelemetry.Resume); the run's other events follow it.
+        public void Resume(string runId, int floorNumber)
+        {
+            if (_telemetry != null)
+                _telemetry.Resume(runId, floorNumber);
+        }
+
         private void Bind(RunTelemetry telemetry, EncounterController encounters, AbilityController ability, ChestSpawner chests)
         {
             _telemetry = telemetry;

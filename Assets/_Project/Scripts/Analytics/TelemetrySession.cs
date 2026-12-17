@@ -79,6 +79,17 @@ namespace Cryptforge.Analytics
             return RunId;
         }
 
+        // docs/75 section 12: a run an earlier launch began, resumed from its climb's checkpoint, goes on under the id that
+        // launch gave it ("<its session>-<ordinal>"): this session's later lines carry it until EndRun. Not counted in
+        // RunOrdinal, which counts the runs this session began.
+        public string ResumeRun(string runId)
+        {
+            if (string.IsNullOrEmpty(runId))
+                throw new ArgumentException("A resumed run goes on under its own id.", nameof(runId));
+            RunId = runId;
+            return RunId;
+        }
+
         // Later events carry no run id until the next BeginRun.
         public void EndRun()
         {

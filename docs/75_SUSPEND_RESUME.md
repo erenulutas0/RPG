@@ -658,7 +658,7 @@ and warns, as a failed write does.
 
 A resumed run writes no `run_start`, and its recorder is not begun, so the resumed part writes no events and no `run_end`. The
 killed scene's `run_interrupted` is the last line of the run in the log. A continue event needs `TelemetrySession.BeginRun` to
-take an existing run id, and a schema line. **Left for later.**
+take an existing run id, and a schema line. **Left for later.** (Done in section 12: `run_resume`.)
 
 ### Still not carried, and why
 
@@ -710,3 +710,120 @@ take an existing run id, and a schema line. **Left for later.**
 
   The calls are the ones the simulation proves. Worth one foundry run by hand with `resume.txt`: kill the app on floor 2 and
   check the weapon badges, the skill buttons, the XP bar and the camera.
+
+## 12. Step 2c: the foundry resume and its telemetry (2026-12-17)
+
+Behind `development/resume.txt` only, as steps 1 and 2b.
+
+### The foundry resume in a scene
+
+`FoundryClimbResumeFlowTests.AKilledFoundryClimbGoesOnWithItsWeaponsTomesAndPit` (PlayMode) plays what section 11's tests
+did not: a foundry climb, built by category, with more than one weapon.
+
+- **The floor is the shipped one,** not a development floor. A start-floor file (`Resources/Development`) is a chain of its
+  own: `EncounterController.ResolveStartFloor` answers 1 for any floor but the scene's, so `ResumeProblem` refuses its
+  checkpoint ("floor 2 is not on this run's chain"). The test plays `Gameplay.unity`'s floor 1 (`floor_ember_halls`, seven
+  rooms, the pit) with `FoundryRunDriver`'s seed, its clock started at 215 s so the gate does not wait (as
+  `FoundryDescentFlowTests.TheShippedClimbPlaysThroughToTheEndOfTheFinalSwarm` starts it).
+- **The build.** Before the first room it asks bonus offers (`RunState.GrantBonusUpgrade`, the forge's Temper's own grant)
+  and takes a new weapon's card, then a new tome's, until the run holds two weapons and a tome. Every other offer takes its
+  first card, as the driver does.
+- **The gate.** Floor 1 driven to its gate, the gate's wave felled, the gate walked out of, Descend. The run is read in the
+  Descend's frame. The app is killed as section 11's test kills it (the scene unloaded, the statics a new process loses
+  cleared), and the scene loaded again.
+- **What must equal the record** as the load returns:
+  - each loadout slot's weapon id and level, and its runtime's damage, interval, range and crit chance;
+  - every tome's level and the tomes held;
+  - the stat sheet's seven stats, the health and its maximum;
+  - the level, experience, gold, secured gold, the bank's deposits, the upgrades applied and the bonus upgrades;
+  - the hero, the tier, the seed, the floor and the run id;
+  - the pit's clock, within two frames (the resumed floor's first wave may run it as the load returns).
+- **The weapons the hero swings.** The hero's `AttackController` fires every slot, and each is the loadout's own runtime
+  (`AttackController.WeaponAt`, a new internal accessor for tests). Checked at the gate and after the resume.
+- **The HUD.** `LoadoutBadgesView` (the top panel's weapon and tome badges) is built in `RunHud.Start`, after the restore in
+  `Awake`. It shows every restored weapon with the same name and level as at the gate, and every tome at its level. **No
+  view needed a fix.** One difference stays: the tomes' badges are drawn in the order they were taken, which the checkpoint
+  does not keep, so after a resume they stand in the catalogue's order. The test compares them as a set.
+- **The profile** holds the gate's gold on disk, unchanged by the resume.
+
+### The resumed run's telemetry: `run_resume`
+
+Section 11 left the resumed part unlogged. Now:
+
+- **`TelemetrySession.ResumeRun(runId)`** sets the session's run id to a run an earlier launch began. It does not count
+  `RunOrdinal`.
+- **`RunTelemetry.Resume(runId, floor)`** begins the recorder under that id. It writes **`run_resume`** in place of
+  `run_start`, with `floor_index` (the floor it goes on at), `start_floor`, `hero_id`, `seed`, `tier` (always, Forged too:
+  the event is new) and `run_level`.
+  - No `lifetime_run` is counted: the install's run count stays the first launch's.
+  - `first_kill` and the floors above are never reported again: `_lastFloorCompleted` starts at the floor above.
+  - Every later line is written as after `run_start`, through to `run_end` or the next `run_interrupted`.
+  - Once only, and `Begin` does nothing after it. A null or empty id, or a floor number below 2, throws.
+- **`RunTelemetryBridge.Resume`** forwards it.
+- **`CombatSetup.BeginRun`** calls `Resume(RunId, checkpoint floor)` on a resumed climb instead of `Begin`. `RunId` reads the
+  checkpoint's id (`_fallbackRunId`) until the recorder holds one, so the run keeps one id over any number of resumes. A
+  restore that failed in `Awake` writes nothing (the scene loads again for a fresh run).
+- **The schema stays 2.** As every addition since 2026-11-25, `run_resume` is a new event. `docs/10` lists it.
+
+A resumed climb's log is now:
+1. The first launch: `run_start` ... `extract_choice` (descend) ... `run_interrupted`.
+2. The next launch, in its own session: `run_resume` under the first launch's run id, then floor 2's lines, through to
+   `run_end`.
+
+**`run_end`'s counters are the resumed part's:** `floors_completed`, `rooms_completed`, `kills`, `horde_kills`, the times and
+the skills' uses. The run's own numbers are whole: level, gold, banked, the build. A reader joins the two parts by run id.
+
+### Tests
+
+- `RunTelemetryTests.AClimbResumedInALaterLaunchGoesOnUnderItsRunIdWithRunResume` (EditMode and CombatChecks). A first
+  launch descends and is killed. A second launch's session resumes under `s1-1`. Checked:
+  - `run_resume`'s keys and values;
+  - no `run_start` and no `first_kill`, and a late floor 1 clear not reported;
+  - no second install run;
+  - `run_end` with the resumed part's counts and the run's own gold;
+  - the arguments refused, the resume taken once;
+  - Forged writes `tier` too.
+
+  `AssertLogShape` now lets `run_resume` open a run.
+- `TelemetrySessionTests.AResumedRunGoesOnUnderItsOwnIdWithoutCountingARun` (EditMode and CombatChecks).
+- The PlayMode test above reads the telemetry file (`TelemetryFlowTests.ReadLog`) after a second kill on floor 2. It checks:
+  - one `run_start` for the run id, two `run_interrupted` (one per kill), one `run_resume` after the first;
+  - `run_resume`'s floor 2, start floor 1, hero, seed, tier and level;
+  - every line from `run_resume` to the second `run_interrupted` under the run's id, floor 2's `room_start` among them.
+
+  In the test both scenes share one session: `TelemetryRuntime`'s session is a static the kill does not clear, as section
+  11's test kills. On a phone the resume is a new session.
+
+### Without `resume.txt`
+
+Nothing changes. `IsResumedClimb` is false, so `BeginRun` calls `Begin` as before. `Resume` and `ResumeRun` are reached from
+no other path. `AttackController.WeaponAt` is read only by the test. The EditMode suite's existing telemetry tests pass
+unchanged, `AssertLogShape` included.
+
+### Still not carried, or not read
+
+- **The readers of the log** do not join the two parts yet:
+  - `DevicePull` reads a run from its own session's lines (`IsOwnRun`). The killed part is an interrupted run; the resumed
+    part's lines (a later session, an earlier session's run id) are left out, as `reward_result` "left" is.
+  - `Pull-DeviceEvidence.ps1` counts the killed part's `run_interrupted` and the resumed part's `run_end` as two ends.
+
+  Reading a resumed climb as one run is for when the resume ships.
+- **`run_end`'s counters** are the resumed part's (above). `RunTelemetry`'s counters are not in the checkpoint (section 10).
+- **`first_death`'s `lifetime_run`** is null for a resumed run that falls: the run was counted by the launch that began it.
+- **An offer open at the gate** is drawn again by the restore (section 10). The resumed recorder logs it as
+  `upgrade_offered`, so it may appear twice under the run id. The game opens none after a floor's sweep.
+- **A restore that fails in `FinishResume`** (after `BeginRun`) writes `run_resume`, then the reload's `run_interrupted`.
+- **The tomes' badge order** (above).
+- As section 11 for the rest: the chest left at the gate, the kit counters, the unlock feats' counts, `ItemDeposits`,
+  `LastSelected`.
+
+### For the lead to check in Unity
+
+- **PlayMode:** `FoundryClimbResumeFlowTests.AKilledFoundryClimbGoesOnWithItsWeaponsTomesAndPit` (new, aimed at under 120 s; its
+  timeout is 180 s). If it fails on the build, the 60 bonus offers did not bring a weapon or a tome; if it fails on
+  "floor 2's first room", the resumed floor's first encounter did not begin within 10 s.
+- **PlayMode, unchanged but touched by `CombatSetup.BeginRun`:** `ClimbCheckpointFlowTests` (all five), `TelemetryFlowTests`,
+  `SkillTelemetryFlowTests`.
+- **EditMode:** `RunTelemetryTests` (one new test, and `AssertLogShape`), `TelemetrySessionTests` (one new test).
+- **By hand,** as section 11 asks: a foundry run with `resume.txt`, the app killed on floor 2, and the skill buttons, the XP
+  bar and the camera checked. The test covers the weapon badges.

@@ -32,6 +32,8 @@ namespace Cryptforge.Combat
         public WeaponRuntime Weapon => _weapon;
         // How many weapons this attacker fires, 1 once initialised.
         public int WeaponCount => _weapon == null ? 0 : 1 + (_moreWeapons?.Count ?? 0);
+        // For tests: the weapon this attacker fires in the given slot (0 is Weapon), as AddWeapon placed it.
+        internal WeaponRuntime WeaponAt(int slot) => slot == 0 ? _weapon : _moreWeapons[slot - 1];
         // While set, this attacker neither readies nor strikes: its cooldowns stand still and no strike is due. The foundry's
         // gate boss is held so while it winds up a slam and while its hammer is in the floor (WardenSlamService,
         // WardenRule.RecoverySeconds), and floor 3's Cinder Bloom while its bloom is open (GloamService, BloomRule).
