@@ -7,12 +7,17 @@ namespace Cryptforge.Server.Host;
 // MinAppVersion, Rules and TrustedProxies are checked where they are read.
 public static class ServerSettings
 {
-    private static readonly string[] PositiveNumbers =
+    private static readonly string[] CallerLimits =
     {
         "Limits:PerAddress", "Limits:PerToken", "Limits:AccountsPerAddressPerHour", "Limits:AccountsPerNetworkPerHour",
-        "Limits:SessionsPerAddress", "Limits:RequestSeconds", "Limits:MaxBodyBytes", "Limits:MaxDatabaseMb", "Limits:UploadsPerDay",
-        "StorePatienceMs", "StopSeconds", "RetentionBatch", "JobRetrySeconds",
+        "Limits:SessionsPerAddress", "Limits:UploadsPerDay",
     };
+
+    private static readonly string[] PositiveNumbers = CallerLimits.Concat(new[]
+    {
+        "Limits:RequestSeconds", "Limits:MaxBodyBytes", "Limits:MaxDatabaseMb",
+        "StorePatienceMs", "StopSeconds", "RetentionBatch", "JobRetrySeconds",
+    }).ToArray();
 
     private static readonly string[] Switches = { "RetentionJob", "LeagueCloser", "FakePlayGames" };
 
@@ -32,6 +37,14 @@ public static class ServerSettings
         return configuration.AsEnumerable()
             .Where(s => s.Value is not null && s.Key.StartsWith("Server:", StringComparison.OrdinalIgnoreCase) && !known.Contains(s.Key))
             .Select(s => s.Key).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    // For the tools and tests, whose thousands of players all call from one address. One list, here: each tool had its own, and
+    // the limit added last (AccountsPerNetworkPerHour) stopped the load run, the drill and the soak at their 151st player.
+    public static void LiftCallerLimits(IConfiguration configuration)
+    {
+        foreach (string limit in CallerLimits)
+            configuration["Server:" + limit] = "100000000";
     }
 
     // An empty value is no value: the default stands.

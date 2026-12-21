@@ -45,8 +45,7 @@ public static class LoadRun
             builder.Configuration["Server:Database"] = database;
             builder.Configuration["Server:RetentionJob"] = "false";
             builder.Configuration["Server:LeagueCloser"] = "false";
-            foreach (string limit in new[] { "PerAddress", "PerToken", "AccountsPerAddressPerHour", "SessionsPerAddress" })
-                builder.Configuration["Server:Limits:" + limit] = "100000000";
+            ServerSettings.LiftCallerLimits(builder.Configuration);
         });
         await app.StartAsync();
         try
@@ -172,7 +171,7 @@ public static class LoadRun
             throw new InvalidOperationException($"{what}: {result.Outcome} {result.ErrorCode} {result.Message}");
     }
 
-    private static BuildData Build(int i) => RankedBuilds.Data(ArenaRivals.Ranked(77, i));
+    internal static BuildData Build(int i) => RankedBuilds.Data(ArenaRivals.Ranked(77, i));
 
     private static byte[] Save(int player, int day)
     {
@@ -194,7 +193,7 @@ public static class LoadRun
         }));
     }
 
-    private sealed class SimulatedClock : TimeProvider
+    internal sealed class SimulatedClock : TimeProvider
     {
         private long _ticks;
         public SimulatedClock(DateTimeOffset start) => _ticks = start.UtcTicks;

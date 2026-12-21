@@ -307,8 +307,7 @@ public static class DrillRun
             builder.Configuration["Server:Rules"] = rules;
             builder.Configuration["Server:RetentionJob"] = "false";
             builder.Configuration["Server:LeagueCloser"] = "false";
-            foreach (string limit in new[] { "PerAddress", "PerToken", "AccountsPerAddressPerHour", "SessionsPerAddress", "UploadsPerDay" })
-                builder.Configuration["Server:Limits:" + limit] = "100000000";
+            ServerSettings.LiftCallerLimits(builder.Configuration);
         });
 
     private static BuildData Build(ArenaRules rules, int i) => RankedBuilds.Data(ArenaRivals.Ranked(77, i, rules));
