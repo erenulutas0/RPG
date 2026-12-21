@@ -256,10 +256,17 @@ then: a run the simulation stops at its floor's limit mid-fight writes `run_inte
   floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
   deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
   the run's, as `DevicePull` reads it.
+- The run's own session is its first part whatever the wall clock says (a phone's clock can go back before the resume); the
+  resumed parts follow in the order their sessions began.
 - The phone after a kill reads the resumed part alone: a feed under the run's id starts at `run_resume`, and its run counters
-  start again (section 5). It could rebuild them by feeding the run's kept lines from its own file first; nothing is granted
-  twice either way. But read alone, the resumed part can falsely grant a run-wide "none of X" achievement
-  (`ach_found_not_bought`, `ach_the_unpaid_debt`): it never saw the floors before the kill. See docs/73 section 8.8.
+  start again (section 5). Such a feed is **partial** (`AchievementEvent.PartialRun`, 2026-12-22): it never saw the floors before
+  the kill, so the engine refuses every "none" or "exactly" check on a run-scope counter of its events
+  (`ach_found_not_bought`, `ach_the_unpaid_debt`). "At least" checks still hold when they hold on what was read, and a
+  floor's own "none" stands, as the resumed floor is played from its start. The phone could rebuild the counters by feeding
+  the run's kept lines from its own file first; then the feed is whole and judges both.
+
+**Its game time is the session's clock**, not the run's active seconds: choices, pauses and time in the background run on in
+it. No trigger fed from the telemetry has a window today. One that does needs active seconds first.
 
 **Two things the game's own telemetry does, which the record mirrors:**
 - **The spill that fells the hero is never logged.** The run ends inside it (`CombatSetup.OnHeroDied`), before
@@ -389,8 +396,8 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
 - **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`
   writes, and the closed test's report can compile the two files.
 - **A resumed run on the phone starts its run counters again** (section 5). Feeding the run's kept lines from the file first
-  would rebuild them. Read alone, it can also falsely grant a run-wide "none of X" achievement (`ach_found_not_bought`,
-  `ach_the_unpaid_debt`); see docs/73 section 8.8.
+  would rebuild them. Read alone, it refuses the run-wide "none of X" achievements (`ach_found_not_bought`,
+  `ach_the_unpaid_debt`), so a player who earned one across a kill misses it on the phone (section 3.1).
 
 ## 5. The save section (proposed; `ProfileSaveData`'s version is not raised)
 
@@ -409,8 +416,8 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
   - Meanwhile that build grants nothing it can keep. Achievements earned on it are lost, not merged; the newer build has the
     true record.
 - **What is not saved.** Run counters live only during the run. A run cut by a kill (docs/75) starts its counters again on
-  resume; nothing is granted twice either way, but a run-wide "none of X" achievement (`ach_found_not_bought`,
-  `ach_the_unpaid_debt`) can be granted falsely on the resumed part read alone (docs/73 section 8.8).
+  resume; nothing is granted twice either way, and a run-wide "none of X" achievement (`ach_found_not_bought`,
+  `ach_the_unpaid_debt`) is refused on the resumed part read alone (section 3.1).
 
 ## 6. For the lead
 

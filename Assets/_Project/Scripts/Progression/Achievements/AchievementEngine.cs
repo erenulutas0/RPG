@@ -27,9 +27,11 @@ namespace Cryptforge.Progression.Achievements
         public readonly string Group;
         public readonly long Value;
         public readonly string[] Tags;
+        // The run's beginning was not read (a resumed part alone): its run counters hold less than the run did.
+        public readonly bool PartialRun;
 
         public AchievementEvent(string kind, string runId, long sequence, long gameMs, string heroId = null, string floorId = null,
-            string subject = null, string target = null, string group = null, long value = 0, string[] tags = null)
+            string subject = null, string target = null, string group = null, long value = 0, string[] tags = null, bool partialRun = false)
         {
             Kind = kind ?? throw new ArgumentNullException(nameof(kind));
             RunId = runId ?? throw new ArgumentNullException(nameof(runId));
@@ -42,6 +44,7 @@ namespace Cryptforge.Progression.Achievements
             Group = group;
             Value = value;
             Tags = tags ?? Array.Empty<string>();
+            PartialRun = partialRun;
         }
 
         public bool HasTag(string tag) => Array.IndexOf(Tags, tag) >= 0;
@@ -257,7 +260,10 @@ namespace Cryptforge.Progression.Achievements
                 foreach (Check check in d.Checks)
                 {
                     CounterSpec spec = Array.Find(d.Counters, c => c.Name == check.Counter);
-                    if (!check.Holds(Read(Key(d, spec, e), spec, e)))
+                    // A partial run's counters only miss events, so "at least" holds if it holds here; "none" or "exactly"
+                    // over the whole run cannot be told, and is refused.
+                    if ((e.PartialRun && spec.Scope == CounterScope.Run && check.Comparison != Comparison.AtLeast) ||
+                        !check.Holds(Read(Key(d, spec, e), spec, e)))
                     {
                         all = false;
                         break;

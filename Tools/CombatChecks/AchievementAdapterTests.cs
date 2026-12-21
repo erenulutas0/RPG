@@ -309,6 +309,76 @@ namespace Cryptforge.Tests
             Assert.That(Grants(events), Is.EquivalentTo(new[] { "ach_upward_bound", "ach_a_better_bargain", "ach_vanguard_first_shift" }));
         }
 
+        private static string Text(string session, int seq, string clock, string run, string name, string fields) =>
+            $"{{\"v\":2,\"seq\":{seq},\"t\":\"2026-12-{clock}:00.000Z\",\"st\":{seq}.000,\"session\":\"{session}\",\"run\":\"{run}\",\"event\":\"{name}\",{fields}}}";
+
+        // docs/73 section 8.8: a resumed part read alone never saw the floors before the kill, so "no chest in the run" and "no
+        // altar in the run" cannot be told from it: neither is granted. Read with the run's own part, both are judged.
+        [Test]
+        public void AResumedPartReadAloneNeverGrantsARunWideNone()
+        {
+            const string First = "\"floor_index\":1,\"floor_id\":\"floor_ember_halls\",\"room_index\":1";
+            string[] Own(bool took) => new[]
+            {
+                Text("s1", 1, "17T10:00", "s1-1", "run_start", "\"hero_id\":\"hero_vanguard\",\"relic_id\":null"),
+                Text("s1", 2, "17T10:01", "s1-1", "room_start", First),
+                Text("s1", 3, "17T10:02", "s1-1", took ? "altar_taken" : "wave_start", First),
+                Text("s1", 4, "17T10:03", "s1-1", took ? "chest_opened" : "wave_start", First),
+                Text("s1", 5, "17T10:04", "s1-1", "floor_complete", First + ",\"active_sec\":200.000"),
+                Text("s1", 6, "17T10:05", "s1-1", "extract_choice", "\"choice\":\"descend\",\"floor_index\":1")
+            };
+            string[] Resumed(string day)
+            {
+                string Floor(int f) => $"\"floor_index\":{f},\"floor_id\":\"floor_{f}\",\"room_index\":1";
+                return new[]
+                {
+                    Text("s2", 1, day + "T11:00", "s1-1", "run_resume", "\"floor_index\":2,\"hero_id\":\"hero_vanguard\""),
+                    Text("s2", 2, day + "T11:01", "s1-1", "room_start", Floor(2)),
+                    Text("s2", 3, day + "T11:02", "s1-1", "boss_end", Floor(2) + ",\"enemy_id\":\"enemy_glass_regent\",\"result\":\"defeated\""),
+                    Text("s2", 4, day + "T11:03", "s1-1", "floor_complete", Floor(2) + ",\"active_sec\":200.000"),
+                    Text("s2", 5, day + "T11:04", "s1-1", "room_start", Floor(3)),
+                    Text("s2", 6, day + "T11:05", "s1-1", "floor_complete", Floor(3) + ",\"active_sec\":200.000"),
+                    Text("s2", 7, day + "T11:06", "s1-1", "run_end", "\"result\":\"extracted\",\"hero_hp\":90.000,\"hero_max_hp\":100.000")
+                };
+            }
+            string[] none = { "ach_found_not_bought", "ach_the_unpaid_debt" };
+            HashSet<string> alone = Grants(AchievementTelemetry.Events(Resumed("17")));
+            Assert.That(alone.Intersect(none), Is.Empty);
+            Assert.That(alone, Does.Contain("ach_a_quiet_bell"), "a floor's own none stands: the resumed floor is played from its start");
+            Assert.That(Grants(AchievementTelemetry.Events(Own(false).Concat(Resumed("17")))).Intersect(none), Is.EquivalentTo(none));
+            Assert.That(Grants(AchievementTelemetry.Events(Own(true).Concat(Resumed("17")))).Intersect(none), Is.Empty);
+
+            // The phone's clock went back a day before the resume: the run's own session still comes first.
+            Assert.That(Grants(AchievementTelemetry.Events(Own(false).Concat(Resumed("16")))).Intersect(none), Is.EquivalentTo(none));
+            Assert.That(AchievementTelemetry.Events(Own(true).Concat(Resumed("16"))).Select(e => e.Kind),
+                Is.EqualTo(AchievementTelemetry.Events(Own(true).Concat(Resumed("17"))).Select(e => e.Kind)));
+        }
+
+        // A damaged run_end's evolutions (a billion, or more than a long) is read no further than MaxEvolutions.
+        [Test]
+        public void ADamagedEvolutionsCountIsClamped()
+        {
+            foreach (string count in new[] { "1000000000", "9e18" })
+            {
+                int evolved = 0;
+                var reader = new AchievementTelemetry.Reader(e =>
+                {
+                    if (e.Kind == AchievementEvents.WeaponEvolved && ++evolved > 1000)
+                        throw new InvalidOperationException("the loop is not clamped");
+                });
+                foreach (string text in new[]
+                {
+                    Text("s1", 1, "17T10:00", "s1-1", "run_start", "\"hero_id\":\"hero_vanguard\""),
+                    Text("s1", 2, "17T10:01", "s1-1", "run_end", "\"result\":\"defeat\",\"evolutions\":" + count)
+                })
+                {
+                    Assert.That(AchievementTelemetry.Line.TryParse(text, out AchievementTelemetry.Line line), Is.True, text);
+                    reader.Read(line);
+                }
+                Assert.That(evolved, Is.InRange(1, 1000));
+            }
+        }
+
         // ---- The phone's own lines --------------------------------------------------------------------------------------
 
         // The sample pulls (DeviceSamples, the phone's formats): every line parses (one cut line excepted, as DevicePull
