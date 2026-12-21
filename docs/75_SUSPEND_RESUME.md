@@ -145,6 +145,7 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 |---|---|
 | `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
+| `Save.AchievementStore._unsavedDirectory`, `_unsavedText` | Nothing: the achievements' unsaved copy, their own file's (docs/76 section 5). |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
 
 The MonoBehaviour scripts the checks do not compile have statics of their own: `RunStartRequest` (a hand-off across a scene
