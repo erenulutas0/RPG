@@ -130,7 +130,7 @@ public sealed class DefenceTicketTests
         Assert.That(exported!.hasDefence, Is.True);
         Assert.That(exported.defence.heroId, Is.EqualTo(ArenaRules.Vanguard));
 
-        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", session.token));
+        await host.Client.SendAsync(AccountTests.Deletion(account, session.token));
         Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(account.playerId), "the defence goes with the account");
     }
 

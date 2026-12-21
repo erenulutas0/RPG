@@ -88,7 +88,7 @@ public sealed class AttackThreeTests
         CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
         string stolen = (await AccountTests.SignIn(host.Client, account)).token;
         var mine = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "thief" };
-        HttpResponseMessage linked = await While(host, HttpMethod.Post, "/v1/account/play-games", stolen, mine,
+        HttpResponseMessage linked = await While(host, HttpMethod.Post, "/v1/account/play-games", stolen, AccountTests.Link(account, mine),
             () => Renew(host, account, stolen, Credentials.NewSecret()));
         Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
         HttpResponseMessage thief = await host.Client.PostAsJsonAsync("/v1/sessions/play-games", mine, Json);
@@ -133,7 +133,7 @@ public sealed class AttackThreeTests
             CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
             string token = (await AccountTests.SignIn(host.Client, account)).token;
             HttpResponseMessage answer = await While(host, method, path, token, body, async () =>
-                await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", token)));
+                await host.Client.SendAsync(AccountTests.Deletion(account, token)));
             Assert.That(answer.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), path);
         }
     }
@@ -167,7 +167,7 @@ public sealed class AttackThreeTests
         CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
         var code = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "same" };
         string token = (await AccountTests.SignIn(host.Client, account)).token;
-        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", token, code));
+        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", token, AccountTests.Link(account, code)));
 
         stepped!.AfterNextRead = () => stepped.Write(s =>
         {
@@ -280,7 +280,7 @@ public sealed class AttackThreeTests
             return Encoding.Latin1.GetString(bytes);
         }
         Assert.That(FileText(), Does.Contain("THE-PLAYERS-SAVE-").And.Contain(account.playerId), "the scan sees the account before");
-        HttpResponseMessage deleted = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", token));
+        HttpResponseMessage deleted = await host.Client.SendAsync(AccountTests.Deletion(account, token));
         Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         string after = FileText();
         Assert.Multiple(() =>

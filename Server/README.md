@@ -65,8 +65,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |
 | `GET /v1/account` | -> `AccountReply` | 04 |
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
-| `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
-| `DELETE /v1/account` | deletes every row of the player -> 204 | 05 |
+| `POST /v1/account/play-games` | `LinkPlayGamesRequest` (a code, and the secret for a new link) -> `AccountReply`, 401, or 409 `play_games_taken` | 04, T58 |
+| `DELETE /v1/account` | `DeleteAccountRequest` (the secret, or a code of the linked Play Games account) deletes every row of the player -> 204, or 401 | 05, T58 |
 | `GET /v1/account/export` | -> `AccountExport` (account, saves, defence, fights) | 05 |
 | `PUT /v1/save` | `SaveUploadRequest` -> `SaveUploadReply`, or 409 `SaveConflictReply` with both headers | 06 |
 | `GET /v1/save`, `GET /v1/save/{revision}` | -> `SaveDownloadReply`, or 404 | 06 |
@@ -666,4 +666,8 @@ checkpoint between batches.
   - `MigrationDataTests` migrates every older schema with rows in every table, then runs the jobs over them.
   - The drill holds one player's fight back until the server is down. With reads no longer waiting behind writes, a graceful
     stop answers nearly every fight in flight, and the drill's resends fell from 14-31 a run to 0-2.
-  - Not built, since it changes the client's contract: deleting an account with a token alone (T58).
+  - T58, as the lead decided the same night: deleting an account needs its secret or a fresh code of its Play Games account,
+    not a token alone. Linking Play Games then needed the secret too, or a thief would have linked their own and used its
+    code. The deletion stays a `DELETE` with a body. HTTP gives such a body no general meaning, and some proxies drop or
+    refuse it: check the one in front of the server before going online.
+  - Retention ends when a stop begins, not once the listener has closed.

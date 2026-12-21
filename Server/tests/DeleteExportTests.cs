@@ -53,7 +53,7 @@ public sealed class DeleteExportTests
         await AccountTests.SignIn(host.Client, a);
         Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(a.playerId), "the scan sees the player before");
 
-        HttpResponseMessage deleted = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", aSession.token));
+        HttpResponseMessage deleted = await host.Client.SendAsync(AccountTests.Deletion(a, aSession.token));
         Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         // Every column of every table - including tables later tasks add, since the scan lists them at run time.
@@ -92,8 +92,8 @@ public sealed class DeleteExportTests
         (CreateAccountReply a, SessionReply aSession) = await Player(host);
         (CreateAccountReply b, SessionReply bSession) = await Player(host);
         Fights(host, a.playerId, b.playerId);
-        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", aSession.token));
-        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", bSession.token));
+        await host.Client.SendAsync(AccountTests.Deletion(a, aSession.token));
+        await host.Client.SendAsync(AccountTests.Deletion(b, bSession.token));
         Assert.That(TablesWithRows(host.Database.Path), Is.Empty, "no player, session, fight or side survives");
     }
 
