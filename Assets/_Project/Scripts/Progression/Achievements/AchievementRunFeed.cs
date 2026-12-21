@@ -11,7 +11,7 @@ namespace Cryptforge.Progression.Achievements
     // A front-end calls only the moments its source holds. A moment a source cannot tell is left out, never guessed: a
     // condition that needs one ("no harm from the boss") is granted only on a boss kill that says the harm was read
     // (AchievementCatalogue.HarmRead), so a source without it never grants it.
-    public sealed class AchievementRunFeed
+    public sealed partial class AchievementRunFeed
     {
         // HazardResolved's subject for the foundry pit's spill (PitEruptionRule).
         public const string Pit = "pit";

@@ -12,7 +12,7 @@ namespace Cryptforge.Progression.Achievements
     {
         // 2: seen, the granted ids the achievements page has shown. A version 1 section has none, and reads as everything
         // granted already seen (nothing it earned shows as new again).
-        // 3: bests, grantRuns, runs and lastRun. An older section reads with none of them: nothing it granted is lost, its
+        // 3: bests, grantRuns, kept, runs and lastRun. An older section reads with none of them: nothing it granted is lost, its
         // grants carry no run number and its bests start at nothing.
         public const int CurrentVersion = 3;
         public const int SeenVersion = 2;
@@ -32,6 +32,8 @@ namespace Cryptforge.Progression.Achievements
         // Per id: the best its first at-least check read in one run, and the number of the run that granted it.
         public LifetimeEntry[] bests = new LifetimeEntry[0];
         public LifetimeEntry[] grantRuns = new LifetimeEntry[0];
+        // The last run's counters at its last gate, for a climb resumed there (AchievementEngine.KeepRun).
+        public LifetimeEntry[] kept = new LifetimeEntry[0];
         // The runs counted, and the last one's id (a run resumed after a kill is not counted again).
         public long runs;
         public string lastRun = "";
@@ -41,7 +43,8 @@ namespace Cryptforge.Progression.Achievements
         public bool IsReadable => version >= 1 && version <= CurrentVersion;
 
         internal void Restore(HashSet<string> into, Action<string, long> lifetimeCounter, HashSet<string> seenInto = null,
-            Dictionary<string, long> bestsInto = null, Dictionary<string, long> grantRunsInto = null)
+            Dictionary<string, long> bestsInto = null, Dictionary<string, long> grantRunsInto = null,
+            Dictionary<string, long> keptInto = null)
         {
             if (!IsReadable)
                 return;
@@ -70,6 +73,7 @@ namespace Cryptforge.Progression.Achievements
             {
                 Read(bests, bestsInto, null);
                 Read(grantRuns, grantRunsInto, into);
+                Read(kept, keptInto, null);
             }
             if (lifetimeCounter == null)
                 return;

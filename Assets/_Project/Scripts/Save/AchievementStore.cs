@@ -140,6 +140,7 @@ namespace Cryptforge.Save
                 .Field("seen", save.seen)
                 .Field("bests", Pairs(save.bests))
                 .Field("grantRuns", Pairs(save.grantRuns))
+                .Field("kept", Pairs(save.kept))
                 .Field("runs", save.runs)
                 .Field("lastRun", save.lastRun ?? "")
                 .Finish();
@@ -162,6 +163,7 @@ namespace Cryptforge.Save
                 seen = FlatJson.Strings(o, "seen").ToArray(),
                 bests = Entries(o, "bests"),
                 grantRuns = Entries(o, "grantRuns"),
+                kept = Entries(o, "kept"),
                 runs = FlatJson.Long(o, "runs", 0),
                 lastRun = FlatJson.String(o, "lastRun") ?? ""
             };

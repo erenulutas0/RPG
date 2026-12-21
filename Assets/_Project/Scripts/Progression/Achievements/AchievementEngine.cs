@@ -166,6 +166,8 @@ namespace Cryptforge.Progression.Achievements
             public int[] CheckCounters;
             // The first at-least check (TryProgress), -1 for none.
             public int Progress = -1;
+            // A check that forbids something over the whole run ("no chest"): not judged on a run read from its middle.
+            public bool ForbidsInRun;
         }
 
         private static readonly List<string> NothingNew = new List<string>();
@@ -185,6 +187,10 @@ namespace Cryptforge.Progression.Achievements
         private string _run;
         // The last run this engine or the one it was saved from counted: a run resumed after a kill is the same run.
         private string _lastRun;
+        // The run counters as they stood at the last run's last gate (KeepRun), for a climb resumed there (docs/75).
+        private readonly Dictionary<string, long> _kept = new Dictionary<string, long>(StringComparer.Ordinal);
+        // This run was resumed without them: what it did before is not known.
+        private bool _fromTheMiddle;
 
         public AchievementEngine(IEnumerable<AchievementDefinition> definitions, AchievementSave saved = null)
         {
@@ -222,7 +228,7 @@ namespace Cryptforge.Progression.Achievements
             if (saved != null)
             {
                 _unreadable = !saved.IsReadable;
-                saved.Restore(_granted, RestoreLifetime, _seen, _bests, _grantRuns);
+                saved.Restore(_granted, RestoreLifetime, _seen, _bests, _grantRuns, _kept);
                 if (saved.IsReadable)
                 {
                     RunNumber = Math.Max(0, saved.runs);
@@ -242,6 +248,7 @@ namespace Cryptforge.Progression.Achievements
                 entry.CheckCounters[i] = Array.FindIndex(d.Counters, c => c.Name == name);
                 if (entry.Progress < 0 && d.Checks[i].Comparison == Comparison.AtLeast)
                     entry.Progress = i;
+                entry.ForbidsInRun |= d.Checks[i].Comparison != Comparison.AtLeast && d.Counters[entry.CheckCounters[i]].Scope == CounterScope.Run;
             }
             return entry;
         }
@@ -312,14 +319,8 @@ namespace Cryptforge.Progression.Achievements
             _lastSequence[e.RunId] = e.Sequence;
             if (_run != e.RunId)
             {
-                // A new run: the last run's run, floor and group counters go (lifetime ones stay).
-                DropRunCounters();
-                _run = e.RunId;
-                if (!string.Equals(_lastRun, e.RunId, StringComparison.Ordinal))
-                {
-                    _lastRun = e.RunId;
-                    RunNumber++;
-                }
+                Begin(e.RunId);
+                _kept.Clear();
             }
             if (e.Kind == AchievementEvents.FloorEntered)
                 DropFloorCounters();
@@ -354,7 +355,7 @@ namespace Cryptforge.Progression.Achievements
                 AchievementDefinition d = entry.Definition;
                 if (_granted.Contains(d.Id) || (d.HeroId != null && d.HeroId != e.HeroId) || !d.Trigger.Matches(e))
                     continue;
-                bool all = true;
+                bool all = !_fromTheMiddle || !entry.ForbidsInRun;
                 foreach (string prerequisite in d.Prerequisites)
                     all &= _granted.Contains(prerequisite);
                 for (int i = 0; all && i < d.Checks.Length; i++)
@@ -365,6 +366,47 @@ namespace Cryptforge.Progression.Achievements
                 (newly ??= new List<string>()).Add(d.Id);
             }
             return newly ?? NothingNew;
+        }
+
+        // A new run: the last run's run, floor and group counters go (lifetime ones stay).
+        private void Begin(string runId)
+        {
+            DropRunCounters();
+            _run = runId;
+            _fromTheMiddle = false;
+            if (string.Equals(_lastRun, runId, StringComparison.Ordinal))
+                return;
+            _lastRun = runId;
+            RunNumber++;
+        }
+
+        // The run stands at a gate a climb can be resumed from (docs/75): its run counters are kept as they are now, for the
+        // save. A set of targets and a window are more than a number and are not kept; both only ever ask for "at least",
+        // so a resumed run counts them again from nothing and grants nothing it should not.
+        public void KeepRun()
+        {
+            _kept.Clear();
+            foreach (KeyValuePair<string, Counter> kv in _counters)
+            {
+                if (kv.Key.StartsWith("R|", StringComparison.Ordinal) && kv.Value.Distinct == null && kv.Value.Window == null)
+                    _kept.Add(kv.Key, kv.Value.Value);
+            }
+        }
+
+        // Before a resumed climb's first event: its run goes on from the counters its last gate kept. known false: this save
+        // has none of it (the climb began before the achievements were on), so nothing that forbids something over the whole
+        // run is granted in it ("no chest opened" cannot be told from its second half).
+        public void ResumeRun(string runId, out bool known)
+        {
+            if (string.IsNullOrEmpty(runId))
+                throw new ArgumentException("A resumed run needs its id.", nameof(runId));
+            known = string.Equals(_lastRun, runId, StringComparison.Ordinal) && _kept.Count > 0;
+            Begin(runId);
+            _fromTheMiddle = !known;
+            if (!known)
+                _kept.Clear();
+            foreach (KeyValuePair<string, long> kv in _kept)
+                _counters[kv.Key] = new Counter { Value = kv.Value };
         }
 
         private bool Holds(Entry entry, int check, in AchievementEvent e) =>
@@ -410,7 +452,7 @@ namespace Cryptforge.Progression.Achievements
             return new AchievementSave
             {
                 version = AchievementSave.CurrentVersion, granted = granted.ToArray(), lifetime = Entries(lifetime), seen = seen.ToArray(),
-                bests = Entries(_bests), grantRuns = Entries(_grantRuns), runs = RunNumber, lastRun = _lastRun ?? ""
+                bests = Entries(_bests), grantRuns = Entries(_grantRuns), kept = Entries(_kept), runs = RunNumber, lastRun = _lastRun ?? ""
             };
         }
 

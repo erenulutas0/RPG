@@ -116,6 +116,48 @@ namespace Cryptforge.Tests
             Assert.That(resumed.GrantedInRun("ach_a_better_bargain"), Is.EqualTo(2));
         }
 
+        // docs/73 8.8: "no chest opened" was granted falsely on a climb resumed after a kill, its second half read alone.
+        [Test]
+        public void AResumedRunRemembersWhatItForbids()
+        {
+            AchievementEngine engine = Engine();
+            engine.Feed(E(AchievementEvents.ChestOpened, 1));
+            engine.Feed(E(AchievementEvents.AltarTaken, 2));
+            engine.Feed(E(AchievementEvents.FloorCompleted, 3, subject: AchievementCatalogue.Foundry));
+            engine.KeepRun();
+            new AchievementStore(_folder).Save(engine.Save());
+            // Lost with the kill: the resumed floor is played again from its start, so it must not count twice.
+            engine.Feed(E(AchievementEvents.AltarTaken, 4));
+
+            AchievementEngine resumed = Engine(new AchievementStore(_folder).Load());
+            resumed.ResumeRun("r1", out bool known);
+            Assert.That(known, Is.True);
+            resumed.Feed(E(AchievementEvents.AltarTaken, 1));
+            resumed.Feed(E(AchievementEvents.FloorCompleted, 2, subject: AchievementCatalogue.Vaults));
+            resumed.Feed(E(AchievementEvents.BossKilled, 3, subject: AchievementCatalogue.Warden));
+            resumed.Feed(E(AchievementEvents.ExtractCompleted, 4, subject: "gate"));
+            Assert.That(resumed.IsGranted("ach_found_not_bought"), Is.False, "a chest before the gate");
+            Assert.That(resumed.IsGranted("ach_the_unpaid_debt"), Is.False, "an altar before the gate");
+            Assert.That(resumed.IsGranted("ach_double_or_nothing"), Is.False, "two altars, not three");
+            Assert.That(resumed.RunNumber, Is.EqualTo(1));
+            Assert.That(resumed.IsGranted("ach_no_more_waiting"), Is.True, "the rest is judged as ever");
+        }
+
+        // The same climb with nothing kept (it began before the achievements were on): the two are not judged at all, and the
+        // next run is.
+        [Test]
+        public void ARunReadFromItsMiddleForbidsNothing()
+        {
+            AchievementEngine engine = Engine();
+            engine.ResumeRun("r9", out bool known);
+            Assert.That(known, Is.False);
+            engine.Feed(E(AchievementEvents.BossKilled, 1, "r9", subject: AchievementCatalogue.Warden));
+            Assert.That(engine.IsGranted("ach_found_not_bought"), Is.False);
+            Assert.That(engine.IsGranted("ach_no_more_waiting"), Is.True);
+            engine.Feed(E(AchievementEvents.BossKilled, 1, "r10", subject: AchievementCatalogue.Warden));
+            Assert.That(engine.IsGranted("ach_found_not_bought"), Is.True);
+        }
+
         [Test]
         public void WantsAsksOnlyForWhatCanStillBeEarned()
         {
