@@ -66,9 +66,9 @@ namespace Cryptforge.Core
 
         // The offer for a start. asks: this start asks the player anything at all (where the map choice would open); without
         // it a climb goes on at once and a refusal is only logged. resumable: this build and profile take the climb back.
-        // climbEnded: the profile's ledger says the climb's run ended, so its checkpoint is a leftover whose deletion failed.
-        // The player ended that climb and is told nothing.
-        public static ResumeOffer For(bool asks, CheckpointRead read, bool resumable, bool climbEnded)
+        // climbOver: the profile's ledger says the climb's run ended or another began since, so its checkpoint is a leftover
+        // (its deletion failed, or waits for a save to land). The player left that climb and is told nothing.
+        public static ResumeOffer For(bool asks, CheckpointRead read, bool resumable, bool climbOver)
         {
             var offer = new ResumeOffer();
             // Refused: its restore failed earlier in this session and was told then; only the file is still there.
@@ -76,7 +76,7 @@ namespace Cryptforge.Core
                 return offer;
             if (read == CheckpointRead.Resumed && resumable)
                 offer.Screen = ResumeScreen.Offer;
-            else if (!climbEnded)
+            else if (!climbOver)
             {
                 offer.Screen = ResumeScreen.Notice;
                 offer.Reason = ReasonFor(read);

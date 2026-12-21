@@ -13,10 +13,12 @@ namespace Cryptforge.Core
     public sealed class ClimbCheckpoints
     {
         private readonly RunCheckpointStore _store;
+        private readonly string _directory;
 
         public ClimbCheckpoints(string directory)
         {
             _store = new RunCheckpointStore(directory);
+            _directory = directory;
         }
 
         // Why the last write failed, or null.
@@ -40,7 +42,14 @@ namespace Cryptforge.Core
 
         public CheckpointRead Load(out RunCheckpoint checkpoint) => _store.Load(Application.version, out checkpoint);
 
-        public void Clear() => _store.Clear();
+        // The climb is over, or another begins. While this session's saves fail the checkpoint stays: it is all the disk has of
+        // what the climb's gates banked, and the profile in hand, which knows the climb is over, does not outlive a kill. Once
+        // a save lands, that profile's ledger refuses it and the next start drops it (docs/75 section 16).
+        public void Clear()
+        {
+            if (!UnsavedProfile.IsHeldFor(_directory))
+                _store.Clear();
+        }
 
         // A checkpoint whose restore failed: dropped, and not read again this session (RunCheckpointStore.Refuse).
         public void Refuse(RunCheckpoint checkpoint) => _store.Refuse(checkpoint);

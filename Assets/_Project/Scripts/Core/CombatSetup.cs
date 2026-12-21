@@ -1831,7 +1831,7 @@ namespace Cryptforge.Core
             if (read == CheckpointRead.None)
                 return false;
             string problem = ResumeProblem(read, checkpoint, out ClimbStateData state, out hero, out tier);
-            NoteClimbFound(read, checkpoint, problem == null);
+            NoteClimbFound(read, checkpoint, state, problem == null);
             if (problem != null)
             {
                 Debug.LogWarning($"[Climb] the checkpoint was not resumed ({problem}): a fresh run starts.", this);

@@ -6,6 +6,7 @@ using System.Text;
 using Cryptforge.Core;
 using Cryptforge.Economy;
 using Cryptforge.Progression;
+using Cryptforge.Progression.Achievements;
 using Cryptforge.Save;
 using NUnit.Framework;
 using UnityEngine;
@@ -642,6 +643,19 @@ namespace Cryptforge.Tests
                 Watch("the clear", RunCheckpointStore.FileName, _climb.Clear);
                 List<Image> ending = _steps;
                 _steps = null;
+                // The mark could not be saved, and its button loads the scene again: the climb is over for this session, and
+                // what it banked is on disk only in the checkpoint, so a kill now offers it again.
+                Put(gate);
+                UnsavedProfile.Clear();
+                Launch unsaved = Open(seed, false);
+                unsaved.Profile.Gear.EndClimb(seed);
+                _saveFails = _ => true;
+                Assert.That(Save(unsaved.Profile, _store, "the ledger's mark"), Is.False);
+                _climb.Clear();
+                Assert.That(Open(seed, false).Refused, Is.EqualTo("the profile's climb ledger says the climb ended"));
+                _saveFails = _ => false;
+                (string again, Launch goesOn) = Relaunch(seed, RunOutcome.Extracted);
+                Assert.That((goesOn.Resumed, again), Is.EqualTo((true, uncut)), gate.At);
                 int over = 0;
                 foreach (Image step in ending)
                 {
@@ -686,6 +700,94 @@ namespace Cryptforge.Tests
                 _saveFails = _ => false;
                 UnsavedProfile.Clear();
             }
+        }
+
+        // A phone so full that no profile was saved all climb while its smaller checkpoints landed: they are all the disk has of
+        // the climb. The player starts another (the scene loads again, and a new run begins) and the app is killed: the climb
+        // goes on from its last gate. Once a save lands, the profile has it all and the climb is over.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AFreshRunKeepsTheOnlyCopyOfAClimbTheDiskDoesNotHold(bool aSaveLands)
+        {
+            int seed = Seeds[0];
+            string uncut = Uncut(seed, RunOutcome.Extracted).holdings;
+            PlayedBefore(seed);
+            try
+            {
+                _saveFails = _ => true;
+                Play(Open(seed, true), RunOutcome.Extracted);
+                Assert.That(Open(seed, false).Resumed, Is.False, "ended in this session");
+                Launch next = Open(seed + 1, true);
+                if (aSaveLands)
+                {
+                    _saveFails = _ => false;
+                    Assert.That(Save(next.Profile, _store, "a save that lands"), Is.True);
+                }
+            }
+            finally
+            {
+                _saveFails = _ => false;
+            }
+            (string holdings, Launch launch) = Relaunch(seed, RunOutcome.Extracted);
+            Assert.That((launch.Resumed, holdings), Is.EqualTo((!aSaveLands, uncut)), launch.Refused);
+        }
+
+        // The achievements' run counters stand in achievements.json alone, the climb in the checkpoint alone, and the two are
+        // written one after the other at a gate. Killed at any step of either, the climb resumed counts each floor once: where
+        // the files are of one gate it earns what the uncut climb earns, and where they are a gate apart it never earns more.
+        [TestCase(0, 3, true)]
+        [TestCase(1, 2, false)]
+        public void TheAchievementsCountOneGateOrNothing(int chestFloor, int altars, bool earns)
+        {
+            string[] judged = { "ach_found_not_bought", "ach_double_or_nothing" };
+            var climb = new ClimbCheckpoints(_folder);
+            void PlayOn(AchievementEngine engine, AchievementStore store, int from)
+            {
+                int seq = 0;
+                void Feed(string kind, string subject = null) => engine.Feed(new AchievementEvent(kind, "r1", ++seq, 0,
+                    AchievementCatalogue.Vanguard, AchievementCatalogue.Foundry, subject));
+                for (int floor = from; floor < LastFloor; floor++)
+                {
+                    if (floor == chestFloor)
+                        Feed(AchievementEvents.ChestOpened);
+                    if (floor <= altars)
+                        Feed(AchievementEvents.AltarTaken);
+                    Watch($"floor {floor}'s own save", AchievementStore.FileName, () => store.Save(engine.Save()));
+                    engine.KeepRun(floor + 1);
+                    Watch($"floor {floor + 1}'s counters", AchievementStore.FileName, () => store.Save(engine.Save()));
+                    Watch($"floor {floor + 1}'s checkpoint", RunCheckpointStore.FileName, () => climb.Write(new RunCheckpoint
+                    {
+                        GameVersion = Application.version, Seed = 7, HeroId = "vanguard", TierId = "forged", Floor = floor + 1, State = new byte[] { 1 }
+                    }));
+                }
+                Feed(AchievementEvents.BossKilled, AchievementCatalogue.Warden);
+                Feed(AchievementEvents.ExtractCompleted, "gate");
+            }
+
+            Put(new Image());
+            _steps = new List<Image>();
+            var uncut = new AchievementEngine(AchievementCatalogue.All(), null);
+            PlayOn(uncut, new AchievementStore(_folder), 1);
+            List<Image> steps = _steps;
+            _steps = null;
+            Assert.That(judged.Select(uncut.IsGranted), Is.All.EqualTo(earns));
+
+            int agreed = 0, apart = 0;
+            foreach (Image step in steps)
+            {
+                Put(step);
+                if (climb.Load(out RunCheckpoint checkpoint) != CheckpointRead.Resumed)
+                    continue;
+                var store = new AchievementStore(_folder);
+                var engine = new AchievementEngine(AchievementCatalogue.All(), store.Load());
+                engine.ResumeRun("r1", checkpoint.Floor, out bool known);
+                PlayOn(engine, store, checkpoint.Floor);
+                Assert.That(judged.Select(engine.IsGranted), known ? Is.All.EqualTo(earns) : Is.All.False, $"{step.At}, floor {checkpoint.Floor}");
+                agreed += known ? 1 : 0;
+                apart += known ? 0 : 1;
+            }
+            Assert.That(agreed, Is.GreaterThan(10));
+            Assert.That(apart, Is.GreaterThan(5), "kills between the two files");
         }
 
         // docs/73 task 60 (d): a checkpoint whose restore fails and whose file cannot be deleted. The scene drops it and loads

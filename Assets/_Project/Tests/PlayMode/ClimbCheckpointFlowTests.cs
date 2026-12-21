@@ -403,6 +403,13 @@ namespace Cryptforge.Tests
             Assert.That(_setup.ResultSaved, Is.False);
             Assert.That(AnyCheckpointCopy(), Is.True, "The climb is still there.");
 
+            // Another run begins while no save lands: the checkpoint is still all the disk has of the climb's gate.
+            LogAssert.ignoreFailingMessages = true;
+            yield return LoadScene();
+            LogAssert.ignoreFailingMessages = false;
+            Assert.That(_setup.IsResumedClimb, Is.False, "Over for this session.");
+            Assert.That(AnyCheckpointCopy(), Is.True, "Kept until a save lands.");
+
             Directory.Delete(blocked);
             yield return KillTheApp();
             yield return LoadScene();

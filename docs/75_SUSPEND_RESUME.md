@@ -1231,6 +1231,11 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
    (`CheckpointRead.Refused`). `RestoreClimbStep` does so for any exception, not two kinds. Each copy is tried at most once a
    session; a later launch may try again.
 
+5. **A start dropped the only copy of a climb.** With no save landing, the checkpoint is all the disk has of what the gates
+   banked. The next fresh run, and End climb on the offer, deleted it, and a kill then lost the climb's gold, heroes and items.
+   Now `ClimbCheckpoints.Clear` leaves it while a profile waits in memory (`UnsavedProfile`). The profile in hand knows the climb
+   is over, so it is neither offered nor told of in that session. Once a save lands, the ledger refuses it and a start drops it.
+
 | Test (`Tools/CombatChecks`) | What it holds |
 |---|---|
 | `ResumeUnderFireTests.AKillAtAnyStepOfAClimbLosesNothingAndBanksNothingTwice` | a kill at every step, an Extract and a death |
@@ -1240,7 +1245,9 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
 | `ADamagedCopyIsSkippedAndTheClimbGoesOnFromTheOthers` | every byte changed and every cut of the profile, the checkpoint and their backups, read in memory; a sample played on |
 | `AGateWhoseCheckpointCouldNotBeWrittenKeepsTheLastOne` | fault 3 |
 | `AnEndedClimbIsNeverPlayedAgain`, `AnEndedClimbTheDiskDoesNotKnowOfIsNotPlayedAgainInItsSession` | an ended climb, its checkpoint undeletable, its end saved or held in memory |
-| `EndingAKeptClimbIsAllOrNothing` | End climb on the offer (section 15): offered again, or over |
+| `EndingAKeptClimbIsAllOrNothing` | End climb on the offer (section 15): offered again, or over; fault 5 |
+| `AFreshRunKeepsTheOnlyCopyOfAClimbTheDiskDoesNotHold` | fault 5 |
+| `TheAchievementsCountOneGateOrNothing` | a kill between the checkpoint and `achievements.json` (below) |
 | `ACheckpointWhoseRestoreFailedIsNotReadAgainThisSession` | fault 4 |
 | `LootLedgerTests`: `TheResultScreenTellsTheWholeClimbsItems`, `TheRunBankLinesSayWhatTheProfileTook`, `WhatTheProfilesFileLostIsBankedOnTheResume` | the lists and lines above |
 | `ClimbRestoreTests.TheUnlocksFeatsAreRestored` | the feats |
@@ -1258,13 +1265,26 @@ field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
 
 @@PROOF@@
 
+### One home for each count
+
+| Count | Where it is kept | Why there |
+|---|---|---|
+| The unlock feats; `run_end`'s counters | The checkpoint only | They mean nothing outside this climb |
+| The achievements' run counters | `achievements.json` only, with the floor below their gate (`AchievementEngine.KeepRun`) | The engine that reads them saves them, and its grants, in that file |
+| What a gate banked | The profile; the checkpoint's list only where the profile's ledger lacks that gate | The ledger is saved with the deposit |
+
+No count is in two places, so none has to win. The two files can stand a gate apart, and **the checkpoint's floor decides**:
+achievement counters kept at another floor are not taken. The run then counts as seen in part and is granted no run-wide "none
+of X". It can miss an achievement and cannot be given a false one.
+
 ### What else reads a resume
 
 - **The telemetry's readers.** A climb can go on from an older gate than its last resume's: the newer checkpoint damaged, or not
   written (fault 3). `AchievementTelemetry` and `DevicePull` cut each part by itself and counted the floor between twice. They now
   cut the run so far. (The other points of docs/73 section 8.8 are in docs/76 section 3.1.)
 - **The resume offer** (section 15). A restore that failed is told once. The fresh start after it, finding the same undeletable
-  file (`Refused`), says nothing more.
+  file (`Refused`), says nothing more. A checkpoint of a climb that another one followed is a leftover like an ended climb's, and
+  is not told of either.
 
 ### Decided here, for the lead to know
 
@@ -1275,6 +1295,8 @@ field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
 
 ### Still not
 
+- **Two climbs on a phone where no profile save lands.** The second climb's first gate writes its checkpoint over the first
+  climb's, and a kill then loses the first. The player has been told in each scene that saving fails.
 - **A crash in the resume itself, launch after launch.** The mark of fault 4 lives in memory. A checkpoint that crashes the
   process (not an exception: a native crash, out of memory) would crash the next launch too. It needs a count of tries on
   disk, written before the restore and cleared after it. Not built: no such crash is known, and the file is one more to keep.
