@@ -21,6 +21,9 @@ namespace Cryptforge.Tests
     //   its per-hero candidates); WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
     //   is read on those alone, the others' runs being today's line for line); WHOLE_TAG (the files' prefix; the lever's
     //   words by default).
+    // `dotnet test` prints none of the test's own lines at its usual verbosity, and the tables are written at the end, so a
+    // read says how far it is in <tag>progress.txt in FOUNDRY_OUT, a line each tenth of a cell (docs/82 section 4: a silent
+    // read was taken for a hung one).
     [Explicit("docs/77 task 29: the whole climb; run it by name.")]
     public sealed class WholeClimbResearch
     {
@@ -241,6 +244,11 @@ namespace Cryptforge.Tests
             string heroWord = Environment.GetEnvironmentVariable("WHOLE_HEROES");
             var options = new ParallelOptions { MaxDegreeOfParallelism = Setting("FOUNDRY_PARALLEL", 9) };
             int[] seedList = FoundryBatch.Seeds(first, seeds);
+            string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "whole-climb");
+            Directory.CreateDirectory(output);
+            string tag = Environment.GetEnvironmentVariable("WHOLE_TAG") ?? (lever == "none" ? "" : lever + "-");
+            string progress = Path.Combine(output, tag + "progress.txt");
+            File.WriteAllText(progress, $"seeds {first}-{first + seeds - 1}, {options.MaxDegreeOfParallelism} threads\n");
             var climbs = new List<Climb>();
             var thrown = new List<string>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -252,6 +260,7 @@ namespace Cryptforge.Tests
                 HeroLever(hero, lever);
                 DescentSimulation.FoundryLevers levers = Levers(cohort, realism, lever);
                 var played = new Climb[seedList.Length];
+                int ended = 0;
                 // docs/82: a climb that throws is listed in the report and left out of every table, never lost silently - one
                 // of docs/82's reads met OpenMap.PlacePack's "too little separated floor" (the Vanguard's first-card seed 1706,
                 // a real spot on the Observatory, since fixed: section 2). A reader pairing two files drops that seed's climbs
@@ -269,19 +278,31 @@ namespace Cryptforge.Tests
                         lock (thrown)
                             thrown.Add($"{hero.Id} {cohort.Name} seed {seedList[i]}: {e.GetType().Name}: {e.Message}");
                     }
+                    lock (played)
+                        if (++ended % Math.Max(1, seedList.Length / 10) == 0 || ended == seedList.Length)
+                            Say(progress, $"{hero.Name} {cohort.Name}: {ended} of {seedList.Length} climbs, {watch.Elapsed.TotalMinutes:0.0} min\n");
                 });
                 climbs.AddRange(played.Where(c => c != null));
                 TestContext.Progress.WriteLine($"{hero.Name} {cohort.Name}: {watch.Elapsed.TotalMinutes:0.0} min");
             }
-            string output = Environment.GetEnvironmentVariable("FOUNDRY_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "whole-climb");
-            Directory.CreateDirectory(output);
-            string tag = Environment.GetEnvironmentVariable("WHOLE_TAG") ?? (lever == "none" ? "" : lever + "-");
             File.WriteAllText(Path.Combine(output, tag + "whole-climb.csv"), Csv(climbs));
             File.WriteAllText(Path.Combine(output, tag + "whole-climb.md"), Report(climbs, cohorts, first, seeds, realismWord, lever, watch.Elapsed.TotalMinutes) +
                 (thrown.Count == 0 ? "" : "#### Climbs that threw (left out of every table)\n\n" + string.Join("\n", thrown.OrderBy(t => t, StringComparer.Ordinal).Select(t => "- " + t)) + "\n"));
             foreach (string t in thrown)
                 TestContext.Progress.WriteLine("THREW " + t);
             Assert.That(climbs.Count, Is.GreaterThan(0));
+        }
+
+        // Someone may be looking at the file as it is written: a line lost costs less than the read.
+        internal static void Say(string progress, string line)
+        {
+            try
+            {
+                File.AppendAllText(progress, line);
+            }
+            catch (IOException)
+            {
+            }
         }
 
         private static string Csv(List<Climb> climbs)
