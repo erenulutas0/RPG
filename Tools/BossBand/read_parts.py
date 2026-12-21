@@ -1,11 +1,12 @@
 """docs/82: one read of the whole climb (WholeClimbResearch), as single-threaded processes side by side.
 
 usage: python Tools/BossBand/read_parts.py <CombatChecks.dll> <out folder> <lever words> [--heroes id,id] [--cohorts a,b]
-           [--first N] [--last N] [--part N] [--processes N] [--confirm]
+           [--first N] [--last N] [--part N] [--processes N] [--normal N] [--confirm]
 
 Why processes and not FOUNDRY_PARALLEL: the in-process parallel read stalled (docs/82 section 4), and parts can be stopped
 and taken up again. A part is one hero, one cohort and --part seeds, in its own folder under <out>/parts; a part whose CSV
-is there is not run again, so the same command goes on where a stopped read left off. Every process runs at idle priority.
+is there is not run again, so the same command goes on where a stopped read left off. The processes run at idle priority,
+but for --normal of them: on a machine others keep busy an idle process gets next to nothing.
 When every part is in, the parts are joined into <out>/whole-climb.csv, which band.py and size.py read.
 
 Build the dll into a folder of its own first, so that a later build does not change the code under a read:
@@ -15,6 +16,7 @@ WHOLE_CONFIRM, which seeds past 2000 need (docs/56 rule 1: a fresh block is read
 """
 import argparse
 import os
+import queue
 import subprocess
 import sys
 import time
@@ -25,7 +27,7 @@ COHORTS = 'careful,standing,first-card,clumsy'
 IDLE = getattr(subprocess, 'IDLE_PRIORITY_CLASS', 0)  # Windows only; the test host inherits it
 
 
-def read_part(args, hero, cohort, first, last):
+def read_part(args, priorities, hero, cohort, first, last):
     folder = os.path.abspath(os.path.join(args.out, 'parts', f'{hero}-{cohort}-{first}-{last}'))
     path = os.path.join(folder, 'whole-climb.csv')
     if os.path.exists(path):
@@ -37,9 +39,11 @@ def read_part(args, hero, cohort, first, last):
     if args.confirm:
         env['WHOLE_CONFIRM'] = f'{first}-{last}'
     started = time.time()
+    priority = priorities.get()
     with open(os.path.join(folder, 'log.txt'), 'w', encoding='utf-8') as log:
         code = subprocess.run(['dotnet', 'test', os.path.abspath(args.dll), '--filter', 'FullyQualifiedName~WholeClimbResearch.TheWholeClimb'],
-                              stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=IDLE).returncode
+                              stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=priority).returncode
+    priorities.put(priority)
     print(f'{time.strftime("%H:%M:%S")} {hero} {cohort} {first}-{last}: exit {code}, {time.time() - started:.0f} s', flush=True)
     return path if code == 0 and os.path.exists(path) else None
 
@@ -73,6 +77,7 @@ def main():
     p.add_argument('--last', type=int, default=2000)
     p.add_argument('--part', type=int, default=500)
     p.add_argument('--processes', type=int, default=6)
+    p.add_argument('--normal', type=int, default=0)
     p.add_argument('--confirm', action='store_true')
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -86,11 +91,15 @@ def main():
     else:
         with open(stamp, 'w', encoding='utf-8') as f:
             f.write(args.lever)
+    # Seeds first: a read stopped early still holds whole blocks of seeds, joined by the same command with a smaller --last.
     jobs = [(hero, cohort, first, min(first + args.part - 1, args.last))
-            for hero in args.heroes.split(',') for cohort in args.cohorts.split(',')
-            for first in range(args.first, args.last + 1, args.part)]
+            for first in range(args.first, args.last + 1, args.part)
+            for hero in args.heroes.split(',') for cohort in args.cohorts.split(',')]
+    priorities = queue.PriorityQueue()  # the lowest first: a free normal place (0) before an idle one
+    for i in range(args.processes):
+        priorities.put(0 if i < args.normal else IDLE)
     with ThreadPoolExecutor(args.processes) as pool:
-        paths = list(pool.map(lambda job: read_part(args, *job), jobs))
+        paths = list(pool.map(lambda job: read_part(args, priorities, *job), jobs))
     failed = [job for job, path in zip(jobs, paths) if path is None]
     if failed:
         sys.exit(f'{len(failed)} parts failed (their log.txt says why); nothing joined: {failed}')

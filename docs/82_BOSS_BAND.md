@@ -359,3 +359,27 @@ its own weapon against today's.
     not 48. `size.py --target 45.5` gives Sable 0.754.
   - It should cost Sable about half of what B does, Tess and Orr nothing.
   - What it gives up: the three stay at the band's lower edge, about half of their fights inside.
+
+### 9.2 The fit
+
+**The runs before are still valid.** This code gives docs/77's rows for seeds 1-20 (`clock-ahead`, careful, six heroes) and section
+5's g3h rows for seeds 1-40 (clumsy, six heroes): 360 climbs, every column the same. So today and g3h stay the reads of sections 2
+and 4.
+
+Careful P50 s (share inside 45-65 s), seeds 1-300, floor 4 then floor 5:
+
+| Frame (health over today's) | Vanguard | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|
+| today, 3.5 | 49.9 (58 %) | 48.5 (55 %) | 52.7 (61 %) | 38.9 (26 %) | 38.7 (29 %) | 35.1 (12 %) |
+| g3h, 5.3 (x1.51) | 68.8 (41 %) | 66.3 (43 %) | 69.7 (35 %) | 55.1 (64 %) | 53.5 (54 %) | 48.4 (56 %) |
+| 4.6 (x1.31) | 62.0 (53 %) | 59.9 (54 %) | 63.2 (48 %) | 50.1 (61 %) | 48.1 (50 %) | 44.4 (43 %) |
+| **4.4 (x1.26)**, B on the three | 58.8 (59 %) | 57.7 (58 %) | 61.7 (53 %) | 51.0 (62 %) | 50.6 (51 %) | 51.9 (52 %) |
+| | | | | | | |
+| today, 3.4 | 55.7 (52 %) | 54.2 (53 %) | 52.8 (51 %) | 41.7 (36 %) | 43.2 (44 %) | 41.1 (32 %) |
+| g3h, 5.3 (x1.56) | 80.9 (21 %) | 80.4 (19 %) | 78.6 (25 %) | 63.4 (44 %) | 64.1 (43 %) | 61.3 (45 %) |
+| 3.9 (x1.15) | 62.4 (47 %) | 60.2 (49 %) | 59.9 (48 %) | 47.6 (48 %) | 50.1 (47 %) | 46.8 (51 %) |
+| **3.7 (x1.09)**, B on the three | 59.4 (48 %) | 59.1 (51 %) | 57.2 (51 %) | 49.5 (57 %) | 52.8 (50 %) | 53.9 (50 %) |
+
+**Taken: Nine 4.4 with harm 0.56, the Astronomer 3.7 with harm 0.64** (`nine=4.4:0.56+astro=3.7:0.64`), chosen on seeds 1-300 from
+two probes. With B every P50 stands at 49.5-61.7 s, the six together at 55.3 s on both floors. 4.6 and 3.9 also fit the band, but
+stand nearer its top.
