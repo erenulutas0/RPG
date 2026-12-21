@@ -193,13 +193,15 @@ namespace Cryptforge.Editor.Release
         public const string ExportAsGoogleAndroidProject = "EditorUserBuildSettings.exportAsGoogleAndroidProject";
         public const string Development = "EditorUserBuildSettings.development";
         public const string AndroidBuildType = "EditorUserBuildSettings.androidBuildType";
+        public const string DebugSymbolLevel = "UserBuildSettings.DebugSymbols.level(Android)";
+        public const string DebugSymbolFormat = "UserBuildSettings.DebugSymbols.format(Android)";
 
         // In the order they are applied: the backend before the architectures (ARM64 needs IL2CPP).
         public static readonly string[] Names =
         {
             ScriptingBackend, Il2CppConfiguration, TargetArchitectures, MinSdkVersion, TargetSdkVersion, ApplicationIdentifier,
             VersionName, VersionCode, UseCustomKeystore, Orientation, BuildAppBundle, ExportAsGoogleAndroidProject, Development,
-            AndroidBuildType
+            AndroidBuildType, DebugSymbolLevel, DebugSymbolFormat
         };
 
         // The values as plain strings; the Editor's table parses each into its Unity type. Unity never signs with the upload
@@ -225,6 +227,10 @@ namespace Cryptforge.Editor.Release
                 Pair(ExportAsGoogleAndroidProject, "false"),
                 Pair(Development, "false"),
                 Pair(AndroidBuildType, "Release"),
+                // The symbol tables travel inside the bundle, where Play finds them for the closed test's native crashes and
+                // strips them from what a phone downloads (docs/61 section 7 item 6).
+                Pair(DebugSymbolLevel, "SymbolTable"),
+                Pair(DebugSymbolFormat, "IncludeInBundle"),
             };
         }
 

@@ -38,6 +38,15 @@ namespace Cryptforge.Monetisation
                 complete();
         }
 
+        // How the fake runs in this build (MonetisationRuntime). In the Editor and a development build it says yes, as before.
+        // In a release build it refuses: there is no ad SDK to ask, so the result screen shows no offer at all (NoConsent)
+        // instead of a "No video right now" that could never change (docs/61).
+        public void ConfigureForBuild(bool development)
+        {
+            CanRequestAds = development;
+            GatherAnswer = development;
+        }
+
         // Runs every held callback in order; how many ran.
         public int CompletePending()
         {
