@@ -396,3 +396,52 @@ was refuted first, and what is below survived.
 - **f6.** Check whether best fit scales a `<size>` tag: the Bastion line in Turkish, with the development roster. The fix (17)
   does not depend on it. **Later:** f6 was dropped (bdd6a168: not reachable, size 17 kept), so
   `RelicForgeFlowTests.TheChoosersLockedHintFitsItsBoxInTurkish` was never added and does not exist.
+
+## (g) The achievements, the first-run guidance and the UI branches together (docs/73 task 63 c, 2026-12-22)
+
+**Sahibe özet:** O gece yazılan başarımlar, ilk oyun rehberi ve arayüz işleri, hepsi anahtarların arkasında, bir arada okundu. Bulunan
+dört hatanın üçü aynı yerdeydi: yarıda kesilip devam edilen bir tırmanışta "hiç sandık açmadan" gibi bir başarım haksız yere
+verilebiliyor ya da hak edildiği hâlde verilmiyordu. Dördüncüsü: belleği dolu bir telefona ilk kez kuran oyuncuya harita ve
+kahraman seçimi hiç açılmıyordu. Dördü de düzeltildi. Hiçbiri Unity'de çalıştırılmadı (lisans kapalı).
+
+Unity was down: the pure tests ran, the scene's tests were only compiled.
+
+| # | Where | What would be seen | How sure | Done |
+|---|---|---|---|---|
+| g1 | `AchievementEngine.KeepRun`, `ResumeRun` | **A false grant.** A climb the achievements joined on its way (the switch turned on mid-climb, `achievements.json` lost) is not judged on "none of X". Its next gate kept its counters like any other's, so a second kill and resume took it for seen whole, and `ach_found_not_bought` or `ach_the_unpaid_debt` could be granted over a chest or an altar never told | Sure | **Fixed:** the gate keeps that the run is partial. `AchievementSaveTests.ARunJoinedOnItsWayStaysSoOverTheNextGate` |
+| g2 | `ResumeRun` (`_kept.Count > 0`) | **A refused grant.** With every other run counter's achievement earned and no chest opened, a gate keeps no counter at all. The resumed climb then read as unknown, and the one still owed was refused | Sure | **Fixed:** the floor is kept beside the counters, so an empty set is a set. `AGateWithNothingCountedIsStillKnown` |
+| g3 | `ResumeRun`; `CombatSetup.OnCheckpointChosen` | **Both, by files a gate apart.** The counters and the checkpoint are two files, written one after the other. A kill between them, a damaged checkpoint read from its backup, or one write that failed sets a gate's counters under another gate's floor: that floor's altars are counted twice (`ach_double_or_nothing`), or a chest between the two gates is forgotten | Sure of the rule; rare | **Fixed:** counters kept at another gate are not taken, and the run is partial. `TheCountersOfALaterGateAreNotTaken`, `TheCountersOfAnEarlierGateAreNotTaken` |
+| g4 | `CombatSetup.Awake`, `FirstRunStore` | **A new install on a full phone** never gets the map choice: neither the profile nor `first-run.json` can be written, so every reload reads "new" again, skips the choice and repeats the hints | Sure (read) | **Fixed:** `ProfileStore.IsFirstLaunch` is false once a save of this session failed. EditMode test `ProfileStoreTests.AFullPhonesSecondLoadIsNoFirstLaunch`, not run |
+| g5 | `CombatSetup.BeginRun` | A resume whose telemetry section fails to restore still began the achievements on the scene about to be loaded again; the floor's entry was counted | Sure; harmless today | **Fixed:** not begun. No test |
+
+**Left as it is, for the lead or the owner:**
+- **The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
+  They do not overlap, but it is two things to read at once.
+- **A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
+  gone in three seconds.
+- **`FirstRunRecord` writes its file as a hint is shown or learned**, in the fight and flushed: a handful of writes once in a
+  profile's life, meant so by its author. Worth a look in the frame probe.
+- **A refused checkpoint is told only over the map choice.** With `first-run.txt` "new 1" on a played phone the choice is skipped,
+  and so is the word. Development only.
+
+**Looked at and left out, each refuted:**
+- **The run's end.** The service subscribes before the scene's own reactions, so the last kill and the last floor count before the
+  run ends on them. A swarm walked out of ends as a victory and is not counted as a gate's extract. Nothing is told after the end.
+- **The boss's harm.** A blow a ward or a guard takes whole raises no `Damaged`, so the live scene and the telemetry agree.
+- **A bleed or a burn over a pooled body's next life.** `EncounterController.RemoveBody` takes both off, and the shelf looks again.
+- **The notice** waits out the reveal, stands still in a pause or a choice (it runs on the run's time), clears at the end, and hangs
+  under the clock with and without a boss's bar. The guidance's hint and the forged skill's toast hold each other.
+- **The page.** 34 of the 45 told belong to the shipped heroes and the general list; it counts only heroes that can be played.
+- **`achievements.json`:** damaged, newer, older, missing and unwritable each read as their comments say, and what could not be
+  written is held over a reload.
+- **The risk line** says what `RunBank` does: a gate secures the gold and the loot, a death takes half of what came after it, items
+  stay, an extract risks nothing.
+- **The first result's pointer** names a step only on the same conditions the Forge and the Anvil check.
+- **The result with everything on it:** 1,370 units, the offer's 180, the card's 306 and 48 between them come to 1,904 of 1,920; on
+  1,760 the card is one line of 106 and fits.
+- **The Forge's header beside the plate, under `hud-clear.txt`:** at 34 bold the Turkish line ends at 558, the English at 462, and the
+  plate begins at 590 (Arial's widths, on paper).
+
+**The new test:** `AllSwitchesFlowTests` turns the five switches on for one new player: floor 1 through its gate, a death on floor 2, the
+result, the Forge and the page, once straight through and once killed at the gate and resumed. Compiled, not run: run it first
+when Unity is back.

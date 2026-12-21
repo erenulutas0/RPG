@@ -255,7 +255,7 @@ namespace Cryptforge.Tests
         }
 
         // The card inside the ledger, clear of what stands above and below it.
-        private static void AssertCardStandsClear(RunResultView result)
+        internal static void AssertCardStandsClear(RunResultView result)
         {
             Canvas.ForceUpdateCanvases();
             var card = (RectTransform)result.AchievementsCard.transform;
