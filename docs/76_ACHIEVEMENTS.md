@@ -317,9 +317,13 @@ Beside them, `RunTelemetryTests.AGateBossesBossEndSaysWhatItsOwnBlowsTook` (Edit
 place and their counting, and `TelemetryFlowTests.AGateBossesBossEndCarriesWhatItsOwnBlowsTook` (PlayMode) plays the gate proof
 floor: a blow from the gate boss counts, one with no attacker does not.
 
-**Not wired.** Nothing feeds the engine in the game yet. The closed test's report (`Tools/TelemetryReport`) does not count
-achievements. The two telemetry files are pure and need no Unity, so the report can compile them (its `Nullable` setting may
-need `#nullable disable` in them).
+**The closed test's report counts them** (docs/73 task 65, 2026-12-22). `Tools/TelemetryReport` feeds each phone's lines through this
+adapter and engine and sets what was earned on day 1, by D7 and in the first hour against section 4's table, which it reads
+from this page at its build: keep that table's shape. On the two sample pulls (one phone, four whole runs) it finds the seven
+achievements `AchievementAdapterTests` does. *A Quiet Bell* (3 of 4 runs) and *No Easy Debt* (2 of 3) come more often than the
+simulated 0 %, as section 4 expects of a person who leaves an altar. The samples are trimmed, so their other shares say little.
+
+**Not wired in the game.** Nothing feeds the engine there yet.
 
 ## 4. When each is earned, by simulated players
 
@@ -394,7 +398,7 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
 - **One More Page and Hard as Iron are near free** (above). Asking for two evolutions in a run, or more Iron Skin, is the
   owner's call.
 - **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`
-  writes, and the closed test's report can compile the two files.
+  writes.
 - **A resumed run on the phone starts its run counters again** (section 5). Feeding the run's kept lines from the file first
   would rebuild them. Read alone, it refuses the run-wide "none of X" achievements (`ach_found_not_bought`,
   `ach_the_unpaid_debt`), so a player who earned one across a kill misses it on the phone (section 3.1).

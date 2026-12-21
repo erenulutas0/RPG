@@ -77,6 +77,28 @@ public static class ClosedTestReport
     // folder names no date takes `lastDay`, the latest session begun in any phone's files.
     public static DateOnly CutOff(Phone phone, DateOnly lastDay) => phone.Pulled ?? lastDay;
 
+    // The latest play session begun in any phone's files, by a launch or a return; needs a line.
+    public static DateOnly LastDay(List<Phone> phones) =>
+        phones.SelectMany(p => p.Lines.GroupBy(l => l.Session).Select(g => g.FirstOrDefault(l => l.Event == "session_start") ?? g.MinBy(l => l.Seq)!)
+            .Concat(p.Lines.Where(l => l.Event == "play_session"))).Max(l => Day(l.Time));
+
+    // Each run that ended in defeat: the last room's floor_index ("?" for a death before any room) and run_end's killer.
+    public static List<(string Floor, string Killer)> Deaths(List<Phone> phones)
+    {
+        var deaths = new List<(string Floor, string Killer)>();
+        foreach (Phone phone in phones)
+        {
+            foreach (TelemetryLine end in phone.Lines.Where(l => l.Event == "run_end" && l.Text("result") == "defeat"))
+            {
+                TelemetryLine? lastRoom = phone.Lines.LastOrDefault(l => l.Run == end.Run && l.Event == "room_start");
+                string floor = lastRoom?.Number("floor_index") is double f ? f.ToString("0", CultureInfo.InvariantCulture) : "?";
+                string cause = end.Text("cause") ?? "";
+                deaths.Add((floor, cause.StartsWith("killed_by:", StringComparison.Ordinal) ? cause["killed_by:".Length..] : cause.Length == 0 ? "(none)" : cause));
+            }
+        }
+        return deaths;
+    }
+
     public static List<Cohort> Retention(List<Phone> phones, DateOnly lastDay)
     {
         var cohorts = new SortedDictionary<DateOnly, Cohort>();
@@ -113,8 +135,7 @@ public static class ClosedTestReport
         // The last day read: the latest session begun, by a launch or a return (tasks 38 and 44) - a line from a clock thrown
         // ahead mid-session would otherwise make every cohort old enough for D7 and D30, with nobody back. A pull whose folder
         // names its date is cut off at that date instead (CutOff).
-        DateOnly lastDay = sessions.Select(s => s.Lines.FirstOrDefault(l => l.Event == "session_start") ?? s.Lines[0])
-            .Concat(all.Where(l => l.Event == "play_session")).Max(l => Day(l.Time));
+        DateOnly lastDay = LastDay(phones);
         int jumped = sessions.Count(s => ClockJumped(s.Lines));
         // docs/75 section 13: a climb killed and resumed in a later launch writes run_resume under its first launch's run id
         // in place of a second run_start, so every count below that goes by run_start, run_end or run id reads it once.
@@ -210,17 +231,7 @@ public static class ClosedTestReport
         md.AppendLine($"From the launch to the first run's start: P50 {F(Quantile(toRun, .5), "0")} s of {toRun.Count} phones.").AppendLine();
 
         // Deaths.
-        var deaths = new List<(string Floor, string Killer)>();
-        foreach (Phone phone in phones)
-        {
-            foreach (TelemetryLine end in phone.Lines.Where(l => l.Event == "run_end" && l.Text("result") == "defeat"))
-            {
-                TelemetryLine? lastRoom = phone.Lines.LastOrDefault(l => l.Run == end.Run && l.Event == "room_start");
-                string floor = lastRoom?.Number("floor_index") is double f ? f.ToString("0", CultureInfo.InvariantCulture) : "?";
-                string cause = end.Text("cause") ?? "";
-                deaths.Add((floor, cause.StartsWith("killed_by:", StringComparison.Ordinal) ? cause["killed_by:".Length..] : cause.Length == 0 ? "(none)" : cause));
-            }
-        }
+        List<(string Floor, string Killer)> deaths = Deaths(phones);
         md.AppendLine("## Deaths by floor and killer").AppendLine();
         md.AppendLine("A death is a run that ended in defeat; its floor is the last room's `floor_index` as the game writes it, its killer `run_end.cause`.").AppendLine();
         md.AppendLine("| Floor (`floor_index`) | Deaths |");
@@ -233,6 +244,8 @@ public static class ClosedTestReport
         foreach (var g in deaths.GroupBy(d => d.Killer).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(12))
             md.AppendLine($"| {g.Key} | {Pct(g.Count(), deaths.Count)} | {string.Join(", ", g.GroupBy(d => d.Floor).OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + ": " + x.Count()))} |");
         md.AppendLine();
+
+        md.Append(AchievementsReport.Section(phones.Where(p => p.Lines.Count > 0).Select(p => AchievementsReport.Read(p, lastDay)).ToList()));
 
         // Frame times.
         md.AppendLine("## Frame times by phone").AppendLine();
