@@ -190,6 +190,35 @@ namespace Cryptforge.Tests
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
+        // A list's rows are copies of its first: a copy of a raised label brings the component without what it was given,
+        // and stays as it was copied.
+        [UnityTest]
+        public IEnumerator ACopyOfARaisedLabelIsLeftAsCopied()
+        {
+            TestProfile.Begin();
+            var canvas = new GameObject("Hud Clear Copy", typeof(Canvas));
+            var part = new GameObject("Raised", typeof(RectTransform));
+            part.transform.SetParent(canvas.transform, false);
+            var label = part.AddComponent<Text>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.text = "Row";
+            label.fontSize = label.resizeTextMaxSize = 30;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 12;
+            LegibleText.On(label, 24);
+            yield return null;
+            yield return null;
+            Assert.That(label.resizeTextMinSize, Is.EqualTo(24));
+            var copy = Object.Instantiate(part, canvas.transform, false).GetComponent<Text>();
+            copy.rectTransform.sizeDelta = new Vector2(40f, 10f);
+            copy.text = "Another row";
+            yield return null;
+            yield return null;
+            Assert.That(copy.resizeTextMinSize, Is.EqualTo(24));
+            LogAssert.NoUnexpectedReceived();
+            Object.Destroy(canvas);
+        }
+
         // Every shown label draws all its words. A raised one either holds its raised size or gave it up to fit.
         private static void Whole(Transform root, string page, List<string> problems)
         {
