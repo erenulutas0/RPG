@@ -567,6 +567,8 @@
     <Compile Include="CodeReviewTelemetryTests.cs" />
     <!-- docs/80 (d), task 34d: Core's services against the simulation. -->
     <Compile Include="CodeReviewCoreTests.cs" />
+    <!-- docs/80 (g) (task 63 b, d): the broad phase, the rule clock and the arena under attack. -->
+    <Compile Include="CodeReviewSpeedTests.cs" />
     <!-- docs/80 (e), task 34e: the UI. -->
     <Compile Include="CodeReviewUiTests.cs" />
     <!-- docs/81 (task 36): the words' mechanical checks. -->
