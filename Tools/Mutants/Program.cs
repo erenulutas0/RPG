@@ -75,13 +75,24 @@ if (OperatingSystem.IsWindows())
 string pipe = $"mutants-{Environment.ProcessId}";
 string build = $"build \"{project}\" -c Release --no-incremental -v:n -m:1 -nodeReuse:false -p:NuGetAudit=false -p:TreatWarningsAsErrors=false " +
                $"-p:SharedCompilationId={pipe}";
-if (Run.Process("dotnet", build, work, TimeSpan.FromMinutes(120)) != 0)
+// The baseline's build is kept while the copy stays the source's: its log stands beside the copy whenever the assemblies in
+// place are the baseline's, and is moved away while a mutant's are.
+string log = Path.Combine(work, Path.GetFileNameWithoutExtension(project) + ".baseline.log"), away = log + ".away";
+if (sync.Copied + sync.Deleted > 0 || !File.Exists(log))
 {
-    Console.Error.WriteLine("The baseline does not build: nothing to measure.");
-    Console.Error.WriteLine(Run.Tail);
-    return 3;
+    foreach (string old in Directory.GetFiles(work, "*.baseline.log*"))
+        File.Delete(old);
+    if (Run.Process("dotnet", build, work, TimeSpan.FromMinutes(120)) != 0)
+    {
+        Console.Error.WriteLine("The baseline does not build: nothing to measure.");
+        Console.Error.WriteLine(Run.Tail);
+        return 3;
+    }
+    File.WriteAllText(log, Run.All);
 }
-var compiler = new Compiler(project, Run.All, Path.GetDirectoryName(tests)!, pipe);
+else
+    Console.WriteLine("the baseline's build is the last run's");
+var compiler = new Compiler(project, File.ReadAllText(log), Path.GetDirectoryName(tests)!, pipe);
 var clock = Stopwatch.StartNew();
 // The quick tests first, when named; a filter that selects nothing would pass too, and every mutant read as a survivor.
 // A mutant that loops for ever is stopped at five times the baseline's processor time, never under a minute.
@@ -113,7 +124,8 @@ if (options.TryGetValue("again", out string? earlier))
     HashSet<string> survivors = Again.Survivors(File.ReadAllText(earlier));
     all = all.Where(m => survivors.Contains(Again.Line(m, "SURVIVED", work))).ToList();
 }
-List<Mutant> chosen = shard.Of(all.OrderBy(_ => random.Next()).Take(max).OrderBy(m => m.File, StringComparer.Ordinal).ThenBy(m => m.Line)).ToList();
+// Tried in the order drawn, so a run cut short has measured a sample too.
+List<Mutant> chosen = shard.Of(all.OrderBy(_ => random.Next()).Take(max)).ToList();
 Console.WriteLine($"{all.Count} mutants in {folder}'s compiled files; trying {chosen.Count} (shard {shard.Index}/{shard.Count})");
 
 var results = new List<(Mutant Mutant, string Verdict)>();
@@ -124,6 +136,7 @@ foreach (Mutant m in chosen)
     string original = File.ReadAllText(m.File);
     string verdict;
     Guard.Hold(m.File, bytes);
+    File.Move(log, away, true);
     try
     {
         File.WriteAllText(m.File, Mutator.Apply(original, m));
@@ -148,25 +161,30 @@ foreach (Mutant m in chosen)
     {
         Guard.Restore();
         compiler.Restore();
+        File.Move(away, log, true);
     }
     results.Add((m, verdict));
     Console.WriteLine($"{results.Count,3}/{chosen.Count} {verdict,-23} {m}");
+    if (report != null)
+        File.WriteAllText(report, Page());
 }
-
-var md = new StringBuilder();
-int built = results.Count(r => r.Verdict != "no build");
-int survived = results.Count(r => r.Verdict == "SURVIVED");
-int byNew = results.Count(r => r.Verdict.EndsWith(NewTests, StringComparison.Ordinal));
-md.AppendLine($"# Mutants in `{folder}` ({DateTime.UtcNow:yyyy-MM-dd})").AppendLine();
-md.AppendLine($"{chosen.Count} of {all.Count} mutants (seed {seed}{(skip != null ? $", files `{skip}` left out" : "")}{(shard.Count > 1 ? $", shard {shard.Index}/{shard.Count}" : "")}), tests `{filter}`: {built} built, **{survived} survived**, " +
-              $"{results.Count(r => r.Verdict.StartsWith("killed", StringComparison.Ordinal) || r.Verdict.StartsWith("timed", StringComparison.Ordinal))} killed" +
-              $"{(added == null ? "" : $" ({byNew} of them only by the new tests `{added}`: **{survived + byNew} survived before them**)")}; " +
-              $"{watch.Elapsed.TotalMinutes:0} minutes.").AppendLine();
-md.AppendLine("| Verdict | Place | Change |").AppendLine("|---|---|---|");
-foreach ((Mutant m, string verdict) in results.OrderBy(r => r.Verdict == "SURVIVED" ? 0 : 1))
-    md.AppendLine(Again.Line(m, verdict, work));
-string page = md.ToString();
-if (report != null)
-    File.WriteAllText(report, page);
-Console.WriteLine(page);
+Console.WriteLine(Page());
 return 0;
+
+string Page()
+{
+    var md = new StringBuilder();
+    int built = results.Count(r => r.Verdict != "no build");
+    int survived = results.Count(r => r.Verdict == "SURVIVED");
+    int byNew = results.Count(r => r.Verdict.EndsWith(NewTests, StringComparison.Ordinal));
+    md.AppendLine($"# Mutants in `{folder}` ({DateTime.UtcNow:yyyy-MM-dd})").AppendLine();
+    md.AppendLine($"{results.Count} of {all.Count} mutants (seed {seed}{(skip != null ? $", files `{skip}` left out" : "")}{(shard.Count > 1 ? $", shard {shard.Index}/{shard.Count}" : "")}), tests `{filter}`: {built} built, **{survived} survived**, " +
+                  $"{results.Count(r => r.Verdict.StartsWith("killed", StringComparison.Ordinal) || r.Verdict.StartsWith("timed", StringComparison.Ordinal))} killed" +
+                  $"{(added == null ? "" : $" ({byNew} of them only by the new tests `{added}`: **{survived + byNew} survived before them**)")}; " +
+                  $"{watch.Elapsed.TotalMinutes:0} minutes.").AppendLine();
+    md.AppendLine("| Verdict | Place | Change |").AppendLine("|---|---|---|");
+    foreach ((Mutant m, string verdict) in results.OrderBy(r => r.Verdict == "SURVIVED" ? 0 : r.Verdict.EndsWith(NewTests, StringComparison.Ordinal) ? 1 : 2)
+                 .ThenBy(r => r.Mutant.File, StringComparer.Ordinal).ThenBy(r => r.Mutant.Line))
+        md.AppendLine(Again.Line(m, verdict, work));
+    return md.ToString();
+}

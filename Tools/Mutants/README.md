@@ -37,7 +37,9 @@ is never put to the slower `--filter`. `--new` names the tests written since: th
 one run says how many survived before them and how many still do. A mutant's tests stop at their first failure. `--shard
 2/4` with its own `--work` is one of four runs side by side: all draw the same sample and deal it out. `--again report.md`
 tries only the survivors of an earlier report. Everything the tool starts runs at idle priority, in one build process and
-on a compiler server of its own, so other builds go first.
+on a compiler server of its own, so other builds go first. The baseline's build is used again by the next run on the same
+copy while no source file has changed. Mutants are tried in the order drawn and `--out` is written after each, so a run
+stopped early has still measured a sample.
 
 **A baseline** must run at least one test (a filter that selects nothing passes too). A mutant's tests are stopped at five
 times the baseline's processor time, never under a minute, or at ten times its time on the clock (ten minutes at least). The
