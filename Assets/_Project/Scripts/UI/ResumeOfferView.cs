@@ -141,7 +141,15 @@ namespace Cryptforge.UI
             SetTaking(_offer.TakesPresses(now));
             if (Input.GetKeyDown(KeyCode.Escape))
                 PressBack();
-            FitNow();
+        }
+
+        // After every Update: CanvasScaler and SafeAreaFitter write the safe area's size in theirs, whose order against this
+        // view's is open. Fitted in Update, the offer's first frame could be drawn with the parts placed for the canvas as it
+        // was built, at a scale of 1.
+        private void LateUpdate()
+        {
+            if (IsOpen)
+                FitNow();
         }
 
         // Back in the app, the stray tap that brought the player back (a call's end button) presses nothing: PauseView's rule.
