@@ -10,7 +10,8 @@ namespace Cryptforge.UI
     // The notice of an achievement earned during a run (ArtDirection 2026-12-17 achievements-ui, section 1): a smoked plate
     // under the floor clock with the badge pinned over its left end, "Achievement: Hammer Time", in and out by
     // AchievementToastQueue's times on the run's own clock, so a level-up or a pause holds it with the fight. It takes no
-    // tap and stops nothing. A new one waits while the boss's reveal holds the fight, and gives way to a new player's hint. Built with the HUD at load, its
+    // tap and stops nothing. A new one waits while the boss's reveal holds the fight, and gives way to a new player's hint and
+    // to a boss's words, whose plate can stand over its place. Built with the HUD at load, its
     // glyphs with it (TextPrewarm), so nothing is made in the frame of a kill; AchievementService adds it, behind
     // development/achievements.txt.
     [AddComponentMenu("")]
@@ -35,6 +36,7 @@ namespace Cryptforge.UI
         private AchievementToastQueue _queue;
         private AbilityController _ability;
         private FirstRunGuideView _guide;
+        private BossBarkView _bark;
         private AchievementBadgeArt _art;
         private AchievementBadge _badge;
         private RectTransform _plate;
@@ -62,6 +64,7 @@ namespace Cryptforge.UI
         private void Start()
         {
             _guide = GetComponent<FirstRunGuideView>();
+            _bark = GetComponent<BossBarkView>();
             Build();
         }
 
@@ -70,7 +73,7 @@ namespace Cryptforge.UI
             if (!_built || _queue == null)
                 return;
             bool blocked = _setup.IsChoosingMap || (_ability != null && _ability.IsHeld) || _setup.Run.HasEnded;
-            bool anotherSpeaks = _guide != null && _guide.Guide != null && _guide.Guide.Speaks;
+            bool anotherSpeaks = (_guide != null && _guide.Guide != null && _guide.Guide.Speaks) || (_bark != null && _bark.IsBarking);
             if (_queue.Step(Time.deltaTime, blocked, anotherSpeaks))
                 Show();
             float alpha = _queue.Shown;

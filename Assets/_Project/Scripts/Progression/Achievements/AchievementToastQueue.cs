@@ -7,7 +7,7 @@ namespace Cryptforge.Progression.Achievements
     // sooner than Spacing after the last began, and MergeAt or more waiting go as one ("First Step +2"), so a floor's end
     // that grants five does not talk over the next floor. On the run's own time: a pause or an open choice stops it. A
     // notice held back by blocked (the boss's reveal) waits; one already up plays out. While another line speaks to the
-    // player (a new player's hint) it waits too, MaxWait at the most. The run's end drops what waits:
+    // player (a new player's hint, a boss's last words) it waits too, MaxWait at the most. The run's end drops what waits:
     // the result screen lists it.
     public sealed class AchievementToastQueue
     {
