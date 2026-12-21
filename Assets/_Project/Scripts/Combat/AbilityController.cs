@@ -217,6 +217,22 @@ namespace Cryptforge.Combat
         // The runtime in slot 1, 2 or 3; null for an empty slot.
         public AbilityRuntime SkillAt(int slot) => slot >= 1 && slot <= SlotCount ? _slots[slot - 1] : null;
 
+        // Whether any living enemy - a burning one, for a skill only fire feeds - stands within the slot's own reach now, as a
+        // tap would collect them: the new player's skill hint waits for one (FirstRunGuideView).
+        internal bool HasTargetInReach(int slot)
+        {
+            AbilityRuntime ability = SkillAt(slot);
+            if (ability == null || _targeting == null)
+                return false;
+            _targeting.CollectNear(_owner, ability.Radius, _targets);
+            bool found = false;
+            for (int i = 0; i < _targets.Count && !found; i++)
+                found = ability.Kind != AbilityKind.Vent ||
+                        (_targets[i] is Health enemy && enemy.TryGetComponent(out BurnStatus burn) && burn.IsBurning);
+            _targets.Clear();
+            return found;
+        }
+
         // The runtime of the first slot carrying a skill of kind; null with none (docs/46's Riftblade wires its Quicksilver
         // Flurry and Mirror Riposte by kind, wherever the hero asset slots them).
         public AbilityRuntime SkillOf(AbilityKind kind)

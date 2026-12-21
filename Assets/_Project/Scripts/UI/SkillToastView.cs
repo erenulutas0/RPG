@@ -66,6 +66,8 @@ namespace Cryptforge.UI
         public int PendingCount => _pending.Count;
         // How many toasts this run has shown.
         public int ShownCount { get; private set; }
+        // Another line stands where the toast would (FirstRunGuideView's hint): the toast waits its turn.
+        internal System.Func<bool> Held { get; set; }
         internal RectTransform Plate => _plate;
         internal Text Label => _label;
 
@@ -109,7 +111,7 @@ namespace Cryptforge.UI
                 _group.alpha = Mathf.Min(1f, Mathf.Min(_elapsed / FadeIn, (ShowSeconds - _elapsed) / FadeOut));
                 return;
             }
-            if (_pending.Count == 0 || !RunIsLive)
+            if (_pending.Count == 0 || !RunIsLive || (Held != null && Held()))
                 return;
             _live += delta;
             if (_wait > 0f)

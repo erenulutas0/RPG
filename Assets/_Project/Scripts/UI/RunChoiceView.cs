@@ -10,7 +10,7 @@ namespace Cryptforge.UI
 {
     // Presents the current run choice (an upgrade offer or a forge visit) as large touch cards. The services reject
     // stale or repeated selections; this view additionally disables the cards on the first tap and briefly after showing.
-    public sealed class RunChoiceView : MonoBehaviour
+    public sealed partial class RunChoiceView : MonoBehaviour
     {
         [System.Serializable]
         private struct UpgradeIcon
@@ -483,6 +483,7 @@ namespace Cryptforge.UI
             int wanted = Mathf.Min(prompt.Cards.Count, MaxCards);
             while (_canRestack && _buttons.Length < wanted)
                 AddSlot();
+            ForgetRisk();
             LayOut(Mathf.Min(prompt.Cards.Count, _buttons.Length));
             for (int i = 0; i < _buttons.Length; i++)
             {
@@ -493,6 +494,7 @@ namespace Cryptforge.UI
 
                 _nameLabels[i].text = prompt.Cards[i].Name;
                 _descriptionLabels[i].text = prompt.Cards[i].Description;
+                ShowRisk(prompt, i);
                 if (_cardIcons != null && i < _cardIcons.Length && _cardIcons[i] != null)
                 {
                     Sprite icon = IconFor(prompt, i);

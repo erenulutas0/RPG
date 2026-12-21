@@ -84,6 +84,8 @@ namespace Cryptforge.Core
         public DifficultyTier Tier { get; private set; }
         // The map choice is open: the first wave and the run's telemetry wait for a map (StartOnMap).
         public bool IsChoosingMap { get; private set; }
+        // The new player's guidance and its record beside the profile (development/first-run.txt); null without the switch.
+        public FirstRunStore FirstRun { get; private set; }
         // The language this scene's words were made in (docs/60): the level-up cards, the weapons' and the tomes' among
         // them, were named as it loaded (a relic's words are read as they are shown, RelicOption). The map choice's toggle
         // may change it before the run starts; StartOnMap then loads the scene again, so the whole run speaks the language
@@ -252,6 +254,9 @@ namespace Cryptforge.Core
             _profileStore = new ProfileStore(ProfileLocation.Resolve());
             Profile = _profileStore.LoadSession();
             DeepestFloorClearedAtStart = Profile.DeepestFloorCleared;
+            if (DevelopmentStart.FirstRun())
+                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.LastLoadStatus == ProfileLoadStatus.New,
+                    DevelopmentStart.FirstRunReplay());
             ReportLoadProblems();
             TellProfileState();
             Relics = new RelicShop(Profile, relics);
@@ -426,7 +431,9 @@ namespace Cryptforge.Core
             // until the player taps a map.
             // A resumed climb began where its checkpoint says, and goes on at the checkpoint's floor without the choice.
             StartFloor = IsResumedClimb ? _resume.startFloor : _encounters.ResolveStartFloor(wanted);
-            IsChoosingMap = wanted <= 0 && !IsResumedClimb && DevelopmentStart.OffersMapChoice();
+            // A new player's very first launch has one map and one hero open, so it starts there at once (FirstRunRecord).
+            IsChoosingMap = wanted <= 0 && !IsResumedClimb && DevelopmentStart.OffersMapChoice() &&
+                            (FirstRun == null || !FirstRun.Record.SkipsMapChoice);
             // Nothing runs while the map is chosen, so nothing can be paused (BeginRun lets go), and the phone's screen
             // keeps its own timeout.
             Pause.SetAwaitingStart(IsChoosingMap);
@@ -435,6 +442,11 @@ namespace Cryptforge.Core
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
+            if (FirstRun != null)
+            {
+                telemetry.WatchFirstRun(FirstRun.Record);
+                gameObject.AddComponent<FirstRunGuideView>().Initialize(this, _ability, movement);
+            }
             gameObject.AddComponent<ExitSealView>().Initialize(this, _text);
             gameObject.AddComponent<BossRevealView>().Initialize(this, movement);
             gameObject.AddComponent<GroundDropView>().Initialize(Drops, Run, _hero.transform, _groundRewardSprite, _encounters, _groundExperienceSprite,
@@ -701,7 +713,10 @@ namespace Cryptforge.Core
             if (IsResumedClimb)
                 RestoreClimbStep(() => _telemetry.Resume(RunId, _resumeCheckpoint.Floor, _resume.telemetry));
             else
+            {
                 _telemetry.Begin();
+                FirstRun?.BeginRun();
+            }
             MonetisationRuntime.BeginRun();
         }
 

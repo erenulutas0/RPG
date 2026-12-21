@@ -22,4 +22,4 @@ MonoBehaviour:
   _duration: 4
   _amount: 0.6
   _icon: {fileID: 21300000, guid: 635e518f071fd3e83f51fff1c46cac35, type: 3}
-  _tapHint:
+  _tapHint: tap when the crowd closes in

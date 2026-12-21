@@ -128,6 +128,7 @@ namespace Cryptforge.UI
             DrawForgeHint();
             // After the labels: the offer may make room for itself under the gold and write the gold again once credited.
             OpenOffer();
+            PointFirstRun();
 
             _panel.SetActive(true);
             SetButtonsInteractable(false);
@@ -288,6 +289,7 @@ namespace Cryptforge.UI
 
         private void Update()
         {
+            BreathePointer();
             if (!_awaitingInputDelay || Time.unscaledTime < _inputEnabledAt)
                 return;
 
@@ -318,6 +320,7 @@ namespace Cryptforge.UI
             if (_awaitingInputDelay || !_restartButton.interactable || OfferState == RewardOfferState.Showing)
                 return;
 
+            FollowPointer(false);
             SetButtonsInteractable(false);
             // Leaving the screen ends its offer: declined, or as its video or its ask ended (RewardOfferCoordinator.Close).
             CloseOffer();
@@ -329,6 +332,7 @@ namespace Cryptforge.UI
             if (_awaitingInputDelay || !_forgeButton.interactable || OfferState == RewardOfferState.Showing)
                 return;
 
+            FollowPointer(true);
             _forge.Open();
         }
 
