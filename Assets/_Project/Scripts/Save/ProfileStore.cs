@@ -40,6 +40,9 @@ namespace Cryptforge.Save
         public bool LastLoadWasUnsaved { get; private set; }
         // The revision the store last read or wrote; the next save writes the one after it.
         public int Revision => _revision;
+        // The revision of the profile in hand: one above the disk's while a save of this session has not landed. A climb's
+        // checkpoint keeps it, so a later launch knows an older profile when it reads one (docs/75 section 15).
+        public int RevisionInHand => UnsavedProfile.IsHeldFor(Directory) ? _revision + 1 : _revision;
 
         public ProfileStore(string directory)
         {

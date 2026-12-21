@@ -63,9 +63,10 @@ namespace Cryptforge.Core
         // indices into lootItems.
         public GateData[] gates = new GateData[0];
         public int[] lootItemsMelted = new int[0];
-        // The profile's revision on disk as the checkpoint was written (ProfileStore.Revision): a profile read back at a lower
-        // one is an older copy (docs/75 section 15).
+        // The profile as the checkpoint was written: its revision (ProfileStore.RevisionInHand; one read back at a lower one is
+        // an older copy) and the heroes unlocked in it, which that copy may lack (ClimbResumeRule, docs/75 section 15).
         public int profileRevision;
+        public string[] unlockedHeroIds = new string[0];
 
         // The depth record when the run began, and the run's id (CombatSetup.RunId), which a resumed run keeps. A resume
         // writes no run_start but run_resume under this id (docs/75 section 12).

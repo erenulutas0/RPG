@@ -316,13 +316,14 @@ namespace Cryptforge.Core
             // Created before any view subscribes to Run.Ended, so banked gold and loot reach the profile before results show.
             // A resumed climb's bank keeps the profile's climb ledger (docs/75 section 8): its gates and moments banked once.
             Bank = new RunBank(Run, Profile, Loot, resumedClimb: IsResumedClimb);
-            // docs/75 section 9 (development/resume.txt): every run's end drops the climb's checkpoint - on Ending, before the
-            // run-end deposits on Ended, so a kill after them finds none. Nothing without it.
-            if (_climb != null)
-                Run.Ending += _climb.Clear;
             // Right after the bank's deposit and before any view: the result is written once more, and ResultSaved says
             // whether that write landed (docs/58 3.1: no video before the run is saved).
             Run.Ended += SaveResult;
+            // docs/75 sections 9 and 15 (development/resume.txt): then the climb's checkpoint is dropped. Not before: a kill
+            // between the two would lose the end's deposit and the climb both. A kill after the save leaves a checkpoint the
+            // profile's climb ledger refuses (ProfileGear.EndClimb, in the deposit's save). Nothing without the switch.
+            if (_climb != null)
+                Run.Ended += DropEndedClimb;
             Anvil = new Anvil(Profile);
             Profile.Changed += SaveProfile;
             // Nothing burns on behind the result screen (review, 2026-10-27).
@@ -906,6 +907,14 @@ namespace Cryptforge.Core
         // The run ended: the profile is written once more, after the bank's deposit, and only a write that landed marks
         // the result saved.
         private void SaveResult() => ResultSaved = TrySaveProfile();
+
+        // The end is on disk: nothing of the climb is left to go on with. While it is not - the save failed - the checkpoint
+        // stays: a kill now loses the end, and the climb goes on from its last gate.
+        private void DropEndedClimb()
+        {
+            if (ResultSaved)
+                _climb.Clear();
+        }
 
         // A failed write keeps the in-memory profile and the next change tries again; UnsavedProfile carries it over a scene
         // reload until a write lands (the store holds it), and the player is told (once a scene). While a newer build's
@@ -1689,7 +1698,7 @@ namespace Cryptforge.Core
         internal ClimbCheckpoints Climb => _climb;
 
         // docs/75 sections 9 and 11: the gate's checkpoint (development/resume.txt only), every section of the run's state
-        // filled by its owner's CaptureClimb. A failed capture or write leaves none at all.
+        // filled by its owner's CaptureClimb. A failed capture or write leaves the last gate's (docs/75 section 15).
         private void WriteClimbCheckpoint()
         {
             if (_climb == null)
@@ -1701,7 +1710,6 @@ namespace Cryptforge.Core
             }
             catch (InvalidOperationException exception)
             {
-                _climb.Clear();
                 Debug.LogWarning($"[Climb] the checkpoint for floor {_encounters.FloorNumber} was not written: {exception.Message}", this);
                 return;
             }
@@ -1732,6 +1740,7 @@ namespace Cryptforge.Core
                 deepestFloorClearedAtStart = DeepestFloorClearedAtStart,
                 runId = RunId
             };
+            ClimbResumeRule.CaptureProfile(Profile, _profileStore.RevisionInHand, state);
             Run.CaptureClimb(state);
             Loot.CaptureClimb(state);
             Bank.CaptureClimb(state);
@@ -1824,11 +1833,10 @@ namespace Cryptforge.Core
             hero = ChooseHero(checkpoint.HeroId);
             if (hero == null || hero.Id != checkpoint.HeroId)
                 return $"hero '{checkpoint.HeroId}' is not playable";
-            if (Profile.Gear.ClimbSeed != checkpoint.Seed)
-                return "the profile's climb ledger is another climb's";
-            // docs/75 section 14: a checkpoint whose deletion failed as its run ended (RunCheckpointStore.Clear).
-            if (Profile.Gear.ClimbEnded)
-                return "the profile's climb ledger says the climb ended";
+            // docs/75 sections 14 and 15: another climb's checkpoint, or one whose deletion failed as its run ended.
+            string ledger = ClimbResumeRule.LedgerProblem(Profile.Gear, _profileStore.RevisionInHand, checkpoint.Seed, state);
+            if (ledger != null)
+                return ledger;
             // The Outworks' channel is shut at every gate (its phase opens and shuts it); a checkpoint saying otherwise is
             // not of this build's gates, and the static has no owner on a resume to shut it (docs/75 section 14).
             if (state.outworksChannelOpen)
@@ -1861,12 +1869,14 @@ namespace Cryptforge.Core
             {
                 step();
             }
-            catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
+            catch (Exception exception)
             {
+                // Whatever it was: half a run restored is never played, and the same checkpoint is not tried again this
+                // session even if its file cannot be deleted (docs/75 section 15).
                 _resumeFailed = true;
-                _climb.Clear();
+                _climb.Refuse(_resumeCheckpoint);
                 Debug.LogWarning($"[Climb] the checkpoint for floor {_resumeCheckpoint.Floor} could not be restored " +
-                    $"({exception.Message}): a fresh run starts.", this);
+                    $"({exception.GetType().Name}: {exception.Message}): a fresh run starts.", this);
             }
         }
 
@@ -1879,6 +1889,8 @@ namespace Cryptforge.Core
         private void RestoreClimbState(HeroMovementInput movement)
         {
             ClimbStateData state = _resume;
+            // Read before the bank's deposits, whose saves move it on.
+            int revision = _profileStore.RevisionInHand;
             Loot.RestoreClimb(state);
             Bank.RestoreClimb(state);
             Run.RestoreClimb(state);
@@ -1917,6 +1929,7 @@ namespace Cryptforge.Core
             _ability.RestoreClimb(state.counters);
             Shared?.RestoreClimb(state.counters);
             RiposteTurned = ClimbBits.Count(state.counters.riposteTurned);
+            ClimbResumeRule.RestoreProfile(Profile, revision, state, _resumeCheckpoint.Floor, Tier);
         }
 
         // The floor's part, after the encounter has entered the checkpoint's floor and every service is made: the climb

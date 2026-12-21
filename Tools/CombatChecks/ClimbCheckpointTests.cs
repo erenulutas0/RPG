@@ -309,7 +309,10 @@ namespace Cryptforge.Tests
                 "Cryptforge.Localisation.Loc._override",
                 "Cryptforge.Localisation.Loc._table",
                 "Cryptforge.Save.ArenaSaveStore._unsavedDirectory",
-                "Cryptforge.Save.ArenaSaveStore._unsavedText"
+                "Cryptforge.Save.ArenaSaveStore._unsavedText",
+                "Cryptforge.Save.UnsavedProfile._directory",
+                "Cryptforge.Save.UnsavedProfile._json",
+                "Cryptforge.Save.UnsavedProfile._revision"
             }), "a new mutable static: say in docs/75 section 4 whether a resume must set it");
         }
     }

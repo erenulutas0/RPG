@@ -14,6 +14,11 @@ namespace Cryptforge.Save
     {
         public const string FileName = "climb-checkpoint.txt";
 
+        // The checkpoints whose restore failed in this session (Refuse), by folder and text. Dropping one may fail - the file
+        // held or read only - and the scene loads again for a fresh run, which would read it, fail and load again for ever
+        // (docs/75 section 15). Held for the session alone: another launch may try again.
+        private static readonly HashSet<string> Refused = new HashSet<string>(StringComparer.Ordinal);
+
         private readonly SmallSaveFile _file;
         private readonly string _path;
 
@@ -42,6 +47,8 @@ namespace Cryptforge.Save
             foreach (KeyValuePair<string, string> copy in _file.ReadCopies(opened))
             {
                 CheckpointRead read = RunCheckpointText.TryRead(copy.Value, gameVersion, out RunCheckpoint found);
+                if (read == CheckpointRead.Resumed && Refused.Contains(KeyOf(found)))
+                    read = CheckpointRead.Refused;
                 if (read == CheckpointRead.Resumed)
                 {
                     good[copy.Key] = found;
@@ -75,6 +82,19 @@ namespace Cryptforge.Save
                 Clear();
             return worst;
         }
+
+        // A checkpoint this build or profile could not take back: dropped with every copy, and never read again this session
+        // even where the files stay.
+        public void Refuse(RunCheckpoint checkpoint)
+        {
+            Refused.Add(KeyOf(checkpoint ?? throw new ArgumentNullException(nameof(checkpoint))));
+            Clear();
+        }
+
+        // A new launch in the same process (the Editor without a domain reload; tests).
+        public static void ForgetRefused() => Refused.Clear();
+
+        private string KeyOf(RunCheckpoint checkpoint) => _path + "\n" + RunCheckpointText.Write(checkpoint);
 
         // The run's end - a death, the finale's walk-out, an extract at a gate - or a checkpoint that could not be read.
         public void Clear()

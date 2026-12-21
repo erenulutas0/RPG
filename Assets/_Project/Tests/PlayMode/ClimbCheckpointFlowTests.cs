@@ -71,6 +71,7 @@ namespace Cryptforge.Tests
             SceneManager.SetActiveScene(SceneManager.CreateScene("Climb Killed"));
             yield return SceneManager.UnloadSceneAsync(gameplay);
             RunStartRequest.Clear();
+            RunCheckpointStore.ForgetRefused();
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
             FoundryMap.OutworksChannelOpen = false;
@@ -333,6 +334,108 @@ namespace Cryptforge.Tests
             Assert.That(_encounters.FloorNumber, Is.EqualTo(1), "A fresh run on floor 1.");
             Assert.That(FoundryMap.OutworksChannelOpen, Is.False, "Not set from the checkpoint.");
             Assert.That(AnyCheckpointCopy(), Is.False, "The refused checkpoint is dropped.");
+        }
+
+        // docs/75 section 15: a checkpoint that reads well and cannot be restored (it holds a card this build does not know),
+        // its file held so that it cannot be deleted. The scene warns, loads again and starts a fresh run - once: the next load
+        // finds the file, does not try it again, and stays.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator ACheckpointThatCanBeNeitherRestoredNorDeletedIsTriedOnce()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            yield return KillTheApp();
+            var checkpoints = new ClimbCheckpoints(TestProfile.Folder);
+            Assert.That(checkpoints.Load(out RunCheckpoint checkpoint), Is.EqualTo(CheckpointRead.Resumed));
+            ClimbStateData state = ClimbCheckpoints.StateOf(checkpoint.State);
+            state.upgrades.stackIds = new[] { "upgrade_of_no_build" };
+            state.upgrades.stacks = new[] { 1 };
+            checkpoint.State = ClimbCheckpoints.StateBytes(state);
+            checkpoints.Clear();
+            Assert.That(checkpoints.Write(checkpoint), Is.True);
+
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint for floor 2 could not be restored \(.*\): a fresh run starts\."));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint was not resumed \(Refused\): a fresh run starts\."));
+            int loads = 0;
+            void Count(Scene scene, LoadSceneMode mode) => loads++;
+            SceneManager.sceneLoaded += Count;
+            try
+            {
+                using (new FileStream(CheckpointPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    yield return LoadScene();
+                    for (int frame = 0; frame < 30; frame++)
+                        yield return null;
+                    Assert.That(loads, Is.EqualTo(2), "The load that failed and the fresh run's.");
+                }
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= Count;
+                RunCheckpointStore.ForgetRefused();
+            }
+            _setup = GameObject.Find("Combat Setup").GetComponent<CombatSetup>();
+            _encounters = Object.FindFirstObjectByType<EncounterController>();
+            Assert.That(_setup.IsResumedClimb, Is.False);
+            Assert.That(_encounters.FloorNumber, Is.EqualTo(1), "A fresh run on floor 1.");
+            Assert.That(_encounters.IsFirstEncounterPending, Is.False, "It plays.");
+        }
+
+        // docs/75 section 15: the end's deposit could not be written (a full phone). The checkpoint stays, so a kill then loses
+        // the end and not the climb.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AnEndThatCouldNotBeSavedKeepsTheCheckpoint()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            string blocked = Path.Combine(TestProfile.Folder, ProfileStore.TempFileName);
+            Directory.CreateDirectory(blocked);
+            // The failed saves' errors are this test's subject (ProfileSafetyFlowTests checks what they say).
+            LogAssert.ignoreFailingMessages = true;
+            GameObject.Find("Vanguard").GetComponent<Health>().ApplyDamage(new DamageContext(PackTestUtility.Lethal));
+            yield return null;
+            LogAssert.ignoreFailingMessages = false;
+            Assert.That(_setup.Run.HasEnded, Is.True);
+            Assert.That(_setup.ResultSaved, Is.False);
+            Assert.That(AnyCheckpointCopy(), Is.True, "The climb is still there.");
+
+            Directory.Delete(blocked);
+            yield return KillTheApp();
+            yield return LoadScene();
+            Assert.That(_setup.IsResumedClimb, Is.True, "It goes on from its last gate.");
+            Assert.That(_encounters.FloorNumber, Is.EqualTo(2));
+        }
+
+        // docs/75 section 15: the profile on disk is older than the checkpoint - the saves of the gate did not land, or its file
+        // was damaged and the backup is older. The climb goes on, and the gate's deposit comes from the checkpoint, once.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AGateTheProfilesFileLostIsBankedAsTheClimbGoesOn()
+        {
+            yield return Load(true);
+            yield return ClearTheFloor();
+            _setup.Run.AddGold(25);
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            PlayerProfile atGate = TestProfile.ReadSaved();
+            Assert.That(atGate.Gold, Is.GreaterThanOrEqualTo(25));
+            yield return KillTheApp();
+            // The profile before the climb: none of its saves is left.
+            foreach (string copy in new[] { ProfileStore.FileName, ProfileStore.TempFileName, ProfileStore.BackupFileName })
+                File.Delete(Path.Combine(TestProfile.Folder, copy));
+
+            for (int launch = 0; launch < 2; launch++)
+            {
+                yield return LoadScene();
+                Assert.That(_setup.IsResumedClimb, Is.True, $"launch {launch}");
+                PlayerProfile saved = TestProfile.ReadSaved();
+                Assert.That((saved.Gold, MaterialSum(saved), saved.Gear.ClimbGateFloor, saved.DeepestFloorCleared),
+                    Is.EqualTo((atGate.Gold, MaterialSum(atGate), 1, atGate.DeepestFloorCleared)), $"launch {launch}");
+                yield return KillTheApp();
+            }
         }
 
         private static int MaterialSum(PlayerProfile profile) =>

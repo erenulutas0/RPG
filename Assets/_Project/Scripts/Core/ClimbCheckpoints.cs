@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Cryptforge.Core
 {
     // docs/75 section 9: the climb's checkpoint in the scene, behind development/resume.txt (DevelopmentStart.Resume). The
-    // scene writes one at each Descend after the gate's deposits (CombatSetup.WriteClimbCheckpoint), clears it as a fresh run
-    // starts and as any run ends (RunState.Ending, before the run-end deposits), and a failed write clears too, so an earlier
-    // gate's checkpoint can never be resumed past a gate the profile has banked. docs/75 section 11: CombatSetup.Awake reads
-    // it before anything is built and resumes the climb at its floor (CombatSetup.LoadClimb).
+    // scene writes one at each Descend after the gate's deposits (CombatSetup.WriteClimbCheckpoint) and clears it as a fresh
+    // run starts and as any run ends, once the end's deposit is on disk (docs/75 section 15). A write that fails leaves the
+    // earlier gate's: its floors are then played again, and the profile's climb ledger banks no gate twice. docs/75 section 11:
+    // CombatSetup.Awake reads it before anything is built and resumes the climb at its floor (CombatSetup.LoadClimb).
     public sealed class ClimbCheckpoints
     {
         private readonly RunCheckpointStore _store;
@@ -22,7 +22,7 @@ namespace Cryptforge.Core
         // Why the last write failed, or null.
         public string LastProblem { get; private set; }
 
-        // The gate's checkpoint; false when it could not be written, and then no checkpoint is left at all.
+        // The gate's checkpoint; false when it could not be written, and then the last good one stands.
         public bool Write(RunCheckpoint checkpoint)
         {
             try
@@ -34,7 +34,6 @@ namespace Cryptforge.Core
             catch (Exception exception)
             {
                 LastProblem = exception.Message;
-                Clear();
                 return false;
             }
         }
@@ -42,6 +41,13 @@ namespace Cryptforge.Core
         public CheckpointRead Load(out RunCheckpoint checkpoint) => _store.Load(Application.version, out checkpoint);
 
         public void Clear() => _store.Clear();
+
+        // A checkpoint whose restore failed: dropped, and not read again this session (RunCheckpointStore.Refuse).
+        public void Refuse(RunCheckpoint checkpoint) => _store.Refuse(checkpoint);
+
+        // With domain reload disabled in the Editor, statics survive into the next Play session: a new launch (as UnsavedProfile).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForNewLaunch() => RunCheckpointStore.ForgetRefused();
 
         public static byte[] StateBytes(ClimbStateData state) =>
             Encoding.UTF8.GetBytes(JsonUtility.ToJson(state ?? throw new ArgumentNullException(nameof(state))));

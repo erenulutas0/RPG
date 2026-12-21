@@ -45,7 +45,9 @@ namespace Cryptforge.Save
         // Written in a newer envelope than this build reads: dropped.
         NewerFormat = 3,
         // Cut, changed or not a checkpoint at all: dropped.
-        Damaged = 4
+        Damaged = 4,
+        // Its restore failed earlier in this session (RunCheckpointStore.Refuse): not tried again.
+        Refused = 5
     }
 
     // The checkpoint as text: one field a line, the state in base64, and a SHA-256 of everything before it last.

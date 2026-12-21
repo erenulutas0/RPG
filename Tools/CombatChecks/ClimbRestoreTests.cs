@@ -340,8 +340,8 @@ namespace Cryptforge.Tests
             fresh.loot.RestoreClimb(state);
             fresh.bank.RestoreClimb(state);
             fresh.run.RestoreClimb(state);
-            // The profiles are apart by design; the result screen's item deposits are not restored (docs/75 section 10); the
-            // bank's gate decision is made again at the next gate's first deposit, and its one-item list is a deposit's scratch.
+            // The profiles are apart by design; the result screen's item deposits hold the other profile's pieces (LootLedgerTests
+            // reads what they tell); the bank's gate decision is made again at the next gate's first deposit, and its one-item list is a deposit's scratch.
             static bool Profile(string path) => path.Contains("._profile") || path.Contains(".ItemDeposits") ||
                                                 path.EndsWith("._gateFloor") || path.EndsWith("._gateBanks") || path.EndsWith("._oneItem");
             Assert.That(GraphDiff.Compare(cut.loot, fresh.loot, 20, Profile), Is.Empty);

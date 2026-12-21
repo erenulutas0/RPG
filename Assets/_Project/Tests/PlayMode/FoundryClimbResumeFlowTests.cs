@@ -64,6 +64,7 @@ namespace Cryptforge.Tests
             SceneManager.SetActiveScene(SceneManager.CreateScene("Foundry Climb Killed"));
             yield return SceneManager.UnloadSceneAsync(gameplay);
             RunStartRequest.Clear();
+            RunCheckpointStore.ForgetRefused();
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
             FoundryMap.OutworksChannelOpen = false;
