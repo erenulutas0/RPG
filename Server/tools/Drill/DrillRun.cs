@@ -108,8 +108,13 @@ public static class DrillRun
         long answered = 0, updateRefusals = 0, offlineResends = 0, serverErrors = 0;
         int inFlight = 0;
         var stopAt = new TaskCompletionSource();
+        var stopped = new TaskCompletionSource();
         var restarted = new TaskCompletionSource();
         long target = (long)options.Players * options.FightsEach;
+        // The first player asks for an offer and fights only once the server is down, so that a fight is always sent into the
+        // outage: a graceful stop answers the fights in flight, and whether another one was just being sent is chance. The
+        // others must bring the stop about without it.
+        bool holdOne = options.Players > 1 && target >= 3;
 
         async Task Play(Player p)
         {
@@ -134,6 +139,8 @@ public static class DrillRun
                             await Task.Delay(100);
                             continue;
                         }
+                        if (holdOne && p.Index == 0)
+                            await stopped.Task;
                         result = await p.Client.Fight(new FightRequest
                         {
                             offerId = offer.Value.offerId, opponentId = offer.Value.opponents[0].opponentId, build = Build(p.Rules, p.Index + 7 * p.Answered),
@@ -189,6 +196,7 @@ public static class DrillRun
         await server.StopAsync(options.Hard ? new CancellationToken(true) : CancellationToken.None);
         double stopMs = down.Elapsed.TotalMilliseconds;
         await server.DisposeAsync();
+        stopped.TrySetResult();
         var wal = new FileInfo(database + "-wal");
         bool walFolded = !wal.Exists || wal.Length == 0;
         // The update: the clock crosses Monday 00:00 (the week's and the season's end) and the server comes back under

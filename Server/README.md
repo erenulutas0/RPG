@@ -664,4 +664,6 @@ checkpoint between batches.
     that turned them off ran with both on.
   - The admin commands do not migrate. A restore still does: the server is stopped, and its next start would.
   - `MigrationDataTests` migrates every older schema with rows in every table, then runs the jobs over them.
+  - The drill holds one player's fight back until the server is down. With reads no longer waiting behind writes, a graceful
+    stop answers nearly every fight in flight, and the drill's resends fell from 14-31 a run to 0-2.
   - Not built, since it changes the client's contract: deleting an account with a token alone (T58).
