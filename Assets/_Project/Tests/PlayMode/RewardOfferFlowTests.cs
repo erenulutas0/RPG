@@ -433,8 +433,9 @@ namespace Cryptforge.Tests
         }
 
         // The review of 2026-12-04, without the real build flags (MonetisationRuntime.DevelopmentBuildOverride): a release
-        // build's fakes credit nothing - the video never fills (the button says no video), the skip's purchase fails, and a
-        // skip a development build cached is taken back by the boot's query.
+        // build's fakes credit nothing - the video never fills, the skip's purchase fails, and a skip a development build
+        // cached is taken back by the boot's query. Since 2026-12-22 neither is shown: no offer on the result screen and no
+        // entry on the pause overlay, as nothing could come of a tap (docs/61).
         [UnityTest, Timeout(120000)]
         public IEnumerator AReleaseBuildsFakesGiveNoFreeBonusAndNoFreeSkip()
         {
@@ -444,12 +445,13 @@ namespace Cryptforge.Tests
                 yield return Load(1, ownsSkip: true);
                 Assert.That(MonetisationRuntime.Store.SellsNothing && MonetisationRuntime.Video.NeverFills, Is.True);
                 Assert.That(MonetisationRuntime.OwnsSkip, Is.False, "The cached skip is taken back.");
+                Assert.That(Object.FindFirstObjectByType<PauseView>().SkipVideos, Is.Null, "Nothing to buy on the pause overlay.");
                 yield return EndWithGold(40);
-                Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.NoAd), "No video ever fills.");
+                Assert.That(_result.OfferState, Is.EqualTo(RewardOfferState.NoConsent), "No SDK to ask.");
+                Assert.That(_result.OfferButtonShown || _result.SkipLinkShown || _result.OfferRowShown, Is.False);
                 int before = _setup.Profile.Gold;
                 yield return WaitOutTheDelay();
-                Tap(_result.OfferButton);
-                Tap(_result.SkipLink.Button);
+                MonetisationRuntime.BuySkip();
                 yield return null;
                 Assert.That(MonetisationRuntime.OwnsSkip, Is.False);
                 Assert.That(MonetisationRuntime.LastPurchase, Is.EqualTo((StorePurchaseResult?)StorePurchaseResult.Failed));
@@ -463,6 +465,38 @@ namespace Cryptforge.Tests
             finally
             {
                 MonetisationRuntime.DevelopmentBuildOverride = null;
+            }
+        }
+
+        // docs/59 section 7: no link until the policy is published; once it is, one under Resume that waits for the overlay's
+        // input delay. The tap itself would leave the game for the browser, so it is not made here.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ThePauseOverlayLinksThePrivacyPolicyOnceItIsPublished()
+        {
+            PrivacyPolicy.UrlOverride = string.Empty;
+            try
+            {
+                yield return Load(1);
+                Assert.That(Object.FindFirstObjectByType<PauseView>().PrivacyLink, Is.Null);
+                yield return Leave();
+                PrivacyPolicy.UrlOverride = "https://example.com/privacy";
+                yield return Load(1);
+                Assert.That(_setup.Pause.TryPause(), Is.True);
+                yield return null;
+                PauseView pause = Object.FindFirstObjectByType<PauseView>();
+                Assert.That(pause.PrivacyLink, Is.Not.Null);
+                Assert.That(pause.PrivacyLink.GetComponentInChildren<Text>().text, Is.EqualTo("Privacy policy"));
+                Assert.That(pause.PrivacyLink.interactable, Is.False, "Not before the overlay's input delay.");
+                Rect link = Box((RectTransform)pause.PrivacyLink.transform);
+                Assert.That(link.yMax, Is.LessThan(Box(GameObject.Find("Resume Button").GetComponent<RectTransform>()).yMin), "Under Resume.");
+                Assert.That(link.yMin, Is.GreaterThan(0f), "On the screen.");
+                yield return new WaitForSecondsRealtime(.5f);
+                Assert.That(pause.PrivacyLink.interactable, Is.True);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                PrivacyPolicy.UrlOverride = null;
             }
         }
 

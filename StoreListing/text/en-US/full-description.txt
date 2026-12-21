@@ -1,0 +1,26 @@
+Cryptforge is a single-player action roguelite played in portrait. Climb floor by floor while the horde closes in: hold, grow stronger and get your loot out alive. Then strike your gear up to +9 at the Anvil. Your item never breaks.
+
+The run
+- Your hero attacks on their own. Your left thumb steers, your right thumb fires your skill.
+- Start in the Foundry, cross the Quicksilver Vaults and the Gloam Gardens, then face the Final Swarm.
+- At every level-up, pick a card: new weapons, tomes, evolutions.
+- The Forge Warden, the Glass Regent and Rootmother Myrr hold the gates.
+- At the checkpoint, choose: bank your gold and extract, or climb on. Fall, and part of that floor's gold is lost; the items you found stay with you.
+
+The Anvil, basma and efsun
+- Weapon, armour, amulet, ring, in four rarities from Common to Gold.
+- The chance is written on the button. A missed strike never breaks the item or lowers its level; up to +3, every strike holds.
+- Every miss fills the anvil's memory. When it is full, the next strike holds for certain.
+- Reroll the efsun lines, then keep the old or take the new.
+
+The heroes
+- The Vanguard holds the front line. Forge Burst blasts every foe close by.
+- Ilya Kest, the Cinder Arcanist: every hit sets a foe alight, and Crucible Vent erupts the burning.
+
+The arena
+- Test your hero in automatic duels against your own past heroes and rivals the game makes up. The arena runs on your phone; it is not online.
+
+Fair play
+- The game is free. Power is never sold; everything is earned by playing.
+- This version has no ads and no purchases.
+- No account needed. Plays offline. In English and Turkish.

@@ -1,5 +1,7 @@
 # Play Console: the Data safety form, answer by answer (draft, 2026-11-19)
 
+**Not for the first closed test** (2026-12-22): that build has no SDK; its answers are in `closed-test-forms.md`.
+
 For Play Console > Policy > App content > Data safety. The form is required on the closed test, the open test and
 production; only an app that never leaves internal testing is exempt. The answers come from the SDK list of docs/58
 and docs/59 (Google Mobile Ads with UMP, Unity IAP over Google Play Billing, GameAnalytics), each SDK's own published

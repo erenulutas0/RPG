@@ -318,6 +318,12 @@ namespace Cryptforge.Core
         public static string HudClearPath => PathOf(HudClearFileName);
         public static bool HudClear() => SwitchOn(HudClearFileName);
 
+        // The arena opened over the map choice as the scene loads (ArenaDevelopmentEntry, docs/55 section 11.5): the file's first
+        // line, or null for none. Read here since 2026-12-22, so it stands behind the one gate like every other switch.
+        public const string ArenaEntryFileName = "arena.txt";
+        public static string ArenaEntryPath => PathOf(ArenaEntryFileName);
+        public static string ArenaEntry() => ReadFirstLine(ArenaEntryFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

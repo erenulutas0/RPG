@@ -503,6 +503,29 @@ namespace Cryptforge.Tests
             Assert.That(rig.Gold, Is.EqualTo(20));
         }
 
+        // The closed test's build has no ad SDK (docs/61): its consent stand-in refuses, asked or not, so the screen shows no
+        // offer, no video is asked for and nothing is counted. A development build's says yes, as before.
+        [Test]
+        public void AReleaseBuildWithoutTheSdkOffersNoVideoAtAll()
+        {
+            var rig = new Rig();
+            rig.Consent.ConfigureForBuild(false);
+            rig.Video.ConfigureForBuild(false, true, RewardedVideoResult.Completed);
+            rig.Consent.Gather(() => rig.Offer.Prefetch());
+            Assert.That(rig.Consent.CanRequestAds, Is.False);
+            Assert.That(rig.OpenSecond(40), Is.EqualTo(RewardOfferState.NoConsent));
+            Assert.That(RewardOfferRule.IsShown(rig.Offer.State), Is.False);
+            Assert.That(rig.Offer.Take(), Is.EqualTo(RewardTakeResult.NotOffered));
+            rig.Offer.Close();
+            Assert.That((rig.Video.LoadCalls, rig.Offer.Counters.Requests, rig.Offer.Counters.Attempts), Is.EqualTo((0, 0, 0)));
+            Assert.That(rig.Analytics.Named("reward_offer").Count + rig.Analytics.Named("reward_result").Count, Is.Zero);
+
+            var development = new Rig();
+            development.Consent.ConfigureForBuild(true);
+            development.Consent.Gather(() => development.Offer.Prefetch());
+            Assert.That(development.OpenSecond(40), Is.EqualTo(RewardOfferState.Video));
+        }
+
         // The wiring of 2026-11-23: LastResult names its run, so a result screen shows only its own run's words - the next
         // screen opens with the last run's result still standing.
         [Test]
