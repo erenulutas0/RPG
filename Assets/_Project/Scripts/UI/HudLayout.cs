@@ -136,13 +136,14 @@ namespace Cryptforge.UI
             public const int BoostersMinSize = 24;
             public const int CaptionSize = 30;
             public const int CaptionMinSize = 26;
-            // The equipped row's cards: the name's box holds two lines, the slot's word under it.
-            public const float PieceNameTop = 132f;
-            public const float PieceNameHeight = 62f;
-            public const int PieceNameSize = 28;
+            // The equipped row's cards: the name's box holds two lines over its plate's rule (3 inside the box's foot), and
+            // the slot's word stands under it.
+            public const float PieceNameTop = 130f;
+            public const float PieceNameHeight = 70f;
+            public const int PieceNameSize = 26;
             public const int PieceNameMinSize = 22;
-            public const float PieceInfoTop = 192f;
-            public const float PieceInfoHeight = 34f;
+            public const float PieceInfoTop = 199f;
+            public const float PieceInfoHeight = 31f;
             public const int PieceInfoSize = 26;
             public const int PieceInfoMinSize = 22;
 

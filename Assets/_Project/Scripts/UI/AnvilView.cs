@@ -777,7 +777,7 @@ namespace Cryptforge.UI
             {
                 var kind = (BoosterKind)i;
                 if (i > 0)
-                    text.Append(_clear ? "  \u00b7  " : "   ");
+                    text.Append(_clear ? " \u00b7 " : "   ");
                 text.Append(GearText.BoosterName(kind)).Append(' ').Append(gear.Booster(kind).ToString(Loc.Numbers));
             }
             return text.ToString();

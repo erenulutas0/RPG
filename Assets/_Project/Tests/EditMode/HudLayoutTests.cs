@@ -141,6 +141,22 @@ namespace Cryptforge.Tests
         // AbilityButtonView.SkillThreePosition.x less its size: anchored by its right edge.
         private const float AbilityLeft = -306f - 176f;
 
+        // An equipped piece's card, 236 tall: two lines of the name over its plate's rule, the slot's word under it, and the
+        // selected card's mark (at 226) under that word's letters.
+        [Test]
+        public void ThePieceCardsWordsStandInOrder()
+        {
+            const float line = 1.15f, ruleInsideFoot = 3f, descent = .22f;
+            float nameFoot = HudLayout.Clear.PieceNameTop + HudLayout.Clear.PieceNameHeight;
+            float words = 2f * HudLayout.Clear.PieceNameSize * line;
+            Assert.That((HudLayout.Clear.PieceNameHeight + words) / 2f, Is.LessThanOrEqualTo(HudLayout.Clear.PieceNameHeight - ruleInsideFoot));
+            Assert.That(HudLayout.Clear.PieceInfoTop, Is.GreaterThanOrEqualTo(nameFoot - 1f));
+            Assert.That(HudLayout.Clear.PieceInfoHeight, Is.GreaterThanOrEqualTo(HudLayout.Clear.PieceInfoSize * line));
+            float letters = HudLayout.Clear.PieceInfoTop + (HudLayout.Clear.PieceInfoHeight + HudLayout.Clear.PieceInfoSize * line) / 2f -
+                HudLayout.Clear.PieceInfoSize * descent;
+            Assert.That(letters, Is.LessThanOrEqualTo(226f));
+        }
+
         [Test]
         public void ALabelsClearMinimumIsSixUnderItsSizeAndNeverUnderTwentyTwo()
         {
