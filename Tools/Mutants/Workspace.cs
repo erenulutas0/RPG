@@ -9,7 +9,7 @@ namespace Cryptforge.Mutants;
 // the token after it).
 public static class Options
 {
-    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip" };
+    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip", "project", "shard", "first", "again" };
     public static readonly string[] Switches = { "fresh" };
 
     public static Dictionary<string, string> Parse(IReadOnlyList<string> args)
@@ -98,18 +98,111 @@ public static class Skip
     }
 }
 
+// --shard 2/4: the second of four runs side by side, each on its own work copy. The sample is drawn the same in every one
+// and dealt out in turn, so the four together try exactly what one run would.
+public readonly record struct Shard(int Index, int Count)
+{
+    public static Shard Parse(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return new Shard(1, 1);
+        string[] parts = text.Split('/');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out int index) || !int.TryParse(parts[1], out int count) ||
+            count < 1 || index < 1 || index > count)
+            throw new ArgumentException($"--shard {text}: write it as 1/4 to 4/4.");
+        return new Shard(index, count);
+    }
+
+    public IEnumerable<T> Of<T>(IEnumerable<T> all)
+    {
+        Shard shard = this;
+        return all.Where((_, i) => i % shard.Count == shard.Index - 1);
+    }
+}
+
+// --again report.md: only the mutants an earlier run's report says survived, to see which the new tests kill. The report
+// names the change as well as the place, so a file that has moved since gives fewer mutants, never others.
+public static class Again
+{
+    public static HashSet<string> Survivors(string report) =>
+        new(report.Split('\n').Where(line => line.StartsWith("| SURVIVED |", StringComparison.Ordinal)).Select(line => line.TrimEnd()), StringComparer.Ordinal);
+
+    // The report's line for a mutant.
+    public static string Line(Mutant m, string verdict, string work) =>
+        $"| {verdict} | `{Path.GetRelativePath(work, m.File).Replace('\\', '/')}:{m.Line}:{m.Column + 1}` | {m.Kind}: `{m.From}` -> `{m.To}` |";
+}
+
+// The test project a run builds and what its build and its tests read from the repository (docs/73 task 67: the server's
+// tests beside Tools/CombatChecks).
+public sealed record Suite(string Project, IReadOnlyList<string> Parts)
+{
+    public const string CombatChecks = "Tools/CombatChecks/CombatChecks.csproj";
+    public const string Server = "Server/tests/Cryptforge.Server.Tests.csproj";
+
+    public static Suite Of(string project)
+    {
+        string name = project.Replace('\\', '/');
+        return name switch
+        {
+            CombatChecks => new Suite(name, Copy.Parts),
+            Server => new Suite(name, Copy.ServerParts),
+            _ => throw new ArgumentException($"--project {project}: the tool knows {CombatChecks} and {Server}.")
+        };
+    }
+
+    // The test DLL a Release build leaves, named by the project's <AssemblyName> or else by its file.
+    public static string TestDll(string project)
+    {
+        Match name = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]+)</AssemblyName>");
+        return Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", "net9.0",
+            (name.Success ? name.Groups[1].Value.Trim() : Path.GetFileNameWithoutExtension(project)) + ".dll");
+    }
+}
+
 // The source files a project compiles: its <Compile Include> items (a file, or a pattern with *, ? and **) less their
-// Exclude and the <Compile Remove> items that follow them, in the project's order, as MSBuild reads them.
+// Exclude and the <Compile Remove> items that follow them, in the project's order, as MSBuild reads them. An SDK project
+// starts with every .cs file under its own folder unless EnableDefaultCompileItems is off, and brings the files of the
+// projects it references: a server test runs against Rules' and the arena's own projects.
 public static class Compiled
 {
     private static readonly Regex Item = new(@"<Compile\b([^>]*?)/?>", RegexOptions.CultureInvariant);
     private static readonly Regex Attribute = new(@"\b(Include|Exclude|Remove)\s*=\s*""([^""]*)""", RegexOptions.CultureInvariant);
+    private static readonly Regex Reference = new(@"<ProjectReference\b[^>]*?\bInclude\s*=\s*""([^""]*)""([^>]*)>", RegexOptions.CultureInvariant);
 
     public static HashSet<string> Files(string project)
     {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string folder = Path.GetDirectoryName(Path.GetFullPath(project))!;
-        foreach (Match item in Item.Matches(File.ReadAllText(project)))
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var open = new Stack<string>();
+        open.Push(Path.GetFullPath(project));
+        while (open.Count > 0)
+        {
+            string next = open.Pop();
+            if (!seen.Add(next))
+                continue;
+            files.UnionWith(Own(next));
+            foreach (Match reference in Reference.Matches(File.ReadAllText(next)))
+            {
+                // Built beside the tests but not loaded by them (the server's CrashWriter): its own files are no rule.
+                if (!reference.Groups[2].Value.Contains("ReferenceOutputAssembly=\"false\"", StringComparison.Ordinal))
+                    open.Push(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(next)!, reference.Groups[1].Value.Replace('\\', '/'))));
+            }
+        }
+        return files;
+    }
+
+    private static HashSet<string> Own(string project)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string folder = Path.GetDirectoryName(project)!;
+        string text = File.ReadAllText(project);
+        if (text.Contains("Sdk=\"Microsoft.NET.Sdk", StringComparison.Ordinal) &&
+            !Regex.IsMatch(text, @"<EnableDefaultCompileItems>\s*false", RegexOptions.IgnoreCase))
+        {
+            files.UnionWith(Expand(folder, "**/*.cs"));
+            files.ExceptWith(Expand(folder, "bin/**;obj/**"));
+        }
+        foreach (Match item in Item.Matches(text))
         {
             string? include = null, exclude = null, remove = null;
             foreach (Match a in Attribute.Matches(item.Groups[1].Value))
@@ -203,6 +296,9 @@ public static class Copy
         "Assets/_Project/Resources/DevelopmentHeroes", "Tools/CombatChecks", "Tools/BalanceRule", "Tools/Release", "Tools/Economy",
         "docs/research"
     };
+
+    // What the server's tests build and read: the server, its documents with it, and the arena's core it references.
+    public static readonly string[] ServerParts = { "Server", "Tools/UnityCompileCheck/Arena", "Assets/_Project/Scripts/Arena" };
 
     private static readonly string[] Skipped = { "bin", "obj", "TestResults" };
 

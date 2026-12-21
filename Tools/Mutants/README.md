@@ -7,6 +7,7 @@ passes: the mutants no test kills.
     dotnet run --project Tools/Mutants -c Release -- --source E:/Cryptforge-server --work E:/server-tmp/mutants
         --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel"
         [--max 60] [--seed 39] [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
+        [--project Server/tests/Cryptforge.Server.Tests.csproj] [--first "<quick tests>"] [--shard 1/4] [--again report.md]
     dotnet test Tools/Mutants/Tests -c Release
 
 **Options** come in any order, as `--name value` or `--name=value`; `--fresh` is a switch and takes nothing after it. An
@@ -22,6 +23,19 @@ in place its file's original bytes are held: they go back after the mutant's tes
 patterns with `*`, `?` and `**`, less their `Exclude` and the `<Compile Remove>` items, in the project's order. `--skip`
 leaves out the files it names (file names, `;`-separated, with `*` and `?`): task 55 left out `Core/`'s development
 autopilot, which only the long simulations measure.
+
+**The project** (docs/73 task 67) is `Tools/CombatChecks` by default, or the server's tests; each has its own parts in the
+work copy (`Suite.Of`). The files it may mutate are those the test project and the projects it references compile, so a
+server run also reaches the arena's core.
+
+**Going faster.** `--first` names quick tests: a mutant they kill is never put to the slower `--filter`. A mutant's tests stop
+at their first failure. `--shard 2/4` with its own `--work` is one of four runs side by side: all draw the same sample and
+deal it out. `--again report.md` tries only the survivors of an earlier report, for the tests written since. Everything the
+tool starts runs at idle priority, in one build process and on a compiler server of its own, so other builds go first.
+
+**A baseline** must run at least one test (a filter that selects nothing passes too). A mutant's tests are stopped at five
+times the baseline's time, two to ten minutes: a machine under load can turn a slow survivor into "timed out (killed)", so
+read those.
 
 **The filter** matters: a mutant survives every test the filter leaves out. Task 39's run read `UpgradeService.cs:514` as a
 survivor with a Progression filter, while `DescentSeedTests` (compiled, not in the filter) would have killed it. Task 55
