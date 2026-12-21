@@ -23,12 +23,12 @@ public static class ArenaEndpoints
                 return ApiErrors.Reply(ErrorCodes.InvalidBuild, refused!);
             var defence = new DefenceRecord(caller!.PlayerId, RankedBuilds.ToJson(RankedBuilds.Data(build)), RankedBuilds.HashOf(build),
                 build.RulesVersion, clock.GetUtcNow());
-            store.Write(s =>
+            (_, IResult? signedOut) = Auth.Write(store, clock, caller, s =>
             {
                 s.SetDefence(defence);
                 return 0;
             });
-            return Results.Json(View(defence));
+            return signedOut ?? Results.Json(View(defence));
         });
 
         app.MapGet("/v1/arena/defence", (HttpContext context, IStore store, TimeProvider clock) =>
@@ -77,7 +77,7 @@ public static class ArenaEndpoints
             (FightRequest? request, IResult? bodyError) = await JsonBody.Read<FightRequest>(context);
             if (bodyError is not null)
                 return bodyError;
-            FightService.Outcome outcome = fights.Fight(caller!.PlayerId, request!, key!);
+            FightService.Outcome outcome = fights.Fight(caller!.PlayerId, request!, key!, stillSignedIn: s => Auth.StillSignedIn(s, clock, caller));
             return outcome.Reply is not null ? Results.Json(outcome.Reply) : ApiErrors.Reply(outcome.ErrorCode!, outcome.Message!);
         });
 

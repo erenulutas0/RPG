@@ -40,8 +40,10 @@ public sealed class FightService
 
     public sealed record Outcome(FightReply? Reply, string? ErrorCode, string? Message);
 
-    // beforeCommit: a test hook that runs inside the transaction after every write and before the commit.
-    public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null)
+    // beforeCommit: a test hook that runs inside the transaction after every write and before the commit. stillSignedIn: the
+    // caller's session, asked for again inside the write (Auth.Write says why).
+    public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null,
+        Func<IStoreSession, bool>? stillSignedIn = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         string requestHash = RequestHash(request);
@@ -58,6 +60,8 @@ public sealed class FightService
 
         return _store.Write(s =>
         {
+            if (stillSignedIn is not null && !stillSignedIn(s))
+                return Refuse(ErrorCodes.Unauthorized, "Sign in again.");
             // Again inside the write: a parallel request with the same key may have just made the fight.
             FightKeyRecord? seen = s.FindFightKey(attackerId, key);
             if (seen is not null)

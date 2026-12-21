@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using Cryptforge.Arena;
 using Cryptforge.Server.Contracts;
 using Cryptforge.Server.Rules;
@@ -97,10 +98,11 @@ public sealed class LeagueService
                 s.SetLeague(entry.Id, to, season);
                 IReadOnlyList<Leagues.Item> reward = Leagues.WeekReward(league, rank, entry.Points);
                 if (reward.Count > 0)
-                    s.InsertClaim(new ClaimRecord(NewClaimId(), entry.Id, "week", weekKey, Leagues.Items(reward), now, null));
+                    s.InsertClaim(new ClaimRecord(ClaimId(entry.Id, "week", weekKey), entry.Id, "week", weekKey, Leagues.Items(reward), now, null));
                 if (endsSeason)
                 {
-                    s.InsertClaim(new ClaimRecord(NewClaimId(), entry.Id, "season", "season-" + season.ToString(CultureInfo.InvariantCulture),
+                    string period = "season-" + season.ToString(CultureInfo.InvariantCulture);
+                    s.InsertClaim(new ClaimRecord(ClaimId(entry.Id, "season", period), entry.Id, "season", period,
                         Leagues.Items(Leagues.SeasonReward(season, to)), now, null));
                 }
             }
@@ -112,10 +114,10 @@ public sealed class LeagueService
             // Season 1 also holds every week before the epoch (they count as its first week).
             string firstWeek = season == 1 ? "0000-01-01" : Leagues.WeekKey(week.AddDays(-7 * (Leagues.WeekOfSeason(week) - 1)));
             var rewarded = new HashSet<string>(s.PlayersOfWeeks(weekKey, weekKey));
-            string period = "season-" + season.ToString(CultureInfo.InvariantCulture);
+            string seasonPeriod = "season-" + season.ToString(CultureInfo.InvariantCulture);
             foreach (string playerId in s.PlayersOfWeeks(firstWeek, weekKey).Where(p => !rewarded.Contains(p)))
             {
-                s.InsertClaim(new ClaimRecord(NewClaimId(), playerId, "season", period,
+                s.InsertClaim(new ClaimRecord(ClaimId(playerId, "season", seasonPeriod), playerId, "season", seasonPeriod,
                     Leagues.Items(Leagues.SeasonReward(season, LeagueFor(s, playerId, week))), now, null));
             }
         }
@@ -179,7 +181,10 @@ public sealed class LeagueService
         collected = claim.CollectedAt is not null,
     };
 
-    private static string NewClaimId() => "c" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+    // The same player, kind and period always make the same id: the phone grants a claim once by its id, so a week closed
+    // again after a backup was restored pays no one twice. Knowing an id gives nothing: only its player can collect it.
+    private static string ClaimId(string playerId, string kind, string period) =>
+        "c" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"claim/{playerId}/{kind}/{period}")).AsSpan(0, 12));
 }
 
 // Closes ended weeks once a minute, so a week turns even when nobody asks.

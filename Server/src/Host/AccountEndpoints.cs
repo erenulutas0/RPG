@@ -40,7 +40,9 @@ public static class AccountEndpoints
             bool matches = Credentials.Matches(request.secret ?? "", player?.SecretHash ?? DummyHash);
             if (player is null || !matches || player.SecretHash.Length == 0)
                 return Auth.Refused();
-            return Results.Json(Issue(store, clock, player.PlayerId));
+            // Asked again where the session is written: a secret replaced meanwhile starts no session.
+            SessionReply? session = Issue(store, clock, player.PlayerId, s => s.FindPlayer(player.PlayerId)?.SecretHash == player.SecretHash);
+            return session is null ? Auth.Refused() : Results.Json(session);
         }).RequireRateLimiting(Limits.Sessions);
 
         // Signs a Play Games-linked account in.
@@ -50,8 +52,10 @@ public static class AccountEndpoints
             if (error is not null)
                 return error;
             string? playGamesId = verifier.Verify(request!.authCode ?? "");
-            string? playerId = playGamesId is null ? null : store.Read(s => s.FindPlayerByPlayGames(Credentials.Hash(playGamesId)));
-            return playerId is null ? Auth.Refused() : Results.Json(Issue(store, clock, playerId));
+            string? hash = playGamesId is null ? null : Credentials.Hash(playGamesId);
+            string? playerId = hash is null ? null : store.Read(s => s.FindPlayerByPlayGames(hash));
+            SessionReply? session = playerId is null ? null : Issue(store, clock, playerId, s => s.FindPlayerByPlayGames(hash!) == playerId);
+            return session is null ? Auth.Refused() : Results.Json(session);
         }).RequireRateLimiting(Limits.Sessions);
 
         // Signs out: this token is revoked.
@@ -148,7 +152,7 @@ public static class AccountEndpoints
             if (playGamesId is null)
                 return ApiErrors.Reply(ErrorCodes.Unauthorized, "Play Games did not accept this code.");
             string hash = Credentials.Hash(playGamesId);
-            (PlayerRecord? player, bool taken) = store.Write(s =>
+            ((PlayerRecord? player, bool taken), IResult? signedOut) = Auth.Write(store, clock, caller!, s =>
             {
                 string? owner = s.FindPlayerByPlayGames(hash);
                 if (owner is not null && owner != caller!.PlayerId)
@@ -160,6 +164,8 @@ public static class AccountEndpoints
                 s.SetPlayGames(caller!.PlayerId, hash);
                 return (s.FindPlayer(caller.PlayerId), false);
             });
+            if (signedOut is not null)
+                return signedOut;
             if (taken)
                 return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player, or this player to another Play Games account.");
             return player is null ? Auth.Refused() : Results.Json(View(player));
@@ -220,17 +226,21 @@ public static class AccountEndpoints
 
     private static readonly string DummyHash = Credentials.Hash("no player has this secret");
 
-    private static SessionReply Issue(IStore store, TimeProvider clock, string playerId)
+    // A new session, or null when `still` - the credential the caller showed is the account's - no longer holds inside the
+    // write that makes it.
+    private static SessionReply? Issue(IStore store, TimeProvider clock, string playerId, Func<IStoreSession, bool> still)
     {
         string token = Credentials.NewToken();
         DateTimeOffset now = clock.GetUtcNow();
         DateTimeOffset expires = now + Credentials.SessionLifetime;
-        store.Write(s =>
+        bool made = store.Write(s =>
         {
+            if (!still(s))
+                return false;
             s.InsertSession(new SessionRecord(Credentials.Hash(token), playerId, now, expires));
-            return 0;
+            return true;
         });
-        return new SessionReply
+        return !made ? null : new SessionReply
         {
             token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds,
         };

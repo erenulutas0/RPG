@@ -21,14 +21,33 @@ public static class Auth
             return (null, Refused());
         string tokenHash = Credentials.Hash(header[scheme.Length..]);
         DateTimeOffset now = clock.GetUtcNow();
-        Caller? caller = store.Read(s =>
-        {
-            SessionRecord? session = s.FindSession(tokenHash);
-            if (session is null || session.RevokedAt is not null || session.ExpiresAt <= now)
-                return null;
-            return s.FindPlayer(session.PlayerId) is null ? null : new Caller(session.PlayerId, tokenHash);
-        });
+        Caller? caller = store.Read(s => Find(s, tokenHash, now));
         return caller is null ? (null, Refused()) : (caller, null);
+    }
+
+    // A write of a request that carried a body. The token was checked before the body arrived, and the sender decides how
+    // long that takes (up to the request's timeout): the session is asked for again inside the write, so nothing a caller
+    // held open is written after a sign-out, a new secret or the account's deletion.
+    public static (T? value, IResult? error) Write<T>(IStore store, TimeProvider clock, Caller caller, Func<IStoreSession, T> work)
+    {
+        bool signedIn = false;
+        T? value = store.Write(s =>
+        {
+            signedIn = StillSignedIn(s, clock, caller);
+            return signedIn ? work(s) : default;
+        });
+        return signedIn ? (value, null) : (default, Refused());
+    }
+
+    public static bool StillSignedIn(IStoreSession s, TimeProvider clock, Caller caller) =>
+        Find(s, caller.TokenHash, clock.GetUtcNow())?.PlayerId == caller.PlayerId;
+
+    private static Caller? Find(IStoreSession s, string tokenHash, DateTimeOffset now)
+    {
+        SessionRecord? session = s.FindSession(tokenHash);
+        if (session is null || session.RevokedAt is not null || session.ExpiresAt <= now)
+            return null;
+        return s.FindPlayer(session.PlayerId) is null ? null : new Caller(session.PlayerId, tokenHash);
     }
 
     public static IResult Refused() => ApiErrors.Reply(ErrorCodes.Unauthorized, "Sign in again.");

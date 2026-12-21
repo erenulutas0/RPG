@@ -91,6 +91,16 @@ public static class JsonBody
             // Kestrel's own limit on any body (Server:Limits:MaxBodyBytes).
             return (null, ApiErrors.Reply(ErrorCodes.PayloadTooLarge, "The body is over the server's limit."));
         }
+        catch (BadHttpRequestException e) when (e.StatusCode == StatusCodes.Status408RequestTimeout)
+        {
+            // Too slow to go on waiting for (Kestrel's least data rate): the phone may try again, as for a busy server.
+            return (null, ApiErrors.Reply(ErrorCodes.Busy, "The body arrived too slowly; try again."));
+        }
+        catch (BadHttpRequestException)
+        {
+            // Broken framing, or a body that ends before its length: the sender's error, never a failure of the server's.
+            return (null, ApiErrors.Reply(ErrorCodes.BadRequest, "The body was not whole."));
+        }
         JsonSerializerOptions options = context.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
         try
         {

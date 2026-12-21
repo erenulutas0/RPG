@@ -110,6 +110,9 @@ public interface IStoreSession
     // The save quota (task 20): accepted uploads on a UTC day.
     int UploadsOn(string playerId, string day);
     void CountUpload(string playerId, string day);
+    // Retention: the days' own rows - tickets used, offers, uploads counted - of every UTC day before `today`; none is read
+    // once its day is over. How many went.
+    int DeletePastDays(string today);
 
     // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
     // sign-in for the idle-account retention.

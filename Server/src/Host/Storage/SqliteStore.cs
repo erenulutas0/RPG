@@ -15,6 +15,12 @@ public sealed class DatabaseNotUnderstoodException : InvalidOperationException
     public DatabaseNotUnderstoodException(string message) : base(message) { }
 }
 
+// The disk (or the file's own limit) is full: SQLite's error 13. The host answers storage_full, which a phone does not retry.
+public sealed class StoreFullException : Exception
+{
+    public StoreFullException(Exception inner) : base("The disk is full.", inner) { }
+}
+
 public sealed class SqliteStore : IStore
 {
     private readonly string _connectionString;
@@ -176,6 +182,9 @@ public sealed class SqliteStore : IStore
             try
             {
                 using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+                // Asked again under the write lock: another start may have run this migration while this one waited.
+                if (ReadVersion(connection, transaction) >= migration.Version)
+                    continue;
                 Execute(connection, migration.Sql, transaction);
                 if (migration.RebuildsTables && HasRows(connection, "PRAGMA foreign_key_check;", transaction))
                     throw new InvalidOperationException($"Migration {migration.Version} broke a foreign key.");
@@ -231,6 +240,10 @@ public sealed class SqliteStore : IStore
                 transaction.Commit();
                 return result;
             }
+            catch (SqliteException e) when (e.SqliteErrorCode == 13 /* SQLITE_FULL */)
+            {
+                throw new StoreFullException(e);
+            }
             catch (SqliteException e) when (IsBusy(e))
             {
                 // The driver already waited its timeout inside the statement; one more short try at most.
@@ -249,14 +262,27 @@ public sealed class SqliteStore : IStore
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
         // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
-        // before the store's own retry loop takes over.
-        Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250;");
+        // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
+        // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
+        Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250; PRAGMA secure_delete=ON;");
         return connection;
     }
 
-    private static int ReadVersion(SqliteConnection connection)
+    // The schema version of a database file, read without changing it.
+    public static int VersionOf(string path)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false,
+        }.ToString());
+        connection.Open();
+        return ReadVersion(connection);
+    }
+
+    private static int ReadVersion(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
         using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }

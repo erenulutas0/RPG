@@ -446,6 +446,17 @@ internal sealed class SqliteSession : IStoreSession
         return command.ExecuteNonQuery();
     }
 
+    public int DeletePastDays(string today)
+    {
+        int rows = 0;
+        foreach (string table in new[] { "tickets", "offers", "upload_days" })
+        {
+            using SqliteCommand command = Command($"DELETE FROM {table} WHERE day < $d;", ("$d", today));
+            rows += command.ExecuteNonQuery();
+        }
+        return rows;
+    }
+
     public int DeleteFightsBefore(DateTimeOffset before, int limit)
     {
         using SqliteCommand command = Command(
