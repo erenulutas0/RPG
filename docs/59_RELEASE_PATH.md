@@ -184,3 +184,30 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 10. **Play Console formlarını doldur** (`docs/store/closed-test-forms.md`) ve AAB'yi yükle.
 11. **14 gün boyunca en az 12 kişinin testte kaldığını izle,** gelen sorunları bana ilet.
 12. Bu sırada reklam, satın alma ve ölçüm için **hukukçuya ve mali müşavire sor** (docs/store/README.md'deki sorular).
+
+## 9. A settings page for the release (proposed 2026-12-22, not built)
+
+The pause overlay is today's settings: the language and, where the store sells it, the skip of reward videos above Resume. Under Resume
+there is room for one row, and two want it (below). What the release needs in one place:
+
+| Entry | Today | What is missing |
+|---|---|---|
+| Language | on the pause overlay and the map choice | nothing |
+| Sound | behind `development/sound.txt` (docs/85): on/off and a volume, a row under Resume | the owner's yes, and the Audio module it names |
+| Privacy policy | built, hidden until `PrivacyPolicy.PublishedUrl` is filled | the published page (section 8 steps 7 and 8) |
+| Credits and licences | none | a scrolled text. No font file, plugin or third-party package is in `Assets/`; the font is Unity's own. To list: Unity and what its player carries (its legal notices, the frame pacing library). Whether that is enough is to be checked against Unity's terms |
+| Delete my data | none; Android's "Clear storage" does it | a button with a question, closed during a run. It removes every file of the game's folder with its `.bak` and `.tmp` (`profile`, `climb-checkpoint`, `achievements`, `first-run`, `arena`, `rewards`, `entitlements`, `telemetry/`) and the language in PlayerPrefs, then loads the scene. The skip is bought: it comes back from the store, not from a file. Once an arena account exists it must delete that too, and Play then asks for a web address that does the same |
+| Version | none | one small line; testers are asked for it in every report |
+
+Layout, one full panel in the Forge's plates, opened by one "Settings" button where the language toggle stands on the pause overlay and
+in the map choice's title band:
+
+1. Title "Settings" with Back at its left, as the achievements page has them.
+2. Sound: on/off at the left, volume at the right.
+3. Language: one wide button, as today's toggle. "Skip reward videos" under it where the store sells it.
+4. Privacy policy at the left, Credits and licences at the right, both low key.
+5. At the foot, apart from the rest: Delete my data in the warning colour, and the version under it.
+
+**Until then, one clash:** the sound row (148 to 268 from the foot) and the privacy link (176 to 276) are both placed right under Resume
+and would cover each other with `sound.txt` on and the policy published. Whoever merges the sound moves the link under the row (28 to 128
+fits), or builds this page first.
