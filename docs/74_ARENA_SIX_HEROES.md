@@ -632,3 +632,8 @@ call defaulted to, given by name now. The changes that touch the scene with the 
 
 **Not done.** The new heroes' rendered sets in the duel are read through `ArtFor` as written. Nix's set (with nix.txt on) is the
 first new set the duel has drawn. A rival without its own switch is drawn as the painted Vanguard, as item 3 above says.
+**Done 2026-12-22 (docs/73 task 68; the Unity tests not run, the editor was down):** `ArenaScreen.Look` finds a hero's definition
+for its art alone - the run's, else the development hero's own from Resources, its switch on or off - and `ArtOf` draws every side
+through it, so Orr, Tess and Sable fight in their own rendered sets. `Playable` still reads the run's roster only. A hero with no
+definition anywhere keeps the painted Vanguard. The shipped table never reaches the load. Tests: PlayMode
+`ARivalWhoseOwnSwitchIsOffIsDrawnAsItself`, EditMode `ADevelopmentHerosDefinitionIsFoundByItsId`.

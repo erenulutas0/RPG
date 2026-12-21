@@ -338,6 +338,23 @@ namespace Cryptforge.UI
             return null;
         }
 
+        // The definitions loaded for their looks alone, by hero id (null where there is none); let go with the screen.
+        private readonly Dictionary<string, HeroDefinition> _looks = new Dictionary<string, HeroDefinition>();
+
+        // A hero's definition for its art: the run's where the run holds it, else a development hero's own from Resources,
+        // its switch on or off (docs/73 task 68). Only for drawing: what may be played (Playable) reads the run's alone.
+        // The shipped table knows only heroes the run holds, so with arena-six.txt off nothing is ever loaded here.
+        private HeroDefinition Look(string heroId)
+        {
+            HeroDefinition hero = Definition(heroId);
+            if (hero != null || string.IsNullOrEmpty(heroId) || _looks.TryGetValue(heroId, out hero))
+                return hero;
+            string path = DevelopmentStart.DevelopmentHeroResourcePath(heroId);
+            hero = path != null ? Resources.Load<HeroDefinition>(path) : null;
+            _looks.Add(heroId, hero);
+            return hero;
+        }
+
         // A hero the arena knows that the run would let the player take (the same check as the run's hero choice).
         private bool Playable(string heroId)
         {
@@ -490,7 +507,7 @@ namespace Cryptforge.UI
                 HeroDefinition hero = Definition(f.Hero.Id);
                 identities[side] = ArenaText.HeroName(f.Hero.Id, hero != null ? hero.DisplayName : null) + "  " + ArenaText.WeaponName(f.Weapon.Id);
                 weapons[side] = f.Weapon.Id;
-                art[side] = ArtFor(hero);
+                art[side] = ArtOf(f.Hero.Id);
             }
             Show(Page.Playback);
             _playback.Play(_log, names, identities, weapons, art, _rules);
@@ -498,8 +515,11 @@ namespace Cryptforge.UI
 
         // The run's own art for a hero: its rendered set (Ilya; the Vanguard since 2026-11-22, its sword and buckler drawn
         // whatever the duel's weapon, as Ilya's staff is), else the painted Vanguard the scene's hero carries.
-        private static DuelSideArt ArtFor(HeroDefinition hero)
+        // A rival whose own switch is off is drawn as itself too (Look); one with no definition at all as the painted
+        // Vanguard.
+        internal DuelSideArt ArtOf(string heroId)
         {
+            HeroDefinition hero = Look(heroId);
             if (hero != null && hero.RenderedArt != null && hero.RenderedArt.IsValid)
                 return new DuelSideArt(null, hero.RenderedArt);
             var look = FindFirstObjectByType<HeroLookView>(FindObjectsInactive.Include);

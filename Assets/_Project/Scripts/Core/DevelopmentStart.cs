@@ -222,6 +222,21 @@ namespace Cryptforge.Core
         public static readonly string[] DevelopmentHeroResourcePaths =
             { RiftbladeResourcePath, BastionResourcePath, VoltwrightResourcePath, BeaconkeeperResourcePath };
 
+        // A development hero's definition's place in Resources by the hero's id ("hero_bastion" at ".../Hero_Bastion"),
+        // whether or not its switch is on; null for any other id. The arena draws a rival by it (ArenaScreen.Look): what may
+        // be played is the roster's alone (DevelopmentHeroOn).
+        public static string DevelopmentHeroResourcePath(string heroId)
+        {
+            if (string.IsNullOrEmpty(heroId))
+                return null;
+            foreach (string path in DevelopmentHeroResourcePaths)
+            {
+                if (path.EndsWith("/" + heroId, StringComparison.OrdinalIgnoreCase))
+                    return path;
+            }
+            return null;
+        }
+
         // Whether the development hero at index (DevelopmentHeroResourcePaths' order) is switched on.
         public static bool DevelopmentHeroOn(int index)
         {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using Cryptforge.Arena;
+using Cryptforge.Content;
 using Cryptforge.Core;
 using Cryptforge.Localisation;
 using Cryptforge.Save;
@@ -213,6 +214,61 @@ namespace Cryptforge.Tests
             Assert.That(saved.ranked.history.Count, Is.EqualTo(fights));
             foreach (ArenaMatchData record in saved.ranked.history)
                 Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((ArenaRules.SixHeroes.Version, ArenaHash.Hex(ArenaRules.SixHeroes.Hash))));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/73 task 68: with the arena's switch alone, a rival whose own switch is off is drawn from its own rendered set,
+        // as itself, and still cannot be picked; a hero with no definition anywhere keeps the painted Vanguard.
+        [UnityTest, Timeout(180000)]
+        public IEnumerator ARivalWhoseOwnSwitchIsOffIsDrawnAsItself()
+        {
+            yield return Load("on");
+            ArenaScreen screen = ArenaScreen.Open(_setup);
+            yield return null;
+            var switchedOff = new[]
+            {
+                (ArenaRules.Bastion, DevelopmentStart.BastionResourcePath),
+                (ArenaRules.Voltwright, DevelopmentStart.VoltwrightResourcePath),
+                (ArenaRules.Beaconkeeper, DevelopmentStart.BeaconkeeperResourcePath)
+            };
+            foreach ((string id, string path) in switchedOff)
+            {
+                foreach (HeroDefinition held in _setup.Heroes)
+                    Assert.That(held.Id, Is.Not.EqualTo(id), id + " is not the run's");
+                var hero = Resources.Load<HeroDefinition>(path);
+                DuelSideArt art = screen.ArtOf(id);
+                Assert.That(hero.RenderedArt, Is.Not.Null, id);
+                Assert.That(art.Rendered, Is.SameAs(hero.RenderedArt), id + " in its own set");
+                Assert.That(art.Painted, Is.Null, id);
+                screen.PickHero(id);
+                Assert.That(screen.HeroId, Is.EqualTo(ArenaRules.Vanguard), id + " is still a rival only");
+            }
+            DuelSideArt unknown = screen.ArtOf("hero_none");
+            Assert.That(unknown.Rendered, Is.Null, "no definition: today's fallback");
+            Assert.That(unknown.Painted, Is.SameAs(Object.FindFirstObjectByType<HeroLookView>(FindObjectsInactive.Include).PaintedArt));
+
+            // In a fight against one of them - the player's rating set to its, so the ladder offers it - the figure in the lane
+            // wears its set.
+            yield return Settle();
+            screen.ContinueButton.onClick.Invoke();
+            ArenaLadderData ladder = screen.SaveData.ranked;
+            int rival = ladder.rivals.FindIndex(r => r.build != null && System.Array.Exists(switchedOff, h => h.Item1 == r.build.heroId));
+            Assert.That(rival, Is.GreaterThanOrEqualTo(0), "seed 51's ladder holds such a rival");
+            string foe = ladder.rivals[rival].build.heroId;
+            ladder.rating = ladder.rivals[rival].rating;
+            screen.ShowMode(ArenaMode.Ranked);
+            int card = -1;
+            for (int i = 0; i < screen.Opponents.Count; i++)
+            {
+                if (screen.Opponents[i] == rival)
+                    card = i;
+            }
+            Assert.That(card, Is.GreaterThanOrEqualTo(0), "the nearest rival is offered");
+            screen.Select(card);
+            yield return Settle();
+            screen.FightButton.onClick.Invoke();
+            Assert.That(screen.LastOutcome.Foe.Hero.Id, Is.EqualTo(foe));
+            Assert.That(screen.Playback.Figure(1).RenderedArt, Is.SameAs(screen.ArtOf(foe).Rendered), foe + " in the lane");
             LogAssert.NoUnexpectedReceived();
         }
 
