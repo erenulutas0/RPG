@@ -260,6 +260,23 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
 - kat 4-5'in ve odalarının adları;
 - docs/70'in üç silahı (adlar, açıklamalar, efsun satırları).
 
+## 7. Arena kartlarındaki rol etiketleri (2026-12-22, taslak)
+
+Altı kahramanlı dizilim sayfasının kartlarında (docs/74 bölüm 12, "Layout B") iki kısa etiket var: kahramanın ne yaptığı ve
+yakından mı uzaktan mı dövüştüğü. Sekiz satır da `Strings.txt`'de, ama **taslak**: yalnız `development/arena-six.txt` açıkken görünür,
+onayını bekliyor. Yukarıdaki 176 satırlık sayıma dahil değil.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `arena.role.vanguard` | Front line (P) | Ön saf | Vanguard'ın kartı, renkli etiket (125 geniş, 21 kalın → 10) | ~11 |
+| `arena.role.cinder_arcanist` | Burner (P) | Yakıcı | Ilya'nın kartı | ~11 |
+| `arena.role.riftblade` | Bloodletter (P) | Kanatıcı | Nix'in kartı | ~11 |
+| `arena.role.bastion` | Bulwark (P) | Kale | Orr'un kartı | ~11 |
+| `arena.role.voltwright` | Artillery (P) | Topçu | Tess'in kartı | ~11 |
+| `arena.role.beaconkeeper` | Hunter (P) | Avcı | Sable'ın kartı | ~11 |
+| `arena.reach.melee` | Melee (P) | Yakın | Rolün yanındaki gri etiket | ~11 |
+| `arena.reach.ranged` | Ranged (P) | Menzilli | Aynı | ~11 |
+
 ---
 
 ## Note (English): method, what was searched, what was left out

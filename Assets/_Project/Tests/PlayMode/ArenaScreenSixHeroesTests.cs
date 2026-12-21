@@ -19,7 +19,7 @@ namespace Cryptforge.Tests
     // docs/73 task 51 in the scene (docs/74 section 12): development/arena-six.txt has the arena over the map choice fight
     // under the six heroes' table (ArenaTables.Local, version 3). The player's arena save from before the switch is
     // restamped as it loads, its generated rivals drawn again from all six; the build page shows six hero cards in a grid
-    // that fits, in English and Turkish; a new hero is the player's where its own switch is on (Nix, nix.txt) and a rival
+    // that fits, in English and Turkish, with every hero's hint whole when all six are loaded and locked; a new hero is the player's where its own switch is on (Nix, nix.txt) and a rival
     // only where it is off (the other three); the build with Nix fights ranked fights under v3, each record carrying v3 and
     // its hash, the summary's lines word for word DuelSummary's, and a bleed's payment shown over the wounded in the
     // wound's red. With the file saying "off" the screen is as shipped: ArenaRules.Current, two cards where they stood,
@@ -44,8 +44,9 @@ namespace Cryptforge.Tests
         private Language? _language;
 
         // The scene over the map choice, as ArenaScreenTests loads it, with arena-six.txt saying arenaSix, Nix's own switch
-        // on (his definition loads: the player may take him) and the other three new heroes' off, and a v2 arena save.
-        private IEnumerator Load(string arenaSix)
+        // on (his definition loads: the player may take him) and the other three new heroes' off (on with everyHero), and a
+        // v2 arena save.
+        private IEnumerator Load(string arenaSix, bool everyHero = false)
         {
             _language = Loc.Override;
             Loc.Override = Language.English;
@@ -54,6 +55,12 @@ namespace Cryptforge.Tests
             File.Delete(DevelopmentStart.MapChoicePath);
             File.WriteAllText(DevelopmentStart.ArenaSixHeroesPath, arenaSix);
             File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
+            if (everyHero)
+            {
+                File.WriteAllText(DevelopmentStart.BastionPath, "on");
+                File.WriteAllText(DevelopmentStart.VoltwrightPath, "on");
+                File.WriteAllText(DevelopmentStart.BeaconkeeperPath, "on");
+            }
             new ArenaSaveStore(ProfileLocation.Resolve()).Save(ArenaLadder.NewSave(Seed, ArenaRules.Current));
             Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync(ScenePath);
@@ -118,13 +125,25 @@ namespace Cryptforge.Tests
             }
             Assert.That(screen.HeroCardText(2), Does.Contain("Nix Vane"), "Nix's card is his definition's.");
 
-            // The grid: three across in the weapon chips' columns, two rows, and every row below moved down by 174.
+            // What each does, and near or far, on every card: a rival only too, with its own name and no hint.
+            string[] tags = { "Front line\nMelee", "Burner\nRanged", "Bloodletter\nMelee", "Bulwark\nMelee", "Artillery\nRanged", "Hunter\nRanged" };
             for (int i = 0; i < SixHeroes.Length; i++)
-                AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i % 3 * 325f, 230f + i / 3 * 208f, 310f, 196f, SixHeroes[i]);
-            AssertPlaced(PageText(screen, "Arena Weapon Heading").rectTransform, 24f, 484f + 174f, 952f, 50f, "the weapon heading");
-            AssertPlaced(PageButton(screen, "Arena Weapon 0"), 20f, 538f + 174f, 310f, 116f, "the first weapon");
-            AssertPlaced(PageButton(screen, "Arena Line 0"), 20f, 806f + 174f, 470f, 106f, "the first line");
-            AssertPlaced(PageButton(screen, "Arena Policy Careful"), 20f, 1234f + 174f, 470f, 150f, "the careful policy");
+                Assert.That(screen.HeroCardText(i), Does.Contain(tags[i]), SixHeroes[i]);
+            Assert.That(screen.HeroCardText(3), Is.EqualTo("Bastion\nOrr Bramm\nBulwark\nMelee\nLocked"));
+            for (int i = 0; i < SixHeroes.Length; i++)
+            {
+                Image portrait = CardPart<Image>(screen, i, " Portrait");
+                Assert.That(portrait.enabled && portrait.sprite != null, Is.True, SixHeroes[i] + " shows its figure");
+                Assert.That(CardPart<Image>(screen, i, " Padlock").enabled, Is.EqualTo(!playable[i]), SixHeroes[i]);
+            }
+
+            // The grid: two across in the line chips' columns, three rows, and every row below moved down by 222.
+            for (int i = 0; i < SixHeroes.Length; i++)
+                AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i % 2 * 490f, 230f + i / 2 * 154f, 470f, 144f, SixHeroes[i]);
+            AssertPlaced(PageText(screen, "Arena Weapon Heading").rectTransform, 24f, 484f + 222f, 952f, 50f, "the weapon heading");
+            AssertPlaced(PageButton(screen, "Arena Weapon 0"), 20f, 538f + 222f, 310f, 116f, "the first weapon");
+            AssertPlaced(PageButton(screen, "Arena Line 0"), 20f, 806f + 222f, 470f, 106f, "the first line");
+            AssertPlaced(PageButton(screen, "Arena Policy Careful"), 20f, 1234f + 222f, 470f, 150f, "the careful policy");
             AssertPlaced(PageButton(screen, "Arena Continue Button"), 180f, 1650f, 640f, 128f, "Continue stays");
             AssertBuildPageClear(screen);
 
@@ -214,6 +233,67 @@ namespace Cryptforge.Tests
             Assert.That(saved.ranked.history.Count, Is.EqualTo(fights));
             foreach (ArenaMatchData record in saved.ranked.history)
                 Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((ArenaRules.SixHeroes.Version, ArenaHash.Hex(ArenaRules.SixHeroes.Hash))));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every hero's own switch on and every hero locked, as a release build would hold them: each card that has an unlock
+        // hint shows the whole of it at its own size in at most three lines, in both languages, and every label fits. The
+        // six-card test above never saw it: three definitions were not loaded there, so those cards said only "Locked".
+        [UnityTest, Timeout(180000)]
+        public IEnumerator WithAllSixLoadedAndLockedEveryLabelFitsInBothLanguages()
+        {
+            yield return Load("on", true);
+            ArenaScreen screen = ArenaScreen.Open(_setup);
+            yield return null;
+            Assert.That(_setup.Heroes.Count, Is.EqualTo(6), "every definition is loaded");
+            foreach (bool all in new[] { true, false })
+            {
+                // All six; then as a new profile has them, the Vanguard and Ilya open and the four new heroes locked.
+                screen.TreatHeroesAs(hero => !all && (hero.Id == ArenaRules.Vanguard || hero.Id == ArenaRules.Ilya));
+                foreach (Language language in new[] { Language.English, Language.Turkish })
+                {
+                    Loc.Override = language;
+                    string where = (all ? "all locked, " : "four locked, ") + language;
+                    var problems = new List<string>();
+                    Check(screen.Panel.transform, where, problems);
+                    Assert.That(problems, Is.Empty, string.Join("\n", problems));
+                    AssertNoKeyShows(screen.Panel.transform);
+                    AssertBuildPageClear(screen);
+                    for (int i = 0; i < SixHeroes.Length; i++)
+                    {
+                        HeroDefinition hero = null;
+                        foreach (HeroDefinition held in _setup.Heroes)
+                        {
+                            if (held.Id == SixHeroes[i])
+                                hero = held;
+                        }
+                        bool locked = all || i >= 2;
+                        string at = where + ", " + SixHeroes[i];
+                        Assert.That(screen.HeroButton(i).interactable, Is.EqualTo(!locked), at);
+                        AssertCardClear(screen, i, at);
+                        Text hint = CardPart<Text>(screen, i, " Hint");
+                        if (!locked || i == 0)
+                        {
+                            // The Vanguard is open from the first run: no hint is written for it.
+                            Assert.That(hint.text, Is.Empty, at);
+                            Assert.That(screen.HeroCardText(i), Does.Contain(ArenaText.Role(SixHeroes[i])), at);
+                            continue;
+                        }
+                        Assert.That(hint.text, Is.EqualTo(_setup.UnlockHint(hero)).And.Not.Empty, at);
+                        Assert.That(screen.HeroCardText(i), Does.Contain(ArenaText.Locked), at);
+                        Rect rect = hint.rectTransform.rect;
+                        TextGenerationSettings settings = hint.GetGenerationSettings(rect.size);
+                        settings.resizeTextForBestFit = false;
+                        settings.fontSize = hint.fontSize;
+                        // In the card's own units, whatever the test window's size.
+                        settings.scaleFactor = 1f;
+                        var drawn = new TextGenerator();
+                        drawn.Populate(hint.text, settings);
+                        Assert.That(drawn.lineCount, Is.InRange(1, 3), at + ": \"" + hint.text + "\"");
+                        Assert.That(drawn.characterCountVisible, Is.EqualTo(hint.text.Length), at + ": cut at its own size");
+                    }
+                }
+            }
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -313,6 +393,38 @@ namespace Cryptforge.Tests
         }
 
         // ---- Helpers ----
+
+        // A part of a hero's card by its name's end ("Arena Hero 3 Hint").
+        private static T CardPart<T>(ArenaScreen screen, int index, string part) where T : Component
+        {
+            Transform found = screen.HeroButton(index).transform.Find("Arena Hero " + index + part);
+            Assert.That(found, Is.Not.Null, "Arena Hero " + index + part);
+            return found.GetComponent<T>();
+        }
+
+        // On one card as shown: every word inside the card and right of the niche (the locked tag inside the niche), and no
+        // two words over each other.
+        private static void AssertCardClear(ArenaScreen screen, int index, string where)
+        {
+            Canvas.ForceUpdateCanvases();
+            var card = (RectTransform)screen.HeroButton(index).transform;
+            Rect area = WorldRect(card);
+            Rect niche = WorldRect(CardPart<RectTransform>(screen, index, " Niche"));
+            var words = new List<(string Name, Rect Area)>();
+            foreach (Text text in card.GetComponentsInChildren<Text>())
+            {
+                if (string.IsNullOrEmpty(text.text))
+                    continue;
+                Rect rect = WorldRect(text.rectTransform);
+                Assert.That(rect.xMin >= area.xMin && rect.xMax <= area.xMax && rect.yMin >= area.yMin && rect.yMax <= area.yMax,
+                    Is.True, where + ": " + text.name + " inside the card");
+                bool inNiche = rect.xMin >= niche.xMin && rect.xMax <= niche.xMax && rect.yMin >= niche.yMin && rect.yMax <= niche.yMax;
+                Assert.That(text.name.EndsWith("Locked Label") ? inNiche : !rect.Overlaps(niche), Is.True, where + ": " + text.name);
+                foreach ((string other, Rect taken) in words)
+                    Assert.That(rect.Overlaps(taken), Is.False, where + ": " + text.name + " clear of " + other);
+                words.Add((text.name, rect));
+            }
+        }
 
         private static Text PageText(ArenaScreen screen, string name)
         {

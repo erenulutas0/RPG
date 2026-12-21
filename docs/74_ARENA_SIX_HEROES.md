@@ -593,7 +593,8 @@ let the player take a new hero, turn on that hero's own switch too:
     adb shell "echo on > /sdcard/Android/data/com.cryptforge.prototype/files/development/arena-six.txt"
     adb shell "echo on > /sdcard/Android/data/com.cryptforge.prototype/files/development/nix.txt"
 
-**The six cards.** The two cards are laid out exactly as before: same loop, same numbers. Six cards stand three across in two
+**The six cards.** (The three-across grid below was replaced by layout B on 2026-12-22: see "Layout B" at this section's end.)
+The two cards are laid out exactly as before: same loop, same numbers. Six cards stand three across in two
 rows, in the weapon chips' columns: 310 x 196 each, rows 208 apart. In each card the portrait fills the top 55 % and the name
 and its second line sit under it. A hero with no portrait loaded (a rival only) has its words across the whole card. The grid
 ends at 634, which is 174 lower than the two cards' 460. Every row under it moves down by those 174: the weapon, lines and
@@ -637,3 +638,29 @@ for its art alone - the run's, else the development hero's own from Resources, i
 through it, so Orr, Tess and Sable fight in their own rendered sets. `Playable` still reads the run's roster only. A hero with no
 definition anywhere keeps the painted Vanguard. The shipped table never reaches the load. Tests: PlayMode
 `ARivalWhoseOwnSwitchIsOffIsDrawnAsItself`, EditMode `ADevelopmentHerosDefinitionIsFoundByItsId`.
+
+### Layout B: two across, with a role and the whole hint (2026-12-22)
+
+The owner's review page (`ArtDirection/2026-12-17/arena-six/README.md`) found three faults in the three-across grid: a locked
+hero's hint was cut, the heroes were small or missing, and nothing said what a hero does. Its option B is built, behind the same
+`arena-six.txt`. Without the switch the two cards are built by the same lines as before.
+
+- **`ArenaHeroCard`** is the card: 470 x 144, two across at x 20 and 510, rows 154 apart from y 230. The rows below move down by
+  222 (174 before); the policy chips end at 1,606 and Continue stays at 1,650.
+- **On it:** the portrait in the forge's niche; the name (36); then the character's own name and two tags, the role and
+  Melee or Ranged. The reach is the hero's own weapon's (`ArenaWeapon.Kites`), not the weapon picked below: the Vanguard reads
+  Melee with a Staff too.
+- **Locked, and held by the run:** the unlock hint takes the place of the second name and the tags, in a label of its own at 22
+  (18 at least). All six hints take at most three lines at 22 in both languages.
+- **Locked because its own switch is off** (a rival only): its face, name and tags, and "Locked", but no hint, since no feat opens
+  it in that run. In the Editor and a development build every hero the run holds is open, so on the phone this is the locked card
+  one sees; the hint card needs a release build's answer (the tests give it through `TreatHeroesAs`).
+- **Two changes against the review's picture.** Its flat silhouette (.17) vanished on the locked plate's dark niche, so a locked
+  hero stands in shade instead (.46, .45, .56); and the padlock hangs in the niche's corner, not over the hero.
+- **The words** are eight drafts, docs/83 section 7.
+
+**Checked without Unity** (the editor was down): `ArtDirection/2026-12-22/arena-b-built/render.py` draws the page from the rects in
+`ArenaHeroCard.cs`, the words in `Strings.txt` and the game's plates and figures. No label shrinks or is cut, in either language.
+**Written, not run:** PlayMode `TheSwitchShowsSixHeroCards...` (the new places, tags and portraits) and
+`WithAllSixLoadedAndLockedEveryLabelFitsInBothLanguages`, the state the earlier fit check never reached. **Run:**
+`ArenaViewTextTests.EachOfTheSixHeroesHasItsRoleAndItsReach` in Tools/CombatChecks.
