@@ -2,5 +2,12 @@
   "name": "Project.Gameplay",
   "rootNamespace": "Cryptforge",
   "references": ["UnityEngine.UI", "Cryptforge.Arena"],
-  "autoReferenced": true
+  "autoReferenced": true,
+  "versionDefines": [
+    {
+      "name": "com.unity.modules.audio",
+      "expression": "1.0.0",
+      "define": "CRYPTFORGE_AUDIO"
+    }
+  ]
 }

@@ -624,5 +624,12 @@
     <Compile Include="GraphDiff.cs" />
     <Compile Include="DescentSimulation.Restore.cs" />
     <Compile Include="ClimbRestoreTests.cs" />
+    <!-- docs/85: the sounds (development/sound.txt) - the director and its book, the generated clips against the rules' own
+         telegraphs, and on demand a minute of play and a horde for Tools/Audio/mix.py (SoundMinuteResearch). -->
+    <Compile Include="../../Assets/_Project/Scripts/Sound/*.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/SoundDirectorTests.cs" />
+    <Compile Include="SoundClips.cs" />
+    <Compile Include="SoundClipTests.cs" />
+    <Compile Include="SoundMinuteResearch.cs" />
   </ItemGroup>
 </Project>

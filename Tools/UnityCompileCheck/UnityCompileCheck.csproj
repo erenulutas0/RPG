@@ -14,6 +14,13 @@
   The arena's core is an assembly of its own in Unity (Cryptforge.Arena, no engine references, docs/55 section 5.1): it is
   compiled apart by Arena/Cryptforge.Arena.csproj, with nothing of Unity's or the game's to lean on, and referenced here as
   Project.Gameplay and Project.EditModeTests reference its asmdef - so its folder stays out of this project's glob.
+
+  Unity gives scripts only the built-in modules Packages/manifest.json names, and these two are not in it: naming one of their
+  types fails the real build (AndroidJavaClass did, 2026-12-04), so they are kept out of the references here too. The sound
+  player waits for the first behind CRYPTFORGE_AUDIO (Project.Gameplay.asmdef, docs/85); to check it as Unity would compile it
+  with the module enabled:
+
+    dotnet build Tools/UnityCompileCheck/UnityCompileCheck.csproj -p:AudioModule=true
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -22,6 +29,7 @@
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DefineConstants>UNITY_INCLUDE_TESTS;UNITY_ANDROID</DefineConstants>
+    <DefineConstants Condition="'$(AudioModule)' == 'true'">$(DefineConstants);CRYPTFORGE_AUDIO</DefineConstants>
     <NoWarn>CS0649;CS0414;CS0169;CS0067</NoWarn>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <OutputType>Library</OutputType>
@@ -43,6 +51,8 @@
     <!-- The Android module's Editor assemblies, for the release build's debug symbols (docs/61). -->
     <Reference Include="$(UnityEditorRoot)/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll" />
     <Reference Include="$(UnityEditorRoot)/Data/PlaybackEngines/AndroidPlayer/Unity.Android.Types.dll" />
+    <Reference Remove="$(UnityEditorRoot)/Data/Managed/UnityEngine/UnityEngine.AndroidJNIModule.dll" />
+    <Reference Remove="$(UnityEditorRoot)/Data/Managed/UnityEngine/UnityEngine.AudioModule.dll" Condition="'$(AudioModule)' != 'true'" />
     <Reference Include="$(UnityLibrary)/ScriptAssemblies/UnityEngine.UI.dll" />
     <Reference Include="$(UnityLibrary)/ScriptAssemblies/UnityEngine.TestRunner.dll" />
     <Reference Include="$(UnityLibrary)/PackageCache/com.unity.ext.nunit@*/net40/unity-custom/nunit.framework.dll" />

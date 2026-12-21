@@ -11,6 +11,7 @@ using Cryptforge.Monetisation;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using Cryptforge.Save;
+using Cryptforge.Sound;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -162,6 +163,8 @@ namespace Cryptforge.Core
         public AshTideService AshTide { get; private set; }
         // The foundry gate boss's slams (WardenRule).
         public WardenSlamService Warden { get; private set; }
+        // The run's sounds (docs/85); null without development/sound.txt, or where nothing can play them.
+        public SoundStage Sound { get; private set; }
         // The Mirror Sentries' guards (MirrorGuardRule): their turn, their budget and the reflection they pay the hero.
         public MirrorGuardService Mirrors { get; private set; }
         // The Gloam Gardens' own enemies (docs/52): the Cinder Bloom's cycle, its rooting and its held maul.
@@ -628,6 +631,9 @@ namespace Cryptforge.Core
             telemetry.WatchFoundry(Altars, Pit, () => HeroStats.Difficulty);
             if (Achievements != null)
                 Achievements.WatchFoundry(Altars, Pit, Warden);
+            // docs/85 (development/sound.txt): the sounds, over the events every view above listens to. Presentation only.
+            if (DevelopmentStart.Sound())
+                Sound = SoundStage.Create(this, _attack, _hero, _ability);
             if (movement != null && DevelopmentStart.Autopilot())
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
