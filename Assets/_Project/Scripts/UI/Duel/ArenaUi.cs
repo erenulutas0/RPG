@@ -49,6 +49,30 @@ namespace Cryptforge.UI
         // Opaque along its top edge, clear along its bottom: a shade laid over an edge.
         public Sprite Fade { get; }
         public bool Painted => _screens != null;
+        // The forge chooser's niche round a hero (sliced); null without the art.
+        public Sprite PortraitFrame => _screens != null ? _screens.PortraitFrame : null;
+
+        // The six heroes' cards' own shapes (ArenaHeroCard), drawn the first time one asks: a sliced tag whose rim takes the
+        // image's colour whole and whose face takes a third of it, and a padlock.
+        private Sprite _tag;
+        private Sprite _padlock;
+        public Sprite Tag => _tag != null ? _tag : _tag = MakeSprite("Arena Tag", 28, (x, y) => Mathf.Clamp01((1f - Corner(x, y, .93f)) * 14f),
+            (x, y) => Mathf.Lerp(1f, .34f, Mathf.Clamp01((.86f - Corner(x, y, .93f)) * 14f)), 13f);
+        public Sprite Padlock => _padlock != null ? _padlock : _padlock = MakeSprite("Arena Padlock", 64, (x, y) =>
+        {
+            // The body below, the shackle's ring over it on two straight legs.
+            float body = Corner(x / .62f, (y + .38f) / .5f, .2f);
+            float arch = Mathf.Sqrt(x * x + Mathf.Max(0f, y - .4f) * Mathf.Max(0f, y - .4f));
+            float shackle = y > -.2f ? Mathf.Abs(arch - .38f) : 1f;
+            return Mathf.Clamp01(Mathf.Max((1f - body) * 16f, (.1f - shackle) * 32f));
+        });
+
+        // How far (x, y) stands across a -1..1 square with round corners: 1 on its edge.
+        private static float Corner(float x, float y, float radius)
+        {
+            float dx = Mathf.Max(0f, Mathf.Abs(x) - (1f - radius)), dy = Mathf.Max(0f, Mathf.Abs(y) - (1f - radius));
+            return Mathf.Max(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), 1f - radius + Mathf.Sqrt(dx * dx + dy * dy));
+        }
 
         private Material _flash;
         private bool _flashLoaded;
@@ -73,8 +97,10 @@ namespace Cryptforge.UI
             }
         }
 
-        // A square sprite drawn by alpha(x, y) over -1..1 on both axes, white.
-        private Sprite MakeSprite(string name, int size, Func<float, float, float> alpha)
+        // A square sprite drawn by alpha(x, y) over -1..1 on both axes, white or shade(x, y) grey; sliced this many pixels in
+        // from every side where border says so.
+        private Sprite MakeSprite(string name, int size, Func<float, float, float> alpha, Func<float, float, float> shade = null,
+            float border = 0f)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[size * size];
@@ -84,12 +110,16 @@ namespace Cryptforge.UI
                 {
                     float u = (x + .5f) / size * 2f - 1f;
                     float v = (y + .5f) / size * 2f - 1f;
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(alpha(u, v))));
+                    byte grey = shade != null ? (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(shade(u, v))) : (byte)255;
+                    pixels[y * size + x] = new Color32(grey, grey, grey, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(alpha(u, v))));
                 }
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f);
+            var sprite = border > 0f
+                ? Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect,
+                    new Vector4(border, border, border, border))
+                : Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f);
             sprite.name = name;
             _owned.Add(texture);
             _owned.Add(sprite);

@@ -64,6 +64,31 @@ namespace Cryptforge.UI
             return Loc.Text(ContentKeys.Key(heroId, ContentKeys.Name), english);
         }
 
+        // What each of the six heroes does, in a word, on its card (docs/74 section 12's layout B; docs/83 section 7's drafts,
+        // behind development/arena-six.txt). Empty for any other hero.
+        public static string Role(string heroId)
+        {
+            switch (heroId)
+            {
+                case ArenaRules.Vanguard: return Loc.Text("arena.role.vanguard", "Front line");
+                case ArenaRules.Ilya: return Loc.Text("arena.role.cinder_arcanist", "Burner");
+                case ArenaRules.Riftblade: return Loc.Text("arena.role.riftblade", "Bloodletter");
+                case ArenaRules.Bastion: return Loc.Text("arena.role.bastion", "Bulwark");
+                case ArenaRules.Voltwright: return Loc.Text("arena.role.voltwright", "Artillery");
+                case ArenaRules.Beaconkeeper: return Loc.Text("arena.role.beaconkeeper", "Hunter");
+                default: return string.Empty;
+            }
+        }
+
+        // Whether a hero fights near or far, by its own weapon under the rules: one that keeps its reach (ArenaWeapon.Kites) is
+        // ranged. Empty for a hero the rules do not know.
+        public static string Reach(ArenaRules rules, string heroId)
+        {
+            ArenaWeapon own = rules.Weapon(rules.Hero(heroId)?.StartingWeaponId);
+            return own == null ? string.Empty
+                : own.Kites ? Loc.Text("arena.reach.ranged", "Ranged") : Loc.Text("arena.reach.melee", "Melee");
+        }
+
         public static string WeaponName(string weaponId) =>
             Loc.Text(ContentKeys.Key(weaponId, ContentKeys.Name),
                 (ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId))?.Name ?? weaponId);

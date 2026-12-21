@@ -540,6 +540,14 @@ arena.policy.bold	Bold	Atak	Autopilot policy.
 arena.policy.careful	Careful	Temkinli	Autopilot policy.
 arena.policy.bold_note	Uses each skill as soon as it can land	Her yeteneği isabet edebildiği an kullanır	Under the policy's name.
 arena.policy.careful_note	Waits for each skill's moment	Her yetenek için doğru anı bekler	Under the policy's name.
+arena.role.vanguard	Front line	Ön saf	DRAFT (docs/83 section 7), the owner reviews it. The Vanguard's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.cinder_arcanist	Burner	Yakıcı	DRAFT (docs/83 section 7), the owner reviews it. Ilya's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.riftblade	Bloodletter	Kanatıcı	DRAFT (docs/83 section 7), the owner reviews it. Nix's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.bastion	Bulwark	Kale	DRAFT (docs/83 section 7), the owner reviews it. Orr's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.voltwright	Artillery	Topçu	DRAFT (docs/83 section 7), the owner reviews it. Tess's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.beaconkeeper	Hunter	Avcı	DRAFT (docs/83 section 7), the owner reviews it. Sable's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.reach.melee	Melee	Yakın	DRAFT (docs/83 section 7), the owner reviews it. The tag beside the role: the hero's own weapon fights near.
+arena.reach.ranged	Ranged	Menzilli	DRAFT (docs/83 section 7), the owner reviews it. The tag beside the role: the hero's own weapon fights far.
 arena.skill.forge_burst	Forge Burst	Ocak Patlaması	Skill call-out in the lane (docs/60 glossary).
 arena.skill.iron_resolve	Iron Resolve	Demir İrade	Skill call-out in the lane.
 arena.skill.shield_rush	Shield Rush	Kalkan Hücumu	Skill call-out in the lane.

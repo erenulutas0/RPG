@@ -311,6 +311,25 @@ namespace Cryptforge.Tests
                 Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "A release build ignores it.");
         }
 
+        // docs/73 task 68: a development hero's definition is found by its id for its art, its switch on or off (none is on
+        // here), and no other id names one: the arena then falls back to the painted Vanguard.
+        [Test]
+        public void ADevelopmentHerosDefinitionIsFoundByItsId()
+        {
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            foreach (string id in new[] { "hero_riftblade", "hero_bastion", "hero_voltwright", "hero_beaconkeeper" })
+            {
+                string path = DevelopmentStart.DevelopmentHeroResourcePath(id);
+                Assert.That(DevelopmentStart.DevelopmentHeroResourcePaths, Does.Contain(path), id);
+                var hero = UnityEngine.Resources.Load<Cryptforge.Content.HeroDefinition>(path);
+                Assert.That(hero, Is.Not.Null, path);
+                Assert.That(hero.Id, Is.EqualTo(id), path);
+                Assert.That(hero.RenderedArt != null && hero.RenderedArt.IsValid, Is.True, id + "'s own rendered set");
+            }
+            foreach (string id in new[] { null, string.Empty, "hero_vanguard", "hero_cinder_arcanist", "bastion", "hero_none" })
+                Assert.That(DevelopmentStart.DevelopmentHeroResourcePath(id), Is.Null, id ?? "null");
+        }
+
         // docs/73 task 51's arena-six.txt (docs/74 section 12): any text in it but "off" has the local arena fight under the
         // six heroes' table, ArenaTables.Local(true); no file, nothing in it or "off" is ArenaRules.Current itself, the very
         // object every default reads. A release build ignores the file.

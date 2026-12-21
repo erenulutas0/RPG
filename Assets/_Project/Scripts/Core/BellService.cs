@@ -31,6 +31,8 @@ namespace Cryptforge.Core
     // blow scale), Nine TollOnNine of his maximum, every other enemy TollOnEnemies. As each of his waves ends in phase two
     // the pillar whose shadow lies nearest the hero is hushed for the next toll (ChoirmasterRule.HushedPillar, NineCount.Hush;
     // Hushed). The simulation reads his waves through the same bodies (DescentSimulation.Nine.cs).
+    // It runs after every strike of the frame and where the pit's does (AltarService says the whole order).
+    [DefaultExecutionOrder(12)]
     public sealed class BellService : MonoBehaviour
     {
         // The bell as the telemetry's killer (run_end's killed_by:bell_toll) when a toll fells the hero.
