@@ -32,7 +32,7 @@ public sealed class SuiteTests
     public void EveryPartOfASuiteIsInTheRepository()
     {
         string repo = Repo();
-        foreach (string project in new[] { Suite.CombatChecks, Suite.Server })
+        foreach (string project in new[] { Suite.CombatChecks, Suite.Server, Suite.TelemetryReport })
         {
             Suite suite = Suite.Of(project);
             Assert.That(File.Exists(Path.Combine(repo, suite.Project)), project);
@@ -65,5 +65,16 @@ public sealed class SuiteTests
         Assert.That(report, Does.Contain("| SURVIVED | `Rules/A.cs:3:5` | boundary: `<` -> `<=` |"));
         HashSet<string> again = Again.Survivors(report);
         Assert.That(again, Is.EquivalentTo(new[] { Again.Line(lives, "SURVIVED", work) }));
+    }
+
+    [Test]
+    public void AFilterIsWrittenAsNUnitsOwn()
+    {
+        Assert.That(Filter.ToXml("FullyQualifiedName~ArenaTests"), Is.EqualTo("<filter><test re=\"1\">ArenaTests</test></filter>"));
+        Assert.That(Filter.ToXml("FullyQualifiedName~A.B|Name!~C&(FullyQualifiedName~D|Name~E)"),
+            Is.EqualTo("<filter><or><test re=\"1\">A\\.B</test><and><not><name re=\"1\">C</name></not>" +
+                       "<or><test re=\"1\">D</test><name re=\"1\">E</name></or></and></or></filter>"), "`&` binds closer than `|`");
+        foreach (string bad in new[] { "", "Category=Slow", "FullyQualifiedName~A)", "(FullyQualifiedName~A", "FullyQualifiedName~A||Name~B" })
+            Assert.Throws<ArgumentException>(() => Filter.ToXml(bad), bad);
     }
 }

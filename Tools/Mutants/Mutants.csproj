@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Mutation testing of our own (docs/73 task 39): no package. -->
+  <!-- Mutation testing of our own (docs/73 task 39): no mutation package. NUnit, the tests' own version, runs them (Fast.cs). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
@@ -9,6 +9,9 @@
     <AssemblyName>Cryptforge.Mutants</AssemblyName>
     <RootNamespace>Cryptforge.Mutants</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" Version="3.14.0" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />
   </ItemGroup>
