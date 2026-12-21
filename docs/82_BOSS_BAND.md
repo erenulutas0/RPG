@@ -339,7 +339,7 @@ about 55 s with health about x1.37 on floor 4 and x1.19 on floor 5, against the 
 
 ### 9.1 Written before the reads
 
-**The tools.** `Tools/BossBand/`: `read_parts.py` (the single-threaded parts), `size.py`, `band.py`. They give sections 4-6's
+**The tools.** `Tools/BossBand/`: `read_parts.py` (the read in parts), `size.py`, `band.py`. They give sections 4-6's
 numbers from the same CSVs (checked: the same tables, `band.py` with the deaths by floor added).
 
 **The words.** `nine=S:H` and `astro=S:H` after `g3h` set one new floor's gate: the health share S, and the harm H on its blow and

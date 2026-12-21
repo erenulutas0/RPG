@@ -1,12 +1,12 @@
-"""docs/82: one read of the whole climb (WholeClimbResearch), as single-threaded processes side by side.
+"""docs/82: one read of the whole climb (WholeClimbResearch) in parts, several processes side by side.
 
 usage: python Tools/BossBand/read_parts.py <CombatChecks.dll> <out folder> <lever words> [--heroes id,id] [--cohorts a,b]
            [--first N] [--last N] [--part N] [--processes N] [--normal N] [--confirm]
 
-Why processes and not FOUNDRY_PARALLEL: the in-process parallel read stalled (docs/82 section 4), and parts can be stopped
-and taken up again. A part is one hero, one cohort and --part seeds, in its own folder under <out>/parts; a part whose CSV
-is there is not run again, so the same command goes on where a stopped read left off. The processes run at idle priority,
-but for --normal of them: on a machine others keep busy an idle process gets next to nothing.
+Why parts: one process at any FOUNDRY_PARALLEL gives the same rows (docs/82 section 4) but writes them at its very end; parts can
+be stopped and taken up again. A part is one hero, one cohort and --part seeds on one thread, in its own folder under
+<out>/parts; a part whose CSV is there is not run again, so the same command goes on where a stopped read left off. The
+processes run at idle priority, but for --normal of them: on a machine others keep busy an idle process gets next to nothing.
 When every part is in, the parts are joined into <out>/whole-climb.csv, which band.py and size.py read.
 
 Build the dll into a folder of its own first, so that a later build does not change the code under a read:
