@@ -151,6 +151,28 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // Floor 1's own spill (PitEruptionRule.On, docs/77 section 4) reaches the scene: the glow comes as early as it is set to
+        // and the hero loses the share it is set to.
+        [UnityTest, Timeout(90000)] public IEnumerator FloorOnesSpillWarnsAndBurnsAsItIsSet()
+        {
+            yield return Load("foundry");
+            var setup=Object.FindFirstObjectByType<CombatSetup>();var encounter=setup.Encounters;
+            var heroInput=Object.FindFirstObjectByType<HeroMovementInput>();var hero=heroInput.GetComponent<Health>();
+            Assert.That(encounter.FloorNumber,Is.EqualTo(1));
+            setup.Pit.FloorOne=new PitEruptionTuning(3f,.02f);
+            yield return Until(()=>encounter.AliveEnemyCount>0,20);
+            FoundryMap.ToFloor(FoundryMap.PitWest-1.2f,8,out float x,out float y);
+            heroInput.transform.position=new Vector3(x,ArenaFloor.WorldY(y),0);
+            float full=hero.Current;
+            yield return Until(()=>setup.Pit.Clock.IsWarning,20);
+            Assert.That(setup.Pit.Clock.Seconds,Is.LessThan(PitEruptionRule.Period-PitEruptionRule.Warning),"The glow comes before the built one would.");
+            bool erupted=false;setup.Pit.Erupted+=()=>erupted=true;
+            yield return Until(()=>erupted,8);
+            Assert.That(erupted,Is.True);
+            Assert.That(hero.Current,Is.EqualTo(full-hero.Maximum*.02f).Within(.01f),"The spill takes what it is set to.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // Living wave enemies whose floor point lies in the band - the ones the warning holds.
         private static int InBand(EncounterController encounter)
         {

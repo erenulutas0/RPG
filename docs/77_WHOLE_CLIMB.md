@@ -167,7 +167,7 @@ docs/73 task 58: rows 2-4 of section 3's table, read again under docs/56's bar. 
 | (a) The pit | `pit1=harm:0.05` (as built 0.1 of the maximum) | The first spills sting and are survived, so the lesson costs health and not the run. Nothing about reading the glow gets easier; floor 2 charges the full price |
 | (b) The Anvil | `decline=gravity_anvil` | No change for the player: a measuring switch. The pilot passes over every Anvil card and takes its next choice. The same seeds with and without it say what the weapon is worth, and no climb is counted for having lived long enough to be offered one |
 | (c) The Bastion | `orr=plate:0` (as built 11) | Orr's mercy is earned: Molten Guard's timing keeps blows off, not simply being Orr. His halo then fills from the guard alone |
-| (c) The Bastion | `orr=health:100` (as built 130) | Orr stands no deeper than the Vanguard, and each red mark ignored costs him what it costs her. Plate, halo and guard stay his |
+| (c) The Bastion | `orr=health:100` (as built 130) | Orr stands no deeper than the Vanguard, and each red mark ignored costs him what it costs the Vanguard. Plate, halo and guard stay his |
 
 - Two candidates at most for each finding (docs/56 rule 4). docs/69 5.7 already saw that health 120 or 140 barely moves Orr and that the plate
   does (it was 25 then), so health is tried at a long step.
