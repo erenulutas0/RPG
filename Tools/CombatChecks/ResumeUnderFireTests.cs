@@ -612,6 +612,39 @@ namespace Cryptforge.Tests
             }
         }
 
+        // End climb on the resume offer (CombatSetup.EndTheKeptClimb): the ledger's mark is saved, then the checkpoint goes. A
+        // kill at any step leaves the climb to be offered again or over, and what its gates banked in the profile either way.
+        [Test]
+        public void EndingAKeptClimbIsAllOrNothing()
+        {
+            int seed = Seeds[0];
+            (List<Image> steps, string uncut) = Uncut(seed, RunOutcome.Extracted);
+            foreach (Image gate in steps.Where(step => step.Settled && step.At.EndsWith("checkpoint", StringComparison.Ordinal)))
+            {
+                Put(gate);
+                UnsavedProfile.Clear();
+                string kept = OnDisk();
+                Launch offered = Open(seed, false);
+                Assert.That(offered.Resumed, Is.True, offered.Refused);
+                _steps = new List<Image> { Read("the offer") };
+                offered.Profile.Gear.EndClimb(seed);
+                Assert.That(Save(offered.Profile, _store, "the ledger's mark"), Is.True);
+                Watch("the clear", RunCheckpointStore.FileName, _climb.Clear);
+                List<Image> ending = _steps;
+                _steps = null;
+                int over = 0;
+                foreach (Image step in ending)
+                {
+                    Put(step);
+                    (string holdings, Launch launch) = Relaunch(seed, RunOutcome.Extracted);
+                    Assert.That(holdings, Is.EqualTo(launch.Resumed ? uncut : kept), $"{gate.At}, {step.At}");
+                    Assert.That(launch.Resumed && over > 0, Is.False, $"{gate.At}, {step.At}: over, and offered again");
+                    over += launch.Resumed ? 0 : 1;
+                }
+                Assert.That(over, Is.GreaterThan(1));
+            }
+        }
+
         // The same in one session whose saves all fail: the ended climb's profile, and then the next climb's, are held in memory
         // over the scene's reloads, and the disk's is older than the checkpoint. The profile in hand is not: it says that the
         // climb ended, or that another one began.

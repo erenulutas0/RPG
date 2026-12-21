@@ -1235,6 +1235,7 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
 | `ADamagedCopyIsSkippedAndTheClimbGoesOnFromTheOthers` | every byte changed and every cut of the profile, the checkpoint and their backups, read in memory; a sample played on |
 | `AGateWhoseCheckpointCouldNotBeWrittenKeepsTheLastOne` | fault 3 |
 | `AnEndedClimbIsNeverPlayedAgain`, `AnEndedClimbTheDiskDoesNotKnowOfIsNotPlayedAgainInItsSession` | an ended climb, its checkpoint undeletable, its end saved or held in memory |
+| `EndingAKeptClimbIsAllOrNothing` | End climb on the offer (section 15): offered again, or over |
 | `ACheckpointWhoseRestoreFailedIsNotReadAgainThisSession` | fault 4 |
 | `LootLedgerTests`: `TheResultScreenTellsTheWholeClimbsItems`, `TheRunBankLinesSayWhatTheProfileTook`, `WhatTheProfilesFileLostIsBankedOnTheResume` | the lists and lines above |
 | `ClimbRestoreTests.TheUnlocksFeatsAreRestored` | the feats |
