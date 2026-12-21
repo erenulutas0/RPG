@@ -1,5 +1,7 @@
 # Notes for the Play and AdMob reviewers (draft, 2026-11-19)
 
+**Not for the first closed test** (2026-12-22): that build has no SDK; its answers are in `closed-test-forms.md`.
+
 Where these go:
 
 - **Play Console > Policy > App content > App access**: choose "All functionality in my app is available without any

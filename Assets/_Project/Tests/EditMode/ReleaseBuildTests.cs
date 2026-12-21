@@ -165,6 +165,8 @@ namespace Cryptforge.Tests
             Assert.That(plan[ReleaseSettings.ApplicationIdentifier], Is.EqualTo("com.example.game"));
             Assert.That(plan[ReleaseSettings.VersionName], Is.EqualTo("2.3.4"));
             Assert.That(plan[ReleaseSettings.VersionCode], Is.EqualTo("56"));
+            Assert.That((plan[ReleaseSettings.DebugSymbolLevel], plan[ReleaseSettings.DebugSymbolFormat]),
+                Is.EqualTo(("SymbolTable", "IncludeInBundle")), "Play reads the native crashes' symbols from the bundle.");
         }
 
         [Test]

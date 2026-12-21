@@ -639,6 +639,8 @@ older files as before):
    (`FakeStoreEntitlements.ConfigureForBuild`: every purchase fails, and the boot's query takes back a skip a development
    build cached), so no free +50 % and no free skip enter a release build or its data before the SDKs (docs/61).
    `MonetisationRuntime.DevelopmentBuildOverride` lets a test stand for a release build.
+   **Since 2026-12-22** the release build does not show them either: `FakeAdConsent.ConfigureForBuild` refuses, so the offer is
+   `NoConsent` (no row, no button), and the pause overlay leaves the skip out (`MonetisationRuntime.SkipOnSale`).
 5. **Any screen the game opens keeps the session** (7.5): the store's purchase sheet as well as the video.
 6. **Consent gates attempts too** (7.2): `NoConsent`, no button and no attempt without `CanRequestAds`.
 7. **Time away counts the phone's sleep**: `SessionClock`'s allowance, `app_foreground.background_sec` and

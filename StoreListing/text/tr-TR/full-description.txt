@@ -1,0 +1,26 @@
+Cryptforge, dikey ekranda oynanan, tek oyunculu bir aksiyon roguelite. Kat kat yukarı tırmanırken sürü üstüne gelir: dayan, güçlen, ganimetini sağ salim çıkar. Sonra eşyanı Örs'te +9'a kadar bas. Eşyan asla kırılmaz.
+
+Sefer
+- Kahramanın kendi saldırır. Sol başparmağınla yön verir, sağ başparmağınla yeteneğini kullanırsın.
+- Dökümhane'den başla, Cıva Mahzenleri'nden ve Loş Bahçeler'den geç, Son Sürü'yle yüzleş.
+- Her seviye atlayışında kartlardan birini seç: yeni silahlar, kitaplar, evrimler.
+- Kapıları Ocak Bekçisi, Cam Naibi ve Kök Ana Myrr tutar.
+- Durakta karar ver: altınını alıp çık ya da tırman. Düşersen o katın altınının bir kısmı gider; bulduğun eşyalar seninle kalır.
+
+Örs, basma ve efsun
+- Silah, zırh, tılsım, yüzük; Sıradan'dan Altın'a dört nadirlik.
+- Başarı şansı düğmenin üstünde yazar. Tutmayan basma eşyanı kırmaz, seviyesini düşürmez; +3'e kadar her basma tutar.
+- Her tutmayan basma örsün hafızasını doldurur. Hafıza dolunca sıradaki basma kesin tutar.
+- Efsunları yenile: eskiyi tut ya da yeniyi al.
+
+Kahramanlar
+- Vanguard ön safı tutar. Ocak Patlaması yakındaki her düşmanı savurur.
+- Ilya Kest, Cinder Arcanist: her vuruşu bir düşmanı tutuşturur, Pota Ağzı yananları patlatır.
+
+Arena
+- Kahramanını, kendi eski kahramanlarına ve oyunun ürettiği rakiplere karşı otomatik düellolarda dene. Arena telefonunda oynanır, çevrimiçi değildir.
+
+Adil oyun
+- Oyun ücretsiz. Güç satılmaz; her şey oynayarak kazanılır.
+- Bu sürümde reklam ve satın alma yok.
+- Hesap gerekmez, çevrimdışı oynanır. Türkçe ve İngilizce.
