@@ -145,15 +145,37 @@ cohorts. g3h covers all six heroes. A and B cover the docs/69 three (`WHOLE_HERO
 2 and 4 floors, and P0a's Outworks probe. Every CSV and report is the same byte for byte, except `foundry-batch.md`. Its two
 differences are the run's clock (the header's time, and the ms-per-run column).
 
-**The in-process parallel read stalled.**
-- The first g3h read ran section 4's command as the previous agent wrote it (one process, `FOUNDRY_PARALLEL=6`). After 62 minutes
-  it had not finished its first cell (the Vanguard careful, 2,000 seeds), and its six threads stayed busy.
-- The same cell, run single-threaded in 500-seed and 100-seed processes, finishes each part in 2-8 minutes. No seed hangs.
-- Single-threaded parts also reproduce docs/77's rows exactly: seeds 1-100, the Vanguard and Sable, clumsy, every column.
-- So the parallel harness races on something shared, and section 2's `PlacePack` throw is probably the same race. Not chased.
-  Until it is, read the whole climb single-threaded.
+**The in-process parallel read did not hang: it was silent** (docs/73 task 56, 2026-12-22; this replaces the note that called it
+a race).
+- What was seen: the first g3h read, in one process at `FOUNDRY_PARALLEL=6`, had printed nothing after 62 minutes while its six
+  threads stayed busy. It was taken to be stuck in its first cell and stopped.
+- Why nothing was printed: `dotnet test` shows none of a test's own lines at its usual verbosity, and the tables are written once,
+  at the very end. The same short read prints no cell line without `--logger "console;verbosity=detailed"`, and every one with it.
+  The first read of today was as silent: section 2's throw, 27 minutes in, was its third cell, not its first.
+- The same cell again (the same binary, the same lever, 2,000 seeds, 6 threads in one process) took **13.3 minutes** on a machine
+  busy with other work. **All 2,000 rows are the single-threaded parts' rows, byte for byte.** At that pace 62 minutes is four or
+  five of the read's 24 cells.
+- No climb writes anything its threads share. Every object the static fields, the heroes, the levers and the floors' chain reach
+  is the same before and after climbs of docs/77's game, g3h, the default batch, P0a's Outworks and the open map.
+- Nor do the threads slow each other: 24 climbs took 18.7 s on one thread and 2.8 s on nine, with 0.2 s of garbage collection,
+  and nine threads burn no more processor time than one (13-14 s against 13-17 s). Server GC is no faster.
+- Priority can make a read look stuck: beside other jobs at normal priority, one hero's 50 careful climbs took 24 minutes, nearly
+  all of it at idle or below-normal priority; the next 150 climbs, at normal, took 3.
 
-**So every read here was run single-threaded**, 6 processes at a time (`E:/lead-tmp/t47/chunkrun.sh`):
+Pinned by `ParallelClimbTests`: nine threads against one, bit for bit and within ten times its processor time; nothing shared is
+written; a read says how far it is. With one buffer of `FoundryPursuit` made static on purpose, the first two fail.
+
+**So a whole read may run in one process** at any `FOUNDRY_PARALLEL`. It now writes `<tag>progress.txt` in `FOUNDRY_OUT`, a line
+each tenth of a cell. The other research reads still print their progress to the console only: run those with
+`--logger "console;verbosity=detailed"`. Parts are still useful to resume a read that was stopped.
+
+**Which earlier reads could a race have touched? None was found.** docs/77's seeds 1-50 (9 threads; all
+six heroes and four cohorts), read again one run at a time, are the same 1,200 rows, and this page's reads ran one thread a
+process. docs/71's old files were not read again; its six-stage climb (`kept,tiered`) and the default batch on 4 floors,
+seeds 1-20 of today's code, give the same rows on 1 and on 4 threads.
+
+**Every read here was run single-threaded**, 6 processes at a time (`E:/lead-tmp/t47/chunkrun.sh`), which the note above shows was
+not needed:
 - each part is one hero, one cohort and 500 seeds, with `FOUNDRY_PARALLEL=1`;
 - the parts' CSVs are joined into one;
 - g3h took 2 h (96 parts), each candidate 50 minutes (48 parts);
@@ -328,7 +350,7 @@ about 55 s with health about x1.37 on floor 4 and x1.19 on floor 5, against the 
      fitted frame (50 minutes single-threaded) before the block.
 4. **Then confirm once on 32001-35200** (3,200 seeds, docs/56 rule 1; next fresh block in docs/56 section 10): today, `aa-f1`, g3h
    (fitted) and B. One candidate is read.
-   - Run it single-threaded in parts (section 4). The in-process parallel read is not safe until its race is found.
+   - One process or parts, any thread count: the rows are the same (section 4).
    - `WHOLE_CONFIRM` names each part's own block, for example `WHOLE_FIRST=32001 WHOLE_SEEDS=500 WHOLE_CONFIRM=32001-32500`.
    - Record the block in docs/56 section 10.
 5. **If the lead does not want Sable to pay:**
