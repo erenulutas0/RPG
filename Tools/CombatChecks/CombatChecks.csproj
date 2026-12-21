@@ -581,6 +581,11 @@
     <Compile Include="MutantsProgressionTests.cs" />
     <!-- docs/73 task 39, Combat/'s rules: the survivors' rules. -->
     <Compile Include="MutantsCombatTests.cs" />
+    <!-- docs/75 section 15: the resume offer's rules, words and layout. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/ResumeOffer.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/ResumeOfferText.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/ResumeOfferLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ResumeOfferTests.cs" />
     <!-- docs/73 task 55: Localisation/, Analytics/, Monetisation/ and Core/'s pure rules - the survivors' rules. -->
     <Compile Include="MutantsLocalisationTests.cs" />
     <Compile Include="MutantsAnalyticsTests.cs" />
