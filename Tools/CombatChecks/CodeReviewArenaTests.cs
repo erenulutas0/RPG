@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Cryptforge.Arena;
+using NUnit.Framework;
+
+namespace Cryptforge.Tests
+{
+    // docs/80 section (g) (docs/73 task 63 b): the arena's save, its local ladder and its rules, attacked. The [Explicit]
+    // tests are defects left open, because their fix moves a pinned table: they fail until the lead takes it.
+    public sealed class CodeReviewArenaTests
+    {
+        private static string Put(string json, string key, string value, int which = 0)
+        {
+            Match match = Regex.Matches(json, "\"" + key + "\": (-?\\d+)")[which];
+            Group number = match.Groups[1];
+            return json.Substring(0, number.Index) + value + json.Substring(number.Index + number.Length);
+        }
+
+        private static void PlayOn(ArenaSaveData save)
+        {
+            ArenaRules rules = ArenaRules.Current;
+            ArenaBuild ranked = ArenaRivals.Ranked(9, 1, rules), open = ArenaRivals.Open(9, 1, 2000, rules);
+            foreach (int rival in ArenaLadder.Opponents(save.ranked, ArenaLadder.Offered, rules))
+                ArenaLadder.Fight(save, ArenaMode.Ranked, rival, ranked, rules);
+            foreach (int rival in ArenaLadder.Opponents(save.open, ArenaLadder.Offered, rules))
+                ArenaLadder.Fight(save, ArenaMode.Open, rival, open, rules);
+            foreach (ArenaOpenOffer offer in ArenaLadder.OpenOffers(save, open, rules))
+                ArenaLadder.FightOffer(save, offer, open, rules);
+            ArenaLadder.KeepSnapshot(save, ranked);
+            ArenaLadder.KeepSnapshot(save, open);
+        }
+
+        // g2: "nothing here is trusted on load" (ArenaSaveData), yet a rating or a fight count at an int's end came in as it
+        // stood, and the ladder threw on it (the distance to a rival at 700 is int.MinValue, which has no absolute value; the open offers'
+        // index is three times the count) or counted on into the negatives.
+        [TestCase("fights", 0, "2147483647")]
+        [TestCase("rating", 0, "-2147482948")]
+        [TestCase("rating", 0, "-2147483648")]
+        [TestCase("rating", 0, "2147483647")]
+        [TestCase("rating", 1, "-2147483648")]
+        [TestCase("rating", 1, "2147483647")]
+        [TestCase("rating", 3, "-1147483648")]
+        [TestCase("wins", 0, "2147483647")]
+        [TestCase("revision", 0, "2147483647")]
+        [TestCase("rung", 0, "2147483647")]
+        [TestCase("handicap", 0, "-2147483648")]
+        public void AnExtremeNumberInTheSaveStillPlays(string key, int which, string value)
+        {
+            ArenaSaveData save = ArenaSaveJson.Read(Put(ArenaSaveJson.Write(ArenaLadder.NewSave(7)), key, value, which));
+            Assert.That(save, Is.Not.Null);
+            Assert.That(() => PlayOn(save), Throws.Nothing);
+            Assert.That(save.fights, Is.Positive);
+            Assert.That(save.ranked.wins, Is.Not.Negative);
+            Assert.That(save.revision + 1, Is.Positive, "the store's next write counts on from it");
+            Assert.That(ArenaLadder.Opponents(save.ranked).Count, Is.EqualTo(ArenaLadder.Offered));
+        }
+
+        // An honest save is read to the letter: the bounds are far past any ladder's.
+        [Test]
+        public void AnHonestSaveIsReadToTheLetter()
+        {
+            ArenaSaveData save = ArenaLadder.NewSave(11);
+            for (int day = 0; day < 5; day++)
+                PlayOn(save);
+            save.open.rating = -4_000;
+            save.ranked.rating = 25_000;
+            save.fights = 1_000_000;
+            string json = ArenaSaveJson.Write(save);
+            Assert.That(ArenaSaveJson.Write(ArenaSaveJson.Read(json)), Is.EqualTo(json));
+        }
+
+        // g3: a rival whose build is the other arena's was offered, and the fight threw. It holds no place, as one with no
+        // build does not.
+        [Test]
+        public void ARivalOfTheOtherArenaHoldsNoPlace()
+        {
+            ArenaSaveData save = ArenaLadder.NewSave(7);
+            save.ranked.rivals[10].build.mode = "open";
+            save.open.rivals[10].build.mode = "ranked";
+            ArenaSaveData read = ArenaSaveJson.Read(ArenaSaveJson.Write(save));
+            Assert.That(read.ranked.rivals.Count, Is.EqualTo(ArenaLadder.Size - 1));
+            Assert.That(read.open.rivals.Count, Is.EqualTo(ArenaLadder.Size - 1));
+            Assert.That(() => PlayOn(read), Throws.Nothing);
+        }
+
+        // g2: a text of nothing but open brackets ran the reader out of stack, which no catch holds: the app dies. It is
+        // refused past a depth no save has (ten).
+        [Test]
+        public void ADeepTextIsRefused()
+        {
+            string Deep(int depth) => "{\"saveVersion\": 2, \"extra\": " + new string('[', depth) + new string(']', depth) + "}";
+            Assert.That(ArenaSaveJson.Read(Deep(20)), Is.Not.Null, "an unknown key is ignored");
+            Assert.That(ArenaSaveJson.Read(Deep(100)), Is.Null, "and a text no save is that deep is no save");
+            Assert.That(ArenaSaveJson.Read(Deep(1_000_000)), Is.Null);
+            Assert.That(ArenaSaveJson.Read(string.Concat(Enumerable.Repeat("{\"a\":", 1_000_000))), Is.Null);
+            Assert.That(ArenaSaveJson.Version(Deep(1_000_000)), Is.Zero);
+        }
+
+        // ---- Open: the fix moves version 3's and version 4's pins ----
+
+        // g4: docs/74 section 2 has the Riftblade's Bleed "the same" as the game's, where a pooled bleed keeps its own clock
+        // (BleedState.Wound): it pays every half second whatever wounds join it. The lane sets the clock back at each wound,
+        // so quick crits put every payment off.
+        [Test, Explicit("Open (docs/80 g4): the fix moves v3's and v4's pins and the Riftblade's calibration.")]
+        public void APooledBleedKeepsItsClock([Values(3, 4)] int version)
+        {
+            ArenaRules rules = version == 3 ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
+            ArenaFighter nix = Fighter(rules, ArenaRules.Riftblade, ArenaRules.Daggers), foe = Fighter(rules, ArenaRules.Vanguard, ArenaRules.Sword);
+            int late = 0, paid = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var log = new DuelLog();
+                DuelCore.BestOfThree(nix, foe, seed, log);
+                int round = -1, from = -1, left = 0;
+                foreach (DuelEvent e in log.Events)
+                {
+                    if (e.Round != round)
+                    {
+                        round = e.Round;
+                        left = 0;
+                    }
+                    if (e.Side != 0 || (e.Kind != DuelEventKind.Wound && e.Kind != DuelEventKind.Bleed))
+                        continue;
+                    if (e.Kind == DuelEventKind.Wound)
+                    {
+                        if (left == 0)
+                            from = e.Tick;
+                        left = DuelRules.BleedPayments;
+                        continue;
+                    }
+                    paid++;
+                    if (e.Tick - from > DuelRules.TicksPerSecond / 2)
+                        late++;
+                    from = e.Tick;
+                    left--;
+                }
+            }
+            Assert.That(paid, Is.GreaterThan(100));
+            Assert.That(late, Is.Zero, $"of {paid} payments, those later than half a second after the last");
+        }
+
+        // g5: since task 41 a blow turned away neither pins, nor dazes, nor slows (table v4), but Ember Memory's stack is
+        // lit as the strike is queued, turned or not.
+        [Test, Explicit("Open (docs/80 g5): the fix moves v4's pin.")]
+        public void ATurnedStrikeLightsNoEmber()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            ArenaFighter nix = Fighter(rules, ArenaRules.Riftblade, ArenaRules.Daggers), ilya = Fighter(rules, ArenaRules.Ilya, ArenaRules.Staff);
+            int lit = 0, turnedAway = 0;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var log = new DuelLog();
+                DuelCore.BestOfThree(nix, ilya, seed, log);
+                foreach (IGrouping<(int, int), DuelEvent> tick in log.Events.GroupBy(e => (e.Round, e.Tick)))
+                {
+                    // Every blow Ilya landed on this tick was turned: nothing of hers reached Nix.
+                    if (!tick.Any(e => e.Kind == DuelEventKind.Turned && e.Side == 0) ||
+                        tick.Any(e => e.Side == 1 && (e.Kind == DuelEventKind.Strike || e.Kind == DuelEventKind.Hit)))
+                        continue;
+                    turnedAway++;
+                    if (tick.Any(e => e.Kind == DuelEventKind.Stacks && e.Side == 0 && e.Value > 0))
+                        lit++;
+                }
+            }
+            Assert.That(turnedAway, Is.GreaterThan(20));
+            Assert.That(lit, Is.Zero, $"of {turnedAway} ticks whose every blow was turned away");
+        }
+
+        // g6: the offers' cards read the gear's power index, damage times health, and the lane also reads three lines the
+        // index does not: burn damage, ability cooldown and move speed. Gear of nothing but those is "level" with no gear.
+        [Test, Explicit("Open (docs/80 g6): the index and the chance's table are version 2's.")]
+        public void TheOffersCardCountsEveryLineTheLaneReads()
+        {
+            ArenaRules rules = ArenaRules.Current;
+            ArenaStat[] free = { ArenaStat.BurnDamage, ArenaStat.AbilityCooldown, ArenaStat.MoveSpeed };
+            List<ArenaGearPiece> gear = Enumerable.Range(0, 4)
+                .Select(slot => new ArenaGearPiece(slot, 0, free.Select(stat => new ArenaGearLine(stat, ArenaGearTable.TierCount)).ToArray())).ToList();
+            ArenaBuild player = ArenaBuild.Open(ArenaRules.Vanguard, ArenaRules.Sword, rules.Hero(ArenaRules.Vanguard).SkillIds, ArenaPolicy.Careful, gear);
+            ArenaFighter mine = ArenaResolver.Resolve(player, rules);
+            int fights = 0, wins = 0, card = 0;
+            for (int seed = 1; seed <= 400; seed++)
+            {
+                foreach (ArenaOpenOffer offer in ArenaLadder.OpenOffers(ArenaLadder.NewSave(seed, rules), player, rules))
+                {
+                    fights++;
+                    card += offer.ExpectedPermille;
+                    if (DuelCore.BestOfThree(mine, ArenaResolver.Resolve(offer.Build, rules), seed * 31 + offer.Index).Winner == 0)
+                        wins++;
+                }
+            }
+            double won = 100.0 * wins / fights, promised = card / 10.0 / fights;
+            Assert.That(won, Is.EqualTo(promised).Within(5.0), $"power {mine.GearPower}: won {won:0.0} %, the cards said {promised:0.0} %");
+        }
+
+        private static ArenaFighter Fighter(ArenaRules rules, string hero, string weapon)
+        {
+            ArenaHero h = rules.Hero(hero);
+            return ArenaResolver.Resolve(ArenaBuild.Ranked(h.Id, weapon, h.SkillIds, ArenaPolicy.Careful,
+                rules.RankedPool(h).Take(rules.RankedLines).ToList(), rules.Version), rules);
+        }
+    }
+}
