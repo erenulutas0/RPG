@@ -15,6 +15,10 @@ is deployed; it is built and tested on one machine.
 | `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
 | `tools/Drill/` | the update drill (task 21) | net9.0 |
 | `tools/Console/` | the arena console: every screen of `INTEGRATION.md` through `ArenaClient` (task 24) | net9.0 |
+| `tools/Load/` | the load generator: whole days of play (task 14), or each endpoint on its own | net9.0 |
+| `tools/LeagueSim/` | twelve weeks of the league rules (task 18) | net9.0 |
+| `tools/BigDb/` | a database of 4.5 million fights (task 20) | net9.0 |
+| `tools/Soak/` | weeks of play at speed, looking for what grows (task 35) | net9.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
 compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
@@ -26,7 +30,8 @@ From the repository root (the .NET 9 SDK; packages come from the machine's NuGet
     dotnet test Server -p:NuGetAudit=false
     ASPNETCORE_ENVIRONMENT=Development dotnet run --project Server/src/Host
 
-Then `GET /healthz` answers `{ "status": "ok", "rulesVersion": 2, "rulesHash": "1AF9F58A1ED37422" }`, and in a
+Then `GET /healthz` answers `{ "status": "ok", "rulesVersion": 2, "rulesHash": "1AF9F58A1ED37422" }` (today's table;
+`Server:Rules` picks another), and in a
 development run `GET /v1/dev/duel` plays one fixed duel with the core (the first match of the game's pinned batch).
 Outside Development that endpoint does not exist.
 
@@ -49,7 +54,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 
 | Method and path | Body / answer | Since |
 |---|---|---|
-| `GET /healthz` | `HealthReply` | 01 |
+| `GET /healthz` | `HealthReply`: the process lives | 01 |
+| `GET /readyz` | `HealthReply` when the store reads and no stop has begun, else 503 | 64 |
 | `POST /v1/handshake` | `HandshakeRequest` -> `HandshakeReply`, or 426 `update_required` | 02 |
 | `POST /v1/accounts` | -> 201 `CreateAccountReply` (player id, secret shown once, drawn name) | 04 |
 | `POST /v1/sessions` | `SessionRequest` -> `SessionReply` (token for 24 h), or 401 | 04 |
@@ -94,7 +100,7 @@ arena core or the workflow, with a read-only token and a sparse checkout.
 
 ## The core pin
 
-`CoreIdentityTests` pins the arena rules' version (2), their content hash (`1AF9F58A1ED37422`) and the fingerprint of
+`CoreIdentityTests` pins the default table's version (2), their content hash (`1AF9F58A1ED37422`) and the fingerprint of
 the game's fixed batch of 50 best-of-three duels (`0E7077FD7DB78B0E`), the same values the game's `ArenaBuildTests` and
 `DuelCoreTests` pin. A change to the core moves the game's pins first; this test then fails until the server's pins
 in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can never drift silently.
@@ -125,7 +131,7 @@ Every command runs against the database without starting the server (`--db <path
 `.data/arena.db` in the current folder). Stop the server before a restore; everything else can run beside it.
 
     dotnet run --project Server/src/Host -- admin backup backups/arena-2026-12-14.db   # online, consistent, checked
-    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; keeps <db>.before-restore; --create for a new path
+    dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; --create for a new path, --delete-again below
     dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days without a sign-in or upload, idle > 400 days
     dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
     dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
@@ -133,11 +139,33 @@ Every command runs against the database without starting the server (`--db <path
     dotnet run --project Server/src/Host -- admin season                               # the season and week; closes ended weeks
     dotnet run --project Server/src/Host -- admin stats                                # schema, players, fights, size
 
+**Before an update, the old build's server may still be running.** `admin backup` copies any schema this build
+understands and never migrates; every other command but `restore` refuses an older schema and says so.
+
+**After a restore:**
+- The replaced database is kept as `<db>.before-restore` (then `-2`, `-3`): no kept copy is ever written over. It holds
+  players' data; delete it once the restored one is known good. To undo a restore, restore that copy.
+- Everything goes back to the backup's moment: a session signed out since works again until its 24 hours end, a renewed
+  secret is the old one again (a phone with a Play Games link recovers, one without reads `Lost`), and save uploads since
+  are gone (the phone's next one is a conflict, and the player chooses).
+- Accounts deleted since are back. The command counts them; `--delete-again` deletes them, and is right only when the
+  replaced database was whole.
+
+**The machine's clock** is the arena's: days, weeks, seasons and retention read it. A clock set a year ahead closes weeks and
+deletes accounts. Check that it is synchronised (NTP) before the server starts, and take a backup first after moving it.
+
 The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
 nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
 and P95. A `MetricsPort` that is also a public port stops the start; one that is not a port, or is asked for but not
 bound (Kestrel's own endpoints replace the urls), is a warning at the start, on the error stream when the log is off; the retention job runs daily (`Server:RetentionJob=false` turns it off); the league closer every minute.
-`OperationsTests.EveryAdminCommandRuns` runs each command above.
+`OperationsTests.EveryAdminCommandRuns` runs each command above, and `RestoreDrillTests` the worst day: a backup taken
+under load, the database destroyed, the backup restored, the players going on.
+
+`/healthz` is for whatever restarts the process, `/readyz` for whatever sends it traffic. Restarting on `/readyz` would turn a
+busy disk into an outage.
+
+**Settings** (`Server:*`) are checked at the start. A value that cannot be read (a limit of "5 GB") stops it with the name;
+a name no one reads, and `FakePlayGames` outside Development, are warnings.
 
 ### Updating the server (task 21)
 
@@ -205,6 +233,61 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   offer inside it) and to batch several fights into one transaction.
 - **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
   2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
+
+### Each endpoint on its own (2026-12-22)
+
+    dotnet run --project Server/tools/Load -c Release -- endpoints 2000 32 4    # players, concurrent callers, seconds each
+
+The same machine (12 logical cores, NVMe, Windows, .NET 9 Release, client and server together), 32 callers on loopback,
+2,000 players, 4 seconds a row. **It was not idle:** other work filled its cores that night, so the runs had above-normal
+priority. An earlier build of the same night at normal priority gave a quarter to nine tenths of these rates. Read them as
+orders of magnitude.
+
+| Endpoint | Requests/s | P50 ms | P99 ms | Max ms | Requests | Failed |
+|---|---|---|---|---|---|---|
+| `GET /healthz` | 66,559 | 0.3 | 2.5 | 336 | 266,278 | 0 |
+| `GET /readyz` | 61,233 | 0.3 | 4.7 | 51 | 245,141 | 0 |
+| `POST /v1/handshake` | 75,873 | 0.2 | 3.2 | 73 | 303,509 | 0 |
+| `POST /v1/sessions` | 6,096 | 3.1 | 23.3 | 28 | 24,404 | 0 |
+| `GET /v1/account` | 39,097 | 0.5 | 5.1 | 34 | 156,403 | 0 |
+| `POST /v1/account/name` | 14,937 | 1.7 | 8.4 | 35 | 59,766 | 0 |
+| `PUT /v1/arena/defence` | 7,355 | 3.7 | 12.4 | 25 | 29,450 | 0 |
+| `GET /v1/arena/tickets` | 40,032 | 0.5 | 5.1 | 41 | 160,205 | 0 |
+| `PUT /v1/save (16 KB)` | 2,360 | 10.3 | 28.7 | 55 | 9,458 | 0 |
+| `GET /v1/save (16 KB)` | 11,818 | 2.8 | 9.7 | 49 | 47,300 | 0 |
+| `GET /v1/save/history` | 29,137 | 0.8 | 5.0 | 53 | 116,601 | 0 |
+| `GET /v1/arena/opponents (new)` | 3,777 | 7.4 | 20.2 | 23 | 2,000 | 0 |
+| `GET /v1/arena/opponents` | 17,497 | 1.1 | 7.4 | 52 | 70,006 | 0 |
+| `offer + POST /v1/arena/fights` | 587 | 53.1 | 84.4 | 114 | 2,375 | 0 |
+| `GET /v1/arena/fights/{id}` | 20,058 | 1.0 | 6.5 | 52 | 80,247 | 0 |
+| `GET /v1/arena/fights` | 12,245 | 2.0 | 11.6 | 53 | 48,998 | 0 |
+| `GET /v1/arena/league` | 6,613 | 4.6 | 14.5 | 45 | 26,464 | 0 |
+| `GET /v1/arena/claims` | 29,597 | 0.7 | 5.8 | 33 | 118,543 | 0 |
+| `GET /v1/account/export` | 10,809 | 2.1 | 13.7 | 64 | 43,245 | 0 |
+| `POST /v1/arena/opponents/refresh` | 3,537 | 8.4 | 18.2 | 60 | 14,181 | 0 |
+| `GET /v1/arena/defence` | 34,486 | 0.6 | 5.0 | 62 | 137,956 | 0 |
+| `POST /v1/accounts` | 12,212 | 1.4 | 18.0 | 36 | 48,863 | 0 |
+| `DELETE /v1/account` | 138 | 229.7 | 262.8 | 265 | 581 | 0 |
+
+Not measured: the calls a player makes once or that end the caller's session (a new secret, a Play Games link, a sign-out),
+and a claim's collect.
+
+- **The first bottleneck is still the single writer.** Reads and calls without the store answer 6,600-76,000 a second. The
+  writes line up behind one lock: a fight about 590 a second with its offer, a 16 KB save 2,360, a new offer 3,500-3,800.
+- **Longest holds of the lock:** closing a week with about 2,000 players in it 39 ms; retention's past days 38 ms; deleting a
+  player 7-30 ms, because every offer of the day is searched for its id (2,000 offers here, at their longest). If they
+  grow in line with the players (not measured), 10,000 would make them some 200 ms, 200 ms and up to 150 ms.
+- **A stuck writer no longer stops the reads** (THREATS.md T49). With 256 writes waiting on a lock held from outside, the
+  slowest `/healthz` took 6 ms. Before, 200 waiting writes held it for 55 s.
+- **The queue of writes** (one thread runs them) is faster when it has a core: 505-534 fights a second at 32 concurrent
+  players, against 475-480 before it and 446-478 with a semaphore's `WaitAsync` (1,000 players, one day, three to six runs
+  each, above-normal priority). P99 57-74 ms, before it 89-105. **It is slower when it has not:** at normal priority among
+  the other work, 170-274 (one run 416) against 345-384 before. The one thread is then pushed off its core while it holds
+  the lock: the same build held it 1.25 ms a write in one run and 2.99 ms in the next. So the server needs a machine whose
+  cores are not shared out to others; the old way's price was T49, every read stopped.
+- **`secure_delete`** showed no cost that could be told from the noise.
+- **The tools' own bug:** since the limit of 150 new accounts an hour for a network, the load run, the drill and the soak
+  stopped at their 151st player. They now lift every caller's limit through `ServerSettings.LiftCallerLimits`.
 
 ## Leagues over twelve weeks (task 18)
 
@@ -398,7 +481,7 @@ checkpoint between batches.
   two sides (ids), its match (seed, rules version and hash, fingerprint, rounds, the why, the log) and the key are
   stored together. A drawn match (level after five rounds) is `winner: "draw"` (migration 7 allows it). The request's
   hash for the key is over its fields, each length-prefixed. Until task 09's offers, any player with a defence or any
-  rival can be fought; `offerId` is carried but not checked yet. The event log is stored in `EventLogCodec`'s plain
+  rival could be fought (task 09b checks `offerId`). The event log is stored in `EventLogCodec`'s plain
   version 1; task 08 adds the compact compressed form.
 - **08.** The event log on the wire and in the store is `EventLogCodec` version 2 (or 3 when a kind needs it, see
   below): the magic, version, count and the
@@ -434,8 +517,8 @@ checkpoint between batches.
 - **10a.** League rules (`src/Rules/Leagues.cs`): five tiers `league_0`..`league_4`; weeks turn on Monday 00:00 UTC;
   seasons are four weeks counted from the epoch Monday 2026-12-14. A group holds up to 50 real players; below 20 it
   is filled with generated rivals whose points come from the group's own seed (the same group always shows the same
-  rivals, never above the best real score). Points: an attack won 2, drawn 1; a defence won 1. After a week the top
-  fifth of the table (at least one) goes up, the bottom fifth down; rivals never move and a player with no points
+  rivals; their points changed in task 18, below). Points: an attack won 2, drawn 1; a defence won 1. After a week the top
+  fifth of the table (at least one; from 10 points, task 18) goes up, the bottom fifth down; rivals never move and a player with no points
   never goes up. The season's soft reset is one league down. Weekly rewards are Forge Seals and Efsun Scrolls only,
   at most 2 and 3 (docs/55 3.5's top group), nothing for no points; the season's reward is a cosmetic frame.
 - **10b.** A fight records league points in its own transaction: the attacker joins the week's first group of its
@@ -463,7 +546,7 @@ checkpoint between batches.
   token as a short hash. A rejection is 429 `rate_limited` with Retry-After. Kestrel caps every body at 1 MB (413
   `payload_too_large`, also for chunked bodies), headers at 16 KB and 10 s; a request times out after 15 s. Collusion
   and win-trading are a report (`AbuseSignals`: repeat pairs, one-way wins, feeders), never an automatic action.
-  `THREATS.md` lists 26 attacks; a test checks that every test it names exists.
+  `THREATS.md` lists the attacks; a test checks that every test it names exists.
 - **13.** Logs: no provider by default; the framework's own categories pass only warnings for any provider (its
   request lines carry raw paths with ids); our request line carries the endpoint's route template, so
   `/v1/arena/fights/{fightId}` and never the id. Metrics: `System.Diagnostics.Metrics` counters (meter
@@ -505,8 +588,8 @@ checkpoint between batches.
   weeks before the epoch; trimming the day's list let a foe be offered twice. Not changed: closing ended weeks inside a
   fight touches at most the week just ended - the league closer runs once before the server takes requests, so a
   backlog after downtime is closed there, not in a fight.
-  Open, for the lead (THREATS.md T34-T36, T38): rival wins pay full league points; a thin group is won by one win; no
-  total save quota; `/metricz` behind a same-machine proxy.
+  Left for the lead then, and built since: rival wins and thin groups (18), the save quota (20, 42), `/metricz` behind a
+  same-machine proxy (19).
 - **17.** The lead's review of the first list, each point with a test that failed before (`ReviewTests`, two in
   `ClientTests`): (a) the request log is outermost, so 503 `busy` and 500 are logged and counted; an unhandled exception
   is logged by type, route and stack, never its message. (b) The league closer and the retention job share one loop
@@ -569,3 +652,16 @@ checkpoint between batches.
   - From the review of task 17: an exception after the answer started escaped the request log. Such a request is now
     logged and counted as a 500 - unless the client hung up (`RequestAborted`): that is logged as 499 and is not
     counted as an error (review of task 42).
+- **64.** The third attack (2026-12-22), from outside and from the operator's chair; each finding with a test that failed
+  first (`AttackThreeTests`, `OperatorTests`; THREATS.md T46-T57). What was decided on the way:
+  - A signed-in request with a body asks for its session twice: before the body, to refuse early, and inside its write.
+  - A request's write waits for its turn without a thread (`IStore.WriteAsync`): one thread runs the queue. Admin
+    commands and jobs still block.
+  - `secure_delete` is on for every connection (its cost: "Each endpoint on its own", above).
+  - A claim's id is a hash of player, kind and period, so closing a week again makes the same claims.
+  - Retention also deletes the tickets, offers and upload counts of past days: none is read once its day is over.
+  - The background jobs' switches are read after the host's configuration is whole. They were read before it, so the tests
+    that turned them off ran with both on.
+  - The admin commands do not migrate. A restore still does: the server is stopped, and its next start would.
+  - `MigrationDataTests` migrates every older schema with rows in every table, then runs the jobs over them.
+  - Not built, since it changes the client's contract: deleting an account with a token alone (T58).

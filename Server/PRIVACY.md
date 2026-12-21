@@ -46,7 +46,7 @@ Operators with access to the machine can read everything; that access is the own
 | defences.build_hash | The build's content hash | Audits | As the account | Yes | The player |
 | defences.rules_version | Rules it was set under | Audits | As the account | Yes | The player |
 | defences.updated_at | When it was set | Audits | As the account | Yes (activity time) | The player |
-| tickets.player_id | Whose tickets | Five fights a day | Until the account goes | Yes | The player (as a count) |
+| tickets.player_id | Whose tickets | Five fights a day | The UTC day; the row until the next daily retention | Yes | The player (as a count) |
 | tickets.day | The UTC day | As above | As above | Yes | The player |
 | tickets.used | Fights used that day | As above | As above | Yes (activity) | The player |
 | fights.fight_id | Random id | The fight's key | 90 days | Yes (linked to both players) | Its two players |
@@ -80,7 +80,7 @@ Operators with access to the machine can read everything; that access is the own
 | ratings.volatility | Its volatility | Matchmaking | As the account | Yes | Nobody |
 | ratings.games | Rated fights played | Matchmaking | As the account | Yes (activity) | Nobody |
 | ratings.last_day | Last rated day | Idle growth of the deviation | As the account | Yes (activity time) | Nobody |
-| offers.player_id | Whose offer | Matchmaking | Replaced daily; until the account goes | Yes | The player |
+| offers.player_id | Whose offer | Matchmaking | The UTC day; the row until the next daily retention | Yes | The player |
 | offers.offer_id | Random id | Fights name it | As above | Yes (linked) | The player |
 | offers.day | The UTC day | Offers expire daily | As above | Yes | The player |
 | offers.offered_at | When it was made | Shown to the player | As above | Yes (activity time) | The player |
@@ -102,12 +102,12 @@ Operators with access to the machine can read everything; that access is the own
 | league_members.wins | Wins that week | The table | As above | Yes | Its group |
 | league_members.losses | Losses that week | The table | As above | Yes | Its group |
 | league_members.draws | Draws that week | The table | As above | Yes | Nobody |
-| upload_days.player_id | Whose uploads | The save quota (20 a UTC day) | Today's row only; older days go with the next upload; until the account goes | Yes | Nobody |
+| upload_days.player_id | Whose uploads | The save quota (20 a UTC day) | Today's row only; older days go with the next upload or the next daily retention | Yes | Nobody |
 | upload_days.day | The UTC day | As above | As above | Yes | Nobody |
 | upload_days.uploads | Accepted uploads that day | As above | As above | Yes (activity) | Nobody |
 | weeks_closed.week | A closed week | Closing once | Kept (no player data) | No | Nobody |
 | weeks_closed.closed_at | When | Operations | Kept | No | Nobody |
-| claims.claim_id | Random id | Collect once | Until the account goes | Yes (linked) | The player |
+| claims.claim_id | A hash of the player, kind and period | Collect once | Until the account goes | Yes (linked) | The player |
 | claims.player_id | Whose reward | Rewards | As above | Yes | The player |
 | claims.kind | Week or season | Rewards | As above | No | The player |
 | claims.period | Which week or season | Rewards | As above | Yes | The player |
@@ -118,10 +118,15 @@ Operators with access to the machine can read everything; that access is the own
 ## 3. The player's rights, as built
 
 - **Access and portability:** `GET /v1/account/export` returns the account, the save headers, the defence and the fight
-  history (task 05), the league weeks and the reward claims (task 16). Not in it: the rating (hidden, question 4).
+  history (task 05), the league weeks and the reward claims (task 16). Not in it: the rating (hidden, question 4), and the
+  rows that serve one day or one sign-in - session times, the tickets, uploads and offers of the day, the fight keys
+  (question 11). The saves are in it as headers; their bytes come from `GET /v1/save/{revision}`.
 - **Erasure:** `DELETE /v1/account` removes every row that carries the player's id in one transaction; a fight shared
   with another player stays in that player's history with this side nameless (task 05, tested by scanning every
-  column of every table, and from other players' offers since task 16). Backups made before the deletion still hold the account until they rotate (question 3).
+  column of every table, and from other players' offers since task 16). The deleted bytes are written over in
+  the database file (THREATS.md T48). Backups made before the deletion still hold the account until they rotate, and so does
+  the `.before-restore` copy a restore keeps, until the operator deletes it (question 3). A restore names the accounts it
+  brings back and can delete them again (T52).
 - **Rectification:** the only free-form field, the display name, is redrawn on request; nothing else is entered by the
   player.
 
@@ -168,3 +173,5 @@ Today's store documents say the game has no account and sends no gameplay to a s
    and the policy must say?
 10. Legal ground for the abuse report and the rate limiter's in-memory address use: legitimate interest, and is a note
     in the policy enough?
+11. Must the export also list the rows that live a day (tickets, uploads, offers) and the session times, or is naming
+    them in the policy enough?
