@@ -588,6 +588,7 @@
     <Compile Include="MutantsCoreTests.cs" />
     <!-- docs/73 task 70: mutants on what is new. -->
     <Compile Include="MutantsAchievementTests.cs" />
+    <Compile Include="MutantsResumeTests.cs" />
     <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
     <Compile Include="LootLedgerTests.cs" />
     <Compile Include="GraphDiff.cs" />
