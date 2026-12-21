@@ -560,6 +560,12 @@ namespace Cryptforge.Tests
             // PitEruptionService does. True (research, for a comparison on the same seeds) is the clock before: the warning
             // kept its progress through the stop and came back part-spent (StepPit).
             public bool PitWarningHeldThroughStop;
+            // docs/77 section 4 (docs/73 task 58), research: floor 1's spill - its warning and what it takes from the hero -
+            // through the clock the scene steps (PitEruptionClock.Tuning). As built by default.
+            public PitEruptionTuning PitFloorOne = PitEruptionRule.FloorOne;
+            // docs/77 section 4, research: the weapon the pilot passes over whenever a card offers it (null, none): it takes
+            // the best of the other cards, by its cohort's own order.
+            public string DeclinesWeapon;
             // Skill 1 through the boss's reveal (AbilityRuntime.Tick's held; shipped since 2026-12-05): the reveal's hold
             // holds skill 1's cooldown, the Forge Burst's or the Crucible Vent's, as it holds skills 2 and 3, every weapon
             // and burn, in AbilityController and the frame alike. True (research, for a comparison on the same seeds) is the
@@ -2100,7 +2106,7 @@ namespace Cryptforge.Tests
             {
                 bool glowing = _pitRunning && _pit.IsWarning;
                 if (glowing && _realism != null &&
-                    !Perceived(_seconds - _pit.WarningProgress * PitEruptionRule.Warning, _realism.GlowReaction))
+                    !Perceived(_seconds - _pit.WarningProgress * _pit.Tuning.Warning, _realism.GlowReaction))
                     glowing = false;
                 return glowing;
             }
@@ -3965,6 +3971,7 @@ namespace Cryptforge.Tests
             private void StepPit()
             {
                 bool wasRunning = _pitRunning;
+                _pit.Tuning = PitEruptionRule.On(_floor.FloorNumber, _levers.PitFloorOne);
                 // docs/65 B5: nor is the court's pit while the open phase runs (never without the open floor); docs/66 M0: nor
                 // on a floor whose sites play another hazard or none (IFloorSites.Hazard; the court's is the pit's).
                 _pitRunning = !_run.HasEnded && _waveAlive + _hordeAlive > 0 && _swarm == null && !InOpenPhase &&
@@ -3988,7 +3995,7 @@ namespace Cryptforge.Tests
                     heroBurnt = true;
                     _result.EruptionsOnHero++;
                     _harmIsSlam = false;
-                    _hero.ApplyDamage(new DamageContext(_heroHealth.Maximum * PitEruptionRule.HeroShare));
+                    _hero.ApplyDamage(new DamageContext(_pit.HeroBurn(_heroHealth.Maximum)));
                 }
                 Foe gate = GateBoss;
                 int burnt = 0, killed = 0;
@@ -4384,7 +4391,7 @@ namespace Cryptforge.Tests
                 bool glowing = _pitRunning && _pit.IsWarning;
                 // A realistic pilot reads the glow a reaction after it began.
                 if (glowing && _realism != null &&
-                    !Perceived(_seconds - _pit.WarningProgress * PitEruptionRule.Warning, _realism.GlowReaction))
+                    !Perceived(_seconds - _pit.WarningProgress * _pit.Tuning.Warning, _realism.GlowReaction))
                     glowing = false;
                 if (_realism != null && _realism.FoeReaction > 0f)
                     NoticeFoes(cohort, x, y);
@@ -4949,6 +4956,8 @@ namespace Cryptforge.Tests
                 int best = _levers.Picker != null && _levers.Cohort.Has(AutopilotCohort.Habit.ScoresCards)
                     ? _levers.Picker(logged, _upgrades)
                     : _levers.Cohort.Pick(offer, _heroHealth.Current < _heroHealth.Maximum * .5f, _upgrades);
+                if (_levers.DeclinesWeapon != null && Declined(offer.Choices[best]) && offer.Choices.Count > 1)
+                    best = PickPastDeclined(offer);
                 if (_result.PickLog != null)
                 {
                     logged.Taken = best;
@@ -4959,6 +4968,33 @@ namespace Cryptforge.Tests
                     Emit($"upgrade_selected {pick.Id} level={_run.Level} hp={N(_heroHealth.Current)}/{N(_heroHealth.Maximum)}");
                 _result.Picks.Add(pick.Id);
                 _result.PicksByCategory[(int)pick.Category]++;
+                return best;
+            }
+
+            // FoundryLevers.DeclinesWeapon: the card that would hand the hero the weapon it passes over.
+            private bool Declined(UpgradeOption card) =>
+                card.Category == OfferCategory.NewWeapon && card.Id == _levers.DeclinesWeapon;
+
+            // AutopilotCohort.Pick over the offer's other cards: the best scored, the first of equals; the first card without
+            // ScoresCards.
+            private int PickPastDeclined(UpgradeOffer offer)
+            {
+                bool low = _heroHealth.Current < _heroHealth.Maximum * .5f;
+                int best = -1, bestScore = int.MinValue;
+                for (int i = 0; i < offer.Choices.Count; i++)
+                {
+                    UpgradeOption card = offer.Choices[i];
+                    if (Declined(card))
+                        continue;
+                    int score = _levers.Cohort.Has(AutopilotCohort.Habit.ScoresCards)
+                        ? _levers.Cohort.CardScore(card, offer.RarityAt(i), low, _upgrades.Loadout.Count, _upgrades.TomesHeld,
+                            AutopilotCohort.LeadsToEvolution(card, _upgrades))
+                        : 0;
+                    if (score <= bestScore)
+                        continue;
+                    best = i;
+                    bestScore = score;
+                }
                 return best;
             }
 

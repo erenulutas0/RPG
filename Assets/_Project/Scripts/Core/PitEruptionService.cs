@@ -24,6 +24,8 @@ namespace Cryptforge.Core
         // The fight the pit watches, for the view's held-enemy markers.
         public EncounterController Encounters => _setup != null ? _setup.Encounters : null;
         public bool IsActive => _clock != null;
+        // Floor 1's spill (docs/77 section 4); a test's to change.
+        internal PitEruptionTuning FloorOne { get; set; } = PitEruptionRule.FloorOne;
         // True while a fight is running the clock.
         public bool IsRunning { get; private set; }
         public event Action Erupted;
@@ -54,6 +56,7 @@ namespace Cryptforge.Core
             if (_clock == null)
                 return;
             var encounter = _setup.Encounters;
+            _clock.Tuning = PitEruptionRule.On(encounter.FloorNumber, FloorOne);
             // docs/65 B4a: the court's pit is the court's; it does not run while a run plays on the open map. docs/66 M0: nor
             // on a floor whose sites play another hazard or none (IFloorSites.Hazard; the court's is the pit's eruption).
             IsRunning = !_setup.Run.HasEnded && encounter.AllAliveCount > 0 && !encounter.IsInSwarmRoom &&
@@ -74,7 +77,7 @@ namespace Cryptforge.Core
                 IsBurningHero = true;
                 try
                 {
-                    _hero.ApplyDamage(new DamageContext(_hero.Maximum * PitEruptionRule.HeroShare));
+                    _hero.ApplyDamage(new DamageContext(_clock.HeroBurn(_hero.Maximum)));
                 }
                 finally
                 {

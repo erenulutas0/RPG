@@ -285,6 +285,7 @@
     <!-- docs/82 (task 47): the boss band by hero - the research levers its candidates are read with. -->
     <Compile Include="BossBandTests.cs" />
     <Compile Include="ParallelClimbTests.cs" />
+    <Compile Include="WholeClimbLeverTests.cs" />
     <!-- docs/67 (2026-12-06): progression and time pressure - the danger curve, the horde's pay past the clock, the
          overlevel and the sweep's share (FoundryLevers.Progression), the farmer, the no-pickup and the slow human
          (FoundryLevers.ProgressionPilot), each off by default; its tests and its probe (explicit). -->

@@ -154,6 +154,30 @@ Seeds 1-2000, 48,000 climbs, against today's reading in section 1:
 - **Proposed, not applied (withdrawn, see the lead's note):** the floor-1 Warden's health share x1.3 (`WardenHealthShare` 10 to 13). If the clumsy cost is too much, x1.2
   would put the P50 near 42-43 s, just under the band; that was not tried. Floors 2-5 would each take the same step on their own shares.
 
+## 4. The other findings, a switch each (2026-12-22)
+
+docs/73 task 58: rows 2-4 of section 3's table, read again under docs/56's bar. Nothing here changes the game: each switch is a word of
+`WHOLE_LEVER`, as built by default.
+
+### 4.1 The levers, and why (written before any of them was read)
+
+| Finding | Word | What the player should feel |
+|---|---|---|
+| (a) The pit | `pit1=warning:2.5` (as built 1.5 s) | Floor 1 teaches the pit. A new player sees the glow, understands it, and still has time to walk out. The spill hurts as much as ever if they stay, and the pack stays held in the band for the longer glow, so walking out is also rewarded more |
+| (a) The pit | `pit1=harm:0.05` (as built 0.1 of the maximum) | The first spills sting and are survived, so the lesson costs health and not the run. Nothing about reading the glow gets easier; floor 2 charges the full price |
+| (b) The Anvil | `decline=gravity_anvil` | No change for the player: a measuring switch. The pilot passes over every Anvil card and takes its next choice. The same seeds with and without it say what the weapon is worth, and no climb is counted for having lived long enough to be offered one |
+| (c) The Bastion | `orr=plate:0` (as built 11) | Orr's mercy is earned: Molten Guard's timing keeps blows off, not simply being Orr. His halo then fills from the guard alone |
+| (c) The Bastion | `orr=health:100` (as built 130) | Orr stands no deeper than the Vanguard, and each red mark ignored costs him what it costs her. Plate, halo and guard stay his |
+
+- Two candidates at most for each finding (docs/56 rule 4). docs/69 5.7 already saw that health 120 or 140 barely moves Orr and that the plate
+  does (it was 25 then), so health is tried at a long step.
+- (b) is also read without a switch, as the task asks: completion by the weapon offered and taken before floor 2's gate hall, against offered
+  and passed over. The cohorts that score cards pass over a new weapon for a reason (low health, full hands), so their two groups differ
+  before the Anvil does anything. The first-card cohort takes whatever lies first, so its groups are close to a coin's toss.
+- **Recommendation rule, set beforehand.** The pit: a candidate is worth a confirmation if the clumsy cohort's floor-1 pit deaths fall by a
+  quarter or more and no other cohort falls under docs/56's bar. The Bastion: worth the owner's look if his clumsy completion falls by 5
+  points or more while careful stays inside the bar; he is meant to be the kindest hero, so a fall is not by itself better.
+
 ## For the lead
 - **The fights' band and the hero spread are the two real findings** (withdrawn, see the lead's note). The pit is close behind.
 - **Two of my levers moved nothing.** That is a finding too: the Bastion's forgiveness and the Anvil's gap are not where the obvious lever

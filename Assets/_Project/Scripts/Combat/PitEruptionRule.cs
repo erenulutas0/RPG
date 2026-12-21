@@ -24,6 +24,13 @@ namespace Cryptforge.Combat
         // autopilot's fights ended a frame after 38% (docs/41, 2026-10-26).
         public const float BossShare = .05f;
 
+        public static readonly PitEruptionTuning AsBuilt = new PitEruptionTuning(Warning, HeroShare);
+        // Floor 1's spill, where most of the pit's deaths fall (docs/77 section 4): as built, like every floor's, until the
+        // lead takes one of that section's candidates. The scene and the simulation both read it through On.
+        public static readonly PitEruptionTuning FloorOne = AsBuilt;
+
+        public static PitEruptionTuning On(int floor, PitEruptionTuning floorOne) => floor == 1 ? floorOne : AsBuilt;
+
         // How far a floor point lies outside the pit's square hole, in design units (0 inside it).
         public static float DistanceOutside(float floorX, float floorY)
         {
@@ -36,14 +43,37 @@ namespace Cryptforge.Combat
         public static bool InBand(float floorX, float floorY) => DistanceOutside(floorX, floorY) <= Reach;
     }
 
+    // What one floor's spill gives and takes from the hero: how long the band glows before it, and its share of the hero's
+    // maximum health. The period, the band and what the enemies lose are every floor's alike.
+    public readonly struct PitEruptionTuning
+    {
+        public float Warning { get; }
+        public float HeroShare { get; }
+
+        public PitEruptionTuning(float warning, float heroShare)
+        {
+            if (!(warning > 0f && warning < PitEruptionRule.Period))
+                throw new ArgumentOutOfRangeException(nameof(warning));
+            if (!(heroShare >= 0f && heroShare <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(heroShare));
+            Warning = warning;
+            HeroShare = heroShare;
+        }
+    }
+
     // The eruption clock: it runs only while a fight is on.
     public sealed partial class PitEruptionClock
     {
         public float Seconds { get; private set; }
-        public bool IsWarning => Seconds >= PitEruptionRule.Period - PitEruptionRule.Warning;
+        // The floor's own, set by whoever steps the clock on every frame, so a resumed climb needs none of it stored.
+        public PitEruptionTuning Tuning { get; set; } = PitEruptionRule.AsBuilt;
+        public bool IsWarning => Seconds >= PitEruptionRule.Period - Tuning.Warning;
         // How far through the warning the clock is, 0 before it and 1 at the spill.
         public float WarningProgress =>
-            Math.Max(0f, Math.Min(1f, (Seconds - (PitEruptionRule.Period - PitEruptionRule.Warning)) / PitEruptionRule.Warning));
+            Math.Max(0f, Math.Min(1f, (Seconds - (PitEruptionRule.Period - Tuning.Warning)) / Tuning.Warning));
+
+        // What the spill takes from a hero of this maximum standing in the band, before its armour.
+        public float HeroBurn(float maximum) => maximum * Tuning.HeroShare;
 
         public void Reset() => Seconds = 0f;
 
@@ -55,7 +85,7 @@ namespace Cryptforge.Combat
         public void Stop()
         {
             if (IsWarning)
-                Seconds = PitEruptionRule.Period - PitEruptionRule.Warning;
+                Seconds = PitEruptionRule.Period - Tuning.Warning;
         }
 
         // One frame of a fight; true on the frame the pit spills.
