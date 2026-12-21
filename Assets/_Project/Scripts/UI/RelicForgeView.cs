@@ -61,6 +61,8 @@ namespace Cryptforge.UI
         private float _inputEnabledAt;
         private bool _awaitingInputDelay;
         private bool _subscribed;
+        // development/hud-clear.txt: gold with the language's thousands mark, the headers and descriptions easier to read.
+        private bool _clear;
         private HeroChoiceView _heroChoice;
         // The band's header and card (BuildSkillsRow); null, and an incomplete card, when the scene lacks the relics' parts.
         private Text _skillsHeader;
@@ -181,6 +183,11 @@ namespace Cryptforge.UI
             }
 
             _panel.SetActive(false);
+            _clear = DevelopmentStart.HudClear();
+            if (_clear)
+                ClearWords();
+            // The forge's canvas is the result's too.
+            ShortScreenFit.On(this, HudLayout.PanelHeight);
             // The panel's fixed words follow the language (docs/60); its cards are written again by Refresh.
             LocalisedLabel.Bind(_titleLabel, () => _text.ForgeTitle);
             LocalisedLabel.Bind(_weaponsHeaderLabel, () => _text.ForgeWeaponsHeader);
@@ -205,6 +212,29 @@ namespace Cryptforge.UI
             Loc.Changed += OnLanguageChanged;
             _subscribed = true;
         }
+
+        // The sections' headers in the call's gold, larger and bold, so they lead their cards; and no card's description under
+        // the size a phone reads at (HudLayout.Clear).
+        private void ClearWords()
+        {
+            foreach (Text header in new[] { _weaponsHeaderLabel, _relicsHeaderLabel, _skillsHeader })
+            {
+                if (header == null)
+                    continue;
+                header.fontSize = header.resizeTextMaxSize = HudLayout.Clear.ForgeHeaderSize;
+                header.fontStyle = FontStyle.Bold;
+                header.color = new Color32(238, 191, 108, 255);
+                LegibleText.On(header, HudLayout.Clear.MinSize(HudLayout.Clear.ForgeHeaderSize));
+            }
+            foreach (ForgeCard card in _weaponCards)
+                LegibleText.On(card.Description, HudLayout.Clear.ForgeDescriptionMinSize);
+            foreach (ForgeCard card in _relicCards)
+                LegibleText.On(card.Description, HudLayout.Clear.ForgeDescriptionMinSize);
+            LegibleText.On(_skillsCard.Description, HudLayout.Clear.ForgeDescriptionMinSize);
+        }
+
+        // An amount of gold for a format's plain placeholder.
+        private object GoldAmount(int gold) => _clear ? GearText.Gold(gold) : (object)gold;
 
         // The language changed: the status and every card - its name, description and state - are written again at once. A
         // relic's words are its shop option's, which reads them in the language spoken now (RelicOption); the hero's own
@@ -245,7 +275,7 @@ namespace Cryptforge.UI
 
         private void Refresh()
         {
-            _statusLabel.text = string.Format(Loc.Numbers, _text.ForgeStatusFormat, _setup.Profile.Gold, _setup.Profile.DeepestFloorCleared);
+            _statusLabel.text = string.Format(Loc.Numbers, _text.ForgeStatusFormat, GoldAmount(_setup.Profile.Gold), _setup.Profile.DeepestFloorCleared);
 
             // The next run's hero's own weapon, as the hero chooser leaves it (CombatSetup.NextWeapon): carried, never sold.
             WeaponDefinition own = _setup.NextWeapon;
@@ -344,10 +374,10 @@ namespace Cryptforge.UI
             switch (status)
             {
                 case UnlockStatus.Affordable:
-                    card.State.text = string.Format(Loc.Numbers, _text.UnlockForgeFormat, price);
+                    card.State.text = string.Format(Loc.Numbers, _text.UnlockForgeFormat, GoldAmount(price));
                     break;
                 case UnlockStatus.TooExpensive:
-                    card.State.text = string.Format(Loc.Numbers, _text.UnlockNeedGoldFormat, price, goldNeeded);
+                    card.State.text = string.Format(Loc.Numbers, _text.UnlockNeedGoldFormat, GoldAmount(price), GoldAmount(goldNeeded));
                     break;
                 case UnlockStatus.Owned:
                     card.State.text = _text.UnlockOwnedLabel;

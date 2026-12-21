@@ -166,6 +166,10 @@ namespace Cryptforge.UI
                 return;
             _size = size;
             ((RectTransform)transform).sizeDelta = new Vector2(size, size);
+            // The touch reaches to the ring's edge, and to the least a finger needs on a small one.
+            float face = size * DiscShare;
+            float reach = (Mathf.Max(size, HudLayout.TouchLeast) - face) * .5f;
+            _disc.raycastPadding = new Vector4(-reach, -reach, -reach, -reach);
         }
 
         public void OnPointerDown(PointerEventData eventData)

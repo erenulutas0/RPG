@@ -226,12 +226,20 @@ namespace Cryptforge.UI
             int count = _setup.Heroes.Count;
             float across = (HeroChoiceView.PortraitShare + 1f) / 2f;
             Vector2 size = _art.PipLit.rect.size;
+            float step = _art.PipSpacing, drop = 0f;
+            // Straddling the frame's line the dots cannot be told from its studs: larger, and clear of the card's foot.
+            if (DevelopmentStart.HudClear())
+            {
+                size = new Vector2(HudLayout.Clear.HeroPipSize, HudLayout.Clear.HeroPipSize);
+                step = HudLayout.Clear.HeroPipStep;
+                drop = HudLayout.Clear.HeroPipDrop;
+            }
             for (int i = 0; i < count; i++)
             {
-                float x = (i - (count - 1) / 2f) * _art.PipSpacing;
+                float x = (i - (count - 1) / 2f) * step;
                 Image pip = Child($"Painted Hero Pip {i + 1}", chooser, _art.PipDark, Image.Type.Simple);
-                Stretch(pip.rectTransform, new Vector2(across, 0f), new Vector2(across, 0f), new Vector2(x, 0f) - size / 2f,
-                    new Vector2(x, 0f) + size / 2f);
+                Stretch(pip.rectTransform, new Vector2(across, 0f), new Vector2(across, 0f), new Vector2(x, -drop) - size / 2f,
+                    new Vector2(x, -drop) + size / 2f);
                 _pips.Add(pip);
             }
             ShowPips();

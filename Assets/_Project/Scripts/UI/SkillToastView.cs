@@ -214,6 +214,15 @@ namespace Cryptforge.UI
             HudArtView hud = FindFirstObjectByType<HudArtView>();
             if (hud == null || !hud.UsesPaintedArt || hud.Art == null || hud.Art.BossNamePlate == null)
                 return;
+            // development/hud-clear.txt: the framed plate, as the achievements' toast wears one - the band fades out under the
+            // line's ends, over whatever flagstone lies there.
+            if (DevelopmentStart.HudClear() && hud.Art.Button != null)
+            {
+                _plateImage.sprite = hud.Art.Button;
+                _plateImage.type = Image.Type.Sliced;
+                _plateImage.color = new Color(1f, 1f, 1f, HudLayout.Clear.ToastPlateAlpha);
+                return;
+            }
             _plateImage.sprite = hud.Art.BossNamePlate;
             _plateImage.type = Image.Type.Simple;
             _plateImage.color = Color.white;

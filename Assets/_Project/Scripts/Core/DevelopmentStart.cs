@@ -270,6 +270,15 @@ namespace Cryptforge.Core
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
         public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
 
+        // The readability fixes a player sees (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the battle HUD
+        // (HudClearView), the Forge and the Anvil use HudLayout.Clear's sizes and colours - the health bar ending beside the
+        // third skill's button, brighter room pips and experience bar, plates behind words over the world, larger small texts
+        // and minimums, the gold beside its coin. Read as each view starts. Only the Editor and a development build look;
+        // nothing without the file, so a release build and the default batch draw every screen as shipped.
+        public const string HudClearFileName = "hud-clear.txt";
+        public static string HudClearPath => PathOf(HudClearFileName);
+        public static bool HudClear() => SwitchOn(HudClearFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

@@ -141,6 +141,7 @@ namespace Cryptforge.UI
                 return;
             }
 
+            ShortScreenFit.On(this, HudLayout.PanelHeight);
             _authoredNameColours = new Color[_nameLabels.Length];
             _authoredLayouts = new CardLayout[_buttons.Length];
             _authoredSlots = _buttons.Length;

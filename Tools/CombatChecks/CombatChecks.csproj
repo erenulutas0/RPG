@@ -405,6 +405,9 @@
     <Compile Include="../../Assets/_Project/Scripts/UI/Duel/ArenaText.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DuelPlaybackTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaViewTextTests.cs" />
+    <!-- ArtDirection/2026-12-17/hud-audit: the interface's sizes, touches, colours and short-screen canvas. -->
+    <Compile Include="../../Assets/_Project/Scripts/UI/HudLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/HudLayoutTests.cs" />
     <Compile Include="ArenaBalanceResearch.cs" />
     <!-- docs/74 task 23c: the six heroes' calibration loop and report. -->
     <Compile Include="ArenaSixHeroesResearch.cs" />
