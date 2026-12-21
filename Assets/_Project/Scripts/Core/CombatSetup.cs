@@ -18,7 +18,7 @@ namespace Cryptforge.Core
 {
     // Scene composition and run lifecycle: which services exist, and what ends or continues the run.
     // Combat and presentation own their own updates/events.
-    public sealed class CombatSetup : MonoBehaviour
+    public sealed partial class CombatSetup : MonoBehaviour
     {
         [SerializeField] private HeroDefinition _heroDefinition;
         // Every playable hero, the default first; the profile's choice picks one (docs/45, the Cinder Arcanist).
@@ -432,6 +432,8 @@ namespace Cryptforge.Core
             Pause.SetAwaitingStart(IsChoosingMap);
             if (IsChoosingMap)
                 LetScreenSleep();
+            // docs/75 section 15: a resumed climb that asks first stands restored and frozen under the resume offer.
+            HoldForTheResumeOffer();
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
@@ -451,7 +453,7 @@ namespace Cryptforge.Core
             _encounters.FloorCleared += OnFloorCleared;
             // docs/67: the danger curve and the horde's pay past the clock, before the first horde begins (null: today's).
             _encounters.Progression = Progression;
-            if (!IsChoosingMap)
+            if (!IsChoosingMap && !IsOfferingResume)
                 BeginRun();
             // A resumed climb never catches up (its level-ups are in the restored state) and plays no arrival: it enters the
             // checkpoint's floor as a deeper start does, its first encounter held until the floor's state is set back.
@@ -610,6 +612,9 @@ namespace Cryptforge.Core
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
                 gameObject.AddComponent<MapChoiceView>().Initialize(this, movement);
+            // docs/75 section 15: over it, why a kept climb was not resumed. Nothing without a refused checkpoint.
+            if (IsChoosingMap)
+                OpenResumeOffer();
             // Last, with every view and service wired: a resumed climb's floor set back and its first wave let in
             // (FinishResume); a deeper start's level-ups open the level-up panel one after another, and the first wave waits
             // until the last is chosen (OnChoicesChanged).
@@ -1791,6 +1796,7 @@ namespace Cryptforge.Core
             if (read == CheckpointRead.None)
                 return false;
             string problem = ResumeProblem(read, checkpoint, out ClimbStateData state, out hero, out tier);
+            NoteClimbFound(read, checkpoint, problem == null);
             if (problem != null)
             {
                 Debug.LogWarning($"[Climb] the checkpoint was not resumed ({problem}): a fresh run starts.", this);
@@ -1917,8 +1923,7 @@ namespace Cryptforge.Core
         // above it (the floor it began on, the rooms behind it, the encounters' count and clock, the halls checked), the hero
         // where it stood at the gate (before the first wave forms round it), the pit's clock and the chests. The Outworks'
         // channel (a static, docs/75 section 4) is shut at every gate and stays as the load left it: ResumeProblem refuses a
-        // checkpoint that says it was open (docs/75 section 14). Then the first wave comes in, or waits for an offer the gate
-        // left open.
+        // checkpoint that says it was open (docs/75 section 14).
         private void FinishResume(HeroMovementInput movement)
         {
             RestoreClimbStep(() =>
@@ -1934,6 +1939,17 @@ namespace Cryptforge.Core
                     Pit.Clock.RestoreClimb(state.pitSecondsBits);
                 Chests()?.RestoreClimb(state.chest);
             });
+            // docs/75 section 15: the player is asked first; Resume goes on from here (AnswerResumeOffer).
+            if (IsOfferingResume)
+                OpenResumeOffer();
+            else
+                GoOnWithTheClimb();
+        }
+
+        // The restored climb's first wave comes in, or waits for an offer the gate left open; a restore that failed loads the
+        // scene again for a fresh run.
+        private void GoOnWithTheClimb()
+        {
             if (_resumeFailed)
             {
                 RestartRun();

@@ -1,16 +1,17 @@
 # 83 - Henüz anahtarı olmayan kelimeler (2026-12-17)
 
 docs/73 görev 52. Bu sayfa yazılırken `Strings.txt`'e **dokunulmadı**; bu sayfa bir öneri listesi. **Sonradan:** 176 satırın 33'ü
-artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da); 143'ü hâlâ eksik.
+artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da). 2026-12-22'de devam teklifinin 9 satırı da girdi
+(bölüm 2, onaysız taslak, bir geliştirme anahtarının arkasında); 134'ü hâlâ eksik.
 
 ## Sahip için özet
 
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
 - **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
-  ölüm satırı 1e0b4e26'da); **143'ü hâlâ eksik**:
+  ölüm satırı 1e0b4e26'da), 9'u taslak olarak (grup 2); **134'ü hâlâ eksik**:
   - ölüm satırları (kat 4-5'in tehlikeleri): 3 (tabloda, 1e0b4e26; sonuç ekranı artık bu tehlikeleri adıyla yazıyor);
-  - sefere devam teklifi: 9;
+  - sefere devam teklifi: 9 (2026-12-22: 14 satır olarak tabloda, `resume.txt` arkasında, **onaysız taslak**; bölüm 2);
   - arenanın altı kahramanlı yetenekleri: 30 (tabloda, görev 51, f204fd29; `ArenaText.Why` artık hata atmıyor);
   - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı);
   - paylaşılan silahların evrimleri: 12.
@@ -56,25 +57,37 @@ Soru: Koro Şefi Dokuz'un çanı da "çanın vuruşu" mu olsun, yoksa onun için
 
 ## 2. Sefere devam teklifi (docs/75 bölüm 7 ve 11)
 
-Oyun kapatılan bir seferi son durağından sürdürüyor (`development/resume.txt` arkasında). Bugün hiçbir şey sormadan sürdürüyor.
+Oyun kapatılan bir seferi son durağından sürdürüyor (`development/resume.txt` arkasında).
 docs/75 11, teklifin nerede gösterileceğini ve oyuncunun reddedip edemeyeceğini sana bırakıyor. Aşağıdakiler, teklif gelirse
 gereken kelimeler. "Climb" burada bir sefer demek; Türkçesi "sefer" (sözlük: run = sefer).
 
-| Anahtar | EN | TR taslak | Nerede | Uzunluk |
-|---|---|---|---|---|
-| `resume.offer` | Your climb was kept: floor {floor} (P) | Seferin saklandı: Kat {floor} | Devam paneli, başlık (yok; docs/75 11 "For the owner") | ~40 |
-| `resume.offer_detail` | {hero} on {tier} (P) | {hero}, {tier} zorluğunda | Aynı panel, başlığın altı. Sözlük: "{0} zorluğunda", ek "zorluk"a gelir | ~45, adlarla |
-| `resume.resume` | Resume (P) | Devam et | Panelin düğmesi. İstersen var olan `prototype.resume_label` kullanılır | ~14, "Sefere çık" kadar |
-| `resume.new_run` | New run (P) | Yeni sefer | Panelin öbür düğmesi. Reddetmek saklanan seferi siler (docs/75, task 38 bulgusu 2) | ~14 |
-| `resume.new_run_note` | A new run ends the kept climb. (P) | Yeni sefer, saklanan seferi bitirir. | Panel, düğmelerin üstü (isteğe bağlı: geri alınamaz) | ~50 |
-| `resume.not_kept_another_build` | Your climb could not be resumed: it was saved by another version of the game. A new run starts. (P) | Seferine devam edilemedi: oyunun başka bir sürümüyle kaydedilmiş. Yeni bir sefer başlıyor. | Bildirim plakası, `save.*` satırları gibi (960 genişlik, 34 → 24). `CheckpointRead.AnotherBuild` | ~110 (iki satır) |
-| `resume.not_kept_newer_format` | Your climb could not be resumed: it was saved by a newer version of the game. A new run starts. (P) | Seferine devam edilemedi: oyunun daha yeni bir sürümüyle kaydedilmiş. Yeni bir sefer başlıyor. | Aynı plaka. `CheckpointRead.NewerFormat` | ~110 |
-| `resume.not_kept_damaged` | Your climb could not be resumed: its save was damaged. A new run starts. (P) | Seferine devam edilemedi: kaydı bozulmuş. Yeni bir sefer başlıyor. | Aynı plaka. `CheckpointRead.Damaged` | ~110 |
-| `resume.not_kept_changed` | Your climb could not be resumed: the game has changed since it was saved. A new run starts. (P) | Seferine devam edilemedi: kaydedildiğinden beri oyun değişti. Yeni bir sefer başlıyor. | Aynı plaka. `ResumeProblem`'in öbür nedenleri (zorluk kapalı, kahraman yok, başka seferin defteri, kat zinciri, ilk silah) ve geri yüklemenin düşmesi | ~110 |
+**Durum (2026-12-22): taslak, onayını bekliyor.** Teklif ekranı artık kurulu (docs/75 bölüm 15) ve bu kelimeler `Strings.txt`'de,
+ama yalnız `development/resume.txt` varken görünüyorlar; yayımlanan oyunda hiçbiri yok. Bu sayfanın ilk hâlindeki 9 satır ekranın
+kurulduğu biçime göre 14 satır oldu: bildirimin tek uzun cümlesi başlık, neden ve "Yeni bir sefer başlıyor." diye üçe bölündü,
+"Yeni sefer"in sorusu eklendi, `resume.resume` yerine var olan `prototype.resume_label` kullanıldı. Ekranlar:
+`ArtDirection/2026-12-22/resume-offer-built/`.
+
+| Anahtar (hepsi tabloda, hepsi TASLAK) | EN | TR taslak | Nerede |
+|---|---|---|---|
+| `resume.offer` | Your climb was kept: floor {floor} (P) | Seferin saklandı: Kat {floor} | Teklifin başlığı |
+| `resume.offer_detail` | {hero} on {tier} (P) | {hero}, {tier} zorluğunda | Resimlerin altı |
+| `prototype.resume_label` (vardı) | Resume | Devam et | Büyük düğme |
+| `resume.new_run` | New run (P) | Yeni sefer | Küçük düğme; bildirimde tek düğme |
+| `resume.new_run_note` | A new run ends the kept climb. (P) | Yeni sefer, saklanan seferi bitirir. | Küçük düğmenin üstü |
+| `resume.end_title` | End the kept climb? (P) | Saklanan sefer bitsin mi? | "Yeni sefer"in sorusu, başlık |
+| `resume.end_detail` | The climb's level, weapons and upgrades are lost. This cannot be undone. (P) | Seferdeki seviye, silahlar ve güçlendirmeler kaybolur. Bu geri alınamaz. | Soru: ne kaybolur |
+| `resume.end_confirm` | End climb (P) | Seferi bitir | Sorunun kırmızı düğmesi |
+| `resume.banked_kept` | Gold and items secured at the gates stay yours. (P) | Kapılarda güvene aldığın altın ve eşyalar sende kalır. | Soru ve bildirim: ne kalır |
+| `resume.not_kept_title` | Your climb could not be resumed (P) | Seferine devam edilemedi | Bildirimin başlığı |
+| `resume.not_kept_another_build` | It was saved by another version of the game. (P) | Oyunun başka bir sürümüyle kaydedilmiş. | Neden: `CheckpointRead.AnotherBuild` |
+| `resume.not_kept_newer_format` | It was saved by a newer version of the game. (P) | Oyunun daha yeni bir sürümüyle kaydedilmiş. | Neden: `CheckpointRead.NewerFormat` |
+| `resume.not_kept_damaged` | Its save was damaged. (P) | Kaydı bozulmuş. | Neden: `CheckpointRead.Damaged` |
+| `resume.not_kept_changed` | The game has changed since it was saved. (P) | Sefer kaydedildikten sonra oyun değişti. | Neden: `ResumeProblem`'in öbür nedenleri ve geri yüklemenin düşmesi |
+| `resume.new_run_starts` | A new run starts. (P) | Yeni bir sefer başlıyor. | Bildirim, nedenin altı |
 
 Sorular:
-1. Teklif hiç olsun mu? Yoksa bugünkü gibi sormadan devam mı (o zaman yalnız dört bildirim satırı kalır)?
-2. "Seferin saklandı" mı, "Kaldığın yerden devam et" mi?
+1. Teklif hiç olsun mu? Yoksa bugünkü gibi sormadan devam mı (o zaman yalnız bildirim satırları kalır)?
+2. "Seferin saklandı" mı, "Seferin kaydedildi" mi, "Kaldığın yerden devam et" mi?
 
 ## 3. Arena: altı kahramanın yetenekleri ve yeni etkileri (docs/74, docs/70)
 
