@@ -257,8 +257,7 @@ namespace Cryptforge.Core
             Profile = _profileStore.LoadSession();
             DeepestFloorClearedAtStart = Profile.DeepestFloorCleared;
             if (DevelopmentStart.FirstRun())
-                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.LastLoadStatus == ProfileLoadStatus.New,
-                    DevelopmentStart.FirstRunReplay());
+                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.IsFirstLaunch, DevelopmentStart.FirstRunReplay());
             ReportLoadProblems();
             TellProfileState();
             Relics = new RelicShop(Profile, relics);
@@ -730,8 +729,9 @@ namespace Cryptforge.Core
                 _telemetry.Begin();
                 FirstRun?.BeginRun();
             }
-            if (Achievements != null)
-                Achievements.Begin(RunId, IsResumedClimb);
+            // A resume that failed just above is no run: the scene loads again.
+            if (Achievements != null && !_resumeFailed)
+                Achievements.Begin(RunId, IsResumedClimb ? _resumeCheckpoint.Floor : 0);
             MonetisationRuntime.BeginRun();
         }
 

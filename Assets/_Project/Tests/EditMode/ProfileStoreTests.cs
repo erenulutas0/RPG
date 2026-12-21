@@ -410,6 +410,29 @@ namespace Cryptforge.Tests
             Assert.That(after.LastLoadWasUnsaved, Is.False, "From the disk again.");
         }
 
+        // A new install on a full phone: the disk reads New at every reload, but only the first is a first launch - the first-run
+        // guidance skipped the map choice for good otherwise (docs/80 g4).
+        [Test]
+        public void AFullPhonesSecondLoadIsNoFirstLaunch()
+        {
+            Directory.CreateDirectory(Path.Combine(_directory, ProfileStore.TempFileName));
+            var first = new ProfileStore(_directory);
+            PlayerProfile profile = first.LoadSession();
+            Assert.That(first.IsFirstLaunch, Is.True);
+            try
+            {
+                first.Save(profile);
+                Assert.Fail("The save should not land.");
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+            }
+            var second = new ProfileStore(_directory);
+            second.LoadSession();
+            Assert.That(second.LastLoadStatus, Is.EqualTo(ProfileLoadStatus.New), "The disk's own status.");
+            Assert.That(second.IsFirstLaunch, Is.False);
+        }
+
         private void AssertUntouched(System.Collections.Generic.Dictionary<string, string> before)
         {
             string[] files = Directory.GetFiles(_directory);
