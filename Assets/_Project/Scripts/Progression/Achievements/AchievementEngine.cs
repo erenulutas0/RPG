@@ -157,15 +157,34 @@ namespace Cryptforge.Progression.Achievements
             public Queue<(long at, long value)> Window;
         }
 
-        private readonly AchievementDefinition[] _definitions;
+        // A definition with what the live feed would otherwise work out again at every event: each counter's key (whole for a
+        // run or lifetime counter, its start for a floor or group one) and the counter each check reads.
+        private sealed class Entry
+        {
+            public AchievementDefinition Definition;
+            public string[] Keys;
+            public int[] CheckCounters;
+            // The first at-least check (TryProgress), -1 for none.
+            public int Progress = -1;
+        }
+
+        private static readonly List<string> NothingNew = new List<string>();
+
+        private readonly Entry[] _entries;
+        private readonly Dictionary<string, Entry> _byId = new Dictionary<string, Entry>(StringComparer.Ordinal);
         private readonly HashSet<string> _granted = new HashSet<string>(StringComparer.Ordinal);
         // Granted ids the achievements page has shown; a granted id not here is new.
         private readonly HashSet<string> _seen = new HashSet<string>(StringComparer.Ordinal);
+        // Each id's best in one run (TryProgress), and the number of the run that granted it.
+        private readonly Dictionary<string, long> _bests = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _grantRuns = new Dictionary<string, long>(StringComparer.Ordinal);
         private readonly Dictionary<string, Counter> _counters = new Dictionary<string, Counter>(StringComparer.Ordinal);
         private readonly Dictionary<string, long> _lastSequence = new Dictionary<string, long>(StringComparer.Ordinal);
         // A section the engine could not read (a newer build's): never written over, so Save gives nothing.
         private readonly bool _unreadable;
         private string _run;
+        // The last run this engine or the one it was saved from counted: a run resumed after a kill is the same run.
+        private string _lastRun;
 
         public AchievementEngine(IEnumerable<AchievementDefinition> definitions, AchievementSave saved = null)
         {
@@ -194,13 +213,41 @@ namespace Cryptforge.Progression.Achievements
                         throw new ArgumentException($"{d.Id} checks a counter it does not have: {check.Counter}", nameof(definitions));
                 }
             }
-            _definitions = list.ToArray();
+            _entries = new Entry[list.Count];
+            for (int i = 0; i < _entries.Length; i++)
+            {
+                _entries[i] = Compile(list[i]);
+                _byId.Add(list[i].Id, _entries[i]);
+            }
             if (saved != null)
             {
                 _unreadable = !saved.IsReadable;
-                saved.Restore(_granted, RestoreLifetime, _seen);
+                saved.Restore(_granted, RestoreLifetime, _seen, _bests, _grantRuns);
+                if (saved.IsReadable)
+                {
+                    RunNumber = Math.Max(0, saved.runs);
+                    _lastRun = string.IsNullOrEmpty(saved.lastRun) ? null : saved.lastRun;
+                }
             }
         }
+
+        private static Entry Compile(AchievementDefinition d)
+        {
+            var entry = new Entry { Definition = d, Keys = new string[d.Counters.Length], CheckCounters = new int[d.Checks.Length] };
+            for (int i = 0; i < d.Counters.Length; i++)
+                entry.Keys[i] = KeyStart(d, d.Counters[i]);
+            for (int i = 0; i < d.Checks.Length; i++)
+            {
+                string name = d.Checks[i].Counter;
+                entry.CheckCounters[i] = Array.FindIndex(d.Counters, c => c.Name == name);
+                if (entry.Progress < 0 && d.Checks[i].Comparison == Comparison.AtLeast)
+                    entry.Progress = i;
+            }
+            return entry;
+        }
+
+        // Runs counted so far, the current one included (0 before the first event).
+        public long RunNumber { get; private set; }
 
         public IReadOnlyCollection<string> Granted => _granted;
 
@@ -217,56 +264,131 @@ namespace Cryptforge.Progression.Achievements
         // Granted and not yet shown on the achievements page.
         public bool IsNew(string id) => id != null && _granted.Contains(id) && !_seen.Contains(id);
 
-        // Feeds one event; returns the achievements it granted (usually none). A late event is dropped: one whose run already
+        // The run (1 for the first counted) that granted an id; 0 for one not granted, or granted before runs were counted.
+        public long GrantedInRun(string id) => id != null && _grantRuns.TryGetValue(id, out long run) ? run : 0;
+
+        // How far an achievement has come: its first at-least check's threshold, and the best its counter has read in any one
+        // run while every check that forbids something still held (twenty sword kills after a cast are not progress to
+        // "twenty before any cast"). False for an achievement with no such check, or an id not in the catalogue.
+        public bool TryProgress(string id, out long value, out long threshold)
+        {
+            value = 0;
+            threshold = 0;
+            if (id == null || !_byId.TryGetValue(id, out Entry entry) || entry.Progress < 0)
+                return false;
+            threshold = entry.Definition.Checks[entry.Progress].Threshold;
+            _bests.TryGetValue(id, out value);
+            return true;
+        }
+
+        // Whether an achievement this hero can still earn reads events of this kind (its trigger or a counter): a live source
+        // asks before it makes the events that come by the hundred.
+        public bool Wants(string kind, string heroId)
+        {
+            foreach (Entry entry in _entries)
+            {
+                AchievementDefinition d = entry.Definition;
+                if (_granted.Contains(d.Id) || (d.HeroId != null && d.HeroId != heroId))
+                    continue;
+                if (d.Trigger.Kind == kind)
+                    return true;
+                foreach (CounterSpec spec in d.Counters)
+                {
+                    if (spec.Filter.Kind == kind)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        // Feeds one event; returns the achievements it granted (usually none; that empty list is
+        // shared, so the caller reads it and does not keep or change it). A late event is dropped: one whose run already
         // had this sequence number or a later one, or one of a run the engine has left (a new run's first event closes the
         // last run; reopening it would wipe the current run's counters).
         public List<string> Feed(in AchievementEvent e)
         {
-            var newly = new List<string>();
             if (_lastSequence.TryGetValue(e.RunId, out long last) && (e.Sequence <= last || e.RunId != _run))
-                return newly;
+                return NothingNew;
             _lastSequence[e.RunId] = e.Sequence;
             if (_run != e.RunId)
             {
                 // A new run: the last run's run, floor and group counters go (lifetime ones stay).
                 DropRunCounters();
                 _run = e.RunId;
+                if (!string.Equals(_lastRun, e.RunId, StringComparison.Ordinal))
+                {
+                    _lastRun = e.RunId;
+                    RunNumber++;
+                }
             }
             if (e.Kind == AchievementEvents.FloorEntered)
-                DropScope(CounterScope.Floor);
+                DropFloorCounters();
 
-            foreach (AchievementDefinition d in _definitions)
+            foreach (Entry entry in _entries)
             {
+                AchievementDefinition d = entry.Definition;
                 if (d.HeroId != null && d.HeroId != e.HeroId)
                     continue;
-                foreach (CounterSpec spec in d.Counters)
+                bool granted = _granted.Contains(d.Id);
+                bool counted = false;
+                for (int i = 0; i < d.Counters.Length; i++)
                 {
+                    CounterSpec spec = d.Counters[i];
+                    // Nothing reads a granted achievement's counters again; its lifetime ones are kept true for the save.
+                    if (granted && spec.Scope != CounterScope.Lifetime)
+                        continue;
                     // A group counter counts only events of a group (task 38): with no cast or eruption named, "in one" cannot
                     // be told, and pooling every such event of the run would make "in one cast" mean "in one run".
                     if (spec.Filter.Matches(e) && (spec.Scope != CounterScope.Group || !string.IsNullOrEmpty(e.Group)))
-                        Add(Key(d, spec, e), spec, e);
-                }
-            }
-            foreach (AchievementDefinition d in _definitions)
-            {
-                if (_granted.Contains(d.Id) || (d.HeroId != null && d.HeroId != e.HeroId) || !d.Trigger.Matches(e))
-                    continue;
-                if (Array.Exists(d.Prerequisites, p => !_granted.Contains(p)))
-                    continue;
-                bool all = true;
-                foreach (Check check in d.Checks)
-                {
-                    CounterSpec spec = Array.Find(d.Counters, c => c.Name == check.Counter);
-                    if (!check.Holds(Read(Key(d, spec, e), spec, e)))
                     {
-                        all = false;
-                        break;
+                        Add(Key(entry, i, e), spec, e);
+                        counted = true;
                     }
                 }
-                if (all && _granted.Add(d.Id))
-                    newly.Add(d.Id);
+                if (counted && !granted)
+                    KeepBest(entry, e);
             }
-            return newly;
+            List<string> newly = null;
+            foreach (Entry entry in _entries)
+            {
+                AchievementDefinition d = entry.Definition;
+                if (_granted.Contains(d.Id) || (d.HeroId != null && d.HeroId != e.HeroId) || !d.Trigger.Matches(e))
+                    continue;
+                bool all = true;
+                foreach (string prerequisite in d.Prerequisites)
+                    all &= _granted.Contains(prerequisite);
+                for (int i = 0; all && i < d.Checks.Length; i++)
+                    all = Holds(entry, i, e);
+                if (!all || !_granted.Add(d.Id))
+                    continue;
+                _grantRuns[d.Id] = RunNumber;
+                (newly ??= new List<string>()).Add(d.Id);
+            }
+            return newly ?? NothingNew;
+        }
+
+        private bool Holds(Entry entry, int check, in AchievementEvent e) =>
+            entry.Definition.Checks[check].Holds(ReadCheck(entry, check, e));
+
+        private long ReadCheck(Entry entry, int check, in AchievementEvent e)
+        {
+            int counter = entry.CheckCounters[check];
+            return Read(Key(entry, counter, e), entry.Definition.Counters[counter], e);
+        }
+
+        private void KeepBest(Entry entry, in AchievementEvent e)
+        {
+            if (entry.Progress < 0)
+                return;
+            Check[] checks = entry.Definition.Checks;
+            for (int i = 0; i < checks.Length; i++)
+            {
+                if (checks[i].Comparison != Comparison.AtLeast && !Holds(entry, i, e))
+                    return;
+            }
+            long value = ReadCheck(entry, entry.Progress, e);
+            if (value > 0 && (!_bests.TryGetValue(entry.Definition.Id, out long best) || value > best))
+                _bests[entry.Definition.Id] = value;
         }
 
         // What to save: the granted ids and the lifetime counters (run counters die with the run). Null when the engine was
@@ -275,26 +397,35 @@ namespace Cryptforge.Progression.Achievements
         {
             if (_unreadable)
                 return null;
-            var lifetime = new List<AchievementSave.LifetimeEntry>();
+            var lifetime = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, Counter> kv in _counters)
             {
                 if (kv.Key.StartsWith("L|", StringComparison.Ordinal))
-                    lifetime.Add(new AchievementSave.LifetimeEntry { key = kv.Key, value = kv.Value.Value });
+                    lifetime.Add(kv.Key, kv.Value.Value);
             }
-            lifetime.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
             var granted = new List<string>(_granted);
             granted.Sort(StringComparer.Ordinal);
             var seen = new List<string>(_seen);
             seen.Sort(StringComparer.Ordinal);
             return new AchievementSave
             {
-                version = AchievementSave.CurrentVersion, granted = granted.ToArray(), lifetime = lifetime.ToArray(), seen = seen.ToArray()
+                version = AchievementSave.CurrentVersion, granted = granted.ToArray(), lifetime = Entries(lifetime), seen = seen.ToArray(),
+                bests = Entries(_bests), grantRuns = Entries(_grantRuns), runs = RunNumber, lastRun = _lastRun ?? ""
             };
+        }
+
+        private static AchievementSave.LifetimeEntry[] Entries(Dictionary<string, long> values)
+        {
+            var entries = new List<AchievementSave.LifetimeEntry>(values.Count);
+            foreach (KeyValuePair<string, long> kv in values)
+                entries.Add(new AchievementSave.LifetimeEntry { key = kv.Key, value = kv.Value });
+            entries.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
+            return entries.ToArray();
         }
 
         private void RestoreLifetime(string key, long value) => _counters[key] = new Counter { Value = value };
 
-        private static string Key(AchievementDefinition d, CounterSpec spec, in AchievementEvent e)
+        private static string KeyStart(AchievementDefinition d, CounterSpec spec)
         {
             switch (spec.Scope)
             {
@@ -303,9 +434,22 @@ namespace Cryptforge.Progression.Achievements
                 case CounterScope.Run:
                     return "R|" + d.Id + "|" + spec.Name;
                 case CounterScope.Floor:
-                    return "F|" + d.Id + "|" + spec.Name + "|" + e.FloorId;
+                    return "F|" + d.Id + "|" + spec.Name + "|";
                 default:
-                    return "G|" + d.Id + "|" + spec.Name + "|" + e.Group;
+                    return "G|" + d.Id + "|" + spec.Name + "|";
+            }
+        }
+
+        private static string Key(Entry entry, int counter, in AchievementEvent e)
+        {
+            switch (entry.Definition.Counters[counter].Scope)
+            {
+                case CounterScope.Floor:
+                    return entry.Keys[counter] + e.FloorId;
+                case CounterScope.Group:
+                    return entry.Keys[counter] + e.Group;
+                default:
+                    return entry.Keys[counter];
             }
         }
 
@@ -369,13 +513,12 @@ namespace Cryptforge.Progression.Achievements
                 _counters.Remove(key);
         }
 
-        private void DropScope(CounterScope scope)
+        private void DropFloorCounters()
         {
-            string prefix = scope == CounterScope.Floor ? "F|" : "G|";
             var drop = new List<string>();
             foreach (string key in _counters.Keys)
             {
-                if (key.StartsWith(prefix, StringComparison.Ordinal))
+                if (key.StartsWith("F|", StringComparison.Ordinal))
                     drop.Add(key);
             }
             foreach (string key in drop)
