@@ -334,3 +334,28 @@ about 55 s with health about x1.37 on floor 4 and x1.19 on floor 5, against the 
 5. **If the lead does not want Sable to pay:**
    - Orr and Tess are already at the band's edge under g3h alone, so B on Sable only is the obvious next design.
    - It would need its own written reason and would count against this round's two candidates (docs/56 rule 4). Not read here.
+
+## 9. The fit of floors 4-5 and the second round (2026-12-22)
+
+### 9.1 Written before the reads
+
+**The tools.** `Tools/BossBand/`: `read_parts.py` (the single-threaded parts), `size.py`, `band.py`. They give sections 4-6's
+numbers from the same CSVs (checked: the same tables, `band.py` with the deaths by floor added).
+
+**The words.** `nine=S:H` and `astro=S:H` after `g3h` set one new floor's gate: the health share S, and the harm H on its blow and
+its own weapon against today's.
+
+**The fit's rule.**
+- The health: with B on the docs/69 three, all six careful P50s inside 45-65 s on floors 4 and 5, with room at both edges. Of
+  the shares that do so, the smaller one, since a longer fight costs careful deaths there (section 7).
+- The harm: docs/70 section 7's rule for floors 1-3, 0.7 over the health's ratio. It is what 0.45 was for x1.5.
+
+**The candidates of this round, two:**
+- **B**, `own=orr:0.77,tess:0.68,sable:0.57`, as sized in section 6 (its sizing stands on floor 2, which the fit does not touch).
+- **C**, `own=sable:0.75`: a share only for the hero whose fight is out of the band.
+  - The reason: g3h alone already puts Orr and Tess inside (45.5-48.2 s on floors 1-3), and docs/70 section 14 took a P50 of
+    45-46 s as in the band. B cuts both all the same, to stand at 48 s, and Tess's clumsy players pay 2.9 points for it.
+  - So C leaves both as g3h leaves them, and brings Sable to where they stand: 45.5 s on the shortest floor (Tess's own),
+    not 48. `size.py --target 45.5` gives Sable 0.754.
+  - It should cost Sable about half of what B does, Tess and Orr nothing.
+  - What it gives up: the three stay at the band's lower edge, about half of their fights inside.
