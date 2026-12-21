@@ -350,10 +350,13 @@ totals show them (`AchievementLive.Untold`). The page shows only the heroes the 
 **What the player sees** (`ArtDirection/2026-12-17/achievements-ui`, as built: `ArtDirection/2026-12-22/achievements-built`):
 - **The notice** (`AchievementToastView`, `AchievementToastQueue`): under the floor clock, 3.15 s, at most one every 5 s of the run's own
   time; three or more waiting go as one ("+2"). It waits for the map choice and the boss's reveal; a card or a pause holds it.
+  It gives way to a new player's hint and a boss's words, 15 s at the most, and a hint waits for it.
 - **The result's card** (`RunResultView.Achievements.cs`): up to three badges and "+N", under the gold and the video offer. Where the
   screen is too short for it, one line of names. A tap opens the page.
 - **The Relic Forge's plate** (`RelicForgeView.Achievements.cs`): the count, and a dot with how many are not looked at yet.
-- **The page** (`AchievementsView`, `AchievementPage`): filters, bars ("Best run 26 / 40", from a threshold of 3 up), new ones first.
+- **The page** (`AchievementsView`, `AchievementPage`): filters, bars ("Best run 26 / 40", from a threshold of 3 up), new ones first. An
+  icon not earned yet is grey: a small copy made once over the GPU (`AchievementGreyIcons`), as the interface's own material can only
+  darken and a shader for it would be one more variant.
 - **The badge** is the reward, and the only one.
 
 Eight general ones have no icon of their own yet and show the forge's stud (`AchievementIcons`).

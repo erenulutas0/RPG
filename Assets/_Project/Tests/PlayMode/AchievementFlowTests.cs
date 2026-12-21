@@ -157,6 +157,15 @@ namespace Cryptforge.Tests
             Assert.That(page.RowIsNew(0), Is.True);
             Assert.That(page.RowText(0), Is.EqualTo("First Footstep | Enter The Foundry. | EASY | Earned this run | "));
 
+            // A locked one's icon is a grey twin of its own shape; the earned one keeps its colours.
+            Assert.That(page.RowIcon(0).sprite.name, Does.Not.EndWith(" Grey"));
+            Sprite locked = page.RowIcon(15).sprite;
+            Assert.That(locked.name, Does.EndWith(" Grey"));
+            Assert.That(Mathf.Max(locked.texture.width, locked.texture.height), Is.EqualTo(AchievementGreyIcons.Side));
+            var pixels = new[] { new Color32(255, 0, 0, 200), new Color32(255, 255, 255, 0) };
+            AchievementGreyIcons.Drain(pixels);
+            Assert.That(pixels, Is.EqualTo(new[] { new Color32(76, 76, 76, 200), new Color32(255, 255, 255, 0) }));
+
             yield return new WaitForSecondsRealtime(.3f);
             Tap(page.ChipButton(0));
             Assert.That(page.Chip, Is.Zero);
