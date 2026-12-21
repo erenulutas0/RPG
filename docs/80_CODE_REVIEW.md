@@ -195,6 +195,27 @@ only from the next frame, so strikes land either way.
 `TheScenesScriptOrderIsTheSimulations` pins these against -40/-39/-38 only, and not Bell or AshTide at all. This is scene-only code, which
 `Tools/CombatChecks` does not compile, so **not fixed**. Giving them an order after AttackController, and an EditMode pin, is the lead's.
 
+**Fixed 2026-12-22 (docs/73 task 69; the Unity tests not run, the editor was down).** The rest of the simulation's frame after the
+strikes has a place of its own in the scene, in `DescentSimulation.Foundry`'s `Frame` order:
+
+| Simulation | Scene | Order |
+|---|---|---|
+| HeroAttacks, TickSkills, EnemyAttacks, TickBurns, TickBleeds | AttackController, AbilityController, BurnStatus, BleedStatus | 0 |
+| StepAltars | AltarService | 10 |
+| StepPit | PitEruptionService | 11 |
+| StepNewFloor: StepBell or StepAsh, never both on a floor | BellService, AshTideService | 12, 13 |
+| StepChest | ChestSpawner | 14 |
+| Pilot | DevelopmentAutopilot | 15 |
+
+- **ChestSpawner and DevelopmentAutopilot moved with them.** At 0 they would now always run before the pit, the bell and the ash, the
+  reverse of the simulation: a chest would mend a hero whom the same frame's blow fells first in the simulation. The chest's Awake and
+  OnEnable also follow the default scripts' now; its OnEnable already caught up with a first wave that spawned before it.
+- **`TheScenesScriptOrderIsTheSimulations`** pins the whole row, and NewFloorEnemyService (-37) after the Blooms.
+- **Looked at and left at 0:** AbilityController, BurnStatus, BleedStatus and SlowStatus against the weapons. The simulation ticks the
+  skills between the hero's and the enemies' strikes, which one AttackController order cannot say, and a status is added in the middle
+  of a frame: whether a later order would tick it in the frame it was added (the simulation does not: `BurnFresh`, `BleedFresh`) has to
+  be read in the editor first. RunTelemetryBridge stays at 0: it only reads the encounter's clock, which ran at -50.
+
 ### Looked at and left out, each refuted
 - **The ash's floor length:** 0 reads as the horde's target in the scene and as endless in the simulation. Unreachable: the placed floors set
   180 s.

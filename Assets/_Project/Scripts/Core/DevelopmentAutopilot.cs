@@ -15,7 +15,9 @@ namespace Cryptforge.Core
     // with Descend, and walks onto an open exit (a minute into the finale's swarm). It steers through
     // HeroMovementInput.Hold, so a finger on the screen still takes over. Never part of a player's build. A word of
     // development/autopilot.txt may name a cohort (AutopilotCohort: standing, first-card, clumsy, auto-farmer) that drops
-    // some of these habits; the foundry simulation's pilot reads the same habits in the same order.
+    // some of these habits; the foundry simulation's pilot reads the same habits in the same order. It runs last of the
+    // frame's gameplay scripts, as the simulation's pilot reads a frame already played (AltarService says the whole order).
+    [DefaultExecutionOrder(15)]
     public sealed class DevelopmentAutopilot : MonoBehaviour
     {
         private const float ChoiceDelay = .8f;

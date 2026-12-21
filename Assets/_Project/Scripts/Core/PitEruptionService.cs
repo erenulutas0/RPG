@@ -11,7 +11,8 @@ namespace Cryptforge.Core
     // rarely lasts the period, the phone saw one eruption in a whole run, 2026-10-24); a pause that falls inside the
     // warning starts the warning over, whole, as the glow goes with the fight (PitEruptionClock.Stop, 2026-12-04). On the
     // spill it burns the hero and every standing enemy inside the rim's band. Nothing happens off the foundry or once the
-    // run has ended.
+    // run has ended. It runs after every strike of the frame and after the altars (AltarService says the whole order).
+    [DefaultExecutionOrder(11)]
     public sealed class PitEruptionService : MonoBehaviour
     {
         private CombatSetup _setup;

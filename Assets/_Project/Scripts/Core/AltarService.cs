@@ -10,6 +10,12 @@ namespace Cryptforge.Core
     // The foundry's altars in the scene (AltarRule): reads where the hero stands each frame, and when it has stayed on
     // an unused altar long enough, raises the run's difficulty and grants a bonus upgrade, whose offer opens as a level-up's
     // does. Each floor's altars answer again. Nothing happens off the foundry, while a choice is open, or once the run ended.
+    //
+    // The floor's own services run after every strike of the frame, where the simulation steps them (DescentSimulation.
+    // Foundry's frame: the weapons, the skills, the burns, then these): the altars (10), the pit (11), the great bell (12),
+    // the ash (13), then the chest (14) and the autopilot (15). While they shared the weapons' order Unity ran them before
+    // or after the AttackControllers as it pleased, so a kill two of them could claim went to either (docs/80 d2).
+    [DefaultExecutionOrder(10)]
     public sealed class AltarService : MonoBehaviour
     {
         private CombatSetup _setup;
