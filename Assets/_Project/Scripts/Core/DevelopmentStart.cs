@@ -324,6 +324,13 @@ namespace Cryptforge.Core
         public static string ArenaEntryPath => PathOf(ArenaEntryFileName);
         public static string ArenaEntry() => ReadFirstLine(ArenaEntryFileName);
 
+        // The first sound layer (docs/85): any text in it but "off" gives the scene its ear and its voices (SoundStage) and the
+        // pause screen a sound row. Read as the run is composed. Only the Editor and a development build look; without the file
+        // there is no listener, no source and no clip in memory, and the game is as silent as it shipped.
+        public const string SoundFileName = "sound.txt";
+        public static string SoundPath => PathOf(SoundFileName);
+        public static bool Sound() => SwitchOn(SoundFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

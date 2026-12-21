@@ -32,3 +32,6 @@ Thumbs.db
 /Server/**/bin/
 /Server/**/obj/
 /Server/.data/
+
+# Python
+__pycache__/

@@ -19,6 +19,8 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 - **Sonradan eklendi (2026-12-22): grup 7, 15 satır.** Yeni oyuncunun ilk sefer ipuçları. 176'nın dışında; `Strings.txt`'de taslak
   olarak duruyorlar ve yalnız `development/first-run.txt` açıkken görünüyorlar. Resimleri:
   `ArtDirection/2026-12-22/first-run-built/`.
+- **Sonradan eklendi (2026-12-22): grup 9, 3 satır.** Duraklatma ekranının ses düğmeleri; taslak, yalnız `development/sound.txt`
+  açıkken görünür.
 - **Bugün yayımlanan oyunda anahtarsız görünen satır: yok (0).** Kod tarandı; oyuncunun bugün gördüğü her metin zaten tablodan
   geliyor. Yani bu sayfadaki hiçbir satır sürümü bugün durdurmuyor. Hepsi bir geliştirme anahtarının arkasındaki ya da henüz
   ekranı olmayan şeyler için.
@@ -354,6 +356,16 @@ satırlarıyla aynı dil. İlk ve üçüncü satırda {0} altın renkle yazılı
 
 Soru: "Riskte" kelimesi duraklatma ekranındaki altın satırından geliyor. Durakta da aynı kelime kalsın mı? (Önerim: evet, oyuncu
 iki yerde aynı şeyi okusun.)
+
+## 9. Ses satırı (`development/sound.txt`, docs/85)
+
+Bu 3 satır `Strings.txt`'de, hepsi **taslak**: anahtar kapalıyken ya da projede ses modülü yokken görünmez.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `settings.sound_on` | Sound: on (P) | Ses: açık | Duraklatma ekranı, Devam düğmesinin altında sol düğme (464, 44 → 22) | ~18 |
+| `settings.sound_off` | Sound: off (P) | Ses: kapalı | Aynı düğme, kapalıyken | ~18 |
+| `settings.volume` | Volume: {percent}% (P) | Ses düzeyi: %{percent} | Sağ düğme; dokundukça 100, 75, 50, 25 | ~18 |
 
 ---
 
