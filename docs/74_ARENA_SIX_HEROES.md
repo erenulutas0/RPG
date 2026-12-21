@@ -664,3 +664,20 @@ hero's hint was cut, the heroes were small or missing, and nothing said what a h
 **Written, not run:** PlayMode `TheSwitchShowsSixHeroCards...` (the new places, tags and portraits) and
 `WithAllSixLoadedAndLockedEveryLabelFitsInBothLanguages`, the state the earlier fit check never reached. **Run:**
 `ArenaViewTextTests.EachOfTheSixHeroesHasItsRoleAndItsReach` in Tools/CombatChecks.
+
+## 13. The open proposals, read (docs/73 task 59, 2026-12-22)
+
+Section 11's "where a goal misses" left three proposals untried. This section tries them. **Nothing ships from it:** v2, v3 and v4 and
+their pins stand, and each option is a research field that no table sets. Which one to take is the owner's choice.
+
+### What a player would feel (written before the reads)
+
+| Proposal | In one line |
+|---|---|
+| `six`: a second damage coefficient for each hero on the shared weapons | "I found an Anvil and my Sable can fight with it": today the hero decides whether a shared weapon is any good, not the weapon |
+| `none`: the shared weapons take no hero damage coefficient | "An Anvil hits as hard in anyone's hands": the simplest rule to say to a player, with no hidden price |
+| `whole`: no hero coefficient at all with them, Orr's health too | The same, and Orr feels like the heavy one again when he picks up an Anvil, not like the hero that falls first |
+| `step`: a mine bursts only on a foe that walks onto it armed | "It is a trap: whoever steps on it pays". Today it goes off under anyone who stands still to trade blows, so it plays as a second sword |
+| `walk`: a mine bursts under a foe that is walking, and spares one that stands | "Keep still among the mines": the nearest rule to `step` that can fire, since nobody in the lane walks back |
+| `nearN`: a shorter trigger | "It went off because he stood on it, not because he was near it": the burst looks fair |
+| `orr300`: Orr's damage at 0.3 against 0.5, his health free | "Orr is slow and hard to kill": at 0.5 he hits hard and falls in 12 s, which is not the hero on his card |

@@ -37,6 +37,15 @@ namespace Cryptforge.Arena
         Mines = 5
     }
 
+    // What sets an armed mine off (docs/74 section 13): the foe near it (every table), or, as research only, a foe near it
+    // that is walking, or one that walks onto it - it stood off the armed mine and came back.
+    public enum MineBurst
+    {
+        Near = 0,
+        Walking = 1,
+        SteppedOnto = 2
+    }
+
     // A hero's passive in the lane beyond Ember Memory (ArenaHero.BurnOnHit), docs/74. None for the Vanguard and Ilya.
     public enum ArenaPassive
     {

@@ -27,13 +27,19 @@ namespace Cryptforge.Arena
         public readonly int ReachBonus;
         public readonly int PlatePoints;
         public readonly ArenaPassive Passive;
+        // docs/74 section 13, research only (no shipped table sets them): the damage and health coefficients with a shared
+        // weapon in hand, in place of the hero's own two; 0 keeps the hero's own.
+        public readonly int SharedDamagePermille;
+        public readonly int SharedHealthPermille;
         private readonly string[] _skillIds;
         private readonly string[] _weaponIds;
 
         public ArenaHero(string id, string name, int health, int speedPerTick, bool burnOnHit, int damagePermille,
             int healthPermille, string[] skillIds, string[] weaponIds, int reachBonus = 0, int platePoints = 0,
-            ArenaPassive passive = ArenaPassive.None)
+            ArenaPassive passive = ArenaPassive.None, int sharedDamagePermille = 0, int sharedHealthPermille = 0)
         {
+            if (sharedDamagePermille < 0 || sharedHealthPermille < 0)
+                throw new ArgumentOutOfRangeException(nameof(sharedDamagePermille));
             if (reachBonus < 0 || platePoints < 0)
                 throw new ArgumentOutOfRangeException(nameof(reachBonus));
             if (string.IsNullOrEmpty(id))
@@ -54,6 +60,8 @@ namespace Cryptforge.Arena
             ReachBonus = reachBonus;
             PlatePoints = platePoints;
             Passive = passive;
+            SharedDamagePermille = sharedDamagePermille;
+            SharedHealthPermille = sharedHealthPermille;
             _skillIds = (string[])skillIds.Clone();
             _weaponIds = (string[])weaponIds.Clone();
         }
@@ -68,7 +76,15 @@ namespace Cryptforge.Arena
 
         public ArenaHero WithCoefficients(int damagePermille, int healthPermille) =>
             new ArenaHero(Id, Name, Health, SpeedPerTick, BurnOnHit, damagePermille, healthPermille, _skillIds, _weaponIds,
-                ReachBonus, PlatePoints, Passive);
+                ReachBonus, PlatePoints, Passive, SharedDamagePermille, SharedHealthPermille);
+
+        public ArenaHero WithSharedCoefficients(int damagePermille, int healthPermille) =>
+            new ArenaHero(Id, Name, Health, SpeedPerTick, BurnOnHit, DamagePermille, HealthPermille, _skillIds, _weaponIds,
+                ReachBonus, PlatePoints, Passive, damagePermille, healthPermille);
+
+        // The coefficients the hero fights with, by whose weapon it holds.
+        public int DamageWith(bool ownWeapon) => ownWeapon || SharedDamagePermille == 0 ? DamagePermille : SharedDamagePermille;
+        public int HealthWith(bool ownWeapon) => ownWeapon || SharedHealthPermille == 0 ? HealthPermille : SharedHealthPermille;
 
         // The plate's reduction per 10,000, as HeroStats reads armour: points / (points + 100).
         public static int PlateReduction(int points) => points <= 0 ? 0 : (int)((long)points * 10000 / (points + 100));

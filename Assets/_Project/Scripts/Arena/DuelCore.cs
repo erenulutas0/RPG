@@ -121,6 +121,8 @@ namespace Cryptforge.Arena
             public bool OwnWeapon;
             public long[] MineX = new long[DuelRules.MineCap];
             public int[] MineAge = new int[DuelRules.MineCap];
+            // The foe has stood off this mine since it armed (read under MineBurst.SteppedOnto alone).
+            public bool[] MineLeft = new bool[DuelRules.MineCap];
             public int Mines;
             public ArenaSkill[] Skills;
             public int[] SkillPower;
@@ -411,14 +413,14 @@ namespace Cryptforge.Arena
             // The hero's arena coefficient, and a training rival's handicap on top (docs/55 section 10.10): every point of
             // damage the side deals - strikes, skills, burn - and nothing else. 1000 x 1000 / 1000 is exact, so an
             // unhandicapped side fights as it did before handicaps existed.
-            int coefficient = hero.DamagePermille * f.Build.HandicapPermille / ArenaBuild.NoHandicap;
+            int coefficient = hero.DamageWith(f.OwnWeapon) * f.Build.HandicapPermille / ArenaBuild.NoHandicap;
             int own = (int)((long)hero.Health * (10000 + Total(ArenaStat.MaxHealth)) / 10000);
             var s = new Side
             {
                 Index = index,
                 F = f,
                 OwnMaxHealth = own,
-                MaxHealth = (int)((long)own * DuelRules.HealthScale * hero.HealthPermille / 1000),
+                MaxHealth = (int)((long)own * DuelRules.HealthScale * hero.HealthWith(f.OwnWeapon) / 1000),
                 Damage = (int)((long)weapon.Damage * coefficient * weapon.DamagePermille / 1000 * (10000 + damage) / 10000000),
                 IntervalTicks = weapon.IntervalTicks,
                 AttackSpeed = Total(ArenaStat.AttackSpeed),
@@ -636,6 +638,7 @@ namespace Cryptforge.Arena
                 Drop(s, 0);
             s.MineX[s.Mines] = x;
             s.MineAge[s.Mines] = 0;
+            s.MineLeft[s.Mines] = false;
             s.Mines++;
             sink.Emit(tick, DuelEventKind.MineLaid, s.Index, ArenaEffect.Mines, (int)x, 0, 0);
         }
@@ -644,10 +647,15 @@ namespace Cryptforge.Arena
         // goes.
         private static void StepMines(Side s, Side foe)
         {
+            ArenaRules rules = s.F.Rules;
             for (int i = 0; i < s.Mines; i++)
             {
                 s.MineAge[i]++;
-                if (s.MineAge[i] >= DuelRules.MineArmTicks && Math.Abs(foe.X - s.MineX[i]) <= (long)DuelRules.MineTriggerMilli * Precision)
+                bool armed = s.MineAge[i] >= DuelRules.MineArmTicks;
+                bool on = Math.Abs(foe.X - s.MineX[i]) <= (long)rules.MineTriggerMilli * Precision;
+                if (armed && !on)
+                    s.MineLeft[i] = true;
+                if (armed && on && (rules.MinesBurst == MineBurst.Near || (rules.MinesBurst == MineBurst.Walking ? foe.LastStep != 0 : s.MineLeft[i])))
                 {
                     Queue(s, ArenaEffect.Mines, DuelEventKind.Hit, -1, s.Damage, 0, false, 0, 0, true);
                     Drop(s, i--);
@@ -663,6 +671,7 @@ namespace Cryptforge.Arena
             {
                 s.MineX[j - 1] = s.MineX[j];
                 s.MineAge[j - 1] = s.MineAge[j];
+                s.MineLeft[j - 1] = s.MineLeft[j];
             }
             s.Mines--;
         }

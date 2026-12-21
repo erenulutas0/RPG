@@ -183,6 +183,10 @@ namespace Cryptforge.Arena
         // The Conductive stand-in (docs/74 section 6): an arc of this share of a shell's landing on the foe after each shell,
         // one more under Overclock. The six-hero table's only; 0 is no arc.
         public int ArcPermille { get; private set; }
+        // docs/74 section 13, research only (no shipped table sets them): what sets an armed mine off, and how near the foe
+        // bursts it.
+        public MineBurst MinesBurst { get; private set; }
+        public int MineTriggerMilli { get; private set; } = DuelRules.MineTriggerMilli;
         // The six heroes' mechanics and fields: version 3 and the tables built on it.
         public bool IsSixHeroes => Version == SixHeroesVersion || Version == SharedWeaponsVersion;
         public bool IsSharedWeapons => Version == SharedWeaponsVersion;
@@ -559,6 +563,14 @@ namespace Cryptforge.Arena
 
         public ArenaRules WithArcPermille(int permille) => With(r => r.ArcPermille = permille);
 
+        public ArenaRules WithMines(MineBurst burst, int triggerMilli) => With(r =>
+        {
+            if (triggerMilli <= 0)
+                throw new ArgumentOutOfRangeException(nameof(triggerMilli));
+            r.MinesBurst = burst;
+            r.MineTriggerMilli = triggerMilli;
+        });
+
         private static T[] Replace<T>(T[] items, T item, Predicate<T> match)
         {
             var copy = (T[])items.Clone();
@@ -637,6 +649,20 @@ namespace Cryptforge.Arena
                     hash = ArenaHash.Mix(hash, (int)h.Passive);
                 }
                 hash = ArenaHash.Mix(hash, ArcPermille);
+            }
+            // docs/74 section 13: the research options, mixed in only where one is set, so every table's input stands.
+            foreach (ArenaHero h in _heroes)
+            {
+                if (h.SharedDamagePermille == 0 && h.SharedHealthPermille == 0)
+                    continue;
+                hash = ArenaHash.Mix(hash, h.Id);
+                hash = ArenaHash.Mix(hash, h.SharedDamagePermille);
+                hash = ArenaHash.Mix(hash, h.SharedHealthPermille);
+            }
+            if (MinesBurst != MineBurst.Near || MineTriggerMilli != DuelRules.MineTriggerMilli)
+            {
+                hash = ArenaHash.Mix(hash, (int)MinesBurst);
+                hash = ArenaHash.Mix(hash, MineTriggerMilli);
             }
             return hash;
         }
