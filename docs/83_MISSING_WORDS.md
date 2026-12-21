@@ -30,6 +30,12 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 Uzunluk sütunu karakter sayısıdır. "~" tahmin demek. Etiketin kodda ya da sahnede bulunan boyutundan ve Arial'ın ortalama harf
 genişliğinden (yazı boyutunun yarısı) hesaplandı. docs/60 kural 7'ye göre Türkçe, İngilizcenin üçte biri kadar uzun olabilir.
 
+## Tabloda, onay bekleyen taslak (2026-12-22)
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `settings.privacy_policy` | Privacy policy | Gizlilik politikası | Duraklatma ekranı, "Devam et"in altındaki bağlantı. Politika sayfasının adresi koda yazılana kadar (`PrivacyPolicy.PublishedUrl`, docs/59 bölüm 7) hiç görünmez | ~24 |
+
 ## Bugün sürümü durduranlar (anahtarsız görünen): yok
 
 Taranan yerler ve sonucu aşağıdaki İngilizce notta. Kısaca:

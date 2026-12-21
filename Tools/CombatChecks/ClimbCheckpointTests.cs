@@ -304,6 +304,7 @@ namespace Cryptforge.Tests
             Assert.That(statics, Is.EqualTo(new[]
             {
                 "Cryptforge.Art.FoundryMap.OutworksChannelOpen (property)",
+                "Cryptforge.Core.PrivacyPolicy.UrlOverride",
                 "Cryptforge.Localisation.Loc.Warn (property)",
                 "Cryptforge.Localisation.Loc._chosen",
                 "Cryptforge.Localisation.Loc._override",

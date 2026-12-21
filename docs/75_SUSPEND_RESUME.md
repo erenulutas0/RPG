@@ -144,6 +144,7 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 | Static | What a resume must do |
 |---|---|
 | `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
+| `Core.PrivacyPolicy.UrlOverride` | Nothing: a test's stand-in for the policy's address (docs/59 section 7). |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
 
