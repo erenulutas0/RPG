@@ -14,6 +14,9 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
   - arenanın altı kahramanlı yetenekleri: 30 (tabloda, görev 51, f204fd29; `ArenaText.Why` artık hata atmıyor);
   - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı);
   - paylaşılan silahların evrimleri: 12.
+- **Sonradan eklendi (2026-12-22): grup 7, 15 satır.** Yeni oyuncunun ilk sefer ipuçları. 176'nın dışında; `Strings.txt`'de taslak
+  olarak duruyorlar ve yalnız `development/first-run.txt` açıkken görünüyorlar. Resimleri:
+  `ArtDirection/2026-12-22/first-run-built/`.
 - **Bugün yayımlanan oyunda anahtarsız görünen satır: yok (0).** Kod tarandı; oyuncunun bugün gördüğü her metin zaten tablodan
   geliyor. Yani bu sayfadaki hiçbir satır sürümü bugün durdurmuyor. Hepsi bir geliştirme anahtarının arkasındaki ya da henüz
   ekranı olmayan şeyler için.
@@ -259,6 +262,33 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
 - yeni kalabalıklar: 11 düşman adı (docs/72);
 - kat 4-5'in ve odalarının adları;
 - docs/70'in üç silahı (adlar, açıklamalar, efsun satırları).
+
+## 7. Yeni oyuncunun ilk seferi (`development/first-run.txt`)
+
+Bu 15 satır `Strings.txt`'de, hepsi **taslak**: anahtar kapalıyken hiçbiri görünmez. Yetenek ipuçları, yeteneğin adından sonra
+gelir ("Ocak Patlaması: düşmanlar etrafını sarınca dokun"), bu yüzden küçük harfle başlar. Öteki yeteneklerin docs/57 5.2'deki
+satırlarıyla aynı dil. İlk ve üçüncü satırda {0} altın renkle yazılır.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `first_run.move` | {0} to walk: attacks are automatic (P) | Yürümek için {0}: saldırı otomatik | İlk sefer, ilk saniyeler; ekranın altındaki ipucu bandı (960, 36 → 24) | ~50 |
+| `first_run.move_verb` | Drag (P) | sürükle | Üsttekinin {0}'ı | ~10 |
+| `first_run.stamina` | {0} is running out: stand still to refill it (P) | {0} bitiyor: dolması için dur | Aynı bant, hareket çubuğu ilk azaldığında. {0} `hud.stamina_label` (HAREKET). Çubuk bugün kapalı, yani satır bugün çıkmaz | ~50 |
+| `ability_forge_burst.tap_hint` | tap when enemies surround you (P) | düşmanlar etrafını sarınca dokun | Aynı bant, 1. yetenek ilk işe yarayacağı anda | ~50, adla birlikte |
+| `ability_crucible_vent.tap_hint` | tap while enemies near you burn (P) | yakınındaki düşmanlar yanarken dokun | Aynı | ~50 |
+| `ability_phase_dash.tap_hint` | tap as a blow comes: dash along the stick (P) | darbe gelirken dokun: kolun yönüne atıl | Aynı | ~50 |
+| `ability_molten_guard.tap_hint` | tap when the blows come (P) | darbeler gelince dokun | Aynı | ~50 |
+| `ability_overclock.tap_hint` | tap when the crowd closes in (P) | kalabalık yaklaşınca dokun | Aynı | ~50 |
+| `ability_signal_flare.tap_hint` | tap with an elite or the boss in reach (P) | bir elit ya da boss menzildeyken dokun | Aynı | ~50 |
+| `first_run.risk_extract` | At risk: nothing (P) | Riskte: hiçbir şey | Durak paneli, Çık kartının altı (624, 26) | ~50 |
+| `first_run.risk_climb` | At risk: what you earn from here (half if you fall) (P) | Riskte: bundan sonraki kazancın (düşersen yarısı) | Tırman kartının altı, tek satır | ~50 |
+| `first_run.next_retry` | Best next step: another run (P) | Şimdi en iyisi: bir sefer daha | İlk sonuç ekranı, "Tekrar dene" düğmesinin içinde (765, 28 → 22) | ~55 |
+| `first_run.next_equip` | {0}: ready to equip (P) | {0}: kuşanılmaya hazır | Aynı, "Kalıntı Ocağı" düğmesinin içinde. {0} eşya | ~55 |
+| `first_run.next_forge` | Your gold can forge this now: {0} (P) | Altının buna yetiyor: {0} | Aynı. {0} kalıntı ya da yetenek | ~55 |
+| `first_run.next_strike` | Your gold can upgrade this now: {0} (P) | Altının güçlendirmeye yetiyor: {0} | Aynı. {0} silah | ~55 |
+
+Soru: "Riskte" kelimesi duraklatma ekranındaki altın satırından geliyor. Durakta da aynı kelime kalsın mı? (Önerim: evet, oyuncu
+iki yerde aynı şeyi okusun.)
 
 ---
 

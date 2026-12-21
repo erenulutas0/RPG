@@ -1154,6 +1154,13 @@ skill the Forge has forged for its hero shows one line, the skill's name in gold
   Kept at 6, an older build reads the file and ignores the flags (if it then writes, the toast shows once more - harmless).
   `ProfileSkills.Restore` keeps a flag only for a skill it keeps forged; `ProfileSaveData`'s comment names the exception.
 
+**Skill 1, for a new player (2026-12-22, development/first-run.txt, off).** Skill 1 is never forged, so 5.2's toast never named
+it. Behind the switch `FirstRunGuideView` says its line on a plate of the same measures, the first time the skill stands
+ready with an enemy in its reach (5 s into the run at the earliest), once a profile and only on a profile's first runs. The
+words are each skill 1's own `_tapHint`; `SkillToastView` never reads them. The two never stand together: the toast waits
+for the guide's line (`SkillToastView.Held`) and the guide for the toast. Its record is a file beside the profile
+(`first-run.json`, `FirstRunStore`), so the profile's version stays.
+
 **Also built (docs/63 section 6):** under the weapon roster's lever Ilya's locked hint reads "Clear The Foundry" ("Dökümhane
 katını temizle"), the clear alone being what unlocks her there; without the lever it is exactly "Clear The Foundry with
 the Staff" as before (`CombatSetup.UnlockHint`, `HeroText.UnlockHint(hero, roster)`: a hero unlocked by its own starting
