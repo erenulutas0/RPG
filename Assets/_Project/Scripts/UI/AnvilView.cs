@@ -122,6 +122,8 @@ namespace Cryptforge.UI
         private GameObject _bagPage;
         private float _inputEnabledAt;
         private bool _subscribed;
+        // development/hud-clear.txt, read as the view starts: HudLayout.Clear's numbers in the panel.
+        private bool _clear;
 
         // What the Anvil and Efsun tabs work on: a piece the profile holds, or the equipped weapon before its gear exists.
         private ItemInstance _piece;
@@ -266,6 +268,7 @@ namespace Cryptforge.UI
         internal void Initialize(CombatSetup setup, Text forgeTitle, Text forgeLabelSource, Button skillsEntry = null)
         {
             _setup = setup;
+            _clear = DevelopmentStart.HudClear();
             var choices = FindFirstObjectByType<RunChoiceView>(FindObjectsInactive.Include);
             var screens = FindFirstObjectByType<ScreenArtView>(FindObjectsInactive.Include);
             _screens = screens != null && screens.Art != null && screens.Art.IsValid ? screens.Art : null;
@@ -320,6 +323,7 @@ namespace Cryptforge.UI
             Text label = Label(rect, name + " Label", _nameSource, 34, TextAnchor.MiddleCenter);
             Stretch(label.rectTransform, new Vector2(10f, 6f), new Vector2(-10f, -6f));
             LocalisedLabel.Bind(label, text.Get);
+            TouchArea.Grow(button.targetGraphic, HudLayout.ForgeEntryRoom);
             button.onClick.AddListener(() => open());
             return button;
         }
@@ -505,9 +509,19 @@ namespace Cryptforge.UI
             for (int i = 0; i < _tabs.Length; i++)
             {
                 var tab = (Tab)i;
-                Button button = MakeButton(surface.transform, "Anvil Tab " + TabNames[i], string.Empty, 36, out Text label);
-                LocalisedLabel.Bind(label, TabWords[i].Get);
-                Place((RectTransform)button.transform, Inset + i * (tabWidth + 14f), TabsTop, tabWidth, TabsHeight);
+                Button button = MakeButton(surface.transform, "Anvil Tab " + TabNames[i], string.Empty,
+                    _clear ? HudLayout.Clear.TabLabelSize : 36, out Text label);
+                if (_clear)
+                    Stretch(label.rectTransform, new Vector2(HudLayout.Clear.TabLabelInset, 8f), new Vector2(-HudLayout.Clear.TabLabelInset, -8f));
+                LocText word = TabWords[i];
+                // The first tab closes the panel (Show): it reads as the way back.
+                if (_clear && tab == Tab.Forge)
+                    LocalisedLabel.Bind(label, () => "\u2039 " + word.Get());
+                else
+                    LocalisedLabel.Bind(label, word.Get);
+                Place((RectTransform)button.transform, Inset + i * (tabWidth + 14f), _clear ? HudLayout.Clear.TabsTop : TabsTop, tabWidth,
+                    _clear ? HudLayout.Clear.TabsHeight : TabsHeight);
+                TouchArea.Grow(button.targetGraphic, HudLayout.AnvilTabRoom);
                 button.onClick.AddListener(() => { if (Ready()) Show(tab); });
                 _tabs[i] = button;
                 _tabLabels[i] = label;
@@ -518,6 +532,8 @@ namespace Cryptforge.UI
             _wallet.supportRichText = true;
             _boosters = Label(surface.transform, "Anvil Boosters", _descriptionSource, 28, TextAnchor.MiddleCenter);
             Row(_boosters.rectTransform, BoostersTop, BoostersHeight, Inset);
+            if (_clear)
+                LegibleText.On(_boosters, HudLayout.Clear.BoostersMinSize);
 
             // 30 apart, so the gold card's glow (14 units past its edge) never reaches its neighbour's.
             float pieceWidth = (SurfaceWidth - 2 * Inset - 3 * PieceGap) / 4f;
@@ -545,7 +561,7 @@ namespace Cryptforge.UI
             _anvilCard = MakePieceCard(page, "Anvil Piece Card", 0f, 0f, width, 210f, 44, false);
             _mainStat = Label(page, "Anvil Main Stat", _descriptionSource, 34, TextAnchor.MiddleCenter);
             Row(_mainStat.rectTransform, 222f, 52f, 0f);
-            _chanceCaption = Label(page, "Anvil Chance Caption", _descriptionSource, 28, TextAnchor.MiddleCenter);
+            _chanceCaption = Label(page, "Anvil Chance Caption", _descriptionSource, _clear ? HudLayout.Clear.CaptionSize : 28, TextAnchor.MiddleCenter);
             Row(_chanceCaption.rectTransform, 286f, 40f, 0f);
             _chance = Label(page, "Anvil Chance", _titleSource, 112, TextAnchor.MiddleCenter);
             Row(_chance.rectTransform, 322f, 132f, 0f);
@@ -561,8 +577,14 @@ namespace Cryptforge.UI
             _memoryFill.type = Image.Type.Filled;
             _memoryFill.fillMethod = Image.FillMethod.Horizontal;
             _memoryFill.color = new Color32(214, 150, 70, 255);
-            _memory = Label(page, "Anvil Memory", _descriptionSource, 26, TextAnchor.MiddleCenter);
+            _memory = Label(page, "Anvil Memory", _descriptionSource, _clear ? HudLayout.Clear.CaptionSize : 26, TextAnchor.MiddleCenter);
             Row(_memory.rectTransform, 546f, 40f, 0f);
+            if (_clear)
+            {
+                LegibleText.On(_chanceCaption, HudLayout.Clear.CaptionMinSize);
+                LegibleText.On(_memory, HudLayout.Clear.CaptionMinSize);
+                _chanceCaption.color = _memory.color = Bright;
+            }
 
             _cost = Label(page, "Anvil Cost", _descriptionSource, 32, TextAnchor.MiddleCenter);
             Row(_cost.rectTransform, 600f, 56f, 0f);
@@ -571,9 +593,11 @@ namespace Cryptforge.UI
             float half = (width - 20f) / 2f;
             _seal = MakeButton(page, "Anvil Seal Toggle", string.Empty, 30, out _sealLabel);
             Place((RectTransform)_seal.transform, 0f, 676f, half, 112f);
+            TouchArea.Grow(_seal.targetGraphic, HudLayout.AnvilBoosterRoom);
             _seal.onClick.AddListener(() => { if (Ready()) { _sealOn = !_sealOn; _hammerOn &= !_sealOn; Refresh(); } });
             _hammer = MakeButton(page, "Anvil Hammer Toggle", string.Empty, 30, out _hammerLabel);
             Place((RectTransform)_hammer.transform, half + 20f, 676f, half, 112f);
+            TouchArea.Grow(_hammer.targetGraphic, HudLayout.AnvilBoosterRoom);
             _hammer.onClick.AddListener(() => { if (Ready()) { _hammerOn = !_hammerOn; _sealOn &= !_hammerOn; Refresh(); } });
 
             _strike = MakeButton(page, "Anvil Strike Button", string.Empty, 44, out _strikeLabel);
@@ -749,14 +773,14 @@ namespace Cryptforge.UI
             return text.ToString();
         }
 
-        private static string Boosters(ProfileGear gear)
+        private string Boosters(ProfileGear gear)
         {
             var text = new System.Text.StringBuilder();
             for (int i = 0; i < GearCurrency.BoosterCount; i++)
             {
                 var kind = (BoosterKind)i;
                 if (i > 0)
-                    text.Append("   ");
+                    text.Append(_clear ? " \u00b7 " : "   ");
                 text.Append(GearText.BoosterName(kind)).Append(' ').Append(gear.Booster(kind).ToString(Loc.Numbers));
             }
             return text.ToString();
@@ -1372,6 +1396,8 @@ namespace Cryptforge.UI
                 InCard(card.Name.rectTransform, 12f, height - 92f, 12f, 46f);
                 InCard(card.Info.rectTransform, 12f, height - 44f, 12f, 30f);
                 InCard(card.Mark.rectTransform, 28f, height - 10f, 28f, 6f);
+                if (_clear)
+                    ClearPiece(card);
             }
             else
             {
@@ -1390,6 +1416,17 @@ namespace Cryptforge.UI
                 card.Mark.enabled = false;
             }
             return card;
+        }
+
+        // The equipped row's card with a name that may take two lines and its slot's word at a size a phone reads.
+        private static void ClearPiece(PieceCard card)
+        {
+            InCard(card.Name.rectTransform, 12f, HudLayout.Clear.PieceNameTop, 12f, HudLayout.Clear.PieceNameHeight);
+            card.Name.fontSize = card.Name.resizeTextMaxSize = HudLayout.Clear.PieceNameSize;
+            LegibleText.On(card.Name, HudLayout.Clear.PieceNameMinSize);
+            InCard(card.Info.rectTransform, 12f, HudLayout.Clear.PieceInfoTop, 12f, HudLayout.Clear.PieceInfoHeight);
+            card.Info.fontSize = card.Info.resizeTextMaxSize = HudLayout.Clear.PieceInfoSize;
+            LegibleText.On(card.Info, HudLayout.Clear.PieceInfoMinSize);
         }
 
         private LineRow MakeLineRow(Transform parent, string name, float x, float y, float width)
@@ -1615,6 +1652,8 @@ namespace Cryptforge.UI
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.supportRichText = true;
             label.raycastTarget = false;
+            if (_clear)
+                LegibleText.On(label, HudLayout.Clear.MinSize(size));
             return label;
         }
 

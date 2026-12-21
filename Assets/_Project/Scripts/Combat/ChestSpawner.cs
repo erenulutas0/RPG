@@ -10,7 +10,11 @@ namespace Cryptforge.Combat
 {
     // Puts one chest on the floor for every combat room, on the spot ChestRule picks, and opens it when the hero walks
     // onto it: even rooms mend a quarter of the hero's health, odd rooms pay gold at the floor's rate. A chest stays open
-    // where it was until the next room's chest replaces it.
+    // where it was until the next room's chest replaces it. It runs after the floor's own services, as the simulation reads
+    // the chest after the pit, the bell and the ash (AltarService says the whole order): on a frame both reach the hero, a
+    // blow lands before the chest mends. Its Awake and OnEnable then follow every default script's; OnEnable catches up
+    // with a first wave that spawned before it.
+    [DefaultExecutionOrder(14)]
     public sealed partial class ChestSpawner : MonoBehaviour
     {
         [SerializeField] private EncounterController _encounters;

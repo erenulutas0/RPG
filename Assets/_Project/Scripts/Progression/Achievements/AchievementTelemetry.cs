@@ -35,6 +35,8 @@ namespace Cryptforge.Progression.Achievements
         public const string BossHarm = "boss_harm";
         public const string BossSlamHits = "boss_slam_hits";
         public const long MaxSlamHits = 1000;
+        // A run evolves each of its weapons once at most; a damaged run_end's count is read no further than this.
+        public const long MaxEvolutions = 100;
 
         // One telemetry line: the envelope (session, seq, run, event, the wall clock t and the session clock st) and every
         // field's JSON token as written. A line is a flat object of strings, numbers, true, false and null (TelemetryJson);
@@ -271,7 +273,9 @@ namespace Cryptforge.Progression.Achievements
             private AchievementRunFeed _feed;
             // The run's active seconds from its floors cleared (floor_complete's active_sec, which restarts at each).
             private double _alive;
-            // The run's game time in ms: the session's clock (st) from the part's first line, after the parts before it.
+            // The run's game time in ms: the session's clock (st) from the part's first line, after the parts before it. It is
+            // not the run's active seconds: choices, pauses and time in the background run on in it. No trigger fed from the
+            // telemetry has a window today; one that does needs active seconds here first.
             private long _partBase;
             private double _partStart = double.NaN;
             private long _lastMs;
@@ -302,8 +306,9 @@ namespace Cryptforge.Progression.Achievements
                     if (_feed == null || _feed.RunId != line.Run)
                     {
                         // The run's start is not in what was read (the phone after a kill, or its part rotated away): the
-                        // relic it carried is not known, so its extracts are read as without one.
-                        _feed = new AchievementRunFeed(line.Run, line.Text("hero_id"), false, _sink);
+                        // relic it carried is not known, so its extracts are read as without one, and what it did before is not
+                        // known, so the feed is partial: no run-wide "none of X" is granted from it.
+                        _feed = new AchievementRunFeed(line.Run, line.Text("hero_id"), false, _sink, partial: true);
                         _alive = 0;
                         _lastMs = 0;
                     }
@@ -366,7 +371,7 @@ namespace Cryptforge.Progression.Achievements
                             double health = line.Number("hero_hp"), maximum = line.Number("hero_max_hp");
                             _feed.Extracted(!double.IsNaN(health) && maximum > 0 && health < maximum * .25, ms);
                         }
-                        for (long i = line.Integer("evolutions", 0); i > 0; i--)
+                        for (long i = Evolutions(line); i > 0; i--)
                             _feed.Evolved(ms);
                         _feed.Ended(result == "defeat", ms);
                         _feed = null;
@@ -402,6 +407,9 @@ namespace Cryptforge.Progression.Achievements
                 _enterAgain = false;
                 _feed.EnteredFloor(floor, line.Text("floor_id"), ms);
             }
+
+            // A count past a long's range is damaged too, and reads as none (Integer).
+            private static long Evolutions(Line line) => Math.Min(line.Integer("evolutions", 0), MaxEvolutions);
 
             private static double Seconds(Line line)
             {
@@ -439,7 +447,8 @@ namespace Cryptforge.Progression.Achievements
 
         // The log's runs, in the order they began, each as one climb: its own session's lines (its id is
         // "<session>-<ordinal>", TelemetrySession.BeginRun), then each resumed part - a later session's lines under its id
-        // from that session's first run_resume on - in the order they began (docs/75 section 13). A later session's line
+        // from that session's first run_resume on - in the order they began (docs/75 section 13). Its own session is first
+        // whatever the wall clock says: the phone's clock may have gone back before the resume. A later session's line
         // under the id with no run_resume before it (reward_result "left", docs/58 7.3) is not the run's.
         //
         // At each run_resume (it goes on at floor F), the part before keeps its lines up to its checkpoint below F (the gate's
@@ -473,11 +482,14 @@ namespace Cryptforge.Progression.Achievements
                 return byTime != 0 ? byTime : string.CompareOrdinal(a, b);
             });
 
-            // Each run's parts, in session order; a run's place is its first part's.
+            // Each run's parts, its own session's first and then in session order; a run's place is its first part's.
             var parts = new Dictionary<string, List<List<Line>>>(StringComparer.Ordinal);
+            var ownParts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var place = new Dictionary<string, (int session, long line)>(StringComparer.Ordinal);
             var runs = new List<string>();
-            foreach (string id in order)
+            for (int s = 0; s < order.Count; s++)
             {
+                string id = order[s];
                 var resumed = new HashSet<string>(StringComparer.Ordinal);
                 var partOf = new Dictionary<string, List<Line>>(StringComparer.Ordinal);
                 foreach (Line line in sessions[id].Values)
@@ -501,12 +513,26 @@ namespace Cryptforge.Progression.Achievements
                             parts[line.Run] = list = new List<List<Line>>();
                             runs.Add(line.Run);
                         }
-                        list.Add(part);
+                        if (own)
+                        {
+                            ownParts.TryGetValue(line.Run, out int before);
+                            list.Insert(before, part);
+                            ownParts[line.Run] = before + 1;
+                            if (before == 0)
+                                place[line.Run] = (s, line.Sequence);
+                        }
+                        else
+                        {
+                            list.Add(part);
+                            if (list.Count == 1)
+                                place[line.Run] = (s, line.Sequence);
+                        }
                     }
                     part.Add(line);
                 }
             }
 
+            runs.Sort((a, b) => place[a].CompareTo(place[b]));
             var result = new List<List<Line>>(runs.Count);
             foreach (string run in runs)
             {

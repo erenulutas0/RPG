@@ -93,5 +93,26 @@ namespace Cryptforge.Tests
             Assert.That(pause.TryPause(), Is.True);
             Assert.That(changes, Is.EqualTo(3), "Each change of the start's wait, and the pause, are told once.");
         }
+
+        // docs/75 section 15: a restored climb under the resume offer stands frozen, so nothing the checkpoint set back runs on
+        // while the player reads, and cannot be paused; letting go of it runs it.
+        [Test]
+        public void ARunHeldUnderTheResumeOfferIsFrozenUntilItIsLetGo()
+        {
+            var pause = new RunPause(new RunState(10));
+            int changes = 0;
+            pause.Changed += () => changes++;
+
+            pause.SetHeld(true);
+            pause.SetHeld(true);
+            Assert.That(pause.IsHeld, Is.True);
+            Assert.That(pause.IsFrozen, Is.True);
+            Assert.That(pause.TryPause(), Is.False);
+
+            pause.SetHeld(false);
+            Assert.That(pause.IsFrozen, Is.False);
+            Assert.That(pause.CanPause, Is.True);
+            Assert.That(changes, Is.EqualTo(2), "Each change is told once.");
+        }
     }
 }

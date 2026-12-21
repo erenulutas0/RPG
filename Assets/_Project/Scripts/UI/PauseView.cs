@@ -61,6 +61,8 @@ namespace Cryptforge.UI
             LocalisedLabel.Bind(_hintLabel, () => _text.PauseHint);
             LocalisedLabel.Bind(_resumeLabel, () => _text.ResumeLabel);
             BuildLanguageToggle();
+            TouchArea.Grow(_pauseButton.GetComponent<Graphic>(), HudLayout.PauseRoom);
+            ShortScreenFit.On(this, HudLayout.PauseHeight);
             _panel.SetActive(false);
             _pauseButton.onClick.AddListener(OnPause);
             _resumeButton.onClick.AddListener(OnResume);

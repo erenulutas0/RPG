@@ -14,6 +14,8 @@ public sealed class TelemetryLine
     public string Session = "";
     public string? Run;
     public string Event = "";
+    // The line as written, for the game's own reader (AchievementTelemetry).
+    public string Raw = "";
     public Dictionary<string, JsonElement> Fields = new(StringComparer.Ordinal);
 
     public string? Text(string key) => Fields.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
@@ -179,6 +181,7 @@ public static class TelemetryReader
                 return null;
             var line = new TelemetryLine
             {
+                Raw = raw,
                 Version = root.TryGetProperty("v", out JsonElement v) && v.TryGetInt32(out int version) ? version : 1,
                 Seq = sequence, Time = time, Session = session.GetString()!, Event = name.GetString()!,
                 SessionSeconds = root.TryGetProperty("st", out JsonElement st) && st.ValueKind == JsonValueKind.Number && st.TryGetDouble(out double own) && double.IsFinite(own) ? own : double.NaN,

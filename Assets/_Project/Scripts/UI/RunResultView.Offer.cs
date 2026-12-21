@@ -97,6 +97,7 @@ namespace Cryptforge.UI
             LanguageToggleView.PaintPlate(_offerButton);
             _offerLabel = Words(rect, OfferButtonName + " Label", _forgeButtonLabel, OfferFontSize);
             Stretch(_offerLabel.rectTransform, new Vector2(24f, 8f), new Vector2(-24f, -8f));
+            TouchArea.Grow(_offerButton.targetGraphic, HudLayout.OfferButtonRoom);
             _offerButton.onClick.AddListener(OnOfferTapped);
             root.SetActive(false);
 
@@ -106,6 +107,7 @@ namespace Cryptforge.UI
 
             _skipLink = SkipVideosButton.Create(area, SkipLinkName, _forgeHintLabel, LinkFontSize, false, gold.anchorMin,
                 gold.anchorMax, new Vector2(.5f, .5f), Vector2.zero, new Vector2(LinkWidth, LinkHeight));
+            TouchArea.Grow(_skipLink.GetComponent<Image>(), HudLayout.OfferLinkRoom);
             _skipLink.transform.SetSiblingIndex(_offerNote.transform.GetSiblingIndex() + 1);
             _skipLink.gameObject.SetActive(false);
         }

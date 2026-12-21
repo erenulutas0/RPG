@@ -414,7 +414,8 @@ namespace Cryptforge.Tests
         // parts before them: the killed part's run_interrupted is then no end, and the run is read once with its resumes
         // counted. The floor resumed is played again from its start, so what an earlier part logged of it and below is
         // dropped at the run_resume; the counters run_end writes (floors_completed, active_sec) are the whole climb's,
-        // carried through the checkpoint.
+        // carried through the checkpoint. The skills' lines between the checkpoint and the kill are dropped with it
+        // (Standing), so the tallies are what run_end's carried skill uses say.
         public static List<RunRecord> Runs(IEnumerable<TelemetryEvent> events)
         {
             List<TelemetryEvent> all = events.ToList();
@@ -440,6 +441,7 @@ namespace Cryptforge.Tests
                 // The resumed parts: where each began, the line before it, and its first wave.
                 var parts = new List<(DateTime From, DateTime Start, DateTime? FirstWave)>();
                 DateTime previous = lines[0].Utc;
+                HashSet<TelemetryEvent> standing = Standing(lines);
                 foreach (TelemetryEvent e in lines)
                 {
                     JsonElement f = e.Fields;
@@ -466,7 +468,7 @@ namespace Cryptforge.Tests
                         case "ability_wasted":
                         case "stick_on_button":
                             int slot = SlotOf(e);
-                            if (slot == 0)
+                            if (slot == 0 || !standing.Contains(e))
                                 break;
                             SkillTally tally = run.Skills[slot - 1];
                             if (e.Name == "ability_used")
@@ -581,6 +583,40 @@ namespace Cryptforge.Tests
                 runs.Add(run);
             }
             return runs.OrderBy(r => r.Start).ToList();
+        }
+
+        // The run's lines that stand once its resumes are read, as AchievementTelemetry.BeforeCheckpoint cuts them: at each
+        // run_resume (at floor F) the part before keeps its lines up to the gate's Descend at floor F-1; a resumed part killed
+        // again before that gate keeps its run_resume alone; failing both, every line of floor F or deeper is dropped.
+        private static HashSet<TelemetryEvent> Standing(TelemetryEvent[] lines)
+        {
+            var kept = new List<TelemetryEvent>(lines.Length);
+            int part = 0;
+            bool resumed = false;
+            foreach (TelemetryEvent e in lines)
+            {
+                if (e.Name == "run_resume")
+                {
+                    int resumedAt = Int(e.Fields, "floor_index", 0);
+                    int gate = kept.Count - 1;
+                    while (gate >= part && !(kept[gate].Name == "extract_choice" && Text(kept[gate].Fields, "choice") == "descend" &&
+                                             Int(kept[gate].Fields, "floor_index", 0) == resumedAt - 1))
+                        gate--;
+                    if (gate >= part || resumed)
+                    {
+                        int stands = Math.Max(gate, part) + 1;
+                        kept.RemoveRange(stands, kept.Count - stands);
+                    }
+                    else if (resumedAt > 0)
+                    {
+                        kept.RemoveAll(x => Int(x.Fields, "floor_index", 0) >= resumedAt);
+                    }
+                    part = kept.Count;
+                    resumed = true;
+                }
+                kept.Add(e);
+            }
+            return new HashSet<TelemetryEvent>(kept);
         }
 
         // Whether the line's session began the run it names (TelemetrySession.BeginRun: "<session>-<ordinal>").

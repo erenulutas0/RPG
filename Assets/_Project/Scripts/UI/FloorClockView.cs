@@ -57,6 +57,9 @@ namespace Cryptforge.UI
         // docs/67: the danger's rank the label shows past the knee (0 without the lever or before it).
         public int ShownDangerRank => IsShown && _shownOverrun ? _shownRank : 0;
 
+        // The band behind the words; null without development/hud-clear.txt.
+        public WordsPlate Plate { get; private set; }
+
         // style is the compact gold count: the clock shares its font and layer, and sits on the same safe area.
         internal void Initialize(CombatSetup setup, EncounterController encounters, PrototypeTextDefinition text, Text style)
         {
@@ -85,6 +88,13 @@ namespace Cryptforge.UI
             _outline = labelObject.AddComponent<Outline>();
             _outline.effectColor = new Color(0f, 0f, 0f, .85f);
             _outline.effectDistance = new Vector2(2f, -2f);
+            // The rim alone lets a pale flagstone or an enemy's bar through (the audit of 2026-12-17): a smoked band behind the
+            // words, behind development/hud-clear.txt.
+            if (DevelopmentStart.HudClear())
+            {
+                HudArtView art = FindFirstObjectByType<HudArtView>();
+                Plate = WordsPlate.Behind(_label, "Floor Clock Plate", art != null && art.Art != null ? art.Art.BossNamePlate : null);
+            }
             labelObject.SetActive(false);
             Loc.Changed += Rewrite;
             Refresh();

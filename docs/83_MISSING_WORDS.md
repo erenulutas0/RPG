@@ -1,19 +1,24 @@
 # 83 - Henüz anahtarı olmayan kelimeler (2026-12-17)
 
 docs/73 görev 52. Bu sayfa yazılırken `Strings.txt`'e **dokunulmadı**; bu sayfa bir öneri listesi. **Sonradan:** 176 satırın 33'ü
-artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da); 143'ü hâlâ eksik.
+artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da). 2026-12-22'de devam teklifinin 9 satırı da girdi
+(bölüm 2, onaysız taslak, bir geliştirme anahtarının arkasında) ve başarımların 45'i (bölüm 4, aynı biçimde); 42'si hâlâ eksik.
 
 ## Sahip için özet
 
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
 - **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
-  ölüm satırı 1e0b4e26'da); **143'ü hâlâ eksik**:
+  ölüm satırı 1e0b4e26'da), 101'i taslak olarak (grup 2 ve 4); **42'si hâlâ eksik**:
   - ölüm satırları (kat 4-5'in tehlikeleri): 3 (tabloda, 1e0b4e26; sonuç ekranı artık bu tehlikeleri adıyla yazıyor);
-  - sefere devam teklifi: 9;
+  - sefere devam teklifi: 9 (2026-12-22: 14 satır olarak tabloda, `resume.txt` arkasında, **onaysız taslak**; bölüm 2);
   - arenanın altı kahramanlı yetenekleri: 30 (tabloda, görev 51, f204fd29; `ArenaText.Why` artık hata atmıyor);
-  - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı);
+  - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı). 2026-12-22: 92'si ve 23 yeni ekran satırı tabloda,
+    `achievements.txt` arkasında, **onaysız taslak** (bölüm 4);
   - paylaşılan silahların evrimleri: 12.
+- **Sonradan eklendi (2026-12-22): grup 7, 15 satır.** Yeni oyuncunun ilk sefer ipuçları. 176'nın dışında; `Strings.txt`'de taslak
+  olarak duruyorlar ve yalnız `development/first-run.txt` açıkken görünüyorlar. Resimleri:
+  `ArtDirection/2026-12-22/first-run-built/`.
 - **Bugün yayımlanan oyunda anahtarsız görünen satır: yok (0).** Kod tarandı; oyuncunun bugün gördüğü her metin zaten tablodan
   geliyor. Yani bu sayfadaki hiçbir satır sürümü bugün durdurmuyor. Hepsi bir geliştirme anahtarının arkasındaki ya da henüz
   ekranı olmayan şeyler için.
@@ -56,25 +61,37 @@ Soru: Koro Şefi Dokuz'un çanı da "çanın vuruşu" mu olsun, yoksa onun için
 
 ## 2. Sefere devam teklifi (docs/75 bölüm 7 ve 11)
 
-Oyun kapatılan bir seferi son durağından sürdürüyor (`development/resume.txt` arkasında). Bugün hiçbir şey sormadan sürdürüyor.
+Oyun kapatılan bir seferi son durağından sürdürüyor (`development/resume.txt` arkasında).
 docs/75 11, teklifin nerede gösterileceğini ve oyuncunun reddedip edemeyeceğini sana bırakıyor. Aşağıdakiler, teklif gelirse
 gereken kelimeler. "Climb" burada bir sefer demek; Türkçesi "sefer" (sözlük: run = sefer).
 
-| Anahtar | EN | TR taslak | Nerede | Uzunluk |
-|---|---|---|---|---|
-| `resume.offer` | Your climb was kept: floor {floor} (P) | Seferin saklandı: Kat {floor} | Devam paneli, başlık (yok; docs/75 11 "For the owner") | ~40 |
-| `resume.offer_detail` | {hero} on {tier} (P) | {hero}, {tier} zorluğunda | Aynı panel, başlığın altı. Sözlük: "{0} zorluğunda", ek "zorluk"a gelir | ~45, adlarla |
-| `resume.resume` | Resume (P) | Devam et | Panelin düğmesi. İstersen var olan `prototype.resume_label` kullanılır | ~14, "Sefere çık" kadar |
-| `resume.new_run` | New run (P) | Yeni sefer | Panelin öbür düğmesi. Reddetmek saklanan seferi siler (docs/75, task 38 bulgusu 2) | ~14 |
-| `resume.new_run_note` | A new run ends the kept climb. (P) | Yeni sefer, saklanan seferi bitirir. | Panel, düğmelerin üstü (isteğe bağlı: geri alınamaz) | ~50 |
-| `resume.not_kept_another_build` | Your climb could not be resumed: it was saved by another version of the game. A new run starts. (P) | Seferine devam edilemedi: oyunun başka bir sürümüyle kaydedilmiş. Yeni bir sefer başlıyor. | Bildirim plakası, `save.*` satırları gibi (960 genişlik, 34 → 24). `CheckpointRead.AnotherBuild` | ~110 (iki satır) |
-| `resume.not_kept_newer_format` | Your climb could not be resumed: it was saved by a newer version of the game. A new run starts. (P) | Seferine devam edilemedi: oyunun daha yeni bir sürümüyle kaydedilmiş. Yeni bir sefer başlıyor. | Aynı plaka. `CheckpointRead.NewerFormat` | ~110 |
-| `resume.not_kept_damaged` | Your climb could not be resumed: its save was damaged. A new run starts. (P) | Seferine devam edilemedi: kaydı bozulmuş. Yeni bir sefer başlıyor. | Aynı plaka. `CheckpointRead.Damaged` | ~110 |
-| `resume.not_kept_changed` | Your climb could not be resumed: the game has changed since it was saved. A new run starts. (P) | Seferine devam edilemedi: kaydedildiğinden beri oyun değişti. Yeni bir sefer başlıyor. | Aynı plaka. `ResumeProblem`'in öbür nedenleri (zorluk kapalı, kahraman yok, başka seferin defteri, kat zinciri, ilk silah) ve geri yüklemenin düşmesi | ~110 |
+**Durum (2026-12-22): taslak, onayını bekliyor.** Teklif ekranı artık kurulu (docs/75 bölüm 15) ve bu kelimeler `Strings.txt`'de,
+ama yalnız `development/resume.txt` varken görünüyorlar; yayımlanan oyunda hiçbiri yok. Bu sayfanın ilk hâlindeki 9 satır ekranın
+kurulduğu biçime göre 14 satır oldu: bildirimin tek uzun cümlesi başlık, neden ve "Yeni bir sefer başlıyor." diye üçe bölündü,
+"Yeni sefer"in sorusu eklendi, `resume.resume` yerine var olan `prototype.resume_label` kullanıldı. Ekranlar:
+`ArtDirection/2026-12-22/resume-offer-built/`.
+
+| Anahtar (hepsi tabloda, hepsi TASLAK) | EN | TR taslak | Nerede |
+|---|---|---|---|
+| `resume.offer` | Your climb was kept: floor {floor} (P) | Seferin saklandı: Kat {floor} | Teklifin başlığı |
+| `resume.offer_detail` | {hero} on {tier} (P) | {hero}, {tier} zorluğunda | Resimlerin altı |
+| `prototype.resume_label` (vardı) | Resume | Devam et | Büyük düğme |
+| `resume.new_run` | New run (P) | Yeni sefer | Küçük düğme; bildirimde tek düğme |
+| `resume.new_run_note` | A new run ends the kept climb. (P) | Yeni sefer, saklanan seferi bitirir. | Küçük düğmenin üstü |
+| `resume.end_title` | End the kept climb? (P) | Saklanan sefer bitsin mi? | "Yeni sefer"in sorusu, başlık |
+| `resume.end_detail` | The climb's level, weapons and upgrades are lost. This cannot be undone. (P) | Seferdeki seviye, silahlar ve güçlendirmeler kaybolur. Bu geri alınamaz. | Soru: ne kaybolur |
+| `resume.end_confirm` | End climb (P) | Seferi bitir | Sorunun kırmızı düğmesi |
+| `resume.banked_kept` | Gold and items secured at the gates stay yours. (P) | Kapılarda güvene aldığın altın ve eşyalar sende kalır. | Soru ve bildirim: ne kalır |
+| `resume.not_kept_title` | Your climb could not be resumed (P) | Seferine devam edilemedi | Bildirimin başlığı |
+| `resume.not_kept_another_build` | It was saved by another version of the game. (P) | Oyunun başka bir sürümüyle kaydedilmiş. | Neden: `CheckpointRead.AnotherBuild` |
+| `resume.not_kept_newer_format` | It was saved by a newer version of the game. (P) | Oyunun daha yeni bir sürümüyle kaydedilmiş. | Neden: `CheckpointRead.NewerFormat` |
+| `resume.not_kept_damaged` | Its save was damaged. (P) | Kaydı bozulmuş. | Neden: `CheckpointRead.Damaged` |
+| `resume.not_kept_changed` | The game has changed since it was saved. (P) | Sefer kaydedildikten sonra oyun değişti. | Neden: `ResumeProblem`'in öbür nedenleri ve geri yüklemenin düşmesi |
+| `resume.new_run_starts` | A new run starts. (P) | Yeni bir sefer başlıyor. | Bildirim, nedenin altı |
 
 Sorular:
-1. Teklif hiç olsun mu? Yoksa bugünkü gibi sormadan devam mı (o zaman yalnız dört bildirim satırı kalır)?
-2. "Seferin saklandı" mı, "Kaldığın yerden devam et" mi?
+1. Teklif hiç olsun mu? Yoksa bugünkü gibi sormadan devam mı (o zaman yalnız bildirim satırları kalır)?
+2. "Seferin saklandı" mı, "Seferin kaydedildi" mi, "Kaldığın yerden devam et" mi?
 
 ## 3. Arena: altı kahramanın yetenekleri ve yeni etkileri (docs/74, docs/70)
 
@@ -122,19 +139,47 @@ Soru: "Ark" (docs/81'in Ark Tazısı önerisi gibi) mı, rolün kendi kelimesi "
 
 ## 4. Başarımlar (docs/44 bölüm 4-5, docs/76, `AchievementCatalogue.cs`)
 
-Katalogdaki 60 başarım. Motor var, ekranı yok; Nix, Orr ve Tess'in 26'sı bugün yalnız geliştirme yapılarında kazanılabilir.
+Katalogdaki 60 başarım. Motoru ve (bir geliştirme anahtarının arkasında) ekranı var; Nix, Orr ve Tess'in 26'sı bugün yalnız geliştirme yapılarında kazanılabilir.
 Anahtar, docs/60'ın içerik kuralıyla `<id>.name` / `<id>.description` (docs/44 7.4'teki `achievement.*.name` değil). Her
 başarımın iki satırı tabloda tek satırda: **ad** — açıklama.
 
-Ad için uzunluk ~24 (ekran yok; bir yetenek kartının adı kadar); açıklama için ~90 (960'lık plakada 34 boyutunda iki satır).
+Ad için uzunluk ~24 (bir yetenek kartının adı kadar); açıklama için ~90 (960'lık plakada 34 boyutunda iki satır).
 Türkçede yetenek ve kat adları oyundaki gibi; bir özel ada ek kesme işaretiyle gelir ("Ocak Bekçisi'ni"), yer tutucuya hiç gelmez.
 
-### 4.0 Ekran satırları (docs/44 7.5: oyun sırasında bildirim, özette en fazla üç)
+### 4.0 Ekran satırları (25, `development/achievements.txt` arkasında, **onaysız taslak**)
 
-| Anahtar | EN | TR taslak | Nerede | Uzunluk |
-|---|---|---|---|---|
-| `achievement.toast` | Achievement: {name} (P) | Başarım: {name} | Oyun sırasında bildirim, beceri bildirimi gibi (960×84, 36 → 24) | ~50 |
-| `result.achievements` | Achievements: {names} (P) | Başarımlar: {names} | Sonuç ekranı, en fazla üç ad | ~90 |
+Ekranlar yapıldı (`ArtDirection/2026-12-22/achievements-built/`). Bu satırlar ve sahnenin verebildiği 45 başarımın adı ile
+açıklaması artık `Strings.txt`'de; dosya anahtarı açık değilken hiçbiri görünmez. Kalan 15 (Nix, Orr ve Tess'in) eksik.
+
+| Anahtar | EN (hepsi P) | TR taslak | Nerede |
+|---|---|---|---|
+| `achievement.toast` | Achievement: {name} | Başarım: {name} | Oyun sırasında bildirim (saatin altı) |
+| `achievement.toast_more` | Achievement: {name} +{n} | Başarım: {name} +{n} | Üç ve fazlası bekliyorsa tek bildirim |
+| `achievements.title` | Achievements | Başarımlar | Sayfanın başlığı |
+| `achievements.entry` | Achievements {0}/{1} | Başarımlar {0}/{1} | Relic Ocağı'ndaki plaka |
+| `achievements.summary` | Earned {0} / {1} | Kazanılan {0} / {1} | Sayfa, sayım satırı |
+| `achievements.summary_run` | Earned {0} / {1}  \|  This run +{2} | Kazanılan {0} / {1}  \|  Bu sefer +{2} | Aynı satır, bu sefer kazanılan varsa |
+| `achievements.chip` | {0}  {1}/{2} | {0}  {1}/{2} | Süzgeç: kahraman, kazanılan/toplam |
+| `achievements.general` | General | Genel | Her kahramanın kazanabildiklerinin süzgeci |
+| `achievements.new` | NEW | YENİ | Henüz bakılmamış başarımın etiketi |
+| `achievements.earned_this_run` | Earned this run | Bu sefer kazanıldı | Satırın durumu |
+| `achievements.earned` | Earned | Kazanıldı | Satırın durumu, seferi bilinmiyorsa |
+| `achievements.earned_run` | Earned · run {0} | Kazanıldı · {0}. sefer | Satırın durumu; başarımlar açıldığından beri kaçıncı sefer |
+| `achievements.best_run` | Best run | En iyi sefer | İlerleme çubuğunun yanı |
+| `achievements.progress` | {0} / {1} | {0} / {1} | Çubuğun sayıları |
+| `achievements.hidden` | Secret achievement | Gizli başarım | Gizli başarımın satırı (bugün yok) |
+| `achievements.tier_e` | EASY | KOLAY | Zorluk etiketi |
+| `achievements.tier_m` | MEDIUM | ORTA | Zorluk etiketi |
+| `achievements.tier_h` | HARD | ZOR | Zorluk etiketi |
+| `achievements.tier_s` | SECRET | GİZLİ | Zorluk etiketi |
+| `achievements.back` | ‹ Back | ‹ Geri | Sayfayı kapatır |
+| `result.achievements_title` | This run's achievements | Bu seferin başarımları | Sonuç ekranının kartı |
+| `result.achievements_new` | {0} new › | {0} yeni › | Kartın sağ üstü; dokununca sayfa açılır |
+| `result.achievements_more` | more | daha | Üçüncü rozetten sonraki "+N"nin altı |
+| `result.achievements` | Achievements: {names} | Başarımlar: {names} | Kısa ekranda kartın tek satırı, en çok üç ad |
+| `result.achievements_line_more` | Achievements: {names} +{n} | Başarımlar: {names} +{n} | Aynısı, üçten fazlaysa |
+
+**Soru:** "Başarım" ve "sefer" ("1. sefer", "En iyi sefer") doğru kelimeler mi?
 
 ### 4.1 Vanguard (9)
 
@@ -259,6 +304,50 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
 - yeni kalabalıklar: 11 düşman adı (docs/72);
 - kat 4-5'in ve odalarının adları;
 - docs/70'in üç silahı (adlar, açıklamalar, efsun satırları).
+
+## 7. Arena kartlarındaki rol etiketleri (2026-12-22, taslak)
+
+Altı kahramanlı dizilim sayfasının kartlarında (docs/74 bölüm 12, "Layout B") iki kısa etiket var: kahramanın ne yaptığı ve
+yakından mı uzaktan mı dövüştüğü. Sekiz satır da `Strings.txt`'de, ama **taslak**: yalnız `development/arena-six.txt` açıkken görünür,
+onayını bekliyor. Yukarıdaki 176 satırlık sayıma dahil değil.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `arena.role.vanguard` | Front line (P) | Ön saf | Vanguard'ın kartı, renkli etiket (125 geniş, 21 kalın → 10) | ~11 |
+| `arena.role.cinder_arcanist` | Burner (P) | Yakıcı | Ilya'nın kartı | ~11 |
+| `arena.role.riftblade` | Bloodletter (P) | Kanatıcı | Nix'in kartı | ~11 |
+| `arena.role.bastion` | Bulwark (P) | Kale | Orr'un kartı | ~11 |
+| `arena.role.voltwright` | Artillery (P) | Topçu | Tess'in kartı | ~11 |
+| `arena.role.beaconkeeper` | Hunter (P) | Avcı | Sable'ın kartı | ~11 |
+| `arena.reach.melee` | Melee (P) | Yakın | Rolün yanındaki gri etiket | ~11 |
+| `arena.reach.ranged` | Ranged (P) | Menzilli | Aynı | ~11 |
+
+## 8. Yeni oyuncunun ilk seferi (`development/first-run.txt`)
+
+Bu 15 satır `Strings.txt`'de, hepsi **taslak**: anahtar kapalıyken hiçbiri görünmez. Yetenek ipuçları, yeteneğin adından sonra
+gelir ("Ocak Patlaması: düşmanlar etrafını sarınca dokun"), bu yüzden küçük harfle başlar. Öteki yeteneklerin docs/57 5.2'deki
+satırlarıyla aynı dil. İlk ve üçüncü satırda {0} altın renkle yazılır.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `first_run.move` | {0} to walk: attacks are automatic (P) | Yürümek için {0}: saldırı otomatik | İlk sefer, ilk saniyeler; ekranın altındaki ipucu bandı (960, 36 → 24) | ~50 |
+| `first_run.move_verb` | Drag (P) | sürükle | Üsttekinin {0}'ı | ~10 |
+| `first_run.stamina` | {0} is running out: stand still to refill it (P) | {0} bitiyor: dolması için dur | Aynı bant, hareket çubuğu ilk azaldığında. {0} `hud.stamina_label` (HAREKET). Çubuk bugün kapalı, yani satır bugün çıkmaz | ~50 |
+| `ability_forge_burst.tap_hint` | tap when enemies surround you (P) | düşmanlar etrafını sarınca dokun | Aynı bant, 1. yetenek ilk işe yarayacağı anda | ~50, adla birlikte |
+| `ability_crucible_vent.tap_hint` | tap while enemies near you burn (P) | yakınındaki düşmanlar yanarken dokun | Aynı | ~50 |
+| `ability_phase_dash.tap_hint` | tap as a blow comes: dash along the stick (P) | darbe gelirken dokun: kolun yönüne atıl | Aynı | ~50 |
+| `ability_molten_guard.tap_hint` | tap when the blows come (P) | darbeler gelince dokun | Aynı | ~50 |
+| `ability_overclock.tap_hint` | tap when the crowd closes in (P) | kalabalık yaklaşınca dokun | Aynı | ~50 |
+| `ability_signal_flare.tap_hint` | tap with an elite or the boss in reach (P) | bir elit ya da boss menzildeyken dokun | Aynı | ~50 |
+| `first_run.risk_extract` | At risk: nothing (P) | Riskte: hiçbir şey | Durak paneli, Çık kartının altı (624, 26) | ~50 |
+| `first_run.risk_climb` | At risk: what you earn from here (half if you fall) (P) | Riskte: bundan sonraki kazancın (düşersen yarısı) | Tırman kartının altı, tek satır | ~50 |
+| `first_run.next_retry` | Best next step: another run (P) | Şimdi en iyisi: bir sefer daha | İlk sonuç ekranı, "Tekrar dene" düğmesinin içinde (765, 28 → 22) | ~55 |
+| `first_run.next_equip` | {0}: ready to equip (P) | {0}: kuşanılmaya hazır | Aynı, "Kalıntı Ocağı" düğmesinin içinde. {0} eşya | ~55 |
+| `first_run.next_forge` | Your gold can forge this now: {0} (P) | Altının buna yetiyor: {0} | Aynı. {0} kalıntı ya da yetenek | ~55 |
+| `first_run.next_strike` | Your gold can upgrade this now: {0} (P) | Altının güçlendirmeye yetiyor: {0} | Aynı. {0} silah | ~55 |
+
+Soru: "Riskte" kelimesi duraklatma ekranındaki altın satırından geliyor. Durakta da aynı kelime kalsın mı? (Önerim: evet, oyuncu
+iki yerde aynı şeyi okusun.)
 
 ---
 

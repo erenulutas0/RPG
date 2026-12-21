@@ -408,6 +408,9 @@
     <Compile Include="../../Assets/_Project/Scripts/UI/Duel/ArenaText.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DuelPlaybackTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaViewTextTests.cs" />
+    <!-- ArtDirection/2026-12-17/hud-audit: the interface's sizes, touches, colours and short-screen canvas. -->
+    <Compile Include="../../Assets/_Project/Scripts/UI/HudLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/HudLayoutTests.cs" />
     <Compile Include="ArenaBalanceResearch.cs" />
     <!-- docs/74 task 23c: the six heroes' calibration loop and report. -->
     <Compile Include="ArenaSixHeroesResearch.cs" />
@@ -584,11 +587,24 @@
     <Compile Include="MutantsProgressionTests.cs" />
     <!-- docs/73 task 39, Combat/'s rules: the survivors' rules. -->
     <Compile Include="MutantsCombatTests.cs" />
+    <!-- docs/75 section 15: the resume offer's rules, words and layout. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/ResumeOffer.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/ResumeOfferText.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/ResumeOfferLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ResumeOfferTests.cs" />
     <!-- docs/73 task 55: Localisation/, Analytics/, Monetisation/ and Core/'s pure rules - the survivors' rules. -->
     <Compile Include="MutantsLocalisationTests.cs" />
     <Compile Include="MutantsAnalyticsTests.cs" />
     <Compile Include="MutantsMonetisationTests.cs" />
     <Compile Include="MutantsCoreTests.cs" />
+    <!-- The new player's guidance (development/first-run.txt): the guide, its record beside the profile, the first result's
+         pointer and the stop's risk words. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunRecord.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunGuide.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunPointer.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/FirstRunStore.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/CheckpointRiskText.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/FirstRunGuideTests.cs" />
     <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
     <Compile Include="LootLedgerTests.cs" />
     <Compile Include="GraphDiff.cs" />

@@ -23,7 +23,7 @@ public sealed class ClosedTestReportTests
     public void Remove() => Directory.Delete(_root, true);
 
     // Writes one phone's lines as the game does (TelemetryJson's envelope, flat fields).
-    private sealed class PhoneWriter
+    internal sealed class PhoneWriter
     {
         private readonly List<string> _lines = new();
         private string _session = "";
@@ -65,10 +65,14 @@ public sealed class ClosedTestReportTests
             _lines.Add(line.ToString());
         }
 
+        public string Session => _session;
+
+        public void BeginRun() => Run = _session + "-" + (++_runs);
+
         // A run: the first room cleared, then death on floor_index `floor` by `killer` (null: a victory).
         public void PlayRun(int floor, string? killer)
         {
-            Run = _session + "-" + (++_runs);
+            BeginRun();
             Write("run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\"", 20);
             Write("room_start", "\"floor_index\":1,\"room_index\":0");
             Write("room_complete", "\"floor_index\":1,\"room_index\":0,\"result\":\"cleared\"", 30);
@@ -189,6 +193,9 @@ public sealed class ClosedTestReportTests
         foreach (Match m in Regex.Matches(page, @"[^\n]{0,24}%"))
         {
             // A share is "n of m (x %)"; the only other % are the targets' and docs/59's words.
+            // docs/76's simulated shares name their 2400 runs right after them, and its 90 % interval is a rule, not a share.
+            if (page[(m.Index + m.Length)..].StartsWith(" of 2400 runs", StringComparison.Ordinal) || m.Value.EndsWith("whole 90 %", StringComparison.Ordinal))
+                continue;
             if (m.Value.Contains("Targets") || m.Value.Contains("D1 30-35") || Regex.IsMatch(m.Value, @"\d+-\d+ %") || m.Value.Contains("D7 10-12") || m.Value.Contains("D30 4-6"))
                 continue;
             Assert.That(m.Value, Does.Match(@"\d+ of \d+ \(\d+ %$"), "a share printed without its count: " + m.Value);

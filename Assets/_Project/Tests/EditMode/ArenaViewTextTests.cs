@@ -112,6 +112,26 @@ namespace Cryptforge.Tests
             Assert.That(ArenaText.RatingChange(ArenaMode.Open, 1205, 1193), Is.EqualTo("Açık arena puanı 1.205 -> 1.193 (-12)"));
         }
 
+        // docs/74 section 12's layout B: each of the six heroes has its role in both languages, no two the same, and near or
+        // far by its own weapon under the table; a hero no rules know has neither.
+        [Test]
+        public void EachOfTheSixHeroesHasItsRoleAndItsReach()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            string[] ids = rules.Heroes.Select(h => h.Id).ToArray();
+            Loc.Override = Language.English;
+            string[] english = ids.Select(ArenaText.Role).ToArray();
+            Assert.That(english, Is.EqualTo(new[] { "Front line", "Burner", "Bloodletter", "Bulwark", "Artillery", "Hunter" }));
+            Assert.That(ids.Select(id => ArenaText.Reach(rules, id)), Is.EqualTo(new[] { "Melee", "Ranged", "Melee", "Melee", "Ranged", "Ranged" }));
+            Assert.That(ArenaText.Role("hero_none") + ArenaText.Role(null) + ArenaText.Reach(rules, "hero_none"), Is.Empty);
+            Turkish();
+            string[] turkish = ids.Select(ArenaText.Role).ToArray();
+            Assert.That(turkish, Is.Unique);
+            for (int i = 0; i < ids.Length; i++)
+                Assert.That(turkish[i], Is.Not.Empty.And.Not.EqualTo(english[i]), ids[i]);
+            Assert.That(ids.Select(id => ArenaText.Reach(rules, id)), Is.EqualTo(new[] { "Yakın", "Menzilli", "Yakın", "Yakın", "Menzilli", "Menzilli" }));
+        }
+
         // docs/73 task 51: the six heroes' skills are called out by their names, a passive's or a weapon's effect by none (as
         // Ember Memory), and the result screen never throws on an effect: one this build has no words for (appended after
         // it) reads the core's own English. The new heroes' and weapons' names read without their content loaded.

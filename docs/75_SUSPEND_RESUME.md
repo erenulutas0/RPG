@@ -1115,3 +1115,65 @@ The amounts banked are those of before:
 - **EditMode:** `RunLootTests`, `RelicForgeTests`, `RunTelemetryTests` (the bank's end deposit changed).
 - **PlayMode:** `ClimbCheckpointFlowTests` (all eight, three new), `FoundryClimbResumeFlowTests` (the Descend and the
   resume changed).
+
+## 15. The resume offer (2026-12-22)
+
+Behind the same `development/resume.txt`, a start that finds a kept climb now asks first. This is option A of
+`ArtDirection/2026-12-17/resume-offer/README.md`, the recommended one, built so the owner can try it. The owner has not chosen
+between A, B and C, nor approved the words (docs/83 section 2). Without the file nothing here runs.
+
+### What the player sees
+
+- **The offer**, before the map choice: "Your climb was kept: floor N", the floor's picture and the hero's, the tier, a pip a
+  floor. Resume is large at the foot; New run is small above it, under a line saying it ends the kept climb.
+- **The question** New run opens: what is lost, what stays, and End climb inside the plate. Resume has not moved. The back
+  button returns to the offer; it does nothing on the other screens.
+- **The notice**, over the map choice, when a checkpoint is there and cannot be resumed: one reason (another version, a newer
+  version, damaged, or the game changed) and one button.
+
+### Where it opens
+
+Where the map choice would (`DevelopmentStart.OffersMapChoice`), never after a map was chosen. A start that a development file
+decides (`map-choice.txt` "off", a start floor, the autopilot) resumes at once and only logs a refusal, as sections 11-14 say:
+the existing resume tests are that path and are unchanged.
+
+A checkpoint the ledger says ended (section 14, finding 2) is dropped without a notice: the player ended that climb.
+
+### How it is built
+
+| File | What |
+|---|---|
+| `Core/ResumeOffer.cs` | The rules, pure: which screen, what a press, a double tap and the back button do. |
+| `UI/ResumeOfferLayout.cs`, `UI/ResumeOfferText.cs` | The rects and the words, pure. |
+| `UI/ResumeOfferView.cs` | The screen, from the screens' set and the choice cards' wells. |
+| `Core/CombatSetup.ResumeOffer.cs` | The scene's part: the hold and the answers. |
+
+- **The climb is restored in Awake whatever the answer**, and stands frozen under the offer (`RunPause.SetHeld`). Its telemetry,
+  its first wave and the screen's stay-awake begin with Resume, which needs no second load.
+- **End climb** marks the climb ended in the ledger and saves, then clears the checkpoint, then loads the scene. The mark comes
+  first: if the deletion fails, the next start refuses the checkpoint (section 14) instead of offering it again. The fresh scene
+  is any fresh run's. What the gates banked stays.
+- **A restore that throws** shows the notice over the frozen, half-restored scene; its button loads a fresh one.
+- **Double taps:** every screen, and the map choice or a card offer under a closed one, takes no press for .35 s or its own
+  delay; a return to the app starts the offer's again. End climb is not where New run was.
+- **A kill on the offer** keeps the checkpoint: only an answer changes anything.
+
+### Tests
+
+- `ResumeOfferTests` (EditMode and `Tools/CombatChecks`): the rules, the words, and the layout on four safe areas.
+  `RunPauseTests` has the hold.
+- `ResumeOfferFlowTests` (PlayMode): the offer to Resume; New run through the question to a fresh start, with the checkpoint and
+  the ledger; a restore that fails; a damaged and another build's checkpoint; no checkpoint. **Written with Unity down: compiled,
+  not run.**
+- `ArtDirection/2026-12-22/resume-offer-built/` holds drawings from the code's rects and the game's atlases, not captures.
+
+### Not done
+
+- No telemetry line says a climb was declined. A `run_declined` event would need the schema and the server; it is worth it only
+  if the offer ships.
+
+### For the lead to check in Unity
+
+- **PlayMode:** `ResumeOfferFlowTests`, then `ClimbCheckpointFlowTests`, `FoundryClimbResumeFlowTests`, `MapChoiceFlowTests` and
+  the pause's and the level-up panel's flow tests (`RunPause`, `CombatSetup` and two views changed).
+- **On the phone:** the back button on all three screens, and the offer's first frames.

@@ -154,6 +154,17 @@ namespace Cryptforge.Tests
             engine.Feed(E(AchievementEvents.BossKilled, 1, "r9", subject: AchievementCatalogue.Warden));
             Assert.That(engine.IsGranted("ach_found_not_bought"), Is.False);
             Assert.That(engine.IsGranted("ach_no_more_waiting"), Is.True);
+            // Nor is it any progress: a bar would show a run that may have broken the rule before.
+            engine.Feed(E(AchievementEvents.FloorCompleted, 2, "r9", subject: AchievementCatalogue.Vaults));
+            Assert.That(engine.TryProgress("ach_the_unpaid_debt", out long value, out _), Is.True);
+            Assert.That(value, Is.Zero);
+            engine.Feed(new AchievementEvent(AchievementEvents.FloorCompleted, "r9b", 1, 0, AchievementCatalogue.Vanguard, null,
+                AchievementCatalogue.Vaults, partialRun: true));
+            engine.TryProgress("ach_the_unpaid_debt", out value, out _);
+            Assert.That(value, Is.Zero, "a feed that says its run is partial");
+            engine.Feed(E(AchievementEvents.FloorCompleted, 1, "r9c", subject: AchievementCatalogue.Vaults));
+            engine.TryProgress("ach_the_unpaid_debt", out value, out _);
+            Assert.That(value, Is.EqualTo(1), "a whole run's");
             engine.Feed(E(AchievementEvents.BossKilled, 1, "r10", subject: AchievementCatalogue.Warden));
             Assert.That(engine.IsGranted("ach_found_not_bought"), Is.True);
         }

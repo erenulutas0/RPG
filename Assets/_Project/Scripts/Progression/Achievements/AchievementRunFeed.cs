@@ -24,6 +24,7 @@ namespace Cryptforge.Progression.Achievements
 
         private readonly Action<AchievementEvent> _sink;
         private readonly bool _relic;
+        private readonly bool _partial;
         private long _sequence;
         private long _gameMs;
         private int _eruptions;
@@ -37,13 +38,16 @@ namespace Cryptforge.Progression.Achievements
         public long Sequence => _sequence;
 
         // relic: the run carries a relic (run_start's relic_id), so an extract is "with a relic equipped".
-        public AchievementRunFeed(string runId, string heroId, bool relic, Action<AchievementEvent> sink)
+        // partial: the run's beginning is not in the source, so what it did "never in the run" is not known (the engine refuses
+        // a run-wide "none of X" on its events).
+        public AchievementRunFeed(string runId, string heroId, bool relic, Action<AchievementEvent> sink, bool partial = false)
         {
             if (string.IsNullOrEmpty(runId))
                 throw new ArgumentException("A run needs its id.", nameof(runId));
             RunId = runId;
             HeroId = heroId;
             _relic = relic;
+            _partial = partial;
             _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         }
 
@@ -124,7 +128,7 @@ namespace Cryptforge.Progression.Achievements
         private void Write(string kind, long gameMs, string subject = null, string group = null, long value = 0, string[] tags = null)
         {
             _gameMs = Math.Max(_gameMs, gameMs);
-            _sink(new AchievementEvent(kind, RunId, ++_sequence, _gameMs, HeroId, FloorId, subject, null, group, value, tags));
+            _sink(new AchievementEvent(kind, RunId, ++_sequence, _gameMs, HeroId, FloorId, subject, null, group, value, tags, _partial));
         }
     }
 }

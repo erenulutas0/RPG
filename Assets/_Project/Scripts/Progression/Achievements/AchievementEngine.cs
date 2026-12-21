@@ -27,9 +27,11 @@ namespace Cryptforge.Progression.Achievements
         public readonly string Group;
         public readonly long Value;
         public readonly string[] Tags;
+        // The run's beginning was not read (a resumed part alone): its run counters hold less than the run did.
+        public readonly bool PartialRun;
 
         public AchievementEvent(string kind, string runId, long sequence, long gameMs, string heroId = null, string floorId = null,
-            string subject = null, string target = null, string group = null, long value = 0, string[] tags = null)
+            string subject = null, string target = null, string group = null, long value = 0, string[] tags = null, bool partialRun = false)
         {
             Kind = kind ?? throw new ArgumentNullException(nameof(kind));
             RunId = runId ?? throw new ArgumentNullException(nameof(runId));
@@ -42,6 +44,7 @@ namespace Cryptforge.Progression.Achievements
             Group = group;
             Value = value;
             Tags = tags ?? Array.Empty<string>();
+            PartialRun = partialRun;
         }
 
         public bool HasTag(string tag) => Array.IndexOf(Tags, tag) >= 0;
@@ -332,6 +335,9 @@ namespace Cryptforge.Progression.Achievements
                     continue;
                 bool granted = _granted.Contains(d.Id);
                 bool counted = false;
+                // Part of the run was not seen (its counters only miss events): "at least" holds if it holds here, but "none" or
+                // "exactly" over the whole run cannot be told, so it is neither granted nor any progress.
+                bool untold = entry.ForbidsInRun && (_fromTheMiddle || e.PartialRun);
                 for (int i = 0; i < d.Counters.Length; i++)
                 {
                     CounterSpec spec = d.Counters[i];
@@ -346,7 +352,7 @@ namespace Cryptforge.Progression.Achievements
                         counted = true;
                     }
                 }
-                if (counted && !granted)
+                if (counted && !granted && !untold)
                     KeepBest(entry, e);
             }
             List<string> newly = null;
@@ -355,7 +361,7 @@ namespace Cryptforge.Progression.Achievements
                 AchievementDefinition d = entry.Definition;
                 if (_granted.Contains(d.Id) || (d.HeroId != null && d.HeroId != e.HeroId) || !d.Trigger.Matches(e))
                     continue;
-                bool all = !_fromTheMiddle || !entry.ForbidsInRun;
+                bool all = !entry.ForbidsInRun || !(_fromTheMiddle || e.PartialRun);
                 foreach (string prerequisite in d.Prerequisites)
                     all &= _granted.Contains(prerequisite);
                 for (int i = 0; all && i < d.Checks.Length; i++)

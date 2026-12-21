@@ -65,8 +65,10 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.BeaconkeeperPath, "on");
                 Write(DevelopmentStart.ProgressionPath, "on");
                 Write(DevelopmentStart.SharedWeaponsPath, "on");
+                Write(DevelopmentStart.FirstRunPath, "new 1");
                 Write(DevelopmentStart.ArenaSixHeroesPath, "on");
                 Write(DevelopmentStart.AchievementsPath, "on");
+                Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -95,6 +97,7 @@ namespace Cryptforge.Tests
                     Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three in the pool.");
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
                 Assert.That(DevelopmentStart.Achievements(), Is.True, "docs/76's achievements, earned and shown.");
+                Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -104,7 +107,11 @@ namespace Cryptforge.Tests
                 Assert.That(chosen, Is.EqualTo(1234));
                 Assert.That(DevelopmentStart.FirstFloor(authored).Id, Is.EqualTo(proofId));
 
+                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((true, "new 1")),
+                    "The new player's guidance, this profile taken for a new player's.");
+
                 DevelopmentStart.DevelopmentBuildOverride = false;
+                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((false, (string)null)));
                 Assert.That(DevelopmentStart.GateArrival(), Is.False, "No arrival in a release build.");
                 Assert.That(DevelopmentStart.OffersMapChoice(), Is.True, "A release build's run starts on the map choice.");
                 Assert.That((DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()), Is.EqualTo((false, string.Empty)));
@@ -129,6 +136,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Achievements(), Is.False, "No achievements in a release build.");
                 Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
                     Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
+                Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -314,6 +322,25 @@ namespace Cryptforge.Tests
                 Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "A release build ignores it.");
         }
 
+        // docs/73 task 68: a development hero's definition is found by its id for its art, its switch on or off (none is on
+        // here), and no other id names one: the arena then falls back to the painted Vanguard.
+        [Test]
+        public void ADevelopmentHerosDefinitionIsFoundByItsId()
+        {
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            foreach (string id in new[] { "hero_riftblade", "hero_bastion", "hero_voltwright", "hero_beaconkeeper" })
+            {
+                string path = DevelopmentStart.DevelopmentHeroResourcePath(id);
+                Assert.That(DevelopmentStart.DevelopmentHeroResourcePaths, Does.Contain(path), id);
+                var hero = UnityEngine.Resources.Load<Cryptforge.Content.HeroDefinition>(path);
+                Assert.That(hero, Is.Not.Null, path);
+                Assert.That(hero.Id, Is.EqualTo(id), path);
+                Assert.That(hero.RenderedArt != null && hero.RenderedArt.IsValid, Is.True, id + "'s own rendered set");
+            }
+            foreach (string id in new[] { null, string.Empty, "hero_vanguard", "hero_cinder_arcanist", "bastion", "hero_none" })
+                Assert.That(DevelopmentStart.DevelopmentHeroResourcePath(id), Is.Null, id ?? "null");
+        }
+
         // docs/73 task 51's arena-six.txt (docs/74 section 12): any text in it but "off" has the local arena fight under the
         // six heroes' table, ArenaTables.Local(true); no file, nothing in it or "off" is ArenaRules.Current itself, the very
         // object every default reads. A release build ignores the file.
@@ -334,6 +361,23 @@ namespace Cryptforge.Tests
                 Is.SameAs(on ? Cryptforge.Arena.ArenaRules.SixHeroes : Cryptforge.Arena.ArenaRules.Current));
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "A release build ignores it.");
+        }
+
+        // hud-clear.txt (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the HUD, the Forge and the Anvil use
+        // HudLayout.Clear; a release build ignores the file.
+        [TestCase("on", true)]
+        [TestCase("  yes \n", true)]
+        [TestCase("off", false)]
+        [TestCase("   ", false)]
+        public void TheHudClearFileTurnsTheReadabilityFixesOn(string text, bool on)
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That(DevelopmentStart.HudClear(), Is.False, "No file, the screens as shipped.");
+            Write(DevelopmentStart.HudClearPath, text);
+            Assert.That(Path.GetFileName(DevelopmentStart.HudClearPath), Is.EqualTo("hud-clear.txt"));
+            Assert.That(DevelopmentStart.HudClear(), Is.EqualTo(on));
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That(DevelopmentStart.HudClear(), Is.False, "A release build ignores it.");
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

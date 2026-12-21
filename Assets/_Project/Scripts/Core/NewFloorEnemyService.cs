@@ -13,8 +13,8 @@ namespace Cryptforge.Core
     // boss's reveal, the player's pause - as the Bloom's and the Warden's do. Only on a new floor's map: anywhere else none
     // of them is stepped and each fights as authored.
     //
-    // It runs after GloamService (-38) and before every script of the default order, the AttackControllers and BellService
-    // among them, the point of the frame where the foundry simulation steps them (DescentSimulation.NewFloorEnemies.cs): a
+    // It runs after GloamService (-38) and before every script of the default order, the AttackControllers among them, and
+    // BellService after those (12), the point of the frame where the foundry simulation steps them (DescentSimulation.NewFloorEnemies.cs): a
     // weapon is held from the very frame its act begins, and the great bell reads a pillar hushed this frame.
     [DefaultExecutionOrder(-37)]
     public sealed class NewFloorEnemyService : MonoBehaviour

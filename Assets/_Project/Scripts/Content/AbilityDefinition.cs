@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Cryptforge.Content
 {
     // A hero's active ability: a burst around the hero on a cooldown, or one of docs/57's skills 2 and 3 (AbilityKind).
-    // Localization keys: <id>.name, <id>.description and, for skills 2 and 3, <id>.tap_hint; the description format
+    // Localization keys: <id>.name, <id>.description and <id>.tap_hint; the description format
     // receives the damage, the radius, the cooldown, the duration and the amount.
     [CreateAssetMenu(menuName = "Cryptforge/Ability Definition")]
     public sealed class AbilityDefinition : ScriptableObject
@@ -30,8 +30,8 @@ namespace Cryptforge.Content
         [SerializeField, Min(0f)] private float _amount;
         // The ability button's art: the Forge Burst anvil, the Crucible Vent crucible. Empty keeps the scene's icon.
         [SerializeField] private Sprite _icon;
-        // docs/57 5.2: the moment to press a forged skill, after its name on the one-line toast of the first run that
-        // carries it ("tap when the blows come"). Empty for skill 1, which no toast introduces.
+        // docs/57 5.2: the moment to press the skill, after its name on a one-line plate ("tap when the blows come"): the
+        // toast of the first run that carries a forged skill, or the new player's hint for skill 1 (FirstRunGuideView).
         [SerializeField] private string _tapHint;
 
         public string Id => _id;

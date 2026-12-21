@@ -6,7 +6,7 @@ engine's contract. This page has five parts:
   changed condition (C, which), or cannot work (X, why).
 - **The engine** (section 1, `Scripts/Progression/Achievements/`, pure).
 - **The events** the game must feed it (section 3).
-- **The save section** (section 5), proposed, not wired.
+- **The save section** (section 5) and its own file.
 - **When each is earned** by simulated players (section 4).
 
 **No reward gives fighting power.** The engine only names what was earned. None of docs/44's reward types exist in the game
@@ -59,6 +59,10 @@ a reload from the save.
 
 So a reordered stream grants exactly what the events kept grant in order. The scene should hand events over in the order it
 makes them: a dropped event that mattered (a chest that overtook the boss kill) is lost, not counted late.
+
+**Progress** (docs/73 task 61). `TryProgress(id, out value, out threshold)` gives the first "at least" check's best in one run and what
+it takes. A best counts only while the achievement's "none of" checks still hold (20 Sword kills after a skill are no
+progress for *Proper Form*), and never falls. `GrantedInRun(id)` is the run that earned it.
 
 **Tests** (`Tools/CombatChecks/AchievementTests`, 13):
 - the catalogue holds the 60 that can work;
@@ -256,10 +260,17 @@ then: a run the simulation stops at its floor's limit mid-fight writes `run_inte
   floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
   deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
   the run's, as `DevicePull` reads it.
+- The run's own session is its first part whatever the wall clock says (a phone's clock can go back before the resume); the
+  resumed parts follow in the order their sessions began.
 - The phone after a kill reads the resumed part alone: a feed under the run's id starts at `run_resume`, and its run counters
-  start again (section 5). It could rebuild them by feeding the run's kept lines from its own file first; nothing is granted
-  twice either way. But read alone, the resumed part can falsely grant a run-wide "none of X" achievement
-  (`ach_found_not_bought`, `ach_the_unpaid_debt`): it never saw the floors before the kill. See docs/73 section 8.8.
+  start again (section 5). Such a feed is **partial** (`AchievementEvent.PartialRun`, 2026-12-22): it never saw the floors before
+  the kill, so the engine refuses every "none" or "exactly" check on a run-scope counter of its events
+  (`ach_found_not_bought`, `ach_the_unpaid_debt`). "At least" checks still hold when they hold on what was read, and a
+  floor's own "none" stands, as the resumed floor is played from its start. The phone could rebuild the counters by feeding
+  the run's kept lines from its own file first; then the feed is whole and judges both.
+
+**Its game time is the session's clock**, not the run's active seconds: choices, pauses and time in the background run on in
+it. No trigger fed from the telemetry has a window today. One that does needs active seconds first.
 
 **Two things the game's own telemetry does, which the record mirrors:**
 - **The spill that fells the hero is never logged.** The run ends inside it (`CombatSetup.OnHeroDied`), before
@@ -310,9 +321,42 @@ Beside them, `RunTelemetryTests.AGateBossesBossEndSaysWhatItsOwnBlowsTook` (Edit
 place and their counting, and `TelemetryFlowTests.AGateBossesBossEndCarriesWhatItsOwnBlowsTook` (PlayMode) plays the gate proof
 floor: a blow from the gate boss counts, one with no attacker does not.
 
-**Not wired.** Nothing feeds the engine in the game yet. The closed test's report (`Tools/TelemetryReport`) does not count
-achievements. The two telemetry files are pure and need no Unity, so the report can compile them (its `Nullable` setting may
-need `#nullable disable` in them).
+**The closed test's report counts them** (docs/73 task 65, 2026-12-22). `Tools/TelemetryReport` feeds each phone's lines through this
+adapter and engine and sets what was earned on day 1, by D7 and in the first hour against section 4's table, which it reads
+from this page at its build: keep that table's shape. On the two sample pulls (one phone, four whole runs) it finds the seven
+achievements `AchievementAdapterTests` does. *A Quiet Bell* (3 of 4 runs) and *No Easy Debt* (2 of 3) come more often than the
+simulated 0 %, as section 4 expects of a person who leaves an altar. The samples are trimmed, so their other shares say little.
+
+### 3.2 The live feed (behind `development/achievements.txt`, 2026-12-22)
+
+`Core/AchievementService` listens to the scene and hands `AchievementRunFeed` a run's moments as they happen (its live half,
+`AchievementRunFeed.Live.cs`, has the ones no line or record holds). It only listens: the switch changes nothing in a fight.
+The rules that need a clock or a count are pure (`AchievementLiveRules`) and tested without Unity.
+
+| New signal | How the scene tells it |
+|---|---|
+| What felled an enemy | the burn tick, the cast or the swing its death falls inside (`BurnStatus.Ticking`, `AbilityController.Casting`, `AttackController.Striking`) |
+| How many one Forge Burst or Crucible Vent reached | `AbilityController.LastReached` |
+| An enemy set alight; one fall's spread | `BurnStatus.Lit`, `BurnStatus.Spread` |
+| Seconds within reach of eight foes | counted four times a second within 3 floor units; fewer than eight starts the seconds over |
+| Out of the pit's ring in its warning | inside at some moment of the warning, outside and unburnt at the spill |
+| A slam left at the last moment | out of the mark in its last 0.3 s (docs/44's window) |
+| Damage the armour kept off | `Health.ArmourKept`, asked for only while the hero has an achievement that reads it |
+
+**Told: 45 of the 60.** All 34 of the shipped heroes and the general ones, and 11 of the development heroes' 26. The other 15
+need a signal of their own (arcs, Retort's flares, distance, spawn times): they are not granted, and neither the page nor its
+totals show them (`AchievementLive.Untold`). The page shows only the heroes the player can play; the Beaconkeeper has none.
+
+**What the player sees** (`ArtDirection/2026-12-17/achievements-ui`, as built: `ArtDirection/2026-12-22/achievements-built`):
+- **The notice** (`AchievementToastView`, `AchievementToastQueue`): under the floor clock, 3.15 s, at most one every 5 s of the run's own
+  time; three or more waiting go as one ("+2"). It waits for the map choice and the boss's reveal; a card or a pause holds it.
+- **The result's card** (`RunResultView.Achievements.cs`): up to three badges and "+N", under the gold and the video offer. Where the
+  screen is too short for it, one line of names. A tap opens the page.
+- **The Relic Forge's plate** (`RelicForgeView.Achievements.cs`): the count, and a dot with how many are not looked at yet.
+- **The page** (`AchievementsView`, `AchievementPage`): filters, bars ("Best run 26 / 40", from a threshold of 3 up), new ones first.
+- **The badge** is the reward, and the only one.
+
+Eight general ones have no icon of their own yet and show the forge's stud (`AchievementIcons`).
 
 ## 4. When each is earned, by simulated players
 
@@ -386,31 +430,38 @@ How to read a cell ("40/40, run 1, 14 min, 100 %"):
   stays, for the lines without those keys.
 - **One More Page and Hard as Iron are near free** (above). Asking for two evolutions in a run, or more Iron Skin, is the
   owner's call.
-- **Wiring.** The engine is fed nowhere yet. The phone can run `AchievementTelemetry.Reader` on the lines `TelemetrySession`
-  writes, and the closed test's report can compile the two files.
-- **A resumed run on the phone starts its run counters again** (section 5). Feeding the run's kept lines from the file first
-  would rebuild them. Read alone, it can also falsely grant a run-wide "none of X" achievement (`ach_found_not_bought`,
-  `ach_the_unpaid_debt`); see docs/73 section 8.8.
+- **Wiring.** Done behind a switch, from the scene itself rather than from the telemetry lines (section 3.2).
+- **A resumed run on the phone** goes on with the counters its last gate kept (section 5). The telemetry's own readers, which have
+  only the lines, still treat a resumed part read alone as partial (section 3.1).
 
-## 5. The save section (proposed; `ProfileSaveData`'s version is not raised)
+## 5. The save section and its file (2026-12-22)
 
-`AchievementSave` (`version`, `granted[]`, `lifetime[]` of `{key, value}`) is in JsonUtility's shapes. The proposal:
-- **Where it goes.** A field `achievements` of type `AchievementSave` on `ProfileSaveData`.
-- **Version and migration.** The version becomes 7, and `ProfileMigration` gives a 6 → 7 step that sets
-  `achievements = new AchievementSave()`, so an old profile reads as "nothing earned yet".
-- **Reading.** A section of a newer version is not read (`IsReadable`), so nothing is granted twice when that build comes
-  back.
-- **An unreadable section is kept verbatim, never overwritten** (task 43). An older build that meets a newer section keeps it
-  as it was and writes it back unchanged:
-  - The profile must hold the section's **JSON text**, not the object. JsonUtility drops fields it does not know, so reading
-    it into this build's `AchievementSave` and writing that back would lose the newer build's data.
-  - The engine helps: built with an unreadable section, its `Save()` gives null. The profile writer reads null as "keep
-    what is there".
-  - Meanwhile that build grants nothing it can keep. Achievements earned on it are lost, not merged; the newer build has the
-    true record.
-- **What is not saved.** Run counters live only during the run. A run cut by a kill (docs/75) starts its counters again on
-  resume; nothing is granted twice either way, but a run-wide "none of X" achievement (`ach_found_not_bought`,
-  `ach_the_unpaid_debt`) can be granted falsely on the resumed part read alone (docs/73 section 8.8).
+`AchievementSave`, **version 3**, in JsonUtility's shapes. `ProfileSaveData`'s version is **not** raised: that waits for the owner.
+
+| Field | Since | What |
+|---|---|---|
+| `granted[]` | 1 | the ids earned |
+| `lifetime[]` | 1 | the lifetime counters |
+| `seen[]` | 2 | the earned ones the page has shown |
+| `bests[]` | 3 | each achievement's best in one run, for its bar; it never falls |
+| `grantRuns[]` | 3 | the number of the run that earned each |
+| `runs`, `lastRun` | 3 | how many runs the engine has seen begin, and the last one's id |
+| `kept[]` | 3 | the last run's counters as they stood at its last gate (below) |
+
+Versions 1 and 2 read with nothing lost: what they did not hold is "not known" (a grant without a run says "Earned", without a
+number). A newer version's section is never read and never written over.
+
+- **Where it goes today.** Behind `development/achievements.txt`: `achievements.json` beside the profile (`Save/AchievementStore`), with
+  the profile's own safe write, backup and seal (`SmallSaveFile`, `SaveCheck`). The profile does not know of it, so a build
+  without the switch neither reads nor loses it, and a test profile stays as it was.
+- **When it is written.** At a floor's end, the gate, the run's end, the app leaving and a page looked at. Never at the grant itself:
+  that is mid-fight, and a safe write is flushed to the disk. A run killed in between loses the grants since then, and plays
+  that floor again.
+- **When the owner says yes:** a field `achievements` on `ProfileSaveData`, version 7, and a 6 -> 7 step that takes in the file. The
+  profile must then hold a newer section's **JSON text**, as JsonUtility drops the fields it does not know.
+- **A run killed and resumed** (docs/75). At the gate the run's counters are kept (`KeepRun`, only the numbers: a window or a set
+  of targets starts again), and the resumed climb takes them up (`ResumeRun`). So a run-wide "none of X" is judged on the whole
+  run. Without a kept set (a climb from before this version) the feed is partial, as the telemetry's (section 3.1).
 
 ## 6. For the lead
 
