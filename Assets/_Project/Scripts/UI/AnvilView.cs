@@ -361,6 +361,9 @@ namespace Cryptforge.UI
                 return;
             }
             Current = tab;
+            // An achievement asks for the Anvil's own page (docs/44's The Furnace Remembers); null without their switch.
+            if (tab == Tab.Anvil && _setup.Achievements != null)
+                _setup.Achievements.AnvilOpened();
             ResetBagState();
             // The Efsun tab opens on a waiting reroll's piece, so Keep old and Take new stand there.
             if (tab == Tab.Efsun)

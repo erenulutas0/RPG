@@ -368,5 +368,19 @@ namespace Cryptforge.Tests
             AchievementRow altar = new AchievementPage(engine, Shipped).Rows(null).First(r => r.Id == "ach_what_could_go_wrong");
             Assert.That(altar.State, Is.EqualTo(AchievementRowState.Locked), "one of two is no bar");
         }
+
+        // Every badge has the game's own icon but the eight about a place or a choice (their emblems are a later art task).
+        [Test]
+        public void TheBadgesIconsAreTheirOwn()
+        {
+            string[] without = AchievementLive.All().Select(d => d.Id).Where(id => AchievementIcons.IconOf(id) == null).ToArray();
+            Assert.That(without, Is.EquivalentTo(new[]
+            {
+                "ach_first_footstep", "ach_the_furnace_remembers", "ach_a_better_bargain", "ach_what_could_go_wrong", "ach_no_more_waiting",
+                "ach_upward_bound", "ach_a_quiet_bell", "ach_the_unpaid_debt"
+            }));
+            Assert.That(AchievementLive.All(), Has.Count.EqualTo(45));
+            Assert.That(AchievementIcons.IconOf(null), Is.Null);
+        }
     }
 }

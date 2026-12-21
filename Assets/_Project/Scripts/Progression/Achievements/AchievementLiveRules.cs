@@ -114,11 +114,19 @@ namespace Cryptforge.Progression.Achievements
 
         public static IReadOnlyCollection<string> UntoldIds => Untold;
 
+        // Every achievement the scene can grant, whoever plays: what the running game's engine is built with.
+        public static List<AchievementDefinition> All()
+        {
+            List<AchievementDefinition> all = AchievementCatalogue.All();
+            all.RemoveAll(d => !IsTold(d.Id));
+            return all;
+        }
+
         // The catalogue's achievements the scene can grant to one of these heroes, or to any.
         public static List<AchievementDefinition> For(ICollection<string> heroIds)
         {
-            List<AchievementDefinition> all = AchievementCatalogue.All();
-            all.RemoveAll(d => !IsTold(d.Id) || (d.HeroId != null && (heroIds == null || !heroIds.Contains(d.HeroId))));
+            List<AchievementDefinition> all = All();
+            all.RemoveAll(d => d.HeroId != null && (heroIds == null || !heroIds.Contains(d.HeroId)));
             return all;
         }
     }

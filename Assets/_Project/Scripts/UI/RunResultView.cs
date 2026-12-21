@@ -128,6 +128,7 @@ namespace Cryptforge.UI
             DrawForgeHint();
             // After the labels: the offer may make room for itself under the gold and write the gold again once credited.
             OpenOffer();
+            ShowAchievements();
 
             _panel.SetActive(true);
             SetButtonsInteractable(false);

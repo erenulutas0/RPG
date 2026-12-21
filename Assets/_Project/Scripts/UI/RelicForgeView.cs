@@ -25,7 +25,7 @@ namespace Cryptforge.UI
     // can forge it, the grey one out of reach). A tap opens the tab, where a tap forges. The two are copies of the relics' header and last card made in
     // Awake, before any painter has dressed the scene's (ScreenArtView paints them as it paints those), placed in the
     // relics' own rhythm under the last relic card; the header's row keeps its words alone.
-    public sealed class RelicForgeView : MonoBehaviour
+    public sealed partial class RelicForgeView : MonoBehaviour
     {
         public const string SkillsHeaderName = "Skills Header";
         public const string SkillsPictureName = "Skill Artwork";
@@ -201,6 +201,7 @@ namespace Cryptforge.UI
             // and docs/63 section 12 answer 7: the Skills tab's entry, the band's card.
             _anvil = gameObject.AddComponent<AnvilView>();
             _anvil.Initialize(_setup, _titleLabel, _startLabel, _skillsCard.Button);
+            StartAchievements();
             _setup.Profile.Changed += OnProfileChanged;
             Loc.Changed += OnLanguageChanged;
             _subscribed = true;
@@ -282,6 +283,7 @@ namespace Cryptforge.UI
             }
 
             ShowSkills();
+            RefreshAchievements();
             _anvil.RefreshSkillsEntry();
             SetInteractable(false);
             _inputEnabledAt = Time.unscaledTime + _inputDelay;
