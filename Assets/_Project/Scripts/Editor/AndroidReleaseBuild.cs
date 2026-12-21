@@ -239,7 +239,7 @@ namespace Cryptforge.Editor
                         scenes = scenes,
                         locationPathName = unityAab,
                         target = BuildTarget.Android,
-                        options = clean ? BuildOptions.CleanBuildCache : BuildOptions.None
+                        options = BuildOptions.CompressWithLz4HC | (clean ? BuildOptions.CleanBuildCache : BuildOptions.None)
                     });
                 }
                 finally
