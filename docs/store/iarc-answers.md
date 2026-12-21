@@ -12,6 +12,11 @@ string table `Assets/_Project/Resources/Localisation/Strings.txt` (every word th
 characters' and effects' sprites under `Assets/_Project/Art/Characters` and `Assets/_Project/Art/Effects`, and docs/08's
 art rule ("no skulls or skeletal faces on enemies or glyphs").
 
+**Correction, 2026-12-22.** The arena ships in the release build, and there two human-looking heroes fight each other
+automatically. So "the player never attacks a human" below holds for the climb only, and PEGI 12 is now the likelier rating
+(section 3's alternative). Floor 3's boss, Rootmother Myrr (a plant creature), joined the enemies. For the first closed test, which
+has no SDKs, use `closed-test-forms.md` section 3: no purchases, nothing shared.
+
 ## 1. The game in one paragraph (for the "describe your app" field, if asked)
 
 A single-player, portrait, isometric action roguelite. A human hero (a knight or a mage) walks through fantasy floors

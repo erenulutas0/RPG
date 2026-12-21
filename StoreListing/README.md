@@ -17,6 +17,13 @@ The review sheets are in `ArtDirection/2026-11-19/store-graphics-01/` (untracked
 - `icon-review.png`: the adaptive icon under four launcher masks at 192, 96 and 48, the layers with the safe circle drawn on, and the Play icon at 256, 96 and 48;
 - `feature-review.png`: the feature graphic at 1024, 512 and 320 wide.
 
+## The texts to paste (2026-12-22)
+
+`text/tr-TR/` and `text/en-US/` hold the name, short and full description and release notes for the **first closed test**: the copy of
+2026-12-17 without its reward-video and purchase lines (that build has neither), with the arena paragraph. Drafts until the owner
+approves them. Screenshots go in `screenshots/tr-TR/` and `screenshots/en-US/` (2 to 8 each, from a release build).
+`pwsh -File Tools/Check-Release.ps1 -TextsOnly` checks all of it against Play's limits.
+
 ## Sources
 
 - **The Vanguard:** its painted front three-quarter master, `ArtDirection/2026-09-17/vanguard-directions-01/front-idle-v1.png`. This is the master the in-game front sprites and puppet are cut from. The folder's README records it as an unchanged output of the built-in image-generation tool (2026-09-17), and the exact prompts are in that folder's `generation.json`. In other words, the store icon and feature graphic show generated art, as the game itself does.

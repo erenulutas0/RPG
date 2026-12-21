@@ -380,6 +380,24 @@ namespace Cryptforge.Tests
             Assert.That(DevelopmentStart.HudClear(), Is.False, "A release build ignores it.");
         }
 
+        // docs/55 section 11.5's arena.txt, behind the one gate since 2026-12-22, and docs/75's resume.txt: a release build
+        // answers as if neither were there.
+        [Test]
+        public void TheArenasEntryAndTheResumeFileAreIgnoredByAReleaseBuild()
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.Resume()), Is.EqualTo((false, false)), "No files.");
+            Write(DevelopmentStart.ArenaEntryPath, "Open now");
+            Write(DevelopmentStart.ResumePath, "on");
+            Assert.That(Path.GetFileName(DevelopmentStart.ArenaEntryPath), Is.EqualTo("arena.txt"));
+            Assert.That(UI.ArenaDevelopmentEntry.Requested(out Cryptforge.Arena.ArenaMode mode), Is.True);
+            Assert.That(mode, Is.EqualTo(Cryptforge.Arena.ArenaMode.Open));
+            Assert.That(DevelopmentStart.Resume(), Is.True);
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.ArenaEntry(), DevelopmentStart.Resume()),
+                Is.EqualTo((false, (string)null, false)));
+        }
+
         private static void Write(string path, string text) => File.WriteAllText(path, text);
     }
 }

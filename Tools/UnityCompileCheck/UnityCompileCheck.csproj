@@ -40,6 +40,9 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/PlayMode/**/*.cs" />
     <Reference Include="$(UnityEditorRoot)/Data/Managed/UnityEngine/*.dll" />
+    <!-- The Android module's Editor assemblies, for the release build's debug symbols (docs/61). -->
+    <Reference Include="$(UnityEditorRoot)/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll" />
+    <Reference Include="$(UnityEditorRoot)/Data/PlaybackEngines/AndroidPlayer/Unity.Android.Types.dll" />
     <Reference Include="$(UnityLibrary)/ScriptAssemblies/UnityEngine.UI.dll" />
     <Reference Include="$(UnityLibrary)/ScriptAssemblies/UnityEngine.TestRunner.dll" />
     <Reference Include="$(UnityLibrary)/PackageCache/com.unity.ext.nunit@*/net40/unity-custom/nunit.framework.dll" />
