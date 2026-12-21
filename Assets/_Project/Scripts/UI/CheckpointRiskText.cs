@@ -6,7 +6,7 @@ namespace Cryptforge.UI
     // The stop's risk line under each card's own words (development/first-run.txt): both cards already say the gold carried
     // so far is safe, which is true of both (RunState.SecureGold at Climb), so the line says the one thing that differs -
     // what is still at risk, in the HUD readout's word. The half is EconomyConfig.AtRiskGoldLoss as authored
-    // (CheckpointRiskTests holds the words to it).
+    // (FirstRunGuideTests holds the words to it).
     public static class CheckpointRiskText
     {
         public const int Size = 26;
