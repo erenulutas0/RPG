@@ -38,7 +38,8 @@ namespace Cryptforge.UI
 
         private void LateUpdate()
         {
-            if (!_stale)
+            // A copy of a raised label (Instantiate) has this component but not what On gave it: it stays as it was copied.
+            if (!_stale || _label == null)
                 return;
             int size = Fits() ? _minimum : _authoredMinimum;
             if (_label.resizeTextMinSize != size)

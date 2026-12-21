@@ -116,6 +116,44 @@ namespace Cryptforge.Tests
             Assert.That(File.Exists(CheckpointPath + ".bak"), Is.False);
         }
 
+        // Every frame the offer is drawn in, the first too, its parts stand fitted to the safe area as the canvas then
+        // measures it. Another build's checkpoint opens the view at once, with no floor to play first.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheFirstFrameIsDrawnFitted()
+        {
+            int drawn = 0;
+            string wrong = null;
+            Canvas.WillRenderCanvases check = () =>
+            {
+                var view = Object.FindFirstObjectByType<ResumeOfferView>();
+                if (view == null || !view.IsOpen)
+                    return;
+                drawn++;
+                var stage = (RectTransform)view.PrimaryButton.transform.parent;
+                Vector2 safe = ((RectTransform)stage.parent).rect.size;
+                float scale = ResumeOfferLayout.Scale(safe.x, safe.y);
+                if (wrong == null && (Mathf.Abs(stage.localScale.x - scale) > 1e-4f ||
+                    Mathf.Abs(stage.sizeDelta.y - safe.y / scale) > .5f))
+                    wrong = $"drawing {drawn}: {stage.sizeDelta} at {stage.localScale.x} in a safe area of {safe}";
+            };
+            WriteCheckpoint("another build");
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint was not resumed \(AnotherBuild\)"));
+            Canvas.willRenderCanvases += check;
+            try
+            {
+                yield return Launch();
+                yield return null;
+                yield return null;
+            }
+            finally
+            {
+                Canvas.willRenderCanvases -= check;
+            }
+            Assert.That(View.Offer.Screen, Is.EqualTo(ResumeScreen.Notice));
+            Assert.That(drawn, Is.GreaterThan(0), "The offer was drawn.");
+            Assert.That(wrong, Is.Null);
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator TheKeptClimbWaitsFrozenUntilResume()
         {
