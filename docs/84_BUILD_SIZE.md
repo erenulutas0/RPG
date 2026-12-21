@@ -180,8 +180,8 @@ APK savings are against the 90.5 MB development APK. They do not add up exactly 
 
 | # | Change | APK MB | Memory MB | Risk | How to verify |
 |---|---|---|---|---|---|
-| 1 | Enemy and boss bodies ASTC 4x4 -> **5x5** (1,311 `.meta`) | **-6.5** (measured) | -17.0 | Low: 34-42 dB against 38-48. Not invisible | **Eye**: a crowd and each boss, on the phone, before and after. Art tests that pin 4x4 must change |
-| 2 | Same to 6x6 instead | -10.4 | -26.3 | Medium: 31-37 dB; thin edges break up | **Eye** |
+| 1 | Enemy and boss bodies ASTC 4x4 -> **5x5** (1,311 `.meta`) | **-6.5** (measured) | -17.0 | Low: 32-42 dB against 36-48. Not invisible | **Eye**: a crowd and each boss, on the phone, before and after. Art tests that pin 4x4 must change |
+| 2 | Same to 6x6 instead | -10.4 | -26.3 | Medium: 28-37 dB; thin edges break up | **Eye** |
 | 3 | Heroes 4x4 -> 5x5 | -4.4 | -9.0 | Medium: the hero is always looked at, and enlarged | **Eye**, chooser and arena too |
 | 4 | Iron and cast iron 1024 -> 512 (six files, with Ice and Gloam) | about -2.4 | -0.9, and -0.9 more on floors 2 and 3 | Low on plain faces; close-mapped pieces may soften | **Eye**: gate, workshop, crane on floors 1-3 |
 | 5 | Enemy hit flash by shader (`RenderedCharacterFlash`, as the heroes) in place of 394 `_Flash` textures | -1.4, and about 0.1 of sprites | -10.6 | Code: `EnemyArtSet.Frame.Flash`, `CombatantView`, `CinderBloomView`; one more material in batching | Flash tests, frame time in a crowd, **eye** |
