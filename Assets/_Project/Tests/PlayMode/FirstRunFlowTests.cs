@@ -48,9 +48,11 @@ namespace Cryptforge.Tests
         }
 
         // A fresh install under the switch (seed null), or a profile that was there before it.
-        private IEnumerator Load(PlayerProfile seed = null, string file = "on", bool mapChoice = false)
+        private IEnumerator Load(PlayerProfile seed = null, string file = "on", bool mapChoice = false, bool achievements = false)
         {
             TestProfile.Begin(seed);
+            if (achievements)
+                File.WriteAllText(DevelopmentStart.AchievementsPath, "on");
             if (file != null)
                 File.WriteAllText(DevelopmentStart.FirstRunPath, file);
             if (mapChoice)
@@ -158,6 +160,28 @@ namespace Cryptforge.Tests
 
             var saved = new FirstRunStore(TestProfile.Folder, false);
             Assert.That(saved.Record.Shown, Is.EquivalentTo(new[] { FirstRunRecord.Move, skill }), "Saved as each was shown.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The run's first achievement is earned in its first frame: its notice waits until the walking hint has gone.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AnAchievementsNoticeWaitsForTheHint()
+        {
+            yield return Load(achievements: true);
+            Sturdy();
+            var notice = Object.FindFirstObjectByType<AchievementToastView>();
+            Assert.That(_setup.Achievements.Toasts.Waiting, Is.GreaterThan(0));
+            bool together = false;
+            yield return Until(() => { together |= notice.IsShowing; return _view.IsShowing; }, 5f);
+            Assert.That(Shows(FirstRunRecord.Move), Is.True);
+            _movement.Hold(Vector2.right);
+            yield return Until(() => { together |= notice.IsShowing; return !_view.IsShowing; }, 5f);
+            _movement.Release();
+            Assert.That(together, Is.False);
+            yield return Until(() => { together |= notice.IsShowing && _view.IsShowing; return notice.IsShowing; }, 5f);
+            Assert.That(notice.ShownLine, Does.Contain("First Footstep"));
+            yield return Until(() => { together |= notice.IsShowing && _view.IsShowing; return !notice.IsShowing; }, 10f);
+            Assert.That(together, Is.False, "One line at a time.");
             LogAssert.NoUnexpectedReceived();
         }
 
