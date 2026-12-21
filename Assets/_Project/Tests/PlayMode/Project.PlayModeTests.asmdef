@@ -3,5 +3,12 @@
   "rootNamespace": "Cryptforge.Tests",
   "references": ["Project.Gameplay", "Project.TestSupport", "UnityEngine.UI", "Cryptforge.Arena"],
   "optionalUnityReferences": ["TestAssemblies"],
-  "autoReferenced": false
+  "autoReferenced": false,
+  "versionDefines": [
+    {
+      "name": "com.unity.modules.audio",
+      "expression": "1.0.0",
+      "define": "CRYPTFORGE_AUDIO"
+    }
+  ]
 }

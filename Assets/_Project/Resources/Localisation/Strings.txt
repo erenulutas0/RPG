@@ -7,6 +7,9 @@ key	en	tr	note
 settings.language	Language: {language}	Dil: {language}	Pause overlay toggle. {language}: the current language in its own name.
 settings.language_english	English	English	Endonym: the same in both columns.
 settings.language_turkish	Türkçe	Türkçe	Endonym: the same in both columns.
+settings.sound_on	Sound: on	Ses: açık	Pause overlay, the sound row's switch (development/sound.txt). Draft: the owner reviews (docs/83).
+settings.sound_off	Sound: off	Ses: kapalı	The same switch, off. Draft: the owner reviews (docs/83).
+settings.volume	Volume: {percent}%	Ses düzeyi: %{percent}	Beside it: 100, 75, 50 or 25. Turkish writes the sign first. Draft: the owner reviews (docs/83).
 
 # ---- HUD, world labels and the game's own words (PrototypeTextDefinition: prototype.<field>)
 hud.tap_to_continue	Tap to continue	Devam etmek için dokun	Gate arrival cinematic, bottom of the screen.

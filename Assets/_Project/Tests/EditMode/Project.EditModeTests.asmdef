@@ -4,5 +4,12 @@
   "references": ["Project.Gameplay", "Project.TestSupport", "Cryptforge.Arena", "Project.Editor"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"],
-  "autoReferenced": false
+  "autoReferenced": false,
+  "versionDefines": [
+    {
+      "name": "com.unity.modules.audio",
+      "expression": "1.0.0",
+      "define": "CRYPTFORGE_AUDIO"
+    }
+  ]
 }

@@ -21,6 +21,10 @@ namespace Cryptforge.UI
         private const float SkipGap = 24f;
         private const float SkipHeight = 120f;
         private const int SkipFontSize = 44;
+        // The sound row (docs/85), only with development/sound.txt: under Resume, where the overlay is empty.
+        private const float SoundGap = 32f;
+        private const float SoundHeight = 120f;
+        private const int SoundFontSize = 44;
         [SerializeField] private CombatSetup _setup;
         [SerializeField] private PrototypeTextDefinition _text;
         [SerializeField] private Button _pauseButton;
@@ -38,12 +42,15 @@ namespace Cryptforge.UI
         private bool _subscribed;
         private LanguageToggleView _language;
         private SkipVideosButton _skip;
+        private SoundSettingsView _sound;
 
         public bool IsOpen => _panel != null && _panel.activeSelf;
         // The language toggle on the overlay, for tests and captures.
         public LanguageToggleView LanguageToggle => _language;
         // "Skip reward videos" on the overlay, for tests and captures.
         public SkipVideosButton SkipVideos => _skip;
+        // The sound row, null without a SoundStage; for tests and captures.
+        public SoundSettingsView SoundSettings => _sound;
 
         private void Start()
         {
@@ -88,6 +95,10 @@ namespace Cryptforge.UI
             _skip = SkipVideosButton.Create(parent, SkipVideosButton.ObjectName, _resumeLabel, SkipFontSize, true,
                 resume.anchorMin, resume.anchorMax, resume.pivot, new Vector2(resume.anchoredPosition.x, skipY),
                 new Vector2(resume.sizeDelta.x - 2f * LanguageInset, SkipHeight));
+            if (_setup.Sound != null)
+                _sound = SoundSettingsView.Create(parent, _resumeLabel, SoundFontSize, resume.anchorMin, resume.anchorMax,
+                    resume.pivot, new Vector2(resume.anchoredPosition.x, resume.anchoredPosition.y - SoundGap - SoundHeight),
+                    new Vector2(resume.sizeDelta.x, SoundHeight));
         }
 
         private void Refresh()
@@ -110,6 +121,8 @@ namespace Cryptforge.UI
                 _language.Button.interactable = false;
             if (_skip != null)
                 _skip.SetInputEnabled(false);
+            if (_sound != null)
+                _sound.SetInputEnabled(false);
             _inputEnabledAt = Time.unscaledTime + _inputDelay;
             _awaitingInputDelay = awaiting;
             _restampDelay = false;
@@ -158,6 +171,8 @@ namespace Cryptforge.UI
                 _language.Button.interactable = true;
             if (_skip != null)
                 _skip.SetInputEnabled(true);
+            if (_sound != null)
+                _sound.SetInputEnabled(true);
         }
 
         private void OnPause() => _setup.Pause.TryPause();
