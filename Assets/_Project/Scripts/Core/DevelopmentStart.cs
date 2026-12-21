@@ -269,6 +269,20 @@ namespace Cryptforge.Core
         public static string ResumePath => PathOf(ResumeFileName);
         public static bool Resume() => SwitchOn(ResumeFileName);
 
+        // The new player's guidance (FirstRunGuide, the first-ten-minutes review of 2026-12-17): any text in it but "off"
+        // turns it on - the hints of a new profile's first runs, its first launch without the map choice, the stop cards'
+        // risk line and the first result's pointer. A text that begins with "new" ("new 1", "new 2") also takes this profile
+        // for a new player's, once for each distinct text, so the guidance can be looked at on a phone that has long been
+        // played. Only the Editor and a development build look; nothing without the file.
+        public const string FirstRunFileName = "first-run.txt";
+        public static string FirstRunPath => PathOf(FirstRunFileName);
+        public static bool FirstRun() => SwitchOn(FirstRunFileName);
+        public static string FirstRunReplay()
+        {
+            string line = ReadFirstLine(FirstRunFileName);
+            return line != null && line.StartsWith("new", StringComparison.Ordinal) ? line : null;
+        }
+
         public const string SharedWeaponsFileName = "shared-weapons.txt";
         public static string SharedWeaponsPath => PathOf(SharedWeaponsFileName);
         public static bool SharedWeapons() => SwitchOn(SharedWeaponsFileName);

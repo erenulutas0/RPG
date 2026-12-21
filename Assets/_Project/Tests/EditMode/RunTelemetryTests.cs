@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Cryptforge.Analytics;
 using Cryptforge.Combat;
@@ -828,6 +829,44 @@ namespace Cryptforge.Tests
             Assert.That((end.Number("armor_prevented"), end.Integer("retort_flares"), end.Number("retort_dealt")),
                 Is.EqualTo((41.5, 2L, 332.0)), "read as the run ends");
             recorder.Dispose();
+        }
+
+        // The new player's hints (development/first-run.txt, docs/10 Onboarding): shown and learned, the skill's ability, the
+        // first result's step after the run has ended; a returning player's record marks nothing, so no line is written.
+        [Test]
+        public void AHintShownAndLearnedIsOneLineEach()
+        {
+            var telemetry = new Telemetry();
+            var scene = new Scene(telemetry.Session);
+            RunTelemetry recorder = scene.Recorder;
+            var record = new FirstRunRecord(true);
+            record.Marked += recorder.ReportFirstRunHint;
+            recorder.Begin();
+            recorder.ObserveProgress(1, Floor1, 1, RoomKind.Combat, "enemy_grunt");
+            recorder.Tick(3f, 1f);
+            record.MarkShown(FirstRunRecord.Move);
+            record.MarkShown(FirstRunRecord.Move);
+            record.MarkLearned(FirstRunRecord.Move);
+            record.MarkLearned(FirstRunRecord.SkillKey("ability_forge_burst"));
+            scene.Die("enemy_grunt");
+            record.MarkShown(FirstRunRecord.AfterRun, "retry");
+
+            List<Line> shown = All(telemetry.Lines(), "hint_shown"), learned = All(telemetry.Lines(), "hint_learned");
+            Assert.That(shown.Count, Is.EqualTo(2));
+            Assert.That(shown[0].Keys, Is.EqualTo(With(Envelope, "hint", "active_sec", "lifetime_run")));
+            Assert.That((shown[0].Text("hint"), shown[0].Number("active_sec")), Is.EqualTo(("move", 3.0)));
+            Assert.That(shown[1].Keys, Is.EqualTo(With(Envelope.Where(k => k != "run").ToArray(), "hint", "step", "active_sec",
+                "lifetime_run")), "Outside any run, as the Anvil's lines are.");
+            Assert.That((shown[1].Text("hint"), shown[1].Text("step")), Is.EqualTo(("after_run", "retry")));
+            Assert.That(learned.Count, Is.EqualTo(2));
+            Assert.That(learned[0].Keys, Is.EqualTo(With(Envelope, "hint", "was_shown", "active_sec", "lifetime_run")));
+            Assert.That(learned[1].Keys, Is.EqualTo(With(Envelope, "hint", "ability_id", "was_shown", "active_sec", "lifetime_run")));
+            Assert.That((learned[1].Text("hint"), learned[1].Text("ability_id")), Is.EqualTo(("skill", "ability_forge_burst")));
+
+            var returning = new FirstRunRecord(false);
+            returning.Marked += recorder.ReportFirstRunHint;
+            returning.MarkShown(FirstRunRecord.Move);
+            Assert.That(All(telemetry.Lines(), "hint_shown").Count, Is.EqualTo(2));
         }
 
         // Every other hero's run_end keeps its keys: without MomentumCrits no Riftblade key is written, whatever was recorded.

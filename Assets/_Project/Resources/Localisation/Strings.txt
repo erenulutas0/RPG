@@ -523,6 +523,23 @@ ability_mirror_riposte.tap_hint	tap just before the boss's blow lands	bossun dar
 ability_barrage.tap_hint	tap when a crowd gathers in the Mortar's reach	Havan'ın menzilinde kalabalık toplanınca dokun	The toast on the first run with the Barrage, after its name (docs/57 5.2). Lower case: it follows the name.
 ability_coil_anchor.tap_hint	tap when the crowd closes in on you	kalabalık üstüne gelince dokun	The toast on the first run with Coil Anchor, after its name.
 
+# ---- The new player's guidance (development/first-run.txt; off by default): FirstRunGuideView, RunChoiceView.Risk, RunResultView.FirstRun, and skill 1's tap hints. Turkish DRAFTS for the owner (docs/83 group 8)
+ability_forge_burst.tap_hint	tap when enemies surround you	düşmanlar etrafını sarınca dokun	The new player's hint for skill 1 (development/first-run.txt), after its name "Ocak Patlaması: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+ability_crucible_vent.tap_hint	tap while enemies near you burn	yakınındaki düşmanlar yanarken dokun	The new player's hint for skill 1 (development/first-run.txt), after its name "Pota Ağzı: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+ability_phase_dash.tap_hint	tap as a blow comes: dash along the stick	darbe gelirken dokun: kolun yönüne atıl	The new player's hint for skill 1 (development/first-run.txt), after its name "Faz Atılımı: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+ability_molten_guard.tap_hint	tap when the blows come	darbeler gelince dokun	The new player's hint for skill 1 (development/first-run.txt), after its name "Erimiş Kalkan: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+ability_overclock.tap_hint	tap when the crowd closes in	kalabalık yaklaşınca dokun	The new player's hint for skill 1 (development/first-run.txt), after its name "Hız Aşımı: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+ability_signal_flare.tap_hint	tap with an elite or the boss in reach	bir elit ya da boss menzildeyken dokun	The new player's hint for skill 1 (development/first-run.txt), after its name "İşaret Fişeği: ". Lower case: it follows the name. DRAFT (docs/83 group 8).
+first_run.move	{0} to walk: attacks are automatic	Yürümek için {0}: saldırı otomatik	The new player's first hint, on the skill toast's plate (960 wide, 36 fitting down to 24) from the run's first second until the hero has walked a little. {0} first_run.move_verb, in gold.
+first_run.move_verb	Drag	sürükle	The word in gold in first_run.move. Turkish lower case: it stands mid-line.
+first_run.stamina	{0} is running out: stand still to refill it	{0} bitiyor: dolması için dur	The first time the stamina bar runs low; never while stamina is off, as it is today. {0} hud.stamina_label, in gold.
+first_run.risk_extract	At risk: nothing	Riskte: hiçbir şey	The stop's Extract card, a line at 26 under its words. riskte as prototype.gold_format says it.
+first_run.risk_climb	At risk: what you earn from here (half if you fall)	Riskte: bundan sonraki kazancın (düşersen yarısı)	The stop's Climb card, one line at 26 under its words (624 wide, about 50 characters). The rule: Climb secures all gold so far, and a death takes half of what comes after (EconomyConfig.AtRiskGoldLoss).
+first_run.next_retry	Best next step: another run	Şimdi en iyisi: bir sefer daha	The first result's pointer, inside the Try again button under its word (28 fitting down to 22), when the Forge can do nothing yet.
+first_run.next_equip	{0}: ready to equip	{0}: kuşanılmaya hazır	The same line inside the Relic Forge button: an item in the bag with nothing worn in its slot. {0} the item.
+first_run.next_forge	Your gold can forge this now: {0}	Altının buna yetiyor: {0}	The same line: a relic or a skill the gold is enough for. {0} its name.
+first_run.next_strike	Your gold can upgrade this now: {0}	Altının güçlendirmeye yetiyor: {0}	The same line: the hero's weapon, whose first strikes always hold. {0} the weapon.
+
 # ---- The arena (docs/55 section 11): ArenaText, the arena screen's words
 arena.title	Arena	Arena	The arena screen's title; also the map choice's entry button.
 arena.close	Close	Kapat	Closes the arena screen.

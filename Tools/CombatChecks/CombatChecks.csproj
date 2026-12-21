@@ -594,6 +594,14 @@
     <Compile Include="MutantsAnalyticsTests.cs" />
     <Compile Include="MutantsMonetisationTests.cs" />
     <Compile Include="MutantsCoreTests.cs" />
+    <!-- The new player's guidance (development/first-run.txt): the guide, its record beside the profile, the first result's
+         pointer and the stop's risk words. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunRecord.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunGuide.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/FirstRunPointer.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/FirstRunStore.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/CheckpointRiskText.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/FirstRunGuideTests.cs" />
     <!-- docs/73 task 40: the loot ledger (a resumed floor banks its items and its gate once). -->
     <Compile Include="LootLedgerTests.cs" />
     <Compile Include="GraphDiff.cs" />

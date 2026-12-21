@@ -302,6 +302,15 @@ namespace Cryptforge.Analytics
                 _telemetry.Begin();
         }
 
+        // The new player's hints (docs/10 Onboarding), as the record marks each; the record goes with the scene.
+        internal void WatchFirstRun(Cryptforge.Core.FirstRunRecord record) => record.Marked += OnFirstRunMarked;
+
+        private void OnFirstRunMarked(Cryptforge.Core.FirstRunMark mark)
+        {
+            if (_telemetry != null)
+                _telemetry.ReportFirstRunHint(mark);
+        }
+
         // docs/75 section 12: a climb resumed from its checkpoint writes run_resume under the run's own id instead of
         // run_start (RunTelemetry.Resume); the run's other events follow it.
         public void Resume(string runId, int floorNumber)

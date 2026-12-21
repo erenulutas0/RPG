@@ -65,6 +65,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.BeaconkeeperPath, "on");
                 Write(DevelopmentStart.ProgressionPath, "on");
                 Write(DevelopmentStart.SharedWeaponsPath, "on");
+                Write(DevelopmentStart.FirstRunPath, "new 1");
                 Write(DevelopmentStart.ArenaSixHeroesPath, "on");
                 Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
@@ -104,7 +105,11 @@ namespace Cryptforge.Tests
                 Assert.That(chosen, Is.EqualTo(1234));
                 Assert.That(DevelopmentStart.FirstFloor(authored).Id, Is.EqualTo(proofId));
 
+                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((true, "new 1")),
+                    "The new player's guidance, this profile taken for a new player's.");
+
                 DevelopmentStart.DevelopmentBuildOverride = false;
+                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((false, (string)null)));
                 Assert.That(DevelopmentStart.GateArrival(), Is.False, "No arrival in a release build.");
                 Assert.That(DevelopmentStart.OffersMapChoice(), Is.True, "A release build's run starts on the map choice.");
                 Assert.That((DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()), Is.EqualTo((false, string.Empty)));
