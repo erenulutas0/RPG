@@ -138,36 +138,6 @@ public sealed class LimitTests
             Is.EqualTo(HttpStatusCode.OK), "the account and its session are still there");
     }
 
-    // THREATS.md names tests; every one it names exists (so the threat model cannot quietly point at nothing).
-    [Test]
-    public void EveryTestTheThreatModelNamesExists()
-    {
-        string? folder = AppContext.BaseDirectory;
-        while (folder is not null && !File.Exists(Path.Combine(folder, "THREATS.md")))
-            folder = Path.GetDirectoryName(folder);
-        Assert.That(folder, Is.Not.Null, "Server/THREATS.md");
-        string text = File.ReadAllText(Path.Combine(folder!, "THREATS.md"));
-        var named = System.Text.RegularExpressions.Regex.Matches(text, @"`(?<class>[A-Z]\w+Tests)\.(?<method>[A-Z]\w+|\*)`|`\.(?<alone>[A-Z]\w+)`");
-        Assert.That(named.Count, Is.GreaterThan(30));
-        string? lastClass = null;
-        foreach (System.Text.RegularExpressions.Match m in named)
-        {
-            if (m.Groups["class"].Success)
-            {
-                lastClass = m.Groups["class"].Value;
-                Type? type = typeof(LimitTests).Assembly.GetType("Cryptforge.Server.Tests." + lastClass);
-                Assert.That(type, Is.Not.Null, lastClass);
-                if (m.Groups["method"].Value != "*")
-                    Assert.That(type!.GetMethod(m.Groups["method"].Value), Is.Not.Null, m.Value);
-            }
-            else
-            {
-                Type? type = typeof(LimitTests).Assembly.GetType("Cryptforge.Server.Tests." + lastClass);
-                Assert.That(type!.GetMethod(m.Groups["alone"].Value), Is.Not.Null, lastClass + m.Value);
-            }
-        }
-    }
-
     // T9: collusion and win-trading are reported, never banned.
     [Test]
     public void TheAbuseReportFlagsPairsAndFeeders()

@@ -23,12 +23,12 @@ public static class ArenaEndpoints
                 return ApiErrors.Reply(ErrorCodes.InvalidBuild, refused!);
             var defence = new DefenceRecord(caller!.PlayerId, RankedBuilds.ToJson(RankedBuilds.Data(build)), RankedBuilds.HashOf(build),
                 build.RulesVersion, clock.GetUtcNow());
-            store.Write(s =>
+            (_, IResult? signedOut) = await Auth.Write(store, clock, caller, s =>
             {
                 s.SetDefence(defence);
                 return 0;
-            });
-            return Results.Json(View(defence));
+            }, context.RequestAborted);
+            return signedOut ?? Results.Json(View(defence));
         });
 
         app.MapGet("/v1/arena/defence", (HttpContext context, IStore store, TimeProvider clock) =>
@@ -77,7 +77,8 @@ public static class ArenaEndpoints
             (FightRequest? request, IResult? bodyError) = await JsonBody.Read<FightRequest>(context);
             if (bodyError is not null)
                 return bodyError;
-            FightService.Outcome outcome = fights.Fight(caller!.PlayerId, request!, key!);
+            FightService.Outcome outcome = await fights.FightAsync(caller!.PlayerId, request!, key!, s => Auth.StillSignedIn(s, clock, caller),
+                context.RequestAborted);
             return outcome.Reply is not null ? Results.Json(outcome.Reply) : ApiErrors.Reply(outcome.ErrorCode!, outcome.Message!);
         });
 
@@ -114,49 +115,49 @@ public static class ArenaEndpoints
 
     public static void MapLeagues(this WebApplication app)
     {
-        app.MapGet("/v1/arena/league", (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
+        app.MapGet("/v1/arena/league", async (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            leagues.CloseDue();
+            await leagues.CloseDueAsync(context.RequestAborted);
             return Results.Json(leagues.View(caller!.PlayerId));
         });
 
-        app.MapGet("/v1/arena/claims", (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
+        app.MapGet("/v1/arena/claims", async (HttpContext context, IStore store, TimeProvider clock, LeagueService leagues) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            leagues.CloseDue();
+            await leagues.CloseDueAsync(context.RequestAborted);
             IReadOnlyList<ClaimRecord> claims = store.Read(s => s.ListClaims(caller!.PlayerId, uncollectedOnly: true));
             return Results.Json(new ClaimsReply { claims = claims.Select(LeagueService.ClaimView).ToArray() });
         });
 
         // Collecting is idempotent: the first call marks the claim collected; every call answers the same claim.
-        app.MapPost("/v1/arena/claims/{claimId}/collect", (string claimId, HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapPost("/v1/arena/claims/{claimId}/collect", async (string claimId, HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            ClaimRecord? claim = store.Write(s =>
+            ClaimRecord? claim = await store.WriteAsync(s =>
             {
                 ClaimRecord? found = s.FindClaim(caller!.PlayerId, claimId);
                 if (found is null)
                     return null;
                 s.MarkCollected(claimId, clock.GetUtcNow());
                 return s.FindClaim(caller.PlayerId, claimId);
-            });
+            }, context.RequestAborted);
             return claim is null ? ApiErrors.Reply(ErrorCodes.NotFound, "No such claim.") : Results.Json(LeagueService.ClaimView(claim));
         });
     }
 
-    private static IResult Opponents(HttpContext context, IStore store, TimeProvider clock, FightService fights, bool refresh)
+    private static async Task<IResult> Opponents(HttpContext context, IStore store, TimeProvider clock, FightService fights, bool refresh)
     {
         (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
         if (error is not null)
             return error;
-        (OfferRecord? offer, string? code) = fights.Offer(caller!.PlayerId, refresh);
+        (OfferRecord? offer, string? code) = await fights.OfferAsync(caller!.PlayerId, refresh, context.RequestAborted);
         return offer is null ? ApiErrors.Reply(code!, "Set a defence before asking for opponents.") : Results.Json(fights.Cards(offer));
     }
 
