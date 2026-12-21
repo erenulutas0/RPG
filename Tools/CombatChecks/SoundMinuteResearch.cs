@@ -139,19 +139,33 @@ namespace Cryptforge.CombatChecks
             tape.Run("minute", 60.0);
         }
 
-        // Every other sound the minute has no room for, one after another: what each hero's skills, each boss and the Anvil say.
+        // Every sound by itself, one after another: what each hero's skills, each boss and the Anvil say.
         [Test]
         public void TheRestOneByOne()
         {
+            // A tell and its blow are one sentence: the blow comes as the tell ends.
+            var blows = new Dictionary<SoundCue, SoundCue>
+            {
+                { SoundCue.TellWarden, SoundCue.SlamWarden }, { SoundCue.TellRegent, SoundCue.SlamRegent },
+                { SoundCue.TellMyrr, SoundCue.SlamMyrr }, { SoundCue.TellAstronomer, SoundCue.SlamAstronomer },
+                { SoundCue.TellNine, SoundCue.SlamNine }, { SoundCue.TellBell, SoundCue.BellToll },
+                { SoundCue.TellPit, SoundCue.PitErupt }, { SoundCue.AnvilHold, SoundCue.AnvilStrike }
+            };
+            float[][] seconds = SoundClips.Seconds();
             var tape = new Tape();
             double at = .3;
             foreach (SoundCue cue in Enum.GetValues(typeof(SoundCue)))
             {
-                SoundSpec spec = SoundBook.Of(cue);
+                if (blows.ContainsValue(cue))
+                    continue;
                 tape.Say(at, cue);
-                float[] seconds = SoundClips.Seconds()[(int)cue];
-                bool intoTheNext = spec.Clip.StartsWith("tell_", StringComparison.Ordinal);
-                at += Math.Max(.45, seconds[0] + .25) + (intoTheNext ? .1 : 0);
+                at += seconds[(int)cue][0];
+                if (blows.TryGetValue(cue, out SoundCue blow))
+                {
+                    tape.Say(at, blow);
+                    at += seconds[(int)blow][0];
+                }
+                at += .3;
             }
             tape.Run("catalogue", at + .5);
         }

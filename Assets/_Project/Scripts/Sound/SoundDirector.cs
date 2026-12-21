@@ -7,7 +7,7 @@ namespace Cryptforge.Sound
     // - each category owns its voices (SoundBook), so three hundred kills a second never cost a boss's tell its place;
     // - a cue has a gap and a number of voices; the crowd's plays past them are dropped, and its kills past them gathered into
     //   one bigger fall (KillBurst);
-    // - the busier the crowd, the quieter each of its plays;
+    // - the busier the crowd, the quieter and the further apart its plays;
     // - pickups climb a scale while they keep coming, and those of one frame are played one after another (TryNext);
     // - a tell always plays, and the others stand back while it does (DuckGain).
     // Pure and without allocations; the clock is the caller's, in unscaled seconds. Its random numbers are its own, so a run's
@@ -17,7 +17,8 @@ namespace Cryptforge.Sound
         // Kills not heard on their own, within BurstWindow of the last, that make the next one a burst.
         public const int BurstKills = 4;
         public const double BurstWindow = .3;
-        // The crowd's plays in about the last second and a half at which it is at its quietest, and how quiet that is.
+        // The crowd's plays in about the last second and a half at which it is at its quietest, and how quiet that is; there
+        // its gaps are twice as long.
         public const float CrowdFull = 24f;
         public const float CrowdHushDb = -7f;
         private const double CrowdMemory = 1.5;
@@ -170,7 +171,8 @@ namespace Cryptforge.Sound
         {
             play = default;
             SoundSpec spec = SoundBook.Of(cue);
-            if (now - _last[(int)cue] < spec.Gap)
+            bool crowd = spec.Category == SoundCategory.Crowd;
+            if (now - _last[(int)cue] < (crowd ? spec.Gap * (1f + CrowdBusy(now)) : spec.Gap))
                 return false;
             int voice = VoiceFor(spec, now);
             if (voice < 0)
@@ -191,8 +193,12 @@ namespace Cryptforge.Sound
                 level += (Next() * 2f - 1f) * spec.LevelJitterDb;
             if (spec.PitchJitter > 0f)
                 semitones += (Next() * 2f - 1f) * spec.PitchJitter;
-            if (spec.Category == SoundCategory.Crowd)
-                level += CrowdHush(now);
+            if (crowd)
+            {
+                _heat = CrowdHeat(now) + 1f;
+                _heatAt = now;
+                level += CrowdHushDb * CrowdBusy(now);
+            }
             float pitch = semitones == 0f ? 1f : (float)Math.Pow(2.0, semitones / 12.0);
             float seconds = _seconds[(int)cue][variant] / pitch;
             _voices[voice] = new Voice { Cue = cue, Start = now, End = now + seconds, Used = true };
@@ -203,13 +209,10 @@ namespace Cryptforge.Sound
             return true;
         }
 
-        // The crowd's hush for this play, and the play counted.
-        private float CrowdHush(double now)
-        {
-            _heat = (float)(_heat * Math.Exp(-(now - _heatAt) / CrowdMemory)) + 1f;
-            _heatAt = now;
-            return CrowdHushDb * Math.Min(1f, _heat / CrowdFull);
-        }
+        private float CrowdHeat(double now) => (float)(_heat * Math.Exp(-(now - _heatAt) / CrowdMemory));
+
+        // How busy the crowd has been, 0 to 1.
+        private float CrowdBusy(double now) => Math.Min(1f, CrowdHeat(now) / CrowdFull);
 
         // A voice of the cue's own category: its own oldest when it already has all it may (never the crowd's, which waits), a
         // free one, or a lesser one's. A danger takes the least of the dangers whatever it is, so it always has one.
