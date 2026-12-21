@@ -8,6 +8,7 @@ passes: the mutants no test kills.
         --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel"
         [--max 60] [--seed 39] [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
         [--project Server/tests/Cryptforge.Server.Tests.csproj] [--first "<quick tests>"] [--shard 1/4] [--again report.md]
+        [--new "<tests written since>"]
     dotnet test Tools/Mutants/Tests -c Release
 
 **Options** come in any order, as `--name value` or `--name=value`; `--fresh` is a switch and takes nothing after it. An
@@ -24,18 +25,23 @@ patterns with `*`, `?` and `**`, less their `Exclude` and the `<Compile Remove>`
 leaves out the files it names (file names, `;`-separated, with `*` and `?`): task 55 left out `Core/`'s development
 autopilot, which only the long simulations measure.
 
-**The project** (docs/73 task 67) is `Tools/CombatChecks` by default, or the server's tests; each has its own parts in the
+**The project** (docs/73 task 67) is `Tools/CombatChecks` by default, the server's tests or `Tools/TelemetryReport`'s; each has its own parts in the
 work copy (`Suite.Of`). The files it may mutate are those the test project and the projects it references compile, so a
 server run also reaches the arena's core.
 
-**Going faster.** `--first` names quick tests: a mutant they kill is never put to the slower `--filter`. A mutant's tests stop
-at their first failure. `--shard 2/4` with its own `--work` is one of four runs side by side: all draw the same sample and
-deal it out. `--again report.md` tries only the survivors of an earlier report, for the tests written since. Everything the
-tool starts runs at idle priority, in one build process and on a compiler server of its own, so other builds go first.
+**Going faster.** The baseline is built by `dotnet build`, whose log gives each project's compiler line; a mutant then runs
+that line for its own project, and for the projects after it only when the compiler's reference assembly changed (a public
+constant is copied into its callers). The tests run in one process by NUnit itself, the tool's DLL copied beside the test
+DLL (`Fast.cs`): about 4 processor-seconds a server mutant in place of 12. `--first` names quick tests: a mutant they kill
+is never put to the slower `--filter`. `--new` names the tests written since: they are put to what the filter leaves, so
+one run says how many survived before them and how many still do. A mutant's tests stop at their first failure. `--shard
+2/4` with its own `--work` is one of four runs side by side: all draw the same sample and deal it out. `--again report.md`
+tries only the survivors of an earlier report. Everything the tool starts runs at idle priority, in one build process and
+on a compiler server of its own, so other builds go first.
 
 **A baseline** must run at least one test (a filter that selects nothing passes too). A mutant's tests are stopped at five
-times the baseline's time, two to ten minutes: a machine under load can turn a slow survivor into "timed out (killed)", so
-read those.
+times the baseline's processor time, never under a minute, or at ten times its time on the clock (ten minutes at least). The
+first is what tells a loop without an end from a slow turn: an idle process on a full machine may wait minutes for a second.
 
 **The filter** matters: a mutant survives every test the filter leaves out. Task 39's run read `UpgradeService.cs:514` as a
 survivor with a Progression filter, while `DescentSeedTests` (compiled, not in the filter) would have killed it. Task 55

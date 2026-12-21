@@ -9,7 +9,7 @@ namespace Cryptforge.Mutants;
 // the token after it).
 public static class Options
 {
-    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip", "project", "shard", "first", "again" };
+    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip", "project", "shard", "first", "new", "again" };
     public static readonly string[] Switches = { "fresh" };
 
     public static Dictionary<string, string> Parse(IReadOnlyList<string> args)
@@ -77,6 +77,59 @@ public static class Filter
         }
         return words;
     }
+
+    // The filter in NUnit's own form, as its adapter for `dotnet test` turns it: `~` and `!~` over FullyQualifiedName or
+    // Name, `|` and `&` (which binds closer) and brackets.
+    public static string ToXml(string filter)
+    {
+        int at = 0;
+        string xml = Any(filter, ref at);
+        if (at != filter.Length)
+            throw new ArgumentException($"The filter does not read past `{filter.Substring(0, at)}`.");
+        return "<filter>" + xml + "</filter>";
+    }
+
+    private static string Any(string text, ref int at) => Joined(text, ref at, '|', "or", All);
+
+    private static string All(string text, ref int at) => Joined(text, ref at, '&', "and", One);
+
+    private delegate string Part(string text, ref int at);
+
+    private static string Joined(string text, ref int at, char by, string name, Part part)
+    {
+        string xml = part(text, ref at);
+        if (at >= text.Length || text[at] != by)
+            return xml;
+        while (at < text.Length && text[at] == by)
+        {
+            at++;
+            xml += part(text, ref at);
+        }
+        return $"<{name}>{xml}</{name}>";
+    }
+
+    private static string One(string text, ref int at)
+    {
+        if (at < text.Length && text[at] == '(')
+        {
+            at++;
+            string inner = Any(text, ref at);
+            if (at >= text.Length || text[at] != ')')
+                throw new ArgumentException("A bracket of the filter is not closed.");
+            at++;
+            return inner;
+        }
+        int end = text.IndexOfAny(new[] { '|', '&', ')' }, at);
+        string clause = text.Substring(at, (end < 0 ? text.Length : end) - at).Trim();
+        at = end < 0 ? text.Length : end;
+        Match m = Regex.Match(clause, @"^(FullyQualifiedName|Name)(!?)~(.+)$");
+        if (!m.Success)
+            throw new ArgumentException($"`{clause}`: write FullyQualifiedName~word, Name~word, or !~ for not.");
+        string element = m.Groups[1].Value == "Name" ? "name" : "test";
+        string word = System.Security.SecurityElement.Escape(Regex.Escape(m.Groups[3].Value.Trim()));
+        string xml = $"<{element} re=\"1\">{word}</{element}>";
+        return m.Groups[2].Length > 0 ? $"<not>{xml}</not>" : xml;
+    }
 }
 
 // --skip: the folder's files a run leaves out, by name, ;-separated, with * and ? (docs/73 task 55: Core/'s development
@@ -139,6 +192,8 @@ public sealed record Suite(string Project, IReadOnlyList<string> Parts)
     public const string CombatChecks = "Tools/CombatChecks/CombatChecks.csproj";
     public const string Server = "Server/tests/Cryptforge.Server.Tests.csproj";
 
+    public const string TelemetryReport = "Tools/TelemetryReport/Tests/TelemetryReport.Tests.csproj";
+
     public static Suite Of(string project)
     {
         string name = project.Replace('\\', '/');
@@ -146,17 +201,14 @@ public sealed record Suite(string Project, IReadOnlyList<string> Parts)
         {
             CombatChecks => new Suite(name, Copy.Parts),
             Server => new Suite(name, Copy.ServerParts),
-            _ => throw new ArgumentException($"--project {project}: the tool knows {CombatChecks} and {Server}.")
+            TelemetryReport => new Suite(name, new[] { "Tools/TelemetryReport" }),
+            _ => throw new ArgumentException($"--project {project}: the tool knows {CombatChecks}, {Server} and {TelemetryReport}.")
         };
     }
 
-    // The test DLL a Release build leaves, named by the project's <AssemblyName> or else by its file.
-    public static string TestDll(string project)
-    {
-        Match name = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]+)</AssemblyName>");
-        return Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", "net9.0",
-            (name.Success ? name.Groups[1].Value.Trim() : Path.GetFileNameWithoutExtension(project)) + ".dll");
-    }
+    // The test DLL a Release build leaves.
+    public static string TestDll(string project) =>
+        Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", "net9.0", Compiled.AssemblyName(project) + ".dll");
 }
 
 // The source files a project compiles: its <Compile Include> items (a file, or a pattern with *, ? and **) less their
@@ -172,15 +224,23 @@ public static class Compiled
     public static HashSet<string> Files(string project)
     {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string one in Projects(project))
+            files.UnionWith(Own(one));
+        return files;
+    }
+
+    // The project and those it references, by whatever way, each once.
+    public static List<string> Projects(string project)
+    {
+        var projects = new List<string>();
         var open = new Stack<string>();
         open.Push(Path.GetFullPath(project));
         while (open.Count > 0)
         {
             string next = open.Pop();
-            if (!seen.Add(next))
+            if (projects.Contains(next, StringComparer.OrdinalIgnoreCase))
                 continue;
-            files.UnionWith(Own(next));
+            projects.Add(next);
             foreach (Match reference in Reference.Matches(File.ReadAllText(next)))
             {
                 // Built beside the tests but not loaded by them (the server's CrashWriter): its own files are no rule.
@@ -188,10 +248,18 @@ public static class Compiled
                     open.Push(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(next)!, reference.Groups[1].Value.Replace('\\', '/'))));
             }
         }
-        return files;
+        return projects;
     }
 
-    private static HashSet<string> Own(string project)
+    // <AssemblyName>, or else the project file's name.
+    public static string AssemblyName(string project)
+    {
+        Match name = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]+)</AssemblyName>");
+        return name.Success ? name.Groups[1].Value.Trim() : Path.GetFileNameWithoutExtension(project);
+    }
+
+    // A project's own files, without its references'.
+    public static HashSet<string> Own(string project)
     {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string folder = Path.GetDirectoryName(project)!;
