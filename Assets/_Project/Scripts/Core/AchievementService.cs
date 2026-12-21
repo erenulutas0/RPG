@@ -61,7 +61,7 @@ namespace Cryptforge.Core
 
         public AchievementEngine Engine { get; private set; }
         public AchievementToastQueue Toasts { get; } = new AchievementToastQueue();
-        // What this run has earned, in the order it was earned: a resumed climb's earlier part first.
+        // What this run has earned, in the order it was earned; a resumed climb's earlier part first, in the save's order.
         public IReadOnlyList<string> Earned => _earned;
         // Something was earned, or the page was looked at: a card or a plate that shows a count writes it again.
         public event Action Changed;
@@ -137,16 +137,17 @@ namespace Cryptforge.Core
             }
         }
 
-        // The run begins, under the telemetry's run id. resumed: a climb gone on with after a kill (docs/75), whose run
-        // counters are the ones its last gate kept.
-        internal void Begin(string runId, bool resumed)
+        // The run begins, under the telemetry's run id. resumedAt: the floor of a climb gone on with after a kill (docs/75),
+        // whose run counters are the ones the gate above it kept; 0 for a new run.
+        internal void Begin(string runId, int resumedAt = 0)
         {
             if (_feed != null)
                 return;
+            bool resumed = resumedAt > 0;
             string hero = _setup.Hero.Id;
             if (resumed)
             {
-                Engine.ResumeRun(runId, out bool _);
+                Engine.ResumeRun(runId, resumedAt, out bool _);
                 foreach (string id in Engine.Granted)
                 {
                     if (Engine.GrantedInRun(id) == Engine.RunNumber)
@@ -476,7 +477,7 @@ namespace Cryptforge.Core
         {
             if (kind != CheckpointKind.Descend || _feed == null || _ended)
                 return;
-            Engine.KeepRun();
+            Engine.KeepRun(_feed.Floor + 1);
             _unsaved = true;
             Save();
         }
