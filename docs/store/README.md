@@ -9,10 +9,17 @@ section 12 (two-handed play) and the owner's two reports in `docs/research/`.
 `[[KONTROL: ...]]` (Turkish) marker and name the source; those points go to a lawyer or an SMMM before publishing.
 Nothing here invents a legal fact, an email, an address or a name.
 
+**Two stages (2026-12-22, docs/59 section 7).** The first closed test ships without the ad, purchase and analytics SDKs and uses the
+three `closed-test-*` files and `StoreListing/text/`. Every other file here describes the later build with the SDKs and replaces
+them before that build is uploaded.
+
 ## The files
 
 | File | What it is | Where it goes |
 |---|---|---|
+| `closed-test-forms.md` | **Stage 1.** Every App content answer for the build without SDKs: Data safety ("No"), ads, rating, access | Play Console > App content |
+| `closed-test-privacy-policy.md` | **Stage 1.** The short policy, TR and EN: nothing collected | An HTML page at {{POLICY_URL}}, then `PrivacyPolicy.PublishedUrl` |
+| `closed-test-testers.md` | **Stage 1.** The invitation, the testers' instructions and the feedback form, TR and EN | Sent by the owner; the form in a form tool |
 | `privacy-policy-tr.md` | The privacy policy in Turkish: AdMob, UMP, GameAnalytics, Google Play and Unity IAP, what each processes; the local save; retention; rights and contact | An HTML page at {{POLICY_URL}} (Turkish version); linked from Play Console and from inside the game |
 | `privacy-policy-en.md` | The same policy in English | The same page's English version |
 | `kvkk-aydinlatma-tr.md` | The KVKK disclosure (aydınlatma metni, KVKK m.10), **separate from any consent**: no "I accept" under it; consent for personalised ads, if needed, is asked on its own screen | Its own page, linked from the policy and the game |
@@ -74,7 +81,7 @@ These appear as `{{NAME}}` in the files. Fill them in every file at once; never 
 
 - **Inside the game:** a "Privacy options" entry (UMP requires one where its message applies), a link to the privacy
   policy (Play's User Data policy wants it "within the app") and to the KVKK text, e.g. on the pause overlay beside the
-  language toggle.
+  language toggle. **The policy's link is built (2026-12-22):** under Resume, shown once `PrivacyPolicy.PublishedUrl` is set.
 - **When the ad SDK starts:** at launch, or only when an offer is about to show; and whether it starts at all for owners
   of "Skip reward videos". The policy's section 3.1 says which.
 - **The offer's details** for reviewer-notes.md: what counts as a "completed run" (a fall, an extract and a full clear?),
@@ -104,7 +111,8 @@ SMMM.
 - **Android backup stays on** for the save. We have no cloud save, so a new phone keeps the player's progress.
   - The entitlement cache is excluded from the backup; Play is queried again.
   - The reward ledger travels with the save, so a restored save cannot be credited twice.
-  - Built with backup rules in the release pipeline; the privacy policy already names Android's backup.
+  - The backup rules are **not built yet** (checked 2026-12-22): they come with the store SDK. Until then a release build can own
+    nothing, so nothing wrong can be restored. The privacy policy already names Android's backup.
 - **A player ID in the settings:** yes. A random install ID, shown in the settings, lets a player ask for deletion, so
   the Play form can answer "Yes" to deletion requests. Built in the settings pass.
 - **Unity's hardware statistics** are turned off in the release build if the licence allows it. If not, they are
