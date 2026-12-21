@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Cryptforge.Progression.Achievements;
 using Cryptforge.Save;
 using NUnit.Framework;
@@ -124,13 +125,13 @@ namespace Cryptforge.Tests
             engine.Feed(E(AchievementEvents.ChestOpened, 1));
             engine.Feed(E(AchievementEvents.AltarTaken, 2));
             engine.Feed(E(AchievementEvents.FloorCompleted, 3, subject: AchievementCatalogue.Foundry));
-            engine.KeepRun();
+            engine.KeepRun(2);
             new AchievementStore(_folder).Save(engine.Save());
             // Lost with the kill: the resumed floor is played again from its start, so it must not count twice.
             engine.Feed(E(AchievementEvents.AltarTaken, 4));
 
             AchievementEngine resumed = Engine(new AchievementStore(_folder).Load());
-            resumed.ResumeRun("r1", out bool known);
+            resumed.ResumeRun("r1", 2, out bool known);
             Assert.That(known, Is.True);
             resumed.Feed(E(AchievementEvents.AltarTaken, 1));
             resumed.Feed(E(AchievementEvents.FloorCompleted, 2, subject: AchievementCatalogue.Vaults));
@@ -149,7 +150,7 @@ namespace Cryptforge.Tests
         public void ARunReadFromItsMiddleForbidsNothing()
         {
             AchievementEngine engine = Engine();
-            engine.ResumeRun("r9", out bool known);
+            engine.ResumeRun("r9", 2, out bool known);
             Assert.That(known, Is.False);
             engine.Feed(E(AchievementEvents.BossKilled, 1, "r9", subject: AchievementCatalogue.Warden));
             Assert.That(engine.IsGranted("ach_found_not_bought"), Is.False);
@@ -167,6 +168,69 @@ namespace Cryptforge.Tests
             Assert.That(value, Is.EqualTo(1), "a whole run's");
             engine.Feed(E(AchievementEvents.BossKilled, 1, "r10", subject: AchievementCatalogue.Warden));
             Assert.That(engine.IsGranted("ach_found_not_bought"), Is.True);
+        }
+
+        // Seen from its middle once is seen from its middle for good: the gate after the resume keeps its counters, and a
+        // second kill took them for the whole run's (docs/80 g1).
+        [Test]
+        public void ARunJoinedOnItsWayStaysSoOverTheNextGate()
+        {
+            AchievementEngine engine = Engine();
+            engine.ResumeRun("r1", 2, out bool known);
+            Assert.That(known, Is.False, "the switch came on mid-climb: the chest before it was never told");
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            engine.Feed(E(AchievementEvents.AltarTaken, 2));
+            engine.Feed(E(AchievementEvents.FloorCompleted, 3, subject: AchievementCatalogue.Vaults));
+            engine.KeepRun(3);
+
+            AchievementEngine resumed = Engine(engine.Save());
+            resumed.ResumeRun("r1", 3, out known);
+            Assert.That(known, Is.False);
+            resumed.Feed(E(AchievementEvents.BossKilled, 1, subject: AchievementCatalogue.Warden));
+            Assert.That(resumed.IsGranted("ach_found_not_bought"), Is.False);
+            resumed.Feed(E(AchievementEvents.AltarTaken, 2));
+            resumed.Feed(E(AchievementEvents.ExtractCompleted, 3, subject: "gate"));
+            Assert.That(resumed.IsGranted("ach_double_or_nothing"), Is.True, "what it did count still adds up");
+        }
+
+        // A player with everything else earned, who opened nothing: no counter stands at the gate, and the run was still seen
+        // whole (docs/80 g2).
+        [Test]
+        public void AGateWithNothingCountedIsStillKnown()
+        {
+            var save = new AchievementSave { granted = AchievementCatalogue.All().Select(d => d.Id).Where(id => id != "ach_found_not_bought").ToArray() };
+            AchievementEngine engine = Engine(save);
+            engine.Feed(E(AchievementEvents.FloorCompleted, 1, subject: AchievementCatalogue.Foundry));
+            engine.KeepRun(2);
+            new AchievementStore(_folder).Save(engine.Save());
+
+            AchievementEngine resumed = Engine(new AchievementStore(_folder).Load());
+            resumed.ResumeRun("r1", 2, out bool known);
+            Assert.That(known, Is.True);
+            resumed.Feed(E(AchievementEvents.BossKilled, 1, subject: AchievementCatalogue.Warden));
+            Assert.That(resumed.IsGranted("ach_found_not_bought"), Is.True);
+        }
+
+        // The two files are written one after the other and either can be a gate behind (a kill between them, a damaged
+        // checkpoint's backup, a write that failed): the counters of another gate are not this one's (docs/80 g3).
+        [TestCase(3, 2, TestName = "TheCountersOfALaterGateAreNotTaken")]
+        [TestCase(2, 3, TestName = "TheCountersOfAnEarlierGateAreNotTaken")]
+        public void TheCountersOfAnotherGateAreNotTaken(int kept, int resumedAt)
+        {
+            AchievementEngine engine = Engine();
+            engine.Feed(E(AchievementEvents.AltarTaken, 1));
+            engine.Feed(E(AchievementEvents.AltarTaken, 2));
+            engine.KeepRun(kept);
+
+            AchievementEngine resumed = Engine(engine.Save());
+            resumed.ResumeRun("r1", resumedAt, out bool known);
+            Assert.That(known, Is.False);
+            resumed.Feed(E(AchievementEvents.AltarTaken, 1));
+            resumed.Feed(E(AchievementEvents.BossKilled, 2, subject: AchievementCatalogue.Warden));
+            resumed.Feed(E(AchievementEvents.ExtractCompleted, 3, subject: "gate"));
+            Assert.That(resumed.IsGranted("ach_double_or_nothing"), Is.False, "the floor's altar was counted before, and is taken again");
+            Assert.That(resumed.IsGranted("ach_found_not_bought"), Is.False);
+            Assert.That(resumed.RunNumber, Is.EqualTo(1), "the same run still");
         }
 
         [Test]

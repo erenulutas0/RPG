@@ -461,7 +461,10 @@ number). A newer version's section is never read and never written over.
   profile must then hold a newer section's **JSON text**, as JsonUtility drops the fields it does not know.
 - **A run killed and resumed** (docs/75). At the gate the run's counters are kept (`KeepRun`, only the numbers: a window or a set
   of targets starts again), and the resumed climb takes them up (`ResumeRun`). So a run-wide "none of X" is judged on the whole
-  run. Without a kept set (a climb from before this version) the feed is partial, as the telemetry's (section 3.1).
+  run. Beside the counters stand the floor below that gate (`floor`) and, for a run already joined on its way, a mark that it was
+  (`part`). The run goes on as partial, as the telemetry's (section 3.1), in two cases: with that mark, whose counters are still
+  taken up; and with no set kept at this very gate (a climb from before this version, or the checkpoint and `achievements.json`
+  a gate apart), whose counters are not (docs/80 section (g)).
 
 ## 6. For the lead
 

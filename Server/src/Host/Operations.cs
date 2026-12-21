@@ -32,11 +32,15 @@ public static class Operations
     }
 
     // The ceiling's answer (task 20), counted.
+    public const string StorageFullMessage = "The server's storage is full; this waits until an operator makes room.";
+
     public static IResult StorageFull()
     {
-        Interlocked.Increment(ref _storageFull);
-        return ApiErrors.Reply(Contracts.ErrorCodes.StorageFull, "The server's storage is full; this waits until an operator makes room.");
+        CountStorageFull();
+        return ApiErrors.Reply(Contracts.ErrorCodes.StorageFull, StorageFullMessage);
     }
+
+    public static void CountStorageFull() => Interlocked.Increment(ref _storageFull);
 
     public static void CountJobFailure()
     {
@@ -188,7 +192,8 @@ public sealed class Retention
     // A test seam: runs between the list of dead accounts and each delete (the review of task 42g).
     public Action<string>? BeforeDelete { get; set; }
 
-    public Result Run()
+    // stop: ends the run after the batch or the account in hand; the next run goes on from there.
+    public Result Run(CancellationToken stop = default)
     {
         DateTimeOffset now = _clock.GetUtcNow();
         int fights = 0, deleted;
@@ -204,7 +209,7 @@ public sealed class Retention
             LongestBatchMs = Math.Max(LongestBatchMs, ms);
             Batches++;
             fights += deleted;
-            if (deleted < asked)
+            if (deleted < asked || stop.IsCancellationRequested)
                 break;
             if (ms > SlowBatchMs)
                 size = Math.Max(MinBatch, size / 2);
@@ -212,11 +217,16 @@ public sealed class Retention
                 size = Math.Min(_batch * 4, size + size / 2 + 1);
         }
         while (true);
+        if (stop.IsCancellationRequested)
+            return new Result(fights, 0);
         _store.Write(s => s.DeleteSpentSessions(now));
+        _store.Write(s => s.DeletePastDays(Tickets.Day(now)));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept));
         int accounts = 0;
         foreach (string playerId in dead)
         {
+            if (stop.IsCancellationRequested)
+                break;
             BeforeDelete?.Invoke(playerId);
             if (_store.Write(s => s.DeleteDeadAccount(playerId, now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept)))
                 accounts++;
@@ -239,8 +249,11 @@ public sealed class RetentionJob : BackgroundService
         _retry = BackgroundJob.RetryDelay(configuration);
     }
 
+    // On a thread of its own from the first turn: the host's start waits for a job's first await, and a day of 50,000 old
+    // fights takes 20 seconds. (The league closer's first turn stays inside the start on purpose.)
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        BackgroundJob.Loop("retention", () => _retention.Run(), TimeSpan.FromDays(1), _retry, _log, stoppingToken);
+        Task.Run(() => BackgroundJob.Loop("retention", () => _retention.Run(stoppingToken), TimeSpan.FromDays(1), _retry, _log, stoppingToken),
+            CancellationToken.None);
 }
 
 // The loop of a background job (task 17): a failure of any kind is logged by type and stack (never its message), counted
@@ -252,8 +265,8 @@ public static class BackgroundJob
 
     public static async Task Loop(string name, Action work, TimeSpan every, TimeSpan retry, ILogger log, CancellationToken stoppingToken)
     {
-        // The first turn runs inside the host's start (so ended weeks close before the first request is served); a
-        // failure there is caught like any other and cannot stop the start.
+        // The league closer's first turn runs inside the host's start (so ended weeks close before the first request is
+        // served); a failure there is caught like any other and cannot stop the start.
         while (!stoppingToken.IsCancellationRequested)
         {
             TimeSpan next = every;

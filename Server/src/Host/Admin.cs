@@ -12,7 +12,7 @@ namespace Cryptforge.Server.Host;
 public static class Admin
 {
     public const string Usage =
-        "admin backup <file> | restore <file> [--create] | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
+        "admin backup <file> | restore <file> [--create] [--delete-again] | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
 
     public static int Run(string[] args, TextWriter output, string databasePath, TimeProvider? clock = null)
     {
@@ -35,47 +35,45 @@ public static class Admin
             {
                 case "backup" when args.Length == 2:
                     return Backup(databasePath, args[1], output);
-                case "restore" when args.Length == 2:
-                    return Restore(args[1], databasePath, output, create: false);
-                case "restore" when args.Length == 3 && args[2] == "--create":
-                    return Restore(args[1], databasePath, output, create: true);
-                case "retention":
+                case "restore" when args.Length >= 2 && args.Skip(2).All(a => a is "--create" or "--delete-again"):
+                    return Restore(args[1], databasePath, output, args.Contains("--create"), args.Contains("--delete-again"));
+                case "retention" when args.Length == 1:
                 {
-                    Retention.Result result = new Retention(SqliteStore.OpenAndMigrate(databasePath), clock).Run();
+                    Retention.Result result = new Retention(Open(databasePath), clock).Run();
                     output.WriteLine($"retention: {result.Fights} fights and {result.Accounts} accounts removed");
                     return 0;
                 }
                 case "replay" when args.Length == 2:
-                    return Replay(SqliteStore.OpenAndMigrate(databasePath), args[1], output);
+                    return Replay(Open(databasePath), args[1], output);
                 case "delete-player" when args.Length == 2:
                 {
-                    bool deleted = SqliteStore.OpenAndMigrate(databasePath).Write(s => s.DeletePlayer(args[1]));
+                    bool deleted = Open(databasePath).Write(s => s.DeletePlayer(args[1]));
                     output.WriteLine(deleted ? "deleted" : "no such player");
                     return deleted ? 0 : 1;
                 }
-                case "abuse-report":
+                case "abuse-report" when args.Length <= 2:
                 {
                     int days = args.Length > 1 ? int.Parse(args[1], NumberStyles.None, CultureInfo.InvariantCulture) : 7;
                     IReadOnlyList<AbuseSignals.Fight> fights =
-                        SqliteStore.OpenAndMigrate(databasePath).Read(s => s.PlayerFightsSince(clock.GetUtcNow().AddDays(-days)));
+                        Open(databasePath).Read(s => s.PlayerFightsSince(clock.GetUtcNow().AddDays(-days)));
                     IReadOnlyList<AbuseSignals.Signal> report = AbuseSignals.Report(fights);
                     output.WriteLine($"abuse report: {fights.Count} fights over {days} days, {report.Count} signals (leads, not verdicts)");
                     foreach (AbuseSignals.Signal signal in report)
                         output.WriteLine($"{signal.Kind}\t{signal.PlayerA}\t{signal.PlayerB}\t{signal.Count}\t{signal.Detail}");
                     return 0;
                 }
-                case "season":
+                case "season" when args.Length == 1:
                 {
-                    var leagues = new LeagueService(SqliteStore.OpenAndMigrate(databasePath), clock);
+                    var leagues = new LeagueService(Open(databasePath), clock);
                     int closed = leagues.CloseDue();
                     DateTimeOffset week = Leagues.WeekStart(clock.GetUtcNow());
                     output.WriteLine($"season {Leagues.SeasonOf(week)}, week {Leagues.WeekOfSeason(week)} of {Leagues.WeeksPerSeason} " +
                                      $"(began {Leagues.WeekKey(week)}); {closed} ended week(s) closed now. Seasons open by the calendar.");
                     return 0;
                 }
-                case "stats":
+                case "stats" when args.Length == 1:
                 {
-                    SqliteStore store = SqliteStore.OpenAndMigrate(databasePath);
+                    SqliteStore store = Open(databasePath);
                     (long players, long fights) = store.Read(s => (s.CountPlayers(), s.CountFights()));
                     output.WriteLine($"schema {store.SchemaVersion}, {players} players, {fights} fights, " +
                                      $"{new FileInfo(databasePath).Length / 1024} KB (plus the -wal file)");
@@ -96,7 +94,18 @@ public static class Admin
     // A consistent copy while the server runs (SQLite's online backup), checked before it is called done.
     private static int Backup(string databasePath, string file, TextWriter output)
     {
-        SqliteStore.OpenAndMigrate(databasePath);
+        if (SameFile(file, databasePath))
+        {
+            output.WriteLine($"failed: {file} is the database itself");
+            return 1;
+        }
+        // As it is, at whatever schema (never migrated here: Open says why).
+        string? refused = SqliteStore.Understands(databasePath);
+        if (refused is not null)
+        {
+            output.WriteLine("failed: " + refused);
+            return 1;
+        }
         string? folder = Path.GetDirectoryName(Path.GetFullPath(file));
         if (!string.IsNullOrEmpty(folder))
             Directory.CreateDirectory(folder);
@@ -127,12 +136,14 @@ public static class Admin
         return 0;
     }
 
-    // Puts a backup in place of the database. The server must be stopped. The backup is checked first; the current
-    // database is kept beside it as <name>.before-restore. A target with no database is refused unless --create says a
-    // new one is meant (task 42e): a mistyped --db must not become a second, silent database.
-    private static int Restore(string file, string databasePath, TextWriter output, bool create)
+    // Puts a backup in place of the database, with the server stopped. The backup is checked first; the current database is
+    // kept beside it as <name>.before-restore, or -2, -3 and so on when that is taken: no kept copy is ever replaced, since
+    // it may be the only one of the original. A target with no database is refused unless --create says a new one is meant
+    // (task 42e): a mistyped --db must not become a second, silent database.
+    private static int Restore(string file, string databasePath, TextWriter output, bool create, bool deleteAgain)
     {
-        if (!create && !File.Exists(databasePath))
+        bool replaces = File.Exists(databasePath);
+        if (!create && !replaces)
         {
             output.WriteLine($"failed: no database at {databasePath}; to restore into a new one there, add --create");
             return 1;
@@ -140,6 +151,11 @@ public static class Admin
         if (!File.Exists(file))
         {
             output.WriteLine("failed: no such backup");
+            return 1;
+        }
+        if (SameFile(file, databasePath))
+        {
+            output.WriteLine($"failed: {file} is the database itself");
             return 1;
         }
         string check = Check(file);
@@ -156,15 +172,21 @@ public static class Admin
             return 1;
         }
         SqliteConnection.ClearAllPools();
-        if (File.Exists(databasePath))
+        string? kept = null;
+        if (replaces)
         {
+            if (InUse(databasePath))
+            {
+                output.WriteLine($"failed: {databasePath} is open in another process; stop the server first");
+                return 1;
+            }
             // The replaced database is kept whole: read through SQLite, so rows still in its -wal file (after a crash)
             // come along (task 17). If SQLite cannot read it, its files are kept as they are.
-            string kept = databasePath + ".before-restore";
+            kept = databasePath + ".before-restore";
+            for (int n = 2; File.Exists(kept); n++)
+                kept = databasePath + ".before-restore-" + n.ToString(CultureInfo.InvariantCulture);
             try
             {
-                if (File.Exists(kept))
-                    File.Delete(kept);
                 Copy(databasePath, kept);
             }
             catch (SqliteException)
@@ -177,18 +199,113 @@ public static class Admin
             }
             SqliteConnection.ClearAllPools();
         }
+        string? folder = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+        if (!string.IsNullOrEmpty(folder))
+            Directory.CreateDirectory(folder);
+        // The whole new file first, then the old one's WAL goes and the new one moves into place: a restore cut off in the
+        // middle never leaves half a database under the server's name.
+        string partial = databasePath + ".restoring";
+        if (File.Exists(partial))
+            File.Delete(partial);
+        Copy(file, partial);
         foreach (string side in new[] { "-wal", "-shm" })
         {
             if (File.Exists(databasePath + side))
                 File.Delete(databasePath + side);
         }
-        string? folder = Path.GetDirectoryName(Path.GetFullPath(databasePath));
-        if (!string.IsNullOrEmpty(folder))
-            Directory.CreateDirectory(folder);
-        File.Copy(file, databasePath, overwrite: true);
+        File.Move(partial, databasePath, overwrite: true);
         SqliteStore store = SqliteStore.OpenAndMigrate(databasePath);
         output.WriteLine($"restored: schema {store.SchemaVersion}, {store.Read(s => s.CountPlayers())} players");
+        if (kept is not null)
+        {
+            output.WriteLine($"the replaced database is kept as {kept}; it holds players' data, delete it once this one is known good");
+            DeletedSince(store, databasePath, kept, output, deleteAgain);
+        }
         return 0;
+    }
+
+    // The accounts a backup brings back that the database it replaced no longer had: players who deleted theirs since, and
+    // whom the backup must not bring back - or players that database had lost, who may be the reason for the restore. Only
+    // the operator knows which, so they are deleted again only on --delete-again.
+    private static void DeletedSince(SqliteStore restored, string databasePath, string kept, TextWriter output, bool deleteAgain)
+    {
+        var gone = new List<string>();
+        try
+        {
+            HashSet<string> had = PlayerIds(kept);
+            gone.AddRange(PlayerIds(databasePath).Where(id => !had.Contains(id)).Order(StringComparer.Ordinal));
+        }
+        catch (SqliteException)
+        {
+            output.WriteLine("the replaced database cannot be read: accounts deleted since the backup cannot be told apart and are back");
+            return;
+        }
+        if (gone.Count == 0)
+            return;
+        if (deleteAgain)
+        {
+            foreach (string id in gone)
+                restored.Write(s => s.DeletePlayer(id));
+            output.WriteLine($"{gone.Count} account(s) not in the replaced database deleted again");
+            return;
+        }
+        output.WriteLine($"{gone.Count} account(s) of the backup were not in the replaced database. If that database was whole, their players deleted them " +
+                         "since the backup: restore again with --delete-again");
+    }
+
+    private static HashSet<string> PlayerIds(string database)
+    {
+        using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT player_id FROM players;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.Read())
+            ids.Add(reader.GetString(0));
+        return ids;
+    }
+
+    // Whether another process has the database open: under WAL every connection holds a shared lock on the file for as long
+    // as it lives, and an exclusive one cannot be had beside it. Changes nothing. A file SQLite cannot read is not in use.
+    private static bool InUse(string databasePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={databasePath};Pooling=False;Default Timeout=1");
+        try
+        {
+            connection.Open();
+            // One command each: the driver swallows an error in a statement that follows one with a row (the pragma's).
+            foreach (string sql in new[] { "PRAGMA locking_mode=EXCLUSIVE;", "SELECT COUNT(*) FROM sqlite_master;" })
+            {
+                using SqliteCommand command = connection.CreateCommand();
+                command.CommandText = sql;
+                command.ExecuteScalar();
+            }
+            return false;
+        }
+        catch (SqliteException e)
+        {
+            return e.SqliteErrorCode is 5 or 6;
+        }
+    }
+
+    private static bool SameFile(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b),
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    // The store an admin command works on: a database at this build's own schema. An older one is not migrated here - the
+    // running server may be the older build, and the runbook's backup before an update must be one it can go back to.
+    private static SqliteStore Open(string databasePath)
+    {
+        string? refused = SqliteStore.Understands(databasePath);
+        if (refused is not null)
+            throw new DatabaseNotUnderstoodException(refused);
+        int version = SqliteStore.VersionOf(databasePath);
+        if (version < Migrations.Latest)
+        {
+            throw new DatabaseNotUnderstoodException($"the database is at schema {version}, this build's is {Migrations.Latest}: run the command with the " +
+                                                     "build the server runs, or start this build's server once (it migrates)");
+        }
+        return new SqliteStore(databasePath);
     }
 
     // SQLite's online backup of one database into a new file: consistent, and with whatever the -wal file holds.

@@ -38,6 +38,9 @@ namespace Cryptforge.Save
         public bool IsReadOnly { get; private set; }
         // The last load (LoadSession) handed back the profile a save of this session could not write, not the disk's.
         public bool LastLoadWasUnsaved { get; private set; }
+        // No file stood here and no earlier run of this session failed to write one: the disk's New alone is also what every
+        // reload on a full phone reads.
+        public bool IsFirstLaunch => LastLoadStatus == ProfileLoadStatus.New && !LastLoadWasUnsaved;
         // The revision the store last read or wrote; the next save writes the one after it.
         public int Revision => _revision;
         // The revision of the profile in hand: one above the disk's while a save of this session has not landed. A climb's

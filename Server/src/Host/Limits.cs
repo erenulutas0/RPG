@@ -46,6 +46,8 @@ public static class Limits
         {
             Timeout = TimeSpan.FromSeconds(limits().RequestSeconds),
             TimeoutStatusCode = StatusCodes.Status503ServiceUnavailable,
+            // Every error is an ErrorReply; the framework's own answer has no body.
+            WriteTimeoutResponse = context => ApiErrors.Write(context, ErrorCodes.Busy, "The request took too long; try again shortly."),
         });
         builder.Services.AddRateLimiter(options =>
         {

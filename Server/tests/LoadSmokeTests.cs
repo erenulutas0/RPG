@@ -17,4 +17,16 @@ public sealed class LoadSmokeTests
         Assert.That(report.DatabaseBytes + report.WalBytes, Is.GreaterThan(0));
         Assert.That(LoadRun.Markdown(new[] { report }), Does.Contain("| 30 | 8 | 4 | 1,200 |"));
     }
+
+    // The per-endpoint run: every endpoint answers every call. More players than one network may create in an hour (150), which
+    // the tools must lift for themselves.
+    [Test]
+    public async Task EveryEndpointIsMeasuredWithoutAFailure()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "cryptforge-load-smoke", Guid.NewGuid().ToString("N"));
+        EndpointRun.Report report = await EndpointRun.Run(new EndpointRun.Options(Players: 160, Workers: 4, Seconds: 0.2, folder), TextWriter.Null);
+        Assert.That(report.Rows.Where(r => r.Failed > 0 || r.Requests == 0), Is.Empty);
+        Assert.That(report.Rows, Has.Count.GreaterThanOrEqualTo(20));
+        Assert.That(EndpointRun.Markdown(report), Does.Contain("GET /readyz"));
+    }
 }

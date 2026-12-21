@@ -155,6 +155,11 @@ in this session (section 16).
 The MonoBehaviour scripts the checks do not compile have a static of their own: `RunStartRequest` (a hand-off across a scene
 load). A resume goes through it (section 6) and must clear it after use, as a fresh start does.
 
+The list holds the fields that can be assigned. A read-only field can still hold an array or a list that a run writes, and so can
+the simulation's own statics (`Tests/Support`). `ParallelClimbTests.AClimbWritesNothingItsThreadsShare` (2026-12-22, docs/73 task
+56) reads everything all of them reach before and after climbs and finds nothing written, `OutworksChannelOpen` included: only the
+scene opens the channel.
+
 ## 5. Randomness
 
 - **One generator.** All of the game's randomness is `RunRandom` (Progression/RunRandom.cs:223): a stream from (seed,

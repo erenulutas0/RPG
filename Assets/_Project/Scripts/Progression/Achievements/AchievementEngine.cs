@@ -386,10 +386,14 @@ namespace Cryptforge.Progression.Achievements
             RunNumber++;
         }
 
-        // The run stands at a gate a climb can be resumed from (docs/75): its run counters are kept as they are now, for the
-        // save. A set of targets and a window are more than a number and are not kept; both only ever ask for "at least",
-        // so a resumed run counts them again from nothing and grants nothing it should not.
-        public void KeepRun()
+        // Beside the run counters in _kept: the floor below the gate they were kept at, and that the run was itself joined on its
+        // way. No counter's key looks like them (Key starts with its scope).
+        private const string KeptFloor = "floor", KeptPart = "part";
+
+        // The run stands at a gate a climb can be resumed from (docs/75), floor the one below it: its run counters are kept as
+        // they are now, for the save. A set of targets and a window are more than a number and are not kept; both only ever ask
+        // for "at least", so a resumed run counts them again from nothing and grants nothing it should not.
+        public void KeepRun(int floor)
         {
             _kept.Clear();
             foreach (KeyValuePair<string, Counter> kv in _counters)
@@ -397,22 +401,30 @@ namespace Cryptforge.Progression.Achievements
                 if (kv.Key.StartsWith("R|", StringComparison.Ordinal) && kv.Value.Distinct == null && kv.Value.Window == null)
                     _kept.Add(kv.Key, kv.Value.Value);
             }
+            _kept[KeptFloor] = floor;
+            if (_fromTheMiddle)
+                _kept[KeptPart] = 1;
         }
 
-        // Before a resumed climb's first event: its run goes on from the counters its last gate kept. known false: this save
-        // has none of it (the climb began before the achievements were on), so nothing that forbids something over the whole
-        // run is granted in it ("no chest opened" cannot be told from its second half).
-        public void ResumeRun(string runId, out bool known)
+        // Before a resumed climb's first event: its run goes on at floor from the counters that gate kept. known false: what the
+        // run did before is not all told (the climb began before the achievements were on), so nothing that forbids something
+        // over the whole run is granted in it ("no chest opened" cannot be told from its second half). The counters of another
+        // gate are none: the checkpoint is a file of its own, and either can be a gate behind the other.
+        public void ResumeRun(string runId, int floor, out bool known)
         {
             if (string.IsNullOrEmpty(runId))
                 throw new ArgumentException("A resumed run needs its id.", nameof(runId));
-            known = string.Equals(_lastRun, runId, StringComparison.Ordinal) && _kept.Count > 0;
+            bool here = string.Equals(_lastRun, runId, StringComparison.Ordinal) && _kept.TryGetValue(KeptFloor, out long keptAt) && keptAt == floor;
+            known = here && !_kept.ContainsKey(KeptPart);
             Begin(runId);
             _fromTheMiddle = !known;
-            if (!known)
+            if (!here)
                 _kept.Clear();
             foreach (KeyValuePair<string, long> kv in _kept)
-                _counters[kv.Key] = new Counter { Value = kv.Value };
+            {
+                if (kv.Key != KeptFloor && kv.Key != KeptPart)
+                    _counters[kv.Key] = new Counter { Value = kv.Value };
+            }
         }
 
         private bool Holds(Entry entry, int check, in AchievementEvent e) =>
