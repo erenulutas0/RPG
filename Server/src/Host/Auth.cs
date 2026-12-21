@@ -28,14 +28,15 @@ public static class Auth
     // A write of a request that carried a body. The token was checked before the body arrived, and the sender decides how
     // long that takes (up to the request's timeout): the session is asked for again inside the write, so nothing a caller
     // held open is written after a sign-out, a new secret or the account's deletion.
-    public static (T? value, IResult? error) Write<T>(IStore store, TimeProvider clock, Caller caller, Func<IStoreSession, T> work)
+    public static async Task<(T? value, IResult? error)> Write<T>(IStore store, TimeProvider clock, Caller caller, Func<IStoreSession, T> work,
+        CancellationToken cancellation)
     {
         bool signedIn = false;
-        T? value = store.Write(s =>
+        T? value = await store.WriteAsync(s =>
         {
             signedIn = StillSignedIn(s, clock, caller);
             return signedIn ? work(s) : default;
-        });
+        }, cancellation);
         return signedIn ? (value, null) : (default, Refused());
     }
 

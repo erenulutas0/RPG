@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using Cryptforge.Server.Rules;
 using Microsoft.Data.Sqlite;
@@ -222,6 +224,121 @@ public sealed class SqliteStore : IStore
         {
             _writeGate.Release();
         }
+    }
+
+    // The host's requests wait here, not in Write: a few hundred blocked in Write held every thread of the pool, and while
+    // another process kept the lock not even /healthz was answered. A write that finds the gate open runs at once; the others
+    // queue, and one thread runs the queue, so a write follows the last without waiting for a free thread (README, "Each
+    // endpoint on its own", has the measure against a semaphore's WaitAsync).
+    public Task<T> WriteAsync<T>(Func<IStoreSession, T> work, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested)
+            return Task.FromCanceled<T>(cancellation);
+        if (_queue.IsEmpty && _writeGate.Wait(0))
+        {
+            try
+            {
+                return Task.FromResult(Run(work, write: true));
+            }
+            catch (Exception e)
+            {
+                return Task.FromException<T>(e);
+            }
+            finally
+            {
+                _writeGate.Release();
+            }
+        }
+        var queued = new Queued<T>(work, cancellation);
+        _queue.Enqueue(queued);
+        if (Interlocked.CompareExchange(ref _draining, 1, 0) == 0)
+            ThreadPool.UnsafeQueueUserWorkItem(static store => store.Drain(), this, preferLocal: false);
+        return queued.Task;
+    }
+
+    private void Drain()
+    {
+        do
+        {
+            while (_queue.TryDequeue(out IQueued? next))
+            {
+                TimeSpan left = _patience - next.Waited;
+                if (left <= TimeSpan.Zero || !_writeGate.Wait(left))
+                {
+                    next.Fail(new StoreBusyException(new TimeoutException("This process's writers did not get a turn within the patience.")));
+                    continue;
+                }
+                try
+                {
+                    next.Run(this);
+                }
+                finally
+                {
+                    _writeGate.Release();
+                }
+            }
+            Volatile.Write(ref _draining, 0);
+            // One queued between the last look and the line above would wait for the next writer; look once more.
+        } while (!_queue.IsEmpty && Interlocked.CompareExchange(ref _draining, 1, 0) == 0);
+    }
+
+    private readonly ConcurrentQueue<IQueued> _queue = new();
+    private int _draining;
+
+    private interface IQueued
+    {
+        TimeSpan Waited { get; }
+        // Neither throws: whatever happens is the waiting request's to hear.
+        void Run(SqliteStore store);
+        void Fail(Exception e);
+    }
+
+    // A write waiting for its turn. Cancelling answers the waiter at once and the turn is skipped; once begun, it is finished.
+    private sealed class Queued<T> : IQueued
+    {
+        private readonly TaskCompletionSource<T> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly long _since = Stopwatch.GetTimestamp();
+        private readonly Func<IStoreSession, T> _work;
+        private readonly CancellationTokenRegistration _cancelled;
+        private int _taken;
+
+        public Queued(Func<IStoreSession, T> work, CancellationToken cancellation)
+        {
+            _work = work;
+            _cancelled = cancellation.UnsafeRegister((_, token) =>
+            {
+                if (Take())
+                    _answer.TrySetCanceled(token);
+            }, null);
+        }
+
+        public Task<T> Task => _answer.Task;
+        public TimeSpan Waited => Stopwatch.GetElapsedTime(_since);
+
+        public void Run(SqliteStore store)
+        {
+            if (!Take())
+                return;
+            _cancelled.Unregister();
+            try
+            {
+                _answer.TrySetResult(store.Run(_work, write: true));
+            }
+            catch (Exception e)
+            {
+                _answer.TrySetException(e);
+            }
+        }
+
+        public void Fail(Exception e)
+        {
+            if (!Take())
+                return;
+            _cancelled.Unregister();
+            _answer.TrySetException(e);
+        }
+
+        private bool Take() => Interlocked.Exchange(ref _taken, 1) == 0;
     }
 
     private T Run<T>(Func<IStoreSession, T> work, bool write)

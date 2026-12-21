@@ -61,22 +61,26 @@ public sealed class LeagueService
     }
 
     // Closes every week that has ended; returns how many it closed.
-    public int CloseDue()
+    public int CloseDue() => Due().Count(week => _store.Write(s => CloseOnce(s, week)));
+
+    public async Task CloseDueAsync(CancellationToken cancellation)
+    {
+        foreach (string week in Due())
+            await _store.WriteAsync(s => CloseOnce(s, week), cancellation);
+    }
+
+    private IReadOnlyList<string> Due()
     {
         string current = Leagues.WeekKey(Leagues.WeekStart(_clock.GetUtcNow()));
-        int closed = 0;
-        foreach (string week in _store.Read(s => s.OpenWeeks(current)))
-        {
-            _store.Write(s =>
-            {
-                if (s.IsWeekClosed(week))
-                    return 0;
-                Close(s, week, _clock.GetUtcNow());
-                return 0;
-            });
-            closed++;
-        }
-        return closed;
+        return _store.Read(s => s.OpenWeeks(current));
+    }
+
+    private bool CloseOnce(IStoreSession s, string week)
+    {
+        if (s.IsWeekClosed(week))
+            return false;
+        Close(s, week, _clock.GetUtcNow());
+        return true;
     }
 
     private static void Close(IStoreSession s, string weekKey, DateTimeOffset now)

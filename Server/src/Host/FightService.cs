@@ -40,10 +40,24 @@ public sealed class FightService
 
     public sealed record Outcome(FightReply? Reply, string? ErrorCode, string? Message);
 
-    // beforeCommit: a test hook that runs inside the transaction after every write and before the commit. stillSignedIn: the
-    // caller's session, asked for again inside the write (Auth.Write says why).
-    public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null,
-        Func<IStoreSession, bool>? stillSignedIn = null)
+    // beforeCommit: a test hook that runs inside the transaction after every write and before the commit.
+    public Outcome Fight(string attackerId, FightRequest request, string key, Action? beforeCommit = null)
+    {
+        (Outcome? answered, Func<IStoreSession, Outcome>? fight) = Prepare(attackerId, request, key, beforeCommit, null);
+        return answered ?? _store.Write(fight!);
+    }
+
+    // stillSignedIn: the caller's session, asked for again inside the write (Auth.Write says why).
+    public async Task<Outcome> FightAsync(string attackerId, FightRequest request, string key, Func<IStoreSession, bool> stillSignedIn,
+        CancellationToken cancellation)
+    {
+        (Outcome? answered, Func<IStoreSession, Outcome>? fight) = Prepare(attackerId, request, key, null, stillSignedIn);
+        return answered ?? await _store.WriteAsync(fight!, cancellation);
+    }
+
+    // What needs no write lock: the answer to a known key or a refusal, or else the fight's transaction.
+    private (Outcome? answered, Func<IStoreSession, Outcome>? fight) Prepare(string attackerId, FightRequest request, string key,
+        Action? beforeCommit, Func<IStoreSession, bool>? stillSignedIn)
     {
         ArgumentNullException.ThrowIfNull(request);
         string requestHash = RequestHash(request);
@@ -51,14 +65,14 @@ public sealed class FightService
         // key even though its request names the old rules - the client would otherwise forget a fight that was fought.
         Outcome? known = _store.Read(s => s.FindFightKey(attackerId, key) is { } seen ? Known(s, seen, requestHash, attackerId) : null);
         if (known is not null)
-            return known;
+            return (known, null);
         if (!VersionGate.RulesMatch(request.rulesVersion, request.rulesHash, _rules))
-            return Refuse(ErrorCodes.UpdateRequired, "This app's arena rules are not the server's; update the app.");
+            return (Refuse(ErrorCodes.UpdateRequired, "This app's arena rules are not the server's; update the app."), null);
         (ArenaBuild? attack, string? refused) = RankedBuilds.Check(request.build, _rules);
         if (attack is null)
-            return Refuse(ErrorCodes.InvalidBuild, refused!);
+            return (Refuse(ErrorCodes.InvalidBuild, refused!), null);
 
-        return _store.Write(s =>
+        return (null, s =>
         {
             if (stillSignedIn is not null && !stillSignedIn(s))
                 return Refuse(ErrorCodes.Unauthorized, "Sign in again.");
@@ -167,28 +181,30 @@ public sealed class FightService
         return defence is not null && RankedBuilds.Check(RankedBuilds.FromJson(defence.BuildJson), _rules).Item1 is not null;
     }
 
-    public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh)
+    public (OfferRecord? offer, string? errorCode) Offer(string playerId, bool refresh) =>
+        Usable(playerId, refresh) is { } usable ? (usable, null) : _store.Write(s => NewOffer(s, playerId, refresh));
+
+    public async Task<(OfferRecord? offer, string? errorCode)> OfferAsync(string playerId, bool refresh, CancellationToken cancellation) =>
+        Usable(playerId, refresh) is { } usable ? (usable, null) : await _store.WriteAsync(s => NewOffer(s, playerId, refresh), cancellation);
+
+    private OfferRecord? Usable(string playerId, bool refresh)
     {
+        if (refresh)
+            return null;
         // Most asks find today's offer with someone left in it: a read, not a write (task 14 found every ask taking the
         // single write lock, half of all write transactions).
-        if (!refresh)
+        string today = Tickets.Day(_clock.GetUtcNow());
+        return _store.Read(s =>
         {
-            string today = Tickets.Day(_clock.GetUtcNow());
-            OfferRecord? usable = _store.Read(s =>
-            {
-                OfferRecord? current = s.FindOffer(playerId);
-                return current is not null && current.Day == today && current.Opponents.Except(current.Fought).Any(id => Fightable(s, id)) &&
-                       s.FindDefence(playerId) is not null
-                    ? current
-                    : null;
-            });
-            if (usable is not null)
-                return (usable, null);
-        }
-        return NewOffer(playerId, refresh);
+            OfferRecord? current = s.FindOffer(playerId);
+            return current is not null && current.Day == today && current.Opponents.Except(current.Fought).Any(id => Fightable(s, id)) &&
+                   s.FindDefence(playerId) is not null
+                ? current
+                : null;
+        });
     }
 
-    private (OfferRecord? offer, string? errorCode) NewOffer(string playerId, bool refresh) => _store.Write(s =>
+    private (OfferRecord? offer, string? errorCode) NewOffer(IStoreSession s, string playerId, bool refresh)
     {
         if (s.FindDefence(playerId) is null)
             return ((OfferRecord?)null, (string?)ErrorCodes.NoDefence);
@@ -209,7 +225,7 @@ public sealed class FightService
             Array.Empty<string>(), today.Concat(ids).ToArray());
         s.SetOffer(made);
         return (made, null);
-    });
+    }
 
     // The cards of an offer's opponents not yet fought.
     public OpponentsReply Cards(OfferRecord offer) => _store.Read(s => new OpponentsReply

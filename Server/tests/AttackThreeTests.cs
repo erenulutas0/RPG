@@ -306,6 +306,44 @@ public sealed class AttackThreeTests
         Assert.That((await response.Content.ReadFromJsonAsync<ErrorReply>(Json))!.code, Is.EqualTo(ErrorCodes.StorageFull));
     }
 
+    // Every waiting writer held a thread. While another process kept the write lock (an admin command, a long checkpoint) a
+    // few hundred requests - one script's, or an evening's players - took the whole pool: reads and /healthz waited too, and
+    // the load run saw no answer at all for a minute.
+    [Test]
+    public async Task WaitingWritersDoNotStopTheReads()
+    {
+        await using TestHost host = await TestHost.Start("Production", b =>
+        {
+            b.Configuration["Server:LeagueCloser"] = "false";
+            b.Configuration["Server:StorePatienceMs"] = "6000";
+        });
+        string token = (await AccountTests.SignIn(host.Client, await AccountTests.CreateAccount(host.Client))).token;
+        using var http = new HttpClient { BaseAddress = host.Client.BaseAddress };
+        Task<HttpResponseMessage>[] writers;
+        TimeSpan slowest = TimeSpan.Zero;
+        using (var admin = new SqliteConnection($"Data Source={host.Database.Path};Pooling=False"))
+        {
+            admin.Open();
+            using SqliteCommand hold = admin.CreateCommand();
+            hold.CommandText = "BEGIN IMMEDIATE;";
+            hold.ExecuteNonQuery();
+            writers = Enumerable.Range(0, 200).Select(_ => http.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/name", token))).ToArray();
+            await Task.Delay(500);
+            for (int i = 0; i < 5; i++)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                HttpResponseMessage read = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Get, "/v1/account", token));
+                Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                slowest = watch.Elapsed > slowest ? watch.Elapsed : slowest;
+            }
+            hold.CommandText = "ROLLBACK;";
+            hold.ExecuteNonQuery();
+        }
+        HttpResponseMessage[] answers = await Task.WhenAll(writers);
+        Assert.That(slowest, Is.LessThan(TimeSpan.FromSeconds(1)));
+        Assert.That(answers.Select(a => a.StatusCode), Is.All.EqualTo(HttpStatusCode.OK), "and every writer got its turn");
+    }
+
     private sealed class FullDisk : IStore
     {
         private readonly IStore _inner;

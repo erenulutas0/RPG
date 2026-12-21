@@ -11,6 +11,10 @@ public interface IStore
     // A write transaction (SQLite's BEGIN IMMEDIATE). Throws StoreBusyException when the database stays locked past the
     // store's patience; the host answers that as 503 "busy".
     T Write<T>(Func<IStoreSession, T> work);
+
+    // The same for a request: it waits for its turn without holding a thread, and leaves the queue when cancelled. Work
+    // that has begun is never cut short.
+    Task<T> WriteAsync<T>(Func<IStoreSession, T> work, CancellationToken cancellation) => Task.FromResult(Write(work));
 }
 
 // What a transaction can do. It grows task by task; each method is one statement or a few, never business rules.

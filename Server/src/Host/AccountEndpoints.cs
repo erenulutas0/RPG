@@ -9,7 +9,7 @@ public static class AccountEndpoints
     public static void MapAccounts(this WebApplication app)
     {
         // A new account: a player id, a secret shown once, a drawn name.
-        app.MapPost("/v1/accounts", (IStore store, TimeProvider clock, StorageGuard storage) =>
+        app.MapPost("/v1/accounts", async (HttpContext context, IStore store, TimeProvider clock, StorageGuard storage) =>
         {
             // At 90 % of the ceiling (task 42g): the rest is kept for the uploads of the players already here.
             if (storage.AccountsFull)
@@ -17,11 +17,11 @@ public static class AccountEndpoints
             string playerId = Credentials.NewPlayerId();
             string secret = Credentials.NewSecret();
             string name = DisplayNames.Draw();
-            store.Write(s =>
+            await store.WriteAsync(s =>
             {
                 s.InsertPlayer(new PlayerRecord(playerId, name, clock.GetUtcNow(), Credentials.Hash(secret)));
                 return 0;
-            });
+            }, context.RequestAborted);
             Operations.CountAccount();
             return Results.Json(new CreateAccountReply { playerId = playerId, secret = secret, displayName = name },
                 statusCode: StatusCodes.Status201Created);
@@ -41,7 +41,8 @@ public static class AccountEndpoints
             if (player is null || !matches || player.SecretHash.Length == 0)
                 return Auth.Refused();
             // Asked again where the session is written: a secret replaced meanwhile starts no session.
-            SessionReply? session = Issue(store, clock, player.PlayerId, s => s.FindPlayer(player.PlayerId)?.SecretHash == player.SecretHash);
+            SessionReply? session = await Issue(store, clock, player.PlayerId, s => s.FindPlayer(player.PlayerId)?.SecretHash == player.SecretHash,
+                context.RequestAborted);
             return session is null ? Auth.Refused() : Results.Json(session);
         }).RequireRateLimiting(Limits.Sessions);
 
@@ -54,35 +55,37 @@ public static class AccountEndpoints
             string? playGamesId = verifier.Verify(request!.authCode ?? "");
             string? hash = playGamesId is null ? null : Credentials.Hash(playGamesId);
             string? playerId = hash is null ? null : store.Read(s => s.FindPlayerByPlayGames(hash));
-            SessionReply? session = playerId is null ? null : Issue(store, clock, playerId, s => s.FindPlayerByPlayGames(hash!) == playerId);
+            SessionReply? session = playerId is null
+                ? null
+                : await Issue(store, clock, playerId, s => s.FindPlayerByPlayGames(hash!) == playerId, context.RequestAborted);
             return session is null ? Auth.Refused() : Results.Json(session);
         }).RequireRateLimiting(Limits.Sessions);
 
         // Signs out: this token is revoked.
-        app.MapDelete("/v1/sessions", (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapDelete("/v1/sessions", async (HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            store.Write(s =>
+            await store.WriteAsync(s =>
             {
                 s.RevokeSession(caller!.TokenHash, clock.GetUtcNow());
                 return 0;
-            });
+            }, context.RequestAborted);
             return Results.NoContent();
         });
 
         // Signs out every session of the player, this one too: the answer to a token that may have been stolen (task 16).
-        app.MapDelete("/v1/sessions/all", (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapDelete("/v1/sessions/all", async (HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            store.Write(s =>
+            await store.WriteAsync(s =>
             {
                 s.RevokeSessions(caller!.PlayerId, clock.GetUtcNow());
                 return 0;
-            });
+            }, context.RequestAborted);
             return Results.NoContent();
         });
 
@@ -99,7 +102,7 @@ public static class AccountEndpoints
                 return bodyError;
             if (!Credentials.IsSecretOrToken(request!.newSecret))
                 return ApiErrors.Reply(ErrorCodes.BadRequest, "newSecret must be 64 lowercase hex digits.");
-            bool renewed = store.Write(s =>
+            bool renewed = await store.WriteAsync(s =>
             {
                 PlayerRecord? player = s.FindPlayer(caller!.PlayerId);
                 if (player is null)
@@ -111,7 +114,7 @@ public static class AccountEndpoints
                 s.SetSecretHash(caller.PlayerId, Credentials.Hash(request.newSecret));
                 s.RevokeSessions(caller.PlayerId, clock.GetUtcNow());
                 return true;
-            });
+            }, context.RequestAborted);
             return renewed ? Results.NoContent() : Auth.Refused();
         }).RequireRateLimiting(Limits.Sessions);
 
@@ -125,17 +128,17 @@ public static class AccountEndpoints
         });
 
         // A new name, drawn from the word list. The player cannot type one.
-        app.MapPost("/v1/account/name", (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapPost("/v1/account/name", async (HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
             string name = DisplayNames.Draw();
-            PlayerRecord? player = store.Write(s =>
+            PlayerRecord? player = await store.WriteAsync(s =>
             {
                 s.SetDisplayName(caller!.PlayerId, name);
                 return s.FindPlayer(caller.PlayerId);
-            });
+            }, context.RequestAborted);
             return player is null ? Auth.Refused() : Results.Json(View(player));
         });
 
@@ -152,7 +155,7 @@ public static class AccountEndpoints
             if (playGamesId is null)
                 return ApiErrors.Reply(ErrorCodes.Unauthorized, "Play Games did not accept this code.");
             string hash = Credentials.Hash(playGamesId);
-            ((PlayerRecord? player, bool taken), IResult? signedOut) = Auth.Write(store, clock, caller!, s =>
+            ((PlayerRecord? player, bool taken), IResult? signedOut) = await Auth.Write(store, clock, caller!, s =>
             {
                 string? owner = s.FindPlayerByPlayGames(hash);
                 if (owner is not null && owner != caller!.PlayerId)
@@ -163,7 +166,7 @@ public static class AccountEndpoints
                     return ((PlayerRecord?)null, true);
                 s.SetPlayGames(caller!.PlayerId, hash);
                 return (s.FindPlayer(caller.PlayerId), false);
-            });
+            }, context.RequestAborted);
             if (signedOut is not null)
                 return signedOut;
             if (taken)
@@ -176,12 +179,12 @@ public static class AccountEndpoints
     public static void MapAccountData(this WebApplication app)
     {
         // Everything of the player goes, in one transaction; the token dies with the account.
-        app.MapDelete("/v1/account", (HttpContext context, IStore store, TimeProvider clock) =>
+        app.MapDelete("/v1/account", async (HttpContext context, IStore store, TimeProvider clock) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            bool deleted = store.Write(s => s.DeletePlayer(caller!.PlayerId));
+            bool deleted = await store.WriteAsync(s => s.DeletePlayer(caller!.PlayerId), context.RequestAborted);
             return deleted ? Results.NoContent() : Auth.Refused();
         });
 
@@ -228,18 +231,19 @@ public static class AccountEndpoints
 
     // A new session, or null when `still` - the credential the caller showed is the account's - no longer holds inside the
     // write that makes it.
-    private static SessionReply? Issue(IStore store, TimeProvider clock, string playerId, Func<IStoreSession, bool> still)
+    private static async Task<SessionReply?> Issue(IStore store, TimeProvider clock, string playerId, Func<IStoreSession, bool> still,
+        CancellationToken cancellation)
     {
         string token = Credentials.NewToken();
         DateTimeOffset now = clock.GetUtcNow();
         DateTimeOffset expires = now + Credentials.SessionLifetime;
-        bool made = store.Write(s =>
+        bool made = await store.WriteAsync(s =>
         {
             if (!still(s))
                 return false;
             s.InsertSession(new SessionRecord(Credentials.Hash(token), playerId, now, expires));
             return true;
-        });
+        }, cancellation);
         return !made ? null : new SessionReply
         {
             token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds,
