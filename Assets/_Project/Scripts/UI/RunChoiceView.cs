@@ -651,6 +651,18 @@ namespace Cryptforge.UI
             SetInteractable(true);
         }
 
+        // Another screen over the panel closed (the resume offer): an offer open under it takes its input delay again, so the
+        // second tap of a double tap there picks no card.
+        public void HoldInput()
+        {
+            if (_shownPrompt == null)
+                return;
+            SetInteractable(false);
+            _awaitingInputDelay = true;
+            _inputEnabledAt = float.PositiveInfinity;
+            _shownFrame = Time.frameCount;
+        }
+
         private void OnChoice(int slot)
         {
             if (_shownPrompt == null || _awaitingInputDelay)

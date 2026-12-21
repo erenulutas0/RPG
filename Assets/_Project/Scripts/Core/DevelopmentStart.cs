@@ -247,8 +247,9 @@ namespace Cryptforge.Core
         // docs/70 measured. Only the Editor and a development build look; nothing without the file, so a release build, the
         // default batch and the simulation play the shipped pool.
         // docs/75 section 9: any text in it but "off" writes the climb's checkpoint at every Descend and clears it as a run
-        // starts and ends (ClimbCheckpoints). Nothing resumes from it yet. Only the Editor and a development build look;
-        // nothing without the file, so a release build writes no checkpoint.
+        // starts and ends (ClimbCheckpoints), and a start that finds one goes on with that climb (section 11). Where the map
+        // choice would open the player is asked first (ResumeOfferView, section 15). Only the Editor and a development build
+        // look; nothing without the file, so a release build writes no checkpoint and shows no offer.
         public const string ResumeFileName = "resume.txt";
         public static string ResumePath => PathOf(ResumeFileName);
         public static bool Resume() => SwitchOn(ResumeFileName);
