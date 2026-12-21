@@ -44,6 +44,28 @@ namespace Cryptforge.Monetisation
                 writer.Flush();
                 stream.Flush(true);
             }
+            MoveIntoPlace();
+        }
+
+        // For an owner whose load took the temporary copy: a kill came between writing it and moving it into place. The move is
+        // made now, or the next Write would begin by writing over the newest copy there is. Never throws: where it cannot be
+        // made the temporary stays, and is still the one read.
+        public void FinishWrite()
+        {
+            try
+            {
+                MoveIntoPlace();
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private void MoveIntoPlace()
+        {
             if (File.Exists(_path))
             {
                 if (File.Exists(_backupPath))

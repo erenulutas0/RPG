@@ -381,6 +381,66 @@ namespace Cryptforge.Tests
                     TestContext.Progress.WriteLine($"seed {seed}, {end}: {KilledTwice(seed, end, 1, 1)} pairs, none wrong");
         }
 
+        // Killed once the temporary was whole and before it was moved, a launch reads the temporary. Its own next write begins
+        // by writing that file over, and a second kill there must not lose what the launch went on from: the only checkpoint
+        // of a climb at its first gate, or the profile's last save.
+        [Test]
+        public void TheCopyALaunchReadOutlivesItsNextWrite()
+        {
+            RunCheckpoint At(int floor) => new RunCheckpoint
+            {
+                GameVersion = "1.0", Seed = 7, HeroId = "vanguard", TierId = "forged", Floor = floor, State = new byte[] { 1, 2, (byte)floor }
+            };
+            Outlives(RunCheckpointStore.FileName, () =>
+            {
+                var store = new RunCheckpointStore(_folder);
+                int floor = store.Load("1.0", out RunCheckpoint read) == CheckpointRead.Resumed ? read.Floor : 1;
+                return (floor, () => store.Save(At(floor + 1)));
+            });
+            Outlives(ProfileStore.FileName, () =>
+            {
+                var store = new ProfileStore(_folder);
+                PlayerProfile profile = store.Load();
+                return (store.Revision, () => store.Save(profile));
+            });
+        }
+
+        // open: a launch - what it reads, higher for a later write, and its next write.
+        private void Outlives(string name, Func<(int read, Action write)> open)
+        {
+            Put(new Image());
+            _steps = new List<Image>();
+            for (int i = 0; i < 3; i++)
+                Watch($"write {i + 1}", name, open().write);
+            List<Image> steps = _steps;
+            foreach (Image step in steps)
+            {
+                Put(step);
+                (int read, Action write) = open();
+                // The launch finished the write that was cut short: a kill between its own moves.
+                string temp = name + ".tmp", backup = name + ".bak";
+                if (step.Files.ContainsKey(temp) && !Read("").Files.ContainsKey(temp))
+                {
+                    step.Files.TryGetValue(name, out byte[] file);
+                    foreach (Image half in new[] { step.With("the backup deleted", (backup, null)), step.With("the file moved", (backup, file), (name, null)) })
+                    {
+                        Put(half);
+                        Assert.That(open().read, Is.EqualTo(read), $"{name}, {step.At}, {half.At}");
+                    }
+                    Put(step);
+                    (read, write) = open();
+                }
+                _steps = new List<Image>();
+                Watch("the next write", name, write);
+                foreach (Image again in _steps)
+                {
+                    Put(again);
+                    Assert.That(open().read, Is.GreaterThanOrEqualTo(read), $"{name}, {step.At}, then {again.At}");
+                }
+            }
+            _steps = null;
+        }
+
         // Every step-th kill of the first launch with every next-th of the second; how many pairs, none of them wrong.
         private int KilledTwice(int seed, RunOutcome end, int step, int next)
         {

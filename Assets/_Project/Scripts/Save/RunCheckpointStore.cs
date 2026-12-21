@@ -75,6 +75,8 @@ namespace Cryptforge.Save
                     if (found.Seed == newest.Seed && (checkpoint == null || found.Floor > checkpoint.Floor))
                         checkpoint = found;
                 }
+                if (good.TryGetValue(FileName + ".tmp", out RunCheckpoint temporary) && ReferenceEquals(checkpoint, temporary))
+                    _file.FinishWrite();
                 return CheckpointRead.Resumed;
             }
             // A copy that could not be opened this time may be the good one: nothing is removed (task 38).

@@ -1235,11 +1235,18 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
    banked. The next fresh run, and End climb on the offer, deleted it, and a kill then lost the climb's gold, heroes and items.
    Now `ClimbCheckpoints.Clear` leaves it while a profile waits in memory (`UnsavedProfile`). The profile in hand knows the climb
    is over, so it is neither offered nor told of in that session. Once a save lands, the ledger refuses it and a start drops it.
+6. **Two kills wrote over the only copy.** A kill between writing a climb's first checkpoint and moving it into place leaves it in
+   the temporary file. The next launch read it there, and its own next write began by writing that file over; a second kill then
+   lost the climb. `ProfileStore` had the same fault and lost the last save. Now a load that takes the temporary finishes the
+   move first (`SmallSaveFile.FinishWrite`, `ProfileStore.MoveIntoPlace`). The profile's part of this is not behind the switch:
+   it changes which file holds the profile after a kill, and nothing a player sees. The other small saves keep the old order:
+   there two such kills lose one save, never the file.
 
 | Test (`Tools/CombatChecks`) | What it holds |
 |---|---|
 | `ResumeUnderFireTests.AKillAtAnyStepOfAClimbLosesNothingAndBanksNothingTwice` | a kill at every step, an Extract and a death |
-| `ASecondKillInTheResumedClimbLosesNothingEither` | a second kill at every step of the resumed climb |
+| `ASecondKillInTheResumedClimbLosesNothingEither` | a second kill in the resumed climb (`EveryPairOfKillsInOneClimb`, explicit, takes every pair) |
+| `TheCopyALaunchReadOutlivesItsNextWrite` | fault 6, both stores |
 | `ASaveThatFailsLosesNothingTheCheckpointHolds` | each save failing, or every save from one on |
 | `AFloorPlayedAgainOtherwiseBanksEachGateOnce` | a replayed floor that goes otherwise: its gate is the first one's |
 | `ADamagedCopyIsSkippedAndTheClimbGoesOnFromTheOthers` | every byte changed and every cut of the profile, the checkpoint and their backups, read in memory; a sample played on |
