@@ -47,7 +47,7 @@ namespace Cryptforge.Combat
     // the densest point within the Mortar's reach (Mortar, BarrageRule.Densest; Barraged for the view), each striking the
     // Mortar's blast round it, a gate boss half; the Coil Anchor lays a coil at the hero's feet (Anchor, SigilZone's clock)
     // whose ticks slow and shock what stands inside, wasted, as the glyph, if no tick found an enemy.
-    public sealed class AbilityController : MonoBehaviour
+    public sealed partial class AbilityController : MonoBehaviour
     {
         public const int SlotCount = 3;
 

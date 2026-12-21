@@ -743,6 +743,7 @@ namespace Cryptforge.Core
                 Checkpoint = Checkpoint,
                 Relics = Relics,
                 Loot = Loot,
+                Bank = Bank,
                 Anvil = Anvil,
                 HeroId = Hero.Id,
                 WeaponId = HeroWeapon.Id,
@@ -1271,7 +1272,7 @@ namespace Cryptforge.Core
                 // docs/69's new heroes: the floor's clear with the run's feat done, no weapon asked (HeroUnlock.FeatDone).
                 if (hero.UnlockFeat != HeroUnlockFeat.None)
                 {
-                    if (HeroUnlock.FeatDone(hero.UnlockFeat, SlamsTaken, ThreeKillStrikes, SwiftElites))
+                    if (Feats.Done(hero.UnlockFeat))
                         Profile.UnlockHero(hero.Id);
                     continue;
                 }
@@ -1539,14 +1540,13 @@ namespace Cryptforge.Core
                 end.Add("passive_kills", Kit.PassiveKills);
         }
 
-        // docs/69's unlock feats over this run (HeroUnlock.FeatDone, read as a floor is cleared): the Warden's slams that came
+        // docs/69's unlock feats over this run (UnlockFeats, read as a floor is cleared): the Warden's slams that came
         // down on the hero on The Foundry, the strikes whose own landings felled three or more (AttackController.
         // LastStrikeFelled), and the elite leaders felled within HeroUnlock.SwiftEliteSeconds of their wave walking in. Each
         // is counted only while a hero on the roster asks for it and is still locked - behind its development switch - so
         // every other run listens to nothing new.
-        internal int SlamsTaken { get; private set; }
-        internal int ThreeKillStrikes { get; private set; }
-        internal int SwiftElites { get; private set; }
+        // A resumed climb's are the whole climb's (docs/75 section 15).
+        internal UnlockFeats Feats { get; } = new UnlockFeats();
         private Health _eliteWatched;
         private float _eliteSince;
 
@@ -1567,16 +1567,12 @@ namespace Cryptforge.Core
                 Warden.Slammed += hit =>
                 {
                     if (hit && _encounters.FloorNumber == 1)
-                        SlamsTaken++;
+                        Feats.TookSlam();
                 };
             if (strikes)
             {
                 _attack.CountsFelled = true;
-                _attack.StruckWith += (target, weapon) =>
-                {
-                    if (HeroUnlock.IsThreeKillStrike(_attack.LastStrikeFelled))
-                        ThreeKillStrikes++;
-                };
+                _attack.StruckWith += (target, weapon) => Feats.Struck(_attack.LastStrikeFelled);
             }
             if (elites)
             {
@@ -1589,8 +1585,7 @@ namespace Cryptforge.Core
                 {
                     if (_eliteWatched == null || !ReferenceEquals(enemy, _eliteWatched))
                         return;
-                    if (HeroUnlock.IsSwiftElite(Time.time - _eliteSince))
-                        SwiftElites++;
+                    Feats.FelledElite(Time.time - _eliteSince);
                     _eliteWatched = null;
                 };
             }
@@ -1777,6 +1772,12 @@ namespace Cryptforge.Core
             // docs/75 section 13: the run's telemetry counters, so a resumed run's run_end counts the whole climb.
             if (_telemetry != null)
                 state.telemetry = _telemetry.CaptureClimb();
+            // docs/75 section 15: the unlocks' feats, and the kits', the skills' and the shared weapons' counts for run_end.
+            state.feats = Feats.CaptureClimb();
+            Kit?.CaptureClimb(state.counters);
+            _ability.CaptureClimb(state.counters);
+            Shared?.CaptureClimb(state.counters);
+            state.counters.riposteTurned = RiposteTurned;
             return state;
         }
 
@@ -1869,7 +1870,7 @@ namespace Cryptforge.Core
             }
         }
 
-        // docs/75 section 10's order, the run's part (Awake, before any view): the bank's ledger and the satchel before
+        // docs/75 section 10's order, the run's part (Awake, before any view): the satchel and the bank's gates before
         // anything drops or is secured; the run's numbers (silent); the stat sheet, whose binding sets the maximum health, the
         // walk and the bar; the cards and the weapons, each weapon picked up announced (WeaponAcquired) to the attack, the
         // Riftblade's reach and the kits; then what the binding cannot set - the health held, the bar - and the clocks and
@@ -1878,8 +1879,8 @@ namespace Cryptforge.Core
         private void RestoreClimbState(HeroMovementInput movement)
         {
             ClimbStateData state = _resume;
-            Bank.RestoreClimb(state);
             Loot.RestoreClimb(state);
+            Bank.RestoreClimb(state);
             Run.RestoreClimb(state);
             HeroStats.RestoreClimb(state.heroStats);
             Upgrades.RestoreClimb(state);
@@ -1911,6 +1912,11 @@ namespace Cryptforge.Core
             // The field as the first lay makes it, with the climb's count, before the resumed floor's first lay.
             if (state.mines.held)
                 _attack.RestoreMines(state.mines);
+            Feats.RestoreClimb(state.feats);
+            Kit?.RestoreClimb(state.counters);
+            _ability.RestoreClimb(state.counters);
+            Shared?.RestoreClimb(state.counters);
+            RiposteTurned = ClimbBits.Count(state.counters.riposteTurned);
         }
 
         // The floor's part, after the encounter has entered the checkpoint's floor and every service is made: the climb

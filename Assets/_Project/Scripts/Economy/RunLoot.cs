@@ -44,6 +44,8 @@ namespace Cryptforge.Economy
         // The boosters dropped since the last Descend, in order: a death throws one coin each.
         private readonly List<BoosterKind> _unsecuredBoosters = new List<BoosterKind>();
         private readonly List<ItemDrop> _itemDrops = new List<ItemDrop>();
+        // The loot moment each of them dropped at (ItemDropped), for the checkpoint.
+        private readonly List<int> _itemMoments = new List<int>();
         private bool _giftOwed;
         private int _moments;
 
@@ -181,6 +183,7 @@ namespace Cryptforge.Economy
             if (drop.Item != null)
             {
                 _itemDrops.Add(drop.Item);
+                _itemMoments.Add(moment);
                 ItemDropped?.Invoke(drop.Item, moment);
             }
         }

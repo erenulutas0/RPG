@@ -95,6 +95,7 @@ namespace Cryptforge.Analytics
         private readonly RelicShop _relics;
         // docs/54: the run's loot and the Anvil; null for a run or test without them.
         private readonly Economy.RunLoot _loot;
+        private readonly Economy.RunBank _bank;
         private readonly Anvil _anvil;
         private readonly StringBuilder _lineList = new StringBuilder();
         private readonly string _heroId;
@@ -249,6 +250,7 @@ namespace Cryptforge.Analytics
             _heroKitKeys = context.HeroKitKeys;
             _relics = context.Relics;
             _loot = context.Loot;
+            _bank = context.Bank;
             _anvil = context.Anvil;
             _heroId = RequireId(context.HeroId, nameof(context.HeroId));
             _weaponId = RequireId(context.WeaponId, nameof(context.WeaponId));
@@ -1392,12 +1394,15 @@ namespace Cryptforge.Analytics
             if (_roomOpen)
                 CloseRoom(ResultName(outcome), outcome == RunOutcome.Defeat);
 
-            if (_run.GoldBanked > 0)
+            // What the profile took (docs/75 section 15): on a climb resumed over a gate banked before its kill, less than the
+            // run's own gold_banked below, whose floor was played twice and banked once.
+            int goldBanked = _bank != null ? _bank.GoldBanked : _run.GoldBanked;
+            if (goldBanked > 0)
             {
                 _session.Emit("currency_earned", new TelemetryFields()
                     .Add("currency", "forge_gold")
                     .Add("source", "run_bank")
-                    .Add("amount", _run.GoldBanked));
+                    .Add("amount", goldBanked));
             }
             ReportLootBanked();
 
@@ -1770,7 +1775,8 @@ namespace Cryptforge.Analytics
                 return;
             for (int i = 0; i < GearCurrency.MaterialCount; i++)
             {
-                int banked = _loot.SecuredMaterial((MaterialKind)i) + settlement.MaterialsKept[i];
+                int banked = _bank != null ? _bank.MaterialBanked((MaterialKind)i)
+                    : _loot.SecuredMaterial((MaterialKind)i) + settlement.MaterialsKept[i];
                 if (banked > 0)
                     _session.Emit("currency_earned", new TelemetryFields()
                         .Add("currency", GearCurrency.Id((MaterialKind)i))
@@ -1779,7 +1785,8 @@ namespace Cryptforge.Analytics
             }
             for (int i = 0; i < GearCurrency.BoosterCount; i++)
             {
-                int banked = _loot.SecuredBooster((BoosterKind)i) + settlement.BoostersKept[i];
+                int banked = _bank != null ? _bank.BoosterBanked((BoosterKind)i)
+                    : _loot.SecuredBooster((BoosterKind)i) + settlement.BoostersKept[i];
                 if (banked > 0)
                     _session.Emit("currency_earned", new TelemetryFields()
                         .Add("currency", GearCurrency.Id((BoosterKind)i))

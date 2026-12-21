@@ -29,7 +29,7 @@ namespace Cryptforge.Combat
         void Frame(float deltaTime);
     }
 
-    public abstract class HeroKit : IHeroKit
+    public abstract partial class HeroKit : IHeroKit
     {
         protected HeroKit(Health hero, Targeting targeting)
         {
@@ -86,7 +86,7 @@ namespace Cryptforge.Combat
     // (Kept, from Health.ArmourKept: the plate, the cards' and the gear's armour, Molten Guard's); once RetortThreshold is
     // banked the Saw's next strike flares - the bank times RetortShare on the strike's target and on every enemy of its
     // circle, a gate boss RetortBossShare of it - and the bank empties.
-    public sealed class BastionKit : HeroKit
+    public sealed partial class BastionKit : HeroKit
     {
         public BastionKit(Health hero, Targeting targeting) : base(hero, targeting)
         {
@@ -131,7 +131,7 @@ namespace Cryptforge.Combat
     // and every enemy its blast struck, each arc's enemy joining them - to the living enemy nearest any of them within
     // ArcReach, never one already struck, each for ArcShare of the shell's landing (a gate boss ArcBossShare of that).
     // While Overclock holds, every weapon Tess carries readies OverclockSpeed faster (OverclockStep).
-    public sealed class VoltwrightKit : HeroKit
+    public sealed partial class VoltwrightKit : HeroKit
     {
         public const int MostJumps = VoltwrightRule.ArcJumps + VoltwrightRule.OverclockJumps;
         private readonly List<IDamageable> _struck = new List<IDamageable>(16);
@@ -245,7 +245,7 @@ namespace Cryptforge.Combat
     // stack on top of the shot's landing up to KindleStacks (a gate boss BossShare of the extra). The flare's mark (Mark,
     // from AbilityController.Mark): every landing of the hero's weapons on the marked enemy deals FlareMarkShare more for the
     // flare's seconds (MarkedDamage; a gate boss BossShare of the share), read in WeaponRuntime's one landing path (On).
-    public sealed class BeaconkeeperKit : HeroKit, IStrikeMark
+    public sealed partial class BeaconkeeperKit : HeroKit, IStrikeMark
     {
         private Action _onMarkedDied;
 

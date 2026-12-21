@@ -122,7 +122,8 @@ namespace Cryptforge.Tests
             Assert.That(state.level, Is.EqualTo(_setup.Run.Level));
             Assert.That(state.securedGold, Is.EqualTo(_setup.Run.SecuredGold));
             Assert.That(state.gold, Is.EqualTo(state.securedGold), "The gate secured everything.");
-            Assert.That(state.bankDeposited, Is.EqualTo(_setup.Bank.Deposited), "The bank's ledger after the gate's deposit.");
+            Assert.That(state.gates.Select(gate => (gate.floor, gate.banked, gate.gold)), Is.EqualTo(new[] { (1, true, _setup.Bank.Deposited) }),
+                "The gate's deposit.");
             Assert.That(state.roomsOnEarlierFloors, Is.EqualTo(_encounters.RoomsClearedOnEarlierFloors));
             Assert.That(state.roomsOnEarlierFloors, Is.GreaterThan(0), "Floor 1's rooms are behind the climb.");
             Health hero = GameObject.Find("Vanguard").GetComponent<Health>();

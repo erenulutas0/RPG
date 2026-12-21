@@ -20,10 +20,14 @@ namespace Cryptforge.Core
     //
     // docs/75 section 13 (step 2d, version 4): `telemetry`, RunTelemetry's counters at the gate (RunTelemetry.CaptureClimb),
     // so a resumed run's run_end counts the whole climb and its first_death names the install's run.
+    //
+    // docs/75 section 15 (version 5): what the killed part did that only the run's end or a floor's clear reads - `feats`,
+    // `counters`, the items a full bag melted - and `gates`, each gate's own deposit, so a resume banks what the profile's
+    // file lost and telemetry says what the profile really took.
     [Serializable]
     public sealed class ClimbStateData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public int version = CurrentVersion;
 
@@ -55,10 +59,13 @@ namespace Cryptforge.Core
         public int lootLastFloorCleared;
         public ItemData[] lootItems = new ItemData[0];
 
-        // RunBank's ledger, so the run's end does not deposit twice (RunBank.RestoreLedger).
-        public int bankDeposited;
-        public int[] materialsDeposited = new int[0];
-        public int[] boostersDeposited = new int[0];
+        // RunBank: what each gate of the climb secured, in order (RunBank.CaptureClimb), and the items a full bag melted, as
+        // indices into lootItems.
+        public GateData[] gates = new GateData[0];
+        public int[] lootItemsMelted = new int[0];
+        // The profile's revision on disk as the checkpoint was written (ProfileStore.Revision): a profile read back at a lower
+        // one is an older copy (docs/75 section 15).
+        public int profileRevision;
 
         // The depth record when the run began, and the run's id (CombatSetup.RunId), which a resumed run keeps. A resume
         // writes no run_start but run_resume under this id (docs/75 section 12).
@@ -94,6 +101,10 @@ namespace Cryptforge.Core
         public ChestData chest = new ChestData();
         // RunTelemetry's counters at the gate (docs/75 section 13); `held` false where the scene recorded nothing.
         public TelemetryData telemetry = new TelemetryData();
+        // The hero unlocks' feats so far (UnlockFeats) and what the kit, the skills and the shared weapons did over the run
+        // (run_end's keys; docs/75 section 15).
+        public FeatsData feats = new FeatsData();
+        public CountersData counters = new CountersData();
 
         // ModifiableStat's three sums (ModifiableStat.CaptureClimb).
         [Serializable]
@@ -348,10 +359,69 @@ namespace Cryptforge.Core
             public int offerReported = -1;
         }
 
-        // An ItemDrop: its template's id and name, slot, rarity, first lines, floor and source.
+        // The hero unlocks' feats (UnlockFeats.CaptureClimb).
+        [Serializable]
+        public sealed class FeatsData
+        {
+            public int slamsTaken;
+            public int threeKillStrikes;
+            public int swiftElites;
+        }
+
+        // What the hero's kit (HeroKits), its skills (AbilityController), the shared weapons (SharedWeaponsKit) and Mirror
+        // Riposte did over the run, each for run_end alone: nothing in the fight reads them. What a state class already
+        // carries is not here (the retort's flares, the kindled shots).
+        [Serializable]
+        public sealed class CountersData
+        {
+            public int passiveKills;
+            public int armourPreventedBits;
+            public int retortDealtBits;
+            public int arcJumps;
+            public int arcDealtBits;
+            public int overclockSecondsBits;
+            public int kindleDealtBits;
+            public int marks;
+            public int markDealtBits;
+            public int markedKills;
+
+            public int kitSkillDealtBits;
+            public int retortCashedBits;
+            public int barrageShells;
+            public int barrageHits;
+            public int barrageDealtBits;
+            public int anchorDealtBits;
+            public int flareDealtBits;
+            public int dashesMade;
+
+            public int anvilDazed;
+            public int anvilDazeSecondsBits;
+            public int lancePierced;
+            public int minesLaid;
+            public int minesBurst;
+            public int mineCaught;
+
+            public int riposteTurned;
+        }
+
+        // One gate's deposit: its floor, what the run secured there, and whether the profile took it (false for a gate banked
+        // before a kill, whose floor was replayed: the killed part's deposit stands).
+        [Serializable]
+        public sealed class GateData
+        {
+            public int floor;
+            public bool banked;
+            public int gold;
+            public int[] materials = new int[0];
+            public int[] boosters = new int[0];
+        }
+
+        // An ItemDrop: its template's id and name, slot, rarity, first lines, floor and source, and the loot moment it
+        // dropped at (the profile's climb ledger counts them).
         [Serializable]
         public sealed class ItemData
         {
+            public int moment;
             public string itemId = "";
             public string displayName = "";
             public int slot;
@@ -369,6 +439,16 @@ namespace Cryptforge.Core
     {
         public static int Of(float value) => BitConverter.SingleToInt32Bits(value);
         public static float Float(int bits) => BitConverter.Int32BitsToSingle(bits);
+        // A counter and a sum of a run's as a checkpoint holds them (docs/75 section 15): neither can be below 0.
+        public static int Count(int count) =>
+            count >= 0 ? count : throw new ArgumentOutOfRangeException(nameof(count), "a counter below 0");
+        public static float Sum(int bits)
+        {
+            float sum = Float(bits);
+            if (float.IsNaN(sum) || float.IsInfinity(sum) || sum < 0f)
+                throw new ArgumentOutOfRangeException(nameof(bits), "a sum that is no run's");
+            return sum;
+        }
         // A double the same way (docs/75 section 13: telemetry's seconds), as a long JsonUtility writes as an integer.
         public static long OfDouble(double value) => BitConverter.DoubleToInt64Bits(value);
         public static double Double(long bits) => BitConverter.Int64BitsToDouble(bits);

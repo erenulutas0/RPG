@@ -93,10 +93,18 @@ namespace Cryptforge.Tests
             Assert.That(encounters.IsGateExitOpen, Is.True, "Floor 1's gate opens as its wave falls.");
             yield return FoundryRunDriver.WalkOutOfTheGate(setup, hero);
             yield return FoundryRunDriver.UntilCheckpoint(setup, hero);
+            // docs/75 section 15: the unlocks' feats so far and the skills' counts go down the gate too.
+            setup.Feats.TookSlam();
+            setup.Feats.Struck(HeroUnlock.StrikeKills);
+            setup.Feats.FelledElite(1f);
+            var skills = hero.GetComponent<AbilityController>();
+            skills.RestoreClimb(new ClimbStateData.CountersData { dashesMade = 3, flareDealtBits = ClimbBits.Of(12.5f) });
             Assert.That(setup.Choices.TrySelect(setup.Choices.Current, FoundryRunDriver.CheckpointDescend), Is.True, "Descend.");
 
             // Read in the Descend's own frame: the checkpoint was written in it, and nothing has stepped since.
             Record atGate = Record.Of(setup);
+            var feats = (setup.Feats.SlamsTaken, setup.Feats.ThreeKillStrikes, setup.Feats.SwiftElites);
+            Assert.That(feats.SlamsTaken * feats.ThreeKillStrikes * feats.SwiftElites, Is.GreaterThan(0));
             Assert.That(atGate.Floor, Is.EqualTo(2));
             Assert.That(atGate.WeaponIds.Length, Is.GreaterThanOrEqualTo(2), "The climb carries two weapons or more.");
             Assert.That(atGate.TomesHeld, Is.GreaterThanOrEqualTo(1), "And a tome.");
@@ -134,6 +142,9 @@ namespace Cryptforge.Tests
             // may already have added its seconds.
             AssertCarried(countersAtGate, Counters(setup), 2d * Time.maximumDeltaTime, "Resumed");
             Assert.That(setup.RunId, Is.EqualTo(atGate.RunId), "The run keeps its id.");
+            Assert.That((setup.Feats.SlamsTaken, setup.Feats.ThreeKillStrikes, setup.Feats.SwiftElites), Is.EqualTo(feats), "The unlocks' feats.");
+            skills = FoundryRunDriver.Hero.GetComponent<AbilityController>();
+            Assert.That((skills.DashesMade, skills.FlareDealt), Is.EqualTo((3, 12.5f)), "What the skills did, for run_end.");
             Assert.That(setup.Profile.Gold, Is.EqualTo(profileGold), "Nothing was deposited again on the resume.");
             FoundryRunDriver.HoldHero();
             hero = FoundryRunDriver.Hero;

@@ -139,6 +139,7 @@
     <Compile Include="../../Assets/_Project/Scripts/Core/LootDeposit.cs" />
     <!-- docs/75 section 10: the state captured and restored explicitly, class by class. -->
     <Compile Include="../../Assets/_Project/Scripts/Core/ClimbStateData.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/UnlockFeats.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/RunState.Resume.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/*.Resume.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Economy/*.Resume.cs" />

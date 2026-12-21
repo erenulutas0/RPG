@@ -25,7 +25,7 @@ namespace Cryptforge.Economy
                 ItemDrop item = _itemDrops[i];
                 var data = new ClimbStateData.ItemData
                 {
-                    itemId = item.ItemId, displayName = item.DisplayName, slot = (int)item.Slot, rarity = (int)item.Rarity,
+                    moment = _itemMoments[i], itemId = item.ItemId, displayName = item.DisplayName, slot = (int)item.Slot, rarity = (int)item.Rarity,
                     lineStats = new int[item.Lines.Count], lineTiers = new int[item.Lines.Count], floor = item.Floor,
                     source = (int)item.Source
                 };
@@ -52,10 +52,15 @@ namespace Cryptforge.Economy
                 _securedBoosters[i] = NotNegative(state.securedBoosters[i]);
             _giftOwed = state.lootGiftOwed;
             LastFloorCleared = state.lootLastFloorCleared;
+            int last = -1;
             foreach (ClimbStateData.ItemData data in state.lootItems)
             {
                 if (data.lineTiers.Length != data.lineStats.Length)
                     throw new ArgumentException("one tier a line", nameof(state));
+                if (data.moment <= last || data.moment >= state.lootMoments)
+                    throw new ArgumentException($"an item of loot moment {data.moment} is out of the climb's order", nameof(state));
+                last = data.moment;
+                _itemMoments.Add(data.moment);
                 var lines = new EfsunLine[data.lineStats.Length];
                 for (int l = 0; l < lines.Length; l++)
                     lines[l] = new EfsunLine((GearStat)data.lineStats[l], data.lineTiers[l]);

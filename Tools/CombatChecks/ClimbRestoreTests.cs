@@ -337,8 +337,8 @@ namespace Cryptforge.Tests
             state = RoundTrip(state);
 
             var fresh = Start(true);
-            fresh.bank.RestoreClimb(state);
             fresh.loot.RestoreClimb(state);
+            fresh.bank.RestoreClimb(state);
             fresh.run.RestoreClimb(state);
             // The profiles are apart by design; the result screen's item deposits are not restored (docs/75 section 10); the
             // bank's gate decision is made again at the next gate's first deposit, and its one-item list is a deposit's scratch.
@@ -364,6 +364,28 @@ namespace Cryptforge.Tests
             for (int i = 0; i < GearCurrency.BoosterCount; i++)
                 Assert.That(fresh.bank.BoosterDeposited((BoosterKind)i), Is.EqualTo(cut.bank.BoosterDeposited((BoosterKind)i)));
             Assert.That(fresh.loot.Items.Select(x => x.ItemId + x.Rarity), Is.EqualTo(cut.loot.Items.Select(x => x.ItemId + x.Rarity)));
+        }
+
+        // docs/73 task 60 (a): a hero's unlock feat is the run's - four of the five strikes above the gate and the fifth below
+        // it, after a kill, still unlock at the floor's clear.
+        [Test]
+        public void TheUnlocksFeatsAreRestored()
+        {
+            var cut = new UnlockFeats();
+            cut.TookSlam();
+            for (int i = 1; i < HeroUnlock.ThreeKillStrikesNeeded; i++)
+                cut.Struck(HeroUnlock.StrikeKills);
+            cut.Struck(HeroUnlock.StrikeKills - 1);
+            cut.FelledElite(HeroUnlock.SwiftEliteSeconds);
+            cut.FelledElite(HeroUnlock.SwiftEliteSeconds + 1f);
+            var resumed = new UnlockFeats();
+            resumed.RestoreClimb(RoundTrip(new ClimbStateData { feats = cut.CaptureClimb() }).feats);
+            Assert.That((resumed.SlamsTaken, resumed.ThreeKillStrikes, resumed.SwiftElites), Is.EqualTo((1, HeroUnlock.ThreeKillStrikesNeeded - 1, 1)));
+            Assert.That(resumed.Done(HeroUnlockFeat.WardenSlamTaken), Is.True, "the slam was taken on the floor above");
+            Assert.That(resumed.Done(HeroUnlockFeat.ThreeKillStrikes), Is.False);
+            resumed.Struck(HeroUnlock.StrikeKills + 2);
+            Assert.That(resumed.Done(HeroUnlockFeat.ThreeKillStrikes), Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => resumed.RestoreClimb(new ClimbStateData.FeatsData { swiftElites = -1 }));
         }
 
         // A live movement budget (off as shipped, HeroStamina.CurrentRulesEnabled), the magnet's serials and a ward, which the
