@@ -249,17 +249,22 @@ The record feeds the boss's blows only for a fight that closed (cleared, or the 
 then: a run the simulation stops at its floor's limit mid-fight writes `run_interrupted`, which closes no boss room.
 
 **A run killed and resumed** (docs/75 sections 12-13) is one run under one run id:
-- `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`.
+- `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`. The run's own session
+  comes first whatever the phone's clock said, then the resumed parts by their time.
 - The resumed floor is entered again at its next `room_start`, as it is played again from its start.
 - Read from a whole log (`Runs`), the play between the checkpoint and the kill is dropped, because that play was lost and
   played again. The part before keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
   floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
   deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
   the run's, as `DevicePull` reads it.
-- The phone after a kill reads the resumed part alone: a feed under the run's id starts at `run_resume`, and its run counters
-  start again (section 5). It could rebuild them by feeding the run's kept lines from its own file first; nothing is granted
-  twice either way. But read alone, the resumed part can falsely grant a run-wide "none of X" achievement
-  (`ach_found_not_bought`, `ach_the_unpaid_debt`): it never saw the floors before the kill. See docs/73 section 8.8.
+- A resumed part read alone (its start rotated out of the log): a feed under the run's id starts at `run_resume` with a
+  `run_resumed` event, and its run counters start at zero (section 5). What the run did before is not known, so in such a run
+  the engine grants nothing that forbids something over the whole run (`ach_found_not_bought`, `ach_the_unpaid_debt`: a check
+  other than "at least" on a run counter). Everything else is granted as usual.
+
+**The game time is the session's clock** (`st`), not the run's active seconds: it runs on through a pause, the checkpoint and the
+card offers. No counter fed from a line has a window today. One that had would close early here: it needs the active seconds
+in its lines first.
 
 **Two things the game's own telemetry does, which the record mirrors:**
 - **The spill that fells the hero is never logged.** The run ends inside it (`CombatSetup.OnHeroDied`), before

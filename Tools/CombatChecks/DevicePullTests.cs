@@ -806,40 +806,49 @@ namespace Cryptforge.Tests
         [Test]
         public void AKilledAndResumedClimbIsReadAsOneRunWithItsResumes()
         {
+            string Skill(int floor) => $"\"ability_id\":\"ability_forge_burst\",\"floor_index\":{floor},\"room_index\":1,\"slot\":1";
             string[] lines =
             {
                 Event("s1", 1, 0, null, "session_start", "\"schema\":2", 2),
                 Event("s1", 2, 1, "s1-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\",\"ability_id\":\"ability_forge_burst\"", 2),
                 Event("s1", 3, 1, "s1-1", "room_start", Room(1, "combat"), 2),
                 Event("s1", 4, 2, "s1-1", "wave_start", "\"floor_index\":1,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
-                Event("s1", 5, 300, "s1-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":280.000,\"rooms\":7", 2),
-                Event("s1", 6, 310, "s1-1", "room_start", Room(2, "combat"), 2),
-                Event("s1", 7, 320, "s1-1", "ability_used", "\"ability_id\":\"ability_forge_burst\",\"floor_index\":2,\"room_index\":1,\"slot\":1", 2),
-                Event("s1", 8, 330, "s1-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":2,\"room_index\":1,\"active_sec\":300.000", 2),
+                Event("s1", 5, 200, "s1-1", "ability_used", Skill(1), 2),
+                Event("s1", 6, 300, "s1-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":280.000,\"rooms\":7", 2),
+                Event("s1", 7, 305, "s1-1", "ability_refused", Skill(1) + ",\"reason\":\"cooling\"", 2),
+                Event("s1", 8, 306, "s1-1", "extract_choice", "\"choice\":\"descend\",\"floor_index\":1", 2),
+                Event("s1", 9, 310, "s1-1", "room_start", Room(2, "combat"), 2),
+                Event("s1", 10, 320, "s1-1", "ability_used", Skill(2), 2),
+                Event("s1", 11, 321, "s1-1", "ability_wasted", Skill(2), 2),
+                Event("s1", 12, 330, "s1-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":2,\"room_index\":1,\"active_sec\":300.000", 2),
                 // The next launch resumes floor 2 from its start; the climb's clock goes on from the gate's 280 s.
                 Event("s2", 1, 400, null, "session_start", "\"schema\":2", 2),
                 Event("s2", 2, 405, "s1-1", "run_resume", "\"floor_index\":2,\"start_floor\":1,\"hero_id\":\"hero_vanguard\",\"seed\":5,\"tier\":\"forged\",\"run_level\":12", 2),
                 Event("s2", 3, 405, "s1-1", "room_start", Room(2, "combat"), 2),
                 Event("s2", 4, 406, "s1-1", "wave_start", "\"floor_index\":2,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
-                Event("s2", 5, 700, "s1-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":270.000,\"rooms\":6", 2),
-                Event("s2", 6, 705, "s1-1", "room_start", Room(3, "swarm"), 2),
-                Event("s2", 7, 775, "s1-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":68.000,\"rooms\":1", 2),
-                Event("s2", 8, 776, "s1-1", "run_end",
-                    "\"result\":\"victory\",\"cause\":\"cleared\",\"floors_completed\":3,\"active_sec\":618.000,\"skill_1_uses\":1", 2),
-                // Ilya's climb: floors 1 and 2, killed on floor 3.
-                Event("s2", 9, 800, "s2-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_cinder_arcanist\"", 2),
-                Event("s2", 10, 800, "s2-1", "room_start", Room(1, "combat"), 2),
-                Event("s2", 11, 1070, "s2-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":265.000,\"rooms\":7", 2),
-                Event("s2", 12, 1080, "s2-1", "room_start", Room(2, "combat"), 2),
-                Event("s2", 13, 1330, "s2-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":250.000,\"rooms\":6", 2),
-                Event("s2", 14, 1340, "s2-1", "room_start", Room(3, "swarm"), 2),
-                Event("s2", 15, 1360, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":535.000", 2),
+                Event("s2", 5, 500, "s1-1", "ability_used", Skill(2), 2),
+                Event("s2", 6, 700, "s1-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":270.000,\"rooms\":6", 2),
+                Event("s2", 7, 705, "s1-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 8, 775, "s1-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":68.000,\"rooms\":1", 2),
+                Event("s2", 9, 776, "s1-1", "run_end",
+                    "\"result\":\"victory\",\"cause\":\"cleared\",\"floors_completed\":3,\"active_sec\":618.000,\"skill_1_uses\":2", 2),
+                // Ilya's climb: floors 1 and 2, killed on floor 3 (its log holds no Descend's line).
+                Event("s2", 10, 800, "s2-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_cinder_arcanist\"", 2),
+                Event("s2", 11, 800, "s2-1", "room_start", Room(1, "combat"), 2),
+                Event("s2", 12, 1070, "s2-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":265.000,\"rooms\":7", 2),
+                Event("s2", 13, 1080, "s2-1", "room_start", Room(2, "combat"), 2),
+                Event("s2", 14, 1100, "s2-1", "ability_used", Skill(2), 2),
+                Event("s2", 15, 1330, "s2-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":250.000,\"rooms\":6", 2),
+                Event("s2", 16, 1340, "s2-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 17, 1350, "s2-1", "ability_used", Skill(3), 2),
+                Event("s2", 18, 1360, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":535.000", 2),
                 // Resumed at floor 3, which it clears; killed at the gate before the Descend: the checkpoint is still floor 3's.
                 Event("s3", 1, 1500, null, "session_start", "\"schema\":2", 2),
                 Event("s3", 2, 1505, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
                 Event("s3", 3, 1505, "s2-1", "room_start", Room(3, "swarm"), 2),
-                Event("s3", 4, 1545, "s2-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":40.000,\"rooms\":1", 2),
-                Event("s3", 5, 1550, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":560.000", 2),
+                Event("s3", 4, 1510, "s2-1", "ability_used", Skill(3), 2),
+                Event("s3", 5, 1545, "s2-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":40.000,\"rooms\":1", 2),
+                Event("s3", 6, 1550, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":560.000", 2),
                 // Resumed at floor 3 again, and dies on it to the pit.
                 Event("s4", 1, 1700, null, "session_start", "\"schema\":2", 2),
                 Event("s4", 2, 1705, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
@@ -870,7 +879,8 @@ namespace Cryptforge.Tests
                 Assert.That(vanguard.Cleared, Is.EqualTo(new[] { (1, 280f), (2, 270f), (3, 68f) }), "Floor 2 once: its replay's.");
                 Assert.That((vanguard.Start, vanguard.End, vanguard.Seconds), Is.EqualTo((Day.AddSeconds(1), Day.AddSeconds(776), 618f)));
                 Assert.That(vanguard.FinaleStart, Is.EqualTo(Day.AddSeconds(705)));
-                Assert.That(vanguard.Skills[0].Uses, Is.EqualTo(1), "The killed part's use counted; its time is in the gate's carried seconds.");
+                Assert.That((vanguard.Skills[0].Uses, vanguard.Skills[0].Cooling, vanguard.Skills[0].Wasted), Is.EqualTo((2, 1, 0)),
+                    "Floor 1's and the replayed floor 2's, as run_end's: the use and the waste between the checkpoint and the kill were played again.");
                 Assert.That(vanguard.Gaps, Is.EqualTo(new[] { (Day.AddSeconds(330), Day.AddSeconds(407)) }),
                     "From the killed part's last line to the resumed part's first wave and a second.");
                 DevicePull.RunRecord ilya = runs[1];
@@ -878,6 +888,7 @@ namespace Cryptforge.Tests
                 Assert.That((ilya.DiedFloor, ilya.DiedSeconds, ilya.Cause, ilya.Unfinished), Is.EqualTo((3, 85f, "killed_by:pit_eruption", false)),
                     "run_end's 600 s, the whole climb's, less floors 1 and 2.");
                 Assert.That(ilya.Gaps.Count, Is.EqualTo(2));
+                Assert.That(ilya.Skills[0].Uses, Is.EqualTo(1), "Floor 2's: both killed parts' on floor 3 are gone, told by their floor.");
 
                 FoundryGate.DeviceEvidence device = DevicePull.Read(new[] { folder });
                 Assert.That((device.Runs, device.ResumedRuns, device.Resumes, device.UnfinishedFloors), Is.EqualTo((2, 2, 3, 0)));

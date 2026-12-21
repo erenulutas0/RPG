@@ -35,6 +35,8 @@ namespace Cryptforge.Progression.Achievements
         public const string BossHarm = "boss_harm";
         public const string BossSlamHits = "boss_slam_hits";
         public const long MaxSlamHits = 1000;
+        // run_end's evolutions are read no further than this, as the slams: a run holds a few weapons.
+        public const long MaxEvolutions = 100;
 
         // One telemetry line: the envelope (session, seq, run, event, the wall clock t and the session clock st) and every
         // field's JSON token as written. A line is a flat object of strings, numbers, true, false and null (TelemetryJson);
@@ -271,7 +273,10 @@ namespace Cryptforge.Progression.Achievements
             private AchievementRunFeed _feed;
             // The run's active seconds from its floors cleared (floor_complete's active_sec, which restarts at each).
             private double _alive;
-            // The run's game time in ms: the session's clock (st) from the part's first line, after the parts before it.
+            // The run's game time in ms: the session's clock (st) from the part's first line, after the parts before it. That is
+            // the device's time, not the run's active seconds: it runs on through a pause, the checkpoint and the card offers. No
+            // counter fed from a line has a window today; one that had would close early here, so it needs the active seconds
+            // in its lines first (docs/76 section 3.1).
             private long _partBase;
             private double _partStart = double.NaN;
             private long _lastMs;
@@ -302,10 +307,12 @@ namespace Cryptforge.Progression.Achievements
                     if (_feed == null || _feed.RunId != line.Run)
                     {
                         // The run's start is not in what was read (the phone after a kill, or its part rotated away): the
-                        // relic it carried is not known, so its extracts are read as without one.
+                        // relic it carried is not known, so its extracts are read as without one, and neither is what it did
+                        // before, so nothing it must not have done in the whole run is granted (AchievementEngine).
                         _feed = new AchievementRunFeed(line.Run, line.Text("hero_id"), false, _sink);
                         _alive = 0;
                         _lastMs = 0;
+                        _feed.Resumed(0);
                     }
                     _partBase = _lastMs;
                     _partStart = line.SessionSeconds;
@@ -366,7 +373,7 @@ namespace Cryptforge.Progression.Achievements
                             double health = line.Number("hero_hp"), maximum = line.Number("hero_max_hp");
                             _feed.Extracted(!double.IsNaN(health) && maximum > 0 && health < maximum * .25, ms);
                         }
-                        for (long i = line.Integer("evolutions", 0); i > 0; i--)
+                        for (long i = Math.Min(line.Integer("evolutions", 0), MaxEvolutions); i > 0; i--)
                             _feed.Evolved(ms);
                         _feed.Ended(result == "defeat", ms);
                         _feed = null;
@@ -439,12 +446,14 @@ namespace Cryptforge.Progression.Achievements
 
         // The log's runs, in the order they began, each as one climb: its own session's lines (its id is
         // "<session>-<ordinal>", TelemetrySession.BeginRun), then each resumed part - a later session's lines under its id
-        // from that session's first run_resume on - in the order they began (docs/75 section 13). A later session's line
-        // under the id with no run_resume before it (reward_result "left", docs/58 7.3) is not the run's.
+        // from that session's first run_resume on - in the order they began (docs/75 section 13), whatever the phone's clock
+        // said when the run itself began. A later session's line under the id with no run_resume before it (reward_result
+        // "left", docs/58 7.3) is not the run's.
         //
-        // At each run_resume (it goes on at floor F), the part before keeps its lines up to its checkpoint below F (the gate's
-        // Descend: extract_choice "descend" at floor F-1) - or, a resumed part killed again before that gate, up to its own
-        // run_resume; failing both, every line of floor F or deeper is dropped. The rest was played again from the checkpoint.
+        // At each run_resume (it goes on at floor F), the run so far keeps its lines up to the checkpoint below F (the gate's
+        // Descend: extract_choice "descend" at floor F-1) - or, resumed there before and killed again before the next gate, up
+        // to that run_resume; failing both, every line of floor F or deeper is dropped. The rest was played again from the
+        // checkpoint. The checkpoint is not always the last gate's: a damaged one's backup is a gate behind.
         public static List<List<Line>> Runs(IEnumerable<Line> lines)
         {
             // Each session's lines by seq, a line read twice once; the sessions in the order they began (their first line's
@@ -473,11 +482,12 @@ namespace Cryptforge.Progression.Achievements
                 return byTime != 0 ? byTime : string.CompareOrdinal(a, b);
             });
 
-            // Each run's parts, in session order; a run's place is its first part's.
+            // Each run's parts, its own session's first and the resumed ones in session order; a run's place is its first part's.
             var parts = new Dictionary<string, List<List<Line>>>(StringComparer.Ordinal);
             var runs = new List<string>();
             foreach (string id in order)
             {
+                var ownParts = new Dictionary<string, int>(StringComparer.Ordinal);
                 var resumed = new HashSet<string>(StringComparer.Ordinal);
                 var partOf = new Dictionary<string, List<Line>>(StringComparer.Ordinal);
                 foreach (Line line in sessions[id].Values)
@@ -501,7 +511,10 @@ namespace Cryptforge.Progression.Achievements
                             parts[line.Run] = list = new List<List<Line>>();
                             runs.Add(line.Run);
                         }
-                        list.Add(part);
+                        ownParts.TryGetValue(line.Run, out int before);
+                        list.Insert(own ? before : list.Count, part);
+                        if (own)
+                            ownParts[line.Run] = before + 1;
                     }
                     part.Add(line);
                 }
@@ -510,35 +523,30 @@ namespace Cryptforge.Progression.Achievements
             var result = new List<List<Line>>(runs.Count);
             foreach (string run in runs)
             {
-                List<List<Line>> list = parts[run];
                 var joined = new List<Line>();
-                for (int p = 0; p < list.Count; p++)
+                foreach (List<Line> part in parts[run])
                 {
-                    List<Line> part = list[p];
-                    Line next = p + 1 < list.Count && list[p + 1].Count > 0 && list[p + 1][0].Event == RunResume ? list[p + 1][0] : null;
-                    joined.AddRange(next == null ? part : BeforeCheckpoint(part, (int)next.Integer("floor_index", 0)));
+                    if (part[0].Event == RunResume)
+                        joined = BeforeCheckpoint(joined, (int)part[0].Integer("floor_index", 0));
+                    joined.AddRange(part);
                 }
                 result.Add(joined);
             }
             return result;
         }
 
-        // A part's lines that stand once the climb goes on at floor resumedAt (Runs).
-        private static List<Line> BeforeCheckpoint(List<Line> part, int resumedAt)
+        // The run's lines so far that stand once the climb goes on at floor resumedAt (Runs).
+        private static List<Line> BeforeCheckpoint(List<Line> run, int resumedAt)
         {
-            int cut = -1;
-            for (int i = part.Count - 1; i >= 0 && cut < 0; i--)
+            for (int i = run.Count - 1; i >= 0; i--)
             {
-                Line line = part[i];
-                if (line.Event == ExtractChoice && line.Text("choice") == "descend" && line.Integer("floor_index", 0) == resumedAt - 1)
-                    cut = i;
+                Line line = run[i];
+                if ((line.Event == ExtractChoice && line.Text("choice") == "descend" && line.Integer("floor_index", 0) == resumedAt - 1) ||
+                    (line.Event == RunResume && line.Integer("floor_index", 0) == resumedAt))
+                    return run.GetRange(0, i + 1);
             }
-            if (cut < 0 && part.Count > 0 && part[0].Event == RunResume)
-                cut = 0;
-            if (cut >= 0)
-                return part.GetRange(0, cut + 1);
-            var kept = new List<Line>(part.Count);
-            foreach (Line line in part)
+            var kept = new List<Line>(run.Count);
+            foreach (Line line in run)
             {
                 if (line.Integer("floor_index", 0) < resumedAt)
                     kept.Add(line);

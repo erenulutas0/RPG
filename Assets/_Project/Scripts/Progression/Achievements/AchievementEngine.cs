@@ -166,6 +166,9 @@ namespace Cryptforge.Progression.Achievements
         // A section the engine could not read (a newer build's): never written over, so Save gives nothing.
         private readonly bool _unreadable;
         private string _run;
+        // The current run was joined on its way (AchievementEvents.RunResumed): what it did before is not known, so a check that
+        // forbids something over the whole run cannot be judged in it.
+        private bool _fromTheMiddle;
 
         public AchievementEngine(IEnumerable<AchievementDefinition> definitions, AchievementSave saved = null)
         {
@@ -231,6 +234,7 @@ namespace Cryptforge.Progression.Achievements
                 // A new run: the last run's run, floor and group counters go (lifetime ones stay).
                 DropRunCounters();
                 _run = e.RunId;
+                _fromTheMiddle = e.Kind == AchievementEvents.RunResumed;
             }
             if (e.Kind == AchievementEvents.FloorEntered)
                 DropScope(CounterScope.Floor);
@@ -257,7 +261,8 @@ namespace Cryptforge.Progression.Achievements
                 foreach (Check check in d.Checks)
                 {
                     CounterSpec spec = Array.Find(d.Counters, c => c.Name == check.Counter);
-                    if (!check.Holds(Read(Key(d, spec, e), spec, e)))
+                    bool forbidsInRun = check.Comparison != Comparison.AtLeast && spec.Scope == CounterScope.Run;
+                    if ((_fromTheMiddle && forbidsInRun) || !check.Holds(Read(Key(d, spec, e), spec, e)))
                     {
                         all = false;
                         break;
@@ -387,6 +392,8 @@ namespace Cryptforge.Progression.Achievements
     public static class AchievementEvents
     {
         public const string RunStarted = "run_started";
+        // A run joined on its way: what it did before is not in what was read (AchievementTelemetry.Reader).
+        public const string RunResumed = "run_resumed";
         public const string FloorEntered = "floor_entered";
         public const string FloorCompleted = "floor_completed";
         public const string EnemyKilled = "enemy_killed";

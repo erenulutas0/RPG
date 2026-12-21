@@ -239,8 +239,10 @@ try {
   # What was found: a count by eye; the batch report reads it properly. A file the game holds open (FileTelemetryStore's
   # hold) reads the same; a run with no run_end is still on, or the app was killed in it.
   # docs/75 section 13 (development/resume.txt): a climb killed below a gate and resumed in a later launch writes
-  # run_interrupted, then run_resume under the same run id, then its run_end: one run, begun once and ended once. A
-  # run_interrupted a run_resume of its run follows is no end, whatever order the files are read in.
+  # run_interrupted (or, the process killed outright, no line at all), then run_resume under the same run id, then its
+  # run_end: one run, begun once and ended once. A run is interrupted when the last of these lines is a run_interrupted:
+  # its own session's come first (its id is "<session>-<ordinal>"), then a later launch's by their time, whatever order
+  # the files are read in.
   $lines = @(foreach ($file in ($telemetry | Sort-Object Name -Descending)) { Get-Content -LiteralPath $file.FullName })
   $heroes = @{}
   $ends = @{}
@@ -248,7 +250,8 @@ try {
   $probes = @{}
   $floors = @{}
   $sessions = @{}
-  $interrupted = @{}
+  $lastKey = @{}
+  $lastEvent = @{}
   $resumed = @{}
   # docs/57 5.3's skills (schema 2): each slot's uses, the taps the HUD refused by reason, the uses that found nothing in
   # reach, the drags begun on a skill button. A schema 1 file holds none of them (its ability_used names no slot).
@@ -267,21 +270,25 @@ try {
       $ends[$Matches.result] = 1 + [int]$ends[$Matches.result]
       if ($Matches.result -eq 'defeat' -and $entry -match '"cause":"(?<cause>[^"]+)"') { $causes[$Matches.cause] = 1 + [int]$causes[$Matches.cause] }
     }
-    elseif ($entry -match '"event":"run_interrupted"') {
-      $run = if ($entry -match '"run":"(?<run>[^"]+)"') { $Matches.run } else { '' }
-      $interrupted[$run] = 1 + [int]$interrupted[$run]
-    }
-    elseif ($entry -match '"event":"run_resume"') {
-      $run = if ($entry -match '"run":"(?<run>[^"]+)"') { $Matches.run } else { '' }
-      $resumed[$run] = 1 + [int]$resumed[$run]
-    }
     elseif ($entry -match '"event":"floor_complete".*?"floor_index":(?<floor>\d+)') { $floors[[int]$Matches.floor] = 1 + [int]$floors[[int]$Matches.floor] }
+    if ($entry -match '"event":"(?<kind>run_start|run_resume|run_interrupted|run_end)"') {
+      $kind = $Matches.kind
+      $run = if ($entry -match '"run":"(?<run>[^"]+)"') { $Matches.run } else { '' }
+      $session = if ($entry -match '"session":"(?<session>[^"]+)"') { $Matches.session } else { '' }
+      $time = if ($entry -match '"t":"(?<t>[^"]+)"') { $Matches.t } else { '' }
+      $seq = if ($entry -match '"seq":(?<seq>\d+)') { [long]$Matches.seq } else { 0 }
+      $own = $run.StartsWith("$session-", [StringComparison]::Ordinal)
+      $key = '{0} {1} {2:D12}' -f [int](-not $own), $(if ($own) { '' } else { $time }), $seq
+      if (-not $lastKey.ContainsKey($run) -or [string]::CompareOrdinal($key, $lastKey[$run]) -gt 0) {
+        $lastKey[$run] = $key
+        $lastEvent[$run] = $kind
+      }
+      if ($kind -eq 'run_resume') { $resumed[$run] = 1 + [int]$resumed[$run] }
+    }
     if ($entry -match '"run":"(?<run>[^"]+)".*"hero_max_hp":(?<max>\d+)' -and [double]$Matches.max -ge 1000000) { $probes[$Matches.run] = 1 }
   }
-  foreach ($run in $interrupted.Keys) {
-    $left = $interrupted[$run] - [int]$resumed[$run]
-    if ($left -gt 0) { $ends['interrupted'] = $left + [int]$ends['interrupted'] }
-  }
+  $left = @($lastEvent.Values | Where-Object { $_ -eq 'run_interrupted' }).Count
+  if ($left -gt 0) { $ends['interrupted'] = $left }
   $resumes = ($resumed.Values | Measure-Object -Sum).Sum
   $times = @($lines | ForEach-Object { if ($_ -match '"t":"(?<t>[^"]+)"') { $Matches.t } } | Sort-Object)
   $perf = @($logLines | Where-Object { $_ -match '\[Perf\] window ' })

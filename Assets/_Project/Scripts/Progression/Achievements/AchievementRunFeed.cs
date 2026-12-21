@@ -49,6 +49,9 @@ namespace Cryptforge.Progression.Achievements
 
         public void Started(long gameMs) => Write(AchievementEvents.RunStarted, gameMs);
 
+        // In place of Started, for a source that joins the run on its way (AchievementEvents.RunResumed).
+        public void Resumed(long gameMs) => Write(AchievementEvents.RunResumed, gameMs);
+
         // A floor begins (its first room, or a resumed floor played again from its start): the floor's counters end here.
         public void EnteredFloor(int floor, string floorId, long gameMs)
         {
