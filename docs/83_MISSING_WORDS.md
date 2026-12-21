@@ -2,18 +2,19 @@
 
 docs/73 görev 52. Bu sayfa yazılırken `Strings.txt`'e **dokunulmadı**; bu sayfa bir öneri listesi. **Sonradan:** 176 satırın 33'ü
 artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26'da). 2026-12-22'de devam teklifinin 9 satırı da girdi
-(bölüm 2, onaysız taslak, bir geliştirme anahtarının arkasında); 134'ü hâlâ eksik.
+(bölüm 2, onaysız taslak, bir geliştirme anahtarının arkasında) ve başarımların 45'i (bölüm 4, aynı biçimde); 42'si hâlâ eksik.
 
 ## Sahip için özet
 
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
 - **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
-  ölüm satırı 1e0b4e26'da), 9'u taslak olarak (grup 2); **134'ü hâlâ eksik**:
+  ölüm satırı 1e0b4e26'da), 101'i taslak olarak (grup 2 ve 4); **42'si hâlâ eksik**:
   - ölüm satırları (kat 4-5'in tehlikeleri): 3 (tabloda, 1e0b4e26; sonuç ekranı artık bu tehlikeleri adıyla yazıyor);
   - sefere devam teklifi: 9 (2026-12-22: 14 satır olarak tabloda, `resume.txt` arkasında, **onaysız taslak**; bölüm 2);
   - arenanın altı kahramanlı yetenekleri: 30 (tabloda, görev 51, f204fd29; `ArenaText.Why` artık hata atmıyor);
-  - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı);
+  - başarımlar: 122 (60 başarımın adı ve açıklaması, artı 2 ekran satırı). 2026-12-22: 92'si ve 23 yeni ekran satırı tabloda,
+    `achievements.txt` arkasında, **onaysız taslak** (bölüm 4);
   - paylaşılan silahların evrimleri: 12.
 - **Sonradan eklendi (2026-12-22): grup 7, 15 satır.** Yeni oyuncunun ilk sefer ipuçları. 176'nın dışında; `Strings.txt`'de taslak
   olarak duruyorlar ve yalnız `development/first-run.txt` açıkken görünüyorlar. Resimleri:
@@ -138,19 +139,47 @@ Soru: "Ark" (docs/81'in Ark Tazısı önerisi gibi) mı, rolün kendi kelimesi "
 
 ## 4. Başarımlar (docs/44 bölüm 4-5, docs/76, `AchievementCatalogue.cs`)
 
-Katalogdaki 60 başarım. Motor var, ekranı yok; Nix, Orr ve Tess'in 26'sı bugün yalnız geliştirme yapılarında kazanılabilir.
+Katalogdaki 60 başarım. Motoru ve (bir geliştirme anahtarının arkasında) ekranı var; Nix, Orr ve Tess'in 26'sı bugün yalnız geliştirme yapılarında kazanılabilir.
 Anahtar, docs/60'ın içerik kuralıyla `<id>.name` / `<id>.description` (docs/44 7.4'teki `achievement.*.name` değil). Her
 başarımın iki satırı tabloda tek satırda: **ad** — açıklama.
 
-Ad için uzunluk ~24 (ekran yok; bir yetenek kartının adı kadar); açıklama için ~90 (960'lık plakada 34 boyutunda iki satır).
+Ad için uzunluk ~24 (bir yetenek kartının adı kadar); açıklama için ~90 (960'lık plakada 34 boyutunda iki satır).
 Türkçede yetenek ve kat adları oyundaki gibi; bir özel ada ek kesme işaretiyle gelir ("Ocak Bekçisi'ni"), yer tutucuya hiç gelmez.
 
-### 4.0 Ekran satırları (docs/44 7.5: oyun sırasında bildirim, özette en fazla üç)
+### 4.0 Ekran satırları (25, `development/achievements.txt` arkasında, **onaysız taslak**)
 
-| Anahtar | EN | TR taslak | Nerede | Uzunluk |
-|---|---|---|---|---|
-| `achievement.toast` | Achievement: {name} (P) | Başarım: {name} | Oyun sırasında bildirim, beceri bildirimi gibi (960×84, 36 → 24) | ~50 |
-| `result.achievements` | Achievements: {names} (P) | Başarımlar: {names} | Sonuç ekranı, en fazla üç ad | ~90 |
+Ekranlar yapıldı (`ArtDirection/2026-12-22/achievements-built/`). Bu satırlar ve sahnenin verebildiği 45 başarımın adı ile
+açıklaması artık `Strings.txt`'de; dosya anahtarı açık değilken hiçbiri görünmez. Kalan 15 (Nix, Orr ve Tess'in) eksik.
+
+| Anahtar | EN (hepsi P) | TR taslak | Nerede |
+|---|---|---|---|
+| `achievement.toast` | Achievement: {name} | Başarım: {name} | Oyun sırasında bildirim (saatin altı) |
+| `achievement.toast_more` | Achievement: {name} +{n} | Başarım: {name} +{n} | Üç ve fazlası bekliyorsa tek bildirim |
+| `achievements.title` | Achievements | Başarımlar | Sayfanın başlığı |
+| `achievements.entry` | Achievements {0}/{1} | Başarımlar {0}/{1} | Relic Ocağı'ndaki plaka |
+| `achievements.summary` | Earned {0} / {1} | Kazanılan {0} / {1} | Sayfa, sayım satırı |
+| `achievements.summary_run` | Earned {0} / {1}  \|  This run +{2} | Kazanılan {0} / {1}  \|  Bu sefer +{2} | Aynı satır, bu sefer kazanılan varsa |
+| `achievements.chip` | {0}  {1}/{2} | {0}  {1}/{2} | Süzgeç: kahraman, kazanılan/toplam |
+| `achievements.general` | General | Genel | Her kahramanın kazanabildiklerinin süzgeci |
+| `achievements.new` | NEW | YENİ | Henüz bakılmamış başarımın etiketi |
+| `achievements.earned_this_run` | Earned this run | Bu sefer kazanıldı | Satırın durumu |
+| `achievements.earned` | Earned | Kazanıldı | Satırın durumu, seferi bilinmiyorsa |
+| `achievements.earned_run` | Earned · run {0} | Kazanıldı · {0}. sefer | Satırın durumu; başarımlar açıldığından beri kaçıncı sefer |
+| `achievements.best_run` | Best run | En iyi sefer | İlerleme çubuğunun yanı |
+| `achievements.progress` | {0} / {1} | {0} / {1} | Çubuğun sayıları |
+| `achievements.hidden` | Secret achievement | Gizli başarım | Gizli başarımın satırı (bugün yok) |
+| `achievements.tier_e` | EASY | KOLAY | Zorluk etiketi |
+| `achievements.tier_m` | MEDIUM | ORTA | Zorluk etiketi |
+| `achievements.tier_h` | HARD | ZOR | Zorluk etiketi |
+| `achievements.tier_s` | SECRET | GİZLİ | Zorluk etiketi |
+| `achievements.back` | ‹ Back | ‹ Geri | Sayfayı kapatır |
+| `result.achievements_title` | This run's achievements | Bu seferin başarımları | Sonuç ekranının kartı |
+| `result.achievements_new` | {0} new › | {0} yeni › | Kartın sağ üstü; dokununca sayfa açılır |
+| `result.achievements_more` | more | daha | Üçüncü rozetten sonraki "+N"nin altı |
+| `result.achievements` | Achievements: {names} | Başarımlar: {names} | Kısa ekranda kartın tek satırı, en çok üç ad |
+| `result.achievements_line_more` | Achievements: {names} +{n} | Başarımlar: {names} +{n} | Aynısı, üçten fazlaysa |
+
+**Soru:** "Başarım" ve "sefer" ("1. sefer", "En iyi sefer") doğru kelimeler mi?
 
 ### 4.1 Vanguard (9)
 

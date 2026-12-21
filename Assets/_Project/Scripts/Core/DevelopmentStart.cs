@@ -300,6 +300,15 @@ namespace Cryptforge.Core
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
         public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
 
+        // docs/76 section 3.2 (docs/73 task 61): any text in it but "off" has the achievements earned as a run is played
+        // (AchievementService), told by a notice during it and by a card on the result screen, and listed on a page the Relic
+        // Forge opens (AchievementsView). They give a badge and nothing else, and are kept in a file of their own beside the
+        // profile (AchievementStore), which the profile never reads. Only the Editor and a development build look; nothing
+        // without the file, so a release build counts nothing, writes nothing and shows nothing of them.
+        public const string AchievementsFileName = "achievements.txt";
+        public static string AchievementsPath => PathOf(AchievementsFileName);
+        public static bool Achievements() => SwitchOn(AchievementsFileName);
+
         // The readability fixes a player sees (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the battle HUD
         // (HudClearView), the Forge and the Anvil use HudLayout.Clear's sizes and colours - the health bar ending beside the
         // third skill's button, brighter room pips and experience bar, plates behind words over the world, larger small texts

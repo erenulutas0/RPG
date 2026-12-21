@@ -262,6 +262,12 @@ namespace Cryptforge.Combat
 
         private Vector2 _pressHeading;
 
+        // The skill striking right now (its enemies fall inside TryUse, before Used or SkillUsed is raised), and what the
+        // last use reached at its press: -1 for a kind that reaches nothing then. For whoever counts "in one cast" (the
+        // achievements); nothing here reads them.
+        public AbilityRuntime Casting { get; private set; }
+        public int LastReached { get; private set; } = -1;
+
         // False while cooling down, for an empty slot, before Initialize, once the hero has fallen, while the fight is held
         // (FightHold), or for the Rush while the hero stands planted (HeroPlanted) or flies a jump (HeroAirborne): refused, it
         // neither strikes nor spends.
@@ -275,6 +281,7 @@ namespace Cryptforge.Combat
             bool used;
             // What the press reached in its own reach (Wasted): -1 for a kind that reaches nothing at the press.
             int reached = -1;
+            Casting = ability;
             switch (ability.Kind)
             {
                 case AbilityKind.Vent:
@@ -296,8 +303,10 @@ namespace Cryptforge.Combat
                         reached = Begin(ability);
                     break;
             }
+            Casting = null;
             if (!used)
                 return false;
+            LastReached = reached;
             if (slot == 1)
                 Used?.Invoke();
             else

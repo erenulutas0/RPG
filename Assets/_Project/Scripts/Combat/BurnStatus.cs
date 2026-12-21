@@ -25,6 +25,11 @@ namespace Cryptforge.Combat
         public static event Action<Health, float> Burned;
         public static event Action<Health, Health> Spread;
         public static event Action<Health> BurnKill;
+        // An unlit enemy set alight by the hero's own hit (not by a neighbour's fall).
+        public static event Action<Health> Lit;
+        // The enemy a burn tick is landing on right now, so whoever hears it fall knows the burn felled it before BurnKill
+        // says so; null outside a tick.
+        public static Health Ticking { get; private set; }
 
         // The enemy's burn, added on its first stack. Null for a missing or fallen enemy, and for one off the floor: a
         // strike's StruckWith lands after its TryAttack returns, when the strike's own kill may have released the body (the
@@ -54,11 +59,14 @@ namespace Cryptforge.Combat
         {
             if (_health == null || !_health.IsAlive)
                 return;
+            bool unlit = !State.IsBurning;
             State.Apply(stacks, spread, damageScale);
             _source = source;
             _neighbourhood = neighbourhood;
             if (hold != null)
                 _hold = hold;
+            if (unlit && !spread && State.IsBurning)
+                Lit?.Invoke(_health);
         }
 
         private Func<bool> _hold;
@@ -95,7 +103,15 @@ namespace Cryptforge.Combat
             if (SlowStatus.AnyLive && TryGetComponent(out SlowStatus slow) && slow.State.IsHeated)
                 damage = BurnRule.Scaled(damage, slow.CurrentHeat);
             // A tick, not a landing: the Mirror Sentry's guard lets it through (MirrorGuardRule), as the simulation's does.
-            _health.ApplyDamage(new DamageContext(damage, _source, isTick: true));
+            Ticking = _health;
+            try
+            {
+                _health.ApplyDamage(new DamageContext(damage, _source, isTick: true));
+            }
+            finally
+            {
+                Ticking = null;
+            }
             Burned?.Invoke(_health, damage);
             if (!_health.IsAlive)
                 BurnKill?.Invoke(_health);

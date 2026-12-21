@@ -58,6 +58,8 @@ namespace Cryptforge.Core
         private bool _timeFrozen;
         private bool _restarting;
         private RunTelemetryBridge _telemetry;
+        // The achievements earned as this run is played (development/achievements.txt); null without the switch.
+        public AchievementService Achievements { get; private set; }
         // A deeper start's level-ups are open: the first wave waits for the last of them (OnChoicesChanged).
         private bool _firstWaveAfterChoices;
         // What Ember Memory's burns tick at: the gear's burn-damage factor (GearStats.BurnFactor), 1 without one.
@@ -444,6 +446,10 @@ namespace Cryptforge.Core
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
+            // docs/76 section 3.2 (development/achievements.txt): before this root's own reactions, as telemetry, so a kill or
+            // a cleared floor counts before the run can end on it. Null, and nothing counted, without the switch.
+            if (DevelopmentStart.Achievements())
+                Achievements = AchievementService.Attach(this, _hero, _attack, _ability);
             if (FirstRun != null)
             {
                 telemetry.WatchFirstRun(FirstRun.Record);
@@ -620,6 +626,8 @@ namespace Cryptforge.Core
             // hero's health, the run's level and the weapons picked up, and writes nothing to any of them.
             _hero.gameObject.AddComponent<HeroFeelView>().Initialize(_attack, _hero, Run, Upgrades);
             telemetry.WatchFoundry(Altars, Pit, () => HeroStats.Difficulty);
+            if (Achievements != null)
+                Achievements.WatchFoundry(Altars, Pit, Warden);
             if (movement != null && DevelopmentStart.Autopilot())
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
@@ -722,6 +730,8 @@ namespace Cryptforge.Core
                 _telemetry.Begin();
                 FirstRun?.BeginRun();
             }
+            if (Achievements != null)
+                Achievements.Begin(RunId, IsResumedClimb);
             MonetisationRuntime.BeginRun();
         }
 

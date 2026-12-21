@@ -67,6 +67,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.SharedWeaponsPath, "on");
                 Write(DevelopmentStart.FirstRunPath, "new 1");
                 Write(DevelopmentStart.ArenaSixHeroesPath, "on");
+                Write(DevelopmentStart.AchievementsPath, "on");
                 Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
@@ -95,6 +96,7 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                     Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three in the pool.");
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
+                Assert.That(DevelopmentStart.Achievements(), Is.True, "docs/76's achievements, earned and shown.");
                 Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
@@ -131,6 +133,7 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                     Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "The shipped pool in a release build.");
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "The shipped arena's table in a release build.");
+                Assert.That(DevelopmentStart.Achievements(), Is.False, "No achievements in a release build.");
                 Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
                     Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
                 Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
