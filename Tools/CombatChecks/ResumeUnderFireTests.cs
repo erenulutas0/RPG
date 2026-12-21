@@ -370,34 +370,44 @@ namespace Cryptforge.Tests
 
         // Killed twice in one climb: at a step of the first launch, then at a step of the launch that resumed it.
         [Test]
-        public void ASecondKillInTheResumedClimbLosesNothingEither()
+        public void ASecondKillInTheResumedClimbLosesNothingEither() => Assert.That(KilledTwice(Seeds[0], RunOutcome.Extracted, 7, 5), Is.GreaterThan(50));
+
+        [Test, Explicit("docs/73 task 62: every pair of kills in one climb; run it by name.")]
+        public void EveryPairOfKillsInOneClimb()
         {
-            int seed = Seeds[0];
-            (List<Image> steps, string uncut) = Uncut(seed, RunOutcome.Extracted);
+            foreach (RunOutcome end in new[] { RunOutcome.Extracted, RunOutcome.Defeat })
+                foreach (int seed in Seeds)
+                    TestContext.Progress.WriteLine($"seed {seed}, {end}: {KilledTwice(seed, end, 1, 1)} pairs, none wrong");
+        }
+
+        // Every step-th kill of the first launch with every next-th of the second; how many pairs, none of them wrong.
+        private int KilledTwice(int seed, RunOutcome end, int step, int next)
+        {
+            (List<Image> steps, string uncut) = Uncut(seed, end);
             int pairs = 0;
             var wrong = new List<string>();
-            for (int i = 0; i < steps.Count; i += 7)
+            for (int i = 0; i < steps.Count; i += step)
             {
                 if (!HoldsACheckpoint(steps[i]))
                     continue;
                 Put(steps[i]);
                 _steps = new List<Image>();
-                (string once, Launch first) = Relaunch(seed, RunOutcome.Extracted);
+                (string once, Launch first) = Relaunch(seed, end);
                 List<Image> again = _steps;
                 _steps = null;
                 if (!first.Resumed)
                     continue;
                 Assert.That(once, Is.EqualTo(uncut), steps[i].At);
-                for (int j = i % 5; j < again.Count; j += 5)
+                for (int j = i % next; j < again.Count; j += next)
                 {
                     Put(again[j]);
                     pairs++;
-                    if (Relaunch(seed, RunOutcome.Extracted).holdings != uncut)
+                    if (Relaunch(seed, end).holdings != uncut)
                         wrong.Add($"{steps[i].At}, then {again[j].At}: {OnDisk()}");
                 }
             }
             Assert.That(wrong, Is.Empty, $"{wrong.Count} of {pairs}; uncut {uncut}");
-            Assert.That(pairs, Is.GreaterThan(50));
+            return pairs;
         }
 
         // The floor played again is another floor (its gold differs), so what is banked shows whose it was: each gate the
