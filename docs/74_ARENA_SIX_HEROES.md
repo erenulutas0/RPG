@@ -651,7 +651,7 @@ hero's hint was cut, the heroes were small or missing, and nothing said what a h
   Melee or Ranged. The reach is the hero's own weapon's (`ArenaWeapon.Kites`), not the weapon picked below: the Vanguard reads
   Melee with a Staff too.
 - **Locked, and held by the run:** the unlock hint takes the place of the second name and the tags, in a label of its own at 22
-  (18 at least). All six hints take at most three lines at 22 in both languages.
+  (18 at least). The five hints (the Vanguard has none) take at most three lines at 22 in both languages.
 - **Locked because its own switch is off** (a rival only): its face, name and tags, and "Locked", but no hint, since no feat opens
   it in that run. In the Editor and a development build every hero the run holds is open, so on the phone this is the locked card
   one sees; the hint card needs a release build's answer (the tests give it through `TreatHeroesAs`).
