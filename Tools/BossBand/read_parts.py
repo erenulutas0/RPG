@@ -57,8 +57,10 @@ def join(paths, out):
         if lines[0] != head:
             sys.exit(f'{path}: other columns than the first part')
         rows += lines[1:]
-        with open(os.path.join(os.path.dirname(path), 'log.txt'), encoding='utf-8', errors='replace') as f:
-            thrown += [line.strip() for line in f if 'THREW' in line]
+        # The report names the climbs that threw; dotnet test prints none of the read's own lines.
+        with open(os.path.join(os.path.dirname(path), 'whole-climb.md'), encoding='utf-8') as f:
+            _, _, listed = f.read().partition('#### Climbs that threw')
+        thrown += [line for line in listed.splitlines() if line.startswith('- ')]
     with open(os.path.join(out, 'whole-climb.csv'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join([head] + rows) + '\n')
     print(f'{len(paths)} parts, {len(rows)} climbs, {len(thrown)} threw')
