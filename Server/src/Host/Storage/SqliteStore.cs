@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using Cryptforge.Server.Rules;
 using Microsoft.Data.Sqlite;
@@ -13,6 +15,12 @@ namespace Cryptforge.Server.Host.Storage;
 public sealed class DatabaseNotUnderstoodException : InvalidOperationException
 {
     public DatabaseNotUnderstoodException(string message) : base(message) { }
+}
+
+// The disk (or the file's own limit) is full: SQLite's error 13. The host answers storage_full, which a phone does not retry.
+public sealed class StoreFullException : Exception
+{
+    public StoreFullException(Exception inner) : base("The disk is full.", inner) { }
 }
 
 public sealed class SqliteStore : IStore
@@ -176,6 +184,9 @@ public sealed class SqliteStore : IStore
             try
             {
                 using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+                // Asked again under the write lock: another start may have run this migration while this one waited.
+                if (ReadVersion(connection, transaction) >= migration.Version)
+                    continue;
                 Execute(connection, migration.Sql, transaction);
                 if (migration.RebuildsTables && HasRows(connection, "PRAGMA foreign_key_check;", transaction))
                     throw new InvalidOperationException($"Migration {migration.Version} broke a foreign key.");
@@ -215,6 +226,121 @@ public sealed class SqliteStore : IStore
         }
     }
 
+    // The host's requests wait here, not in Write: a few hundred blocked in Write held every thread of the pool, and while
+    // another process kept the lock not even /healthz was answered. A write that finds the gate open runs at once; the others
+    // queue, and one thread runs the queue, so a write follows the last without waiting for a free thread (README, "Each
+    // endpoint on its own", has the measure against a semaphore's WaitAsync).
+    public Task<T> WriteAsync<T>(Func<IStoreSession, T> work, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested)
+            return Task.FromCanceled<T>(cancellation);
+        if (_queue.IsEmpty && _writeGate.Wait(0))
+        {
+            try
+            {
+                return Task.FromResult(Run(work, write: true));
+            }
+            catch (Exception e)
+            {
+                return Task.FromException<T>(e);
+            }
+            finally
+            {
+                _writeGate.Release();
+            }
+        }
+        var queued = new Queued<T>(work, cancellation);
+        _queue.Enqueue(queued);
+        if (Interlocked.CompareExchange(ref _draining, 1, 0) == 0)
+            ThreadPool.UnsafeQueueUserWorkItem(static store => store.Drain(), this, preferLocal: false);
+        return queued.Task;
+    }
+
+    private void Drain()
+    {
+        do
+        {
+            while (_queue.TryDequeue(out IQueued? next))
+            {
+                TimeSpan left = _patience - next.Waited;
+                if (left <= TimeSpan.Zero || !_writeGate.Wait(left))
+                {
+                    next.Fail(new StoreBusyException(new TimeoutException("This process's writers did not get a turn within the patience.")));
+                    continue;
+                }
+                try
+                {
+                    next.Run(this);
+                }
+                finally
+                {
+                    _writeGate.Release();
+                }
+            }
+            Volatile.Write(ref _draining, 0);
+            // One queued between the last look and the line above would wait for the next writer; look once more.
+        } while (!_queue.IsEmpty && Interlocked.CompareExchange(ref _draining, 1, 0) == 0);
+    }
+
+    private readonly ConcurrentQueue<IQueued> _queue = new();
+    private int _draining;
+
+    private interface IQueued
+    {
+        TimeSpan Waited { get; }
+        // Neither throws: whatever happens is the waiting request's to hear.
+        void Run(SqliteStore store);
+        void Fail(Exception e);
+    }
+
+    // A write waiting for its turn. Cancelling answers the waiter at once and the turn is skipped; once begun, it is finished.
+    private sealed class Queued<T> : IQueued
+    {
+        private readonly TaskCompletionSource<T> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly long _since = Stopwatch.GetTimestamp();
+        private readonly Func<IStoreSession, T> _work;
+        private readonly CancellationTokenRegistration _cancelled;
+        private int _taken;
+
+        public Queued(Func<IStoreSession, T> work, CancellationToken cancellation)
+        {
+            _work = work;
+            _cancelled = cancellation.UnsafeRegister((_, token) =>
+            {
+                if (Take())
+                    _answer.TrySetCanceled(token);
+            }, null);
+        }
+
+        public Task<T> Task => _answer.Task;
+        public TimeSpan Waited => Stopwatch.GetElapsedTime(_since);
+
+        public void Run(SqliteStore store)
+        {
+            if (!Take())
+                return;
+            _cancelled.Unregister();
+            try
+            {
+                _answer.TrySetResult(store.Run(_work, write: true));
+            }
+            catch (Exception e)
+            {
+                _answer.TrySetException(e);
+            }
+        }
+
+        public void Fail(Exception e)
+        {
+            if (!Take())
+                return;
+            _cancelled.Unregister();
+            _answer.TrySetException(e);
+        }
+
+        private bool Take() => Interlocked.Exchange(ref _taken, 1) == 0;
+    }
+
     private T Run<T>(Func<IStoreSession, T> work, bool write)
     {
         ArgumentNullException.ThrowIfNull(work);
@@ -230,6 +356,10 @@ public sealed class SqliteStore : IStore
                 T result = work(new SqliteSession(connection, transaction));
                 transaction.Commit();
                 return result;
+            }
+            catch (SqliteException e) when (e.SqliteErrorCode == 13 /* SQLITE_FULL */)
+            {
+                throw new StoreFullException(e);
             }
             catch (SqliteException e) when (IsBusy(e))
             {
@@ -249,14 +379,27 @@ public sealed class SqliteStore : IStore
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
         // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
-        // before the store's own retry loop takes over.
-        Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250;");
+        // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
+        // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
+        Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250; PRAGMA secure_delete=ON;");
         return connection;
     }
 
-    private static int ReadVersion(SqliteConnection connection)
+    // The schema version of a database file, read without changing it.
+    public static int VersionOf(string path)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false,
+        }.ToString());
+        connection.Open();
+        return ReadVersion(connection);
+    }
+
+    private static int ReadVersion(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
         using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }

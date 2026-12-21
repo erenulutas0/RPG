@@ -29,10 +29,25 @@ The client is built once, with the game's own pieces behind four interfaces:
 | `StoredAccount.playerId`, `.secret` | The account. | Kept for the account's life. Lose them and the account is gone, unless Play Games is linked. |
 | `StoredAccount.pendingSecret` | A new secret sent whose answer did not come back. | Kept until the client clears it. |
 | `StoredAccount.playGames` | The phone signs in with Play Games, not a secret. | Set by the client (`CheckAccount`, `UsePlayGamesAccount`). |
-| `StoredAccount.previousPlayerId`, `.previousSecret` | The account `UsePlayGamesAccount` replaced on this phone. | Set and cleared by the client (`UsePlayGamesAccount`, `UsePreviousAccount`). Keep it like the account itself: it is the only way back to that account. |
+| `StoredAccount.previousPlayerId`, `.previousSecret`, `.previousPendingSecret` | The account `UsePlayGamesAccount` replaced on this phone. | Set and cleared by the client (`UsePlayGamesAccount`, `UsePreviousAccount`). Keep it like the account itself: it is the only way back to that account. |
 | `PendingFight` (key and request) | A fight sent without an answer. | Saved before the fight leaves and cleared only by its answer. Write it to disk at once: an app killed in a fight resends it with the same key, and it is fought once. |
 | Each claim id granted | The league's rewards. | The game grants a claim once by its id, whatever the server answers again. |
 | The save backup's last revision | The base of the next upload. | From `UploadSave` and `DownloadSave`. |
+
+## The rules' table
+
+The server fights under one table, `Server:Rules`; the phone must send and use the same one, or every new fight is
+`UpdateRequired`.
+
+| `Server:Rules` | Table | Version | The phone's side |
+|---|---|---|---|
+| `current` (default) | Two heroes: the Vanguard and Ilya | 2 | `ArenaTables.Local(false)` |
+| `six` | docs/74's six heroes | 3 | `ArenaTables.Local(true)` |
+| `shared` | The six heroes with docs/70's shared weapons: research, not for players | 4 | None: `ArenaTables.Named` refuses it |
+
+One object goes everywhere: the handshake, `FightRequest.rulesVersion` and `.rulesHash`, `RankedBuilds.Check` and
+`ArenaResolver.Resolve`. Turning the six heroes on is therefore one release: the server's setting and the phone's switch
+together. Phones not updated get the update screen, and their pending fights are still answered.
 
 ## How each `CallOutcome` reads, everywhere
 
@@ -47,7 +62,8 @@ The client is built once, with the game's own pieces behind four interfaces:
 ## 1. The first visit, and every launch
 
 **Calls**
-1. `Handshake(appVersion, ArenaRules.Current.Version, hash)`: `UpdateRequired` means the update screen.
+1. `Handshake(appVersion, rules.Version, hash)`: `UpdateRequired` means the update screen. `rules` is the table this build's
+   arena fights under (see "The rules' table" below), never `ArenaRules.Current` by habit.
 2. `CheckAccount(playGamesCode)`: pass a code when the player has Play Games, null otherwise.
 
 **What `CheckAccount` answers, and what the game shows**
@@ -123,9 +139,11 @@ account that signed in by Play Games is not kept: Play Games finds it again.
 
 **The replay** has two roads:
 - **Re-run it on the phone.** `DuelCore.BestOfThree(ArenaResolver.Resolve(attacker, rules), ArenaResolver.Resolve(defender,
-  rules), seed)` gives the same fingerprint. The core is the game's own `Scripts/Arena`.
+  rules), seed)` gives the same fingerprint, with `rules` the table of the fight's own `rulesVersion`: an old fight was
+  fought under the old table. The core is the game's own `Scripts/Arena`.
 - **Decode the event log.** The decoder (`EventLogCodec`) lives in `Server/src/Rules` today, not in the game. Moving it
-  under `Scripts/Arena` is the lead's choice.
+  under `Scripts/Arena` is the lead's choice. A decoder must read versions 2 and 3 (`eventLogVersion`): 3 is written only
+  for a fight with one of the newer event kinds.
 
 **Later**
 - `FightById(id)` reads one fight again.
@@ -170,7 +188,8 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
 
 ## 8. Delete my account
 
-- `Export()` returns everything the server holds, as one document. Offer it before deleting.
+- `Export()` returns the account, the save headers (the bytes come from `DownloadSave`), the defence, the fights, the
+  league weeks and the claims, as one document. PRIVACY.md section 3 says what it leaves out. Offer it before deleting.
 - `DeleteAccount()` is not retried. On `Ok`, clear the stored account and the pending fight in the game's save; the client
   keeps them, and a later `CheckAccount` reads `Lost`.
 - Everything with the player's id is removed. Fights against other players keep the other side's half.

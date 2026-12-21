@@ -284,8 +284,7 @@ public static class SoakRun
             builder.Services.AddSingleton(clock);
             builder.Configuration["Server:Database"] = database;
             builder.Configuration["Server:RetentionJob"] = "false";
-            foreach (string limit in new[] { "PerAddress", "PerToken", "AccountsPerAddressPerHour", "SessionsPerAddress", "UploadsPerDay" })
-                builder.Configuration["Server:Limits:" + limit] = "100000000";
+            ServerSettings.LiftCallerLimits(builder.Configuration);
         });
 
     private static BuildData Build(int i) => RankedBuilds.Data(ArenaRivals.Ranked(35, i));

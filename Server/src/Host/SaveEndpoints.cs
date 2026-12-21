@@ -42,7 +42,7 @@ public static class SaveEndpoints
             string sha = Convert.ToHexStringLower(SHA256.HashData(data));
             DateTimeOffset now = clock.GetUtcNow();
             string playerId = caller!.PlayerId;
-            (SaveBackup.Outcome outcome, SaveRecord? newest) = store.Write(s =>
+            ((SaveBackup.Outcome outcome, SaveRecord? newest), IResult? signedOut) = await Auth.Write(store, clock, caller, s =>
             {
                 SaveRecord? before = s.NewestSave(playerId);
                 (SaveBackup.Outcome decided, long revision) = SaveBackup.Decide(before, request.baseRevision, sha);
@@ -57,7 +57,9 @@ public static class SaveEndpoints
                 s.InsertSave(stored);
                 s.PruneSaves(playerId, SaveBackup.Keep);
                 return (decided, stored);
-            });
+            }, context.RequestAborted);
+            if (signedOut is not null)
+                return signedOut;
             if (outcome == SaveBackup.Outcome.OverQuota)
                 return ApiErrors.Reply(ErrorCodes.UploadQuota, $"{uploadsPerDay} uploads a day; the next one tomorrow (UTC).");
             if (outcome == SaveBackup.Outcome.Conflict)

@@ -39,8 +39,7 @@ public sealed class TestHost : IAsyncDisposable
             builder.Configuration["Server:StorePatienceMs"] = "300";
             builder.Configuration["Server:RetentionJob"] = "false";
             // Every test talks from 127.0.0.1: rate limits high unless a test sets its own.
-            foreach (string limit in new[] { "PerAddress", "PerToken", "AccountsPerAddressPerHour", "AccountsPerNetworkPerHour", "SessionsPerAddress", "UploadsPerDay" })
-                builder.Configuration["Server:Limits:" + limit] = "1000000";
+            ServerSettings.LiftCallerLimits(builder.Configuration);
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Services.AddSingleton<TimeProvider>(clock);
             configure?.Invoke(builder);

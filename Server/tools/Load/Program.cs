@@ -3,6 +3,17 @@ using Cryptforge.Server.Load;
 
 // usage: dotnet run --project Server/tools/Load -c Release -- [players] [days] [concurrent,concurrent,...] [folder]
 // e.g.   dotnet run --project Server/tools/Load -c Release -- 2000 7 1,8,32
+//        dotnet run --project Server/tools/Load -c Release -- endpoints [players] [concurrent] [seconds each] [folder]
+if (args.Length > 0 && args[0] == "endpoints")
+{
+    double Number(int at, double fallback) => args.Length > at ? double.Parse(args[at], CultureInfo.InvariantCulture) : fallback;
+    EndpointRun.Report report = await EndpointRun.Run(new EndpointRun.Options((int)Number(1, 2000), (int)Number(2, 32), Number(3, 5),
+        args.Length > 4 ? args[4] : Path.Combine(Path.GetTempPath(), "cryptforge-load")), Console.Out);
+    Console.WriteLine();
+    Console.WriteLine(EndpointRun.Markdown(report));
+    return;
+}
+
 int players = args.Length > 0 ? int.Parse(args[0], CultureInfo.InvariantCulture) : 2000;
 int days = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 7;
 int[] workers = args.Length > 2 ? args[2].Split(',').Select(w => int.Parse(w, CultureInfo.InvariantCulture)).ToArray() : new[] { 32 };
