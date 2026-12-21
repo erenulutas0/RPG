@@ -241,19 +241,23 @@ public sealed class RetentionJob : BackgroundService
     private readonly Retention _retention;
     private readonly ILogger _log;
     private readonly TimeSpan _retry;
+    private readonly IHostApplicationLifetime _life;
 
-    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration)
+    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration, IHostApplicationLifetime life)
     {
+        _life = life;
         _retention = retention;
         _log = logs.CreateLogger("Cryptforge.Jobs");
         _retry = BackgroundJob.RetryDelay(configuration);
     }
 
     // On a thread of its own from the first turn: the host's start waits for a job's first await, and a day of 50,000 old
-    // fights takes 20 seconds. (The league closer's first turn stays inside the start on purpose.)
+    // fights takes 20 seconds. (The league closer's first turn stays inside the start on purpose.) A run ends when a stop
+    // begins: stoppingToken comes only after the services before this one have stopped, the listener's last requests among
+    // them, and retention would take the write lock from those meanwhile.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.Run(() => BackgroundJob.Loop("retention", () => _retention.Run(stoppingToken), TimeSpan.FromDays(1), _retry, _log, stoppingToken),
-            CancellationToken.None);
+        Task.Run(() => BackgroundJob.Loop("retention", () => _retention.Run(_life.ApplicationStopping), TimeSpan.FromDays(1), _retry, _log,
+            stoppingToken), CancellationToken.None);
 }
 
 // The loop of a background job (task 17): a failure of any kind is logged by type and stack (never its message), counted
