@@ -2,7 +2,7 @@ using Cryptforge.Core;
 
 namespace Cryptforge.Combat
 {
-    // docs/75 section 15 (development/resume.txt): what docs/70's shared weapons did over the climb before its gate, for
+    // docs/75 section 16 (development/resume.txt): what docs/70's shared weapons did over the climb before its gate, for
     // run_end's keys alone. The Ember Mines' field is restored apart (EmberMineField.RestoreClimb).
     public sealed partial class SharedWeaponsKit
     {

@@ -11,7 +11,7 @@ namespace Cryptforge.Progression.Achievements
     // A front-end calls only the moments its source holds. A moment a source cannot tell is left out, never guessed: a
     // condition that needs one ("no harm from the boss") is granted only on a boss kill that says the harm was read
     // (AchievementCatalogue.HarmRead), so a source without it never grants it.
-    public sealed class AchievementRunFeed
+    public sealed partial class AchievementRunFeed
     {
         // HazardResolved's subject for the foundry pit's spill (PitEruptionRule).
         public const string Pit = "pit";
@@ -24,6 +24,7 @@ namespace Cryptforge.Progression.Achievements
 
         private readonly Action<AchievementEvent> _sink;
         private readonly bool _relic;
+        private readonly bool _partial;
         private long _sequence;
         private long _gameMs;
         private int _eruptions;
@@ -37,20 +38,20 @@ namespace Cryptforge.Progression.Achievements
         public long Sequence => _sequence;
 
         // relic: the run carries a relic (run_start's relic_id), so an extract is "with a relic equipped".
-        public AchievementRunFeed(string runId, string heroId, bool relic, Action<AchievementEvent> sink)
+        // partial: the run's beginning is not in the source, so what it did "never in the run" is not known (the engine refuses
+        // a run-wide "none of X" on its events).
+        public AchievementRunFeed(string runId, string heroId, bool relic, Action<AchievementEvent> sink, bool partial = false)
         {
             if (string.IsNullOrEmpty(runId))
                 throw new ArgumentException("A run needs its id.", nameof(runId));
             RunId = runId;
             HeroId = heroId;
             _relic = relic;
+            _partial = partial;
             _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         }
 
         public void Started(long gameMs) => Write(AchievementEvents.RunStarted, gameMs);
-
-        // In place of Started, for a source that joins the run on its way (AchievementEvents.RunResumed).
-        public void Resumed(long gameMs) => Write(AchievementEvents.RunResumed, gameMs);
 
         // A floor begins (its first room, or a resumed floor played again from its start): the floor's counters end here.
         public void EnteredFloor(int floor, string floorId, long gameMs)
@@ -127,7 +128,7 @@ namespace Cryptforge.Progression.Achievements
         private void Write(string kind, long gameMs, string subject = null, string group = null, long value = 0, string[] tags = null)
         {
             _gameMs = Math.Max(_gameMs, gameMs);
-            _sink(new AchievementEvent(kind, RunId, ++_sequence, _gameMs, HeroId, FloorId, subject, null, group, value, tags));
+            _sink(new AchievementEvent(kind, RunId, ++_sequence, _gameMs, HeroId, FloorId, subject, null, group, value, tags, _partial));
         }
     }
 }

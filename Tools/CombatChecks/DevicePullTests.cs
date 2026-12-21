@@ -806,49 +806,40 @@ namespace Cryptforge.Tests
         [Test]
         public void AKilledAndResumedClimbIsReadAsOneRunWithItsResumes()
         {
-            string Skill(int floor) => $"\"ability_id\":\"ability_forge_burst\",\"floor_index\":{floor},\"room_index\":1,\"slot\":1";
             string[] lines =
             {
                 Event("s1", 1, 0, null, "session_start", "\"schema\":2", 2),
                 Event("s1", 2, 1, "s1-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\",\"ability_id\":\"ability_forge_burst\"", 2),
                 Event("s1", 3, 1, "s1-1", "room_start", Room(1, "combat"), 2),
                 Event("s1", 4, 2, "s1-1", "wave_start", "\"floor_index\":1,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
-                Event("s1", 5, 200, "s1-1", "ability_used", Skill(1), 2),
-                Event("s1", 6, 300, "s1-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":280.000,\"rooms\":7", 2),
-                Event("s1", 7, 305, "s1-1", "ability_refused", Skill(1) + ",\"reason\":\"cooling\"", 2),
-                Event("s1", 8, 306, "s1-1", "extract_choice", "\"choice\":\"descend\",\"floor_index\":1", 2),
-                Event("s1", 9, 310, "s1-1", "room_start", Room(2, "combat"), 2),
-                Event("s1", 10, 320, "s1-1", "ability_used", Skill(2), 2),
-                Event("s1", 11, 321, "s1-1", "ability_wasted", Skill(2), 2),
-                Event("s1", 12, 330, "s1-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":2,\"room_index\":1,\"active_sec\":300.000", 2),
+                Event("s1", 5, 300, "s1-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":280.000,\"rooms\":7", 2),
+                Event("s1", 6, 310, "s1-1", "room_start", Room(2, "combat"), 2),
+                Event("s1", 7, 320, "s1-1", "ability_used", "\"ability_id\":\"ability_forge_burst\",\"floor_index\":2,\"room_index\":1,\"slot\":1", 2),
+                Event("s1", 8, 330, "s1-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":2,\"room_index\":1,\"active_sec\":300.000", 2),
                 // The next launch resumes floor 2 from its start; the climb's clock goes on from the gate's 280 s.
                 Event("s2", 1, 400, null, "session_start", "\"schema\":2", 2),
                 Event("s2", 2, 405, "s1-1", "run_resume", "\"floor_index\":2,\"start_floor\":1,\"hero_id\":\"hero_vanguard\",\"seed\":5,\"tier\":\"forged\",\"run_level\":12", 2),
                 Event("s2", 3, 405, "s1-1", "room_start", Room(2, "combat"), 2),
                 Event("s2", 4, 406, "s1-1", "wave_start", "\"floor_index\":2,\"room_index\":1,\"wave_index\":1,\"enemy_count\":2", 2),
-                Event("s2", 5, 500, "s1-1", "ability_used", Skill(2), 2),
-                Event("s2", 6, 700, "s1-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":270.000,\"rooms\":6", 2),
-                Event("s2", 7, 705, "s1-1", "room_start", Room(3, "swarm"), 2),
-                Event("s2", 8, 775, "s1-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":68.000,\"rooms\":1", 2),
-                Event("s2", 9, 776, "s1-1", "run_end",
-                    "\"result\":\"victory\",\"cause\":\"cleared\",\"floors_completed\":3,\"active_sec\":618.000,\"skill_1_uses\":2", 2),
-                // Ilya's climb: floors 1 and 2, killed on floor 3 (its log holds no Descend's line).
-                Event("s2", 10, 800, "s2-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_cinder_arcanist\"", 2),
-                Event("s2", 11, 800, "s2-1", "room_start", Room(1, "combat"), 2),
-                Event("s2", 12, 1070, "s2-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":265.000,\"rooms\":7", 2),
-                Event("s2", 13, 1080, "s2-1", "room_start", Room(2, "combat"), 2),
-                Event("s2", 14, 1100, "s2-1", "ability_used", Skill(2), 2),
-                Event("s2", 15, 1330, "s2-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":250.000,\"rooms\":6", 2),
-                Event("s2", 16, 1340, "s2-1", "room_start", Room(3, "swarm"), 2),
-                Event("s2", 17, 1350, "s2-1", "ability_used", Skill(3), 2),
-                Event("s2", 18, 1360, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":535.000", 2),
+                Event("s2", 5, 700, "s1-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":270.000,\"rooms\":6", 2),
+                Event("s2", 6, 705, "s1-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 7, 775, "s1-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":68.000,\"rooms\":1", 2),
+                Event("s2", 8, 776, "s1-1", "run_end",
+                    "\"result\":\"victory\",\"cause\":\"cleared\",\"floors_completed\":3,\"active_sec\":618.000,\"skill_1_uses\":0", 2),
+                // Ilya's climb: floors 1 and 2, killed on floor 3.
+                Event("s2", 9, 800, "s2-1", "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_cinder_arcanist\"", 2),
+                Event("s2", 10, 800, "s2-1", "room_start", Room(1, "combat"), 2),
+                Event("s2", 11, 1070, "s2-1", "floor_complete", "\"floor_index\":1,\"floor_id\":\"f1\",\"active_sec\":265.000,\"rooms\":7", 2),
+                Event("s2", 12, 1080, "s2-1", "room_start", Room(2, "combat"), 2),
+                Event("s2", 13, 1330, "s2-1", "floor_complete", "\"floor_index\":2,\"floor_id\":\"f2\",\"active_sec\":250.000,\"rooms\":6", 2),
+                Event("s2", 14, 1340, "s2-1", "room_start", Room(3, "swarm"), 2),
+                Event("s2", 15, 1360, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":535.000", 2),
                 // Resumed at floor 3, which it clears; killed at the gate before the Descend: the checkpoint is still floor 3's.
                 Event("s3", 1, 1500, null, "session_start", "\"schema\":2", 2),
                 Event("s3", 2, 1505, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
                 Event("s3", 3, 1505, "s2-1", "room_start", Room(3, "swarm"), 2),
-                Event("s3", 4, 1510, "s2-1", "ability_used", Skill(3), 2),
-                Event("s3", 5, 1545, "s2-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":40.000,\"rooms\":1", 2),
-                Event("s3", 6, 1550, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":560.000", 2),
+                Event("s3", 4, 1545, "s2-1", "floor_complete", "\"floor_index\":3,\"floor_id\":\"floor_final_swarm\",\"active_sec\":40.000,\"rooms\":1", 2),
+                Event("s3", 5, 1550, "s2-1", "run_interrupted", "\"reason\":\"scene_unloaded\",\"floor_index\":3,\"active_sec\":560.000", 2),
                 // Resumed at floor 3 again, and dies on it to the pit.
                 Event("s4", 1, 1700, null, "session_start", "\"schema\":2", 2),
                 Event("s4", 2, 1705, "s2-1", "run_resume", "\"floor_index\":3,\"start_floor\":1,\"hero_id\":\"hero_cinder_arcanist\",\"seed\":7,\"tier\":\"forged\",\"run_level\":20", 2),
@@ -879,8 +870,7 @@ namespace Cryptforge.Tests
                 Assert.That(vanguard.Cleared, Is.EqualTo(new[] { (1, 280f), (2, 270f), (3, 68f) }), "Floor 2 once: its replay's.");
                 Assert.That((vanguard.Start, vanguard.End, vanguard.Seconds), Is.EqualTo((Day.AddSeconds(1), Day.AddSeconds(776), 618f)));
                 Assert.That(vanguard.FinaleStart, Is.EqualTo(Day.AddSeconds(705)));
-                Assert.That((vanguard.Skills[0].Uses, vanguard.Skills[0].Cooling, vanguard.Skills[0].Wasted), Is.EqualTo((2, 1, 0)),
-                    "Floor 1's and the replayed floor 2's, as run_end's: the use and the waste between the checkpoint and the kill were played again.");
+                Assert.That(vanguard.Skills[0].Uses, Is.Zero, "The use on floor 2 before the kill was played again: not in run_end's carried count.");
                 Assert.That(vanguard.Gaps, Is.EqualTo(new[] { (Day.AddSeconds(330), Day.AddSeconds(407)) }),
                     "From the killed part's last line to the resumed part's first wave and a second.");
                 DevicePull.RunRecord ilya = runs[1];
@@ -888,7 +878,6 @@ namespace Cryptforge.Tests
                 Assert.That((ilya.DiedFloor, ilya.DiedSeconds, ilya.Cause, ilya.Unfinished), Is.EqualTo((3, 85f, "killed_by:pit_eruption", false)),
                     "run_end's 600 s, the whole climb's, less floors 1 and 2.");
                 Assert.That(ilya.Gaps.Count, Is.EqualTo(2));
-                Assert.That(ilya.Skills[0].Uses, Is.EqualTo(1), "Floor 2's: both killed parts' on floor 3 are gone, told by their floor.");
 
                 FoundryGate.DeviceEvidence device = DevicePull.Read(new[] { folder });
                 Assert.That((device.Runs, device.ResumedRuns, device.Resumes, device.UnfinishedFloors), Is.EqualTo((2, 2, 3, 0)));
@@ -903,6 +892,118 @@ namespace Cryptforge.Tests
                     "In play before the kill and after the resume's opening; not while the app was dead or loading.");
                 Assert.That(FoundryGate.Section(Batches(), null, new FoundryGate.Evidence { Device = device }),
                     Does.Contain("2 runs of them killed and resumed (3 resumes), each read as one run"));
+                return 0;
+            });
+        }
+
+        // docs/73 section 8.8: the skills' tallies of the play between a resumed run's checkpoint and its kill are not the run's
+        // (that play was lost and played again), so what is counted is run_end's carried skill uses. Four kills: after floor
+        // 1's Descend, in the resumed part before its next gate, after floor 2's Descend, and on floor 3 with its checkpoint
+        // damaged, so the climb goes on from the backup, floor 2's.
+        [Test]
+        public void TheSkillUsesLostToAKillAreNotCounted()
+        {
+            const string Hero = "\"start_floor\":1,\"hero_id\":\"hero_vanguard\",\"seed\":5,\"tier\":\"forged\",\"run_level\":12";
+            var lines = new List<string>();
+            int seq = 0;
+            string session = "s1";
+            void Launch(string id, double at)
+            {
+                session = id;
+                seq = 0;
+                lines.Add(Event(session, ++seq, at, null, "session_start", "\"schema\":2", 2));
+            }
+            void Write(double at, string name, string fields) => lines.Add(Event(session, ++seq, at, "s1-1", name, fields, 2));
+            void Use(double at, int floor) => Write(at, "ability_used", $"\"ability_id\":\"ability_forge_burst\",\"floor_index\":{floor},\"room_index\":1,\"slot\":1");
+            void Refuse(double at, int floor) =>
+                Write(at, "ability_refused", $"\"slot\":1,\"ability_id\":\"ability_forge_burst\",\"reason\":\"cooling\",\"cooldown_sec\":2.000,\"floor_index\":{floor},\"room_index\":1");
+            void Descend(double at, int floor) => Write(at, "extract_choice", $"\"choice\":\"descend\",\"floor_index\":{floor}");
+
+            Launch("s1", 0);
+            Write(1, "run_start", "\"run_ordinal\":1,\"hero_id\":\"hero_vanguard\",\"ability_id\":\"ability_forge_burst\"");
+            Use(10, 1);
+            Use(20, 1);
+            Refuse(21, 1);
+            Descend(100, 1);
+            Use(110, 2);
+            Refuse(111, 2);
+            Launch("s2", 200);
+            Write(201, "run_resume", "\"floor_index\":2," + Hero);
+            Use(210, 2);
+            Launch("s3", 300);
+            Write(301, "run_resume", "\"floor_index\":2," + Hero);
+            Use(310, 2);
+            Descend(400, 2);
+            Use(410, 3);
+            Launch("s4", 500);
+            Write(501, "run_resume", "\"floor_index\":3," + Hero);
+            Use(510, 3);
+            Launch("s5", 600);
+            Write(601, "run_resume", "\"floor_index\":2," + Hero);
+            Use(610, 2);
+            Descend(650, 2);
+            Use(660, 3);
+            Write(700, "run_end", "\"result\":\"defeat\",\"cause\":\"killed\",\"floors_completed\":2,\"active_sec\":300.000,\"skill_1_uses\":4");
+
+            InTemp(root =>
+            {
+                string telemetry = Path.Combine(root, "device-20261217-120000", "telemetry");
+                Directory.CreateDirectory(telemetry);
+                File.WriteAllLines(Path.Combine(telemetry, "events.jsonl"), lines);
+                DevicePull.RunRecord run = DevicePull.Runs(DevicePull.ReadEvents(new[] { telemetry })).Single();
+                Assert.That((run.Resumes, run.Skills[0].Uses, run.Skills[0].Cooling), Is.EqualTo((4, 4, 1)), "run_end's skill_1_uses, and floor 1's refusal alone");
+                return 0;
+            });
+        }
+
+        // docs/73 section 8.8: the pull script's count by eye. A run is interrupted when its last run line is run_interrupted: a
+        // run killed hard (no run_interrupted written), resumed, then left for good is one, where run_interrupted lines less
+        // run_resume lines made none; one interrupted, resumed and ended is not. Its own session comes first though the phone's
+        // clock went back a day before the resume.
+        [Test]
+        public void ThePullScriptReadsAnInterruptedRunByItsLastLine()
+        {
+            string script = Path.Combine(Samples(), "..", "..", "Device", "Pull-DeviceEvidence.ps1");
+            InTemp(root =>
+            {
+                string folder = Path.Combine(root, "device-20261217-120000");
+                Directory.CreateDirectory(Path.Combine(folder, "telemetry"));
+                const string Resume = "\"floor_index\":2,\"hero_id\":\"hero_vanguard\"";
+                const string Left = "\"reason\":\"scene_unloaded\",\"active_sec\":60.000";
+                File.WriteAllLines(Path.Combine(folder, "telemetry", "events.1.jsonl"), new[]
+                {
+                    Event("s1", 1, 1, "s1-1", "run_start", "\"hero_id\":\"hero_vanguard\"", 2),
+                    Event("s1", 2, 90, "s1-2", "run_start", "\"hero_id\":\"hero_vanguard\"", 2),
+                    Event("s1", 3, 100, "s1-2", "run_interrupted", Left, 2),
+                    Event("s1", 4, 110, "s1-3", "run_start", "\"hero_id\":\"hero_vanguard\"", 2)
+                });
+                File.WriteAllLines(Path.Combine(folder, "telemetry", "events.jsonl"), new[]
+                {
+                    Event("s2", 1, -86400, "s1-1", "run_resume", Resume, 2),
+                    Event("s2", 2, -86300, "s1-1", "run_interrupted", Left, 2),
+                    Event("s2", 3, -86200, "s1-2", "run_resume", Resume, 2),
+                    Event("s2", 4, -86100, "s1-2", "run_end", "\"result\":\"defeat\",\"cause\":\"killed\"", 2)
+                });
+                var start = new System.Diagnostics.ProcessStartInfo("pwsh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+                foreach (string argument in new[] { "-NoProfile", "-File", script, "-FromFolder", folder })
+                    start.ArgumentList.Add(argument);
+                System.Diagnostics.Process process = null;
+                try
+                {
+                    process = System.Diagnostics.Process.Start(start);
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    Assert.Ignore("No PowerShell 7 (pwsh) here: the script cannot run.");
+                }
+                using (process)
+                {
+                    System.Threading.Tasks.Task<string> errors = process.StandardError.ReadToEndAsync();
+                    string output = process.StandardOutput.ReadToEnd();
+                    process.WaitForExit();
+                    Assert.That(process.ExitCode, Is.Zero, errors.Result);
+                    Assert.That(output, Does.Contain("runs begun: hero_vanguard 3; ended: defeat 1, interrupted 1;"));
+                }
                 return 0;
             });
         }

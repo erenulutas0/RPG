@@ -94,7 +94,7 @@ namespace Cryptforge.Tests
             Assert.That(encounters.IsGateExitOpen, Is.True, "Floor 1's gate opens as its wave falls.");
             yield return FoundryRunDriver.WalkOutOfTheGate(setup, hero);
             yield return FoundryRunDriver.UntilCheckpoint(setup, hero);
-            // docs/75 section 15: the unlocks' feats so far and the skills' counts go down the gate too.
+            // docs/75 section 16: the unlocks' feats so far and the skills' counts go down the gate too.
             setup.Feats.TookSlam();
             setup.Feats.Struck(HeroUnlock.StrikeKills);
             setup.Feats.FelledElite(1f);

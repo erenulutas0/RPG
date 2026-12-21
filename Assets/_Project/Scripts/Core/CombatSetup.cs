@@ -18,7 +18,7 @@ namespace Cryptforge.Core
 {
     // Scene composition and run lifecycle: which services exist, and what ends or continues the run.
     // Combat and presentation own their own updates/events.
-    public sealed class CombatSetup : MonoBehaviour
+    public sealed partial class CombatSetup : MonoBehaviour
     {
         [SerializeField] private HeroDefinition _heroDefinition;
         // Every playable hero, the default first; the profile's choice picks one (docs/45, the Cinder Arcanist).
@@ -58,6 +58,8 @@ namespace Cryptforge.Core
         private bool _timeFrozen;
         private bool _restarting;
         private RunTelemetryBridge _telemetry;
+        // The achievements earned as this run is played (development/achievements.txt); null without the switch.
+        public AchievementService Achievements { get; private set; }
         // A deeper start's level-ups are open: the first wave waits for the last of them (OnChoicesChanged).
         private bool _firstWaveAfterChoices;
         // What Ember Memory's burns tick at: the gear's burn-damage factor (GearStats.BurnFactor), 1 without one.
@@ -84,6 +86,8 @@ namespace Cryptforge.Core
         public DifficultyTier Tier { get; private set; }
         // The map choice is open: the first wave and the run's telemetry wait for a map (StartOnMap).
         public bool IsChoosingMap { get; private set; }
+        // The new player's guidance and its record beside the profile (development/first-run.txt); null without the switch.
+        public FirstRunStore FirstRun { get; private set; }
         // The language this scene's words were made in (docs/60): the level-up cards, the weapons' and the tomes' among
         // them, were named as it loaded (a relic's words are read as they are shown, RelicOption). The map choice's toggle
         // may change it before the run starts; StartOnMap then loads the scene again, so the whole run speaks the language
@@ -252,6 +256,9 @@ namespace Cryptforge.Core
             _profileStore = new ProfileStore(ProfileLocation.Resolve());
             Profile = _profileStore.LoadSession();
             DeepestFloorClearedAtStart = Profile.DeepestFloorCleared;
+            if (DevelopmentStart.FirstRun())
+                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.LastLoadStatus == ProfileLoadStatus.New,
+                    DevelopmentStart.FirstRunReplay());
             ReportLoadProblems();
             TellProfileState();
             Relics = new RelicShop(Profile, relics);
@@ -319,7 +326,7 @@ namespace Cryptforge.Core
             // Right after the bank's deposit and before any view: the result is written once more, and ResultSaved says
             // whether that write landed (docs/58 3.1: no video before the run is saved).
             Run.Ended += SaveResult;
-            // docs/75 sections 9 and 15 (development/resume.txt): then the climb's checkpoint is dropped. Not before: a kill
+            // docs/75 sections 9 and 16 (development/resume.txt): then the climb's checkpoint is dropped. Not before: a kill
             // between the two would lose the end's deposit and the climb both. A kill after the save leaves a checkpoint the
             // profile's climb ledger refuses (ProfileGear.EndClimb, in the deposit's save). Nothing without the switch.
             if (_climb != null)
@@ -427,15 +434,28 @@ namespace Cryptforge.Core
             // until the player taps a map.
             // A resumed climb began where its checkpoint says, and goes on at the checkpoint's floor without the choice.
             StartFloor = IsResumedClimb ? _resume.startFloor : _encounters.ResolveStartFloor(wanted);
-            IsChoosingMap = wanted <= 0 && !IsResumedClimb && DevelopmentStart.OffersMapChoice();
+            // A new player's very first launch has one map and one hero open, so it starts there at once (FirstRunRecord).
+            IsChoosingMap = wanted <= 0 && !IsResumedClimb && DevelopmentStart.OffersMapChoice() &&
+                            (FirstRun == null || !FirstRun.Record.SkipsMapChoice);
             // Nothing runs while the map is chosen, so nothing can be paused (BeginRun lets go), and the phone's screen
             // keeps its own timeout.
             Pause.SetAwaitingStart(IsChoosingMap);
             if (IsChoosingMap)
                 LetScreenSleep();
+            // docs/75 section 15: a resumed climb that asks first stands restored and frozen under the resume offer.
+            HoldForTheResumeOffer();
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
+            // docs/76 section 3.2 (development/achievements.txt): before this root's own reactions, as telemetry, so a kill or
+            // a cleared floor counts before the run can end on it. Null, and nothing counted, without the switch.
+            if (DevelopmentStart.Achievements())
+                Achievements = AchievementService.Attach(this, _hero, _attack, _ability);
+            if (FirstRun != null)
+            {
+                telemetry.WatchFirstRun(FirstRun.Record);
+                gameObject.AddComponent<FirstRunGuideView>().Initialize(this, _ability, movement);
+            }
             gameObject.AddComponent<ExitSealView>().Initialize(this, _text);
             gameObject.AddComponent<BossRevealView>().Initialize(this, movement);
             gameObject.AddComponent<GroundDropView>().Initialize(Drops, Run, _hero.transform, _groundRewardSprite, _encounters, _groundExperienceSprite,
@@ -452,7 +472,7 @@ namespace Cryptforge.Core
             _encounters.FloorCleared += OnFloorCleared;
             // docs/67: the danger curve and the horde's pay past the clock, before the first horde begins (null: today's).
             _encounters.Progression = Progression;
-            if (!IsChoosingMap)
+            if (!IsChoosingMap && !IsOfferingResume)
                 BeginRun();
             // A resumed climb never catches up (its level-ups are in the restored state) and plays no arrival: it enters the
             // checkpoint's floor as a deeper start does, its first encounter held until the floor's state is set back.
@@ -607,10 +627,15 @@ namespace Cryptforge.Core
             // hero's health, the run's level and the weapons picked up, and writes nothing to any of them.
             _hero.gameObject.AddComponent<HeroFeelView>().Initialize(_attack, _hero, Run, Upgrades);
             telemetry.WatchFoundry(Altars, Pit, () => HeroStats.Difficulty);
+            if (Achievements != null)
+                Achievements.WatchFoundry(Altars, Pit, Warden);
             if (movement != null && DevelopmentStart.Autopilot())
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
                 gameObject.AddComponent<MapChoiceView>().Initialize(this, movement);
+            // docs/75 section 15: over it, why a kept climb was not resumed. Nothing without a refused checkpoint.
+            if (IsChoosingMap)
+                OpenResumeOffer();
             // Last, with every view and service wired: a resumed climb's floor set back and its first wave let in
             // (FinishResume); a deeper start's level-ups open the level-up panel one after another, and the first wave waits
             // until the last is chosen (OnChoicesChanged).
@@ -702,7 +727,12 @@ namespace Cryptforge.Core
             if (IsResumedClimb)
                 RestoreClimbStep(() => _telemetry.Resume(RunId, _resumeCheckpoint.Floor, _resume.telemetry));
             else
+            {
                 _telemetry.Begin();
+                FirstRun?.BeginRun();
+            }
+            if (Achievements != null)
+                Achievements.Begin(RunId, IsResumedClimb);
             MonetisationRuntime.BeginRun();
         }
 
@@ -1554,7 +1584,7 @@ namespace Cryptforge.Core
         // LastStrikeFelled), and the elite leaders felled within HeroUnlock.SwiftEliteSeconds of their wave walking in. Each
         // is counted only while a hero on the roster asks for it and is still locked - behind its development switch - so
         // every other run listens to nothing new.
-        // A resumed climb's are the whole climb's (docs/75 section 15).
+        // A resumed climb's are the whole climb's (docs/75 section 16).
         internal UnlockFeats Feats { get; } = new UnlockFeats();
         private Health _eliteWatched;
         private float _eliteSince;
@@ -1698,7 +1728,7 @@ namespace Cryptforge.Core
         internal ClimbCheckpoints Climb => _climb;
 
         // docs/75 sections 9 and 11: the gate's checkpoint (development/resume.txt only), every section of the run's state
-        // filled by its owner's CaptureClimb. A failed capture or write leaves the last gate's (docs/75 section 15).
+        // filled by its owner's CaptureClimb. A failed capture or write leaves the last gate's (docs/75 section 16).
         private void WriteClimbCheckpoint()
         {
             if (_climb == null)
@@ -1781,7 +1811,7 @@ namespace Cryptforge.Core
             // docs/75 section 13: the run's telemetry counters, so a resumed run's run_end counts the whole climb.
             if (_telemetry != null)
                 state.telemetry = _telemetry.CaptureClimb();
-            // docs/75 section 15: the unlocks' feats, and the kits', the skills' and the shared weapons' counts for run_end.
+            // docs/75 section 16: the unlocks' feats, and the kits', the skills' and the shared weapons' counts for run_end.
             state.feats = Feats.CaptureClimb();
             Kit?.CaptureClimb(state.counters);
             _ability.CaptureClimb(state.counters);
@@ -1801,6 +1831,7 @@ namespace Cryptforge.Core
             if (read == CheckpointRead.None)
                 return false;
             string problem = ResumeProblem(read, checkpoint, out ClimbStateData state, out hero, out tier);
+            NoteClimbFound(read, checkpoint, problem == null);
             if (problem != null)
             {
                 Debug.LogWarning($"[Climb] the checkpoint was not resumed ({problem}): a fresh run starts.", this);
@@ -1833,7 +1864,7 @@ namespace Cryptforge.Core
             hero = ChooseHero(checkpoint.HeroId);
             if (hero == null || hero.Id != checkpoint.HeroId)
                 return $"hero '{checkpoint.HeroId}' is not playable";
-            // docs/75 sections 14 and 15: another climb's checkpoint, or one whose deletion failed as its run ended.
+            // docs/75 sections 14 and 16: another climb's checkpoint, or one whose deletion failed as its run ended.
             string ledger = ClimbResumeRule.LedgerProblem(Profile.Gear, _profileStore.RevisionInHand, checkpoint.Seed, state);
             if (ledger != null)
                 return ledger;
@@ -1872,7 +1903,7 @@ namespace Cryptforge.Core
             catch (Exception exception)
             {
                 // Whatever it was: half a run restored is never played, and the same checkpoint is not tried again this
-                // session even if its file cannot be deleted (docs/75 section 15).
+                // session even if its file cannot be deleted (docs/75 section 16).
                 _resumeFailed = true;
                 _climb.Refuse(_resumeCheckpoint);
                 Debug.LogWarning($"[Climb] the checkpoint for floor {_resumeCheckpoint.Floor} could not be restored " +
@@ -1936,8 +1967,7 @@ namespace Cryptforge.Core
         // above it (the floor it began on, the rooms behind it, the encounters' count and clock, the halls checked), the hero
         // where it stood at the gate (before the first wave forms round it), the pit's clock and the chests. The Outworks'
         // channel (a static, docs/75 section 4) is shut at every gate and stays as the load left it: ResumeProblem refuses a
-        // checkpoint that says it was open (docs/75 section 14). Then the first wave comes in, or waits for an offer the gate
-        // left open.
+        // checkpoint that says it was open (docs/75 section 14).
         private void FinishResume(HeroMovementInput movement)
         {
             RestoreClimbStep(() =>
@@ -1953,6 +1983,17 @@ namespace Cryptforge.Core
                     Pit.Clock.RestoreClimb(state.pitSecondsBits);
                 Chests()?.RestoreClimb(state.chest);
             });
+            // docs/75 section 15: the player is asked first; Resume goes on from here (AnswerResumeOffer).
+            if (IsOfferingResume)
+                OpenResumeOffer();
+            else
+                GoOnWithTheClimb();
+        }
+
+        // The restored climb's first wave comes in, or waits for an offer the gate left open; a restore that failed loads the
+        // scene again for a fresh run.
+        private void GoOnWithTheClimb()
+        {
             if (_resumeFailed)
             {
                 RestartRun();

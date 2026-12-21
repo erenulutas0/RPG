@@ -16,7 +16,7 @@ namespace Cryptforge.Save
 
         // The checkpoints whose restore failed in this session (Refuse), by folder and text. Dropping one may fail - the file
         // held or read only - and the scene loads again for a fresh run, which would read it, fail and load again for ever
-        // (docs/75 section 15). Held for the session alone: another launch may try again.
+        // (docs/75 section 16). Held for the session alone: another launch may try again.
         private static readonly HashSet<string> Refused = new HashSet<string>(StringComparer.Ordinal);
 
         private readonly SmallSaveFile _file;

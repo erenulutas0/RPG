@@ -413,8 +413,9 @@ namespace Cryptforge.Tests
         // run_interrupted). Those lines - a later session's, from its run_resume on - are the run's too, read after the
         // parts before them: the killed part's run_interrupted is then no end, and the run is read once with its resumes
         // counted. The floor resumed is played again from its start, so what an earlier part logged of it and below is
-        // dropped at the run_resume, and the skills' lines after its checkpoint - the Descend above it - with it; the counters
-        // run_end writes (floors_completed, active_sec) are the whole climb's, carried through the checkpoint.
+        // dropped at the run_resume; the counters run_end writes (floors_completed, active_sec) are the whole climb's,
+        // carried through the checkpoint. The skills' lines between the checkpoint and the kill are dropped with it
+        // (Standing), so the tallies are what run_end's carried skill uses say.
         public static List<RunRecord> Runs(IEnumerable<TelemetryEvent> events)
         {
             List<TelemetryEvent> all = events.ToList();
@@ -437,13 +438,10 @@ namespace Cryptforge.Tests
                 int floor = 0, lastCleared = 0;
                 float clearedSeconds = 0f;
                 DateTime? firstWave = null;
-                // The skills' lines, and how many there were at each gate's Descend (by the floor below it): where a climb
-                // resumed at that floor goes on from.
-                var skillLines = new List<TelemetryEvent>();
-                var atGate = new Dictionary<int, int>();
                 // The resumed parts: where each began, the line before it, and its first wave.
                 var parts = new List<(DateTime From, DateTime Start, DateTime? FirstWave)>();
                 DateTime previous = lines[0].Utc;
+                HashSet<TelemetryEvent> standing = Standing(lines);
                 foreach (TelemetryEvent e in lines)
                 {
                     JsonElement f = e.Fields;
@@ -469,11 +467,36 @@ namespace Cryptforge.Tests
                         case "ability_refused":
                         case "ability_wasted":
                         case "stick_on_button":
-                            skillLines.Add(e);
-                            break;
-                        case "extract_choice":
-                            if (Text(f, "choice") == "descend")
-                                atGate[Int(f, "floor_index", floor) + 1] = skillLines.Count;
+                            int slot = SlotOf(e);
+                            if (slot == 0 || !standing.Contains(e))
+                                break;
+                            SkillTally tally = run.Skills[slot - 1];
+                            if (e.Name == "ability_used")
+                                tally.Uses++;
+                            else if (e.Name == "ability_wasted")
+                                tally.Wasted++;
+                            else if (e.Name == "stick_on_button")
+                            {
+                                tally.Drags++;
+                                if (!(f.TryGetProperty("stick_held", out JsonElement held) && held.ValueKind == JsonValueKind.True))
+                                    tally.DragsOneThumb++;
+                            }
+                            else
+                                switch (Text(f, "reason"))
+                                {
+                                    case "held":
+                                        tally.Held++;
+                                        break;
+                                    case "locked":
+                                        tally.Locked++;
+                                        break;
+                                    case "planted":
+                                        tally.Planted++;
+                                        break;
+                                    default:
+                                        tally.Cooling++;
+                                        break;
+                                }
                             break;
                         case "room_start":
                             floor = Int(f, "floor_index", floor);
@@ -540,13 +563,6 @@ namespace Cryptforge.Tests
                                 clearedSeconds = run.Cleared.Sum(c => c.Seconds);
                                 lastCleared = run.Cleared.Count > 0 ? run.Cleared.Max(c => c.Floor) : 0;
                                 floor = Math.Min(floor, resumedAt - 1);
-                                // No Descend in the log (it rotated away): by the lines' floors, and this resume is where
-                                // the next one at this floor goes on from.
-                                if (atGate.TryGetValue(resumedAt, out int uses))
-                                    skillLines.RemoveRange(uses, skillLines.Count - uses);
-                                else
-                                    skillLines.RemoveAll(s => Int(s.Fields, "floor_index", 0) >= resumedAt);
-                                atGate[resumedAt] = skillLines.Count;
                                 if (run.FinaleFloor >= resumedAt)
                                 {
                                     run.FinaleStart = null;
@@ -557,8 +573,6 @@ namespace Cryptforge.Tests
                     }
                     previous = e.Utc;
                 }
-                foreach (TelemetryEvent e in skillLines)
-                    Tally(run, e);
                 foreach ((DateTime from, DateTime start, DateTime? wave) in parts)
                     run.Gaps.Add((from, wave.HasValue && wave.Value >= start ? wave.Value.AddSeconds(WaveSettleSeconds) : start.AddSeconds(OpeningSeconds)));
                 if (run.Result != "defeat" && run.Result != "victory" && run.Result != "extracted" && floor > lastCleared)
@@ -571,42 +585,28 @@ namespace Cryptforge.Tests
             return runs.OrderBy(r => r.Start).ToList();
         }
 
-        // One skills line into its slot's tally.
-        private static void Tally(RunRecord run, TelemetryEvent e)
+        // The run's lines that stand once its resumes are read, as AchievementTelemetry.BeforeCheckpoint cuts them: at each
+        // run_resume (at floor F) the run so far keeps its lines up to the gate's Descend at floor F-1, or, resumed there before
+        // and killed again before the next gate, up to that run_resume; failing both, every line of floor F or deeper is dropped.
+        private static HashSet<TelemetryEvent> Standing(TelemetryEvent[] lines)
         {
-            int slot = SlotOf(e);
-            if (slot == 0)
-                return;
-            SkillTally tally = run.Skills[slot - 1];
-            switch (e.Name)
+            var kept = new List<TelemetryEvent>(lines.Length);
+            foreach (TelemetryEvent e in lines)
             {
-                case "ability_used":
-                    tally.Uses++;
-                    return;
-                case "ability_wasted":
-                    tally.Wasted++;
-                    return;
-                case "stick_on_button":
-                    tally.Drags++;
-                    if (!(e.Fields.TryGetProperty("stick_held", out JsonElement held) && held.ValueKind == JsonValueKind.True))
-                        tally.DragsOneThumb++;
-                    return;
+                if (e.Name == "run_resume")
+                {
+                    int resumedAt = Int(e.Fields, "floor_index", 0);
+                    int gate = kept.FindLastIndex(x =>
+                        (x.Name == "extract_choice" && Text(x.Fields, "choice") == "descend" && Int(x.Fields, "floor_index", 0) == resumedAt - 1) ||
+                        (x.Name == "run_resume" && Int(x.Fields, "floor_index", 0) == resumedAt));
+                    if (gate >= 0)
+                        kept.RemoveRange(gate + 1, kept.Count - gate - 1);
+                    else if (resumedAt > 0)
+                        kept.RemoveAll(x => Int(x.Fields, "floor_index", 0) >= resumedAt);
+                }
+                kept.Add(e);
             }
-            switch (Text(e.Fields, "reason"))
-            {
-                case "held":
-                    tally.Held++;
-                    break;
-                case "locked":
-                    tally.Locked++;
-                    break;
-                case "planted":
-                    tally.Planted++;
-                    break;
-                default:
-                    tally.Cooling++;
-                    break;
-            }
+            return new HashSet<TelemetryEvent>(kept);
         }
 
         // Whether the line's session began the run it names (TelemetrySession.BeginRun: "<session>-<ordinal>").

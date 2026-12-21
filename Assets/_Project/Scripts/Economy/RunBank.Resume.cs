@@ -10,7 +10,7 @@ namespace Cryptforge.Economy
     // floor cleared last), banked before the checkpoint was written: the run's end knows from it which floor its unbanked
     // part is (docs/75 section 14). The satchel is restored first (RunLoot.RestoreClimb).
     //
-    // docs/75 section 15: the profile read back may be older than the checkpoint - its last save failed (a full phone), or its
+    // docs/75 section 16: the profile read back may be older than the checkpoint - its last save failed (a full phone), or its
     // file was damaged and the backup is a save behind. The checkpoint then knows more: each gate's own deposit and each
     // item's loot moment. What the profile's climb ledger does not hold is banked as the climb is restored, once, so a good
     // checkpoint never loses what a gate had made safe.

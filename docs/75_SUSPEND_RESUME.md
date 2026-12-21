@@ -145,11 +145,12 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 |---|---|
 | `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
+| `Save.AchievementStore._unsavedDirectory`, `_unsavedText` | Nothing: the achievements' unsaved copy, their own file's (docs/76 section 5). |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
-| `Save.UnsavedProfile._directory`, `_json`, `_revision` | Nothing: the profile a save could not write, held for the next scene. A kill loses it; section 15 gives the climb's part of it back. |
+| `Save.UnsavedProfile._directory`, `_json`, `_revision` | Nothing: the profile a save could not write, held for the next scene. A kill loses it; section 16 gives the climb's part of it back. |
 
 One readonly set beside them, which the list does not show: `RunCheckpointStore.Refused`, the checkpoints whose restore failed
-in this session (section 15).
+in this session (section 16).
 
 The MonoBehaviour scripts the checks do not compile have a static of their own: `RunStartRequest` (a hand-off across a scene
 load). A resume goes through it (section 6) and must clear it after use, as a fresh start does.
@@ -178,7 +179,7 @@ load). A resume goes through it (section 6) and must clear it after use, as a fr
 
 ## 6. What the scene must do, file by file (for the lead)
 
-This is the plan as it was made. Sections 9-15 are what was built; section 15 changed two of its rules, when the checkpoint is
+This is the plan as it was made. Sections 9-16 are what was built; section 16 changed two of its rules, when the checkpoint is
 cleared and what a failed write leaves.
 
 Order: write at Descend after the deposits; at start, read before anything is built, then build the run and apply the state.
@@ -272,7 +273,7 @@ the envelope guards. The pure envelope does not care.
 | `AnOlderProfileBanksEverything` | another climb's ledger refused instead of started over |
 | `AGateBankedBeforeAKillDoesNotBankAgain` | the ledger (task 38's finding 4) |
 | `TheLedgerTravelsWithTheSave` | the ledger; the save's three fields |
-| `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (since section 15, `RestoreClimb`'s gates) |
+| `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (since section 16, `RestoreClimb`'s gates) |
 
 ## 9. The scene, step 1: the checkpoint is written (the lead, 2026-12-17)
 
@@ -283,8 +284,8 @@ release build writes nothing and plays as before.
   `Run.SecureGold()` and `Loot.Secure()`) and `DescendToNextFloor()`, so it names the floor below and that floor's earlier rooms and halls. A kill between the deposits and
   the write replays the floor above, and the ledger (section 8) keeps its gate from banking twice.
 - **Dropped as a run starts and as any run ends.** A fresh run clears the store in `Awake`. A death, the walk-out and an
-  Extract all clear it once their deposit is saved (section 15; until then `Run.Ending` did, before the deposit).
-- **A failed write leaves the last gate's** (section 15; until then it cleared the store). `ClimbCheckpoints.Write` catches,
+  Extract all clear it once their deposit is saved (section 16; until then `Run.Ending` did, before the deposit).
+- **A failed write leaves the last gate's** (section 16; until then it cleared the store). `ClimbCheckpoints.Write` catches,
   and the scene logs a warning.
 - **The state** is `Core/ClimbStateData` as JSON in the envelope's `State`. It holds (at step 1):
   - `RunState`'s six numbers;
@@ -364,7 +365,7 @@ Each class has a `Resume.cs` file of its own (`partial`), with an `internal` `Ca
 | `GroundDrops` | the next drop's serial, the magnet's first serial, both reaches. Also not in section 2 |
 | `EncounterProgress` | the encounters begun over the climb, the last one's clock, hits and wait. Also not in section 2 |
 | `RunLoot` | the stream's index (`RestoreMoments`), the secured arrays, the gift owed, the floor last cleared (the gate the bank's ledger knows), the items dropped |
-| `RunBank` | the ledger, through `RestoreLedger` (since section 15 each gate's own deposit, and the items stored and melted) |
+| `RunBank` | the ledger, through `RestoreLedger` (since section 16 each gate's own deposit, and the items stored and melted) |
 
 **Weapons picked up are put back by id.** `UpgradeService.RestoreClimb` makes each weapon past the starting one from its own
 card, adds it to the loadout and raises `WeaponAcquired`, so whoever drives or shows a weapon wires it afresh. Only then does
@@ -383,7 +384,7 @@ card, adds it to the loadout and raises `WeaponAcquired`, so whoever drives or s
 - **`UpgradeService.LastSelected`:** the offer the last pick came from. Telemetry and `RunFeedbackView` read it only as a pick
   is answered.
 - **`RunBank.ItemDeposits`:** the result screen's list of the items stored and melted. They are `ItemInstance`s with the
-  profile's uids. (Done in section 15: found again in the bag, no uid kept.)
+  profile's uids. (Done in section 16: found again in the bag, no uid kept.)
 - **`RunBank._gateFloor`, `_gateBanks`:** the gate's decision, made again at the next gate's first deposit from the profile's
   ledger.
 - **What the floor above leaves:** its enemies and packs, a strike's scratch (`WeaponRuntime._felled`), the kill reward's guard
@@ -680,9 +681,9 @@ take an existing run id, and a schema line. **Left for later.** (Done in section
 
   The resumed part writes no telemetry. (Done in sections 12-13.)
 - **The unlock feats' counts** (`SlamsTaken`, `ThreeKillStrikes`, `SwiftElites`) start again at 0. A hero whose feat is
-  checked at a later floor's clear needs the floors above counted again. (Done in section 15.)
+  checked at a later floor's clear needs the floors above counted again. (Done in section 16.)
 - **Leftovers of the floor above:** the Beaconkeeper's mark, the walk step's heading (it never changed a climb, section 10).
-- **As section 10:** `LastSelected`; `RunBank.ItemDeposits` (done in section 15).
+- **As section 10:** `LastSelected`; `RunBank.ItemDeposits` (done in section 16).
 - **The floor-kind decisions are not stored.** They are floor 1's, and a deeper start decides none.
   - A climb whose floor 1 played M1's new floor (`PlaysNewFloor`) resumes without the Bell's and the ash's services. They
     stand idle off that map anyway.
@@ -922,6 +923,8 @@ judged.
 
 `run_interrupted` and `run_resume` are counted by run id. A run's interrupted ends are its `run_interrupted` lines less its
 `run_resume` lines (never below 0: a process killed hard may write no `run_interrupted`). This works in any file order.
+(Since 2026-12-22 a run is interrupted when its last run line is: that subtraction hid one resumed after a hard kill and
+interrupted again.)
 Resumes get a line of their own, only when there are any. There are no tests of the repo's .ps1 scripts, so the script was
 run with `-FromFolder` on a small fixture:
 - a Vanguard climb killed on floor 2, resumed, won;
@@ -990,11 +993,11 @@ Nothing changes:
 - **The kit counters** (`HeroKitKeys`: the retort's, the arcs', the beacon's, the shared weapons' `run_end` keys) are the
   `HeroKit`s' own, not the recorder's: still the resumed part's (section 11).
 - **The skills' rate on the device.** `DevicePull` counts the killed part's skill uses after the Descend, whose seconds the
-  whole climb's `active_sec` leaves out: a slight overcount, only on resumed runs. (Fixed in section 15.)
+  whole climb's `active_sec` leaves out: a slight overcount, only on resumed runs. (Fixed in section 16.)
 - **A version 3 checkpoint** (written by an earlier build) is refused with section 11's warning and cleared, as any other
   version is; the envelope's game version already drops another build's checkpoint.
 - As section 12 for the rest: a restore that fails in `FinishResume` after `run_resume`, the chest left at the gate,
-  `LastSelected`, the tomes' badge order. (The unlock feats' counts and `ItemDeposits`: done in section 15.)
+  `LastSelected`, the tomes' badge order. (The unlock feats' counts and `ItemDeposits`: done in section 16.)
 
 ### For the lead to check in Unity
 
@@ -1109,7 +1112,7 @@ The amounts banked are those of before:
 - What changes is the number of saves: one per gate instead of up to two, and one at the end instead of up to three.
 - The ledger's end mark is written in every build's profile. It is read only by `ResumeProblem` and the bank.
 
-### Still not, or not read (both done in section 15)
+### Still not, or not read (both done in section 16)
 
 - **Telemetry's `run_bank` lines** report the run's own numbers (`GoldBanked`, secured plus kept). On a replayed floor's end
   the ledger holds that part back, and the lines still count it. This happens on resumed runs alone.
@@ -1121,7 +1124,69 @@ The amounts banked are those of before:
 - **PlayMode:** `ClimbCheckpointFlowTests` (all eight, three new), `FoundryClimbResumeFlowTests` (the Descend and the
   resume changed).
 
-## 15. Under fire, and the loose ends (docs/73 tasks 60 and 62, 2026-12-22): as built
+## 15. The resume offer (2026-12-22)
+
+Behind the same `development/resume.txt`, a start that finds a kept climb now asks first. This is option A of
+`ArtDirection/2026-12-17/resume-offer/README.md`, the recommended one, built so the owner can try it. The owner has not chosen
+between A, B and C, nor approved the words (docs/83 section 2). Without the file nothing here runs.
+
+### What the player sees
+
+- **The offer**, before the map choice: "Your climb was kept: floor N", the floor's picture and the hero's, the tier, a pip a
+  floor. Resume is large at the foot; New run is small above it, under a line saying it ends the kept climb.
+- **The question** New run opens: what is lost, what stays, and End climb inside the plate. Resume has not moved. The back
+  button returns to the offer; it does nothing on the other screens.
+- **The notice**, over the map choice, when a checkpoint is there and cannot be resumed: one reason (another version, a newer
+  version, damaged, or the game changed) and one button.
+
+### Where it opens
+
+Where the map choice would (`DevelopmentStart.OffersMapChoice`), never after a map was chosen. A start that a development file
+decides (`map-choice.txt` "off", a start floor, the autopilot) resumes at once and only logs a refusal, as sections 11-14 say:
+the existing resume tests are that path and are unchanged.
+
+A checkpoint the ledger says ended (section 14, finding 2) is dropped without a notice: the player ended that climb.
+
+### How it is built
+
+| File | What |
+|---|---|
+| `Core/ResumeOffer.cs` | The rules, pure: which screen, what a press, a double tap and the back button do. |
+| `UI/ResumeOfferLayout.cs`, `UI/ResumeOfferText.cs` | The rects and the words, pure. |
+| `UI/ResumeOfferView.cs` | The screen, from the screens' set and the choice cards' wells. |
+| `Core/CombatSetup.ResumeOffer.cs` | The scene's part: the hold and the answers. |
+
+- **The climb is restored in Awake whatever the answer**, and stands frozen under the offer (`RunPause.SetHeld`). Its telemetry,
+  its first wave and the screen's stay-awake begin with Resume, which needs no second load.
+- **End climb** marks the climb ended in the ledger and saves, then clears the checkpoint, then loads the scene. The mark comes
+  first: if the deletion fails, the next start refuses the checkpoint (section 14) instead of offering it again. The fresh scene
+  is any fresh run's. What the gates banked stays.
+- **A restore that throws** shows the notice over the frozen, half-restored scene; its button loads a fresh one.
+- **Double taps:** every screen, and the map choice or a card offer under a closed one, takes no press for .35 s or its own
+  delay; a return to the app starts the offer's again. End climb is not where New run was.
+- **A kill on the offer** keeps the checkpoint: only an answer changes anything.
+
+### Tests
+
+- `ResumeOfferTests` (EditMode and `Tools/CombatChecks`): the rules, the words, and the layout on four safe areas.
+  `RunPauseTests` has the hold.
+- `ResumeOfferFlowTests` (PlayMode): the offer to Resume; New run through the question to a fresh start, with the checkpoint and
+  the ledger; a restore that fails; a damaged and another build's checkpoint; no checkpoint. **Written with Unity down: compiled,
+  not run.**
+- `ArtDirection/2026-12-22/resume-offer-built/` holds drawings from the code's rects and the game's atlases, not captures.
+
+### Not done
+
+- No telemetry line says a climb was declined. A `run_declined` event would need the schema and the server; it is worth it only
+  if the offer ships.
+
+### For the lead to check in Unity
+
+- **PlayMode:** `ResumeOfferFlowTests`, then `ClimbCheckpointFlowTests`, `FoundryClimbResumeFlowTests`, `MapChoiceFlowTests` and
+  the pause's and the level-up panel's flow tests (`RunPause`, `CombatSetup` and two views changed).
+- **On the phone:** the back button on all three screens, and the offer's first frames.
+
+## 16. Under fire, and the loose ends (docs/73 tasks 60 and 62, 2026-12-22): as built
 
 Everything here is behind `development/resume.txt`, as sections 9-14. `ClimbStateData.CurrentVersion` is 5; an older
 checkpoint is refused with section 11's warning and cleared. The profile's version did not move.
@@ -1187,16 +1252,13 @@ field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
 
 @@PROOF@@
 
-### The readers of a resumed run
+### What else reads a resume
 
-- **`AchievementTelemetry`** joins a run's own session first, whatever the phone's clock said, then the resumed parts by their
-  time. It cuts the run so far at the checkpoint a resume goes on from, which may be an older gate than the last (a damaged
-  checkpoint's backup). A run read from its `run_resume` alone begins with a `run_resumed` event, and `AchievementEngine` then
-  grants nothing that forbids something over the whole run (`ach_found_not_bought`, `ach_the_unpaid_debt`).
-  `run_end`'s evolutions are read up to 100.
-- **`DevicePull`** cuts the skills' tallies back to the checkpoint at each `run_resume`.
-- **`Pull-DeviceEvidence.ps1`** counts a run as interrupted when the last of its begin, resume, interrupt and end lines is a
-  `run_interrupted`. A process killed outright writes none, and the old subtraction then hid an interrupted run.
+- **The telemetry's readers.** A climb can go on from an older gate than its last resume's: the newer checkpoint damaged, or not
+  written (fault 3). `AchievementTelemetry` and `DevicePull` cut each part by itself and counted the floor between twice. They now
+  cut the run so far. (The other points of docs/73 section 8.8 are in docs/76 section 3.1.)
+- **The resume offer** (section 15). A restore that failed is told once. The fresh start after it, finding the same undeletable
+  file (`Refused`), says nothing more.
 
 ### Decided here, for the lead to know
 

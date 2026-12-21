@@ -2,7 +2,7 @@ using Cryptforge.Core;
 
 namespace Cryptforge.Combat
 {
-    // docs/75 section 15 (development/resume.txt): what each hero's kit did over the climb before its gate, for run_end's keys
+    // docs/75 section 16 (development/resume.txt): what each hero's kit did over the climb before its gate, for run_end's keys
     // alone, into the checkpoint and back. What the fight reads (the retort's bank, the kindling) is RetortState's and
     // KindleState's own; the enemy marked is gone with its floor.
     public abstract partial class HeroKit

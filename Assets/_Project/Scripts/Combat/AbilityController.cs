@@ -217,6 +217,22 @@ namespace Cryptforge.Combat
         // The runtime in slot 1, 2 or 3; null for an empty slot.
         public AbilityRuntime SkillAt(int slot) => slot >= 1 && slot <= SlotCount ? _slots[slot - 1] : null;
 
+        // Whether any living enemy - a burning one, for a skill only fire feeds - stands within the slot's own reach now, as a
+        // tap would collect them: the new player's skill hint waits for one (FirstRunGuideView).
+        internal bool HasTargetInReach(int slot)
+        {
+            AbilityRuntime ability = SkillAt(slot);
+            if (ability == null || _targeting == null)
+                return false;
+            _targeting.CollectNear(_owner, ability.Radius, _targets);
+            bool found = false;
+            for (int i = 0; i < _targets.Count && !found; i++)
+                found = ability.Kind != AbilityKind.Vent ||
+                        (_targets[i] is Health enemy && enemy.TryGetComponent(out BurnStatus burn) && burn.IsBurning);
+            _targets.Clear();
+            return found;
+        }
+
         // The runtime of the first slot carrying a skill of kind; null with none (docs/46's Riftblade wires its Quicksilver
         // Flurry and Mirror Riposte by kind, wherever the hero asset slots them).
         public AbilityRuntime SkillOf(AbilityKind kind)
@@ -246,6 +262,12 @@ namespace Cryptforge.Combat
 
         private Vector2 _pressHeading;
 
+        // The skill striking right now (its enemies fall inside TryUse, before Used or SkillUsed is raised), and what the
+        // last use reached at its press: -1 for a kind that reaches nothing then. For whoever counts "in one cast" (the
+        // achievements); nothing here reads them.
+        public AbilityRuntime Casting { get; private set; }
+        public int LastReached { get; private set; } = -1;
+
         // False while cooling down, for an empty slot, before Initialize, once the hero has fallen, while the fight is held
         // (FightHold), or for the Rush while the hero stands planted (HeroPlanted) or flies a jump (HeroAirborne): refused, it
         // neither strikes nor spends.
@@ -259,6 +281,7 @@ namespace Cryptforge.Combat
             bool used;
             // What the press reached in its own reach (Wasted): -1 for a kind that reaches nothing at the press.
             int reached = -1;
+            Casting = ability;
             switch (ability.Kind)
             {
                 case AbilityKind.Vent:
@@ -280,8 +303,10 @@ namespace Cryptforge.Combat
                         reached = Begin(ability);
                     break;
             }
+            Casting = null;
             if (!used)
                 return false;
+            LastReached = reached;
             if (slot == 1)
                 Used?.Invoke();
             else

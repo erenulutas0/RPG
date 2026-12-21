@@ -511,7 +511,7 @@ namespace Cryptforge.Tests
                 }
         }
 
-        // ---- docs/75 section 15 (docs/73 tasks 60 and 62): the bank's lists and sums over a resume ------------------------
+        // ---- docs/75 section 16 (docs/73 tasks 60 and 62): the bank's lists and sums over a resume ------------------------
 
         private static PlayerProfile WithAFullBag(int free)
         {

@@ -21,7 +21,7 @@ namespace Cryptforge.Core
     // docs/75 section 13 (step 2d, version 4): `telemetry`, RunTelemetry's counters at the gate (RunTelemetry.CaptureClimb),
     // so a resumed run's run_end counts the whole climb and its first_death names the install's run.
     //
-    // docs/75 section 15 (version 5): what the killed part did that only the run's end or a floor's clear reads - `feats`,
+    // docs/75 section 16 (version 5): what the killed part did that only the run's end or a floor's clear reads - `feats`,
     // `counters`, the items a full bag melted - and `gates`, each gate's own deposit, so a resume banks what the profile's
     // file lost and telemetry says what the profile really took.
     [Serializable]
@@ -64,7 +64,7 @@ namespace Cryptforge.Core
         public GateData[] gates = new GateData[0];
         public int[] lootItemsMelted = new int[0];
         // The profile as the checkpoint was written: its revision (ProfileStore.RevisionInHand; one read back at a lower one is
-        // an older copy) and the heroes unlocked in it, which that copy may lack (ClimbResumeRule, docs/75 section 15).
+        // an older copy) and the heroes unlocked in it, which that copy may lack (ClimbResumeRule, docs/75 section 16).
         public int profileRevision;
         public string[] unlockedHeroIds = new string[0];
 
@@ -103,7 +103,7 @@ namespace Cryptforge.Core
         // RunTelemetry's counters at the gate (docs/75 section 13); `held` false where the scene recorded nothing.
         public TelemetryData telemetry = new TelemetryData();
         // The hero unlocks' feats so far (UnlockFeats) and what the kit, the skills and the shared weapons did over the run
-        // (run_end's keys; docs/75 section 15).
+        // (run_end's keys; docs/75 section 16).
         public FeatsData feats = new FeatsData();
         public CountersData counters = new CountersData();
 
@@ -440,7 +440,7 @@ namespace Cryptforge.Core
     {
         public static int Of(float value) => BitConverter.SingleToInt32Bits(value);
         public static float Float(int bits) => BitConverter.Int32BitsToSingle(bits);
-        // A counter and a sum of a run's as a checkpoint holds them (docs/75 section 15): neither can be below 0.
+        // A counter and a sum of a run's as a checkpoint holds them (docs/75 section 16): neither can be below 0.
         public static int Count(int count) =>
             count >= 0 ? count : throw new ArgumentOutOfRangeException(nameof(count), "a counter below 0");
         public static float Sum(int bits)

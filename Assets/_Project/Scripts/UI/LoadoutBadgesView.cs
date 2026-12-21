@@ -73,6 +73,10 @@ namespace Cryptforge.UI
             public bool ShownEmpty;
         }
 
+        // An empty slot's share of its plate's and its strip's colour: EmptyAlpha, or HudLayout.Clear's under
+        // development/hud-clear.txt, which raises the name's smallest size too.
+        private float _emptyAlpha = EmptyAlpha;
+        private int _nameMinSize = 16;
         private CombatSetup _setup;
         private PrototypeTextDefinition _text;
         private RectTransform _row;
@@ -102,6 +106,11 @@ namespace Cryptforge.UI
         internal void Initialize(CombatSetup setup, PrototypeTextDefinition text, Text style)
         {
             _setup = setup; _text = text;
+            if (DevelopmentStart.HudClear())
+            {
+                _emptyAlpha = HudLayout.Clear.LoadoutEmptyAlpha;
+                _nameMinSize = HudLayout.Clear.LoadoutNameMinSize;
+            }
             UpgradeService upgrades = _setup.Upgrades;
             if (upgrades.WeaponCards != null)
                 for (int i = 0; i < upgrades.WeaponCards.Count; i++)
@@ -193,7 +202,7 @@ namespace Cryptforge.UI
             badge.Icon.enabled = false;
 
             // The name on top (y 3-31) and the level under it (y 31-67), so neither crowds the other or the strip.
-            badge.Name = Label("Name", rect, style, 1f, -3f, 28f, 24, 16, FontStyle.Normal);
+            badge.Name = Label("Name", rect, style, 1f, -3f, 28f, 24, _nameMinSize, FontStyle.Normal);
             badge.Level = Label("Level", rect, style, 0f, AccentHeight + 1f, 36f, 34, 24, FontStyle.Bold);
             ShowEmpty(badge);
             return badge;
@@ -385,7 +394,7 @@ namespace Cryptforge.UI
             badge.ShownEmpty = false;
         }
 
-        private static void ShowEmpty(Badge badge)
+        private void ShowEmpty(Badge badge)
         {
             if (badge.ShownEmpty)
                 return;
@@ -394,10 +403,10 @@ namespace Cryptforge.UI
             badge.Level.text = string.Empty;
             Arrange(badge, null);
             Color plate = badge.PlateColour;
-            plate.a *= EmptyAlpha;
+            plate.a *= _emptyAlpha;
             badge.Plate.color = plate;
             Color accent = badge.AccentColour;
-            accent.a *= EmptyAlpha;
+            accent.a *= _emptyAlpha;
             badge.Accent.color = accent;
             badge.ShownId = null;
             badge.Filled = false;

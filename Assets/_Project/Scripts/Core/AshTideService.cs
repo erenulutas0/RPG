@@ -29,6 +29,8 @@ namespace Cryptforge.Core
     // AshExposure. As he falls (ReleaseTide) the called front ebbs from where it stood at AstronomerRule.CallEbbUnitsPerSecond
     // on a clock of its own from the floor's last reading - the floor's horde, and its clock, go with him - slowing the walk
     // but draining nothing, until it is off the floor. Without his call nothing here differs from M1's tide.
+    // It runs after every strike of the frame and where the pit's does (AltarService says the whole order).
+    [DefaultExecutionOrder(13)]
     public sealed class AshTideService : MonoBehaviour
     {
         // The ash as the telemetry's killer (run_end's killed_by:ash_tide) when its drain fells the hero.

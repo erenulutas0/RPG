@@ -20,7 +20,7 @@ namespace Cryptforge.Analytics
         public RelicShop Relics;
         // The run's loot and the Anvil (docs/54); either may be null, and a run without them writes none of their lines.
         public Economy.RunLoot Loot;
-        // The run's bank, made before the recorder: the run_bank lines are what the profile really took (docs/75 section 15).
+        // The run's bank, made before the recorder: the run_bank lines are what the profile really took (docs/75 section 16).
         // Null in a test without one, whose lines are the run's own numbers.
         public Economy.RunBank Bank;
         public Anvil Anvil;

@@ -85,7 +85,7 @@ namespace Cryptforge.Tests
             Assert.That(BastionRule.Prevented(100f, plate), Is.EqualTo(100f * plate), "the plate keeps its share off a bare hit");
         }
 
-        // docs/75 section 15: every count of run_end's kit, skill and shared weapon keys goes through a checkpoint's text into a
+        // docs/75 section 16: every count of run_end's kit, skill and shared weapon keys goes through a checkpoint's text into a
         // resumed run's owners and out again, each its own (a field no owner carried would come back 0); a count or a sum that
         // is no run's is refused. Mirror Riposte's is CombatSetup's own.
         [Test]

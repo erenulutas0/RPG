@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Cryptforge.Tests
 {
-    // docs/73 task 62, the resume under fire (docs/75 section 15): the climb's checkpoint and the profile's climb ledger
+    // docs/73 task 62, the resume under fire (docs/75 section 16): the climb's checkpoint and the profile's climb ledger
     // together, on their real files (ProfileStore, ClimbCheckpoints), over a whole climb's gates, drops and end. The app is
     // killed at every step of every write - the temporary part written, whole, the backup gone, the file moved, the new one in
     // place - and at every deletion; a byte of any file is changed or its end cut; a save fails. What the next launch then

@@ -308,6 +308,8 @@ namespace Cryptforge.Tests
                 "Cryptforge.Localisation.Loc._chosen",
                 "Cryptforge.Localisation.Loc._override",
                 "Cryptforge.Localisation.Loc._table",
+                "Cryptforge.Save.AchievementStore._unsavedDirectory",
+                "Cryptforge.Save.AchievementStore._unsavedText",
                 "Cryptforge.Save.ArenaSaveStore._unsavedDirectory",
                 "Cryptforge.Save.ArenaSaveStore._unsavedText",
                 "Cryptforge.Save.UnsavedProfile._directory",

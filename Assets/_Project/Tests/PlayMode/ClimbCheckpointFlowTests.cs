@@ -336,7 +336,7 @@ namespace Cryptforge.Tests
             Assert.That(AnyCheckpointCopy(), Is.False, "The refused checkpoint is dropped.");
         }
 
-        // docs/75 section 15: a checkpoint that reads well and cannot be restored (it holds a card this build does not know),
+        // docs/75 section 16: a checkpoint that reads well and cannot be restored (it holds a card this build does not know),
         // its file held so that it cannot be deleted. The scene warns, loads again and starts a fresh run - once: the next load
         // finds the file, does not try it again, and stays.
         [UnityTest, Timeout(90000)]
@@ -383,7 +383,7 @@ namespace Cryptforge.Tests
             Assert.That(_encounters.IsFirstEncounterPending, Is.False, "It plays.");
         }
 
-        // docs/75 section 15: the end's deposit could not be written (a full phone). The checkpoint stays, so a kill then loses
+        // docs/75 section 16: the end's deposit could not be written (a full phone). The checkpoint stays, so a kill then loses
         // the end and not the climb.
         [UnityTest, Timeout(90000)]
         public IEnumerator AnEndThatCouldNotBeSavedKeepsTheCheckpoint()
@@ -410,7 +410,7 @@ namespace Cryptforge.Tests
             Assert.That(_encounters.FloorNumber, Is.EqualTo(2));
         }
 
-        // docs/75 section 15: the profile on disk is older than the checkpoint - the saves of the gate did not land, or its file
+        // docs/75 section 16: the profile on disk is older than the checkpoint - the saves of the gate did not land, or its file
         // was damaged and the backup is older. The climb goes on, and the gate's deposit comes from the checkpoint, once.
         [UnityTest, Timeout(90000)]
         public IEnumerator AGateTheProfilesFileLostIsBankedAsTheClimbGoesOn()

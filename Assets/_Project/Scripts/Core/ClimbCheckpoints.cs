@@ -7,7 +7,7 @@ namespace Cryptforge.Core
 {
     // docs/75 section 9: the climb's checkpoint in the scene, behind development/resume.txt (DevelopmentStart.Resume). The
     // scene writes one at each Descend after the gate's deposits (CombatSetup.WriteClimbCheckpoint) and clears it as a fresh
-    // run starts and as any run ends, once the end's deposit is on disk (docs/75 section 15). A write that fails leaves the
+    // run starts and as any run ends, once the end's deposit is on disk (docs/75 section 16). A write that fails leaves the
     // earlier gate's: its floors are then played again, and the profile's climb ledger banks no gate twice. docs/75 section 11:
     // CombatSetup.Awake reads it before anything is built and resumes the climb at its floor (CombatSetup.LoadClimb).
     public sealed class ClimbCheckpoints

@@ -222,6 +222,21 @@ namespace Cryptforge.Core
         public static readonly string[] DevelopmentHeroResourcePaths =
             { RiftbladeResourcePath, BastionResourcePath, VoltwrightResourcePath, BeaconkeeperResourcePath };
 
+        // A development hero's definition's place in Resources by the hero's id ("hero_bastion" at ".../Hero_Bastion"),
+        // whether or not its switch is on; null for any other id. The arena draws a rival by it (ArenaScreen.Look): what may
+        // be played is the roster's alone (DevelopmentHeroOn).
+        public static string DevelopmentHeroResourcePath(string heroId)
+        {
+            if (string.IsNullOrEmpty(heroId))
+                return null;
+            foreach (string path in DevelopmentHeroResourcePaths)
+            {
+                if (path.EndsWith("/" + heroId, StringComparison.OrdinalIgnoreCase))
+                    return path;
+            }
+            return null;
+        }
+
         // Whether the development hero at index (DevelopmentHeroResourcePaths' order) is switched on.
         public static bool DevelopmentHeroOn(int index)
         {
@@ -247,11 +262,26 @@ namespace Cryptforge.Core
         // docs/70 measured. Only the Editor and a development build look; nothing without the file, so a release build, the
         // default batch and the simulation play the shipped pool.
         // docs/75 section 9: any text in it but "off" writes the climb's checkpoint at every Descend and clears it as a run
-        // starts and ends (ClimbCheckpoints). Nothing resumes from it yet. Only the Editor and a development build look;
-        // nothing without the file, so a release build writes no checkpoint.
+        // starts and ends (ClimbCheckpoints), and a start that finds one goes on with that climb (section 11). Where the map
+        // choice would open the player is asked first (ResumeOfferView, section 15). Only the Editor and a development build
+        // look; nothing without the file, so a release build writes no checkpoint and shows no offer.
         public const string ResumeFileName = "resume.txt";
         public static string ResumePath => PathOf(ResumeFileName);
         public static bool Resume() => SwitchOn(ResumeFileName);
+
+        // The new player's guidance (FirstRunGuide, the first-ten-minutes review of 2026-12-17): any text in it but "off"
+        // turns it on - the hints of a new profile's first runs, its first launch without the map choice, the stop cards'
+        // risk line and the first result's pointer. A text that begins with "new" ("new 1", "new 2") also takes this profile
+        // for a new player's, once for each distinct text, so the guidance can be looked at on a phone that has long been
+        // played. Only the Editor and a development build look; nothing without the file.
+        public const string FirstRunFileName = "first-run.txt";
+        public static string FirstRunPath => PathOf(FirstRunFileName);
+        public static bool FirstRun() => SwitchOn(FirstRunFileName);
+        public static string FirstRunReplay()
+        {
+            string line = ReadFirstLine(FirstRunFileName);
+            return line != null && line.StartsWith("new", StringComparison.Ordinal) ? line : null;
+        }
 
         public const string SharedWeaponsFileName = "shared-weapons.txt";
         public static string SharedWeaponsPath => PathOf(SharedWeaponsFileName);
@@ -269,6 +299,24 @@ namespace Cryptforge.Core
         public const string ArenaSixHeroesFileName = "arena-six.txt";
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
         public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
+
+        // docs/76 section 3.2 (docs/73 task 61): any text in it but "off" has the achievements earned as a run is played
+        // (AchievementService), told by a notice during it and by a card on the result screen, and listed on a page the Relic
+        // Forge opens (AchievementsView). They give a badge and nothing else, and are kept in a file of their own beside the
+        // profile (AchievementStore), which the profile never reads. Only the Editor and a development build look; nothing
+        // without the file, so a release build counts nothing, writes nothing and shows nothing of them.
+        public const string AchievementsFileName = "achievements.txt";
+        public static string AchievementsPath => PathOf(AchievementsFileName);
+        public static bool Achievements() => SwitchOn(AchievementsFileName);
+
+        // The readability fixes a player sees (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the battle HUD
+        // (HudClearView), the Forge and the Anvil use HudLayout.Clear's sizes and colours - the health bar ending beside the
+        // third skill's button, brighter room pips and experience bar, plates behind words over the world, larger small texts
+        // and minimums, the gold beside its coin. Read as each view starts. Only the Editor and a development build look;
+        // nothing without the file, so a release build and the default batch draw every screen as shipped.
+        public const string HudClearFileName = "hud-clear.txt";
+        public static string HudClearPath => PathOf(HudClearFileName);
+        public static bool HudClear() => SwitchOn(HudClearFileName);
 
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)

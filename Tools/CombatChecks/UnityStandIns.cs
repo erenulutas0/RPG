@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace UnityEngine
 {
     // The three names of UnityEngine that the profile's store and the climb's checkpoints use (ProfileStore, UnsavedProfile,
-    // ClimbCheckpoints), so the checks play the real files' reads and writes (docs/75 section 15). Everything else the checks
+    // ClimbCheckpoints), so the checks play the real files' reads and writes (docs/75 section 16). Everything else the checks
     // compile is engine free, and stays so: a script that needs more of the engine does not belong here.
     internal static class JsonUtility
     {

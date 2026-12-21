@@ -66,6 +66,8 @@ namespace Cryptforge.UI
         public int PendingCount => _pending.Count;
         // How many toasts this run has shown.
         public int ShownCount { get; private set; }
+        // Another line stands where the toast would (FirstRunGuideView's hint): the toast waits its turn.
+        internal System.Func<bool> Held { get; set; }
         internal RectTransform Plate => _plate;
         internal Text Label => _label;
 
@@ -109,7 +111,7 @@ namespace Cryptforge.UI
                 _group.alpha = Mathf.Min(1f, Mathf.Min(_elapsed / FadeIn, (ShowSeconds - _elapsed) / FadeOut));
                 return;
             }
-            if (_pending.Count == 0 || !RunIsLive)
+            if (_pending.Count == 0 || !RunIsLive || (Held != null && Held()))
                 return;
             _live += delta;
             if (_wait > 0f)
@@ -214,6 +216,15 @@ namespace Cryptforge.UI
             HudArtView hud = FindFirstObjectByType<HudArtView>();
             if (hud == null || !hud.UsesPaintedArt || hud.Art == null || hud.Art.BossNamePlate == null)
                 return;
+            // development/hud-clear.txt: the framed plate, as the achievements' toast wears one - the band fades out under the
+            // line's ends, over whatever flagstone lies there.
+            if (DevelopmentStart.HudClear() && hud.Art.Button != null)
+            {
+                _plateImage.sprite = hud.Art.Button;
+                _plateImage.type = Image.Type.Sliced;
+                _plateImage.color = new Color(1f, 1f, 1f, HudLayout.Clear.ToastPlateAlpha);
+                return;
+            }
             _plateImage.sprite = hud.Art.BossNamePlate;
             _plateImage.type = Image.Type.Simple;
             _plateImage.color = Color.white;

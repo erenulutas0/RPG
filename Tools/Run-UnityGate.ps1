@@ -72,14 +72,14 @@ for ($i = 0; $i -lt $parts.Count; $i++) {
 foreach ($run in $runs) { $run.Process.WaitForExit() }
 Write-Output "all parts ended after $([int]((Get-Date) - $started).TotalSeconds) s"
 
-$allPassed = $true
+$allPassed = $true; $allReported = $true
 $playTotal = 0; $playPassed = 0; $playSkipped = 0; $playFailed = 0
 $ran = @{}
 foreach ($run in $runs) {
   if (-not (Test-Path "$out/$($run.Name).xml")) {
     Write-Output "$($run.Name): no results file (exit $($run.Process.ExitCode))"
     Select-String -Path "$out/$($run.Name).log" -Pattern 'error CS|Exception|No valid Unity Editor license' | Select-Object -First 10 | ForEach-Object { Write-Output "  $($_.Line)" }
-    $allPassed = $false; continue
+    $allPassed = $false; $allReported = $false; continue
   }
   $result = ([xml](Get-Content "$out/$($run.Name).xml")).'test-run'
   Write-Output "$($run.Name): result=$($result.result) total=$($result.total) passed=$($result.passed) failed=$($result.failed) skipped=$($result.skipped) duration=$($result.duration)"
@@ -93,8 +93,8 @@ foreach ($run in $runs) {
 Write-Output "PlayMode together: total=$playTotal passed=$playPassed failed=$playFailed skipped=$playSkipped"
 $missed = @($classes | Where-Object { -not $ran.ContainsKey($_) })
 $known = @($times.Keys | Where-Object { -not $ran.ContainsKey($_) -and $_ -in $classes })
-if ($known) { Write-Output "FAIL these classes had tests in the last full run and ran none: $($known -join ', ')"; $allPassed = $false }
-elseif ($missed) { Write-Output "note: no test case came from $($missed -join ', ') (helpers, or a class the filter did not match)" }
+if ($known -and $allReported) { Write-Output "FAIL these classes had tests in the last full run and ran none: $($known -join ', ')"; $allPassed = $false }
+elseif ($missed -and $allReported) { Write-Output "note: no test case came from $($missed -join ', ') (helpers, or a class the filter did not match)" }
 if ($allPassed) { $ran | ConvertTo-Json | Set-Content "$out/playmode-times.json" }
 
 if (-not $allPassed) { Write-Output '--- a part failed; build skipped'; exit 1 }

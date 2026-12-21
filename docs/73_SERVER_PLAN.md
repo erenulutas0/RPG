@@ -389,3 +389,28 @@ re-reading B, is the lead's.
 - Server: the lead fixed the review's points on 2026-12-17 (branches lead-w70s1/s2) if they are on main; otherwise take them from
   the review: saves-only retention counting uploads, the /48 budget, `_noPlayGamesCode`, `RenewSecret`'s account check,
   `retry: false` on a 401, aborted requests as 499, codec v2 when it fits.
+
+## 9. The lead's night (2026-12-22)
+
+The second account never started the fifth list, so the lead takes it. **Do not start a task named here**; ask the lead first.
+Everything below a player can see sits behind a development switch, and what ships does not move. The owner chooses between the
+8.7 options later; where a switch now plays one of them, it is the design's own recommendation, built so that it can be tried.
+
+| Work | Tasks | Switch |
+|---|---|---|
+| Why parallel reads hang | 56 | - |
+| The boss band: floors 4-5's frame fitted, candidate B read again | 57, 47 | research only |
+| The resume's loose ends, and the resume under fire | 60, 62, part of 8.8 | `resume.txt` |
+| The resume offer's screen (option A) | 8.7 | `resume.txt` |
+| The achievements: progress, storage beside the profile, toast, result card, page | 61, 8.7 | `achievements.txt` (new) |
+| The HUD and Forge readability audit | - | touch areas on; the rest `hud-clear.txt` (new) |
+| The first ten minutes' guidance | - | `first-run.txt` (new) |
+| The six-hero arena page (option B), the rivals' own art, the four services' script order | 68, 69, 8.7 | `arena-six.txt` |
+| The server: `THREATS.md` tested, an attack on every endpoint, load and restore | 64, 63b | - |
+| The achievements in the closed test's report, the pulls' double counts, one HTML page | 65, part of 8.8 | - |
+| Mutants on the server's rules, then on what is new | 67, 70 | - |
+| Six bust portraits as a proposal (`ArtDirection/`, not committed) | 8.7 | - |
+| Second wave: 63a and 63d (attack the lead's work), 59, 58, 66 | as numbered | - |
+
+**Unity's license lapsed on 2026-12-18.** Until the owner renews it, nothing that touches `Assets/` reaches `main`: it waits on a
+local integration branch for the full gate. `Server/`, `Tools/` and `docs/` are pushed as their own tests pass.

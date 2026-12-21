@@ -30,7 +30,7 @@ namespace Cryptforge.Economy
         private int _gateFloor;
         private bool _gateBanks;
         // What each gate of the climb secured, in order, and whether the profile took it: the checkpoint carries them
-        // (docs/75 section 15).
+        // (docs/75 section 16).
         private readonly List<GateDeposit> _gates = new List<GateDeposit>();
         // Inside SecureGate: the run's and the satchel's events are the gate's one deposit, made after both.
         private bool _securingGate;
@@ -46,7 +46,7 @@ namespace Cryptforge.Economy
 
         public int Deposited { get; private set; }
         // What the profile did with the run's items: the ones a full bag melted, for the result screen. A resumed climb's are
-        // the whole climb's, the killed part's included (docs/75 section 15).
+        // the whole climb's, the killed part's included (docs/75 section 16).
         public LootDeposit ItemDeposits { get; } = new LootDeposit();
         // What the profile really took from this climb, for telemetry's run_bank lines: Deposited and the counts by kind less
         // what was only marked - a gate banked before a kill, whose deposit was the killed part's floor, not this one's.

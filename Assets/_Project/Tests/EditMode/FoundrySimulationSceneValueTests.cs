@@ -113,8 +113,9 @@ namespace Cryptforge.Tests
 
         // The scene's script order, as the simulation steps a frame (DescentSimulation.Foundry's header): the hero walks,
         // the encounter moves the packs and brings the gate boss out, the Warden's slam clock marks and holds the gate
-        // boss's weapon, and only then the default-order scripts - every AttackController, the hero's ability, the burns,
-        // the altars, the pit, the chest, the autopilot. While WardenSlamService had no order of its own Unity ran it before
+        // boss's weapon, and only then the default-order scripts - every AttackController, the hero's ability, the burns and
+        // bleeds - and after them, each in its place, the altars, the pit, the great bell, the ash, the chest and the
+        // autopilot (docs/80 d2: they shared the weapons' order, which Unity leaves open). While WardenSlamService had no order of its own Unity ran it before
         // or after the attackers as it pleased, and the Warden could swing on the frame its mark went down.
         [Test]
         public void TheScenesScriptOrderIsTheSimulations()
@@ -130,26 +131,42 @@ namespace Cryptforge.Tests
             // The Cinder Blooms' clocks step right after the mirrors, as the simulation's frame steps StepGloam after
             // StepVaults, and before every strike: an open Bloom's maul is held and a landing meets the bark as the clock stands.
             int gloam = ScriptOrder<GloamService>("Core/GloamService.cs");
+            // The new floors' own enemies act after the Blooms and before every strike (StepNewFloorEnemies,
+            // StepGloam's last step).
+            int acts = ScriptOrder<NewFloorEnemyService>("Core/NewFloorEnemyService.cs");
+            Assert.That(gloam, Is.LessThan(acts), "the new floors' enemies after the Blooms");
             Assert.That(walk, Is.LessThan(encounter), "the hero walks before the packs move");
             Assert.That(encounter, Is.LessThan(slams), "the gate boss is out before its clock reads it");
             Assert.That(slams, Is.LessThan(mirrors), "the mirrors turn after the Warden's clock, as the simulation steps them");
             Assert.That(mirrors, Is.LessThan(gloam), "the Blooms' clocks after the mirrors, as the simulation steps them");
-            var after = new (string Name, int Order)[]
+            var strikes = new (string Name, int Order)[]
             {
                 (nameof(AttackController), ScriptOrder<AttackController>("Combat/AttackController.cs")),
                 (nameof(AbilityController), ScriptOrder<AbilityController>("Combat/AbilityController.cs")),
                 (nameof(BurnStatus), ScriptOrder<BurnStatus>("Combat/BurnStatus.cs")),
+                (nameof(BleedStatus), ScriptOrder<BleedStatus>("Combat/BleedStatus.cs"))
+            };
+            // The rest of the simulation's frame, in its order: StepAltars, StepPit, StepNewFloor (StepBell or StepAsh, never
+            // both on a floor), StepChest, Pilot.
+            var after = new (string Name, int Order)[]
+            {
                 (nameof(AltarService), ScriptOrder<AltarService>("Core/AltarService.cs")),
                 (nameof(PitEruptionService), ScriptOrder<PitEruptionService>("Core/PitEruptionService.cs")),
+                (nameof(BellService), ScriptOrder<BellService>("Core/BellService.cs")),
+                (nameof(AshTideService), ScriptOrder<AshTideService>("Core/AshTideService.cs")),
                 (nameof(ChestSpawner), ScriptOrder<ChestSpawner>("Combat/ChestSpawner.cs")),
                 (nameof(DevelopmentAutopilot), ScriptOrder<DevelopmentAutopilot>("Core/DevelopmentAutopilot.cs"))
             };
-            foreach ((string name, int order) in after)
+            foreach ((string name, int order) in strikes)
             {
                 Assert.That(order, Is.GreaterThan(slams), name + " runs after the Warden's slam clock");
                 Assert.That(order, Is.GreaterThan(mirrors), name + " runs after the mirrors' guards");
                 Assert.That(order, Is.GreaterThan(gloam), name + " runs after the Blooms' clocks");
+                Assert.That(order, Is.GreaterThan(acts), name + " runs after the new floors' enemies act");
+                Assert.That(order, Is.LessThan(after[0].Order), name + " runs before the altars");
             }
+            for (int i = 1; i < after.Length; i++)
+                Assert.That(after[i].Order, Is.GreaterThan(after[i - 1].Order), after[i].Name + " runs after " + after[i - 1].Name);
         }
 
         // The Mirror Sentry (MirrorGuardRule; the lead's decisions 2026-11-12, `sentry-t45-h125-c2-f50`): the scene's Sentry

@@ -10,7 +10,7 @@ namespace Cryptforge.UI
 {
     // Presents the current run choice (an upgrade offer or a forge visit) as large touch cards. The services reject
     // stale or repeated selections; this view additionally disables the cards on the first tap and briefly after showing.
-    public sealed class RunChoiceView : MonoBehaviour
+    public sealed partial class RunChoiceView : MonoBehaviour
     {
         [System.Serializable]
         private struct UpgradeIcon
@@ -141,6 +141,7 @@ namespace Cryptforge.UI
                 return;
             }
 
+            ShortScreenFit.On(this, HudLayout.PanelHeight);
             _authoredNameColours = new Color[_nameLabels.Length];
             _authoredLayouts = new CardLayout[_buttons.Length];
             _authoredSlots = _buttons.Length;
@@ -483,6 +484,7 @@ namespace Cryptforge.UI
             int wanted = Mathf.Min(prompt.Cards.Count, MaxCards);
             while (_canRestack && _buttons.Length < wanted)
                 AddSlot();
+            ForgetRisk();
             LayOut(Mathf.Min(prompt.Cards.Count, _buttons.Length));
             for (int i = 0; i < _buttons.Length; i++)
             {
@@ -493,6 +495,7 @@ namespace Cryptforge.UI
 
                 _nameLabels[i].text = prompt.Cards[i].Name;
                 _descriptionLabels[i].text = prompt.Cards[i].Description;
+                ShowRisk(prompt, i);
                 if (_cardIcons != null && i < _cardIcons.Length && _cardIcons[i] != null)
                 {
                     Sprite icon = IconFor(prompt, i);
@@ -649,6 +652,18 @@ namespace Cryptforge.UI
 
             _awaitingInputDelay = false;
             SetInteractable(true);
+        }
+
+        // Another screen over the panel closed (the resume offer): an offer open under it takes its input delay again, so the
+        // second tap of a double tap there picks no card.
+        public void HoldInput()
+        {
+            if (_shownPrompt == null)
+                return;
+            SetInteractable(false);
+            _awaitingInputDelay = true;
+            _inputEnabledAt = float.PositiveInfinity;
+            _shownFrame = Time.frameCount;
         }
 
         private void OnChoice(int slot)

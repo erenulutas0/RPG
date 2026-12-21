@@ -29,6 +29,8 @@ namespace Cryptforge.UI
         // For tests and for anything that wants to read what the player is being shown.
         public Image Fill => _fill;
         public Image Track => _track;
+        // The bar's word, null where the scene has none.
+        internal Text Word => _label != null ? _label.GetComponent<Text>() : null;
         public bool IsPulsing => _pulseRemaining > 0f;
 
         // HeroMovementInput builds the bar in Awake, so Start is the earliest safe binding point, as it is for RunHud.

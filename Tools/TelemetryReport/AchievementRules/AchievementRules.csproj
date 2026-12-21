@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game's own achievement files (docs/76 section 3.1: pure, no Unity), compiled for the report. A project of its own because
+       they are written without nullable annotations, which the report has on. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Not the words: they are the game's table's, which the report reads itself. -->
+    <Compile Include="../../../Assets/_Project/Scripts/Progression/Achievements/*.cs"
+             Exclude="../../../Assets/_Project/Scripts/Progression/Achievements/AchievementWords.cs" />
+  </ItemGroup>
+</Project>

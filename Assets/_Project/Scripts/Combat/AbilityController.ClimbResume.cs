@@ -2,7 +2,7 @@ using Cryptforge.Core;
 
 namespace Cryptforge.Combat
 {
-    // docs/75 section 15 (development/resume.txt): what the hero's skills did over the climb before its gate, for run_end's
+    // docs/75 section 16 (development/resume.txt): what the hero's skills did over the climb before its gate, for run_end's
     // keys alone. The skills themselves are restored apart (AbilityRuntime.RestoreClimb).
     public sealed partial class AbilityController
     {

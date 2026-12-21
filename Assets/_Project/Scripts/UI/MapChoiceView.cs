@@ -307,6 +307,7 @@ namespace Cryptforge.UI
             _language = LanguageToggleView.Create(surfaceRect, descriptionSource, LanguageFontSize, Vector2.one, Vector2.one,
                 Vector2.one, new Vector2(-CardInset, -(TitleTop + (TitleHeight - LanguageHeight) / 2f)),
                 new Vector2(LanguageWidth, LanguageHeight));
+            TouchArea.Grow(_language.Button.targetGraphic, HudLayout.TitleBandRoom);
             AddArenaButton(surfaceRect, descriptionSource, fallback);
 
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
@@ -371,6 +372,7 @@ namespace Cryptforge.UI
             _arenaLabel = Label(rect, ArenaButtonName + " Label", labelStyle, fallback, LanguageFontSize, TextAnchor.MiddleCenter);
             Stretch(_arenaLabel.rectTransform, new Vector2(24f, 10f), new Vector2(-24f, -10f));
             LocalisedLabel.Bind(_arenaLabel, () => ArenaText.Title);
+            TouchArea.Grow(_arena.targetGraphic, HudLayout.TitleBandRoom);
             _arena.onClick.AddListener(OpenArena);
         }
 
@@ -400,7 +402,11 @@ namespace Cryptforge.UI
 
         // The arena closed: the panel stands as it was, its input delay begun again - the arena's Close sits over this
         // band's left, so a second tap on it cannot open the arena again or reach another control.
-        private void OnArenaClosed()
+        private void OnArenaClosed() => HoldInput();
+
+        // Another screen over the panel closed (the arena, the resume offer's notice): the panel's input delay begins again,
+        // so the second tap of a double tap there chooses nothing here.
+        public void HoldInput()
         {
             if (!IsOpen || _chosen)
                 return;
@@ -741,7 +747,7 @@ namespace Cryptforge.UI
         }
 
         // The floor's own plate: the foundry's cavern, or the painted backdrop of its theme (PlatformMaterialSet).
-        private static Sprite PlateOf(FloorDefinition floor, ArenaView arena)
+        internal static Sprite PlateOf(FloorDefinition floor, ArenaView arena)
         {
             if (arena == null)
                 return null;
@@ -752,6 +758,15 @@ namespace Cryptforge.UI
 
         // The middle of the plate at the preview's shape, as a sprite on the plate's own texture (nothing is copied).
         private Sprite Crop(Sprite plate, float aspect)
+        {
+            Sprite crop = MiddleOf(plate, aspect);
+            if (crop != null)
+                _made.Add(crop);
+            return crop;
+        }
+
+        // The caller destroys what it is given; null for no plate, or one a rect cannot be cut from.
+        internal static Sprite MiddleOf(Sprite plate, float aspect)
         {
             if (plate == null || plate.texture == null || (plate.packed && plate.packingMode == SpritePackingMode.Tight))
                 return null;
@@ -764,12 +779,11 @@ namespace Cryptforge.UI
             var rect = new Rect(source.x + (source.width - width) / 2f, source.y + (source.height - height) / 2f, width, height);
             Sprite crop = Sprite.Create(plate.texture, rect, new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
             crop.name = plate.name + " (map preview)";
-            _made.Add(crop);
             return crop;
         }
 
         // Without a plate, the floor's colour.
-        private static Color Swatch(FloorTheme theme) => theme switch
+        internal static Color Swatch(FloorTheme theme) => theme switch
         {
             FloorTheme.Ice => new Color(.55f, .72f, .86f, 1f),
             FloorTheme.Gloam => new Color(.42f, .36f, .58f, 1f),

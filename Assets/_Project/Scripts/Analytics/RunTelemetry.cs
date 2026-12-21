@@ -1394,7 +1394,7 @@ namespace Cryptforge.Analytics
             if (_roomOpen)
                 CloseRoom(ResultName(outcome), outcome == RunOutcome.Defeat);
 
-            // What the profile took (docs/75 section 15): on a climb resumed over a gate banked before its kill, less than the
+            // What the profile took (docs/75 section 16): on a climb resumed over a gate banked before its kill, less than the
             // run's own gold_banked below, whose floor was played twice and banked once.
             int goldBanked = _bank != null ? _bank.GoldBanked : _run.GoldBanked;
             if (goldBanked > 0)

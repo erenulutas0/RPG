@@ -3,7 +3,7 @@ using Cryptforge.Progression;
 
 namespace Cryptforge.Core
 {
-    // docs/75 sections 8, 14 and 15: whether the profile in hand lets this checkpoint's climb go on, one body for the scene
+    // docs/75 sections 8, 14 and 16: whether the profile in hand lets this checkpoint's climb go on, one body for the scene
     // (CombatSetup.ResumeProblem) and the checks. The profile's climb ledger (ProfileGear.ClimbSeed) names the climb it banks:
     // another climb's would bank the resumed floors' loot again, and an ended one's is over. A profile read back at a revision
     // below the one the checkpoint saw is an older copy - every save since failed, or the file was damaged and the backup is a
