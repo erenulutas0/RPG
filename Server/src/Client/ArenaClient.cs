@@ -205,9 +205,41 @@ namespace Cryptforge.Server.Client
         public Task<CallResult<AccountExport>> Export(CancellationToken cancellation = default) =>
             Call<AccountExport>("GET", "/v1/account/export", null, authed: true, retry: true, cancellation);
 
-        // Deletes the account. Not retried: once it is gone, a retry could only be refused.
-        public Task<CallResult<Empty>> DeleteAccount(CancellationToken cancellation = default) =>
-            Call<Empty>("DELETE", "/v1/account", null, authed: true, retry: false, cancellation);
+        // Deletes the account, with its secret or, on a phone signed in by Play Games, a fresh code from the game
+        // (ClientOptions.PlayGamesCode; PlayGamesNeededCode when it gives none, and nothing is sent). Not retried: once it is
+        // gone, a retry could only be refused.
+        public async Task<CallResult<Empty>> DeleteAccount(CancellationToken cancellation = default)
+        {
+            (StoredAccount account, SignIn signIn) = await Settled(cancellation);
+            if (signIn.NoPlayGamesCode)
+                return PlayGamesNeeded<Empty>();
+            if (signIn.Outcome != null)
+                return CallResult<Empty>.Of(signIn.Outcome.Value);
+            var request = new DeleteAccountRequest { secret = account.secret ?? "" };
+            if (account.playGames)
+            {
+                // Its own code, after the sign-in: a code works once, and the sign-in may have used the last one.
+                string code = _options.PlayGamesCode == null ? null : await _options.PlayGamesCode(cancellation);
+                if (string.IsNullOrEmpty(code))
+                    return PlayGamesNeeded<Empty>();
+                request.secret = "";
+                request.authCode = code;
+            }
+            return await Call<Empty>("DELETE", "/v1/account", request, authed: true, retry: false, cancellation);
+        }
+
+        // The stored account, signed in and with the secret that stands: a renewal whose answer was lost leaves two, and a
+        // sign-in finds out which one the server holds.
+        private async Task<(StoredAccount account, SignIn signIn)> Settled(CancellationToken cancellation)
+        {
+            if (!string.IsNullOrEmpty(_store.LoadAccount()?.pendingSecret))
+                _token = null;
+            SignIn signIn = await SignInIfNeeded(cancellation);
+            return (_store.LoadAccount(), signIn);
+        }
+
+        private static CallResult<T> PlayGamesNeeded<T>() =>
+            CallResult<T>.Of(CallOutcome.Refused, 0, PlayGamesNeededCode, "This account signs in by Play Games, which gave no code.");
 
         // ---- Save backup ----
 
@@ -248,6 +280,9 @@ namespace Cryptforge.Server.Client
 
         // What CreateAccount answers when an account is already stored.
         public const string AccountExistsCode = "account_exists";
+
+        // DeleteAccount on an account that signs in by Play Games, when the game gave no code: nothing was sent.
+        public const string PlayGamesNeededCode = "play_games_needed";
 
         // A new fight. Its key and request are stored before anything is sent; only an answer clears them. Refused while
         // an earlier fight is pending, so its key is never overwritten (task 16).
@@ -315,9 +350,14 @@ namespace Cryptforge.Server.Client
         // Games, or another Play Games for an account already linked, is Refused with ErrorCodes.PlayGamesTaken. Not
         // retried: the code works once (task 42c), so a lost answer reads Offline and the game asks the plugin for a new
         // code (linking again is the same link).
-        public Task<CallResult<AccountReply>> LinkPlayGames(string authCode, CancellationToken cancellation = default) =>
-            Call<AccountReply>("POST", "/v1/account/play-games", new PlayGamesRequest { authCode = authCode ?? "" }, authed: true, retry: false,
-                cancellation);
+        public async Task<CallResult<AccountReply>> LinkPlayGames(string authCode, CancellationToken cancellation = default)
+        {
+            (StoredAccount account, SignIn signIn) = await Settled(cancellation);
+            if (signIn.Outcome != null)
+                return CallResult<AccountReply>.Of(signIn.Outcome.Value);
+            return await Call<AccountReply>("POST", "/v1/account/play-games",
+                new LinkPlayGamesRequest { authCode = authCode ?? "", secret = account.secret ?? "" }, authed: true, retry: false, cancellation);
+        }
 
         // A Play Games code works once (task 25): its sign-in is never resent with it - a lost answer reads Offline, and the
         // game asks the plugin for a new code.
@@ -627,6 +667,8 @@ namespace Cryptforge.Server.Client
             SessionRequest b => _json.Write(b),
             PlayGamesRequest b => _json.Write(b),
             RenewSecretRequest b => _json.Write(b),
+            LinkPlayGamesRequest b => _json.Write(b),
+            DeleteAccountRequest b => _json.Write(b),
             SaveUploadRequest b => _json.Write(b),
             DefenceRequest b => _json.Write(b),
             FightRequest b => _json.Write(b),

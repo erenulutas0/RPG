@@ -14,7 +14,7 @@ namespace Cryptforge.Server.Contracts
     public sealed class CreateAccountReply
     {
         public string playerId = "";
-        // 64 hex digits (256 bits). Kept on the phone; sent only to POST /v1/sessions.
+        // 64 hex digits (256 bits). Kept on the phone; sent only to sign in, renew it, link Play Games or delete the account.
         public string secret = "";
         public string displayName = "";
     }
@@ -45,11 +45,29 @@ namespace Cryptforge.Server.Contracts
         public int expiresInSeconds;
     }
 
-    // POST /v1/account/play-games (link the signed-in account) and POST /v1/sessions/play-games (sign in with a linked
-    // account): the phone's Play Games server auth code. The server keeps only a hash of the Play Games id it maps to.
+    // POST /v1/sessions/play-games (sign in with a linked account): the phone's Play Games server auth code. The server
+    // keeps only a hash of the Play Games id it maps to.
     [Serializable]
     public sealed class PlayGamesRequest
     {
+        public string authCode = "";
+    }
+
+    // POST /v1/account/play-games: links the signed-in account to the Play Games account of the code. A link signs in for
+    // good, so the token is not enough: the account's secret too, unless this very link is there already.
+    [Serializable]
+    public sealed class LinkPlayGamesRequest
+    {
+        public string authCode = "";
+        public string secret = "";
+    }
+
+    // DELETE /v1/account, with this body: the account's secret, or a fresh auth code of the Play Games account linked to it
+    // (a phone signed in by Play Games holds no secret). One is enough; the other stays "". Any refusal is the same 401.
+    [Serializable]
+    public sealed class DeleteAccountRequest
+    {
+        public string secret = "";
         public string authCode = "";
     }
 

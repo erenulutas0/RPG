@@ -42,6 +42,12 @@ public sealed class AccountTests
         return request;
     }
 
+    internal static HttpRequestMessage Deletion(CreateAccountReply account, string token) =>
+        Authorized(HttpMethod.Delete, "/v1/account", token, new DeleteAccountRequest { secret = account.secret });
+
+    internal static LinkPlayGamesRequest Link(CreateAccountReply account, PlayGamesRequest code) =>
+        new() { authCode = code.authCode, secret = account.secret };
+
     private static async Task<HttpStatusCode> AccountStatus(HttpClient client, string token)
     {
         HttpResponseMessage response = await client.SendAsync(Authorized(HttpMethod.Get, "/v1/account", token));
@@ -154,11 +160,11 @@ public sealed class AccountTests
         SessionReply secondSession = await SignIn(host.Client, second);
         var code = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-12345" };
 
-        HttpResponseMessage linked = await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", firstSession.token, code));
+        HttpResponseMessage linked = await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", firstSession.token, Link(first, code)));
         Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That((await linked.Content.ReadFromJsonAsync<AccountReply>(Json))!.playGamesLinked, Is.True);
 
-        HttpResponseMessage taken = await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", secondSession.token, code));
+        HttpResponseMessage taken = await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", secondSession.token, Link(second, code)));
         Assert.That(taken.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That((await taken.Content.ReadFromJsonAsync<ErrorReply>(Json))!.code, Is.EqualTo(ErrorCodes.PlayGamesTaken));
 
@@ -183,7 +189,7 @@ public sealed class AccountTests
         CreateAccountReply account = await CreateAccount(host.Client);
         SessionReply session = await SignIn(host.Client, account);
         HttpResponseMessage response = await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", session.token,
-            new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-1" }));
+            new LinkPlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-1", secret = account.secret }));
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
@@ -196,7 +202,7 @@ public sealed class AccountTests
         CreateAccountReply account = await CreateAccount(host.Client);
         SessionReply session = await SignIn(host.Client, account);
         await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", session.token,
-            new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-secret-id" }));
+            new LinkPlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-secret-id", secret = account.secret }));
         string everything = DumpAllText(host.Database.Path);
         Assert.That(everything, Does.Contain(account.playerId));
         Assert.That(everything, Does.Contain(Credentials.Hash(account.secret)));
@@ -221,7 +227,7 @@ public sealed class AccountTests
         await AccountStatus(host.Client, session.token);
         await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/name", session.token));
         await host.Client.SendAsync(Authorized(HttpMethod.Post, "/v1/account/play-games", session.token,
-            new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-log-id" }));
+            new LinkPlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "g-log-id", secret = account.secret }));
         await host.Client.SendAsync(Authorized(HttpMethod.Delete, "/v1/sessions", session.token));
         await AccountStatus(host.Client, session.token);
         string all = lines.Text;
