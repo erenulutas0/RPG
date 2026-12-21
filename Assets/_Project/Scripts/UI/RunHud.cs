@@ -58,6 +58,7 @@ namespace Cryptforge.UI
         // Optional: the painted weapon and tome icons the loadout row's badges show.
         [SerializeField] private UpgradeIconSet _upgradeIcons;
         private LoadoutBadgesView _loadoutBadges;
+        private Color32 _pipAhead = new Color32(60, 60, 79, 255);
         private bool _subscribed;
         // What the encounter's floor and wave labels were last formatted from, and the text each was given, and what its
         // enemy line keeps for the readout. Progress is reported on every hit any enemy of the wave takes - several a
@@ -152,6 +153,16 @@ namespace Cryptforge.UI
                 _setup.Relic.Triggered += RefreshRelic;
             Loc.Changed += OnLanguageChanged;
             _subscribed = true;
+            // The visible readability fixes, before anything is built on the labels they restyle (HudClearView).
+            if (DevelopmentStart.HudClear())
+            {
+                gameObject.AddComponent<HudClearView>().Initialize(_heroLabel, _heroBar, _experienceLabel, _experienceBar,
+                    _compactGold, _bossName);
+                _pipAhead = HudClearView.Colour(HudLayout.Clear.RoomPipAhead);
+                if (_roomPips != null)
+                    foreach (Image pip in _roomPips)
+                        HudClearView.Raise(pip);
+            }
             // The danger readout sits on the compact top panel, so it needs the compact gold count to style itself on.
             if (_compactGold != null)
                 gameObject.AddComponent<DangerReadoutView>().Initialize(_setup, _text, _compactGold);
@@ -389,7 +400,7 @@ namespace Cryptforge.UI
                 for (int i = 0; i < _roomPips.Length; i++)
                 {
                     _roomPips[i].gameObject.SetActive(i < rooms);
-                    _roomPips[i].color = i < reached ? new Color32(218, 165, 84, 255) : new Color32(60, 60, 79, 255);
+                    _roomPips[i].color = i < reached ? new Color32(218, 165, 84, 255) : _pipAhead;
                 }
             }
             // While a gate boss stands, the banner and the bar are its, not the nearest enemy's: floor 2's Warden walks out

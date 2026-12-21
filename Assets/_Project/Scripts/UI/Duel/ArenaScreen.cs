@@ -843,6 +843,7 @@ namespace Cryptforge.UI
             LocalisedLabel.Bind(title, () => ArenaText.Title);
             Button close = _ui.Button(page, name + " Close", 34, out Text label, null);
             ArenaUi.Place((RectTransform)close.transform, 20f, 24f, 150f, 76f);
+            TouchArea.Grow(close.targetGraphic, HudLayout.ArenaCloseRoom);
             LocalisedLabel.Bind(label, () => ArenaText.Close);
             WireButton(close, Close);
         }
@@ -861,6 +862,7 @@ namespace Cryptforge.UI
         {
             Button button = _ui.Button(page, name, size, out Text label, null);
             ArenaUi.Place((RectTransform)button.transform, x, y, width, height);
+            TouchArea.Grow(button.targetGraphic, HudLayout.ArenaChipRoom);
             WireButton(button, click);
             var choice = new Choice { Button = button, Label = label };
             if (picture)
@@ -964,6 +966,7 @@ namespace Cryptforge.UI
                 var mode = (ArenaMode)i;
                 _tabs[i] = _ui.Button(page, "Arena Tab " + (mode == ArenaMode.Ranked ? "Training" : "Open"), 40, out Text label, null);
                 ArenaUi.Place((RectTransform)_tabs[i].transform, 20f + i * 490f, 120f, 470f, 104f);
+                TouchArea.Grow(_tabs[i].targetGraphic, HudLayout.ArenaTabRoom);
                 LocalisedLabel.Bind(label, mode == ArenaMode.Ranked ? (Func<string>)(() => ArenaText.TrainingTab) : () => ArenaText.OpenTab);
                 WireButton(_tabs[i], () => ShowMode(mode));
             }
@@ -978,6 +981,7 @@ namespace Cryptforge.UI
             ArenaUi.Place(_buildSummary.rectTransform, 20f, 8f, 640f, 100f);
             Button edit = _ui.Button(card.transform, "Arena Edit Build Button", 32, out Text editLabel, null);
             ArenaUi.Place((RectTransform)edit.transform, 680f, 14f, 266f, 88f);
+            TouchArea.Grow(edit.targetGraphic, HudLayout.ArenaEditRoom);
             LocalisedLabel.Bind(editLabel, () => ArenaText.EditBuild);
             WireButton(edit, () => Show(Page.Build));
 

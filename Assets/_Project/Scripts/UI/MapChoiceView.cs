@@ -307,6 +307,7 @@ namespace Cryptforge.UI
             _language = LanguageToggleView.Create(surfaceRect, descriptionSource, LanguageFontSize, Vector2.one, Vector2.one,
                 Vector2.one, new Vector2(-CardInset, -(TitleTop + (TitleHeight - LanguageHeight) / 2f)),
                 new Vector2(LanguageWidth, LanguageHeight));
+            TouchArea.Grow(_language.Button.targetGraphic, HudLayout.TitleBandRoom);
             AddArenaButton(surfaceRect, descriptionSource, fallback);
 
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
@@ -371,6 +372,7 @@ namespace Cryptforge.UI
             _arenaLabel = Label(rect, ArenaButtonName + " Label", labelStyle, fallback, LanguageFontSize, TextAnchor.MiddleCenter);
             Stretch(_arenaLabel.rectTransform, new Vector2(24f, 10f), new Vector2(-24f, -10f));
             LocalisedLabel.Bind(_arenaLabel, () => ArenaText.Title);
+            TouchArea.Grow(_arena.targetGraphic, HudLayout.TitleBandRoom);
             _arena.onClick.AddListener(OpenArena);
         }
 
