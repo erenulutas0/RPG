@@ -129,10 +129,10 @@ namespace Cryptforge.Tests
         }
 
         [Test]
-        public void TheHeroPortraitIsStillTheSouthIdle()
+        public void TheHeroPortraitIsItsBust()
         {
-            // Hero_CinderArcanist._portrait names the sprite by its atlas's GUID; the packer keeps it on that atlas.
-            Assert.That(Hero("Hero_CinderArcanist").Portrait, Is.SameAs(Set().Frame(RenderedMotion.Idle, RenderedFacing.South, 0)));
+            // docs/90: the painted bust, no longer the set's south idle.
+            Assert.That(Hero("Hero_CinderArcanist").Portrait.name, Is.EqualTo("hero_cinder_arcanist"));
         }
 
         // A set of the five east facings - Ilya's before 2026-10-29, and any other rendered set - keeps working as it

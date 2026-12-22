@@ -34,4 +34,4 @@ MonoBehaviour:
   _deathLine: Grounding! I said grounding!
   _victoryLine: Turns out I was the missing circuit.
   _renderedArt: {fileID: 11400000, guid: 08b776909367448898e3734b0b587429, type: 2}
-  _portrait: {fileID: -7377361931921653075, guid: f9a2847157354095a3df7c16b17ff42d, type: 3}
+  _portrait: {fileID: 21300000, guid: c6126ed767c94c48b90971d6e8f62592, type: 3}

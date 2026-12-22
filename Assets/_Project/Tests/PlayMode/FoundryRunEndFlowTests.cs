@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Cryptforge.Tests
 {
@@ -80,6 +81,7 @@ namespace Cryptforge.Tests
             Assert.That(result.IsOpen, Is.True, "The result screen shows.");
             Assert.That(FoundryRunDriver.Label("Result Title"), Is.EqualTo("Defeated"));
             Assert.That(FoundryRunDriver.Label("Progress Label"), Does.Contain("Floor 1"));
+            Assert.That(result.Portrait.sprite.name, Is.EqualTo("hero_vanguard_fallen"), "docs/90: felled by the horde, the hero itself.");
 
             // A second past when the gate would have opened: nothing moves on behind the result.
             yield return FoundryRunDriver.Hold(setup, hero, GateSeconds - clockAtFall + 1f);
@@ -161,6 +163,9 @@ namespace Cryptforge.Tests
             Assert.That(Object.FindFirstObjectByType<RunResultView>().IsOpen, Is.True);
             Assert.That(FoundryRunDriver.Label("Result Title"), Is.EqualTo("Defeated"));
             Assert.That(FoundryRunDriver.Label("Cause Label"), Does.Contain("Forge Warden").And.Contain("Warden's Gate"));
+            Image portrait = Object.FindFirstObjectByType<RunResultView>().Portrait;
+            Assert.That(portrait, Is.Not.Null, "docs/90: who felled the hero stands beside the cause.");
+            Assert.That(portrait.sprite.name, Does.StartWith("enemy_forge_warden"));
 
             // Past when the next mark was due: the service has stopped.
             int marks = 0, slams = 0;

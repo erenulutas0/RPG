@@ -74,7 +74,6 @@ namespace Cryptforge.UI
                 niche.type = Image.Type.Sliced;
             ArenaUi.Place(niche.rectTransform, 12f, 10f, 134f, 124f);
             Picture = ui.Part(button, name + " Portrait", Color.white);
-            Picture.preserveAspect = true;
             ArenaUi.Place(Picture.rectTransform, 22f, 18f, 114f, 106f);
             _padlock = ui.Part(button, name + " Padlock", new Color(.8f, .8f, .84f, 1f), ui.Padlock);
             ArenaUi.Place(_padlock.rectTransform, 107f, 24f, 28f, 28f);
@@ -106,9 +105,7 @@ namespace Cryptforge.UI
             _hint.text = hinted ? hint : string.Empty;
             _locked.Show(playable ? string.Empty : ArenaText.Locked, LockedTag);
             _padlock.enabled = !playable;
-            Picture.sprite = portrait;
-            Picture.enabled = portrait != null;
-            Picture.color = playable ? Color.white : LockedShade;
+            BustWell.Show(Picture, portrait, roleColour, playable ? Color.white : LockedShade);
         }
 
         // A role's tag in the hero's own colour: gold steel, embers, blood, iron, the arc's blue, the woods.

@@ -317,7 +317,7 @@ namespace Cryptforge.Tests
             Rect surface = Box((RectTransform)safe.Find("Result Surface"));
             Assert.That(box.yMin >= surface.yMin && box.yMax <= surface.yMax && box.xMin >= surface.xMin && box.xMax <= surface.xMax, Is.True);
             foreach (string name in new[] { "Result Title", "Cause Label", "Progress Label", "Result Gold Label", "Result Divider", "Build Label",
-                         "Forge Hint Label", "Restart Button", "Forge Button", RunResultView.OfferButtonName })
+                         "Forge Hint Label", "Restart Button", "Forge Button", RunResultView.OfferButtonName, RunResultView.PortraitName })
             {
                 Transform part = safe.Find(name);
                 if (part != null && part.gameObject.activeSelf)

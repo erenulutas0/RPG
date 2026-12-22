@@ -122,10 +122,10 @@ namespace Cryptforge.Tests
         }
 
         [Test]
-        public void TheHeroPortraitIsItsSouthIdle()
+        public void TheHeroPortraitIsItsBust()
         {
-            // Hero_Riftblade._portrait names the sprite by its atlas's GUID; the packer keeps it on that atlas.
-            Assert.That(Hero(HeroPath).Portrait, Is.SameAs(Set().Frame(RenderedMotion.Idle, RenderedFacing.South, 0)));
+            // docs/90: the painted bust, no longer the set's south idle.
+            Assert.That(Hero(HeroPath).Portrait.name, Is.EqualTo("hero_riftblade"));
         }
 
         [Test]
@@ -164,7 +164,6 @@ namespace Cryptforge.Tests
             RenderedCharacterArtSet set = Set();
             HeroDefinition nix = Hero(HeroPath);
             Assert.That(nix.RenderedArt, Is.SameAs(set));
-            Assert.That(AssetDatabase.GetAssetPath(nix.Portrait.texture), Does.StartWith(Folder + "/CHR_Riftblade_"));
             HeroDefinition ilya = Hero("Assets/_Project/Data/Heroes/Hero_CinderArcanist.asset");
             HeroDefinition vanguard = Hero("Assets/_Project/Data/Heroes/Hero_Vanguard.asset");
             Assert.That(ilya.RenderedArt, Is.Not.Null.And.Not.SameAs(set), "Ilya wears its own.");

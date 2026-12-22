@@ -102,10 +102,9 @@ namespace Cryptforge.Tests
                     }
         }
 
-        // The family's portraits are their south idle frame (Nix's riftblade_idle_south_0, Ilya's, the Vanguard's): the
-        // HeroDefinition that wears this set will name voltwright_idle_south_0 on its atlas.
+        // The frame the hero's card showed until docs/90's busts: standing whole.
         [Test]
-        public void ThePortraitFrameIsTheSouthIdle()
+        public void TheSouthIdleStandsWhole()
         {
             Sprite portrait = Set().Frame(RenderedMotion.Idle, RenderedFacing.South, 0);
             Assert.That(portrait, Is.Not.Null);
