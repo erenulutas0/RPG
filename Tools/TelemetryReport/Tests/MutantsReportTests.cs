@@ -164,6 +164,7 @@ public sealed class MutantsReportTests
         Assert.That((line.Number("n"), line.Flag("b"), line.Text("w")), Is.EqualTo(((double?)2, (bool?)false, (string?)"x")));
         Assert.That((line.Number("w"), line.Flag("n"), line.Text("b"), line.Text("none")), Is.EqualTo(((double?)null, (bool?)null, (string?)null, (string?)null)));
         Assert.That(line.Fields.Keys, Is.EquivalentTo(new[] { "n", "b", "w" }), "the envelope is not a field");
+        Assert.That(At("s", 1, "e", run: "r").Fields, Is.Empty, "nor the version, the session's clock or the run");
         foreach ((string from, string to) in new[]
                  {
                      ("\"seq\":3,", ""), ("\"seq\":3", "\"seq\":1.5"), ("\"t\":\"2027-02-01T10:00:00.000Z\",", ""), ("2027-02-01T10:00:00.000Z", "today"),
