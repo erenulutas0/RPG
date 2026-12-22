@@ -291,7 +291,24 @@ burn's or a strike's are read (`597:73`, `597:112`, `662:69`, `785:67`, `785:78`
 a dash of one tick, `956:28` a seventeenth blow, which throws either way, `996:44` two equal dazes in one tick, `1144:75` a rhythm that is
 no crit).
 
+**ArenaRules.cs and ArenaResolver.cs**, all 406 mutants, all built. The older tests were a slim source's: the arena's own, less
+`ArenaLadderTests`, `ArenaLocalTableTests`, the parts of `ArenaBuildTests` that need the profile, and the offers' cards; those left out may
+hold some of the 66. New: `Tools/CombatChecks/MutantsArenaRulesTests.cs` (27 cases).
+
+| | Mutants |
+|---|---|
+| Killed by the older tests | 340 |
+| Survived them, killed by `MutantsArenaRulesTests` (run on each) | 60 |
+| Survive and change nothing (read) | 6 |
+
+Most of the 60 were the edges of a table's bounds (`Seal`), the offers' chance and worths, and version 5's numbers: its hash was the one
+without a pin, and has one now. `ArenaRules.cs:666:57` gave a table with the flat burn the same hash as the one without it.
+
+The six: `ArenaRules.cs:494:31` and `494:33` (level powers: 1000 - 500 is 500 either way, and `Seal` holds the table's start at 500);
+`ArenaRules.cs:543:31` (`InRankedPool` refuses the stat past the last); `ArenaResolver.cs:99:26` (the stat skipped is Damage, which is
+always read); `ArenaResolver.cs:120:65` and `126:31` (a hero has exactly three skills, so past three every one of its own is taken).
+
 **Written without a mutant run**, from reading the rules and their edges: `Tools/CombatChecks/MutantsAchievementTests.cs`
 (37 cases: docs/76's table number by number, the engine's edges) and `MutantsResumeTests.cs` (11: a damaged checkpoint is refused at
 each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** the other 544 mutants of `DuelCore.cs`,
-`ArenaRules` and `ArenaResolver`, Core's sample up to 60, Analytics' last 3, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.
+Core's sample up to 60, Analytics' last 3, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.

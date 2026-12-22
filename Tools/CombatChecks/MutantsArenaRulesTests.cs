@@ -139,6 +139,7 @@ namespace Cryptforge.Tests
             Assert.That(power, Is.Positive);
             Assert.That(full.GearPower(ilya, Totals(2000, 1000, 0)), Is.EqualTo((10_000 + power) * 10_324 / 10_000 - 10_000));
             Assert.That(full.GearPower(v, Totals(2000, 0, 1000)), Is.EqualTo((int)((10_000L + power) * 10_437 / 10_000 - 10_000)));
+            Assert.That(full.GearPower(ilya, Totals(2000, 1250, 0)), Is.EqualTo(2486), "rounded down over a base of exactly 10,000");
             Assert.That(V2.GearPower(ilya, Totals(2000, 1000, 1000)), Is.EqualTo(power));
         }
 
@@ -214,6 +215,7 @@ namespace Cryptforge.Tests
 
             var gear = new List<ArenaGearPiece> { new ArenaGearPiece(0, 3, new[] { new ArenaGearLine(ArenaStat.Luck, 2), new ArenaGearLine(ArenaStat.AbilityCooldown, 2) }) };
             ArenaFighter open = ArenaResolver.Resolve(ArenaBuild.Open(ArenaRules.Vanguard, null, null, ArenaPolicy.Careful, gear), V2);
+            Assert.That(open.LineTypes, Is.Empty, "line types are ranked's");
             int[] totals = ArenaGearTable.Totals(open.Build.Gear);
             Assert.That(totals[(int)ArenaStat.Luck], Is.Positive);
             for (int i = 0; i < ArenaGearTable.StatCount; i++)
@@ -222,6 +224,21 @@ namespace Cryptforge.Tests
                 int own = ArenaRules.ArenaReads(stat, ArenaMode.Open) ? totals[i] : 0;
                 Assert.That((open.Total(stat), open.Credited(stat)), Is.EqualTo((own, own)), stat.ToString());
             }
+        }
+
+        // Every knob a variant turns is in the hash: two tables that fight differently never share one.
+        [Test]
+        public void EveryVariantHasItsOwnHash()
+        {
+            var step = V2.WithOpenChance(new[] { 500, 600 });
+            ulong[] hashes =
+            {
+                V2.Hash, V2.WithBurnScaling(false).Hash, V2.WithSkillRank(4).Hash, V2.WithBackpedal(601).Hash, V2.WithBoonsDealt(2).Hash,
+                V2.WithRanked(6, 3).Hash, V2.WithRanked(5, 2).Hash, V2.WithTrainingHandicaps(new[] { 999 }).Hash, step.Hash,
+                V2.WithRankedLineValue(ArenaStat.Luck, 1).Hash
+            };
+            Assert.That(hashes, Is.Unique);
+            Assert.That(V2.WithBurnScaling(true).Hash, Is.EqualTo(V2.Hash));
         }
     }
 }
