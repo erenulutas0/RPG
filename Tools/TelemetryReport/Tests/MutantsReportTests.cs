@@ -57,6 +57,18 @@ public sealed class MutantsReportTests
         Assert.That(Page(seen, unseen), Does.Contain("take their first session's day: 1 of 2 (50 %)."));
     }
 
+    // A phone whose files hold nothing but broken lines is a phone pulled, but no install: it has no day to begin on.
+    [Test]
+    public void APhoneOfOnlyBrokenLinesHasNoDay()
+    {
+        string page = Page(Of("one line", At("a", 1, "session_start")), new Phone { Name = "broken", Broken = 4 });
+        Assert.That(page, Does.Contain("2 phones, 1 sessions (launches), 1 lines"));
+        Assert.That(page, Does.Contain("(cut or broken): 4;"));
+        Assert.That(page, Does.Contain("| **All** | 1 |"));
+        Assert.That(page, Does.Contain("at the last day read (2027-02-01): 1 of 2 (50 %)."));
+        Assert.That(page, Does.Contain("take their first session's day: 1 of 2 (50 %)."));
+    }
+
     // docs/59's bands hold their ends: 6 and 10 minutes, 2 and 4 sessions a day.
     [Test]
     public void TheTargetBandsHoldTheirEnds()
