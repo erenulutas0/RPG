@@ -300,6 +300,36 @@ namespace Cryptforge.Tests
             Assert.That(director.IsRinging(SoundCue.TellWarden, 21.3), Is.False);
         }
 
+        // One that begins while the run stands begins with the run: it does not ring, nor keep the others down, for as long
+        // again as the pause was (docs/80 j2).
+        [Test]
+        public void ATellBegunWhileTheRunStandsLastsItsOwnLength()
+        {
+            SoundDirector director = Director();
+            director.SetFrozen(true, 0.0);
+            Assert.That(director.TryPlay(SoundCue.TellPit, 50.0, out _), Is.True);
+            director.SetFrozen(false, 60.0);
+            Assert.That(director.IsRinging(SoundCue.TellPit, 61.1), Is.True);
+            Assert.That(director.IsRinging(SoundCue.TellPit, 61.3), Is.False);
+            director.DuckGain(SoundCategory.Crowd, 61.1);
+            Assert.That(director.DuckGain(SoundCategory.Crowd, 63.0), Is.EqualTo(1f));
+        }
+
+        // A tell waiting under a choice keeps its room: the choice's own fanfare takes it only for as long as nothing waits
+        // (docs/80 j3).
+        [Test]
+        public void ALesserFanfareUnderAChoiceLeavesTheWaitingTellItsRoom()
+        {
+            SoundDirector director = Director();
+            director.TryPlay(SoundCue.TellWarden, 0.0, out _);
+            director.SetFrozen(true, .5);
+            Assert.That(director.TryPlay(SoundCue.LevelUp, 20.0, out _), Is.True);
+            director.SetFrozen(false, 25.0);
+            director.DuckGain(SoundCategory.Crowd, 25.0);
+            Assert.That(director.DuckGain(SoundCategory.Crowd, 25.6),
+                Is.EqualTo(SoundBook.Gain(SoundBook.Of(SoundCue.TellWarden).DuckDb)).Within(1e-3f));
+        }
+
         [Test]
         public void ItSleepsOnlyWhenNothingRingsOrWaits()
         {

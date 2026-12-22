@@ -201,7 +201,9 @@ namespace Cryptforge.Sound
             }
             float pitch = semitones == 0f ? 1f : (float)Math.Pow(2.0, semitones / 12.0);
             float seconds = _seconds[(int)cue][variant] / pitch;
-            _voices[voice] = new Voice { Cue = cue, Start = now, End = now + seconds, Used = true };
+            // On the clip's own clock: a tell begun while the run stands begins with the run.
+            double start = ClockOf(cue, now);
+            _voices[voice] = new Voice { Cue = cue, Start = start, End = start + seconds, Used = true };
             _last[(int)cue] = now;
             if (spec.DuckDb < 0f)
                 Duck(spec, now, spec.DuckSeconds > 0f ? spec.DuckSeconds : seconds);
@@ -306,10 +308,12 @@ namespace Cryptforge.Sound
         private void Duck(SoundSpec spec, double now, float seconds)
         {
             StepDuck(now);
-            bool over = now >= _duckEnd;
+            // One that waits with the run is not over, however long the run has stood.
+            bool over = (_frozen && _duckFreezes ? _frozenAt : now) >= _duckEnd;
             if (!over && spec.DuckDb > _duckTo)
                 return;
-            _duckEnd = over ? now + seconds : Math.Max(_duckEnd, now + seconds);
+            double end = ClockOf(spec.Cue, now) + seconds;
+            _duckEnd = over ? end : Math.Max(_duckEnd, end);
             _duckTo = spec.DuckDb;
             _duckedBy = spec.Category;
             _duckFreezes = spec.FreezesWithRun;
