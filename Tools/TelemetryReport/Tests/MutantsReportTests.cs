@@ -69,6 +69,11 @@ public sealed class MutantsReportTests
         Assert.That(page, Does.Contain("take their first session's day: 1 of 2 (50 %)."));
     }
 
+    // The last day read is the last session begun: a line whose clock ran three years ahead makes no cohort old.
+    [Test]
+    public void ALateLineOfASessionIsNotItsDay() =>
+        Assert.That(Page(Of("p", At("s", 1, "session_start"), At("s", 2, "app_foreground", 1100))), Does.Contain("| **All** | 1 | not yet | not yet | not yet |"));
+
     // docs/59's bands hold their ends: 6 and 10 minutes, 2 and 4 sessions a day.
     [Test]
     public void TheTargetBandsHoldTheirEnds()
@@ -109,14 +114,16 @@ public sealed class MutantsReportTests
             .Concat(Climb("a", "r2", 10, 1, "cleared", "defeated", true)).Append(At("a", 20, "run_end", 1, 90, "\"result\":\"victory\"", run: "r2")).ToArray());
         Phone good = Of("good", new[] { At("b", 1, "session_start") }.Concat(Climb("b", "r3", 2, 0, "cleared", "defeated", true))
             .Append(At("b", 9, "run_end", 0, 90, "\"result\":\"extract\"", run: "r3")).ToArray());
+        Phone twin = Of("twin", new[] { At("d", 1, "session_start") }.Concat(Climb("d", "r4", 2, 0, "cleared", "defeated", true))
+            .Append(At("d", 9, "run_end", 0, 90, "\"result\":\"extract\"", run: "r4")).ToArray());
         Phone idle = Of("idle", At("c", 1, "session_start"));
-        string page = Page(late, good, idle);
+        string page = Page(late, good, twin, idle);
         foreach (string row in new[]
                  {
-                     "| Opened the game | 3 |", "| Started a run | 2 of 3 (67 %) |", "| Cleared the first run's first room | 1 of 3 (33 %) |",
-                     "| Felled the first run's first boss | 1 of 3 (33 %) |", "| Cleared the first run's first floor | 1 of 3 (33 %) |",
-                     "| Ended the first run (death, extract or victory) | 1 of 3 (33 %) |", "| Died at least once (first_death) | 1 of 3 (33 %) |",
-                     "| Started a second run | 1 of 3 (33 %) |", "P50 40 s of 2 phones."
+                     "| Opened the game | 4 |", "| Started a run | 3 of 4 (75 %) |", "| Cleared the first run's first room | 2 of 4 (50 %) |",
+                     "| Felled the first run's first boss | 2 of 4 (50 %) |", "| Cleared the first run's first floor | 2 of 4 (50 %) |",
+                     "| Ended the first run (death, extract or victory) | 2 of 4 (50 %) |", "| Died at least once (first_death) | 1 of 4 (25 %) |",
+                     "| Started a second run | 1 of 4 (25 %) |", "P50 40 s of 3 phones."
                  })
             Assert.That(page, Does.Contain(row));
     }
@@ -186,6 +193,25 @@ public sealed class MutantsReportTests
     [TestCase("phone-a", null)]
     public void APullsDayIsItsFoldersLatest(string name, string? day) =>
         Assert.That(TelemetryReader.PullDay(name)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Is.EqualTo(day));
+
+    // A folder that holds a phone's lines itself is a phone, and its subfolders are others.
+    [Test]
+    public void TheFoldersOwnLinesAreAPhone()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "cryptforge-report-root-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            static string Start(string session) => "{\"seq\":1,\"t\":\"2027-02-01T10:00:00.000Z\",\"session\":\"" + session + "\",\"event\":\"session_start\"}\n";
+            Directory.CreateDirectory(Path.Combine(root, "b"));
+            File.WriteAllText(Path.Combine(root, "events.jsonl"), Start("own"));
+            File.WriteAllText(Path.Combine(root, "b", "events.jsonl"), Start("other"));
+            Assert.That(TelemetryReader.ReadAll(root).Select(p => string.Join(",", p.Lines.Select(l => l.Session))), Is.EqualTo(new[] { "own", "other" }));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 
     // Two pulls of one phone: every line once, the later date, what broke and the frame windows of both; and the windows are
     // read from the log's own lines.
