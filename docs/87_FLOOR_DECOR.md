@@ -12,7 +12,7 @@ lapsed); it is compiled, its pure tests pass, and the packed files were drawn ba
 | Floor | Set | What it brings |
 |---|---|---|
 | 1 Foundry | `foundry` | firelight and shade over the stone, the riveted seal, the great chain, the crest before the gate, tram rail, moulds, lit furnace mouths on the rim |
-| 2 Ice | `ice` | in work |
+| 2 Ice | `ice` | broken ice with shapes under it, snow along the walls, light shafts, silver channels, a glass seal, crystals and icicles; the machines, the keepers and the gate are its own (`Resources/Ice`) |
 | 3 Gloam | `gloam` | in work |
 | 4 Choir of Gears | `choir` | a planetary gear for a floor, organs, stained glass, masks, clockwork pillars, turning gears behind the walls |
 | 5 Ashen Observatory | `observatory` | a star dial round the lens, its beam down the axis, windows and shelves, statues, the dead sun and the clouds |
