@@ -229,6 +229,7 @@ namespace Cryptforge.Tests
         //   walk    a mine bursts only under a foe that is walking
         //   nearN   a mine bursts with the foe within N milli-units, not 800
         //   orrN    Orr's damage held at N per mille (his health is a knob in every loop)
+        //   nomines the Mines stay out of the arena: 20 identities, the Mines' knob gone
         // ARENA_PROPOSAL_ONLY=1 skips the loop: the options on v4's own coefficients.
         [Test]
         public void TheOpenProposals()
@@ -262,6 +263,11 @@ namespace Cryptforge.Tests
                     {
                         foreach ((string id, string _) in HeroNames)
                             r = r.WithHero(r.Hero(id).WithSharedCoefficients(1000, option == "whole" ? 1000 : 0));
+                    }
+                    else if (option == "nomines")
+                    {
+                        Identities = Identities.Where(x => x.Weapon != ArenaRules.EmberMines).ToArray();
+                        knobs.RemoveAll(k => k.Name == "Mines");
                     }
                     else if (option == "step")
                         burst = MineBurst.SteppedOnto;

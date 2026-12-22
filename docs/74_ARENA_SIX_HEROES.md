@@ -672,8 +672,9 @@ hero's hint was cut, the heroes were small or missing, and nothing said what a h
 
 ## 13. The open proposals, read (docs/73 task 59, 2026-12-22)
 
-Section 11's "where a goal misses" left three proposals untried. This section tries them. **Nothing ships from it:** v2, v3 and v4 and
-their pins stand, and each option is a research field that no table sets. Which one to take is the owner's choice.
+Section 11's "where a goal misses" left three proposals untried. This section tries them. **Nothing ships from it:** each
+option is a research field that no table sets, and with all of them off no pin moves. (v3's and v4's pins did move the same night,
+for section 14's fix.) Which one to take is the owner's choice.
 
 ### What a player would feel (written before the reads)
 
