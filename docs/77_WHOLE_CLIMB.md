@@ -307,6 +307,9 @@ Clumsy completion, seeds 1-2000, with the other five heroes as they are today:
 - **Recommendation: change nothing.** Both fall just short of the 5 points set in 4.1, and he is meant to be the kindest hero (docs/70
   section 0). If the owner wants him less forgiving, `plate:0` is the better feel for the same cost, because the guard then earns the halo.
 
+**The pit was then read together with the boss band's candidate C** (docs/82 section 9.6): +13.5 points for the clumsy, and C's cost to
+Sable is gone. The two are confirmed as one.
+
 ### 4.6 For the owner (Turkish)
 
 > Üç şeye baktım; oyunda henüz hiçbir şey değişmedi. **Lav çukuru:** birinci katta patlamanın verdiği hasarı yarıya indirirsek, dikkatsiz

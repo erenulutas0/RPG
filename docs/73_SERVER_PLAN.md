@@ -422,7 +422,7 @@ second agent or tested by rules that run without Unity, and merged there.
 | Task | State |
 |---|---|
 | 56 | Done. No race and no hang: the parallel read was silent while it ran. It writes its progress now (docs/82, end of section 2) |
-| 57, 47 | Done as research. Candidate **C** (floors 4-5 fitted, Sable's own gate-boss share 0.75) waits for one confirming read on seeds 32001-35200: docs/82 section 9.5 has the commands, 6-7 hours on a free machine |
+| 57, 47 | Done as research. Candidate **C** (floors 4-5 fitted, Sable's own gate-boss share 0.75) with floor 1's softer pit (task 58) waits for one confirming read on seeds 32001-35200: docs/82 section 9.6 has the commands, 6-7 hours on a free machine |
 | 58 | Done as research: docs/77 section 4. Floor 1's pit at half its harm is worth 11.5 points to the clumsy and next to nothing to the rest: a candidate. The Anvil and Orr stay as they are |
 | 59 | Done as research: docs/74 section 13. The recommendation: a second coefficient per hero for the shared weapons, and the Mines out of the arena until they have a rule of their own (the owner decides). v3 and v4 re-pinned after two fixes (section 14), v2 untouched; table 5, the full power index for the offers, is built and off |
 | 60, 62 | Done, behind `resume.txt`: docs/75. 39,703 launches after a kill in the middle of a write, none wrong. The read of a kill at every gate stopped at seed 162 of 2,000: the rest needs 8-14 hours |

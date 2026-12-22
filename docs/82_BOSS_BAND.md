@@ -8,7 +8,7 @@ not bring the docs/69 heroes into the band, at most two per-hero gate-boss share
 > Floors 4-5's g3h frame is fitted: Nine's health share 4.4, the Astronomer's 3.7. On it, **candidate C** (g3h for everyone, and a
 > gate-boss share of 0.75 on Sable alone) puts all six heroes' careful fights at 45-61 s on all five floors and passes docs/56 on
 > every cohort. Candidate B passes too, at a higher cost to Tess and Sable. **The candidate to confirm is C** (section 9.5: the
-> commands, the cost, and a paragraph for the owner).
+> commands, the cost, and a paragraph for the owner) **together with floor 1's softer pit: section 9.6.**
 > The first round (2026-12-17) is sections 1-8. Its candidate A failed the clumsy cohort. Section 8's advice is replaced by 9.5.
 
 ## 1. What is built
@@ -526,3 +526,29 @@ and C. The fitted g3h alone is not read again: for five of the heroes C is that 
 > dikkatsiz oynayan ödüyor: 100 denemede yaklaşık 35 yerine 33 kez bitiriyor. Diğer kahramanlarda ölçülebilir bir kayıp yok;
 > yerinde duran oyuncu ise biraz rahatlıyor. Oyunda henüz hiçbir şey değişmedi. Sırada, daha önce kullanılmamış denemelerle tek
 > seferlik bir doğrulama var (6-12 saat). Geçerse oyuna eklemeyi öneriyorum.
+
+### 9.6 C and floor 1's softer pit together: the lead's read, and the one candidate to confirm (2026-12-22, 06:20-06:45)
+
+docs/77 section 4 found that floor 1's pit at half its harm (0.1 -> 0.05) helps the clumsy a great deal. It moves the same players as C:
+C's longer floor-1 boss fight raises their pit deaths, the softer pit lowers them. Two confirmations one after the other would need two
+blocks and two nights, so the pair was read together first, on the research seeds, with `clock-ahead` as the reads it is paired with.
+
+| Against today, points (90 % CI) | C | the pit alone | **both** |
+|---|---|---|---|
+| clumsy, six heroes, seeds 1-2000 | +0.42 (-0.07 to +0.90) | +11.50 (+10.93 to +12.08) | **+13.51 (+12.88 to +14.13)** |
+| of them Sable | -2.25 (-3.35 to -1.20) | +16.20 (+14.75 to +17.70) | **+14.60 (+13.05 to +16.20)** |
+| first-card, seeds 1-400 | (+0.83 on 1-2000) | +1.33 (+0.96 to +1.75) | **+2.54 (+1.75 to +3.29)** |
+| careful, seeds 1-400 | (+0.28 on 1-2000) | +0.08 (-0.12 to +0.29) | **+0.58 (+0.12 to +1.04)** |
+
+- **C's one cost is gone:** Sable's clumsy players finish 49.5 % of their climbs, 35.0 % today, 32.7 % with C alone.
+- **The band holds:** the careful P50s of all 30 gate fights are 45.7-62.3 s (seeds 1-400).
+- **Clumsy deaths on floor 1 fall from 29.4 % to 14.1 %.** That is a softer first floor for a beginner, wanted, but a design choice:
+  the owner is asked.
+- Not read with both: the standing cohort (C alone gives it +3.85, the pit alone +0.75).
+
+**This replaces 9.5's third read.** Confirm the pair, once, on 32001-35200: `today` and `aa` as in 9.5, and
+
+    python Tools/BossBand/read_parts.py <bin>/CombatChecks.dll <out>/both \
+      "g3h+nine=4.4:0.56+astro=3.7:0.64+own=sable:0.75+pit1=harm:0.05" --first 32001 --last 35200 --part 400 --confirm
+
+Pass as in 9.5. If the owner wants only one of the two, confirm that one instead: the block is read once.
