@@ -64,6 +64,7 @@ namespace Cryptforge.Tests
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
             AchievementStore.ForgetUnsaved();
+            RunCheckpointStore.ForgetRefused();
             FoundryMap.OutworksChannelOpen = false;
         }
 

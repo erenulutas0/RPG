@@ -58,6 +58,20 @@ namespace Cryptforge.Tests
 
         public static FoundryResult PlayOn(object restored) => ((FoundryRun)restored).Resume();
 
+        // The climb played whole, exactly as RunFoundry plays it, handed over at each gate after its Descend: one climb to
+        // cut at every gate (docs/73 task 62), where CutAtGate plays the floors above again for each.
+        public static FoundryResult PlayThroughGates(FoundryHero hero, int seed, FoundryLevers levers, Action<ClimbCut> atGate) =>
+            new FoundryRun(hero ?? Vanguard(), FoundryFloorOne(), levers ?? new FoundryLevers(), seed, null).PlayThroughGates(atGate);
+
+        // A restored run's one floor, then its gate's Descend: the floor's result, and the climb cut again below it - null
+        // once the climb has ended. A climb killed at every gate is a chain of these.
+        public static (FoundryResult floor, ClimbCut next) PlayToNextGate(object restored, int gate)
+        {
+            var run = (FoundryRun)restored;
+            FoundryResult floor = run.PlayFloorToItsGate(out bool descended);
+            return (floor, descended ? new ClimbCut { Run = run, Gate = gate + 1 } : null);
+        }
+
         internal static List<string> Differences(object a, object b, int limit = 400) => GraphDiff.Compare(a, b, limit);
 
         // The simulation's fields its CarrySimulation copied for the last run it carried, by name.
@@ -75,6 +89,32 @@ namespace Cryptforge.Tests
                     Descend();
                 _checkpointFloors = gate;
                 _checkpointLast = new FoundryResult();
+            }
+
+            // Play's loop, with each gate handed over after its Descend.
+            internal FoundryResult PlayThroughGates(Action<ClimbCut> atGate)
+            {
+                if (!BeginOpenMap() && !BeginOutworks())
+                    AdvanceFloor();
+                FoundryResult first = PlayFloor(), last = first;
+                for (int floors = 1; floors < _runLevers.Floors && last.Cleared && _authored.Next != null; floors++)
+                {
+                    Descend();
+                    atGate(new ClimbCut { Run = this, Gate = floors });
+                    last.NextFloor = PlayFloor();
+                    last = last.NextFloor;
+                }
+                return first;
+            }
+
+            internal FoundryResult PlayFloorToItsGate(out bool descended)
+            {
+                FoundryResult floor = PlayFloor();
+                _checkpointFloors++;
+                descended = _checkpointFloors < _runLevers.Floors && floor.Cleared && _authored.Next != null;
+                if (descended)
+                    Descend();
+                return floor;
             }
 
             internal ClimbStateData CaptureClimb()

@@ -154,8 +154,12 @@ namespace Cryptforge.Tests
             File.WriteAllText(main + ".tmp", gate3);
             Assert.That(store.Load("0.9.1", out RunCheckpoint read), Is.EqualTo(CheckpointRead.Resumed));
             Assert.That(read.Floor, Is.EqualTo(3));
+            // The launch that read it finished the move, so its next write does not begin over it (docs/75 section 16).
+            Assert.That((File.ReadAllText(main), File.ReadAllText(main + ".bak"), File.Exists(main + ".tmp")), Is.EqualTo((gate3, gate2, false)));
 
             // Killed while the temporary was half written: the old file wins.
+            store.Clear();
+            File.WriteAllText(main, gate2);
             File.WriteAllText(main + ".tmp", gate3.Substring(0, gate3.Length / 2));
             Assert.That(store.Load("0.9.1", out read), Is.EqualTo(CheckpointRead.Resumed));
             Assert.That(read.Floor, Is.EqualTo(2));
@@ -312,7 +316,10 @@ namespace Cryptforge.Tests
                 "Cryptforge.Save.AchievementStore._unsavedDirectory",
                 "Cryptforge.Save.AchievementStore._unsavedText",
                 "Cryptforge.Save.ArenaSaveStore._unsavedDirectory",
-                "Cryptforge.Save.ArenaSaveStore._unsavedText"
+                "Cryptforge.Save.ArenaSaveStore._unsavedText",
+                "Cryptforge.Save.UnsavedProfile._directory",
+                "Cryptforge.Save.UnsavedProfile._json",
+                "Cryptforge.Save.UnsavedProfile._revision"
             }), "a new mutable static: say in docs/75 section 4 whether a resume must set it");
         }
     }

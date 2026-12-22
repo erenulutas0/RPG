@@ -139,6 +139,8 @@
     <Compile Include="../../Assets/_Project/Scripts/Core/LootDeposit.cs" />
     <!-- docs/75 section 10: the state captured and restored explicitly, class by class. -->
     <Compile Include="../../Assets/_Project/Scripts/Core/ClimbStateData.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/UnlockFeats.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/ClimbResumeRule.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Core/RunState.Resume.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Combat/*.Resume.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Economy/*.Resume.cs" />
@@ -167,6 +169,14 @@
     <Compile Include="../../Assets/_Project/Scripts/Save/ProfileSkillsSave.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/RunCheckpoint.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Save/RunCheckpointStore.cs" />
+    <!-- docs/75 section 16: the profile's own store and the scene's checkpoints on their real files, over the three names of
+         UnityEngine they use (UnityStandIns.cs). -->
+    <Compile Include="../../Assets/_Project/Scripts/Save/ProfileStore.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/ProfileLoadStatus.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/UnsavedProfile.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/ClimbCheckpoints.cs" />
+    <Compile Include="UnityStandIns.cs" />
+    <Compile Include="ResumeUnderFireTests.cs" />
     <Compile Include="ClimbCheckpointTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/CombatStateTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/RewardTests.cs" />

@@ -14,7 +14,7 @@ namespace Cryptforge.Combat
     //   it past the target are counted here.
     // - Ember Mines (WeaponBehavior.Mines): AttackController owns the field and steps it; a spot off the floor falls at the
     //   hero's feet (OnGround), and each lay and burst is counted and heard here.
-    public sealed class SharedWeaponsKit
+    public sealed partial class SharedWeaponsKit
     {
         // The id of the weapon behind a runtime (the loadout's slot holding it, or the run's own weapon in the legacy engine);
         // whether an enemy is the gate boss standing, or an enemy of an elite room's wave (the simulation's Foe.GateBoss and

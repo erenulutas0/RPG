@@ -586,33 +586,23 @@ namespace Cryptforge.Tests
         }
 
         // The run's lines that stand once its resumes are read, as AchievementTelemetry.BeforeCheckpoint cuts them: at each
-        // run_resume (at floor F) the part before keeps its lines up to the gate's Descend at floor F-1; a resumed part killed
-        // again before that gate keeps its run_resume alone; failing both, every line of floor F or deeper is dropped.
+        // run_resume (at floor F) the run so far keeps its lines up to the gate's Descend at floor F-1, or, resumed there before
+        // and killed again before the next gate, up to that run_resume; failing both, every line of floor F or deeper is dropped.
         private static HashSet<TelemetryEvent> Standing(TelemetryEvent[] lines)
         {
             var kept = new List<TelemetryEvent>(lines.Length);
-            int part = 0;
-            bool resumed = false;
             foreach (TelemetryEvent e in lines)
             {
                 if (e.Name == "run_resume")
                 {
                     int resumedAt = Int(e.Fields, "floor_index", 0);
-                    int gate = kept.Count - 1;
-                    while (gate >= part && !(kept[gate].Name == "extract_choice" && Text(kept[gate].Fields, "choice") == "descend" &&
-                                             Int(kept[gate].Fields, "floor_index", 0) == resumedAt - 1))
-                        gate--;
-                    if (gate >= part || resumed)
-                    {
-                        int stands = Math.Max(gate, part) + 1;
-                        kept.RemoveRange(stands, kept.Count - stands);
-                    }
+                    int gate = kept.FindLastIndex(x =>
+                        (x.Name == "extract_choice" && Text(x.Fields, "choice") == "descend" && Int(x.Fields, "floor_index", 0) == resumedAt - 1) ||
+                        (x.Name == "run_resume" && Int(x.Fields, "floor_index", 0) == resumedAt));
+                    if (gate >= 0)
+                        kept.RemoveRange(gate + 1, kept.Count - gate - 1);
                     else if (resumedAt > 0)
-                    {
                         kept.RemoveAll(x => Int(x.Fields, "floor_index", 0) >= resumedAt);
-                    }
-                    part = kept.Count;
-                    resumed = true;
                 }
                 kept.Add(e);
             }

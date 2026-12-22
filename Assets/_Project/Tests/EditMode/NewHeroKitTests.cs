@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Reflection;
 using Cryptforge.Combat;
+using Cryptforge.Core;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -81,6 +83,40 @@ namespace Cryptforge.Tests
             Assert.That(kit.Flares, Is.EqualTo(1), "the bank emptied: no second flare");
             float plate = BastionRule.PlateArmor / (BastionRule.PlateArmor + 100f);
             Assert.That(BastionRule.Prevented(100f, plate), Is.EqualTo(100f * plate), "the plate keeps its share off a bare hit");
+        }
+
+        // docs/75 section 16: every count of run_end's kit, skill and shared weapon keys goes through a checkpoint's text into a
+        // resumed run's owners and out again, each its own (a field no owner carried would come back 0); a count or a sum that
+        // is no run's is refused. Mirror Riposte's is CombatSetup's own.
+        [Test]
+        public void EveryCountOfTheKitsSkillsAndSharedWeaponsGoesThroughACheckpoint()
+        {
+            (Health hero, Targeting targeting) = Hero(100f);
+            var kits = new HeroKit[] { new BastionKit(hero, targeting), new VoltwrightKit(hero, targeting), new BeaconkeeperKit(hero, targeting) };
+            var ability = hero.gameObject.AddComponent<AbilityController>();
+            var shared = new SharedWeaponsKit();
+            FieldInfo[] fields = typeof(ClimbStateData.CountersData).GetFields();
+            var written = new ClimbStateData.CountersData();
+            for (int i = 0; i < fields.Length; i++)
+                fields[i].SetValue(written, fields[i].Name.EndsWith("Bits") ? ClimbBits.Of(i + 1.3f) : i + 1);
+            var read = JsonUtility.FromJson<ClimbStateData.CountersData>(JsonUtility.ToJson(written));
+            var again = new ClimbStateData.CountersData { riposteTurned = written.riposteTurned };
+            foreach (HeroKit kit in kits)
+            {
+                kit.RestoreClimb(read);
+                kit.CaptureClimb(again);
+            }
+            ability.RestoreClimb(read);
+            ability.CaptureClimb(again);
+            shared.RestoreClimb(read);
+            shared.CaptureClimb(again);
+            Assert.That(JsonUtility.ToJson(again), Is.EqualTo(JsonUtility.ToJson(written)));
+            Assert.That(((BastionKit)kits[0]).ArmourPrevented, Is.EqualTo(ClimbBits.Float(written.armourPreventedBits)));
+            Assert.That((ability.BarrageShells, shared.MineCaught), Is.EqualTo((written.barrageShells, written.mineCaught)));
+
+            Assert.That(() => kits[0].RestoreClimb(new ClimbStateData.CountersData { passiveKills = -1 }), Throws.InstanceOf<System.ArgumentException>());
+            Assert.That(() => ability.RestoreClimb(new ClimbStateData.CountersData { flareDealtBits = ClimbBits.Of(float.NaN) }),
+                Throws.InstanceOf<System.ArgumentException>());
         }
 
         // The Voltwright's Overclock: every weapon's cooldown runs down OverclockSpeed faster while it holds - through its one

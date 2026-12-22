@@ -43,6 +43,9 @@ namespace Cryptforge.Save
         public bool IsFirstLaunch => LastLoadStatus == ProfileLoadStatus.New && !LastLoadWasUnsaved;
         // The revision the store last read or wrote; the next save writes the one after it.
         public int Revision => _revision;
+        // The revision of the profile in hand: one above the disk's while a save of this session has not landed. A climb's
+        // checkpoint keeps it, so a later launch knows an older profile when it reads one (docs/75 section 16).
+        public int RevisionInHand => UnsavedProfile.IsHeldFor(Directory) ? _revision + 1 : _revision;
 
         public ProfileStore(string directory)
         {
@@ -98,7 +101,31 @@ namespace Cryptforge.Save
 
             _revision = best.revision;
             LastLoadStatus = ReferenceEquals(best, main) ? ProfileLoadStatus.Loaded : ProfileLoadStatus.Recovered;
+            // A kill came between writing the temporary and moving it into place. The move is made now, or the next save would
+            // begin by writing over the newest copy there is. Where it cannot be made the temporary stays, and is still read.
+            if (ReferenceEquals(best, temp))
+            {
+                try
+                {
+                    MoveIntoPlace();
+                }
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+                {
+                    _problems.Add($"{TempFileName} could not be moved into place: {exception.Message}");
+                }
+            }
             return Restore(best);
+        }
+
+        private void MoveIntoPlace()
+        {
+            if (File.Exists(_path))
+            {
+                if (File.Exists(_backupPath))
+                    File.Delete(_backupPath);
+                File.Move(_path, _backupPath);
+            }
+            File.Move(_tempPath, _path);
         }
 
         // The scene's load (CombatSetup): the disk's profile, or the one a save of this session could not write when
@@ -172,14 +199,7 @@ namespace Cryptforge.Save
                     writer.Flush();
                     stream.Flush(true);
                 }
-
-                if (File.Exists(_path))
-                {
-                    if (File.Exists(_backupPath))
-                        File.Delete(_backupPath);
-                    File.Move(_path, _backupPath);
-                }
-                File.Move(_tempPath, _path);
+                MoveIntoPlace();
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {

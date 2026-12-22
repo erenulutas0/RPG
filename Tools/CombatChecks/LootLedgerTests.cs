@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Cryptforge.Analytics;
+using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Economy;
 using Cryptforge.Progression;
@@ -223,18 +226,32 @@ namespace Cryptforge.Tests
             Assert.That(gear.ClimbGateFloor, Is.EqualTo(0));
         }
 
-        // A resumed bank given the checkpoint's ledger deposits only what was secured after it.
+        // A resumed bank given the checkpoint's gates deposits only what was secured after them.
         [Test]
         public void ARestoredLedgerDepositsOnlyWhatCameAfter()
         {
             var profile = new PlayerProfile();
             var run = new RunState(10, 0.5f, 0, 5);
             var bank = new RunBank(run, profile, null, resumedClimb: true);
-            bank.RestoreLedger(50, new int[GearCurrency.MaterialCount], new int[GearCurrency.BoosterCount]);
+            ClimbStateData State(int floor, int gold, int materials) => new ClimbStateData
+            {
+                gates = new[]
+                {
+                    new ClimbStateData.GateData
+                    {
+                        floor = floor, banked = true, gold = gold, materials = new int[materials], boosters = new int[GearCurrency.BoosterCount]
+                    }
+                }
+            };
+            bank.RestoreClimb(State(0, 50, GearCurrency.MaterialCount));
             run.AddGold(70);
             run.SecureGold();
             Assert.That(profile.Gold, Is.EqualTo(20));
-            Assert.Throws<System.ArgumentException>(() => bank.RestoreLedger(0, new int[1], new int[GearCurrency.BoosterCount]));
+            RunBank Fresh() => new RunBank(new RunState(10, 0.5f, 0, 5), profile, null, resumedClimb: true);
+            Assert.Throws<System.ArgumentException>(() => Fresh().RestoreClimb(State(0, 0, 1)), "one count a kind");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh().RestoreClimb(State(0, -1, GearCurrency.MaterialCount)));
+            Assert.Throws<System.ArgumentException>(() => Fresh().RestoreClimb(State(3, 10, GearCurrency.MaterialCount)),
+                "a gate past the floor the satchel cleared last");
         }
 
         // ---- docs/75 section 14: the review's fixes (2026-12-17) ----------------------------------------------------------
@@ -263,8 +280,8 @@ namespace Cryptforge.Tests
             climb.Loot = new RunLoot(climb.Run, Items, false);
             climb.Bank = new RunBank(climb.Run, profile, climb.Loot, resumedClimb: true);
             ClimbStateData state = ClimbRestoreTests.RoundTrip(checkpoint);
-            climb.Bank.RestoreClimb(state);
             climb.Loot.RestoreClimb(state);
+            climb.Bank.RestoreClimb(state);
             climb.Run.RestoreClimb(state);
             return climb;
         }
@@ -492,6 +509,210 @@ namespace Cryptforge.Tests
                             Is.EqualTo(gate.Loot.SecuredBooster((BoosterKind)i) + settlement.BoostersKept[i]), $"seed {seed} booster {i}");
                     Assert.That(byGate.Gear.Bag.Count, Is.EqualTo(gate.Loot.Items.Count));
                 }
+        }
+
+        // ---- docs/75 section 16 (docs/73 tasks 60 and 62): the bank's lists and sums over a resume ------------------------
+
+        private static PlayerProfile WithAFullBag(int free)
+        {
+            var profile = new PlayerProfile();
+            while (profile.Gear.Bag.Count < ProfileGear.BagCapacity - free)
+                profile.Gear.AddItem("item_old_ring", GearSlot.Ring, UpgradeRarity.Common, new EfsunLine[0]);
+            return profile;
+        }
+
+        private static string Screen(Climb climb)
+        {
+            LootText.Describe(climb.Loot, climb.Bank.ItemDeposits, out string banked, out string lost);
+            LootText.Compact(climb.Loot, climb.Bank.ItemDeposits, out string shortBanked, out string shortLost);
+            return string.Join(" / ", banked, lost, shortBanked, shortLost, climb.Bank.ItemDeposits.MeltGold, climb.Bank.ItemDeposits.MeltEmber);
+        }
+
+        // Task 60 (b): the items the killed part stored and melted, those of the gates behind the checkpoint and those of the
+        // floor played again (banked before: the profile holds them already), read on the resumed run's result screen as an
+        // uncut climb's: a full bag's melted ones melted, with their gold and embers.
+        [Test]
+        public void TheResultScreenTellsTheWholeClimbsItems()
+        {
+            int seed = SeedWithItems();
+            int melted = 0;
+            for (int free = 0; free <= 3; free++)
+            {
+                Climb uncut = Start(seed, WithAFullBag(free));
+                Floor(uncut, 1, Elites, gold: 25);
+                Descend(uncut, 1);
+                Floor(uncut, 2, 2 * Elites, gold: 40);
+                Descend(uncut, 2);
+                uncut.Run.End(RunOutcome.Extracted);
+                melted += uncut.Bank.ItemDeposits.Melted.Count;
+
+                PlayerProfile profile = WithAFullBag(free);
+                Climb climb = Start(seed, profile);
+                Floor(climb, 1, Elites, gold: 25);
+                Descend(climb, 1);
+                ClimbStateData checkpoint = Checkpoint(climb);
+                Floor(climb, 2, Elites, gold: 15);
+                profile = Reload(profile);
+                Climb resumed = Resume(seed, profile, checkpoint);
+                Floor(resumed, 2, 2 * Elites, gold: 40);
+                Descend(resumed, 2);
+                resumed.Run.End(RunOutcome.Extracted);
+                Assert.That(Screen(resumed), Is.EqualTo(Screen(uncut)), $"{free} places free");
+                Assert.That(resumed.Bank.ItemDeposits.Stored.Select(item => item.Uid),
+                    Is.EqualTo(uncut.Bank.ItemDeposits.Stored.Select(item => item.Uid)), "the pieces in the bag");
+            }
+            Assert.That(melted, Is.GreaterThanOrEqualTo(3), "full bags melted items");
+        }
+
+        // Task 60 (c): what the profile took from this climb, gate by gate - a gate banked before a kill is the killed part's -
+        // is what the run_bank lines say, by kind; run_end's gold_banked stays the run's own.
+        [Test]
+        public void TheRunBankLinesSayWhatTheProfileTook()
+        {
+            int seed = SeedWithItems();
+            foreach (RunOutcome outcome in new[] { RunOutcome.Extracted, RunOutcome.Defeat, RunOutcome.Victory })
+                foreach (bool replayed in new[] { false, true })
+                {
+                    var profile = new PlayerProfile();
+                    ClimbStateData checkpoint = ToGateTwo(seed, profile, out Climb climb);
+                    if (replayed)
+                    {
+                        profile = Reload(profile);
+                        climb = Resume(seed, profile, checkpoint);
+                        // Not the killed part's play: more gold on the floor this time.
+                        Floor(climb, 2, Elites, gold: 55);
+                        Descend(climb, 2);
+                    }
+                    int before = profile.Gold;
+                    Floor(climb, 3, 4, gold: 31);
+                    var log = new RunLog(climb, profile);
+                    climb.Run.End(outcome);
+
+                    string what = $"{outcome} {(replayed ? "resumed" : "uncut")}";
+                    int gateOne = 25, gateTwo = replayed ? 0 : 40, end = profile.Gold - before;
+                    Assert.That(log.Banked("forge_gold"), Is.EqualTo(gateOne + gateTwo + end), what);
+                    Assert.That(log.Text("run_end"), Does.Contain($"\"gold_banked\":{climb.Run.GoldBanked},"), what);
+                    // Materials and boosters: the climb's own, less floor 2's where its gate had banked them before the kill.
+                    for (int i = 0; i < GearCurrency.MaterialCount; i++)
+                        Assert.That(log.Banked(GearCurrency.Id((MaterialKind)i)),
+                            Is.EqualTo(profile.Gear.Material((MaterialKind)i) - (replayed ? GateTwoMaterial(seed, (MaterialKind)i) : 0)), what);
+                    for (int i = 0; i < GearCurrency.BoosterCount; i++)
+                        Assert.That(log.Banked(GearCurrency.Id((BoosterKind)i)),
+                            Is.EqualTo(profile.Gear.Booster((BoosterKind)i) - (replayed ? GateTwoBooster(seed, (BoosterKind)i) : 0)), what);
+                }
+        }
+
+        private static int GateTwoMaterial(int seed, MaterialKind kind)
+        {
+            ToGateTwo(seed, new PlayerProfile(), out Climb climb);
+            return climb.Loot.SecuredMaterial(kind) - GateOne(seed).Loot.SecuredMaterial(kind);
+        }
+
+        private static int GateTwoBooster(int seed, BoosterKind kind)
+        {
+            ToGateTwo(seed, new PlayerProfile(), out Climb climb);
+            return climb.Loot.SecuredBooster(kind) - GateOne(seed).Loot.SecuredBooster(kind);
+        }
+
+        private static Climb GateOne(int seed)
+        {
+            Climb climb = Start(seed, new PlayerProfile());
+            Floor(climb, 1, 2, gold: 25);
+            Descend(climb, 1);
+            return climb;
+        }
+
+        // Task 62: the profile read back is older than the checkpoint - its last save failed, or its file was damaged and the
+        // backup is one save behind - at any save of the climb before the checkpoint, the one before the climb included. The
+        // checkpoint knows what each gate and each item was: the resume banks what the file lost, once, and the climb ends
+        // with the uncut one's holdings.
+        [Test]
+        public void WhatTheProfilesFileLostIsBankedOnTheResume()
+        {
+            int seed = SeedWithItems();
+            void Play(Climb climb, int from)
+            {
+                for (int floor = from; floor <= 3; floor++)
+                {
+                    Floor(climb, floor, Elites, gold: 10 * floor);
+                    if (floor < 3)
+                        Descend(climb, floor);
+                }
+            }
+
+            foreach (int free in new[] { ProfileGear.BagCapacity, 1 })
+                foreach (int gates in new[] { 1, 2 })
+                {
+                    PlayerProfile uncutProfile = WithAFullBag(free);
+                    Climb uncut = Start(seed, uncutProfile);
+                    Play(uncut, 1);
+                    uncut.Run.End(RunOutcome.Extracted);
+
+                    PlayerProfile profile = WithAFullBag(free);
+                    var saves = new List<PlayerProfile> { Reload(profile) };
+                    profile.Changed += () => saves.Add(Reload(profile));
+                    Climb climb = Start(seed, profile);
+                    for (int floor = 1; floor <= gates; floor++)
+                    {
+                        Floor(climb, floor, Elites, gold: 10 * floor);
+                        Descend(climb, floor);
+                    }
+                    ClimbStateData checkpoint = Checkpoint(climb);
+                    Assert.That(saves.Count, Is.GreaterThan(gates + 1), "a save an item and a gate");
+
+                    for (int i = 0; i < saves.Count; i++)
+                    {
+                        // Twice: the resume's own saves are on the file when a second kill comes.
+                        PlayerProfile older = Reload(saves[i]);
+                        Resume(seed, older, checkpoint);
+                        older = Reload(older);
+                        Climb resumed = Resume(seed, older, checkpoint);
+                        Assert.That(Holdings(older), Is.EqualTo(Holdings(saves[saves.Count - 1])), $"save {i} of {saves.Count - 1}: the climb so far");
+                        Play(resumed, gates + 1);
+                        resumed.Run.End(RunOutcome.Extracted);
+                        Assert.That(Holdings(older), Is.EqualTo(Holdings(uncutProfile)), $"save {i}");
+                        Assert.That(Screen(resumed), Is.EqualTo(Screen(uncut)), $"save {i}");
+                    }
+                }
+        }
+
+        // A run's recorder over the climb's own run, satchel and bank, for its last lines.
+        private sealed class RunLog
+        {
+            private readonly TelemetryLogTests.MemoryStore _store = new TelemetryLogTests.MemoryStore();
+            private readonly TelemetrySession _session;
+
+            public RunLog(Climb climb, PlayerProfile profile)
+            {
+                var clock = new TelemetryLogTests.FakeClock();
+                _session = new TelemetrySession(new TelemetryLog(_store, clock), clock, "s1");
+                _session.Start(new TelemetryFields().Add("app_version", "test"));
+                var upgrades = new UpgradeService(climb.Run, new WeaponRuntime(10f, 1f, 1f), new UpgradeOption[0], 2);
+                var forge = new ForgeService(climb.Run, new HealthState(100f));
+                var checkpoint = new CheckpointService(climb.Run);
+                var telemetry = new RunTelemetry(new RunTelemetryContext
+                {
+                    Session = _session, Run = climb.Run, Pause = new RunPause(climb.Run),
+                    Choices = new RunChoices(upgrades, forge, checkpoint), Upgrades = upgrades, Forge = forge, Checkpoint = checkpoint,
+                    KillerId = () => null, HeroHealth = () => 100f, HeroMaximumHealth = () => 100f, HeroId = "hero_vanguard",
+                    WeaponId = "weapon_sword", AbilityId = "ability_forge_burst", Loot = climb.Loot, Bank = climb.Bank,
+                    Anvil = new Anvil(profile, () => 5)
+                });
+                telemetry.Begin();
+            }
+
+            public string Text(string name)
+            {
+                _session.Flush();
+                return string.Join("\n", _store.Lines().Where(line => line.Contains($"\"event\":\"{name}\"")));
+            }
+
+            // The amount of the currency's run_bank line, 0 without one.
+            public int Banked(string currency)
+            {
+                Match line = Regex.Match(Text("currency_earned"), $"\"currency\":\"{currency}\",\"source\":\"run_bank\",\"amount\":(\\d+)");
+                return line.Success ? int.Parse(line.Groups[1].Value) : 0;
+            }
         }
     }
 }

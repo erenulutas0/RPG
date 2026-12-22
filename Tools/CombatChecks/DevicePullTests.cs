@@ -897,8 +897,9 @@ namespace Cryptforge.Tests
         }
 
         // docs/73 section 8.8: the skills' tallies of the play between a resumed run's checkpoint and its kill are not the run's
-        // (that play was lost and played again), so what is counted is run_end's carried skill uses. Three kills: after floor
-        // 1's Descend, in the resumed part before its next gate, and after floor 2's Descend.
+        // (that play was lost and played again), so what is counted is run_end's carried skill uses. Four kills: after floor
+        // 1's Descend, in the resumed part before its next gate, after floor 2's Descend, and on floor 3 with its checkpoint
+        // damaged, so the climb goes on from the backup, floor 2's.
         [Test]
         public void TheSkillUsesLostToAKillAreNotCounted()
         {
@@ -937,7 +938,12 @@ namespace Cryptforge.Tests
             Launch("s4", 500);
             Write(501, "run_resume", "\"floor_index\":3," + Hero);
             Use(510, 3);
-            Write(600, "run_end", "\"result\":\"defeat\",\"cause\":\"killed\",\"floors_completed\":2,\"active_sec\":300.000,\"skill_1_uses\":4");
+            Launch("s5", 600);
+            Write(601, "run_resume", "\"floor_index\":2," + Hero);
+            Use(610, 2);
+            Descend(650, 2);
+            Use(660, 3);
+            Write(700, "run_end", "\"result\":\"defeat\",\"cause\":\"killed\",\"floors_completed\":2,\"active_sec\":300.000,\"skill_1_uses\":4");
 
             InTemp(root =>
             {
@@ -945,7 +951,7 @@ namespace Cryptforge.Tests
                 Directory.CreateDirectory(telemetry);
                 File.WriteAllLines(Path.Combine(telemetry, "events.jsonl"), lines);
                 DevicePull.RunRecord run = DevicePull.Runs(DevicePull.ReadEvents(new[] { telemetry })).Single();
-                Assert.That((run.Resumes, run.Skills[0].Uses, run.Skills[0].Cooling), Is.EqualTo((3, 4, 1)), "run_end's skill_1_uses, and floor 1's refusal alone");
+                Assert.That((run.Resumes, run.Skills[0].Uses, run.Skills[0].Cooling), Is.EqualTo((4, 4, 1)), "run_end's skill_1_uses, and floor 1's refusal alone");
                 return 0;
             });
         }

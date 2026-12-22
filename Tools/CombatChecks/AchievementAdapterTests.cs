@@ -276,6 +276,33 @@ namespace Cryptforge.Tests
             Assert.That(AchievementTelemetry.Runs(parsed).Single().Count(Counted), Is.EqualTo(lines.Count(Counted)), "each altar and chest once");
         }
 
+        // The climb goes on from an older gate than its last resume's: the newer checkpoint was damaged, or could not be written,
+        // and the one before it is a gate behind (docs/75 section 16). The floor between is played again, and counts once.
+        [Test]
+        public void AClimbResumedAtAnOlderGateCountsItsFloorsOnce()
+        {
+            SimulationTelemetry written = DeepClimb();
+            List<string> uncut = written.Lines();
+            (List<AchievementTelemetry.Line> lines, Dictionary<int, int> firstRoom, Dictionary<int, int> descend) = Climb(uncut);
+            string run = written.RunId;
+            string hero = lines.First(l => l.Event == AchievementTelemetry.RunStart).Text("hero_id");
+            int end = lines.FindLastIndex(l => l.Run == run);
+
+            var first = new Launch("s1", 0);
+            for (int i = 1; i < firstRoom[3] + 3; i++)
+                first.Write(lines[i]);
+            var second = new Launch("k2", 1);
+            second.Resume(run, 3, hero);
+            for (int i = descend[2] + 1; i < firstRoom[3] + 3; i++)
+                second.Write(lines[i]);
+            var third = new Launch("k3", 2);
+            third.Resume(run, 2, hero);
+            for (int i = descend[1] + 1; i <= end; i++)
+                third.Write(lines[i]);
+            Assert.That(Comparable(AchievementTelemetry.Events(first.Lines().Concat(second.Lines()).Concat(third.Lines()))),
+                Is.EqualTo(Comparable(AchievementTelemetry.Events(uncut))));
+        }
+
         // The phone after a kill reads the resumed part alone, line by line: run_resume goes on under the run's id - no
         // run_start, no second RunStarted - and enters the resumed floor again at its first room.
         [Test]
