@@ -446,3 +446,44 @@ Unity was down: the pure tests ran, the scene's tests were only compiled.
 **The new test:** `AllSwitchesFlowTests` turns the five switches on for one new player: floor 1 through its gate, a death on floor 2, the
 result, the Forge and the page, once straight through and once killed at the gate and resumed. Compiled, not run: run it first
 when Unity is back.
+
+## (h) The faster simulation, the rule clock and the arena under attack (docs/73 task 63 b and d, 2026-12-22)
+
+The lead's own work of 2026-12-16/17 that nobody else had read: task 48's broad phase, task 49's rule clock, the arena's
+rules v4, the log codec's version 3 and the local ladder. Fixes here move no pin and no default. A defect whose fix would
+move one is left open, with an `[Explicit]` test that fails until it is taken.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| h1 | The simulation's rule clock (the bell, the ash) loses a frame at every level-up: the horde's clock has moved when the choice opens, and the rule skips that frame. The scene's bell reads the clock and does not. | Seeds 1-12, careful and clumsy, floor 4: about 7 frames behind on average, 8 at most (0.13 s of the bell's 16 s); floor 5 none. What it does to the climb's clears was not measured. `CodeReviewSpeedTests.TheRuleClockStepsOnTheFrameAChoiceOpens` | **Fixed behind a lever**, `RuleClockToTheFrame`, off: it moves the six-stage climb's readings (docs/71 section 18, docs/82), the lead's to take. With it off nothing moves: the default batch (10 seeds, 4 floors) and the six-stage climb (144 climbs) match the base byte for byte but for the date and the timings. |
+| h2 | A changed arena save could break the arena. A fight count or a rating near an int's end threw in the ladder; wins and the revision counted on into the negatives; a text of open brackets overflowed the stack, which no catch holds. | `CodeReviewArenaTests.AnExtremeNumberInTheSaveStillPlays`, `ADeepTextIsRefused`: four and one failed first. Low: the file's own check already refuses a changed copy (task 33), so this needs a file without one. | **Fixed** in `ArenaSaveJson`: ratings within a million, counts within 500 million, 64 deep. An honest save reads to the letter. |
+| h3 | A rival whose stored build is the other arena's was offered, and its fight threw. | `ARivalOfTheOtherArenaHoldsNoPlace`, failed first | **Fixed**: it holds no place, as a rival with no build. |
+| h4 | **The lane's Bleed is not the game's.** Docs/74 section 2 says "the same", and in the game a pooled bleed keeps its clock (`BleedState.Wound`). `DuelCore.Wound` sets it back at every wound, so quick crits put the payments off: 921 of 1,082 came late. | `APooledBleedKeepsItsClock` (explicit). With the clock kept, a careful or bold Nix with Daggers wins 56.4 % for 41.8 % (v3, 1,680 matches) and 56.5 % for 41.0 % (v4, 5,280). | **Open**: moves v3's and v4's pins and Nix's calibration. |
+| h5 | A strike turned away (Phase Dash, Mirror Riposte) still lights Ember Memory's stack: it is lit as the strike is queued. Since task 41 a turned blow neither pins, nor dazes, nor slows in v4. | `ATurnedStrikeLightsNoEmber` (explicit): 101 of 114 ticks. Worth 0.4 points to Ilya in v4. | **Open**: moves v4's pin. |
+| h6 | **The open offers' cards miss three lines.** The power index is damage times health; the lane also reads burn damage, ability cooldown and move speed. | `TheOffersCardCountsEveryLineTheLaneReads` (explicit): a Vanguard whose +0 gear holds only those three lines wins 66.8 % where the cards say 44.1 % (1,200 fights); Ilya 84.0 %. The table is version 2, the one the phone plays. | **Open**: the index and the fitted chance are version 2's. |
+| h7 | The "why" gives shorter cooldowns too little for the six heroes: `DuelCredits` takes their share of the two shipped heroes' skills only. | Read; words only, never in a fingerprint | **Open**, low |
+
+**Attacked and held.**
+- **The broad phase is exact.** `TheBroadPhaseIsExactUnderAttack` puts fifteen million queries to it and to the full test, and
+  none differs: ends on every edge of every box, moved by the margin, by the offsets it decides at and by a few ulps; points;
+  lines along an edge; corners; the channel open and shut; ends far out; NaN, infinities and denormals; every margin. It
+  runs in seconds.
+  - The test can see: with `BroadRelief` set wrong by 1e-5 past the edge it finds 14,000 differences a part, and the older
+    `FoundryMapTests.TheBroadPhaseNeverChangesAnAnswer` finds none.
+  - Outside the tests, twenty million more gave the same answers against the code from before task 48, and against a copy in
+    doubles, which stands in for the Editor's wide arithmetic.
+- **The bell under slow frames and holds.** `TheBellTollsAndReadsAlikeHoweverTheFramesFall`: 300 cuttings of the time, frames up
+  to the engine's 0.3333 s. The tolls fall within a frame of their time and each walker is read once a toll.
+- **The codec.** `Server/tests/ReviewEventLogTests` cuts a log at every byte, flips every bit and gives it every version byte: a
+  refusal, or the same events, never another duel or another exception. A log is far under the 20,000 events (3,586 at most).
+- **Replays.** Every match of a wide batch in v2, v3 and v4, ranked and open, replayed from its log to the same winner, health
+  and places. The arena holds no float at all, so Mono and .NET cannot round apart. The side a fighter stands on gives
+  nothing (v2: 7,974 to 8,008; v3: 15,911 to 16,062; v4 was not counted).
+- **The queue of blows** holds 16 and takes 12 at most. **A save across the six-hero switch** holds (docs/74 section 12).
+
+**Notes, no defect.** The save's comment says a fight kept in the history can be re-run; the player's own build is not kept, so
+only its record can be read. A player can keep a weak past hero at their own rating and beat it for rating: the ladder is
+local and pays nothing.
+
+**What was read.** In full: FoundryMap, BellService, all of Scripts/Arena, ArenaSaveStore, EventLogCodec, BleedRule and the
+simulation's new floors. In part: AshTideService, EncounterController's update, ArenaScreen. Nothing here was run in Unity.

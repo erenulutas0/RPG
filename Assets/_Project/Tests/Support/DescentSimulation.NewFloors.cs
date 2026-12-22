@@ -174,6 +174,8 @@ namespace Cryptforge.Tests
             // docs/80 d1: the floor's rule clock and horde clock at its first toll (-1 without one).
             public float FirstTollRuleSeconds = -1f;
             public float FirstTollHordeSeconds = -1f;
+            // docs/80 h1: the most the rule's clock has stood behind the horde's on the floor, in seconds.
+            public float RuleClockBehind;
             public int BellStruck;
             public int BellSheltered;
             public int BellOutside;
@@ -211,6 +213,8 @@ namespace Cryptforge.Tests
             // lattice's nodes deep in a pillar's shadow or out of the hall - and their distances from the bell; the toll the
             // pilot last decided on, whether it answers it, when its warning began, and the node it walks to.
             private float _ruleClock;
+            // The horde's clock as the rule last read it (docs/80 h1).
+            private float _ruleHordeClock;
             private BellClock _choirBell;
             private BellLevers _bellLevers;
             private int _heroToll;
@@ -272,6 +276,7 @@ namespace Cryptforge.Tests
                 _newFloorDice = RunRandom.Stream(_run.Seed, NewFloorPurpose, _floor.FloorNumber - 1);
                 _result.NewFloorKey = KeyOf(_newFloor);
                 _ruleClock = 0f;
+                _ruleHordeClock = 0f;
                 if (!_levers.NewFloorRule)
                 {
                     // The map alone (research): the leash still runs, no rule and no rule's habit.
@@ -366,13 +371,25 @@ namespace Cryptforge.Tests
                     _ash = null;
                     return;
                 }
-                if (_run.HasEnded || !_heroHealth.IsAlive || _choices.IsOpen || _revealHold)
+                if (_run.HasEnded || !_heroHealth.IsAlive)
                     return;
+                // docs/80 h1: whether the horde's clock stepped this frame - it has where a choice, the reveal or the Forge
+                // opened later in it.
+                bool hordeStepped = _horde != null && _horde.Seconds != _ruleHordeClock;
+                if (hordeStepped)
+                    _ruleHordeClock = _horde.Seconds;
+                if (_levers.RuleClockFollowsHorde && _levers.RuleClockToTheFrame)
+                {
+                    if (!hordeStepped)
+                        return;
+                }
                 // docs/80 d1: with the lever, only on the frames the horde's clock stepped (Encounter's TickHorde, earlier in
                 // the frame): a horde, no Forge, no descent, no walk out of the gate.
-                if (!RuleSteps)
+                else if (_choices.IsOpen || _revealHold || !RuleSteps)
                     return;
                 _ruleClock += Step;
+                if (hordeStepped)
+                    _result.RuleClockBehind = Math.Max(_result.RuleClockBehind, _horde.Seconds - _ruleClock);
                 if (_choirBell != null)
                     StepBell();
                 else if (_ash != null)
