@@ -413,3 +413,27 @@ Everything below a player can see sits behind a development switch, and what shi
 
 **Unity's license lapsed on 2026-12-18.** Until the owner renews it, nothing that touches `Assets/` reaches `main`: it waits on a
 local integration branch for the full gate. `Server/`, `Tools/` and `docs/` are pushed as their own tests pass.
+
+### 9.1 What came of it
+
+On local `lead-integrate-72` unless a row says otherwise. **No Unity test has run on any of it.** "Done" means built, read by a
+second agent or tested by rules that run without Unity, and merged there.
+
+| Task | State |
+|---|---|
+| 56 | Done. No race and no hang: the parallel read was silent while it ran. It writes its progress now (docs/82, end of section 2) |
+| 57, 47 | Done as research. Candidate **C** (floors 4-5 fitted, Sable's own gate-boss share 0.75) waits for one confirming read on seeds 32001-35200: docs/82 section 9.5 has the commands, 6-7 hours on a free machine |
+| 58 | Done as research: docs/77 section 4. Floor 1's pit at half its harm is worth 11.5 points to the clumsy and next to nothing to the rest: a candidate. The Anvil and Orr stay as they are |
+| 59 | Done as research: docs/74 section 13. The recommendation: a second coefficient per hero for the shared weapons, and the Mines out of the arena until they have a rule of their own (the owner decides). v3 and v4 re-pinned after two fixes (section 14), v2 untouched; table 5, the full power index for the offers, is built and off |
+| 60, 62 | Done, behind `resume.txt`: docs/75. 39,703 launches after a kill in the middle of a write, none wrong. The read of a kill at every gate stopped at seed 162 of 2,000: the rest needs 8-14 hours |
+| 61 | Done, behind `achievements.txt`: 45 of the 60 can be earned today |
+| 63 | Done. (a) docs/80 section (i): six finds, one of them live (i5). (b) and (d) section (h). (c) section (g). The settings page and the sound: section (j): eight finds, fixed |
+| 64 | Done: `THREATS.md` names a test for each row, and `ThreatModelTests` checks that it does |
+| 65 | Done: the report counts what phones earned, and a pull made twice once |
+| 66 | Done: docs/83, and `Tools/TurkishReview` makes the owner's page from it |
+| 67, 70 | **Partly.** `Tools/Mutants` runs on `Server` and `TelemetryReport`. Sampled: 51 of 611 in `Server/src/Rules`, 83 of 183 in `TelemetryReport`, with new tests until four survive in each (its README says why). New tests for the achievements and the resume were written without a mutant run. Not begun: Core up to 60, the last 3 of Analytics, the arena's v4, Progression's core. It needs a machine that is otherwise idle |
+| 68, 69 | Done: the rivals' art (behind `arena-six.txt`), and the four services' order with the chest spawner's (not behind a switch) |
+
+New on the way: the resume offer, the settings page with "Delete my data", the first ten minutes' hints, the HUD's touch areas, a
+sound layer without the Audio module, `Tools/Run-UnityGate.ps1` (never yet run to its end), docs/86 (the order of the first Unity run), docs/84 (the APK's size), docs/59 and
+`docs/store` (how far the closed test is).
