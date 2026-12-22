@@ -1,4 +1,7 @@
-"""Floor 2 (ice) copies of the foundry enemies' painted art, for EnemyArtSet.Frosted (visual only, docs/49).
+"""Floor 2 (ice) copy of the Forge Warden's painted art, for EnemyArtSet.Frosted (visual only, docs/49).
+
+The five common enemies had such copies too, until they got floor-2 bodies of their own (BuildBlenderIceHorde.py and
+PackIceHordeSprites.py, in the same Ice/ folders): never add them back to SETS, it would paint over those.
 
 The lava golems turn frosted: their rock becomes cold silver-grey stone a step lighter than the slate floor (the
 dark outline kept), brass becomes frosted silver, and the lava cracks, eyes, flame and embers become violet - the
@@ -29,11 +32,6 @@ COLD = np.array([0.93, 0.98, 1.07], dtype=np.float32)
 # folder, set asset name, glow onset (the captain's red rock is warm too, so only its brighter lava glows), core
 # boost, stone value (the Warden's steel starts lighter than the golems' rock)
 SETS = [
-    ("SlagBrute", "SlagBruteArtSet", 0.12, 0.0, 1.4),
-    ("Runner", "RunnerArtSet", 0.12, 0.0, 1.4),
-    ("Tank", "TankArtSet", 0.12, 0.0, 1.4),
-    ("GruntCaptain", "GruntCaptainArtSet", 0.5, 0.0, 1.4),
-    ("CinderMite", "CinderMiteArtSet", 0.12, 0.0, 1.4),
     ("ForgeWarden", "ForgeWardenArtSet", 0.12, 0.3, 1.1),
 ]
 
