@@ -25,7 +25,7 @@ FOLDER = ROOT / 'Assets/_Project/Art/Environment/Halls.meta'
 FLOORS = ('foundry', 'ice', 'gloam', 'choir', 'observatory')
 LAYERS = ('far', 'ground', 'glow', 'wall', 'standing', 'rim', 'over')
 LEVEL_LIFT = .8
-PAD = 4
+PAD = 2
 LARGEST = 2048
 ASTC_6X6 = 50
 
@@ -56,36 +56,36 @@ def folder(path):
     meta(path, FOLDER)
 
 
-class Skyline:
-    """The lowest, leftmost place a box fits on a page of one width."""
+class Page:
+    """A page's free boxes (the maximal rectangles method); score picks where the next picture goes."""
 
-    def __init__(self, width):
-        self.width, self.steps = width, [(0, 0, width)]
+    def __init__(self, width, height, score):
+        self.free, self.score = [(0, 0, width, height)], score
 
     def place(self, w, h):
-        best = None
-        for i, (x, _, _) in enumerate(self.steps):
-            if x + w > self.width:
-                break
-            y, left, j = 0, w, i
-            while left > 0:
-                y = max(y, self.steps[j][1])
-                left -= self.steps[j][2]
-                j += 1
-            if best is None or (y + h, x) < (best[1] + h, best[0]):
-                best = (x, y)
-        if best is None:
+        fits = [(self.score(x, y, fw, fh, w, h), x, y) for x, y, fw, fh in self.free if fw >= w and fh >= h]
+        if not fits:
             return None
-        x, y = best
-        steps = [(x, y + h, w)]
-        for sx, sy, sw in self.steps:
-            if sx < x:
-                steps.append((sx, sy, min(sw, x - sx)))
-            if sx + sw > x + w:
-                start = max(sx, x + w)
-                steps.append((start, sy, sx + sw - start))
-        self.steps = sorted(steps)
+        _, x, y = min(fits)
+        split = []
+        for fx, fy, fw, fh in self.free:
+            if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy:
+                split.append((fx, fy, fw, fh))
+                continue
+            split += [box for box in ((fx, fy, x - fx, fh), (x + w, fy, fx + fw - x - w, fh), (fx, fy, fw, y - fy), (fx, y + h, fw, fy + fh - y - h))
+                      if box[2] > 0 and box[3] > 0]
+        split = sorted(set(split), key=lambda r: -r[2] * r[3])
+        kept = []
+        for r in split:
+            if not any(k[0] <= r[0] and k[1] <= r[1] and k[0] + k[2] >= r[0] + r[2] and k[1] + k[3] >= r[1] + r[3] for k in kept):
+                kept.append(r)
+        self.free = kept
         return x, y
+
+
+SCORES = (lambda x, y, fw, fh, w, h: (min(fw - w, fh - h), max(fw - w, fh - h)), lambda x, y, fw, fh, w, h: (y + h, x),
+          lambda x, y, fw, fh, w, h: (fw * fh - w * h, min(fw - w, fh - h)))
+ORDERS = (lambda w, h: (-max(w, h), -min(w, h)), lambda w, h: (-h, -w), lambda w, h: (-w * h, -h), lambda w, h: (-(w + h), -h))
 
 
 def pack(pictures):
@@ -95,19 +95,24 @@ def pack(pictures):
         box = picture.getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox()
         assert box, f'{name} is empty'
         boxes[name] = (max(0, box[0] - 1), max(0, box[1] - 1), min(picture.width, box[2] + 1), min(picture.height, box[3] + 1))
-    order = sorted(boxes, key=lambda n: (-(boxes[n][3] - boxes[n][1]), -(boxes[n][2] - boxes[n][0]), n))
     sizes = sorted(((w, h) for w in (512, 1024, 2048) for h in (512, 1024, 2048)), key=lambda s: (s[0] * s[1], abs(s[0] - s[1])))
+    area = sum((b[2] - b[0] + PAD) * (b[3] - b[1] + PAD) for b in boxes.values())
     for width, height in sizes:
-        page, places = Skyline(width), {}
-        for name in order:
-            x0, y0, x1, y1 = boxes[name]
-            at = page.place(x1 - x0 + PAD, y1 - y0 + PAD)
-            if at is None or at[1] + y1 - y0 + PAD > height:
-                break
-            places[name] = at
-        else:
-            return (width, height), boxes, places
-    raise SystemExit(f'the pieces do not fit one {LARGEST} page')
+        if area > width * height:
+            continue
+        for order in ORDERS:
+            names = sorted(boxes, key=lambda n: (order(boxes[n][2] - boxes[n][0], boxes[n][3] - boxes[n][1]), n))
+            for score in SCORES:
+                page, places = Page(width, height, score), {}
+                for name in names:
+                    x0, y0, x1, y1 = boxes[name]
+                    at = page.place(x1 - x0 + PAD, y1 - y0 + PAD)
+                    if at is None:
+                        break
+                    places[name] = at
+                else:
+                    return (width, height), boxes, places
+    raise SystemExit(f'the pieces do not fit one {LARGEST} page: {area / LARGEST ** 2:.3f} of it with their borders')
 
 
 def number(value):
