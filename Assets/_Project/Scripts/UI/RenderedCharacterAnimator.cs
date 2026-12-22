@@ -286,6 +286,13 @@ namespace Cryptforge.UI
             Show();
         }
 
+        // A skill threw along a line of the floor (Halo Cast, Piercing Volley; raised after SkillUsed): its cast faces it.
+        private void OnThrown(int slot, Vector2 from, Vector2 to)
+        {
+            _player.AimCast(slot, to.x - from.x, to.y - from.y);
+            Show();
+        }
+
         private void OnDamaged(DamageContext context)
         {
             _player.Hit();
@@ -308,6 +315,7 @@ namespace Cryptforge.UI
             {
                 _ability.Used += OnUsed;
                 _ability.SkillUsed += OnSkillUsed;
+                _ability.Thrown += OnThrown;
             }
             if (_health != null)
             {
@@ -332,6 +340,7 @@ namespace Cryptforge.UI
             {
                 _ability.Used -= OnUsed;
                 _ability.SkillUsed -= OnSkillUsed;
+                _ability.Thrown -= OnThrown;
             }
             if (_health != null)
             {

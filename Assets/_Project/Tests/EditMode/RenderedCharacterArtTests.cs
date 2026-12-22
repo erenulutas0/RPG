@@ -521,6 +521,46 @@ namespace Cryptforge.Tests
         }
 
         [Test]
+        public void AThrowIsHeldTowardItsLineWhileTheHeroWalksAnother()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0.02f, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East));
+            player.Cast(2);
+            player.AimCast(2, -1f, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "Toward the throw at the press.");
+            player.AimCast(2, 0, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "A direction of no length changes nothing.");
+            while (player.IsCasting)
+            {
+                Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "Held while it walks east.");
+                player.Step(Tick, 0.02f, 0);
+            }
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East), "Then the travel's facing again.");
+            player.Cast(2);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East), "The last throw's line is forgotten.");
+        }
+
+        [Test]
+        public void AStandingHeroTurnsToItsThrowForGoodAndOnlyTheThrowingCastIsAimed()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0, 0);
+            RenderedFacing before = player.Facing;
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(before), "No cast plays.");
+            player.Cast();
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(before), "Skill 1's cast is not skill 2's throw.");
+            player.Cast(2);
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.North));
+            while (player.IsCasting)
+                player.Step(Tick, 0, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.North), "It stands as it threw.");
+        }
+
+        [Test]
         public void ASkillTheSetDoesNotDrawChangesNothingAndTheNewerCastShows()
         {
             var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);

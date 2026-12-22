@@ -241,6 +241,8 @@ namespace Cryptforge.Art
         private float _castTime = -1f;
         // Which cast is playing: skill 1's, or skill 2's or 3's own.
         private RenderedMotion _cast = RenderedMotion.Cast;
+        // The sector the playing cast is held toward (AimCast: a throw at its target); -1 shows the hero's own.
+        private int _aim = -1;
         private float _dashTime = -1f;
         private float _hitTime = -1f;
         private float _deathTime = -1f;
@@ -364,11 +366,27 @@ namespace Cryptforge.Art
             if (IsDying || Timing(cast).Frames <= 0)
                 return false;
             _cast = cast;
+            _aim = -1;
             _castTime = 0f;
             _dashTime = -1f;
             _hitTime = -1f;
             Show();
             return true;
+        }
+
+        // The slot's cast throws along a floor direction (Halo Cast, Piercing Volley): it is held that way until it ends, even
+        // while the hero walks another, so the body never throws one way and the line goes the other. A standing hero turns
+        // for good, as to what it strikes; a walking one goes on facing its travel after it. Nothing changes for a cast that
+        // is not playing or a direction of no length.
+        public void AimCast(int slot, float floorDx, float floorDy)
+        {
+            int sector = RenderedCharacterFrames.Sector(floorDx, floorDy);
+            if (IsDying || !IsCasting || _cast != RenderedCharacterFrames.CastOf(slot) || sector < 0)
+                return;
+            _aim = sector;
+            if (!IsMoving)
+                _sector = sector;
+            Show();
         }
 
         // The hero's dash began (the Vanguard's Shield Rush): its clip plays once, over the walk the dash's travel would
@@ -419,7 +437,8 @@ namespace Cryptforge.Art
 
         private void Show()
         {
-            Facing = RenderedCharacterFrames.FacingOf(_sector, _westDrawn, out bool mirrored);
+            int shown = !IsDying && IsCasting && _aim >= 0 ? _aim : _sector;
+            Facing = RenderedCharacterFrames.FacingOf(shown, _westDrawn, out bool mirrored);
             Mirrored = mirrored;
             if (IsDying)
             {
