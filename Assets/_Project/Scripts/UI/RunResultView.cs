@@ -119,6 +119,7 @@ namespace Cryptforge.UI
             _titleLabel.text = TierText.AfterTitle(_titleLabel.text, _setup.Tier);
             _progressLabel.text = string.Format(Loc.Numbers, _text.ResultProgressFormat, _encounters.FloorNumber, _encounters.TotalRoomsCleared,
                 run.Level, run.Experience);
+            ShowTrial();
             DrawGold();
             _buildLabel.text = string.Format(Loc.Numbers, _text.ResultBuildFormat, _setup.HeroWeapon.DisplayName, DescribeBuild());
             // The run's loot (docs/54) as the build label's last line, one short line ("Loot: Ember 4, Seal 1, 1 item"); the

@@ -656,6 +656,16 @@
     <Compile Include="../../Assets/_Project/Scripts/Save/SavedData.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/SettingsPageTests.cs" />
     <Compile Include="SavedDataTests.cs" />
+    <!-- docs/89: the trial of the day - its calendar, twist, progress and stamps, its place in the simulation, its odds
+         (DailyTrialResearch, explicit) and its tests. -->
+    <Compile Include="../../Assets/_Project/Scripts/Progression/Trials/*.cs" />
+    <Compile Include="../../Assets/_Project/Tests/Support/DescentSimulation.Trials.cs" />
+    <Compile Include="DailyTrialResearch.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/RunStartRequest.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/TrialStore.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/TrialLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/DailyTrialTests.cs" />
+    <Compile Include="DailyTrialSimulationTests.cs" />
     <!-- docs/88 (development/goals.txt): the result screen's near goals; the rule and its words compile with Progression. -->
     <Compile Include="../../Assets/_Project/Scripts/UI/GoalLayout.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/NearGoalTests.cs" />

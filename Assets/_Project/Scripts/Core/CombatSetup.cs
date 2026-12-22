@@ -9,6 +9,7 @@ using Cryptforge.Economy;
 using Cryptforge.Localisation;
 using Cryptforge.Monetisation;
 using Cryptforge.Progression;
+using Cryptforge.Progression.Trials;
 using Cryptforge.UI;
 using Cryptforge.Save;
 using Cryptforge.Sound;
@@ -267,7 +268,9 @@ namespace Cryptforge.Core
             TellProfileState();
             Relics = new RelicShop(Profile, relics);
             // The map, hero and tier chosen before this load (MapChoiceView), if any: taken here, before the hero is chosen.
-            int wanted = RunStartRequest.Take(out string requestedHero, out DifficultyTier? requestedTier);
+            int wanted = RunStartRequest.Take(out string requestedHero, out DifficultyTier? requestedTier, out DailyTrial requestedTrial);
+            // docs/89 (development/daily.txt): the stamps, and the trial this run is, if one was chosen. Nothing without the switch.
+            StartTrials(requestedTrial);
             // docs/75 sections 9 and 11 (development/resume.txt): the climb's checkpoint is read before anything is built. One
             // this build and profile can resume names the hero, the tier, the seed and the floor, and the map choice is
             // skipped; a map the player chose is a new run and drops it, as does every other fresh run, and a checkpoint that
@@ -293,13 +296,13 @@ namespace Cryptforge.Core
             }
             else
             {
-                Hero = ChooseHero(requestedHero);
-                Tier = requestedTier.HasValue && Profile.Tiers.IsOpen(requestedTier.Value) ? requestedTier.Value : Profile.Tiers.Selected;
+                Hero = Trial != null ? LentHero(Trial.Kind.HeroId) : ChooseHero(requestedHero);
+                Tier = Trial != null ? DifficultyTier.Forged : requestedTier.HasValue && Profile.Tiers.IsOpen(requestedTier.Value) ? requestedTier.Value : Profile.Tiers.Selected;
             }
             // Every hero starts with its own weapon (the Vanguard its Sword since 2026-11-22, Ilya its Staff); in the Editor
             // and a development build development/start-weapon.txt may start it with another (DevelopmentStart.StartWeaponId).
             // A weapon the retired forge rack sold and the profile still records (PlayerProfile.OwnedWeaponIds) is not read.
-            HeroWeapon = DevelopmentStartWeapon() ?? Hero.StartingWeapon;
+            HeroWeapon = LentWeapon(Trial) ?? DevelopmentStartWeapon() ?? Hero.StartingWeapon;
 
             _hero.Initialize(Hero.MaximumHealth);
             // On the foundry a run builds Megabonk's way (docs/42, PR 7): the forge's weapon is the first of up to three,
@@ -320,7 +323,7 @@ namespace Cryptforge.Core
             _ability.Initialize(Ability);
             // A development file may choose the seed; otherwise a fresh one. Either way it is recorded on run_start. A resumed
             // climb plays on its own (docs/75 section 11).
-            int seed = IsResumedClimb ? _resumeCheckpoint.Seed : DevelopmentStart.TryRunSeed(out int chosen) ? chosen : RunSeeds.Fresh();
+            int seed = IsResumedClimb ? _resumeCheckpoint.Seed : Trial != null ? Trial.Seed : DevelopmentStart.TryRunSeed(out int chosen) ? chosen : RunSeeds.Fresh();
             Run = new RunState(_economy.ExperiencePerLevel, _economy.AtRiskGoldLoss, _economy.ExperienceGrowth, seed);
             _rewards = new RewardService(Run);
             Loot = new RunLoot(Run, ItemTemplates(), !Profile.Gear.FirstArmourGiven, _economy.AtRiskGoldLoss, Tier);
@@ -337,6 +340,8 @@ namespace Cryptforge.Core
                 Run.Ended += DropEndedClimb;
             Anvil = new Anvil(Profile);
             Profile.Changed += SaveProfile;
+            // A stamp's gold that a kill kept from the profile (docs/89).
+            Trials?.SettleDebt();
             // Nothing burns on behind the result screen (review, 2026-10-27).
             Run.Ended += BurnStatus.ExtinguishAll;
             // ...and the result screen lets the phone's screen sleep again (KeepScreenOn).
@@ -415,6 +420,8 @@ namespace Cryptforge.Core
             // and the run is today's. Its burn line is read where Ember Memory lights a burn (IgniteStruck).
             Gear = new GearLoadout(Profile.Gear.EquippedPieces(HeroWeapon.Id));
             GearStats.Apply(Gear, HeroStats, loadout, Weapon, _hero.State, Ability, Drops);
+            // docs/89: the trial's lines on the run, through the one body the simulation calls at the same moment.
+            TrialTwist.Apply(Trial?.Kind, HeroStats, loadout, Weapon);
             _burnFactor = GearStats.BurnFactor(Gear);
             StartSkills(movement);
             // docs/46's Riftblade (development/nix.txt): its stride, its Daggers' bleed and Phase Dash's walk and guard.
@@ -455,6 +462,7 @@ namespace Cryptforge.Core
             // a cleared floor counts before the run can end on it. Null, and nothing counted, without the switch.
             if (DevelopmentStart.Achievements())
                 Achievements = AchievementService.Attach(this, _hero, _attack, _ability);
+            Trials?.Begin(_hero, _ability, _resume?.trial);
             if (FirstRun != null)
             {
                 telemetry.WatchFirstRun(FirstRun.Record);
@@ -476,6 +484,7 @@ namespace Cryptforge.Core
             _encounters.FloorCleared += OnFloorCleared;
             // docs/67: the danger curve and the horde's pay past the clock, before the first horde begins (null: today's).
             _encounters.Progression = Progression;
+            CurseTheFirstFloor();
             if (!IsChoosingMap && !IsOfferingResume)
                 BeginRun();
             // A resumed climb never catches up (its level-ups are in the restored state) and plays no arrival: it enters the
@@ -633,6 +642,7 @@ namespace Cryptforge.Core
             telemetry.WatchFoundry(Altars, Pit, () => HeroStats.Difficulty);
             if (Achievements != null)
                 Achievements.WatchFoundry(Altars, Pit, Warden);
+            Trials?.WatchPit(Pit);
             // docs/85 (development/sound.txt): the sounds, over the events every view above listens to. Presentation only.
             if (DevelopmentStart.Sound())
                 Sound = SoundStage.Create(this, _attack, _hero, _ability);
@@ -805,6 +815,8 @@ namespace Cryptforge.Core
                     : (Func<string>)null,
                 Gear = Gear,
                 Tier = Tier,
+                // docs/89: the trial of the day this run is, null for a run of the player's own.
+                TrialId = Trial?.Kind.Id,
                 KillerId = () => KillerTelemetryId,
                 HeroHealth = () => _hero.Current,
                 HeroMaximumHealth = () => _hero.Maximum,
@@ -1093,7 +1105,10 @@ namespace Cryptforge.Core
         // The hero the run plays (docs/45): the one chosen on the map choice for this load, then development/hero.txt, then
         // the profile's choice, each only when it may be played; otherwise the default. A choice the roster no longer has
         // falls back to the default - the Riftblade's, without development/nix.txt.
-        private HeroDefinition ChooseHero(string requested = null)
+        private HeroDefinition ChooseHero(string requested = null) => ChooseHero(requested, false);
+
+        // lent: a trial's hero (docs/89), the player's own or not.
+        private HeroDefinition ChooseHero(string requested, bool lent)
         {
             string wanted = requested;
             if (string.IsNullOrEmpty(wanted))
@@ -1109,7 +1124,7 @@ namespace Cryptforge.Core
                 for (int i = 0; i < roster.Length; i++)
                 {
                     HeroDefinition hero = roster[i];
-                    if (hero != null && hero.Id == wanted && IsHeroPlayable(hero) && hero.Ability != null &&
+                    if (hero != null && hero.Id == wanted && (lent || IsHeroPlayable(hero)) && hero.Ability != null &&
                         hero.StartingWeapon != null && Array.IndexOf(weapons, hero.StartingWeapon) >= 0)
                         return hero;
                 }
@@ -1821,6 +1836,7 @@ namespace Cryptforge.Core
                 state.telemetry = _telemetry.CaptureClimb();
             // docs/75 section 16: the unlocks' feats, and the kits', the skills' and the shared weapons' counts for run_end.
             state.feats = Feats.CaptureClimb();
+            state.trial = CaptureTrial();
             Kit?.CaptureClimb(state.counters);
             _ability.CaptureClimb(state.counters);
             Shared?.CaptureClimb(state.counters);
@@ -1842,6 +1858,7 @@ namespace Cryptforge.Core
             NoteClimbFound(read, checkpoint, state, problem == null);
             if (problem != null)
             {
+                Trial = null;
                 Debug.LogWarning($"[Climb] the checkpoint was not resumed ({problem}): a fresh run starts.", this);
                 return false;
             }
@@ -1891,10 +1908,14 @@ namespace Cryptforge.Core
             ClimbResumeRule.RestoreProfile(Profile, state, checkpoint.Floor, tier);
             if (!Profile.Tiers.IsOpen(tier))
                 return $"tier '{checkpoint.TierId}' is not open";
-            hero = ChooseHero(checkpoint.HeroId);
+            // docs/89: a trial's climb goes on as the trial it began as, with what it lent.
+            string trialProblem = ResumeTrial(state.trial, checkpoint);
+            if (trialProblem != null)
+                return trialProblem;
+            hero = Trial != null ? LentHero(checkpoint.HeroId) : ChooseHero(checkpoint.HeroId);
             if (hero == null || hero.Id != checkpoint.HeroId)
                 return $"hero '{checkpoint.HeroId}' is not playable";
-            WeaponDefinition weapon = DevelopmentStartWeapon() ?? hero.StartingWeapon;
+            WeaponDefinition weapon = LentWeapon(Trial) ?? DevelopmentStartWeapon() ?? hero.StartingWeapon;
             ClimbStateData.WeaponData[] slots = state.loadout.slots;
             if (slots.Length == 0)
                 return "it holds no weapon";

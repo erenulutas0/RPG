@@ -49,6 +49,9 @@ namespace Cryptforge.Analytics
         // docs/66 M1: the new floor a run plays floor 1 on ("choir", "observatory"; development/new-floor.txt), or null;
         // run_start writes it as new_floor only when there is one.
         public string NewFloor;
+        // docs/89: the kind of the trial of the day the run is (development/daily.txt), or null for a run of the player's own;
+        // run_start writes it as trial only when there is one.
+        public string TrialId;
         // docs/71 M3: on a run with the new floors placed (development/floors-4-5.txt), the id of the floor in play (the
         // encounter's), read as the run ends: run_start writes floors_placed and run_end floor_id only when it is set; null on
         // every other run.

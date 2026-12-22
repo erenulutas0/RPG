@@ -75,6 +75,7 @@ namespace Cryptforge.Save
             Clear();
             ArenaSaveStore.ForgetUnsaved();
             AchievementStore.ForgetUnsaved();
+            TrialStore.ForgetUnsaved();
         }
     }
 }

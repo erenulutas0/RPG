@@ -95,13 +95,16 @@ namespace Cryptforge.UI
             foreach (HeroDefinition each in _setup.Heroes)
                 if (each != null && (each.UnlockWeapon != null || each.UnlockFeat != HeroUnlockFeat.None))
                     heroes.Add(new GoalHero(each.Id, each.UnlockedFromStart, each.UnlockFloor, each.UnlockFeat));
+            // What a trial of the day lends (docs/89) is not the player's to forge or strike.
+            bool heroLent = _setup.Trial != null && !_setup.IsHeroPlayable(hero);
+            bool weaponLent = heroLent || _setup.Trial?.Kind.WeaponId != null;
             _goalCatalogue = new GoalCatalogue
             {
                 Heroes = heroes,
                 Relics = _setup.Relics.Relics,
-                HeroId = hero.Id,
+                HeroId = heroLent ? null : hero.Id,
                 HeroHasSkill = slot => hero.SkillAt(slot) != null,
-                WeaponId = _setup.HeroWeapon != null ? _setup.HeroWeapon.Id : null,
+                WeaponId = !weaponLent && _setup.HeroWeapon != null ? _setup.HeroWeapon.Id : null,
                 FloorsPlaced = _setup.PlacesNewFloors,
                 Achievements = _setup.Achievements != null ? _setup.Achievements.Engine : null
             };

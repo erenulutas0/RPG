@@ -1847,6 +1847,28 @@ namespace Cryptforge.Tests
             Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.NewFloor = string.Empty)));
         }
 
+        // docs/89: a trial of the day names its kind on run_start as trial, after the keys every run writes; a run of the
+        // player's own keeps its line. An empty kind is refused.
+        [Test]
+        public void ATrialOfTheDayNamesItsKind()
+        {
+            var own = new Telemetry();
+            var ownRecorder = new RunTelemetry(Mutated(new Scene(null), own, c => c.TrialId = null));
+            ownRecorder.Begin();
+            string[] keys = Single(own.Lines(), "run_start").Keys.ToArray();
+            Assert.That(keys, Does.Not.Contain("trial"));
+            ownRecorder.Dispose();
+
+            var telemetry = new Telemetry();
+            var recorder = new RunTelemetry(Mutated(new Scene(null), telemetry, c => c.TrialId = "trial_glass_hammer"));
+            recorder.Begin();
+            Line start = Single(telemetry.Lines(), "run_start");
+            Assert.That(start.Keys, Is.EqualTo(With(keys, "trial")));
+            Assert.That(start.Text("trial"), Is.EqualTo("trial_glass_hammer"));
+            recorder.Dispose();
+            Assert.Throws<ArgumentException>(() => new RunTelemetry(Mutated(new Scene(null), new Telemetry(), c => c.TrialId = string.Empty)));
+        }
+
         // docs/71 M3: a run with the new floors placed (development/floors-4-5.txt) says so on run_start (floors_placed, after
         // the keys every run writes) and names the floor it ended on by its id on run_end (floor_id, last) - the Choir of
         // Gears' or the Ashen Observatory's as floor_complete names them; a run without it keeps both lines' keys.

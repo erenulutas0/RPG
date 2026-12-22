@@ -493,7 +493,7 @@ namespace Cryptforge.Combat
             ReleaseWave(true);
             _keeperPack = false;
             IsInNonCombatRoom = false;
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float goldPercent = modifier != null ? modifier.GoldPercent : 0f;
