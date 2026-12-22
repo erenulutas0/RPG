@@ -84,6 +84,7 @@ namespace Cryptforge.UI
             // The loading frame's clock is its start: the delay counts from the first frame after it (ResumeOffer.Hold).
             _offer.Hold(Time.frameCount);
             Loc.Changed += Refresh;
+            Canvas.preWillRenderCanvases += FitBeforeDrawing;
             _listening = true;
             Refresh();
         }
@@ -143,10 +144,11 @@ namespace Cryptforge.UI
                 PressBack();
         }
 
-        // After every Update: CanvasScaler and SafeAreaFitter write the safe area's size in theirs, whose order against this
-        // view's is open. Fitted in Update, the offer's first frame could be drawn with the parts placed for the canvas as it
-        // was built, at a scale of 1.
-        private void LateUpdate()
+        // Just before the canvases are drawn, after CanvasScaler's own handler of the same event (subscribed as the canvas is
+        // built, before this one): the scaler has no Update, so a canvas built in code stands at a scale of 1 until then.
+        // Fitted in LateUpdate, the offer's first frame was drawn with its parts placed for that canvas on every screen that
+        // is not 1080 across.
+        private void FitBeforeDrawing()
         {
             if (IsOpen)
                 FitNow();
@@ -497,7 +499,10 @@ namespace Cryptforge.UI
         private void OnDestroy()
         {
             if (_listening)
+            {
                 Loc.Changed -= Refresh;
+                Canvas.preWillRenderCanvases -= FitBeforeDrawing;
+            }
             _listening = false;
             if (_madePicture != null)
                 Destroy(_madePicture);

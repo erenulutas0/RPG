@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
@@ -17,7 +18,7 @@ using Object = UnityEngine.Object;
 namespace Cryptforge.Tests
 {
     // The development switches of 2026-12-22 on together, as nobody built them (docs/80 section g): resume.txt, first-run.txt,
-    // achievements.txt, hud-clear.txt, arena-six.txt and settings.txt over one new player's climb. Floor 1 is played through its gate, the
+    // achievements.txt, hud-clear.txt, arena-six.txt, settings.txt and sound.txt over one new player's climb. Floor 1 is played through its gate, the
     // hero dies on floor 2, and the result, the Forge and the achievements page stand with every part of theirs clear of the
     // others and nothing logged. Each switch's own tests hold what it does alone.
     public sealed class AllSwitchesFlowTests
@@ -38,7 +39,8 @@ namespace Cryptforge.Tests
             _overlaps.Clear();
             TestProfile.Begin();
             foreach (string path in new[] { DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath,
-                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath })
+                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath,
+                         DevelopmentStart.SoundPath })
                 File.WriteAllText(path, "on");
             File.Delete(DevelopmentStart.MapChoicePath);
             Time.timeScale = 1f;
@@ -73,6 +75,7 @@ namespace Cryptforge.Tests
         {
             // One way in each language.
             Loc.Override = killedAtTheGate ? Language.English : Language.Turkish;
+            ExpectTheSilence();
             yield return FoundryRunDriver.Load(null, PastFloorOnesGate);
             _setup = FoundryRunDriver.Setup;
             Assert.That(_setup.IsChoosingMap, Is.False, "A first launch starts at once.");
@@ -99,6 +102,8 @@ namespace Cryptforge.Tests
             yield return Watch(6f);
             yield return FoundryRunDriver.Until(_setup, hero, () => _setup.Pause.CanPause, 5f);
             yield return AssertThePause();
+            // On a phone's screen, where the result's card shows its badges.
+            AchievementFlowTests.OnAPhone("Result Panel", HudLayout.PanelHeight);
             hero.ApplyDamage(new DamageContext(1000000f));
             yield return null;
             Assert.That(_setup.Run.Outcome, Is.EqualTo(RunOutcome.Defeat));
@@ -108,6 +113,14 @@ namespace Cryptforge.Tests
             yield return AssertTheForgeAndItsPage();
             Assert.That(_overlaps, Is.Empty, string.Join("\n", _overlaps));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // sound.txt in a project without the Audio module: every load says once that the run is silent (SoundStage.Create).
+        private static void ExpectTheSilence()
+        {
+#if !CRYPTFORGE_AUDIO
+            LogAssert.Expect(LogType.Warning, new Regex("^Sound is switched on .* the run is silent\\.$"));
+#endif
         }
 
         // Floor 1 to its gate, the gate's wave felled, the opened gate walked out of and the Descend taken, the HUD's plates
@@ -137,6 +150,7 @@ namespace Cryptforge.Tests
         {
             File.Delete(DevelopmentStart.RunSeedPath);
             File.Delete(DevelopmentStart.FloorClockPath);
+            ExpectTheSilence();
             yield return SceneManager.LoadSceneAsync(FoundryRunDriver.ScenePath);
             _setup = FoundryRunDriver.Setup;
             Assert.That(_setup.IsOfferingResume, Is.True);
@@ -147,6 +161,7 @@ namespace Cryptforge.Tests
                 Assert.That(Object.FindFirstObjectByType<AchievementToastView>().IsShowing, Is.False, "Nothing is told under the offer.");
                 yield return null;
             }
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Climb\] the climb goes on at floor 2 "));
             offer.PrimaryButton.onClick.Invoke();
             Assert.That((_setup.IsOfferingResume, _setup.Encounters.FloorNumber), Is.EqualTo((false, 2)));
             FoundryRunDriver.HoldHero();
@@ -220,6 +235,7 @@ namespace Cryptforge.Tests
             TurkishScreensTests.Check(GameObject.Find("Result Panel").transform, "The result", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             Assert.That(result.AchievementsCard, Is.Not.Null, "The run earned some.");
+            Assert.That(result.AchievementsCardIsLine, Is.False, "With their badges.");
             Assert.That(result.ShowsPointer, Is.True, "The first result points on.");
             AchievementFlowTests.AssertCardStandsClear(result);
             Assert.That(Box((RectTransform)result.AchievementsCard.transform).Overlaps(Box(result.PointerReason.rectTransform)), Is.False);

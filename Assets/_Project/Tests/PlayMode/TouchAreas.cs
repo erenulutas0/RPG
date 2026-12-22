@@ -64,6 +64,8 @@ namespace Cryptforge.Tests
         // or label lies over the part its picture does not cover. Only where that point is on the screen.
         internal static void AssertAnswersAtItsEdges(Graphic graphic)
         {
+            // A graphic its canvas has not placed yet has no depth, and the raycaster passes over it.
+            Canvas.ForceUpdateCanvases();
             var raycaster = graphic.canvas.rootCanvas.GetComponent<GraphicRaycaster>();
             Rect rect = graphic.rectTransform.rect;
             Vector4 padding = graphic.raycastPadding;

@@ -107,6 +107,7 @@ namespace Cryptforge.Tests
             float frameRight = corners[2].x;
             ((RectTransform)third.transform).GetWorldCorners(corners);
             Assert.That(frameRight, Is.LessThanOrEqualTo(corners[0].x), "The frame clears the button.");
+            Canvas.ForceUpdateCanvases();
             Assert.That(label.GetComponent<Text>().cachedTextGenerator.characterCountVisible,
                 Is.GreaterThanOrEqualTo(label.GetComponent<Text>().text.Length), "The line is whole.");
         }
@@ -123,6 +124,7 @@ namespace Cryptforge.Tests
             Assert.That(RectOf("Experience Bar").sizeDelta.y, Is.EqualTo(HudLayout.Clear.ExperienceBarHeight));
             var level = GameObject.Find("Experience Label").GetComponent<Text>();
             Assert.That(level.fontSize, Is.EqualTo(HudLayout.Clear.ExperienceLabelSize));
+            Canvas.ForceUpdateCanvases();
             Assert.That(level.cachedTextGenerator.characterCountVisible, Is.GreaterThanOrEqualTo(level.text.Length));
 
             var runHud = Object.FindFirstObjectByType<RunHud>();
@@ -180,7 +182,7 @@ namespace Cryptforge.Tests
                 foreach (AnvilView.Tab other in new[] { AnvilView.Tab.Forge, AnvilView.Tab.Anvil, AnvilView.Tab.Efsun, AnvilView.Tab.Bag, AnvilView.Tab.Skills })
                 {
                     Text word = anvil.TabButton(other).GetComponentInChildren<Text>();
-                    int drawn = Mathf.RoundToInt(word.cachedTextGenerator.fontSizeUsedForBestFit / word.pixelsPerUnit);
+                    int drawn = SizeOf(word);
                     if (size == 0)
                         size = drawn;
                     if (Mathf.Abs(drawn - size) > 1)
@@ -217,6 +219,16 @@ namespace Cryptforge.Tests
             Assert.That(copy.resizeTextMinSize, Is.EqualTo(24));
             LogAssert.NoUnexpectedReceived();
             Object.Destroy(canvas);
+        }
+
+        // The size best fit gives a label in the canvas's own units: in a small test window one pixel of it is nearly two.
+        private static int SizeOf(Text label)
+        {
+            TextGenerationSettings settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+            settings.scaleFactor = 1f;
+            var drawn = new TextGenerator();
+            drawn.Populate(label.text, settings);
+            return drawn.fontSizeUsedForBestFit;
         }
 
         // Every shown label draws all its words. A raised one either holds its raised size or gave it up to fit.

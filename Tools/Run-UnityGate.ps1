@@ -46,8 +46,10 @@ foreach ($file in Get-ChildItem "$root/Assets/_Project/Tests/PlayMode" -Recurse 
 $classes = @($classes | Sort-Object -Unique)
 $times = @{}
 if (Test-Path "$out/playmode-times.json") { $times = Get-Content "$out/playmode-times.json" -Raw | ConvertFrom-Json -AsHashtable }
-# These three write the language into PlayerPrefs, which every checkout on this machine shares: one part keeps them.
-$together = @('Cryptforge.Tests.RelicForgeFlowTests', 'Cryptforge.Tests.TurkishScreensTests', 'Cryptforge.Tests.TurkishTierScreensTests')
+# These write the language or the sound setting into PlayerPrefs, which every checkout on this machine shares, and the
+# settings' deletion takes both away: one part keeps them.
+$together = @('Cryptforge.Tests.RelicForgeFlowTests', 'Cryptforge.Tests.TurkishScreensTests', 'Cryptforge.Tests.TurkishTierScreensTests',
+  'Cryptforge.Tests.SettingsFlowTests', 'Cryptforge.Tests.SoundFlowTests')
 $parts = @(foreach ($project in $PlayModeProjects) { [pscustomobject]@{ Project = $project; Classes = [System.Collections.Generic.List[string]]::new(); Seconds = 0.0 } })
 foreach ($class in $classes | Where-Object { $_ -in $together }) { $parts[0].Classes.Add($class); $parts[0].Seconds += ($times[$class] ?? 10) }
 foreach ($class in $classes | Where-Object { $_ -notin $together } | Sort-Object { - ($times[$_] ?? 10) }) {
