@@ -959,13 +959,13 @@ namespace Cryptforge.Tests
             {
                 ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Bastion.asset", DevelopmentStart.BastionResourcePath,
                     DescentSimulation.Bastion(), HeroPassive.Retort, "Ability_MoltenGuard", 1, Cryptforge.Core.HeroUnlockFeat.WardenSlamTaken,
-                    "Assets/_Project/Art/Characters/Bastion/BastionArtSet.asset", "bastion_idle_south_0"),
+                    "Assets/_Project/Art/Characters/Bastion/BastionArtSet.asset", "hero_bastion"),
                 ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Voltwright.asset", DevelopmentStart.VoltwrightResourcePath,
                     DescentSimulation.Voltwright(), HeroPassive.Conductive, "Ability_Overclock", 2, Cryptforge.Core.HeroUnlockFeat.ThreeKillStrikes,
-                    "Assets/_Project/Art/Characters/Voltwright/VoltwrightArtSet.asset", "voltwright_idle_south_0"),
+                    "Assets/_Project/Art/Characters/Voltwright/VoltwrightArtSet.asset", "hero_voltwright"),
                 ("Assets/_Project/Resources/DevelopmentHeroes/Hero_Beaconkeeper.asset", DevelopmentStart.BeaconkeeperResourcePath,
                     DescentSimulation.Beaconkeeper(), HeroPassive.Beacon, "Ability_SignalFlare", 3, Cryptforge.Core.HeroUnlockFeat.SwiftElites,
-                    "Assets/_Project/Art/Characters/Beaconkeeper/BeaconkeeperArtSet.asset", "beaconkeeper_idle_south_0"),
+                    "Assets/_Project/Art/Characters/Beaconkeeper/BeaconkeeperArtSet.asset", "hero_beaconkeeper"),
             };
             var others = new[]
             {
@@ -1021,7 +1021,7 @@ namespace Cryptforge.Tests
                     Is.EqualTo((false, (WeaponDefinition)null, c.Floor, c.Feat)), "docs/69's unlock: the floor's clear and a feat");
                 Assert.That(AssetDatabase.GetAssetPath(asset.RenderedArt), Is.EqualTo(c.Art), "its own look (docs/68)");
                 Assert.That(asset.Portrait, Is.Not.Null);
-                Assert.That(asset.Portrait.name, Is.EqualTo(c.Portrait), "its own south idle");
+                Assert.That(asset.Portrait.name, Is.EqualTo(c.Portrait), "its own bust (docs/90)");
                 foreach (HeroDefinition other in others)
                 {
                     Assert.That(other.RenderedArt, Is.Not.SameAs(asset.RenderedArt), other.Id);

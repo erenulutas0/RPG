@@ -67,7 +67,7 @@ namespace Cryptforge.UI
             _button.targetGraphic = image;
             _button.onClick.AddListener(Cycle);
 
-            // The figure keeps its proportions inside the left share, standing on the button's lower edge.
+            // The hero's bust fills the left share, cut by its edge (BustWell).
             var portraitObject = new GameObject("Hero Choice Portrait", typeof(RectTransform), typeof(Image));
             portraitObject.layer = chooser.layer;
             var portraitRect = (RectTransform)portraitObject.transform;
@@ -77,7 +77,6 @@ namespace Cryptforge.UI
             portraitRect.offsetMin = new Vector2(10f, 6f);
             portraitRect.offsetMax = new Vector2(0f, -6f);
             _portrait = portraitObject.GetComponent<Image>();
-            _portrait.preserveAspect = true;
             _portrait.raycastTarget = false;
             _portrait.enabled = false;
 
@@ -163,8 +162,7 @@ namespace Cryptforge.UI
             }
             _label.text = string.Format(Loc.Numbers, _text.HeroChoiceFormat, HeroText.Name(Current), second);
             Sprite portrait = Current.Portrait;
-            _portrait.sprite = portrait;
-            _portrait.enabled = portrait != null;
+            BustWell.Show(_portrait, portrait, BustArt.Light(Current.Id), Color.white);
             // With a portrait the name moves right of it; without one it keeps the whole chooser.
             _labelRect.anchorMin = new Vector2(portrait != null ? PortraitShare : 0f, 0f);
         }

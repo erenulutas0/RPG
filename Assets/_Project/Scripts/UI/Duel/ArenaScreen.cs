@@ -630,9 +630,8 @@ namespace Cryptforge.UI
                 string second = playable ? (hero != null ? HeroText.Subtitle(hero) : string.Empty)
                     : ArenaText.Locked + (hero != null && hero.UnlockHint.Length > 0 ? ": " + _setup.UnlockHint(hero) : string.Empty);
                 card.Label.text = name + (second.Length > 0 ? "\n<size=26>" + second + "</size>" : string.Empty);
-                card.Picture.sprite = hero != null ? hero.Portrait : null;
-                card.Picture.enabled = card.Picture.sprite != null;
-                card.Picture.color = playable ? Color.white : new Color(.35f, .35f, .4f, 1f);
+                BustWell.Show(card.Picture, hero != null ? hero.Portrait : null, ArenaHeroCard.RoleColour(id),
+                    playable ? Color.white : new Color(.35f, .35f, .4f, 1f));
             }
 
             ArenaHero chosen = rules.Hero(_heroId);
@@ -872,7 +871,6 @@ namespace Cryptforge.UI
                 rect.anchorMax = new Vector2(.36f, 1f);
                 rect.offsetMin = new Vector2(10f, 8f);
                 rect.offsetMax = new Vector2(0f, -8f);
-                choice.Picture.preserveAspect = true;
                 label.rectTransform.anchorMin = new Vector2(.36f, 0f);
             }
             return choice;

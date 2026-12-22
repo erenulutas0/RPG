@@ -127,10 +127,10 @@ namespace Cryptforge.Tests
         }
 
         [Test]
-        public void TheHeroPortraitIsTheSouthIdle()
+        public void TheHeroPortraitIsItsBust()
         {
-            // Hero_Vanguard._portrait names the sprite by its atlas's GUID; the packer keeps it on that atlas.
-            Assert.That(Hero("Hero_Vanguard").Portrait, Is.SameAs(Set().Frame(RenderedMotion.Idle, RenderedFacing.South, 0)));
+            // docs/90: the painted bust, no longer the set's south idle.
+            Assert.That(Hero("Hero_Vanguard").Portrait.name, Is.EqualTo("hero_vanguard"));
         }
 
         // The dash is optional: Ilya's set has none and stays valid, so does this one without it; a dash in only some of

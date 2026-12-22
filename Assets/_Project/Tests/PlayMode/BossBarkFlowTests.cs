@@ -160,6 +160,9 @@ namespace Cryptforge.Tests
             yield return Frames(15);
             Assert.That(_bark.ShownAlpha, Is.GreaterThan(.9f), "Over the boss at full once faded in.");
             Assert.That(_bark.UsesPaintedPlate, Is.True, "On the HUD's smoked plate.");
+            Assert.That(_bark.ShownBust, Is.Not.Null, "Its bust beside the words (docs/90).");
+            Assert.That(_bark.ShownBust.name, Is.EqualTo("enemy_forge_warden"));
+            AssertInACornerClearOfTheHud();
             var shown = new float[1];
             yield return MeasureBark(shown);
             Assert.That(shown[0] + .25f, Is.InRange(1.5f, 2.05f), "A bark shows 1.5-2 s.");
@@ -196,10 +199,35 @@ namespace Cryptforge.Tests
             yield return null;
             Assert.That(_bark.DeathsSaid, Is.EqualTo(1), "It speaks as it falls.");
             Assert.That(_bark.LastLine, Is.EqualTo("Door... was never locked for you."));
+            Assert.That(_bark.ShownBust.name, Is.EqualTo("enemy_forge_warden_phase2"), "The face it fell with.");
             yield return Frames(15);
             Assert.That(_bark.ShownAlpha, Is.GreaterThan(.9f), "Where it fell.");
             Assert.That(_overMark, Is.Empty, string.Join("\n", _overMark));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // docs/90: the bust and its words stand whole on the screen in one of its corners, off the HUD's panels, the boss's bar
+        // and the words' own band beside the bust, never under it.
+        private void AssertInACornerClearOfTheHud()
+        {
+            Assert.That(_bark.Corner, Is.InRange(0, BustLayout.Corners - 1));
+            Canvas.ForceUpdateCanvases();
+            Rect bust = Box(_bark.Bust.rectTransform), words = Box(_bark.Label.rectTransform), plate = Box(_bark.Plate);
+            foreach (Rect part in new[] { bust, words, plate })
+                Assert.That(part.xMin >= 0f && part.yMin >= 0f && part.xMax <= Screen.width && part.yMax <= Screen.height, Is.True,
+                    part + " on the screen");
+            Assert.That(words.xMin >= bust.xMax - 1f || words.xMax <= bust.xMin + 1f, Is.True, "The words beside the bust.");
+            var hud = Object.FindFirstObjectByType<HudArtView>();
+            var follow = Camera.main.GetComponent<ArenaCameraFollow>();
+            foreach (RectTransform panel in new[] { follow.TopHud, follow.BottomHud, hud.Boss.Frame.rectTransform })
+                Assert.That(bust.Overlaps(Box(panel)) || plate.Overlaps(Box(panel)), Is.False, panel.name);
+        }
+
+        private static Rect Box(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         // docs/80 section g: a boss that falls high on the screen speaks over the place of the achievements' notice, so the

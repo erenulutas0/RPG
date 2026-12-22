@@ -291,7 +291,7 @@ namespace Cryptforge.UI
             rect.anchorMin = rect.anchorMax = middle;
             rect.pivot = new Vector2(.5f, .5f);
             rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(gold.anchoredPosition.x + gold.rect.center.x, centreY);
+            rect.anchoredPosition = new Vector2(_middleX ?? gold.anchoredPosition.x + gold.rect.center.x, centreY);
         }
 
         private static void SetShown(GameObject part, bool shown)

@@ -124,6 +124,7 @@ namespace Cryptforge.UI
             // Bag tab names each item. Never past the label's foot: a line that would overflow gives way to the bare count,
             // and that to nothing.
             AppendLoot();
+            SeatPortrait(killer);
             SkillLine = DescribeOpenedSkills();
             DrawForgeHint();
             // After the labels: the offer may make room for itself under the gold and write the gold again once credited.

@@ -638,7 +638,7 @@ namespace Cryptforge.Tests
                      {
                          "Result Title", "Cause Label", "Progress Label", "Result Gold Label", "Result Divider", "Build Label",
                          "Forge Hint Label", "Restart Button", "Forge Button", RunResultView.OfferButtonName,
-                         RunResultView.OfferNoteName, RunResultView.SkipLinkName
+                         RunResultView.OfferNoteName, RunResultView.SkipLinkName, RunResultView.PortraitName
                      })
             {
                 Transform part = safe.Find(name);
@@ -648,6 +648,14 @@ namespace Cryptforge.Tests
                 if (!Inside(Box((RectTransform)part), surface))
                     problems.Add($"{where}: {name} leaves the ledger");
             }
+            // docs/90: the portrait beside its three lines, on no part of the ledger.
+            Transform portrait = safe.Find(RunResultView.PortraitName);
+            if (portrait == null)
+                problems.Add($"{where}: no portrait");
+            else
+                foreach (RectTransform other in parts)
+                    if (other != portrait && Box((RectTransform)portrait).Overlaps(Box(other)))
+                        problems.Add($"{where}: the portrait overlaps {other.name}");
             foreach (RectTransform row in parts)
             {
                 if (row.name != RunResultView.OfferButtonName && row.name != RunResultView.OfferNoteName &&
