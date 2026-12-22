@@ -87,6 +87,7 @@ namespace Cryptforge.UI
         public string RowText(int row) => _rows[row].Name.text + " | " + _rows[row].Description.text + " | " + _rows[row].Tier.text + " | " +
                                           _rows[row].Status.text + " | " + _rows[row].Count.text;
         public bool RowIsNew(int row) => _rows[row].New.activeSelf;
+        internal Image RowIcon(int row) => _rows[row].Badge.Icon;
         internal RectTransform RowRect(int row) => (RectTransform)_rows[row].Root.transform;
         internal ScrollRect Scroll => _scroll;
 
@@ -404,6 +405,7 @@ namespace Cryptforge.UI
         private void OnDestroy()
         {
             Loc.Changed -= OnLanguageChanged;
+            _art?.Dispose();
             if (_canvas != null)
                 Destroy(_canvas);
         }

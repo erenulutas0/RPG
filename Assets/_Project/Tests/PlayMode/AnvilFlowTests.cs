@@ -163,10 +163,18 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Profile.Gear.Owns(ring), Is.True, "A miss never breaks the item.");
             Assert.That(ring.Pity, Is.EqualTo(1));
             Assert.That(_anvil.MomentText, Does.Contain("+8 kept"));
+            string[] under = { "Anvil Chance Caption", "Anvil Chance", "Anvil Chance Breakdown" };
+            foreach (string label in under)
+                Assert.That(GameObject.Find(label).GetComponent<Text>().enabled, Is.False, label + " does not show round the plate.");
             Assert.That(_anvil.MemoryText, Does.Contain("1 / 10"));
             Assert.That(_anvil.ChanceText, Is.EqualTo("22%"), "The anvil remembers: +2 points.");
             Assert.That(_setup.Profile.Gold, Is.EqualTo(AnvilFixtures.Gold - 2400));
             Assert.That(TestProfile.ReadSaved().Gear.FindItem(ring.Uid).Pity, Is.EqualTo(1), "Saved as one change.");
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (_anvil.MomentText.Length > 0 && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            foreach (string label in under)
+                Assert.That(GameObject.Find(label).GetComponent<Text>().enabled, Is.True, label + " is back after it.");
             LogAssert.NoUnexpectedReceived();
         }
 

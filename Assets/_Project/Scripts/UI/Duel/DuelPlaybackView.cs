@@ -169,8 +169,10 @@ namespace Cryptforge.UI
 
             _speed = ui.Button(page, "Arena Speed Button", 48, out _speedLabel, speed ?? ToggleSpeed);
             ArenaUi.Place((RectTransform)_speed.transform, 20f, 1660f, 300f, 120f);
+            TouchArea.Grow(_speed.targetGraphic, HudLayout.ArenaPlaybackRoom);
             _skip = ui.Button(page, "Arena Skip Button", 44, out _skipLabel, skip ?? Skip);
             ArenaUi.Place((RectTransform)_skip.transform, 680f, 1660f, 300f, 120f);
+            TouchArea.Grow(_skip.targetGraphic, HudLayout.ArenaPlaybackRoom);
         }
 
         public DuelPlaybackClock Clock => _clock;
