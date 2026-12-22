@@ -72,7 +72,7 @@ namespace Cryptforge.UI
             _openGeometry = OpenMapView.Framing(map, sites ?? FoundryMap.Court);
             FoundrySurface.ShowOpenMap(map, this);
             OpenMapView = Child<OpenMapView>("Open Map");
-            OpenMapView.Build(map, _material, _platformMaterials != null ? _platformMaterials.HallFor(hall) : default, hall);
+            OpenMapView.Build(map, _material, _platformMaterials != null ? _platformMaterials.HallFor(hall) : default, hall, _camera);
             SetCourtShown(false);
         }
 
@@ -89,6 +89,7 @@ namespace Cryptforge.UI
                 OpenMapView.gameObject.SetActive(false);
             FoundrySurface.HideOpenMap(this);
             SetCourtShown(true);
+            DecorateCourt();
         }
 
         // The court's own geometry - the region's meshes and dressing, the pit's sparks and haze - on show or hidden. The
@@ -110,6 +111,32 @@ namespace Cryptforge.UI
             }
             if (_atmosphere != null && _atmosphere.gameObject.activeSelf != shown)
                 _atmosphere.gameObject.SetActive(shown);
+            if (CourtDecor != null && CourtDecor.gameObject.activeSelf != shown)
+                CourtDecor.gameObject.SetActive(shown);
+        }
+
+        // The court's decor for the floor in play (FloorDecorSet, Resources/Decor/<theme>): what lies on its ground and past
+        // its rim. Its page is loaded with the scene for the run's first floor and ahead of the change for the next one
+        // (PrepareFloorTheme); a floor without a set, or a court an open map hides, has none.
+        public FloorDecorView CourtDecor { get; private set; }
+        private ResourceRequest _decorAhead;
+        private FloorTheme _decorAheadOf;
+
+        private void DecorateCourt()
+        {
+            if (Region == null || OpenMap != null)
+                return;
+            string key = FloorDecorView.KeyOf(Theme);
+            // Loaded ahead: asking a request in flight for its asset finishes it at once.
+            var set = _decorAhead != null && _decorAheadOf == Theme ? _decorAhead.asset as FloorDecorSet : null;
+            _decorAhead = null;
+            if (set == null || !set.IsValid)
+                set = FloorDecorView.Load(key);
+            if (set == null && CourtDecor == null)
+                return;
+            if (CourtDecor == null)
+                CourtDecor = Child<FloorDecorView>("Court decor");
+            CourtDecor.Show(set, true, _material, _camera);
         }
 
         // Whether the court's own geometry is on show (for tests).
@@ -162,6 +189,9 @@ namespace Cryptforge.UI
                 _themeAsked = false;
                 ApplyFloorTheme(_askedTheme);
             }
+            // A dress put on just now decorated the court already.
+            if (CourtDecor == null)
+                DecorateCourt();
         }
 
         private void Build()
@@ -216,6 +246,8 @@ namespace Cryptforge.UI
                 return;
             _preparing = theme;
             _preparationAsked = true;
+            _decorAheadOf = theme;
+            _decorAhead = Resources.LoadAsync<FloorDecorSet>(FloorDecorSet.Folder + FloorDecorView.KeyOf(theme));
             HandOverPreparation();
         }
         public bool IsFloorThemeReady(FloorTheme theme) => Region == null || Region.IsThemePrepared(theme);
@@ -258,6 +290,7 @@ namespace Cryptforge.UI
                 _preparationAsked = false;
             if (Region != null)
                 Region.ApplyTheme(theme, _platformMaterials);
+            DecorateCourt();
             using var backdrop = PerformanceMarkers.ThemeBackdrop.Auto();
             if (_atmosphere != null)
                 _atmosphere.SetTheme(theme);
