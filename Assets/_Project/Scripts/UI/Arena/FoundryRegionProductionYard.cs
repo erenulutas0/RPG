@@ -81,7 +81,11 @@ namespace Cryptforge.UI
                 // Floor paving continues beneath it, and all loads stay inside it.
                 bool brazier=island>=Cryptforge.Art.FoundryMap.YardBrazierFirst;
                 using(DepthStructure(u0,v0,u1,v1,brazier?YardBrazierRise+1.2f:1.55f))
+                using(YardReplaced(YardThemes.Both))
                 {
+                    // The themed floors' own thing on the same island (FoundryRegionYardProps.cs).
+                    YardStand(brazier?YardProp.StandingLamp:island==0?YardProp.Press:YardProp.Table,YardThemes.Both,
+                        brazier?YardLayer.High:YardLayer.Low,new Vector2((u0+u1)*.5f,(v0+v1)*.5f),0);
                     var kit=new Builder();
                     WorkshopMetalHull(kit,u0,v0,u1,v1,.015f,.10f,.035f,true);
                     if(brazier)
@@ -91,7 +95,7 @@ namespace Cryptforge.UI
                         MassCourse(kit,c,.34f,.30f,.10f,.20f,6,true,new Color(.62f,.62f,.66f));
                         MassCourse(kit,c,.16f,.13f,.20f,YardBrazierRise-.1f,6,true,new Color(.78f,.78f,.82f));
                         Create("Workyard island "+island,kit,arena.PlatformMaterials.FoundryIron,-11);
-                        Brazier(arena,c,YardBrazierRise);
+                        Brazier(arena,c,YardBrazierRise,false);
                         continue;
                     }
                     if(island==0)BuildYardTrolley(kit,u0,v0,u1,v1);

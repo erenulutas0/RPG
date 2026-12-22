@@ -22,6 +22,15 @@ namespace Cryptforge.UI
         private void BuildRimPipes(ArenaView arena)
         {
             var mesh=new Builder();
+            using var replaced=YardReplaced(YardThemes.Both);
+            // The themed floors' own pipes on the same runs, their joints on the elbows and the far end.
+            YardPipe(YardLayer.Low,new Vector2(RimPipeRun[2].x+.72f,RimReturnV),new Vector2(RimPipeRun[3].x+1.2f,RimReturnV),
+                RimReturnHeight,RimReturnWidth);
+            for(int i=0;i+1<RimPipeRun.Length;i++)
+            {
+                YardPipe(YardLayer.Low,RimPipeRun[i],RimPipeRun[i+1],RimPipeHeight,RimPipeWidth);
+                YardJoint(YardLayer.Low,RimPipeRun[i+1],RimPipeHeight,RimPipeWidth);
+            }
             // The return first: it lies behind the main.
             {
                 Vector3 a=Project(RimPipeRun[2].x+.72f,RimReturnV)+Vector3.up*RimReturnHeight;

@@ -213,13 +213,20 @@ namespace Cryptforge.UI
             {
                 Vector3 a=Project(ServiceMainStart,v)+Vector3.up*1.8f;
                 Vector3 b=Project(ServiceMainEnd,v)+Vector3.up*1.8f;
-                Pipe(arena,a,b,.42f,1.8f);
-                // Broad bolted unions distinguish the service mains from the small
-                // stored lengths. All parts stay on the existing exterior pipe run.
-                PipeUnion(arena,Vector3.Lerp(a,b,.18f),b-a,.42f);
-                PipeUnion(arena,Vector3.Lerp(a,b,.82f),b-a,.42f);
-                // Small bypass pipe and support pedestals along the void-side service run.
-                Pipe(arena,a+Vector3.down*.65f,b+Vector3.down*.65f,.2f,1.15f);
+                Vector2 from=new Vector2(ServiceMainStart,v),to=new Vector2(ServiceMainEnd,v);
+                YardPipe(YardLayer.Low,from,to,1.15f,.2f);
+                YardPipe(YardLayer.Low,from,to,1.8f,.42f);
+                YardJoint(YardLayer.Low,(from+to)*.5f,1.8f,.5f);
+                using(YardReplaced(YardThemes.Both))
+                {
+                    Pipe(arena,a,b,.42f,1.8f);
+                    // Broad bolted unions distinguish the service mains from the small
+                    // stored lengths. All parts stay on the existing exterior pipe run.
+                    PipeUnion(arena,Vector3.Lerp(a,b,.18f),b-a,.42f);
+                    PipeUnion(arena,Vector3.Lerp(a,b,.82f),b-a,.42f);
+                    // Small bypass pipe and support pedestals along the void-side service run.
+                    Pipe(arena,a+Vector3.down*.65f,b+Vector3.down*.65f,.2f,1.15f);
+                }
                 foreach(float u in new[]{ServiceMiddle-.2f})
                 {
                     Block(arena,u,v-.25f,u+.4f,v+.25f,.65f,2.8f,"Pipe saddle");
@@ -228,6 +235,7 @@ namespace Cryptforge.UI
                 }
                 Vector3 valve=Vector3.Lerp(a,b,.5f)+Vector3.up*.38f;
                 Vector3 hub=Vector3.Lerp(a,b,.5f);
+                using var valveReplaced=YardReplaced(YardThemes.Both);
                 Tube(arena,hub-(b-a).normalized*.22f,hub+(b-a).normalized*.22f,.62f);
                 Tube(arena,valve-Vector3.up*.38f,valve,.09f);Wheel(arena,valve,.28f);
             }
@@ -618,6 +626,8 @@ namespace Cryptforge.UI
             // Slender scenery posts inside already non-walkable bridge sides, hole or gate footing.
             Vector3 p=Project(u,v);
             if(u+v<-30)p+=Vector3.up*1.65f; // Bridge beacons sit on the new stone piers.
+            using var replaced=YardReplaced(YardThemes.Both);
+            YardStand(YardProp.StandingLamp,YardThemes.Both,YardLayer.High,new Vector2(u,v),u+v<-30?1.65f:0,YardBeaconScale);
             Tube(arena,p,p+Vector3.up*.95f,.16f);
             Pipe(arena,p+Vector3.up*.75f+Vector3.left*.18f,p+Vector3.up*.75f+Vector3.right*.18f,.1f);
             // A shallow iron cup and three prongs replace the unsupported gem-like flame.
@@ -689,8 +699,11 @@ namespace Cryptforge.UI
         // a brazier. A cast foot and stem on the gatepost's crown (rise), a flared bowl under a bronze rim whose far side
         // shows past the coals heaped just inside it, and three tongues of the beacon's flame, the tallest in the middle.
         // Existing iron (-10.5) and flame (-10) batches; the caller scopes the depth.
-        private void Brazier(ArenaView arena,Vector2 c,float rise)
+        // lamp: a themed floor stands its own lamp here (a yard brazier's, with its foot, has its slot already).
+        private void Brazier(ArenaView arena,Vector2 c,float rise,bool lamp=true)
         {
+            using var replaced=YardReplaced(YardThemes.Both);
+            if(lamp)YardStand(YardProp.Lamp,YardThemes.Both,YardLayer.High,c,rise);
             var set=arena.PlatformMaterials;
             var iron=new Builder();
             MassCourse(iron,c,.22f,.11f,rise-.1f,rise+.08f,6,true,new Color(.78f,.78f,.82f));
