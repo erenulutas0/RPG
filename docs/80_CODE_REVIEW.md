@@ -487,3 +487,63 @@ local and pays nothing.
 
 **What was read.** In full: FoundryMap, BellService, all of Scripts/Arena, ArenaSaveStore, EventLogCodec, BleedRule and the
 simulation's new floors. In part: AshTideService, EncounterController's update, ArenaScreen. Nothing here was run in Unity.
+
+## (i) The saved progress and the resumed climb under attack (docs/73 task 63 a, 2026-12-22)
+
+**Sahibe özet:** Oyunun ilerlemeyi kaydetme biçimi ve yarıda kalan tırmanışa dönüş, başka bir gözle kırılmaya çalışıldı. Altı hata
+bulundu, altısı da düzeltildi. Bugünkü oyuncuyu ilgilendiren tek bir tanesiydi: kayıt dosyası bozulmuş ve son kayıt yarıda kesilmişken,
+oyun açılışta sağlam yedeği de siliyordu; bir hasar daha olsa bütün ilerleme giderdi. Ötekiler `resume.txt` anahtarının arkasında:
+en önemlisi, eski bir kayıtla devam edilip bitirilen bir tırmanışın kazancı ikinci kez ödenebiliyordu. Hiçbiri Unity'de
+çalıştırılmadı (lisans kapalı); kurallar ve dosyalar saf testlerle denendi.
+
+The code of `bdc4097a..2b7a002e`, read in full. Unity was down: the pure tests ran, the scene's were compiled. The tests are
+`ResumeUnderFireTests` unless said otherwise, and each fails without its fix.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| i1 | **A kill inside the resume lost heroes for good.** Over a profile older than its checkpoint, the bank's deposits were saved first and the heroes and the depth given last, only to a profile with a lower revision. Those saves had raised it: killed between, the next launch gave nothing. | `AKillAsTheResumeBanksWhatTheFileLostLosesNothing`: 77 of 98 kills ended without `hero_of_floor_2` or `_3` | **Fixed**: given on every resume, before the bank's saves. A profile that has them takes nothing. |
+| i2 | **A climb paid twice.** After a resume the profile still counted from its old, low revision. Once another climb had begun, the first one's checkpoint read as newer than the profile again and was taken back. Three ways in: every copy of the profile damaged on a phone where no save lands; a newer build's profile (read only, revision 0; in memory alone); an old profile put back by hand, and the checkpoint after its climb ended. | `AClimbEndedOverAProfileFarBehindItIsNotOfferedAgain` (two cases: 161 gold for 101), `ACheckpointPutBackAfterItsClimbEndedOverAnOldProfileIsRefused` (206 for 106, every material and item twice) | **Fixed**: `ProfileStore.RaiseRevision`, from the checkpoint, before anything is saved; a read-only store keeps it over a reload. |
+| i3 | **An older profile's climb was refused for what it began with.** The tier and the hero were checked before the checkpoint gave them back. A hero or a tier unlocked in saves that never landed, then a climb with it: "hero is not playable", the checkpoint dropped, its gates lost. | `AnOlderProfileIsGivenTheHeroAndTheTierTheClimbBeganWith`; the scene's order in `ClimbCheckpointFlowTests.AClimbOfAHeroAndATierTheProfileLostGoesOn`, **compiled, not run** | **Fixed**: `ResumeProblem` restores the profile first. A climb on a tier proves the ones below it completed. |
+| i4 | **A failed restore deleted the only copy.** No save lands, the bank is restored in memory, then the restore throws (a relic or a skill bought in the same lost saves). `Refuse` deleted the checkpoint, which section 16's fault 5 keeps everywhere else. | `ARestoreThatFailsKeepsTheOnlyCopyOfWhatTheGatesBanked` | **Fixed**: refused for the session, its files kept while a profile waits in memory. The backup may then be tried once too, with its own notice. |
+| i5 | **Live, no switch. A load threw a good backup away.** Main damaged, the temporary whole, the backup good: the load put the damaged file over the backup. One more damaged copy, or a kill in the next write on a file that cannot be moved, and nothing was left. The code before kept the backup. | `ALoadThatFinishesAMoveKeepsTheGoodBackup` (0 gold for 20); side by side below | **Fixed**: the damaged file goes to `profile.json.unreadable`. Also, where that copy cannot be written for lack of permission, the load no longer throws. |
+| i6 | A replayed floor whose kills come in another order can show an item the killed part never had. The bank rightly keeps the first part's, but the result screen listed the new one as melted, with gold nobody got. | `AnItemOfAReplayedFloorIsNotToldAsMeltedWhileTheBagHasRoom` | **Fixed** while the bag has room. With a full bag it can still be told so: words only. |
+
+**`ProfileStore.Load`, the old code and the new side by side.** Both ran on the same folders, and what each left was read back. The
+harness is not kept in the repo.
+
+- **Folders:** main, temporary and backup each missing, empty, cut, valid (three revisions), with a wrong check, a newer build's, or an
+  older build's without a check. **Faults:** none, or one file locked against moving, locked against reading, or read-only.
+- **Then:** a second load; a kill; a save under the fault; the next save killed at each step.
+- **6,129 folders on `2b7a002e`: none worse.** 2,493 readings were better, nearly all the next save killed as it writes over the
+  temporary: the reason for the change.
+- **847 of them (the faults on the main file only) with a further damaged copy, and a kill in a write under the fault, added:** 80 readings worse. That is i5. After the
+  fix none is worse, and 332 are better.
+- **A newer build's file:** nothing is moved, as before. **The older build** reads what the new load left no worse than the folder
+  as it stood.
+- **The load's own move, killed at each step,** reads the same profile.
+- **A full disk** was not filled. A move that fails stands for it, and the copy to `.unreadable` failing is caught.
+
+**Attacked and held.**
+- **The bank over any faults.** `AnyClimbOverAnyFaultsEndsAsTheUncutOne`: 30 climbs with floors of different kills and a bag with room
+  for 4 items at most, so that some melt; runs of saves and single checkpoints fail; up to three kills a climb, at any step. Each
+  ends with the uncut climb's gold, depth, heroes, materials, boosters and bag. A first run of 60 climbs with 951 resumes was
+  clean too.
+- **Telemetry's `run_bank` lines without a resume:** in the same test the bank's own counts equal the run's gold and the satchel's
+  secured and kept loot, the numbers the lines had before.
+- **The scene against the author's copy of it,** line by line: the load, the bank, `Ended` (the deposit, the result's save, the clear),
+  the gate and its checkpoint stand in the same order. The copy had no walk out of the finale; the kill test plays one now (the
+  walk-out's loot and the completed tier). Telemetry's `run_end` and `achievements.json` are written after the clear, so a kill
+  there loses them, as it does without the switch.
+- **The offer's screen** (read, with `ResumeOfferTests`): New run twice opens the question and stops there; End climb and the restart
+  answer once; the back button and a return from the background only restart the delay; another build's climb is told once.
+- **Without `resume.txt`** (read): no checkpoint object, no clear, no restore. What changed for every player is
+  `ProfileStore.Load`, and the bank keeping a list nobody reads.
+
+**Left as it is.**
+- **A profile file the app may not open** (permission denied, not locked) still throws out of `ProfileStore.Load`, as before this work.
+  Catching it would start a new profile over a file that may be good. No case is known.
+- **A checkpoint refused for its build or its chain** over a profile that lacks its gates loses those gates: only the resume banks
+  them. It needs saves that fail and an update between.
+- **`SmallSaveFile.FinishWrite`** still puts a damaged checkpoint over its backup (i5's shape, behind the switch). It costs a climb
+  only after two damaged copies.
+- **An item at a moment the killed part banked** is the first part's, also when the replay's is better: section 8's rule.
