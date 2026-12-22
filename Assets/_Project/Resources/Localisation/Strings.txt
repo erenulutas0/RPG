@@ -568,20 +568,20 @@ arena.build.hero	Hero	Kahraman	Build page heading.
 arena.build.weapon	Weapon	Silah	Build page heading.
 arena.build.policy	Autopilot	Otomatik pilot	Build page heading: how the hero fights on its own.
 arena.build.locked	Locked	Kilitli	A hero not yet unlocked, before its unlock hint.
-arena.build.not_owned	Forge it first	Önce dövmelisin	A weapon chip the profile does not own yet.
 arena.build.continue	Continue	Devam et	Build page button, to the ladder.
+arena.build.no_mines	Ember Mines have no rule in the arena yet. Your weapon: {weapon}	Kor Mayınları'nın arenada henüz bir kuralı yok. Silahın: {weapon}	DRAFT (docs/83 section 7), the owner reviews it. Beside the Weapon heading, only to a player who has the Ember Mines; {weapon} is the weapon fought with instead. One line, 776 wide.
 arena.build.lines_note	Both sides fight at the same + level and line values: only the line types are yours.	İki taraf da aynı + seviyede ve aynı efsun değerleriyle dövüşür: yalnızca efsun türlerini sen seçersin.	Under the line picker (ranked normalisation, docs/55 section 9).
 arena.build.lines	Efsun lines {picked} / {count}	Efsunlar {picked} / {count}	Line picker heading. {picked} chosen, {count} needed (3).
 arena.policy.bold	Bold	Atak	Autopilot policy.
 arena.policy.careful	Careful	Temkinli	Autopilot policy.
 arena.policy.bold_note	Uses each skill as soon as it can land	Her yeteneği isabet edebildiği an kullanır	Under the policy's name.
 arena.policy.careful_note	Waits for each skill's moment	Her yetenek için doğru anı bekler	Under the policy's name.
-arena.role.vanguard	Front line	Ön saf	DRAFT (docs/83 section 7), the owner reviews it. The Vanguard's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
-arena.role.cinder_arcanist	Burner	Yakıcı	DRAFT (docs/83 section 7), the owner reviews it. Ilya's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
-arena.role.riftblade	Bloodletter	Kanatıcı	DRAFT (docs/83 section 7), the owner reviews it. Nix's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
-arena.role.bastion	Bulwark	Kale	DRAFT (docs/83 section 7), the owner reviews it. Orr's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
-arena.role.voltwright	Artillery	Topçu	DRAFT (docs/83 section 7), the owner reviews it. Tess's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
-arena.role.beaconkeeper	Hunter	Avcı	DRAFT (docs/83 section 7), the owner reviews it. Sable's role, a word on the hero's card on the arena's six-hero build page (arena-six.txt only), 125 wide.
+arena.role.vanguard	Front line	Ön saf	DRAFT (docs/83 section 7), the owner reviews it. The Vanguard's role, a word on the hero's card on the arena's build page, 125 wide.
+arena.role.cinder_arcanist	Burner	Yakıcı	DRAFT (docs/83 section 7), the owner reviews it. Ilya's role, a word on the hero's card on the arena's build page, 125 wide.
+arena.role.riftblade	Bloodletter	Kanatıcı	DRAFT (docs/83 section 7), the owner reviews it. Nix's role, a word on the hero's card on the arena's build page, 125 wide.
+arena.role.bastion	Bulwark	Kale	DRAFT (docs/83 section 7), the owner reviews it. Orr's role, a word on the hero's card on the arena's build page, 125 wide.
+arena.role.voltwright	Artillery	Topçu	DRAFT (docs/83 section 7), the owner reviews it. Tess's role, a word on the hero's card on the arena's build page, 125 wide.
+arena.role.beaconkeeper	Hunter	Avcı	DRAFT (docs/83 section 7), the owner reviews it. Sable's role, a word on the hero's card on the arena's build page, 125 wide.
 arena.reach.melee	Melee	Yakın	DRAFT (docs/83 section 7), the owner reviews it. The tag beside the role: the hero's own weapon fights near.
 arena.reach.ranged	Ranged	Menzilli	DRAFT (docs/83 section 7), the owner reviews it. The tag beside the role: the hero's own weapon fights far.
 arena.skill.forge_burst	Forge Burst	Ocak Patlaması	Skill call-out in the lane (docs/60 glossary).

@@ -46,6 +46,7 @@ namespace Cryptforge.Tests
 
         // docs/74 section 11 (tasks 37 and 41): the shared weapons' table (version 4) against 23c's goals - the six heroes'
         // eight identities and every hero with each shared weapon. A reading of the table as it is, no calibration.
+        // ARENA_TABLE=6 reads the first release's table instead (section 15) and 3 the six heroes', over the identities each carries.
         //   ARENA_SIX_REPORT (2000), ARENA_SIX_FIRST (1, the first seed), ARENA_PARALLEL (9), ARENA_OUT.
         [Test]
         public void TheSharedWeapons()
@@ -56,12 +57,14 @@ namespace Cryptforge.Tests
             try
             {
                 int report = Env("ARENA_SIX_REPORT", 2000), first = Env("ARENA_SIX_FIRST", 1);
-                ArenaRules rules = ArenaRules.SharedWeapons;
-                string md = Report(rules, Play(rules, Seeds(first, report)), $"The shared weapons' table (version {rules.Version}), seeds {first}-{first + report - 1}");
+                int table = Env("ARENA_TABLE", 4);
+                ArenaRules rules = table == ArenaRules.FirstReleaseVersion ? ArenaRules.FirstRelease : table == ArenaRules.SixHeroesVersion ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
+                Identities = Identities.Where(x => rules.Hero(x.Hero).Carries(x.Weapon)).ToArray();
+                string md = Report(rules, Play(rules, Seeds(first, report)), $"Table {rules.Version}, seeds {first}-{first + report - 1}");
                 md += $"{watch.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s on {Threads} threads.\n";
                 string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
                 Directory.CreateDirectory(output);
-                File.WriteAllText(Path.Combine(output, "arena-shared-weapons.md"), md);
+                File.WriteAllText(Path.Combine(output, $"arena-table-{rules.Version}-{first}.md"), md);
                 TestContext.Progress.WriteLine(md);
             }
             finally
@@ -230,7 +233,10 @@ namespace Cryptforge.Tests
         //   nearN   a mine bursts with the foe within N milli-units, not 800
         //   orrN    Orr's damage held at N per mille (his health is a knob in every loop)
         //   nomines the Mines stay out of the arena: 20 identities, the Mines' knob gone
-        // ARENA_PROPOSAL_ONLY=1 skips the loop: the options on v4's own coefficients.
+        //   ownbank Retort's bank fills on Orr's own weapon alone (docs/74 section 15): Groundbreak with a shared one cashes none
+        // ARENA_PROPOSAL_ONLY=1 skips the loop: the options on v4's own coefficients. ARENA_START ("Nix damage=1037,Lance=1006")
+        // starts the loop from these values instead, by the knobs' names, so a long loop can be run in pieces; ARENA_STEP and
+        // ARENA_STEP_FLOOR are its first and its smallest step, per mille (150 and 10).
         [Test]
         public void TheOpenProposals()
         {
@@ -269,6 +275,8 @@ namespace Cryptforge.Tests
                         Identities = Identities.Where(x => x.Weapon != ArenaRules.EmberMines).ToArray();
                         knobs.RemoveAll(k => k.Name == "Mines");
                     }
+                    else if (option == "ownbank")
+                        r = r.WithBankOnOwnWeaponAlone();
                     else if (option == "step")
                         burst = MineBurst.SteppedOnto;
                     else if (option == "walk")
@@ -282,6 +290,11 @@ namespace Cryptforge.Tests
                 }
                 if (burst != MineBurst.Near || near != DuelRules.MineTriggerMilli)
                     r = r.WithMines(burst, near);
+                foreach (string given in (Environment.GetEnvironmentVariable("ARENA_START") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] pair = given.Split('=');
+                    r = knobs.Single(k => k.Name == pair[0].Trim()).Set(r, int.Parse(pair[1], CultureInfo.InvariantCulture));
+                }
 
                 var md = new StringBuilder();
                 md.AppendLine($"# {proposal}").AppendLine();
@@ -345,7 +358,8 @@ namespace Cryptforge.Tests
         // after it: 1 % of a coefficient moves an identity by five points (docs/74 section 14).
         private static ArenaRules Calibrate(ArenaRules r, Knob[] knobs, int[] seeds, int passes, StringBuilder md)
         {
-            var limit = knobs.Select(_ => 0.15).ToArray();
+            var limit = knobs.Select(_ => Env("ARENA_STEP", 150) / 1000.0).ToArray();
+            double floor = Env("ARENA_STEP_FLOOR", 10) / 1000.0;
             var side = new int[knobs.Length];
             ArenaRules best = r;
             double nearest = double.MaxValue;
@@ -371,7 +385,7 @@ namespace Cryptforge.Tests
                         settled = false;
                     int now = Math.Sign(0.5 - mean);
                     if (side[i] != 0 && now != 0 && now != side[i])
-                        limit[i] = Math.Max(0.01, limit[i] / 2);
+                        limit[i] = Math.Max(floor, limit[i] / 2);
                     side[i] = now;
                     double factor = Math.Min(1 + limit[i], Math.Max(1 - limit[i], Math.Pow((1 - mean) / mean, 0.25)));
                     r = knobs[i].Set(r, Math.Max(100, (int)Math.Round(knobs[i].Get(r) * factor)));
@@ -545,6 +559,16 @@ namespace Cryptforge.Tests
             md.AppendLine($"Pairs inside {n * (n - 1) / 2 - outside.Count}; identities inside 45-55 % {means.Count(v => v >= 0.45 && v <= 0.55)} of {n}; " +
                           $"builds over 60 % {f.Share.Count(v => v > 0.6)}, under 40 % {f.Share.Count(v => v < 0.4)} of {f.Share.Length}; " +
                           $"round P50 inside 20-40 s {middles.Count(v => v >= 20 && v <= 40)} of {n}.").AppendLine();
+            // The pairs nobody can play out of: one side wins 95 % or more.
+            var hard = new List<string>();
+            for (int x = 0; x < n; x++)
+                for (int y = x + 1; y < n; y++)
+                {
+                    double share = (f.Pair[x, y] + (1 - f.Pair[y, x])) / 2;
+                    if (share <= 0.05 || share >= 0.95)
+                        hard.Add($"{Identities[share < 0.5 ? x : y].Name} loses to {Identities[share < 0.5 ? y : x].Name} ({P(Math.Max(share, 1 - share))})");
+                }
+            md.AppendLine($"Hard counters, 95 % or more: {hard.Count} of {n * (n - 1) / 2}" + (hard.Count > 0 ? ": " + string.Join("; ", hard) : "") + ".").AppendLine();
             // How far apart the heroes stand with one weapon in hand (the weapons more than one identity carries).
             foreach (IGrouping<string, int> g in Enumerable.Range(0, n).GroupBy(x => Identities[x].Weapon).Where(g => g.Count() > 1))
             {

@@ -12,9 +12,10 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/73 task 51: the phone's local arena behind one switch (ArenaTables), as the server's Server:Rules. Off, the
-    // arena is today's - ArenaRules.Current itself, its pins held, and a whole season of the local ladder byte-identical to
-    // the one played before the switch existed. On, the six heroes' table (version 3): a season plays through with all six,
+    // docs/73 task 51 and docs/74 section 15: the phone's local arena behind one switch (ArenaTables), as the server's
+    // Server:Rules. Off, the arena is the two heroes' - ArenaRules.Current itself, its pins held, and a whole season of the
+    // local ladder byte-identical to the one played before the switch existed. On, as every player has it, the first
+    // release's table (version 6): a season plays through with all six,
     // as the player's hero, as rivals and as winners, every fight re-running from its record, its "why" in words in both
     // languages and its playback's health the replay's. A save carried across the switch keeps its places: the generated
     // rivals are drawn again under the table, the player's past heroes stand, and one the table does not know is never
@@ -154,18 +155,19 @@ namespace Cryptforge.Tests
             Assert.That(ArenaHash.Hex(DuelCoreTests.PinnedBatchFingerprint()), Is.EqualTo("0E7077FD7DB78B0E"), "Current's 50-match pin");
 
             ArenaRules on = ArenaTables.Local(true);
-            Assert.That(ReferenceEquals(on, ArenaRules.SixHeroes), Is.True);
-            Assert.That((on.Version, ArenaHash.Hex(on.Hash)), Is.EqualTo((3, "5410A8FD3B663924")), "table v3 and its pin");
+            Assert.That(ReferenceEquals(on, ArenaRules.FirstRelease), Is.True);
+            Assert.That((on.Version, ArenaHash.Hex(on.Hash)), Is.EqualTo((6, "29E94166E03FADB2")), "table v6 and its pin");
             Assert.That(on.Heroes.Select(h => h.Id), Is.EqualTo(new[]
             {
                 ArenaRules.Vanguard, ArenaRules.Ilya, ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper
             }));
 
-            // The server's names (Server:Rules) for the phone's two tables.
+            // The server's names (Server:Rules) for the phone's tables.
             foreach (string name in new[] { null, "", "current", " Current ", "CURRENT" })
                 Assert.That(ReferenceEquals(ArenaTables.Named(name), ArenaRules.Current), Is.True, $"'{name}'");
             Assert.That(ReferenceEquals(ArenaTables.Named("six"), ArenaRules.SixHeroes), Is.True);
             Assert.That(ReferenceEquals(ArenaTables.Named(" Six "), ArenaRules.SixHeroes), Is.True);
+            Assert.That(ReferenceEquals(ArenaTables.Named("release"), ArenaRules.FirstRelease), Is.True);
             Assert.That(ArenaTables.Named("shared"), Is.Null, "table v4 is research: not on the phone");
             Assert.That(ArenaTables.Named("seven"), Is.Null);
         }
@@ -217,7 +219,7 @@ namespace Cryptforge.Tests
         }
 
         // With the switch on a season of the local ladder plays through with all six heroes: each is the player's hero, each
-        // stands in the ladder and is met, each wins; every fight is version 3's, re-runs from its record, says why in
+        // stands in the ladder and is met, each wins; every fight is version 6's, re-runs from its record, says why in
         // words (the core's English word for word, and Turkish with no placeholder left) and plays back to the replay's
         // health; every skill used has its name.
         [Test]
@@ -236,7 +238,7 @@ namespace Cryptforge.Tests
             {
                 DuelMatch match = outcome.Match;
                 ArenaMatchData record = outcome.Record;
-                Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((3, ArenaHash.Hex(six.Hash))), $"fight {record.fight}");
+                Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((6, ArenaHash.Hex(six.Hash))), $"fight {record.fight}");
                 Assert.That(ReferenceEquals(outcome.Player.Rules, six) && ReferenceEquals(outcome.Foe.Rules, six), Is.True);
                 Assert.That(outcome.RatingAfter - outcome.RatingBefore, Is.EqualTo(record.ratingDelta));
                 if (outcome.Mode == ArenaMode.Ranked)
@@ -286,7 +288,7 @@ namespace Cryptforge.Tests
             });
 
             Assert.That(season.Fights, Is.EqualTo(Days * TicketsADay));
-            Assert.That(season.Save.rulesVersion, Is.EqualTo(3));
+            Assert.That(season.Save.rulesVersion, Is.EqualTo(6));
             Assert.That(played, Is.EquivalentTo(heroes), "each of the six is the player's hero");
             Assert.That(met, Is.EquivalentTo(heroes), "each of the six is met as a rival");
             Assert.That(won, Is.EquivalentTo(heroes), "each of the six wins");
@@ -325,7 +327,7 @@ namespace Cryptforge.Tests
                 List<ArenaStat> pool = six.RankedPool(hero);
                 ArenaStat[] lines = pool.Take(six.RankedLines).Reverse().ToArray();
                 ArenaBuild build = ArenaProfileBuild.Ranked(bare, hero.Id, lines, ArenaPolicy.Bold, null, six);
-                Assert.That(build.RulesVersion, Is.EqualTo(3));
+                Assert.That(build.RulesVersion, Is.EqualTo(6));
                 Assert.That(build.WeaponId, Is.EqualTo(hero.StartingWeaponId), hero.Id + ": a bare profile fights with the hero's own weapon");
                 ArenaFighter f = ArenaResolver.Resolve(build, six);
                 Assert.That(f.Weapon.Id, Is.EqualTo(build.WeaponId), hero.Id);
@@ -359,7 +361,7 @@ namespace Cryptforge.Tests
                 today = ArenaSaveJson.Read(ArenaSaveJson.Write(today));
 
                 ArenaSaveData sixes = new ArenaSaveStore(directory).Load(1, on);
-                Assert.That(sixes.rulesVersion, Is.EqualTo(3));
+                Assert.That(sixes.rulesVersion, Is.EqualTo(6));
                 KeptInPlace(today, sixes, on);
                 Assert.That(sixes.ranked.rivals.Where(r => !r.pastSelf).Select(r => r.build.heroId).Distinct().Count(), Is.EqualTo(6));
                 Assert.That(sixes.ranked.history.Count, Is.EqualTo(today.ranked.history.Count));
@@ -395,11 +397,48 @@ namespace Cryptforge.Tests
 
                 new ArenaSaveStore(directory).Save(back);
                 ArenaSaveData again = new ArenaSaveStore(directory).Load(1, on);
-                Assert.That(again.rulesVersion, Is.EqualTo(3));
+                Assert.That(again.rulesVersion, Is.EqualTo(6));
                 int nixAgain = again.ranked.rivals.FindIndex(r => r.pastSelf && r.build.heroId == ArenaRules.Riftblade);
                 Assert.That(nixAgain, Is.GreaterThanOrEqualTo(0));
                 Assert.That(ArenaLadder.Opponents(again.ranked, ArenaLadder.Size, on), Has.Member(nixAgain), "offered again with the switch on");
                 Assert.That(again.ranked.rivals.Where(r => !r.pastSelf).Select(r => r.build.heroId).Distinct().Count(), Is.EqualTo(6));
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+        }
+
+        // The save of someone who tried the six heroes' table of docs/74 section 12 (version 3) takes the first release's draw
+        // in its generated rivals' places, as today's does. And a build kept with the Ember Mines - no table a player has had
+        // offers them - loses that line alone: the snapshot stands as it was kept, and what it fields is the hero's weapon.
+        [Test]
+        public void AnOlderTablesSaveIsRestampedAndABuildWithTheMinesLosesThemAlone()
+        {
+            ArenaRules on = ArenaTables.Local(true);
+            string directory = Path.Combine(Path.GetTempPath(), "cryptforge-arena-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                ArenaSaveData older = PlayDays(ArenaLadder.NewSave(SeasonSeed, ArenaRules.SixHeroes), ArenaRules.SixHeroes, true, 0, 7).Save;
+                ArenaHero ilya = on.Hero(ArenaRules.Ilya);
+                ArenaStat[] lines = on.RankedPool(ilya).Take(on.RankedLines).ToArray();
+                older.rankedBuild = ArenaSnapshots.ToData(ArenaBuild.Ranked(ilya.Id, ArenaRules.EmberMines, ilya.SkillIds, ArenaPolicy.Bold, lines,
+                    ArenaRules.SharedWeaponsVersion), older.ranked.rating, older.fights);
+                new ArenaSaveStore(directory).Save(older);
+                older = ArenaSaveJson.Read(ArenaSaveJson.Write(older));
+
+                ArenaSaveData now = new ArenaSaveStore(directory).Load(1, on);
+                Assert.That(now.rulesVersion, Is.EqualTo(6));
+                KeptInPlace(older, now, on);
+                Assert.That((now.rankedBuild.weaponId, now.rankedBuild.hash), Is.EqualTo((ArenaRules.EmberMines, older.rankedBuild.hash)));
+                var bare = new PlayerProfile(0, null, null, 0);
+                Assert.That(ArenaProfileBuild.MissesTheMines(bare, now.rankedBuild.weaponId, on), Is.True, "the build page says why");
+                ArenaBuild fielded = ArenaProfileBuild.Ranked(bare, now.rankedBuild.heroId, lines, ArenaPolicy.Bold, now.rankedBuild.weaponId, on);
+                ArenaFighter fighter = ArenaResolver.Resolve(fielded, on);
+                Assert.That((fielded.HeroId, fielded.WeaponId, fielded.Policy), Is.EqualTo((ilya.Id, ArenaRules.Staff, ArenaPolicy.Bold)));
+                Assert.That(fighter.LineTypes, Is.EqualTo(lines));
+                Assert.That(ArenaLadder.Fight(now, ArenaMode.Ranked, ArenaLadder.Opponents(now.ranked, 1, on)[0], fielded, on).Record.rulesVersion, Is.EqualTo(6));
             }
             finally
             {

@@ -68,7 +68,7 @@ namespace Cryptforge.Arena
             ArenaHero hero = rules.Hero(build.HeroId);
             if (hero == null)
                 throw new ArgumentException($"Unknown hero '{build.HeroId}'.", nameof(build));
-            ArenaWeapon weapon = rules.Weapon(hero.Carries(build.WeaponId) ? build.WeaponId : hero.StartingWeaponId);
+            ArenaWeapon weapon = rules.Weapon(WeaponOf(build, rules));
             ArenaSkill[] skills = SkillsOf(hero, build.SkillIds, rules);
 
             int[] totals;
@@ -105,6 +105,14 @@ namespace Cryptforge.Arena
                 }
             }
             return new ArenaFighter(rules, build, hero, weapon, skills, totals, credited, lineTypes);
+        }
+
+        // The weapon a build fights with under the rules: its own where its hero carries it there, else the hero's starting weapon
+        // (the Ember Mines under the first release's table); null for a hero the rules do not know.
+        public static string WeaponOf(ArenaBuild build, ArenaRules rules)
+        {
+            ArenaHero hero = rules.Hero(build.HeroId);
+            return hero == null ? null : hero.Carries(build.WeaponId) ? build.WeaponId : hero.StartingWeaponId;
         }
 
         private static ArenaSkill[] SkillsOf(ArenaHero hero, IReadOnlyList<string> wanted, ArenaRules rules)

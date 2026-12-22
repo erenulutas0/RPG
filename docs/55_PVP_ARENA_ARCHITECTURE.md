@@ -927,7 +927,7 @@ On the 1080-wide canvas, a 1000 x 1800 surface scaled down to the safe area of a
   - The hero: the Vanguard, and Ilya only where the run would let the player take it (`CombatSetup.IsHeroPlayable`, the
     same check as the run's hero choice; a development build opens every hero, as the run does). A locked hero shows
     "Locked" and its unlock hint.
-  - The weapon type: one the hero carries and the profile owns ("Forge it first" on the others).
+  - The weapon type: any the table gives the hero (until 2026-12-23 only one the profile owned: docs/74 section 15).
   - The ranked pool's line types, each at its ranked value ("Crit chance +3.25 pts"): three distinct are needed, and a
     fourth pick replaces the earliest.
   - Careful or bold, each with one line on what it does.

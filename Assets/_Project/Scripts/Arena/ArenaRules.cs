@@ -125,7 +125,8 @@ namespace Cryptforge.Arena
 
         public static readonly ArenaRules Current = Shipped();
 
-        // docs/74: the six heroes' table, sealed beside Current. Only tests and research ask for it until the lead decides.
+        // docs/74: the six heroes' first table, sealed beside Current and kept for what was fought under it; the arena that
+        // ships is FirstRelease.
         public const int SixHeroesVersion = 3;
         // docs/74 section 11 (task 37): the six heroes with docs/70's three shared weapons, each hero carrying them.
         public const int SharedWeaponsVersion = 4;
@@ -157,6 +158,12 @@ namespace Cryptforge.Arena
         // log reads as it did.
         public const int FullIndexVersion = 5;
         public static readonly ArenaRules FullIndex = FullIndexTable();
+
+        // docs/95 decisions 17, 21 and 24, docs/74 section 15: the arena of the first release - the six heroes, each with its own
+        // weapons, the Gravity Anvil and the Searing Lance, a second damage coefficient for each hero on those two, and no Ember
+        // Mines until they have a rule of their own here.
+        public const int FirstReleaseVersion = 6;
+        public static readonly ArenaRules FirstRelease = FirstReleaseTable();
 
         private ArenaHero[] _heroes;
         private ArenaWeapon[] _weapons;
@@ -194,9 +201,14 @@ namespace Cryptforge.Arena
         // bursts it.
         public MineBurst MinesBurst { get; private set; }
         public int MineTriggerMilli { get; private set; } = DuelRules.MineTriggerMilli;
+        // docs/74 section 15: Retort's bank fills on the Bastion's own weapon alone, so with a shared one no flare rides on a
+        // strike (as before) and Groundbreak has nothing to cash. The first release's; the older tables fill it on any weapon.
+        public bool BankNeedsOwnWeapon { get; private set; }
         // The six heroes' mechanics and fields: version 3 and the tables built on it.
-        public bool IsSixHeroes => Version == SixHeroesVersion || Version == SharedWeaponsVersion;
-        public bool IsSharedWeapons => Version == SharedWeaponsVersion;
+        public bool IsSixHeroes => Version == SixHeroesVersion || IsSharedWeapons;
+        public bool IsSharedWeapons => Version == SharedWeaponsVersion || Version == FirstReleaseVersion;
+        // Whether these rules know the shared weapons and leave the Ember Mines out (docs/95 decision 21).
+        public bool LeavesOutTheMines => IsSharedWeapons && Weapon(EmberMines) == null;
         // docs/73 task 41: a blow turned away (Phase Dash's guard, Mirror Riposte) neither pins, nor dazes, nor slows - the
         // lead's decision, docs/74's "turned away" read as the rule. The six heroes' table (version 3) keeps its own
         // behaviour, a turned Shield Rush or Groundbreak still dazing and a turned Scatter Shot or zone still slowing, so
@@ -454,6 +466,45 @@ namespace Cryptforge.Arena
             return rules;
         }
 
+        // docs/74 section 15: the shared weapons' table without the Ember Mines, and the second coefficients. Every number is the
+        // calibration's of 2026-12-23 (ArenaSixHeroesResearch.TheOpenProposals, "six+nomines+ownbank"): each knob's identities
+        // within 0.7 points of even on its seeds. Orr's damage is held at 0.500.
+        private static ArenaRules FirstReleaseTable()
+        {
+            ArenaRules shared = SharedWeaponsTable();
+            var coefficients = new Dictionary<string, (int damage, int health, int withShared)>
+            {
+                { Vanguard, (1000, 1000, 868) },
+                { Ilya, (859, 1000, 787) },
+                { Riftblade, (1035, 1000, 1120) },
+                { Bastion, (500, 365, 1550) },
+                { Voltwright, (926, 1000, 884) },
+                { Beaconkeeper, (631, 1000, 862) }
+            };
+            var heroes = new List<ArenaHero>();
+            foreach (ArenaHero h in shared._heroes)
+            {
+                var carried = new List<string>(h.WeaponIds);
+                carried.Remove(EmberMines);
+                (int damage, int health, int withShared) = coefficients[h.Id];
+                heroes.Add(new ArenaHero(h.Id, h.Name, h.Health, h.SpeedPerTick, h.BurnOnHit, damage, health,
+                    new List<string>(h.SkillIds).ToArray(), carried.ToArray(), h.ReachBonus, h.PlatePoints, h.Passive, withShared));
+            }
+            var weapons = new List<ArenaWeapon>();
+            foreach (ArenaWeapon w in shared._weapons)
+            {
+                if (w.Id != EmberMines)
+                    weapons.Add(w.Id == GravityAnvil ? w.WithCoefficient(930) : w.Id == SearingLance ? w.WithCoefficient(1050) : w);
+            }
+            var rules = (ArenaRules)shared.MemberwiseClone();
+            rules.Version = FirstReleaseVersion;
+            rules.BankNeedsOwnWeapon = true;
+            rules._heroes = heroes.ToArray();
+            rules._weapons = weapons.ToArray();
+            rules.Seal();
+            return rules;
+        }
+
         public IReadOnlyList<ArenaHero> Heroes => _heroes;
         public IReadOnlyList<ArenaWeapon> Weapons => _weapons;
         public IReadOnlyList<ArenaSkill> Skills => _skills;
@@ -609,6 +660,8 @@ namespace Cryptforge.Arena
             r.MineTriggerMilli = triggerMilli;
         });
 
+        public ArenaRules WithBankOnOwnWeaponAlone() => With(r => r.BankNeedsOwnWeapon = true);
+
         private static T[] Replace<T>(T[] items, T item, Predicate<T> match)
         {
             var copy = (T[])items.Clone();
@@ -695,7 +748,10 @@ namespace Cryptforge.Arena
                 hash = ArenaHash.Mix(hash, w.BurnPermille);
                 hash = ArenaHash.Mix(hash, w.CooldownPermille);
             }
-            // docs/74 section 13: the research options, mixed in only where one is set, so every table's input stands.
+            if (BankNeedsOwnWeapon)
+                hash = ArenaHash.Mix(hash, 7415);
+            // docs/74 sections 13 and 15: the second coefficients (the first release's table) and the research options, mixed in
+            // only where one is set, so every older table's input stands.
             foreach (ArenaHero h in _heroes)
             {
                 if (h.SharedDamagePermille == 0 && h.SharedHealthPermille == 0)

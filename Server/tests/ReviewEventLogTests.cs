@@ -7,10 +7,10 @@ namespace Cryptforge.Server.Tests;
 // docs/80 section (h) (docs/73 task 63 b): the event log's codec attacked exhaustively where EventLogTests draws at random.
 public sealed class ReviewEventLogTests
 {
-    // One short log a table (v2, v3, v4), the last with a kind past four bits, in each version that holds it.
+    // One short log a table (v2, v3, v4, v6), v4's with a kind past four bits, in each version that holds it.
     private static IEnumerable<(DuelLog log, byte[] bytes, int version)> Logs()
     {
-        foreach (ArenaRules rules in new[] { ArenaRules.Current, ArenaRules.SixHeroes, ArenaRules.SharedWeapons })
+        foreach (ArenaRules rules in new[] { ArenaRules.Current, ArenaRules.SixHeroes, ArenaRules.SharedWeapons, ArenaRules.FirstRelease })
         {
             ArenaHero hero = rules.Heroes[0];
             string weapon = rules.Weapons.Any(w => w.Id == ArenaRules.EmberMines) ? ArenaRules.EmberMines : hero.WeaponIds[0];

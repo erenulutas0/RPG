@@ -28,7 +28,7 @@ namespace Cryptforge.Core
     // game every build plays, a release build's included, and the file is there to take it away again - "off" as its first
     // line, in the Editor and a development build only - for comparisons, and for the scene tests older than the feature
     // (TestProfile.Begin). They are the interrupted climb, the new player's guidance, the achievements, the settings page, the
-    // four new heroes with docs/70's three shared weapons, and floors 4 and 5.
+    // four new heroes with docs/70's three shared weapons, floors 4 and 5, and the arena of six heroes.
     public static class DevelopmentStart
     {
         public const string FolderName = "development";
@@ -289,16 +289,15 @@ namespace Cryptforge.Core
         public static Cryptforge.Progression.SharedWeaponsJoin SharedWeaponsWhen() =>
             SharedWeapons() ? Cryptforge.Progression.SharedWeaponsJoin.Always : Cryptforge.Progression.SharedWeaponsJoin.Never;
 
-        // docs/73 task 51 (docs/74 section 12): any text in it but "off" has the local arena fight under the six heroes'
-        // table, ArenaTables.Local(true) - ArenaRules.SixHeroes, version 3: the ladders' and the open offers' rivals drawn
-        // from all six, a build of any of them, six hero cards on the arena's build page, a save carried across the switch
-        // restamped to the table (ArenaSaveStore.Load). Which of the four new heroes the player may take stays their own
-        // switches' (nix.txt, bastion.txt, voltwright.txt, beaconkeeper.txt): without one, its hero is a rival only. Read
-        // as the arena opens. Only the Editor and a development build look; nothing without the file, so a release build
-        // and the default batch fight under ArenaRules.Current as shipped.
+        // The arena of six heroes (docs/74 section 15; docs/95 decisions 17, 21 and 24), shipped: the local arena fights under
+        // ArenaTables.Local(true), ArenaRules.FirstRelease, version 6 - the ladders' and the open offers' rivals drawn from all
+        // six, a build of any of them on its own weapons, the Gravity Anvil or the Searing Lance, no Ember Mines, and an older
+        // table's save restamped (ArenaSaveStore.Load). A hero the player has not unlocked, or whose own file says "off", is a
+        // rival only. "off" brings back ArenaRules.Current, the two heroes' arena, a save restamped back. Read as the arena
+        // opens.
         public const string ArenaSixHeroesFileName = "arena-six.txt";
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
-        public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
+        public static bool ArenaSixHeroes() => Shipped(ArenaSixHeroesFileName);
 
         // docs/76 section 3.2 (docs/73 task 61), shipped (docs/95 decision 13): the achievements are earned as a run is played
         // (AchievementService), told by a notice during it and by a card on the result screen, and listed on a page the Relic

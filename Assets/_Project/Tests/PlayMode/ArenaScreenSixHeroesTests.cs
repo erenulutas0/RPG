@@ -16,14 +16,14 @@ using UnityEngine.UI;
 
 namespace Cryptforge.Tests
 {
-    // docs/73 task 51 in the scene (docs/74 section 12): development/arena-six.txt has the arena over the map choice fight
-    // under the six heroes' table (ArenaTables.Local, version 3). The player's arena save from before the switch is
-    // restamped as it loads, its generated rivals drawn again from all six; the build page shows six hero cards in a grid
-    // that fits, in English and Turkish, with every hero's hint whole when all six are loaded and locked; a new hero is the player's where its own switch is on (Nix, nix.txt) and a rival
-    // only where it is off (the other three); the build with Nix fights ranked fights under v3, each record carrying v3 and
-    // its hash, the summary's lines word for word DuelSummary's, and a bleed's payment shown over the wounded in the
-    // wound's red. With the file saying "off" the screen is as shipped: ArenaRules.Current, two cards where they stood,
-    // a v2 save untouched, a v2 fight.
+    // The arena every player has, in the scene (docs/74 section 15): the arena over the map choice fights under
+    // ArenaRules.FirstRelease, version 6. The player's arena save from before it is restamped as it loads, its generated rivals
+    // drawn again from all six; the build page shows six hero cards in a grid that fits, in English and Turkish, with every
+    // hero's hint whole when all six are loaded and locked, the Vanguard's five weapons in one row, and a word to whoever has the
+    // Ember Mines; a new hero is the player's where its own switch is on (Nix, nix.txt) and a rival only where it is off (the
+    // other three); the build with Nix fights ranked fights under v6, the summary's lines word for word DuelSummary's, and a
+    // bleed's payment shown over the wounded in the wound's red. With arena-six.txt saying "off" it is ArenaRules.Current's
+    // arena: two of the same cards, a v2 save untouched, a v2 fight.
     public sealed class ArenaScreenSixHeroesTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
@@ -43,17 +43,21 @@ namespace Cryptforge.Tests
         private CombatSetup _setup;
         private Language? _language;
 
-        // The scene over the map choice, as ArenaScreenTests loads it, with arena-six.txt saying arenaSix, Nix's own switch
+        // The scene over the map choice, as ArenaScreenTests loads it, with arena-six.txt saying arenaSix (null: no file), Nix's own switch
         // on (his definition loads: the player may take him) and the other three new heroes' off (on with everyHero), and a
         // v2 arena save.
-        private IEnumerator Load(string arenaSix, bool everyHero = false)
+        private IEnumerator Load(string arenaSix, bool everyHero = false, PlayerProfile seed = null)
         {
             _language = Loc.Override;
             Loc.Override = Language.English;
-            TestProfile.Begin();
+            TestProfile.Begin(seed);
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             File.Delete(DevelopmentStart.MapChoicePath);
-            File.WriteAllText(DevelopmentStart.ArenaSixHeroesPath, arenaSix);
+            // Null: no file, as a player has it.
+            if (arenaSix != null)
+                File.WriteAllText(DevelopmentStart.ArenaSixHeroesPath, arenaSix);
+            else
+                File.Delete(DevelopmentStart.ArenaSixHeroesPath);
             File.WriteAllText(DevelopmentStart.RiftbladePath, "on");
             if (everyHero)
             {
@@ -88,18 +92,18 @@ namespace Cryptforge.Tests
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator TheSwitchShowsSixHeroCardsAndNixFightsARankedFightUnderV3()
+        public IEnumerator SixHeroCardsShowAndNixFightsARankedFightUnderV6()
         {
-            yield return Load("on");
+            yield return Load(null);
             ArenaScreen screen = ArenaScreen.Open(_setup);
             yield return null;
-            Assert.That(screen.Rules, Is.SameAs(ArenaRules.SixHeroes), "arena-six.txt names the six heroes' table");
+            Assert.That(screen.Rules, Is.SameAs(ArenaRules.FirstRelease), "No file: the first release's table");
             Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Build), "No build kept yet: the build page.");
 
             // The save from before the switch, restamped as it loaded: the player's own, its generated rivals from all six.
             ArenaSaveData save = screen.SaveData;
             Assert.That(save.seed, Is.EqualTo(Seed), "The player's own save, not a new one.");
-            Assert.That(save.rulesVersion, Is.EqualTo(ArenaRules.SixHeroes.Version));
+            Assert.That(save.rulesVersion, Is.EqualTo(ArenaRules.FirstRelease.Version));
             var drawn = new HashSet<string>();
             foreach (ArenaRivalData rival in save.ranked.rivals)
             {
@@ -141,7 +145,16 @@ namespace Cryptforge.Tests
             for (int i = 0; i < SixHeroes.Length; i++)
                 AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i % 2 * 490f, 230f + i / 2 * 154f, 470f, 144f, SixHeroes[i]);
             AssertPlaced(PageText(screen, "Arena Weapon Heading").rectTransform, 24f, 484f + 222f, 952f, 50f, "the weapon heading");
-            AssertPlaced(PageButton(screen, "Arena Weapon 0"), 20f, 538f + 222f, 310f, 116f, "the first weapon");
+            // The Vanguard's three weapons and the two shared ones in one row, each open though this profile owns none of them.
+            Assert.That(screen.Weapons, Is.EqualTo(new[] { ArenaRules.Sword, ArenaRules.Staff, ArenaRules.Daggers, ArenaRules.GravityAnvil, ArenaRules.SearingLance }));
+            for (int i = 0; i < screen.Weapons.Count; i++)
+            {
+                AssertPlaced((RectTransform)screen.WeaponButton(i).transform, 20f + i * 195f, 538f + 222f, 180f, 116f, screen.Weapons[i]);
+                Assert.That(screen.WeaponButton(i).gameObject.activeInHierarchy, Is.True, screen.Weapons[i]);
+                Assert.That(screen.WeaponButton(i).interactable, Is.True, screen.Weapons[i]);
+                Assert.That(PageText(screen, "Arena Weapon " + i + " Label").text, Is.EqualTo(ArenaText.WeaponName(screen.Weapons[i])), "its name and nothing under it");
+            }
+            Assert.That(screen.WeaponNote, Is.Empty, "No word on the Mines to a player who never had them.");
             AssertPlaced(PageButton(screen, "Arena Line 0"), 20f, 806f + 222f, 470f, 106f, "the first line");
             AssertPlaced(PageButton(screen, "Arena Policy Careful"), 20f, 1234f + 222f, 470f, 150f, "the careful policy");
             AssertPlaced(PageButton(screen, "Arena Continue Button"), 180f, 1650f, 640f, 128f, "Continue stays");
@@ -164,13 +177,22 @@ namespace Cryptforge.Tests
             screen.HeroButton(2).onClick.Invoke();
             Assert.That(screen.HeroId, Is.EqualTo(ArenaRules.Riftblade));
             Assert.That(screen.WeaponId, Is.EqualTo(ArenaRules.Daggers));
-            Assert.That(screen.Lines.Count, Is.EqualTo(ArenaRules.SixHeroes.RankedLines));
+            Assert.That(screen.Weapons, Is.EqualTo(new[] { ArenaRules.Daggers, ArenaRules.GravityAnvil, ArenaRules.SearingLance }));
+            for (int i = 0; i < 3; i++)
+                AssertPlaced((RectTransform)screen.WeaponButton(i).transform, 20f + i * 325f, 538f + 222f, 310f, 116f, "Nix's " + screen.Weapons[i]);
+            Assert.That(screen.WeaponButton(3).gameObject.activeSelf, Is.False);
+            screen.WeaponButton(1).onClick.Invoke();
+            Assert.That(screen.WeaponId, Is.EqualTo(ArenaRules.GravityAnvil), "A shared weapon is any player's to pick.");
+            Assert.That((screen.RankedBuild().WeaponId, screen.CanContinue), Is.EqualTo((ArenaRules.GravityAnvil, true)));
+            screen.WeaponButton(0).onClick.Invoke();
+            Assert.That(screen.WeaponId, Is.EqualTo(ArenaRules.Daggers));
+            Assert.That(screen.Lines.Count, Is.EqualTo(ArenaRules.FirstRelease.RankedLines));
             Assert.That(screen.CanContinue, Is.True);
 
             screen.ContinueButton.onClick.Invoke();
             Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Ladder));
             Assert.That(screen.SaveData.rankedBuild.heroId, Is.EqualTo(ArenaRules.Riftblade));
-            Assert.That(screen.SaveData.rankedBuild.rulesVersion, Is.EqualTo(ArenaRules.SixHeroes.Version));
+            Assert.That(screen.SaveData.rankedBuild.rulesVersion, Is.EqualTo(ArenaRules.FirstRelease.Version));
             Assert.That(screen.Opponents.Count, Is.EqualTo(ArenaLadder.Offered));
 
             // Ranked fights until one is decided and one has bled: the first, almost always.
@@ -194,8 +216,8 @@ namespace Cryptforge.Tests
                 Assert.That(outcome.Player.Hero.Id, Is.EqualTo(ArenaRules.Riftblade));
                 Assert.That(outcome.Player.Weapon.Id, Is.EqualTo(ArenaRules.Daggers));
                 Assert.That(SixHeroes, Does.Contain(outcome.Foe.Hero.Id));
-                Assert.That(outcome.Record.rulesVersion, Is.EqualTo(ArenaRules.SixHeroes.Version), "Fought under v3.");
-                Assert.That(outcome.Record.rulesHash, Is.EqualTo(ArenaHash.Hex(ArenaRules.SixHeroes.Hash)));
+                Assert.That(outcome.Record.rulesVersion, Is.EqualTo(ArenaRules.FirstRelease.Version), "Fought under v6.");
+                Assert.That(outcome.Record.rulesHash, Is.EqualTo(ArenaHash.Hex(ArenaRules.FirstRelease.Hash)));
                 Assert.That(screen.LastLog.Fingerprint(), Is.EqualTo(match.Fingerprint), "The log played is the fight's own.");
 
                 DuelEvent? bleed = FirstBleed(screen.LastLog);
@@ -227,12 +249,12 @@ namespace Cryptforge.Tests
             Assert.That(sawWhy, Is.True, "A decided fight shows its summary's lines.");
             Assert.That(sawBleed, Is.True, "Nix's Daggers opened a wound, and its payment showed.");
 
-            ArenaSaveData saved = new ArenaSaveStore(ProfileLocation.Resolve()).Load(1, ArenaRules.SixHeroes);
+            ArenaSaveData saved = new ArenaSaveStore(ProfileLocation.Resolve()).Load(1, ArenaRules.FirstRelease);
             Assert.That(saved.seed, Is.EqualTo(Seed));
             Assert.That(saved.fights, Is.EqualTo(fights));
             Assert.That(saved.ranked.history.Count, Is.EqualTo(fights));
             foreach (ArenaMatchData record in saved.ranked.history)
-                Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((ArenaRules.SixHeroes.Version, ArenaHash.Hex(ArenaRules.SixHeroes.Hash))));
+                Assert.That((record.rulesVersion, record.rulesHash), Is.EqualTo((ArenaRules.FirstRelease.Version, ArenaHash.Hex(ArenaRules.FirstRelease.Hash))));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -297,6 +319,44 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/95 decision 21: a player whose only bought and equipped weapon is the Ember Mines, and whose kept build holds them,
+        // opens on the build page with the Vanguard's Sword in hand, the Mines nowhere among the weapons and a word that says so
+        // in both languages; every other part of the page fits as before, and they fight with the Sword.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator APlayerWithOnlyTheMinesIsToldAndFightsWithTheHerosOwnWeapon()
+        {
+            yield return Load(null, false, new PlayerProfile(0, null, null, 0, new[] { ArenaRules.EmberMines }, ArenaRules.EmberMines));
+            ArenaHero vanguard = ArenaRules.FirstRelease.Hero(ArenaRules.Vanguard);
+            ArenaSaveData kept = ArenaLadder.NewSave(Seed, ArenaRules.Current);
+            kept.rankedBuild = ArenaSnapshots.ToData(ArenaBuild.Ranked(vanguard.Id, ArenaRules.EmberMines, vanguard.SkillIds, ArenaPolicy.Bold,
+                new[] { ArenaStat.Damage, ArenaStat.MaxHealth, ArenaStat.AttackSpeed }, ArenaRules.SharedWeaponsVersion), 1000, 0);
+            new ArenaSaveStore(ProfileLocation.Resolve()).Save(kept);
+            ArenaScreen screen = ArenaScreen.Open(_setup);
+            yield return null;
+            Assert.That(screen.Shown, Is.EqualTo(ArenaScreen.Page.Build), "The kept build cannot be fielded: the player sees what changed.");
+            Assert.That((screen.HeroId, screen.WeaponId, screen.Policy), Is.EqualTo((ArenaRules.Vanguard, ArenaRules.Sword, ArenaPolicy.Bold)));
+            Assert.That(screen.Lines, Is.EqualTo(new[] { ArenaStat.Damage, ArenaStat.MaxHealth, ArenaStat.AttackSpeed }), "only the weapon is lost");
+            Assert.That(screen.Weapons, Has.No.Member(ArenaRules.EmberMines));
+            Assert.That(screen.CanContinue, Is.True);
+            foreach (Language language in new[] { Language.English, Language.Turkish })
+            {
+                Loc.Override = language;
+                Assert.That(screen.WeaponNote, Is.EqualTo(ArenaText.NoMines(ArenaRules.Sword)).And.Not.Empty, language.ToString());
+                var problems = new List<string>();
+                Check(screen.Panel.transform, "Build (the Mines), " + language, problems);
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+                AssertNoKeyShows(screen.Panel.transform);
+                AssertBuildPageClear(screen);
+            }
+            Loc.Override = Language.English;
+            yield return Settle();
+            screen.ContinueButton.onClick.Invoke();
+            yield return Settle();
+            screen.FightButton.onClick.Invoke();
+            Assert.That(screen.LastOutcome.Player.Weapon.Id, Is.EqualTo(ArenaRules.Sword));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         // docs/73 task 68: with the arena's switch alone, a rival whose own switch is off is drawn from its own rendered set,
         // as itself, and still cannot be picked; a hero with no definition anywhere keeps the painted Vanguard.
         [UnityTest, Timeout(180000)]
@@ -352,10 +412,10 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // The file saying "off", Nix's own switch on all the same: ArenaRules.Current itself, the two shipped heroes on two
-        // cards where they always stood, the v2 save's rivals as they were drawn, and a fight under v2.
+        // The file saying "off", Nix's own switch on all the same: ArenaRules.Current itself, its two heroes on two of the same
+        // cards with the rows below where they always stood, the v2 save's rivals as they were drawn, and a fight under v2.
         [UnityTest, Timeout(120000)]
-        public IEnumerator WithTheSwitchOffTheArenaIsAsShipped()
+        public IEnumerator WithTheSwitchOffTheArenaIsTheTwoHeroesOwn()
         {
             yield return Load("off");
             ArenaSaveData before = ArenaLadder.NewSave(Seed, ArenaRules.Current);
@@ -370,7 +430,7 @@ namespace Cryptforge.Tests
             Assert.That(screen.Heroes, Is.EqualTo(new[] { ArenaRules.Vanguard, ArenaRules.Ilya }), "Nix's switch alone adds nothing here.");
             Assert.That(screen.HeroCardCount, Is.EqualTo(2));
             for (int i = 0; i < 2; i++)
-                AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i * 490f, 230f, 470f, 230f, "hero card " + i);
+                AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i * 490f, 230f, 470f, 144f, "hero card " + i);
             AssertPlaced(PageText(screen, "Arena Weapon Heading").rectTransform, 24f, 484f, 952f, 50f, "the weapon heading");
             AssertPlaced(PageButton(screen, "Arena Weapon 0"), 20f, 538f, 310f, 116f, "the first weapon");
             AssertPlaced(PageButton(screen, "Arena Line 0"), 20f, 806f, 470f, 106f, "the first line");

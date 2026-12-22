@@ -117,7 +117,7 @@ namespace Cryptforge.Tests
         [Test]
         public void EachOfTheSixHeroesHasItsRoleAndItsReach()
         {
-            ArenaRules rules = ArenaRules.SixHeroes;
+            ArenaRules rules = ArenaRules.FirstRelease;
             string[] ids = rules.Heroes.Select(h => h.Id).ToArray();
             Loc.Override = Language.English;
             string[] english = ids.Select(ArenaText.Role).ToArray();
@@ -130,6 +130,19 @@ namespace Cryptforge.Tests
             for (int i = 0; i < ids.Length; i++)
                 Assert.That(turkish[i], Is.Not.Empty.And.Not.EqualTo(english[i]), ids[i]);
             Assert.That(ids.Select(id => ArenaText.Reach(rules, id)), Is.EqualTo(new[] { "Yakın", "Menzilli", "Yakın", "Yakın", "Menzilli", "Menzilli" }));
+        }
+
+        // docs/95 decision 21: why the Ember Mines are not among the weapons, with what is fought with instead, in both
+        // languages; the shared weapons' own names with it.
+        [Test]
+        public void TheMinesNoteNamesTheWeaponFoughtWith()
+        {
+            Loc.Override = Language.English;
+            Assert.That(ArenaText.NoMines(ArenaRules.Sword), Is.EqualTo("Ember Mines have no rule in the arena yet. Your weapon: Sword"));
+            Assert.That(ArenaText.WeaponName(ArenaRules.GravityAnvil), Is.EqualTo("Gravity Anvil"));
+            Turkish();
+            Assert.That(ArenaText.NoMines(ArenaRules.SearingLance),
+                Is.EqualTo("Kor Mayınları'nın arenada henüz bir kuralı yok. Silahın: Kızgın Mızrak"));
         }
 
         // docs/73 task 51: the six heroes' skills are called out by their names, a passive's or a weapon's effect by none (as

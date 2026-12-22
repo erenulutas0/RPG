@@ -79,7 +79,7 @@ namespace Cryptforge.Tests
                 Assert.Throws<ArgumentException>(() => table.WithHero(Changed(v, passive: ArenaPassive.Stride)));
                 Assert.That(table.WithHero(Changed(v)).Hash, Is.EqualTo(table.Hash));
             }
-            foreach (ArenaRules table in new[] { ArenaRules.SixHeroes, ArenaRules.SharedWeapons })
+            foreach (ArenaRules table in new[] { ArenaRules.SixHeroes, ArenaRules.SharedWeapons, ArenaRules.FirstRelease })
             {
                 Assert.That(table.IsSixHeroes, Is.True);
                 ArenaHero own = table.Hero(ArenaRules.Vanguard);
@@ -87,8 +87,10 @@ namespace Cryptforge.Tests
                     table.WithHero(Changed(own, plate: 1)).Hash, table.WithHero(Changed(own, passive: ArenaPassive.Stride)).Hash };
                 Assert.That(hashes, Is.Unique);
             }
-            Assert.That((ArenaRules.SixHeroes.IsSharedWeapons, ArenaRules.SharedWeapons.IsSharedWeapons), Is.EqualTo((false, true)));
-            Assert.That((ArenaRules.SixHeroes.TurnedBlowsControl, ArenaRules.SharedWeapons.TurnedBlowsControl), Is.EqualTo((true, false)));
+            Assert.That((ArenaRules.SixHeroes.IsSharedWeapons, ArenaRules.SharedWeapons.IsSharedWeapons, ArenaRules.FirstRelease.IsSharedWeapons),
+                Is.EqualTo((false, true, true)));
+            Assert.That((ArenaRules.SixHeroes.TurnedBlowsControl, ArenaRules.SharedWeapons.TurnedBlowsControl, ArenaRules.FirstRelease.TurnedBlowsControl),
+                Is.EqualTo((true, false, false)));
         }
 
         // OpenChance: the table at its steps, linear between them, its last value past its end, mirrored for the side behind.

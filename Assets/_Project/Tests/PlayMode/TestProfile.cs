@@ -43,7 +43,7 @@ namespace Cryptforge.Tests
         {
             DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath, DevelopmentStart.SettingsPath,
             DevelopmentStart.RiftbladePath, DevelopmentStart.BastionPath, DevelopmentStart.VoltwrightPath, DevelopmentStart.BeaconkeeperPath,
-            DevelopmentStart.SharedWeaponsPath, DevelopmentStart.FloorsFourFivePath
+            DevelopmentStart.SharedWeaponsPath, DevelopmentStart.FloorsFourFivePath, DevelopmentStart.ArenaSixHeroesPath
         };
 
         // After Begin: no development file at all, so the scene starts as a player's does.

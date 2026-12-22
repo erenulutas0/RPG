@@ -24,6 +24,9 @@ public sealed class RulesTableTests
         Assert.That(ServerRules.Named("six"), Is.SameAs(ArenaRules.SixHeroes));
         Assert.That(ServerRules.Named("shared"), Is.SameAs(ArenaRules.SharedWeapons));
         Assert.That(ServerRules.ForMatch(ArenaRules.SharedWeapons.Version, CoreIdentity.Hex(ArenaRules.SharedWeapons.Hash)), Is.SameAs(ArenaRules.SharedWeapons));
+        Assert.That(ServerRules.Named(" Release "), Is.SameAs(ArenaRules.FirstRelease));
+        Assert.That(ServerRules.Named(ArenaTables.FirstReleaseName), Is.SameAs(ArenaTables.Local(true)), "the phone's table by the server's name");
+        Assert.That(ServerRules.ForMatch(6, "29E94166E03FADB2"), Is.SameAs(ArenaRules.FirstRelease));
         Assert.That(() => ServerRules.Named("seven"), Throws.ArgumentException);
         Assert.That(ServerRules.ForMatch(ArenaRules.SixHeroes.Version, CoreIdentity.Hex(ArenaRules.SixHeroes.Hash)), Is.SameAs(ArenaRules.SixHeroes));
         Assert.That(ServerRules.ForMatch(2, "0000000000000000"), Is.Null);
@@ -68,6 +71,44 @@ public sealed class RulesTableTests
         Assert.That(reply.rulesVersion, Is.EqualTo(ArenaRules.SixHeroesVersion));
     }
 
+    // docs/74 section 15: a server on the first release's table takes a shared weapon in a defence and a fight, refuses the
+    // Ember Mines in both, and turns away a phone of either older table.
+    [Test]
+    public async Task UnderTheFirstReleasesTableTheSharedWeaponsFightAndTheMinesAreRefused()
+    {
+        ArenaRules release = ArenaRules.FirstRelease;
+        await using TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:Rules"] = "release");
+        HealthReply health = (await host.Client.GetFromJsonAsync<HealthReply>("/healthz", Json))!;
+        Assert.That((health.rulesVersion, health.rulesHash), Is.EqualTo((6, CoreIdentity.Hex(release.Hash))));
+        SessionReply session = await AccountTests.SignIn(host.Client, await AccountTests.CreateAccount(host.Client));
+
+        ArenaHero orr = release.Hero(ArenaRules.Bastion);
+        BuildData build(string weapon) => new()
+        {
+            heroId = orr.Id, weaponId = weapon, skillIds = orr.SkillIds.ToArray(), policy = "careful",
+            lineTypes = release.RankedPool(orr).Take(release.RankedLines).Select(l => l.ToString()).ToArray()
+        };
+        async Task<HttpResponseMessage> defend(string weapon) => await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Put,
+            "/v1/arena/defence", session.token, new DefenceRequest { build = build(weapon) }));
+        Assert.That((await defend(ArenaRules.EmberMines)).StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), "no Mines in the arena");
+        foreach (string weapon in orr.WeaponIds)
+            Assert.That((await defend(weapon)).StatusCode, Is.EqualTo(HttpStatusCode.OK), weapon);
+
+        OpponentsReply offer = await FightTests.Offer(host, session.token);
+        async Task<HttpResponseMessage> fight(string weapon, ArenaRules rules, string key) => await host.Client.SendAsync(Fight(session.token,
+            new FightRequest
+            {
+                offerId = offer.offerId, opponentId = offer.opponents[0].opponentId, build = build(weapon), rulesVersion = rules.Version,
+                rulesHash = CoreIdentity.Hex(rules.Hash)
+            }, key));
+        foreach (ArenaRules older in new[] { ArenaRules.Current, ArenaRules.SixHeroes })
+            Assert.That((await fight(ArenaRules.GravityAnvil, older, "old-rules-" + older.Version)).StatusCode, Is.EqualTo(HttpStatusCode.UpgradeRequired));
+        Assert.That((await fight(ArenaRules.EmberMines, release, "mines-rules")).StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
+        HttpResponseMessage fought = await fight(ArenaRules.GravityAnvil, release, "release-rules");
+        Assert.That(fought.StatusCode, Is.EqualTo(HttpStatusCode.OK), await fought.Content.ReadAsStringAsync());
+        Assert.That((await fought.Content.ReadFromJsonAsync<FightReply>(Json))!.rulesVersion, Is.EqualTo(6));
+    }
+
     private static HttpRequestMessage Fight(string token, FightRequest request, string key)
     {
         HttpRequestMessage message = AccountTests.Authorized(HttpMethod.Post, "/v1/arena/fights", token, request);
@@ -108,8 +149,9 @@ public sealed class RulesTableTests
         string today = FightUnder(ArenaRules.Current, "c");
         string six = FightUnder(ArenaRules.SixHeroes, "s");
         string shared = FightUnder(ArenaRules.SharedWeapons, "w");
+        string release = FightUnder(ArenaRules.FirstRelease, "r");
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        foreach (string fight in new[] { today, six, shared })
+        foreach (string fight in new[] { today, six, shared, release })
         {
             var output = new StringWriter();
             Assert.That(Admin.Run(new[] { "replay", fight }, output, db.Path), Is.EqualTo(0), output.ToString());

@@ -18,7 +18,7 @@ namespace Cryptforge.UI
     // the Anvil (AnvilView), opened with ArenaScreen.Open(setup) and closed with Close().
     //
     //   - Build: the hero (Ilya only once the run would let the player take it: CombatSetup.IsHeroPlayable), the weapon
-    //     type (one the hero carries and the profile owns), three distinct efsun line types of the hero's ranked pool
+    //     type (any the table gives the hero: docs/74 section 15), three distinct efsun line types of the hero's ranked pool
     //     (ArenaRules.RankedPool, each at the ranked value both sides fight at), and the autopilot, careful or bold. The
     //     builds are ArenaProfileBuild's, read from the profile and never written to it.
     //   - Ladder: the training ladder - the player's rung and training rating, three training rivals (or past heroes) near
@@ -35,11 +35,10 @@ namespace Cryptforge.UI
     // telemetry session (ArenaTelemetryWriter). The run underneath is not touched: the map choice already holds it, and the
     // canvas, above the map choice's, takes every touch. Its words are the language's (ArenaText) and follow a change.
     //
-    // The table (docs/73 task 51, docs/74 section 12): every rule the screen reads - its heroes, the weapons and pools, the
-    // builds, the store's load, the ladders' fights and offers - is _rules', ArenaTables.Local behind
-    // development/arena-six.txt. Off it is ArenaRules.Current itself and the screen is as shipped, its two hero cards
-    // included; on it is the six heroes' table, with six cards two across (ArenaHeroCard). A new hero is the
-    // player's only where its own switch has loaded its definition (Playable); otherwise it is a rival only.
+    // The table (docs/74 section 15): every rule the screen reads - its heroes, the weapons and pools, the builds, the store's
+    // load, the ladders' fights and offers - is _rules', ArenaTables.Local: the first release's, version 6, with six hero
+    // cards two across (ArenaHeroCard), unless development/arena-six.txt says "off", then ArenaRules.Current's two in the
+    // same cards. A hero the run would not let the player take is a rival only (Playable).
     public sealed class ArenaScreen : MonoBehaviour
     {
         public enum Page
@@ -62,12 +61,12 @@ namespace Cryptforge.UI
         public const float SurfaceWidth = 1000f;
         public const float SurfaceHeight = HudLayout.ArenaSurfaceHeight;
         private const int Cards = ArenaLadder.Offered;
-        private const int MaxWeapons = 3;
         private const int MaxLines = 6;
-        // The build page's hero cards: today's two side by side (470 x 230 each), or - under the six heroes' table - two
-        // across in rows of ArenaHeroCard; every row below the cards moves down by what the grid adds (BuildHeroGrid), and
-        // Continue stays where it stands.
-        private const int TwoHeroCards = 2;
+        // The weapon chips stand in one row across the page, three to a row at the least: a hero with more (the Vanguard's
+        // five, its own three and the two shared) has narrower ones with smaller words (LayOutWeapons).
+        private const int WeaponColumns = 3;
+        private const float WeaponRow = 960f;
+        private const float WeaponGap = 15f;
 
         private static readonly ArenaStat[] DefaultLines = { ArenaStat.Damage, ArenaStat.MaxHealth, ArenaStat.Armour };
 
@@ -81,10 +80,9 @@ namespace Cryptforge.UI
         private bool _subscribed;
         private bool _closing;
 
-        // The table the arena fights under (docs/73 task 51, docs/74 section 12), read once as the screen opens:
-        // ArenaRules.Current itself - the very object every default reads, so the arena draws, fights and saves as shipped -
-        // unless development/arena-six.txt is on (DevelopmentStart.ArenaSixHeroes, the Editor and a development build
-        // only), then the six heroes' table, version 3.
+        // The table the arena fights under (docs/74 section 15), read once as the screen opens: ArenaRules.FirstRelease, or
+        // ArenaRules.Current where arena-six.txt says "off" (DevelopmentStart.ArenaSixHeroes, the Editor and a development
+        // build only).
         private ArenaRules _rules = ArenaRules.Current;
 
         // The save.
@@ -97,11 +95,12 @@ namespace Cryptforge.UI
         private ArenaPolicy _policy;
         private readonly List<ArenaStat> _lines = new List<ArenaStat>(3);
         private readonly List<string> _heroIds = new List<string>();
-        private readonly List<string> _weaponIds = new List<string>(MaxWeapons);
+        private readonly List<string> _weaponIds = new List<string>();
         private readonly List<ArenaStat> _pool = new List<ArenaStat>(MaxLines);
-        // Two, or one for each of the table's heroes when it has more (BuildBuildPage lays them out).
-        private Choice[] _heroCards = new Choice[TwoHeroCards];
-        private readonly Choice[] _weaponChips = new Choice[MaxWeapons];
+        // One for each of the table's heroes, and as many weapon chips as its best armed hero carries weapons.
+        private Choice[] _heroCards;
+        private Choice[] _weaponChips;
+        private Text _weaponNote;
         private readonly Choice[] _lineChips = new Choice[MaxLines];
         private readonly Choice[] _policyChips = new Choice[2];
         private Text _linesHeading;
@@ -140,8 +139,7 @@ namespace Cryptforge.UI
         {
             public Button Button;
             public Text Label;
-            public Image Picture;
-            // The six heroes' card on the button (HeroGrid); null for every other choice.
+            // The hero's card on the button (BuildHeroGrid); null for every other choice.
             public ArenaHeroCard Card;
         }
 
@@ -172,8 +170,11 @@ namespace Cryptforge.UI
         public ArenaRules Rules => _rules;
         public int HeroCardCount => _heroCards.Length;
         public Button HeroButton(int index) => _heroCards[index].Button;
-        public string HeroCardText(int index) =>
-            _heroCards[index].Card != null ? _heroCards[index].Card.Words : _heroCards[index].Label.text;
+        public string HeroCardText(int index) => _heroCards[index].Card.Words;
+        public IReadOnlyList<string> Weapons => _weaponIds;
+        public Button WeaponButton(int index) => _weaponChips[index].Button;
+        // Why the player's Ember Mines are not among the weapons; empty for a player who never had them.
+        public string WeaponNote => _weaponNote.text;
         public Button LineButton(int index) => _lineChips[index].Button;
         public Button CardButton(int index) => _rivalCards[index].Button;
         public string CardText(int index) => _rivalCards[index].Label.text;
@@ -229,7 +230,11 @@ namespace Cryptforge.UI
             _closed = closed;
             _mode = mode;
             _rules = ArenaTables.Local(DevelopmentStart.ArenaSixHeroes());
-            _heroCards = new Choice[Math.Max(TwoHeroCards, _rules.Heroes.Count)];
+            _heroCards = new Choice[_rules.Heroes.Count];
+            int weapons = 0;
+            foreach (ArenaHero hero in _rules.Heroes)
+                weapons = Math.Max(weapons, hero.WeaponIds.Count);
+            _weaponChips = new Choice[weapons];
             var screens = FindFirstObjectByType<ScreenArtView>(FindObjectsInactive.Include);
             _ui = new ArenaUi(null, screens != null ? screens.Art : null);
             BuildCanvas();
@@ -339,7 +344,6 @@ namespace Cryptforge.UI
 
         // A hero's definition for its art: the run's where the run holds it, else a development hero's own from Resources,
         // its switch on or off (docs/73 task 68). Only for drawing: what may be played (Playable) reads the run's alone.
-        // The shipped table knows only heroes the run holds, so with arena-six.txt off nothing is ever loaded here.
         private HeroDefinition Look(string heroId)
         {
             HeroDefinition hero = Definition(heroId);
@@ -370,11 +374,10 @@ namespace Cryptforge.UI
 
         private Func<HeroDefinition, bool> _isPlayable;
 
-        private bool Owns(string weaponId)
+        private bool Carries(string weaponId)
         {
             ArenaHero hero = _rules.Hero(_heroId);
-            return hero != null && hero.Carries(weaponId) &&
-                   (weaponId == hero.StartingWeaponId || _setup.Profile.OwnsWeapon(weaponId));
+            return hero != null && hero.Carries(weaponId);
         }
 
         public ArenaBuild RankedBuild() => ArenaProfileBuild.Ranked(_setup.Profile, _heroId, _lines, _policy, _weaponId, _rules);
@@ -394,7 +397,7 @@ namespace Cryptforge.UI
 
         public void PickWeapon(string weaponId)
         {
-            if (!Owns(weaponId))
+            if (!Carries(weaponId))
                 return;
             _weaponId = weaponId;
             Refresh();
@@ -451,7 +454,7 @@ namespace Cryptforge.UI
         }
 
         private bool BuildReady() =>
-            Playable(_heroId) && Owns(_weaponId) && _lines.Count == _rules.RankedLines;
+            Playable(_heroId) && Carries(_weaponId) && _lines.Count == _rules.RankedLines;
 
         // ---- The ladder ----
 
@@ -617,27 +620,19 @@ namespace Cryptforge.UI
                 string name = ArenaText.HeroName(id, hero != null ? hero.DisplayName : null);
                 card.Button.interactable = playable;
                 _ui.Paint(card.Button, id == _heroId);
-                if (HeroGrid)
-                {
-                    // A hero the run does not hold (its own switch off, a rival only) shows its face and what it does, but no
-                    // hint: no feat opens it in this run.
-                    HeroDefinition look = Look(id);
-                    card.Card.Show(name, HeroText.Subtitle(look), ArenaText.Role(id), ArenaHeroCard.RoleColour(id),
-                        ArenaText.Reach(rules, id), look != null ? look.Portrait : null, playable,
-                        !playable && hero != null ? _setup.UnlockHint(hero) : string.Empty);
-                    continue;
-                }
-                string second = playable ? (hero != null ? HeroText.Subtitle(hero) : string.Empty)
-                    : ArenaText.Locked + (hero != null && hero.UnlockHint.Length > 0 ? ": " + _setup.UnlockHint(hero) : string.Empty);
-                card.Label.text = name + (second.Length > 0 ? "\n<size=26>" + second + "</size>" : string.Empty);
-                BustWell.Show(card.Picture, hero != null ? hero.Portrait : null, ArenaHeroCard.RoleColour(id),
-                    playable ? Color.white : new Color(.35f, .35f, .4f, 1f));
+                // A hero the run does not hold (its own switch off, a rival only) shows its face and what it does, but no
+                // hint: no feat opens it in this run.
+                HeroDefinition look = Look(id);
+                card.Card.Show(name, HeroText.Subtitle(look), ArenaText.Role(id), ArenaHeroCard.RoleColour(id),
+                    ArenaText.Reach(rules, id), look != null ? look.Portrait : null, playable,
+                    !playable && hero != null ? _setup.UnlockHint(hero) : string.Empty);
             }
 
             ArenaHero chosen = rules.Hero(_heroId);
             _weaponIds.Clear();
             if (chosen != null)
                 _weaponIds.AddRange(chosen.WeaponIds);
+            LayOutWeapons(_weaponIds.Count);
             for (int i = 0; i < _weaponChips.Length; i++)
             {
                 Choice chip = _weaponChips[i];
@@ -646,11 +641,13 @@ namespace Cryptforge.UI
                 if (!shown)
                     continue;
                 string id = _weaponIds[i];
-                bool owned = Owns(id);
-                chip.Label.text = ArenaText.WeaponName(id) + (owned ? string.Empty : "\n<size=24>" + ArenaText.NotOwned + "</size>");
-                chip.Button.interactable = owned;
+                chip.Label.text = ArenaText.WeaponName(id);
                 _ui.Paint(chip.Button, id == _weaponId);
             }
+            // The Ember Mines have no rule in the arena: whoever had them is told why they are gone and what is fought with
+            // instead (docs/95 decision 21).
+            _weaponNote.text = ArenaProfileBuild.MissesTheMines(_setup.Profile, _save.rankedBuild?.weaponId, rules)
+                ? ArenaText.NoMines(_weaponId) : string.Empty;
 
             _pool.Clear();
             _pool.AddRange(rules.RankedPool(chosen));
@@ -675,6 +672,24 @@ namespace Cryptforge.UI
             }
             _continue.interactable = BuildReady();
             _ui.Paint(_continue, true);
+        }
+
+        // The weapon row laid out for this many chips.
+        private void LayOutWeapons(int count)
+        {
+            bool narrow = count > WeaponColumns;
+            float step = (WeaponRow + WeaponGap) / Math.Max(WeaponColumns, count);
+            for (int i = 0; i < _weaponChips.Length; i++)
+            {
+                var rect = (RectTransform)_weaponChips[i].Button.transform;
+                rect.anchoredPosition = new Vector2(20f + i * step, rect.anchoredPosition.y);
+                rect.sizeDelta = new Vector2(step - WeaponGap, rect.sizeDelta.y);
+                // A narrow chip's name at a size that breaks between words, never inside one.
+                Text label = _weaponChips[i].Label;
+                label.fontSize = label.resizeTextMaxSize = narrow ? 30 : 38;
+                float inset = narrow ? 8f : 16f;
+                ArenaUi.Stretch(label.rectTransform, new Vector2(inset, 8f), new Vector2(-inset, -8f));
+            }
         }
 
         private void RefreshLadder()
@@ -746,7 +761,9 @@ namespace Cryptforge.UI
             if (build == null)
                 return string.Empty;
             HeroDefinition hero = Definition(build.HeroId);
-            return ArenaText.HeroName(build.HeroId, hero != null ? hero.DisplayName : null) + "  " + ArenaText.WeaponName(build.WeaponId) +
+            // The weapon it fights with under the table: a past hero kept with one the table leaves out has its own.
+            string weapon = ArenaResolver.WeaponOf(build, _rules) ?? build.WeaponId;
+            return ArenaText.HeroName(build.HeroId, hero != null ? hero.DisplayName : null) + "  " + ArenaText.WeaponName(weapon) +
                    "  " + ArenaText.Policy(build.Policy);
         }
 
@@ -855,25 +872,13 @@ namespace Cryptforge.UI
             return heading;
         }
 
-        private Choice MakeChoice(RectTransform page, string name, float x, float y, float width, float height, int size, Action click,
-            bool picture = false)
+        private Choice MakeChoice(RectTransform page, string name, float x, float y, float width, float height, int size, Action click)
         {
             Button button = _ui.Button(page, name, size, out Text label, null);
             ArenaUi.Place((RectTransform)button.transform, x, y, width, height);
             TouchArea.Grow(button.targetGraphic, HudLayout.ArenaChipRoom);
             WireButton(button, click);
-            var choice = new Choice { Button = button, Label = label };
-            if (picture)
-            {
-                choice.Picture = _ui.Part(button.transform, name + " Portrait", Color.white);
-                RectTransform rect = choice.Picture.rectTransform;
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = new Vector2(.36f, 1f);
-                rect.offsetMin = new Vector2(10f, 8f);
-                rect.offsetMax = new Vector2(0f, -8f);
-                label.rectTransform.anchorMin = new Vector2(.36f, 0f);
-            }
-            return choice;
+            return new Choice { Button = button, Label = label };
         }
 
         private void BuildBuildPage(RectTransform page)
@@ -884,27 +889,17 @@ namespace Cryptforge.UI
             LocalisedLabel.Bind(subtitle, () => ArenaText.BuildTitle);
 
             Heading(page, "Arena Hero Heading", 176f, () => ArenaText.HeroHeading);
-            // Every row under the hero cards moves down by what a grid of them adds: nothing for today's two.
-            float shift = 0f;
-            if (!HeroGrid)
-            {
-                for (int i = 0; i < _heroCards.Length; i++)
-                {
-                    int index = i;
-                    _heroCards[i] = MakeChoice(page, "Arena Hero " + i, 20f + i * 490f, 230f, 470f, 230f, 40,
-                        () => { if (index < _heroIds.Count) PickHero(_heroIds[index]); }, true);
-                }
-            }
-            else
-            {
-                shift = BuildHeroGrid(page);
-            }
+            // Every row under the hero cards moves down by what the grid of them needs.
+            float shift = BuildHeroGrid(page);
 
             Heading(page, "Arena Weapon Heading", 484f + shift, () => ArenaText.WeaponHeading);
+            _weaponNote = _ui.Label(page, "Arena Weapon Note", 26, TextAnchor.MiddleRight, ArenaUi.Muted);
+            _weaponNote.resizeTextMinSize = 18;
+            ArenaUi.Place(_weaponNote.rectTransform, 200f, 484f + shift, 776f, 50f);
             for (int i = 0; i < _weaponChips.Length; i++)
             {
                 int index = i;
-                _weaponChips[i] = MakeChoice(page, "Arena Weapon " + i, 20f + i * 325f, 538f + shift, 310f, 116f, 38,
+                _weaponChips[i] = MakeChoice(page, "Arena Weapon " + i, 20f, 538f + shift, 310f, 116f, 38,
                     () => { if (index < _weaponIds.Count) PickWeapon(_weaponIds[index]); });
             }
 
@@ -933,12 +928,9 @@ namespace Cryptforge.UI
             WireButton(_continue, ConfirmBuild);
         }
 
-        // Whether the hero cards stand in a grid: under a table of more heroes than today's two (the six heroes').
-        private bool HeroGrid => _heroCards.Length > TwoHeroCards;
-
-        // The six heroes' cards (docs/74 section 12, layout B): two across in the line chips' columns, a row under another
-        // (ArenaHeroCard). Returns how far the rows below move down: the grid's foot less the two cards' (230 + 230). Six
-        // cards add 222 units, and the policy chips end at 1606, clear of Continue at 1650.
+        // The hero cards (docs/74 section 12's layout B, the only one since section 15): two across in the line chips' columns,
+        // a row under another (ArenaHeroCard). Returns how far the rows below move down from 460, where they start under one
+        // row of cards. Six cards add 222 units, and the policy chips end at 1606, clear of Continue at 1650.
         private float BuildHeroGrid(RectTransform page)
         {
             for (int i = 0; i < _heroCards.Length; i++)
@@ -949,11 +941,10 @@ namespace Cryptforge.UI
                     230f + i / ArenaHeroCard.Columns * ArenaHeroCard.RowStep, ArenaHeroCard.Width, ArenaHeroCard.Height, 36,
                     () => { if (index < _heroIds.Count) PickHero(_heroIds[index]); });
                 card.Card = new ArenaHeroCard(_ui, card.Button.transform, name, card.Label);
-                card.Picture = card.Card.Picture;
                 _heroCards[i] = card;
             }
             int rows = (_heroCards.Length + ArenaHeroCard.Columns - 1) / ArenaHeroCard.Columns;
-            return 230f + (rows - 1) * ArenaHeroCard.RowStep + ArenaHeroCard.Height - (230f + 230f);
+            return Math.Max(0f, 230f + (rows - 1) * ArenaHeroCard.RowStep + ArenaHeroCard.Height - 460f);
         }
 
         private void BuildLadderPage(RectTransform page)

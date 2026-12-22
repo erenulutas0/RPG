@@ -319,8 +319,8 @@ Görevin saydığı gruplardan şunların satırları `Strings.txt`'de zaten var
 ## 7. Arena kartlarındaki rol etiketleri (2026-12-22, taslak)
 
 Altı kahramanlı dizilim sayfasının kartlarında (docs/74 bölüm 12, "Layout B") iki kısa etiket var: kahramanın ne yaptığı ve
-yakından mı uzaktan mı dövüştüğü. Sekiz satır da `Strings.txt`'de, ama **taslak**: yalnız `development/arena-six.txt` açıkken görünür,
-onayını bekliyor. Yukarıdaki 176 satırlık sayıma dahil değil.
+yakından mı uzaktan mı dövüştüğü. Sekiz satır da `Strings.txt`'de, ama **taslak**: 2026-12-23'ten beri her oyuncu görür (docs/74 bölüm 15),
+onayını bekliyor. Son satır, elinde Kor Mayınları olan oyuncuya neden arenada olmadıklarını söyler (docs/95 karar 21). Yukarıdaki 176 satırlık sayıma dahil değil.
 
 | Anahtar | EN | TR taslak | Nerede | Uzunluk |
 |---|---|---|---|---|
@@ -332,6 +332,7 @@ onayını bekliyor. Yukarıdaki 176 satırlık sayıma dahil değil.
 | `arena.role.beaconkeeper` | Hunter (P) | Avcı | Sable'ın kartı | ~11 |
 | `arena.reach.melee` | Melee (P) | Yakın | Rolün yanındaki gri etiket | ~11 |
 | `arena.reach.ranged` | Ranged (P) | Menzilli | Aynı | ~11 |
+| `arena.build.no_mines` | Ember Mines have no rule in the arena yet. Your weapon: {weapon} (P) | Kor Mayınları'nın arenada henüz bir kuralı yok. Silahın: {weapon} | "Silah" başlığının yanı, tek satır (776, 26 → 18) | ~75 |
 
 ## 8. Yeni oyuncunun ilk seferi (`development/first-run.txt`)
 
