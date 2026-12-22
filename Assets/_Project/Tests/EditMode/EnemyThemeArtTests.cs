@@ -6,9 +6,10 @@ using UnityEngine;
 
 namespace Cryptforge.Tests
 {
-    // Each painted foundry enemy has a copy per themed floor (EnemyArtSet.ForTheme): frosted on floor 2 (docs/49) and
-    // bloomed on floor 3 (docs/51, Tools/ArtReview/GenerateGloamEnemyArt.py), pose for pose with the painted set, the
-    // white flashes shared. A copy has no copies of its own, and the foundry has none. Floor 3's own enemies (the Cinder
+    // Each painted foundry enemy has a set per themed floor (EnemyArtSet.ForTheme), pose for pose with the painted one:
+    // on floor 2 (docs/49) the horde's own bodies with their own white flashes (Tools/ArtReview/BuildBlenderIceHorde.py)
+    // and a frosted Forge Warden sharing his; on floor 3 bloomed copies (docs/51, GenerateGloamEnemyArt.py), the flashes
+    // shared. A copy has no copies of its own, and the foundry has none. Floor 3's own enemies (the Cinder
     // Bloom, the Pollen Wraith, the Thornling, and its gate boss Rootmother Myrr, docs/64) are born in the garden's
     // palette and have no copies at all.
     public sealed class EnemyThemeArtTests
@@ -76,6 +77,15 @@ namespace Cryptforge.Tests
                         Assert.That(copy.Body, Is.Not.SameAs(frosted.GetFrame(i, rear).Body), name + " frame " + i);
                         Assert.That(copy.Flash, Is.SameAs(own.Flash), name + " frame " + i + ": the flash is shared.");
                         Assert.That(copy.Body.name, Is.EqualTo(own.Body.name), name + " frame " + i);
+                        EnemyArtSet.Frame ice = frosted.GetFrame(i, rear);
+                        Assert.That(ice.Body.name, Is.EqualTo(own.Body.name), name + " frame " + i);
+                        Assert.That(ice.Body.rect.size, Is.EqualTo(own.Body.rect.size), name + " frame " + i);
+                        Assert.That(ice.Body.pivot, Is.EqualTo(own.Body.pivot), name + " frame " + i);
+                        if (name.StartsWith("ForgeWarden"))
+                            Assert.That(ice.Flash, Is.SameAs(own.Flash), name + " frame " + i + ": the flash is shared.");
+                        else
+                            Assert.That(AssetDatabase.GetAssetPath(ice.Flash), Is.EqualTo(
+                                AssetDatabase.GetAssetPath(ice.Body).Replace(".png", "_Flash.png")), name + " frame " + i + ": its own silhouette.");
                         Assert.That(AssetDatabase.GetAssetPath(copy.Body), Does.Contain("/Gloam/"), name + " frame " + i);
                     }
             }

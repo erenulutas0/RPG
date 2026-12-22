@@ -205,7 +205,7 @@ namespace Cryptforge.Tests
             foreach (Enemy enemy in Enemies)
             {
                 // The windups and deaths beside them are the horde motion's (HordeMotionArtSetTests, its own budget).
-                // The painted set alone: its floor-2 frosted copies under Ice/ are counted apart below.
+                // The painted set alone: its floor-2 bodies under Ice/ are counted apart below.
                 var guids = new List<string>();
                 foreach (string guid in FrostedArtCopies.BaseGuids("t:Texture2D", Art + enemy.Folder))
                 {
@@ -234,17 +234,17 @@ namespace Cryptforge.Tests
                         path + " is never downscaled.");
                     bytes += (long)((texture.width + 3) / 4) * ((texture.height + 3) / 4) * 16;
                 }
-                // Floor 2's frosted copies mirror every painted drawing but the shared flashes, one for one; the twelve
-                // bodies and two remains counted above have theirs inside a budget of their own.
+                // Floor 2's own bodies (docs/49) mirror every painted drawing one for one, canvas for canvas, and their
+                // flashes with them, as their silhouettes are their own: the 26 counted above, in a budget of their own.
                 var counted = new List<string>();
                 foreach (string guid in guids) counted.Add(AssetDatabase.GUIDToAssetPath(guid));
-                frosted += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted);
-                // Floor 3's bloomed copies the same way, in a budget of their own (docs/51).
+                frosted += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted, ownFlashes: true);
+                // Floor 3's bloomed copies the same way, but sharing the painted flashes (docs/51).
                 gloamed += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted, "Gloam");
             }
             Assert.That(bytes, Is.LessThanOrEqualTo(BudgetBytes), "The three enemies' frames as ASTC 4x4.");
-            Assert.That(frosted, Is.LessThanOrEqualTo(BudgetBytes), "Their frosted copies as ASTC 4x4.");
-            Assert.That(gloamed, Is.EqualTo(frosted), "Their bloomed copies as ASTC 4x4, the frosted copies' size.");
+            Assert.That(frosted, Is.EqualTo(bytes), "Their floor-2 bodies as ASTC 4x4, the painted frames' size.");
+            Assert.That(gloamed, Is.GreaterThan(0).And.LessThan(bytes), "Their bloomed copies as ASTC 4x4, without flashes.");
         }
 
         [Test]
