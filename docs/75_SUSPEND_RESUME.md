@@ -1275,7 +1275,7 @@ field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
 **It covers seeds 1-162, not the 2,000 asked for.** 2,751 climbs of the six heroes were killed 10,691 times, and all ended as
 their uncut climbs, field for field: careful hands whole to seed 174, clumsy to 162, and some seeds beyond, to 320. The machine
 was shared that night and the parts ran at idle priority. The rest is 24,000 climbs less these. Four parts side by side made 25
-to 45 climbs a minute at best, so 9 to 15 hours on a quiet machine. The first 2,491 ran on the build of 541c48ae and the others on
+to 45 climbs a minute at best, so 8 to 14 hours more. The first 2,491 ran on the build of 541c48ae and the others on
 42bf09e6; no simulation rule changed between them.
 
 The files under fire, over two seeds of `ResumeUnderFireTests`' four-floor climb:
