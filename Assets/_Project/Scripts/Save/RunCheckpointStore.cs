@@ -79,19 +79,17 @@ namespace Cryptforge.Save
                     _file.FinishWrite();
                 return CheckpointRead.Resumed;
             }
-            // A copy that could not be opened this time may be the good one: nothing is removed (task 38).
-            if (opened.Count == 0)
+            // A copy that could not be opened this time may be the good one: nothing is removed (task 38). Nor a refused one:
+            // whoever refused it dropped it, or keeps it for a later launch (ClimbCheckpoints.Refuse).
+            if (opened.Count == 0 && worst != CheckpointRead.Refused)
                 Clear();
             return worst;
         }
 
-        // A checkpoint this build or profile could not take back: dropped with every copy, and never read again this session
-        // even where the files stay.
-        public void Refuse(RunCheckpoint checkpoint)
-        {
+        // A checkpoint this build or profile could not take back: never read again this session, though its files stay. The
+        // caller drops them (Clear) where they are no longer needed.
+        public void Refuse(RunCheckpoint checkpoint) =>
             Refused.Add(KeyOf(checkpoint ?? throw new ArgumentNullException(nameof(checkpoint))));
-            Clear();
-        }
 
         // A new launch in the same process (the Editor without a domain reload; tests).
         public static void ForgetRefused() => Refused.Clear();

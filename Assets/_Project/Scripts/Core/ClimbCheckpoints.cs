@@ -51,8 +51,13 @@ namespace Cryptforge.Core
                 _store.Clear();
         }
 
-        // A checkpoint whose restore failed: dropped, and not read again this session (RunCheckpointStore.Refuse).
-        public void Refuse(RunCheckpoint checkpoint) => _store.Refuse(checkpoint);
+        // A checkpoint whose restore failed: not read again this session (RunCheckpointStore.Refuse), and dropped as an ended
+        // climb's is - not while it is all the disk has of what the climb's gates banked (docs/80 i4).
+        public void Refuse(RunCheckpoint checkpoint)
+        {
+            _store.Refuse(checkpoint);
+            Clear();
+        }
 
         // With domain reload disabled in the Editor, statics survive into the next Play session: a new launch (as UnsavedProfile).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

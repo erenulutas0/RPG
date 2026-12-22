@@ -47,6 +47,10 @@ namespace Cryptforge.Save
         // checkpoint keeps it, so a later launch knows an older profile when it reads one (docs/75 section 16).
         public int RevisionInHand => UnsavedProfile.IsHeldFor(Directory) ? _revision + 1 : _revision;
 
+        // A climb goes on over an older profile than its checkpoint saw: what is saved from here on is newer than that
+        // checkpoint, not older again (docs/80 i2).
+        public void RaiseRevision(int revision) => _revision = Math.Max(_revision, revision);
+
         public ProfileStore(string directory)
         {
             if (string.IsNullOrEmpty(directory))
@@ -76,7 +80,7 @@ namespace Cryptforge.Save
                 {
                     File.Copy(_path, _unreadablePath, true);
                 }
-                catch (IOException exception)
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
                 {
                     _problems.Add($"{FileName} could not be kept as {UnreadableFileName}: {exception.Message}");
                 }
@@ -107,6 +111,13 @@ namespace Cryptforge.Save
             {
                 try
                 {
+                    // A main file that could not be read, or is older than the backup, goes aside and not over it (docs/80 i5).
+                    if (mainExists && ReferenceEquals(Newest(main, backup), backup))
+                    {
+                        if (File.Exists(_unreadablePath))
+                            File.Delete(_unreadablePath);
+                        File.Move(_path, _unreadablePath);
+                    }
                     MoveIntoPlace();
                 }
                 catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -142,8 +153,8 @@ namespace Cryptforge.Save
                 UnsavedProfile.Release(Directory);
                 return loaded;
             }
-            if (!IsReadOnly)
-                _revision = Math.Max(_revision, revision);
+            // Read only too, where nothing is written: a climb's checkpoint is judged by it (RevisionInHand).
+            _revision = Math.Max(_revision, revision);
             LastLoadWasUnsaved = true;
             return Restore(unsaved);
         }

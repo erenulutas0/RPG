@@ -161,6 +161,8 @@ namespace Cryptforge.Tests
                     launch.Refused = state.version != ClimbStateData.CurrentVersion ? "version" : ClimbResumeRule.LedgerProblem(launch.Profile.Gear, store.RevisionInHand, checkpoint.Seed, state);
                 }
                 launch.Resumed = launch.Refused == null;
+                if (launch.Resumed)
+                    ClimbResumeRule.RestoreProfile(launch.Profile, state, checkpoint.Floor, DifficultyTier.Forged);
             }
             if (!launch.Resumed)
                 climb.Clear();
@@ -179,19 +181,20 @@ namespace Cryptforge.Tests
             if (launch.Resumed)
             {
                 launch.Floor = checkpoint.Floor;
-                int revision = store.RevisionInHand;
+                store.RaiseRevision(state.profileRevision);
                 launch.Loot.RestoreClimb(state);
                 launch.Bank.RestoreClimb(state);
                 launch.Run.RestoreClimb(state);
-                ClimbResumeRule.RestoreProfile(launch.Profile, revision, state, checkpoint.Floor, DifficultyTier.Forged);
             }
             _climb = climb;
             _store = store;
+            _read = checkpoint;
             return launch;
         }
 
         private ClimbCheckpoints _climb;
         private ProfileStore _store;
+        private RunCheckpoint _read;
 
         private bool Save(PlayerProfile profile, ProfileStore store, string at)
         {
@@ -233,7 +236,7 @@ namespace Cryptforge.Tests
         {
             for (int floor = launch.Floor; ; floor++)
             {
-                for (int i = 0; i < Elites; i++)
+                for (int i = 0; i < _elites(floor); i++)
                     launch.Loot.EliteFelled(floor);
                 launch.Run.AddGold(GoldOf(floor, more));
                 if (floor == last && end == RunOutcome.Defeat)
@@ -248,6 +251,11 @@ namespace Cryptforge.Tests
                     launch.Profile.UnlockHero("hero_of_floor_" + floor);
                 if (floor == last)
                 {
+                    if (end == RunOutcome.Victory)
+                    {
+                        launch.Loot.WalkedOut(floor);
+                        launch.Profile.RecordDescentCompleted(DifficultyTier.Forged);
+                    }
                     launch.Run.End(end);
                     return;
                 }
@@ -271,14 +279,21 @@ namespace Cryptforge.Tests
         {
             bool fails = _checkpointFails(checkpoint.Floor);
             string blocked = Path.Combine(_folder, RunCheckpointStore.FileName + ".tmp");
+            byte[] left = fails && File.Exists(blocked) ? File.ReadAllBytes(blocked) : null;
             if (fails)
+            {
+                File.Delete(blocked);
                 Directory.CreateDirectory(blocked);
+            }
             Watch($"floor {checkpoint.Floor}'s checkpoint", RunCheckpointStore.FileName, () => Assert.That(_climb.Write(checkpoint), Is.EqualTo(!fails), _climb.LastProblem));
             if (fails)
                 Directory.Delete(blocked);
+            if (left != null)
+                File.WriteAllBytes(blocked, left);
         }
 
         private Predicate<int> _checkpointFails = _ => false;
+        private Func<int, int> _elites = _ => Elites;
 
         private static int GoldOf(int floor, int more) => 10 * floor + more;
 
@@ -325,7 +340,7 @@ namespace Cryptforge.Tests
         [Test]
         public void AKillAtAnyStepOfAClimbLosesNothingAndBanksNothingTwice()
         {
-            foreach (RunOutcome end in new[] { RunOutcome.Extracted, RunOutcome.Defeat })
+            foreach (RunOutcome end in new[] { RunOutcome.Extracted, RunOutcome.Defeat, RunOutcome.Victory })
                 foreach (int seed in Seeds)
                 {
                     (List<Image> steps, string uncut) = Uncut(seed, end);
@@ -541,6 +556,303 @@ namespace Cryptforge.Tests
                     }
                 }
             Assert.That(wrong, Is.Empty, $"{wrong.Count} of {cases}; uncut {uncut}");
+        }
+
+        // The profile's file is older than the checkpoint, and the launch that banks what it lacks is killed too, at every step
+        // of its own saves: the next one finds a profile no longer older by its revision, and still gives it everything.
+        [Test]
+        public void AKillAsTheResumeBanksWhatTheFileLostLosesNothing()
+        {
+            int seed = Seeds[0];
+            string uncut = Uncut(seed, RunOutcome.Extracted).holdings;
+            var wrong = new List<string>();
+            int cases = 0;
+            foreach (int from in new[] { 0, 3, 6 })
+            {
+                PlayedBefore(seed);
+                _saveFails = n => n >= from;
+                _steps = new List<Image>();
+                Play(Open(seed, true), RunOutcome.Extracted);
+                _saveFails = _ => false;
+                Image killed = _steps.Last();
+                Assert.That(HoldsACheckpoint(killed), Is.True);
+                Put(killed);
+                UnsavedProfile.Clear();
+                _steps = new List<Image>();
+                Assert.That(Open(seed, false).Resumed, Is.True);
+                List<Image> steps = _steps;
+                _steps = null;
+                foreach (Image step in steps)
+                {
+                    Put(step);
+                    cases++;
+                    (string holdings, Launch launch) = Relaunch(seed, RunOutcome.Extracted);
+                    if (holdings != uncut)
+                        wrong.Add($"saves from {from} on failed, the resume killed at {step.At} ({launch.Refused ?? "resumed"}): {holdings}");
+                }
+            }
+            Assert.That(cases, Is.GreaterThan(20));
+            Assert.That(wrong, Is.Empty, $"{wrong.Count} of {cases}; uncut {uncut}");
+        }
+
+        // A profile that reads far below its checkpoint - every copy damaged, or a newer build's file, which this one may not
+        // read - on a phone where no save lands: the climb goes on, ends, and another begins. The first is not offered again,
+        // and its gates are not banked a second time.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AClimbEndedOverAProfileFarBehindItIsNotOfferedAgain(bool newerBuild)
+        {
+            int seed = Seeds[0];
+            Image gate = Uncut(seed, RunOutcome.Extracted).steps.Last(step => step.Settled && step.At.EndsWith("checkpoint", StringComparison.Ordinal));
+            byte[] file = newerBuild ? Encoding.UTF8.GetBytes("{\"saveVersion\":99,\"revision\":50}") : new byte[0];
+            Put(gate.With("the profile gone", (ProfileStore.FileName, file), (ProfileStore.BackupFileName, null)));
+            UnsavedProfile.Clear();
+            try
+            {
+                _saveFails = _ => !newerBuild;
+                Launch first = Open(seed, false);
+                Assert.That(first.Resumed, Is.True, first.Refused);
+                Play(first, RunOutcome.Extracted);
+                Launch second = Open(seed + 1, true);
+                second.Profile.Deposit(1);
+                int gold = second.Profile.Gold;
+                Launch again = Open(seed, false);
+                Assert.That((again.Resumed, again.Profile.Gold), Is.EqualTo((false, gold)));
+            }
+            finally
+            {
+                _saveFails = _ => false;
+                UnsavedProfile.Clear();
+            }
+        }
+
+        // A floor played again whose kills come in another order: an item it shows at a moment the killed part banked as another
+        // is not the profile's, and with room in the bag nothing was melted, so the result screen promises no gold for it.
+        [Test]
+        public void AnItemOfAReplayedFloorIsNotToldAsMeltedWhileTheBagHasRoom()
+        {
+            int others = 0;
+            try
+            {
+                for (int seed = 1; seed <= 12; seed++)
+                {
+                    _elites = _ => Elites;
+                    List<Image> steps = Uncut(seed, RunOutcome.Extracted).steps;
+                    _elites = _ => 1;
+                    foreach (Image step in steps.Where(step => step.Settled && HoldsACheckpoint(step)))
+                    {
+                        Put(step);
+                        UnsavedProfile.Clear();
+                        Launch launch = Open(seed, false);
+                        if (!launch.Resumed)
+                            continue;
+                        Play(launch, RunOutcome.Extracted);
+                        LootDeposit told = launch.Bank.ItemDeposits;
+                        Assert.That(launch.Profile.Gear.IsBagFull, Is.False);
+                        Assert.That((told.Melted.Count, told.MeltGold), Is.EqualTo((0, 0)), $"seed {seed}, {step.At}");
+                        others += launch.Loot.Items.Count - told.Stored.Count;
+                    }
+                }
+            }
+            finally
+            {
+                _elites = _ => Elites;
+            }
+            Assert.That(others, Is.GreaterThan(0), "a replay that differs");
+        }
+
+        // The same by hand on a phone whose saves land: a copy of the profile from before the climb is put back, the climb goes on
+        // over it and ends, another begins, and the climb's checkpoint is put back too.
+        [Test]
+        public void ACheckpointPutBackAfterItsClimbEndedOverAnOldProfileIsRefused()
+        {
+            int seed = Seeds[0];
+            (List<Image> steps, string uncut) = Uncut(seed, RunOutcome.Extracted);
+            Image gate = steps.Last(step => step.Settled && step.At.EndsWith("checkpoint", StringComparison.Ordinal));
+            Put(gate.With("an old profile put back", (ProfileStore.FileName, steps[0].Files[ProfileStore.FileName]), (ProfileStore.BackupFileName, null)));
+            (string holdings, Launch first) = Relaunch(seed, RunOutcome.Extracted);
+            Assert.That((first.Resumed, holdings), Is.EqualTo((true, uncut)));
+            Launch second = Open(seed + 1, true);
+            second.Profile.Deposit(1);
+            string after = OnDisk();
+            File.WriteAllBytes(Path.Combine(_folder, RunCheckpointStore.FileName), gate.Files[RunCheckpointStore.FileName]);
+            (string again, Launch launch) = Relaunch(seed, RunOutcome.Extracted);
+            Assert.That((launch.Resumed, launch.Refused, again), Is.EqualTo((false, "the profile's climb ledger is another climb's", after)));
+        }
+
+        // The main file damaged, a whole temporary the kill left, a good backup: the load that finishes the move keeps the backup, so
+        // one more damaged copy costs a save and not the profile, as before loads moved anything (docs/80 i5).
+        [Test]
+        public void ALoadThatFinishesAMoveKeepsTheGoodBackup()
+        {
+            string PathOf(string name) => Path.Combine(_folder, name);
+            var store = new ProfileStore(_folder);
+            PlayerProfile profile = store.Load();
+            for (int i = 0; i < 3; i++)
+            {
+                profile.Deposit(10);
+                store.Save(profile);
+            }
+            byte[] newest = File.ReadAllBytes(PathOf(ProfileStore.FileName)), damaged = newest.Take(40).ToArray();
+            File.WriteAllBytes(PathOf(ProfileStore.TempFileName), newest);
+            File.WriteAllBytes(PathOf(ProfileStore.FileName), damaged);
+
+            Assert.That(new ProfileStore(_folder).Load().Gold, Is.EqualTo(30));
+            Assert.That(File.ReadAllBytes(PathOf(ProfileStore.FileName)), Is.EqualTo(newest), "moved into place");
+            Assert.That(File.ReadAllBytes(PathOf(ProfileStore.UnreadableFileName)), Is.EqualTo(damaged), "kept aside");
+            File.WriteAllBytes(PathOf(ProfileStore.FileName), damaged);
+            Assert.That(new ProfileStore(_folder).Load().Gold, Is.EqualTo(20), "the backup");
+        }
+
+        // On a phone where no save lands, the climb is taken back, its loot banked in memory alone, and then the restore throws (a
+        // skill or a relic bought in a save that never landed). The checkpoint is still all the disk has: it stays for a later
+        // launch, unread in this session, and goes once a save has landed.
+        [Test]
+        public void ARestoreThatFailsKeepsTheOnlyCopyOfWhatTheGatesBanked()
+        {
+            int seed = Seeds[0];
+            string uncut = Uncut(seed, RunOutcome.Extracted).holdings;
+            PlayedBefore(seed);
+            try
+            {
+                _saveFails = _ => true;
+                Play(Open(seed, true), RunOutcome.Extracted);
+                UnsavedProfile.Clear();
+                int tried = 0;
+                while (Open(seed, false).Resumed)
+                {
+                    Assert.That(++tried, Is.LessThanOrEqualTo(2), "the file, then its backup, once each");
+                    _climb.Refuse(_read);
+                }
+                Assert.That((tried, HoldsACheckpoint(Read(""))), Is.EqualTo((2, true)), "tried, and kept");
+
+                RunCheckpointStore.ForgetRefused();
+                _saveFails = _ => false;
+                (string holdings, Launch later) = Relaunch(seed, RunOutcome.Extracted);
+                Assert.That((later.Resumed, holdings), Is.EqualTo((true, uncut)), later.Refused);
+
+                Put(Uncut(seed, RunOutcome.Extracted).steps.Last(step => step.Settled && step.At.EndsWith("checkpoint", StringComparison.Ordinal)));
+                Assert.That(Open(seed, false).Resumed, Is.True);
+                _climb.Refuse(_read);
+                Assert.That(HoldsACheckpoint(Read("")), Is.False, "the profile has it all: nothing to keep");
+            }
+            finally
+            {
+                _saveFails = _ => false;
+                RunCheckpointStore.ForgetRefused();
+                UnsavedProfile.Clear();
+            }
+        }
+
+        // The profile behind the checkpoint may lack what the climb began with: its hero, and the tier the completed one opened.
+        [Test]
+        public void AnOlderProfileIsGivenTheHeroAndTheTierTheClimbBeganWith()
+        {
+            var played = new PlayerProfile();
+            played.RecordDescentCompleted(DifficultyTier.Forged);
+            played.RecordDescentCompleted(DifficultyTier.Tempered);
+            played.UnlockHero("hero_of_the_climb");
+            var state = new ClimbStateData { startFloor = 1 };
+            ClimbResumeRule.CaptureProfile(played, 9, state);
+            played.RecordFloorCleared(1, DifficultyTier.Inferno);
+
+            var older = new PlayerProfile();
+            ClimbResumeRule.RestoreProfile(older, state, 2, DifficultyTier.Inferno);
+            Assert.That((older.Tiers.IsOpen(DifficultyTier.Inferno), older.HasUnlockedHero("hero_of_the_climb")), Is.EqualTo((true, true)));
+            foreach (DifficultyTier tier in new[] { DifficultyTier.Forged, DifficultyTier.Tempered, DifficultyTier.Inferno })
+                Assert.That((older.Tiers.HasCompleted(tier), older.Tiers.DeepestFloorCleared(tier)),
+                    Is.EqualTo((played.Tiers.HasCompleted(tier), played.Tiers.DeepestFloorCleared(tier))), tier.ToString());
+            int changes = 0;
+            played.Changed += () => changes++;
+            ClimbResumeRule.RestoreProfile(played, state, 2, DifficultyTier.Inferno);
+            Assert.That(changes, Is.Zero, "a profile that has it all takes nothing");
+        }
+
+        // Climbs whose floors differ in their kills, over a bag with room for a few items, so that some melt; saves and
+        // checkpoints fail at random, and the app is killed up to three times at any step. The end is the uncut climb's, and
+        // the uncut climb's bank says what its run and satchel do (telemetry's run_bank lines without a resume).
+        [Test]
+        public void AnyClimbOverAnyFaultsEndsAsTheUncutOne()
+        {
+            var wrong = new List<string>();
+            int melted = 0, resumes = 0, older = 0;
+            var random = new System.Random(63);
+            try
+            {
+                for (int seed = 1; seed <= 30; seed++)
+                {
+                    int bag = random.Next(26, 31), most = random.Next(4, 12);
+                    int number = seed;
+                    _elites = floor => (number * 7 + floor * 5) % most;
+                    RunOutcome end = random.Next(2) == 0 ? RunOutcome.Extracted : RunOutcome.Defeat;
+                    PlayedBefore(seed);
+                    var filled = new ProfileStore(_folder);
+                    PlayerProfile full = filled.Load();
+                    while (full.Gear.Bag.Count < bag)
+                        full.DepositLoot(null, null, new[] { new ItemDrop(Items[0].Id, Items[0].DisplayName, Items[0].Slot, UpgradeRarity.Common, new EfsunLine[0], 1, LootSource.Elite) });
+                    filled.Save(full);
+                    Image start = Read("before");
+
+                    Launch uncut = Open(seed, true);
+                    Play(uncut, end);
+                    string expected = OnDisk();
+                    melted += uncut.Bank.ItemDeposits.Melted.Count;
+                    LootSettlement settled = uncut.Loot.Settlement;
+                    Assert.That(uncut.Bank.GoldBanked, Is.EqualTo(uncut.Run.GoldBanked));
+                    for (int i = 0; i < GearCurrency.MaterialCount; i++)
+                        Assert.That(uncut.Bank.MaterialBanked((MaterialKind)i), Is.EqualTo(uncut.Loot.SecuredMaterial((MaterialKind)i) + settled.MaterialsKept[i]));
+                    for (int i = 0; i < GearCurrency.BoosterCount; i++)
+                        Assert.That(uncut.Bank.BoosterBanked((BoosterKind)i), Is.EqualTo(uncut.Loot.SecuredBooster((BoosterKind)i) + settled.BoostersKept[i]));
+
+                    for (int fault = 0; fault < 5; fault++)
+                    {
+                        Put(start);
+                        UnsavedProfile.Clear();
+                        string story = $"seed {seed}, {end}, bag {bag}";
+                        for (int kill = 0; kill <= 3; kill++)
+                        {
+                            int from = random.Next(0, 12), until = from + random.Next(1, 40), missed = random.Next(1, 8);
+                            bool last = kill == 3;
+                            _saveFails = n => !last && n >= from && n < until;
+                            _checkpointFails = floor => !last && kill > 0 && floor == missed;
+                            _steps = new List<Image>();
+                            Launch launch = Open(seed, kill == 0);
+                            if (kill > 0 && !launch.Resumed)
+                                break;
+                            resumes += launch.Resumed ? 1 : 0;
+                            Play(launch, end);
+                            List<Image> steps = _steps;
+                            _steps = null;
+                            if (last)
+                                break;
+                            List<Image> kept = steps.Where(HoldsACheckpoint).ToList();
+                            if (kept.Count == 0)
+                                break;
+                            Image at = kept[random.Next(kept.Count)];
+                            story += $"; saves {from}-{until} fail, no checkpoint {missed}, killed at {at.At}";
+                            Put(at);
+                            UnsavedProfile.Clear();
+                            older += new ProfileStore(_folder).Load().Gear.ClimbSeed != seed ? 1 : 0;
+                        }
+                        // What the last launch left in memory alone is not the disk's: one more launch where a checkpoint stands.
+                        _saveFails = _ => false;
+                        _checkpointFails = _ => false;
+                        _steps = null;
+                        string holdings = Relaunch(seed, end).holdings;
+                        if (holdings != expected)
+                            wrong.Add($"{story}\n  {holdings}\n  {expected}");
+                    }
+                }
+            }
+            finally
+            {
+                _elites = _ => Elites;
+                _saveFails = _ => false;
+                _checkpointFails = _ => false;
+                _steps = null;
+            }
+            Assert.That(wrong, Is.Empty, $"{wrong.Count} wrong of {resumes} resumes");
+            Assert.That((melted > 10, resumes > 200, older > 10), Is.EqualTo((true, true, true)), $"{melted} melted, {resumes} resumes, {older} older");
         }
 
         // One byte of any file changed, or its end cut, at every point the climb writes to: a copy so damaged is skipped or
@@ -871,13 +1183,12 @@ namespace Cryptforge.Tests
                 {
                     Assert.That(++loads, Is.LessThanOrEqualTo(2), "a copy tried again");
                     climb.Refuse(read);
+                    climb.Clear();
                     Put(new Image { Files = undeletable });
                     climb = new RunCheckpointStore(_folder);
                 }
                 Assert.That(loads, Is.EqualTo(2), "floor 3's, then floor 2's in the backup");
-                Assert.That(climb.Load("1.0", out _), Is.EqualTo(CheckpointRead.None), "refused copies are dropped where they can be");
-                Put(new Image { Files = undeletable });
-                Assert.That(climb.Load("1.0", out _), Is.EqualTo(CheckpointRead.Refused));
+                Assert.That(climb.Load("1.0", out _), Is.EqualTo(CheckpointRead.Refused), "and its files are the refuser's to drop");
 
                 // Another climb's checkpoint in the same session, and the same one in a later launch, are read as ever.
                 climb.Save(At(4));
