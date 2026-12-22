@@ -105,11 +105,30 @@ namespace Cryptforge.Tests
             maps.SettingsButton.onClick.Invoke();
         }
 
-        // Whether a finger down on the button's middle finds it. The canvas is the screen's own (overlay), so its corners are pixels.
-        private static bool IsUnderAFinger(Button button)
+        // The page at a phone's size: the batch run's own window is a landscape one, far shorter than any phone.
+        private static RectTransform OnAPhone(SettingsView page)
         {
+            var safe = (RectTransform)page.Panel.transform.Find("Settings Safe Area");
+            Assert.That(safe, Is.Not.Null);
+            if (safe.TryGetComponent(out SafeAreaFitter fitter))
+                Object.DestroyImmediate(fitter);
+            safe.anchorMin = safe.anchorMax = new Vector2(.5f, .5f);
+            safe.sizeDelta = new Vector2(1080f, 1920f);
+            Canvas.ForceUpdateCanvases();
+            return safe;
+        }
+
+        // Whether a finger down on the button's middle finds it. The canvas is the screen's own (overlay), so its corners are
+        // pixels. The raycaster answers only on the screen, so the page is moved until the button stands in its middle.
+        private static bool IsUnderAFinger(RectTransform safe, Button button)
+        {
+            Vector3 stood = safe.position;
+            safe.position += new Vector3(Screen.width / 2f, Screen.height / 2f) - (Vector3)Box(button).center;
+            Canvas.ForceUpdateCanvases();
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = Box(button).center }, hits);
+            safe.position = stood;
+            Canvas.ForceUpdateCanvases();
             return hits.Any(hit => hit.gameObject.transform.IsChildOf(button.transform));
         }
 
@@ -148,6 +167,7 @@ namespace Cryptforge.Tests
             pause.SettingsButton.onClick.Invoke();
 
             var page = _setup.GetComponent<SettingsView>();
+            OnAPhone(page);
             Assert.That((page.Screen, page.TitleText), Is.EqualTo((SettingsScreen.Page, "Ayarlar")));
             Assert.That(page.BackButton.interactable, Is.False, "The page's own delay.");
             yield return AfterTheDelay();
@@ -195,6 +215,7 @@ namespace Cryptforge.Tests
                 yield return Load(true, true);
                 yield return OpenFromTheMapChoice();
                 var page = _setup.GetComponent<SettingsView>();
+                OnAPhone(page);
                 yield return AfterTheDelay();
                 Assert.That(page.NoteText, Is.Empty);
                 Assert.That(page.DeleteButton.interactable, Is.True);
@@ -245,6 +266,7 @@ namespace Cryptforge.Tests
 
             yield return OpenFromTheMapChoice();
             var page = old.GetComponent<SettingsView>();
+            RectTransform safe = OnAPhone(page);
             yield return AfterTheDelay();
             Rect delete = Box(page.DeleteButton);
             page.DeleteButton.onClick.Invoke();
@@ -253,14 +275,14 @@ namespace Cryptforge.Tests
             Assert.That(Box(page.KeepButton).center.y, Is.EqualTo(delete.center.y).Within(1f), "The no stands where Delete was.");
             Assert.That(Box(page.ConfirmButton).Overlaps(delete), Is.False);
             // A click counts as the finger lifts: one that came down here inside the delay must not find the yes (docs/80 j7).
-            Assert.That(IsUnderAFinger(page.ConfirmButton), Is.False);
+            Assert.That(IsUnderAFinger(safe, page.ConfirmButton), Is.False);
             page.ConfirmButton.onClick.Invoke();
             Assert.That(page.Screen, Is.EqualTo(SettingsScreen.Question), "Not inside the delay.");
             var problems = new List<string>();
             TurkishScreensTests.Check(page.Panel.transform, "The question", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             yield return AfterTheDelay();
-            Assert.That(IsUnderAFinger(page.ConfirmButton), Is.True);
+            Assert.That(IsUnderAFinger(safe, page.ConfirmButton), Is.True);
             page.ConfirmButton.onClick.Invoke();
 
             // The files are gone at once, and every hand the old scene still has writes nothing.

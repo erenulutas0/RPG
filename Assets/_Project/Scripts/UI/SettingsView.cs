@@ -103,8 +103,10 @@ namespace Cryptforge.UI
                 Build();
             _shell.Canvas.SetActive(true);
             _flow.Open(_setup.IsChoosingMap, Time.frameCount);
-            Loc.Changed -= Refresh;
+            StopListening();
             Loc.Changed += Refresh;
+            // Behind the scaler's own, which it adds each time its canvas is switched on.
+            Canvas.preWillRenderCanvases += FitBeforeDrawing;
             Refresh();
         }
 
@@ -129,7 +131,7 @@ namespace Cryptforge.UI
             }
             else if (step == SettingsStep.Close)
             {
-                Loc.Changed -= Refresh;
+                StopListening();
                 _shell.Canvas.SetActive(false);
                 _closed?.Invoke();
             }
@@ -189,11 +191,18 @@ namespace Cryptforge.UI
                 PressBack();
         }
 
-        // After every Update: CanvasScaler and SafeAreaFitter write the safe area's size in theirs.
-        private void LateUpdate()
+        // Just before the canvases are drawn, after CanvasScaler's own handler of the same event, as the resume offer: a canvas
+        // built in code stands at a scale of 1 until then, and a page fitted in LateUpdate would be drawn once for that scale.
+        private void FitBeforeDrawing()
         {
             if (IsOpen)
                 Fit(false);
+        }
+
+        private void StopListening()
+        {
+            Loc.Changed -= Refresh;
+            Canvas.preWillRenderCanvases -= FitBeforeDrawing;
         }
 
         // Back in the app, the stray tap that brought the player back presses nothing: PauseView's rule.
@@ -391,7 +400,7 @@ namespace Cryptforge.UI
 
         private void OnDestroy()
         {
-            Loc.Changed -= Refresh;
+            StopListening();
             if (_shell != null && _shell.Canvas != null)
                 Destroy(_shell.Canvas);
         }
