@@ -159,7 +159,7 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // The map choice with the switch: a third hero card, the Riftblade's, with its own portrait (its south idle).
+        // The map choice with the switch: a third hero card, the Riftblade's, with its own portrait.
         [UnityTest, Timeout(90000)]
         public IEnumerator TheMapChoiceShowsNixThirdWithItsOwnPortrait()
         {
@@ -176,7 +176,7 @@ namespace Cryptforge.Tests
             Assert.That(view.HeroNameAt(2), Does.StartWith("Riftblade").And.Contain("Nix Vane"));
             Assert.That(view.HeroWeaponAt(2), Is.EqualTo("Weapon: Daggers"));
             Assert.That(view.HeroPortraitAt(2), Is.SameAs(view.HeroAt(2).Portrait).And.Not.Null);
-            Assert.That(view.HeroPortraitAt(2).name, Is.EqualTo("riftblade_idle_south_0"), "its own south idle");
+            Assert.That(view.HeroPortraitAt(2).name, Is.EqualTo("hero_riftblade"), "its own bust (docs/90)");
             Assert.That(view.HeroPortraitAt(2), Is.Not.SameAs(view.HeroPortraitAt(1)), "not Ilya's");
             Assert.That(view.HeroStateAt(2), Is.EqualTo(MapChoiceView.ChooseText), "a development build opens every hero");
             LogAssert.NoUnexpectedReceived();
