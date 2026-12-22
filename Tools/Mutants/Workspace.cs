@@ -9,7 +9,7 @@ namespace Cryptforge.Mutants;
 // the token after it).
 public static class Options
 {
-    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip", "project", "shard", "first", "new", "again" };
+    public static readonly string[] Valued = { "source", "work", "folder", "filter", "max", "seed", "out", "skip", "project", "shard", "first", "new", "again", "priority", "lines" };
     public static readonly string[] Switches = { "fresh" };
 
     public static Dictionary<string, string> Parse(IReadOnlyList<string> args)
