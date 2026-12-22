@@ -71,6 +71,8 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator ANewPlayersFirstClimbReachesItsResult([Values(false, true)] bool killedAtTheGate)
         {
+            // One way in each language.
+            Loc.Override = killedAtTheGate ? Language.English : Language.Turkish;
             yield return FoundryRunDriver.Load(null, PastFloorOnesGate);
             _setup = FoundryRunDriver.Setup;
             Assert.That(_setup.IsChoosingMap, Is.False, "A first launch starts at once.");
@@ -95,6 +97,8 @@ namespace Cryptforge.Tests
             Health hero = FoundryRunDriver.Hero;
             yield return FoundryRunDriver.Until(_setup, hero, () => _setup.Encounters.RoomNumber >= 1 && !_setup.Choices.IsOpen, 20f);
             yield return Watch(6f);
+            yield return FoundryRunDriver.Until(_setup, hero, () => _setup.Pause.CanPause, 5f);
+            yield return AssertThePause();
             hero.ApplyDamage(new DamageContext(1000000f));
             yield return null;
             Assert.That(_setup.Run.Outcome, Is.EqualTo(RunOutcome.Defeat));
@@ -184,10 +188,25 @@ namespace Cryptforge.Tests
                         _overlaps.Add($"{plates[a].Name} over {plates[b].Name} at {Time.time:0.0} s");
         }
 
+        private IEnumerator AssertThePause()
+        {
+            Assert.That(_setup.Pause.TryPause(), Is.True);
+            yield return null;
+            var problems = new List<string>();
+            TurkishScreensTests.Check(Object.FindFirstObjectByType<PauseView>().transform, "The pause", problems);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            TurkishScreensTests.AssertNoKeyShows();
+            _setup.Pause.TryResume();
+            yield return null;
+        }
+
         private void AssertTheResult()
         {
             var result = Object.FindFirstObjectByType<RunResultView>();
             Assert.That(result.IsOpen, Is.True);
+            var problems = new List<string>();
+            TurkishScreensTests.Check(GameObject.Find("Result Panel").transform, "The result", problems);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
             Assert.That(result.AchievementsCard, Is.Not.Null, "The run earned some.");
             Assert.That(result.ShowsPointer, Is.True, "The first result points on.");
             AchievementFlowTests.AssertCardStandsClear(result);

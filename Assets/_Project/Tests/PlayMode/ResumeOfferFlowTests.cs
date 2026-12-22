@@ -188,6 +188,23 @@ namespace Cryptforge.Tests
             Assert.That(CombatSetup.KeepsScreenOn, Is.False, "The offer keeps the phone's own screen timeout.");
             Assert.That(File.Exists(CheckpointPath), Is.True, "A kill here keeps the climb.");
 
+            // The letters of a failed restore's notice are in the font before a tap can open it.
+            string[] words = { ResumeOfferText.NotKeptTitle, ResumeOfferText.Reason(ResumeReason.Changed), ResumeOfferText.NewRunStarts,
+                ResumeOfferText.BankedKept };
+            string[] labels = { "Resume Offer Notice Title", "Resume Offer Reason", "Resume Offer Next", "Resume Offer Notice Banked" };
+            float scale = View.Panel.GetComponent<Canvas>().scaleFactor;
+            foreach (Text label in View.Panel.GetComponentsInChildren<Text>(true))
+            {
+                int at = System.Array.IndexOf(labels, label.name);
+                if (at < 0)
+                    continue;
+                labels[at] = null;
+                foreach (char c in words[at])
+                    Assert.That(label.font.GetCharacterInfo(c, out _, Mathf.Max(1, (int)(label.resizeTextMaxSize * scale)), label.fontStyle),
+                        Is.True, $"{label.name}: '{c}'");
+            }
+            Assert.That(labels, Is.All.Null, "All four were looked at.");
+
             // The question, and the back button out of it.
             yield return UntilItTakesPresses();
             View.PressBack();

@@ -202,6 +202,35 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // docs/80 section g: a boss that falls high on the screen speaks over the place of the achievements' notice, so the
+        // notice of its fall comes once it has spoken.
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TheNoticeOfABossesFallWaitsForItsLastWords()
+        {
+            File.WriteAllText(DevelopmentStart.AchievementsPath, "on");
+            yield return Load("floor_gate_boss_proof");
+            var notice = Object.FindFirstObjectByType<AchievementToastView>();
+            yield return Until(() => _service.IsFighting && !_bark.IsBarking, 30f);
+            Heal();
+            // What the run's start earned is out of the way.
+            _setup.Achievements.Toasts.Clear();
+            Health boss = _service.Boss;
+            boss.ApplyDamage(new DamageContext(boss.Maximum * 10f));
+            Assert.That(_setup.Achievements.Engine.IsGranted("ach_no_more_waiting"), Is.True);
+            Assert.That(_bark.IsBarking, Is.True);
+            bool over = false;
+            yield return Until(() =>
+            {
+                over |= _bark.IsBarking && notice.IsShowing;
+                return !_bark.IsBarking;
+            }, 10f);
+            Assert.That(over, Is.False, "One at a time.");
+            // A run that this fall ends lists it on the result instead.
+            yield return Until(() => notice.IsShowing || _setup.Run.HasEnded, 10f);
+            Assert.That(notice.IsShowing || _setup.Run.HasEnded, Is.True, "Late, not lost.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator TheRegentSaysItsOwnLinesAndItsPlateKeepsOffItsLanes()
         {

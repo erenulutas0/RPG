@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Cryptforge.Core;
 using Cryptforge.Localisation;
 using Cryptforge.Progression.Achievements;
 using NUnit.Framework;
@@ -286,6 +287,44 @@ namespace Cryptforge.Tests
             Assert.That(queue.Waiting, Is.EqualTo(1));
             queue.Clear();
             Assert.That(Play(queue, 10f), Is.Empty, "the run's end drops them");
+        }
+
+        // The run's first grant comes in its first frame, and the walking hint .8 s later: the notice comes after the hint,
+        // and the next hint after the notice. Nothing is lost, and a hint that never ended would hold it MaxWait at the most.
+        [Test]
+        public void ANoticeGivesWayToANewPlayersHint()
+        {
+            const float step = 1f / 30f;
+            foreach (float walksFrom in new[] { .3f, 3f, 1000f })
+            {
+                var queue = new AchievementToastQueue();
+                var guide = new FirstRunGuide(new FirstRunRecord(true), "ability_forge_burst");
+                queue.Add("a");
+                float noticeAt = -1f, skillAt = -1f;
+                bool sawMove = false;
+                for (float t = 0f; t < 30f; t += step)
+                {
+                    if (queue.Step(step, false, guide.Speaks))
+                        noticeAt = t;
+                    guide.Step(new FirstRunMoment { Delta = step, Blocked = queue.Id != null, Walked = t < walksFrom ? 0f : 5f,
+                        StaminaFraction = 1f, SkillReady = true, EnemyInReach = true });
+                    Assert.That(guide.Current != null && queue.Id != null, Is.False, $"both at {t:0.00} s");
+                    sawMove |= guide.Current == FirstRunRecord.Move;
+                    if (skillAt < 0f && guide.Current != null && guide.Current != FirstRunRecord.Move)
+                        skillAt = t;
+                }
+                Assert.That(sawMove, Is.EqualTo(walksFrom > FirstRunGuide.MoveFrom), "walked before it was asked to");
+                Assert.That(noticeAt, Is.InRange(walksFrom > 1f ? FirstRunGuide.MoveFrom : 0f, FirstRunGuide.MoveFrom + FirstRunGuide.MoveSeconds + .1f));
+                Assert.That(skillAt, Is.GreaterThan(noticeAt));
+            }
+            Assert.That(AchievementToastQueue.MaxWait, Is.GreaterThan(FirstRunGuide.MoveFrom + FirstRunGuide.MoveSeconds));
+            var held = new AchievementToastQueue();
+            held.Add("b");
+            float waited = 0f;
+            while (!held.Step(step, false, true) && waited < 60f)
+                waited += step;
+            Assert.That(waited, Is.EqualTo(AchievementToastQueue.MaxWait).Within(.1f));
+            Assert.That(held.Id, Is.EqualTo("b"));
         }
 
         // ---- The page ----

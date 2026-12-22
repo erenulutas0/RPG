@@ -415,10 +415,11 @@ Unity was down: the pure tests ran, the scene's tests were only compiled.
 | g5 | `CombatSetup.BeginRun` | A resume whose telemetry section fails to restore still began the achievements on the scene about to be loaded again; the floor's entry was counted | Sure; harmless today | **Fixed:** not begun. No test |
 
 **Left as it is, for the lead or the owner:**
-- **The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
-  They do not overlap, but it is two things to read at once.
-- **A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
-  gone in three seconds.
+- ~~**The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
+  They do not overlap, but it is two things to read at once.~~ Done later that night: the notice waits for the hint (15 s at the
+  most) and a hint for the notice. `AchievementLiveTests.ANoticeGivesWayToANewPlayersHint`
+- ~~**A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
+  gone in three seconds.~~ Done: the notice waits while a boss speaks (1.8 s)
 - **`FirstRunRecord` writes its file as a hint is shown or learned**, in the fight and flushed: a handful of writes once in a
   profile's life, meant so by its author. Worth a look in the frame probe.
 - **A refused checkpoint is told only over the map choice.** With `first-run.txt` "new 1" on a played phone the choice is skipped,
