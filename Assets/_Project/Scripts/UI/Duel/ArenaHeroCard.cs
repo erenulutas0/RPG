@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 namespace Cryptforge.UI
 {
-    // One of the six heroes' cards on the arena's build page (docs/74 section 12, layout B: two across in the line chips'
-    // columns, three rows), under the six heroes' table only. The hero stands in the forge's portrait niche on the left; on
+    // One of the heroes' cards on the arena's build page (docs/74 section 12, layout B: two across in the line chips' columns,
+    // three rows), the only hero choice the arena has since section 15. The hero stands in the forge's portrait niche on the left; on
     // the right its name, the character's own name and two tags - what it does and whether it fights near or far. A locked
     // hero stands in shade under a small padlock with "Locked" across the niche's foot, and where the run holds it its unlock
     // hint takes the lines under its name. The hint has a label of its own: a best fit does not shrink a <size> tag, which

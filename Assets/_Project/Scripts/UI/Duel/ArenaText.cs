@@ -26,6 +26,10 @@ namespace Cryptforge.UI
         public static string PolicyHeading => Loc.Text("arena.build.policy", "Autopilot");
         public static string Locked => Loc.Text("arena.build.locked", "Locked");
         public static string NotOwned => Loc.Text("arena.build.not_owned", "Forge it first");
+        // Beside the weapons, to a player who has the Ember Mines: the arena has no rule for them (docs/95 decision 21).
+        public static string NoMines(string weaponId) => Loc.Format("arena.build.no_mines",
+            "Ember Mines have no rule in the arena yet. Your weapon: {weapon}", ("weapon", WeaponName(weaponId)));
+
         public static string Continue => Loc.Text("arena.build.continue", "Continue");
         public static string LinesNote =>
             Loc.Text("arena.build.lines_note", "Both sides fight at the same + level and line values: only the line types are yours.");
@@ -64,8 +68,8 @@ namespace Cryptforge.UI
             return Loc.Text(ContentKeys.Key(heroId, ContentKeys.Name), english);
         }
 
-        // What each of the six heroes does, in a word, on its card (docs/74 section 12's layout B; docs/83 section 7's drafts,
-        // behind development/arena-six.txt). Empty for any other hero.
+        // What each of the six heroes does, in a word, on its card (docs/74 section 12's layout B; docs/83 section 7). Empty for
+        // any other hero.
         public static string Role(string heroId)
         {
             switch (heroId)
@@ -91,7 +95,7 @@ namespace Cryptforge.UI
 
         public static string WeaponName(string weaponId) =>
             Loc.Text(ContentKeys.Key(weaponId, ContentKeys.Name),
-                (ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId))?.Name ?? weaponId);
+                (ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SharedWeapons.Weapon(weaponId))?.Name ?? weaponId);
 
         public static string SkillName(ArenaEffect effect)
         {

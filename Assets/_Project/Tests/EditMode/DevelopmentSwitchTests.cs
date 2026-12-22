@@ -69,7 +69,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.SharedWeaponsPath, "off");
                 Write(DevelopmentStart.ResumePath, "off");
                 Write(DevelopmentStart.FirstRunPath, "new 1");
-                Write(DevelopmentStart.ArenaSixHeroesPath, "on");
+                Write(DevelopmentStart.ArenaSixHeroesPath, "off");
                 Write(DevelopmentStart.AchievementsPath, "off");
                 Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.SoundPath, "on");
@@ -104,7 +104,7 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
                     Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "docs/70's three out of the pool.");
                 Assert.That(DevelopmentStart.Resume(), Is.False, "No checkpoint.");
-                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
+                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "The two heroes' arena.");
                 Assert.That(DevelopmentStart.Achievements(), Is.False, "docs/76's achievements off.");
                 Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
                 Assert.That(DevelopmentStart.Sound(), Is.True, "The sounds.");
@@ -150,9 +150,9 @@ namespace Cryptforge.Tests
                 Assert.That((DevelopmentStart.Resume(), DevelopmentStart.Achievements(), DevelopmentStart.Settings()),
                     Is.EqualTo((true, true, true)), "So do the kept climb, the achievements and the settings page.");
                 Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
-                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "The shipped arena's table in a release build.");
+                Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The arena of six heroes ships.");
                 Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
-                    Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
+                    Is.SameAs(Cryptforge.Arena.ArenaRules.FirstRelease));
                 Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
                 Assert.That(DevelopmentStart.Sound(), Is.False, "A release build is as silent as it shipped.");
                 Assert.That(DevelopmentStart.Daily(), Is.False, "No trial of the day in a release build.");
@@ -354,26 +354,25 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.DevelopmentHeroResourcePath(id), Is.Null, id ?? "null");
         }
 
-        // docs/73 task 51's arena-six.txt (docs/74 section 12): any text in it but "off" has the local arena fight under the
-        // six heroes' table, ArenaTables.Local(true); no file, nothing in it or "off" is ArenaRules.Current itself, the very
-        // object every default reads. A release build ignores the file.
+        // arena-six.txt (docs/74 section 15), shipped: the local arena fights under the first release's table,
+        // ArenaTables.Local(true), until the file says "off", which is ArenaRules.Current itself, the very object every default
+        // reads. A release build ignores the file.
         [TestCase("on", true)]
-        [TestCase("six", true)]
-        [TestCase("  yes \n", true)]
+        [TestCase("   ", true)]
         [TestCase("off", false)]
-        [TestCase("   ", false)]
-        public void TheArenaSixFileHasTheLocalArenaFightUnderTheSixHeroesTable(string text, bool on)
+        [TestCase("  off \n", false)]
+        public void TheArenaFightsUnderTheFirstReleasesTableUntilTheArenaSixFileSaysOff(string text, bool on)
         {
             DevelopmentStart.DevelopmentBuildOverride = true;
-            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "No file, the shipped table.");
-            Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()), Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
+            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "No file: as every player has it.");
+            Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()), Is.SameAs(Cryptforge.Arena.ArenaRules.FirstRelease));
             Write(DevelopmentStart.ArenaSixHeroesPath, text);
             Assert.That(Path.GetFileName(DevelopmentStart.ArenaSixHeroesPath), Is.EqualTo("arena-six.txt"));
             Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.EqualTo(on));
             Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
-                Is.SameAs(on ? Cryptforge.Arena.ArenaRules.SixHeroes : Cryptforge.Arena.ArenaRules.Current));
+                Is.SameAs(on ? Cryptforge.Arena.ArenaRules.FirstRelease : Cryptforge.Arena.ArenaRules.Current));
             DevelopmentStart.DevelopmentBuildOverride = false;
-            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "A release build ignores it.");
+            Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "A release build ignores it.");
         }
 
         // hud-clear.txt (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the HUD, the Forge and the Anvil use

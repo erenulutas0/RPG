@@ -83,9 +83,10 @@ namespace Cryptforge.UI
             _right = ui.Part(_pose, name + " Right Hand", Color.white);
             _left = ui.Part(_pose, name + " Left Hand", Color.white);
             _body = ui.Part(_pose, name + " Body", Color.white);
-            // A weapon of the six heroes' table (docs/74: the Cinder Saw, the Magma Mortar, the Forge Bow) strikes at its own
-            // pace too; the shipped table's weapons read as before.
-            ArenaWeapon weapon = ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId);
+            // A weapon of the six heroes' table (docs/74: the Cinder Saw, the Magma Mortar, the Forge Bow) or a shared one strikes
+            // at its own pace too.
+            ArenaWeapon weapon = ArenaRules.Current.Weapon(weaponId) ?? ArenaRules.SixHeroes.Weapon(weaponId) ??
+                ArenaRules.SharedWeapons.Weapon(weaponId);
             _strikeSeconds = RenderedCharacterFrames.StrikeSeconds(weapon != null ? weapon.IntervalTicks / (float)DuelRules.TicksPerSecond : 1f);
             if (_rendered != null)
             {
