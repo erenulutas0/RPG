@@ -1,0 +1,2626 @@
+fileFormatVersion: 2
+guid: 4431bc0f199d42b18c866f54cd0d3fbb
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4198693058780907314
+    second: beaconkeeper_skill2_south_0
+  - first:
+      213: -741376638585847598
+    second: beaconkeeper_skill2_south_1
+  - first:
+      213: 3474201497307552839
+    second: beaconkeeper_skill2_south_2
+  - first:
+      213: 6525241896895536963
+    second: beaconkeeper_skill2_south_3
+  - first:
+      213: 172891460283083485
+    second: beaconkeeper_skill2_south_4
+  - first:
+      213: 3864416040096288516
+    second: beaconkeeper_skill2_south_5
+  - first:
+      213: -836366718615085592
+    second: beaconkeeper_skill2_south-east_0
+  - first:
+      213: 7412816493992388467
+    second: beaconkeeper_skill2_south-east_1
+  - first:
+      213: 5034137918068995545
+    second: beaconkeeper_skill2_south-east_2
+  - first:
+      213: -4411084072104073801
+    second: beaconkeeper_skill2_south-east_3
+  - first:
+      213: 4575510822097626957
+    second: beaconkeeper_skill2_south-east_4
+  - first:
+      213: 3582934658380870722
+    second: beaconkeeper_skill2_south-east_5
+  - first:
+      213: -2677756032904356014
+    second: beaconkeeper_skill2_east_0
+  - first:
+      213: -180755681277966989
+    second: beaconkeeper_skill2_east_1
+  - first:
+      213: -2353008963730208789
+    second: beaconkeeper_skill2_east_2
+  - first:
+      213: -6695826667800971249
+    second: beaconkeeper_skill2_east_3
+  - first:
+      213: -5695257626381467515
+    second: beaconkeeper_skill2_east_4
+  - first:
+      213: 1212255815356952309
+    second: beaconkeeper_skill2_east_5
+  - first:
+      213: 3437249790518409104
+    second: beaconkeeper_skill2_north-east_0
+  - first:
+      213: -8220192527960156455
+    second: beaconkeeper_skill2_north-east_1
+  - first:
+      213: -4470999994650542258
+    second: beaconkeeper_skill2_north-east_2
+  - first:
+      213: 2107011359370634914
+    second: beaconkeeper_skill2_north-east_3
+  - first:
+      213: -8285819294808026030
+    second: beaconkeeper_skill2_north-east_4
+  - first:
+      213: 4506670699280643493
+    second: beaconkeeper_skill2_north-east_5
+  - first:
+      213: 7278187215236073664
+    second: beaconkeeper_skill2_north_0
+  - first:
+      213: 6863699996725707621
+    second: beaconkeeper_skill2_north_1
+  - first:
+      213: -2789779693064660909
+    second: beaconkeeper_skill2_north_2
+  - first:
+      213: -1045159293649450242
+    second: beaconkeeper_skill2_north_3
+  - first:
+      213: 3628815505475174679
+    second: beaconkeeper_skill2_north_4
+  - first:
+      213: 5285784139952230720
+    second: beaconkeeper_skill2_north_5
+  - first:
+      213: -5357412308203115816
+    second: beaconkeeper_skill2_north-west_0
+  - first:
+      213: 922317484558329882
+    second: beaconkeeper_skill2_north-west_1
+  - first:
+      213: -8982237767748650564
+    second: beaconkeeper_skill2_north-west_2
+  - first:
+      213: 1073742514271219730
+    second: beaconkeeper_skill2_north-west_3
+  - first:
+      213: 7566946530759100045
+    second: beaconkeeper_skill2_north-west_4
+  - first:
+      213: 6555786841140148229
+    second: beaconkeeper_skill2_north-west_5
+  - first:
+      213: 5825409666305751967
+    second: beaconkeeper_skill2_west_0
+  - first:
+      213: -9096352471803447861
+    second: beaconkeeper_skill2_west_1
+  - first:
+      213: -5448949700749918329
+    second: beaconkeeper_skill2_west_2
+  - first:
+      213: 6758917009738731454
+    second: beaconkeeper_skill2_west_3
+  - first:
+      213: -1963742345499908309
+    second: beaconkeeper_skill2_west_4
+  - first:
+      213: -596560991865185696
+    second: beaconkeeper_skill2_west_5
+  - first:
+      213: -8340722096286647492
+    second: beaconkeeper_skill2_south-west_0
+  - first:
+      213: 8800443689621225181
+    second: beaconkeeper_skill2_south-west_1
+  - first:
+      213: 4880309148419829069
+    second: beaconkeeper_skill2_south-west_2
+  - first:
+      213: -8348262731586592058
+    second: beaconkeeper_skill2_south-west_3
+  - first:
+      213: 2975678205876797068
+    second: beaconkeeper_skill2_south-west_4
+  - first:
+      213: -1050319227119291276
+    second: beaconkeeper_skill2_south-west_5
+  - first:
+      213: -6569120021873765960
+    second: beaconkeeper_skill3_south_0
+  - first:
+      213: 2289623317850103307
+    second: beaconkeeper_skill3_south_1
+  - first:
+      213: 8071856790702086626
+    second: beaconkeeper_skill3_south_2
+  - first:
+      213: -8934786153346971277
+    second: beaconkeeper_skill3_south_3
+  - first:
+      213: -3449720242134578262
+    second: beaconkeeper_skill3_south_4
+  - first:
+      213: -1213623176110471908
+    second: beaconkeeper_skill3_south_5
+  - first:
+      213: 3372546052898084274
+    second: beaconkeeper_skill3_south-east_0
+  - first:
+      213: 795720082319229872
+    second: beaconkeeper_skill3_south-east_1
+  - first:
+      213: 9035221303946641573
+    second: beaconkeeper_skill3_south-east_2
+  - first:
+      213: -4436274258895673538
+    second: beaconkeeper_skill3_south-east_3
+  - first:
+      213: 5471872862953046896
+    second: beaconkeeper_skill3_south-east_4
+  - first:
+      213: -298374702280355669
+    second: beaconkeeper_skill3_south-east_5
+  - first:
+      213: 6633546976700947063
+    second: beaconkeeper_skill3_east_0
+  - first:
+      213: -6314967123438354692
+    second: beaconkeeper_skill3_east_1
+  - first:
+      213: -2469857534898686077
+    second: beaconkeeper_skill3_east_2
+  - first:
+      213: -7772317331063370827
+    second: beaconkeeper_skill3_east_3
+  - first:
+      213: 5081348203604450309
+    second: beaconkeeper_skill3_east_4
+  - first:
+      213: -6650987004820448160
+    second: beaconkeeper_skill3_east_5
+  - first:
+      213: -5283628161543674601
+    second: beaconkeeper_skill3_north-east_0
+  - first:
+      213: 4635076904357034678
+    second: beaconkeeper_skill3_north-east_1
+  - first:
+      213: -1458930805324262452
+    second: beaconkeeper_skill3_north-east_2
+  - first:
+      213: -8748125844732498099
+    second: beaconkeeper_skill3_north-east_3
+  - first:
+      213: -1736847752559477323
+    second: beaconkeeper_skill3_north-east_4
+  - first:
+      213: 7750734819672244526
+    second: beaconkeeper_skill3_north-east_5
+  - first:
+      213: 4526290439679890663
+    second: beaconkeeper_skill3_north_0
+  - first:
+      213: -705714964157121140
+    second: beaconkeeper_skill3_north_1
+  - first:
+      213: -3928327151908225034
+    second: beaconkeeper_skill3_north_2
+  - first:
+      213: 2539803619257961969
+    second: beaconkeeper_skill3_north_3
+  - first:
+      213: 7953096767710026275
+    second: beaconkeeper_skill3_north_4
+  - first:
+      213: -5340685704563115865
+    second: beaconkeeper_skill3_north_5
+  - first:
+      213: 1215295289882189558
+    second: beaconkeeper_skill3_north-west_0
+  - first:
+      213: -2887975590570842728
+    second: beaconkeeper_skill3_north-west_1
+  - first:
+      213: 1026717971056815491
+    second: beaconkeeper_skill3_north-west_2
+  - first:
+      213: 4777870811227800865
+    second: beaconkeeper_skill3_north-west_3
+  - first:
+      213: -4672883718437339668
+    second: beaconkeeper_skill3_north-west_4
+  - first:
+      213: 746511294596039668
+    second: beaconkeeper_skill3_north-west_5
+  - first:
+      213: 4918831350769967722
+    second: beaconkeeper_skill3_west_0
+  - first:
+      213: -3369089764436728881
+    second: beaconkeeper_skill3_west_1
+  - first:
+      213: -4103235708800688965
+    second: beaconkeeper_skill3_west_2
+  - first:
+      213: 3862932597335559100
+    second: beaconkeeper_skill3_west_3
+  - first:
+      213: -585895749357966418
+    second: beaconkeeper_skill3_west_4
+  - first:
+      213: -8171420155328970513
+    second: beaconkeeper_skill3_west_5
+  - first:
+      213: 4242891179398594388
+    second: beaconkeeper_skill3_south-west_0
+  - first:
+      213: -2788861212777015819
+    second: beaconkeeper_skill3_south-west_1
+  - first:
+      213: -7049065992588073576
+    second: beaconkeeper_skill3_south-west_2
+  - first:
+      213: -5536683191702198409
+    second: beaconkeeper_skill3_south-west_3
+  - first:
+      213: -7354653379814947372
+    second: beaconkeeper_skill3_south-west_4
+  - first:
+      213: 2056192312690825872
+    second: beaconkeeper_skill3_south-west_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_0
+      rect:
+        serializedVersion: 2
+        x: 555
+        y: 1020
+        width: 106
+        height: 155
+      alignment: 9
+      pivot: {x: 0.66037736, y: 0.13548387}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7015a3f6ac16afcd1af616b5cf926964
+      internalID: -4198693058780907314
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_1
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 868
+        width: 113
+        height: 150
+      alignment: 9
+      pivot: {x: 0.65486726, y: 0.14000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64ee666a38b5864a9c6032b72a041813
+      internalID: -741376638585847598
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_2
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 719
+        width: 112
+        height: 149
+      alignment: 9
+      pivot: {x: 0.66071429, y: 0.14093960}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a648083b12662304d1e23ff6d10e63a0
+      internalID: 3474201497307552839
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_3
+      rect:
+        serializedVersion: 2
+        x: 643
+        y: 719
+        width: 112
+        height: 149
+      alignment: 9
+      pivot: {x: 0.66071429, y: 0.13422819}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6a78d1581f930a2269ed6238de31b8e
+      internalID: 6525241896895536963
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_4
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 1025
+        width: 86
+        height: 154
+      alignment: 9
+      pivot: {x: 0.65116279, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb765e10cd308fe02c80af9db1f5f60a
+      internalID: 172891460283083485
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south_5
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1174
+        width: 65
+        height: 161
+      alignment: 9
+      pivot: {x: 0.53846154, y: 0.05590062}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b71de3ad596d07df5bcd4f6059fbfb5d
+      internalID: 3864416040096288516
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 722
+        width: 89
+        height: 146
+      alignment: 9
+      pivot: {x: 0.44943820, y: 0.11643836}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6758370c74579dff7d31d2e0ae31508f
+      internalID: -836366718615085592
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 719
+        width: 110
+        height: 148
+      alignment: 9
+      pivot: {x: 0.36363636, y: 0.11486486}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84cab3c49e06a3ca5284f483b13fc9bd
+      internalID: 7412816493992388467
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 721
+        width: 102
+        height: 149
+      alignment: 9
+      pivot: {x: 0.38235294, y: 0.11409396}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7287676ecd94e37d1d7cb2f4d1187ac
+      internalID: 5034137918068995545
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 868
+        width: 93
+        height: 149
+      alignment: 9
+      pivot: {x: 0.39784946, y: 0.11409396}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5b7c49144aedaf71c276262a51b9c78
+      internalID: -4411084072104073801
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 870
+        width: 56
+        height: 151
+      alignment: 9
+      pivot: {x: 0.53571429, y: 0.08609272}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a207101752ff7bc4de8bfc63a6d122e1
+      internalID: 4575510822097626957
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 1179
+        width: 45
+        height: 154
+      alignment: 9
+      pivot: {x: 0.53333333, y: 0.06493506}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d51874bb1c13ab735744a801b8864dbb
+      internalID: 3582934658380870722
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_0
+      rect:
+        serializedVersion: 2
+        x: 604
+        y: 7
+        width: 109
+        height: 137
+      alignment: 9
+      pivot: {x: 0.30275229, y: 0.06569343}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5790d4ab240b7ecd1e96935c77282ead
+      internalID: -2677756032904356014
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_1
+      rect:
+        serializedVersion: 2
+        x: 282
+        y: 144
+        width: 145
+        height: 142
+      alignment: 9
+      pivot: {x: 0.28275862, y: 0.05633803}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21159ddd156d87e1f1bbfad983a4a139
+      internalID: -180755681277966989
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_2
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 286
+        width: 137
+        height: 143
+      alignment: 9
+      pivot: {x: 0.30656934, y: 0.05594406}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 917ba6900791d4a8ad2f60e468fa8bba
+      internalID: -2353008963730208789
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_3
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 286
+        width: 91
+        height: 143
+      alignment: 9
+      pivot: {x: 0.43956044, y: 0.05594406}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5de168a75ee7ce2024b89789eef3cb91
+      internalID: -6695826667800971249
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_4
+      rect:
+        serializedVersion: 2
+        x: 807
+        y: 872
+        width: 74
+        height: 146
+      alignment: 9
+      pivot: {x: 0.47297297, y: 0.04794521}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c1e82cdee0e8c12ab7da75fc1738015
+      internalID: -5695257626381467515
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_east_5
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 1021
+        width: 59
+        height: 152
+      alignment: 9
+      pivot: {x: 0.57627119, y: 0.04605263}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0ea90e44f587a8b4c5446776ea45ff7
+      internalID: 1212255815356952309
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 290
+        width: 94
+        height: 138
+      alignment: 9
+      pivot: {x: 0.34042553, y: 0.06521739}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f9f731a58813676c054d7b4b50a2ab8
+      internalID: 3437249790518409104
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 286
+        width: 118
+        height: 143
+      alignment: 9
+      pivot: {x: 0.27966102, y: 0.05594406}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ad68bd85cafdd6518c1732ae69adac6
+      internalID: -8220192527960156455
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 429
+        width: 115
+        height: 144
+      alignment: 9
+      pivot: {x: 0.29565217, y: 0.05555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b21b94af553a54e0a9c6c0f9e4517a75
+      internalID: -4470999994650542258
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 429
+        width: 115
+        height: 144
+      alignment: 9
+      pivot: {x: 0.29565217, y: 0.05555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d182616e9ff96cbf062f51727667eae1
+      internalID: 2107011359370634914
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 555
+        y: 1175
+        width: 97
+        height: 156
+      alignment: 9
+      pivot: {x: 0.32989691, y: 0.03205128}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7b29f8f4f77c6b431a8d524431fdd7a
+      internalID: -8285819294808026030
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 1017
+        width: 71
+        height: 152
+      alignment: 9
+      pivot: {x: 0.49295775, y: 0.01973684}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 376a2e1a1f2afa07f98c4dffdf2da918
+      internalID: 4506670699280643493
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_0
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 1171
+        width: 106
+        height: 164
+      alignment: 9
+      pivot: {x: 0.33962264, y: 0.09146341}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2704333bf5e7652ac9e50eeb0ad7e7d
+      internalID: 7278187215236073664
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_1
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 1502
+        width: 113
+        height: 181
+      alignment: 9
+      pivot: {x: 0.34513274, y: 0.08287293}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 185344adab40cfbeade76e161f7ed003
+      internalID: 6863699996725707621
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_2
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 1331
+        width: 112
+        height: 177
+      alignment: 9
+      pivot: {x: 0.33928571, y: 0.08474576}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 142e4abce67d65ae620b0cd9f5634b8b
+      internalID: -2789779693064660909
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_3
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 1332
+        width: 113
+        height: 176
+      alignment: 9
+      pivot: {x: 0.34513274, y: 0.08522727}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e557b3981becdfffc33ec8cf2c172430
+      internalID: -1045159293649450242
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_4
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 1503
+        width: 86
+        height: 184
+      alignment: 9
+      pivot: {x: 0.34883721, y: 0.04891304}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01d71f509b42cd9f393f7592efe6afa6
+      internalID: 3628815505475174679
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north_5
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 1336
+        width: 66
+        height: 167
+      alignment: 9
+      pivot: {x: 0.46969697, y: 0.03592814}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11a5bb49827f1d1b2b32b901ff80ae33
+      internalID: 5285784139952230720
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 1694
+        width: 89
+        height: 186
+      alignment: 9
+      pivot: {x: 0.55056180, y: 0.08602151}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b575f594770c39e4e7108a62e6309fbd
+      internalID: -5357412308203115816
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1680
+        width: 111
+        height: 200
+      alignment: 9
+      pivot: {x: 0.63063063, y: 0.08000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b274927afb05f6734209a1ada3730e17
+      internalID: 922317484558329882
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 1683
+        width: 102
+        height: 197
+      alignment: 9
+      pivot: {x: 0.61764706, y: 0.08121827}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01bcdf886bebec901bdbd08aa82841b4
+      internalID: -8982237767748650564
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 1684
+        width: 93
+        height: 196
+      alignment: 9
+      pivot: {x: 0.60215054, y: 0.08163265}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c02c70e15f0d1019d145e4c76b990a64
+      internalID: 1073742514271219730
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 1681
+        width: 55
+        height: 199
+      alignment: 9
+      pivot: {x: 0.47272727, y: 0.05527638}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3e17a3befee47835d355ed27be97f1f
+      internalID: 7566946530759100045
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 1512
+        width: 46
+        height: 178
+      alignment: 9
+      pivot: {x: 0.47826087, y: 0.03932584}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14d75cec0b936f2fd3d7a3247cb7dc96
+      internalID: 6555786841140148229
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_0
+      rect:
+        serializedVersion: 2
+        x: 644
+        y: 1508
+        width: 109
+        height: 185
+      alignment: 9
+      pivot: {x: 0.69724771, y: 0.05405405}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b40c0f6275134364bea6a151cceb9454
+      internalID: 5825409666305751967
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_1
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 1691
+        width: 145
+        height: 189
+      alignment: 9
+      pivot: {x: 0.71724138, y: 0.05291005}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd4c018a493b8239c16f42fa0be619c7
+      internalID: -9096352471803447861
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_2
+      rect:
+        serializedVersion: 2
+        x: 644
+        y: 1693
+        width: 137
+        height: 187
+      alignment: 9
+      pivot: {x: 0.69343066, y: 0.05347594}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba0e80ee581733044e096fb14bbd5cea
+      internalID: -5448949700749918329
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_3
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 1508
+        width: 91
+        height: 186
+      alignment: 9
+      pivot: {x: 0.56043956, y: 0.05376344}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb96a570dbbd4cbd5d3d4c23449d508b
+      internalID: 6758917009738731454
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_4
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 1687
+        width: 74
+        height: 193
+      alignment: 9
+      pivot: {x: 0.52702703, y: 0.04663212}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9dfc8856f41d7cbe46bbaae7e90dd09
+      internalID: -1963742345499908309
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_west_5
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 1505
+        width: 58
+        height: 179
+      alignment: 9
+      pivot: {x: 0.41379310, y: 0.03910615}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bbdbe0defb09fc4d15e67d9fea94da6
+      internalID: -596560991865185696
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1506
+        width: 94
+        height: 174
+      alignment: 9
+      pivot: {x: 0.65957447, y: 0.08045977}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 808fab1e24cfb2ce8afbf1b5757034d5
+      internalID: -8340722096286647492
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1169
+        width: 118
+        height: 167
+      alignment: 9
+      pivot: {x: 0.72033898, y: 0.08383234}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9defd17f41e740ee9148286581475ee
+      internalID: 8800443689621225181
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 1335
+        width: 115
+        height: 167
+      alignment: 9
+      pivot: {x: 0.70434783, y: 0.08383234}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c4424c729385940b54d49537b55a296
+      internalID: 4880309148419829069
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 1169
+        width: 115
+        height: 166
+      alignment: 9
+      pivot: {x: 0.70434783, y: 0.07831325}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2073972b21a027e65ca4edbf7f62d8ae
+      internalID: -8348262731586592058
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 1335
+        width: 97
+        height: 172
+      alignment: 9
+      pivot: {x: 0.67010309, y: 0.04651163}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bd2f97ec2a4a4711fb670f8c8940c0c
+      internalID: 2975678205876797068
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill2_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1336
+        width: 71
+        height: 170
+      alignment: 9
+      pivot: {x: 0.50704225, y: 0.03529412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e03352b79648bcdb3882a711b911ceb
+      internalID: -1050319227119291276
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_0
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 144
+        width: 146
+        height: 142
+      alignment: 9
+      pivot: {x: 0.60958904, y: 0.06338028}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edec2e9e180a46543d605fcc4293b536
+      internalID: -6569120021873765960
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_1
+      rect:
+        serializedVersion: 2
+        x: 451
+        y: 4
+        width: 153
+        height: 140
+      alignment: 9
+      pivot: {x: 0.63398693, y: 0.06428571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5bf577482ac9801414576138056287a
+      internalID: 2289623317850103307
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_2
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 4
+        width: 152
+        height: 140
+      alignment: 9
+      pivot: {x: 0.63157895, y: 0.06428571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51217ee78a967e87fe6a654ca8e5dfd7
+      internalID: 8071856790702086626
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_3
+      rect:
+        serializedVersion: 2
+        x: 725
+        y: 3
+        width: 152
+        height: 142
+      alignment: 9
+      pivot: {x: 0.63815789, y: 0.06338028}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfe49984b5727b94dee9075075b152b1
+      internalID: -8934786153346971277
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_4
+      rect:
+        serializedVersion: 2
+        x: 755
+        y: 573
+        width: 112
+        height: 147
+      alignment: 9
+      pivot: {x: 0.67857143, y: 0.05442177}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfb851870c18c170dc908844d5507f6c
+      internalID: -3449720242134578262
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south_5
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 1173
+        width: 65
+        height: 160
+      alignment: 9
+      pivot: {x: 0.56923077, y: 0.05000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 160c1b7d1a868f5f2829a13ac61e0340
+      internalID: -1213623176110471908
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 868
+        width: 123
+        height: 151
+      alignment: 9
+      pivot: {x: 0.44715447, y: 0.10596026}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc6ed8c6bd8a31fbced5b414d619d150
+      internalID: 3372546052898084274
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 573
+        width: 116
+        height: 148
+      alignment: 9
+      pivot: {x: 0.41379310, y: 0.10810811}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b3826d29b04a6076bf579a6ecde2bf7
+      internalID: 795720082319229872
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 721
+        width: 110
+        height: 149
+      alignment: 9
+      pivot: {x: 0.47272727, y: 0.10738255}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b49171d458dda65f9892ab7ce33c1597
+      internalID: 9035221303946641573
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 719
+        width: 110
+        height: 149
+      alignment: 9
+      pivot: {x: 0.48181818, y: 0.10067114}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5966f35398ca8a4e1bb43c080ac7b507
+      internalID: -4436274258895673538
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 1017
+        width: 72
+        height: 152
+      alignment: 9
+      pivot: {x: 0.56944444, y: 0.07894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d84fc1433ac8fec45f0d428ad617ce76
+      internalID: 5471872862953046896
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 1348
+        width: 46
+        height: 155
+      alignment: 9
+      pivot: {x: 0.52173913, y: 0.06451613}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 817f4dafdea011c5442407741acdd203
+      internalID: -298374702280355669
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 867
+        width: 116
+        height: 150
+      alignment: 9
+      pivot: {x: 0.28448276, y: 0.09333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bb85099a87bdf9828eeca3664f76bed
+      internalID: 6633546976700947063
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_1
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 573
+        width: 122
+        height: 148
+      alignment: 9
+      pivot: {x: 0.27868852, y: 0.09459459}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b11775cc4f8f91a29e8a2cfddadb9c8
+      internalID: -6314967123438354692
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_2
+      rect:
+        serializedVersion: 2
+        x: 755
+        y: 720
+        width: 109
+        height: 148
+      alignment: 9
+      pivot: {x: 0.30275229, y: 0.09459459}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fd24743f9edc5cd710eeafe8781ae74
+      internalID: -2469857534898686077
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_3
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 870
+        width: 68
+        height: 149
+      alignment: 9
+      pivot: {x: 0.47058824, y: 0.09395973}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21a08547b5d03bf88550b304df5eed05
+      internalID: -7772317331063370827
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_4
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 1019
+        width: 64
+        height: 152
+      alignment: 9
+      pivot: {x: 0.48437500, y: 0.07236842}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fd551e17963288767da98ff7f23ecf6
+      internalID: 5081348203604450309
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_east_5
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1021
+        width: 57
+        height: 153
+      alignment: 9
+      pivot: {x: 0.56140351, y: 0.05228758}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ada747435aec85897e825a3129827f8
+      internalID: -6650987004820448160
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 429
+        width: 111
+        height: 144
+      alignment: 9
+      pivot: {x: 0.29729730, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63a639f72f8b99d3025de3100d10943c
+      internalID: -5283628161543674601
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 714
+        y: 429
+        width: 129
+        height: 144
+      alignment: 9
+      pivot: {x: 0.29457364, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16fe08b03cba5bc31ba6bf5ab2eb994f
+      internalID: 4635076904357034678
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 588
+        y: 429
+        width: 126
+        height: 144
+      alignment: 9
+      pivot: {x: 0.31746032, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89048e7991b45b03b6dc1b34255daf71
+      internalID: -1458930805324262452
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 428
+        width: 124
+        height: 145
+      alignment: 9
+      pivot: {x: 0.30645161, y: 0.06206897}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7b45abe5f52cc40c209c306872f31c3
+      internalID: -8748125844732498099
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 573
+        width: 105
+        height: 146
+      alignment: 9
+      pivot: {x: 0.34285714, y: 0.04109589}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 611c293d2245c1e2bbf641c1ebb80907
+      internalID: -1736847752559477323
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 873
+        width: 73
+        height: 152
+      alignment: 9
+      pivot: {x: 0.50684932, y: 0.03289474}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e0d9046501782b3471002c3f3ae6f1a
+      internalID: 7750734819672244526
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_0
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 3
+        width: 146
+        height: 141
+      alignment: 9
+      pivot: {x: 0.39041096, y: 0.04964539}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53aec0104a8736d1a96f2777342433d1
+      internalID: 4526290439679890663
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 143
+        width: 153
+        height: 143
+      alignment: 9
+      pivot: {x: 0.36601307, y: 0.05594406}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5ed2ff5e6bd2d38312f3dd538e13052
+      internalID: -705714964157121140
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_2
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 286
+        width: 152
+        height: 143
+      alignment: 9
+      pivot: {x: 0.36842105, y: 0.05594406}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 554f911c7020b15632f2c087f8daa0a1
+      internalID: -3928327151908225034
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_3
+      rect:
+        serializedVersion: 2
+        x: 573
+        y: 144
+        width: 152
+        height: 142
+      alignment: 9
+      pivot: {x: 0.36184211, y: 0.04929577}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24bdd06cc7e97f9cc941e1c1fa41c6d3
+      internalID: 2539803619257961969
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_4
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 1174
+        width: 111
+        height: 158
+      alignment: 9
+      pivot: {x: 0.31531532, y: 0.03164557}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d27fd9afb5bd5417fe6d75aef02dd55
+      internalID: 7953096767710026275
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north_5
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 1171
+        width: 65
+        height: 165
+      alignment: 9
+      pivot: {x: 0.43076923, y: 0.03030303}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83d61af129580cbca2cab0b7da485a88
+      internalID: -5340685704563115865
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 429
+        width: 123
+        height: 144
+      alignment: 9
+      pivot: {x: 0.55284553, y: 0.08333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41cc6577a1bd2c27133c7183f568e13d
+      internalID: 1215295289882189558
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 573
+        width: 115
+        height: 146
+      alignment: 9
+      pivot: {x: 0.58260870, y: 0.08219178}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bf9754f0d405c4119e6a31cd6fca3ee
+      internalID: -2887975590570842728
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 573
+        width: 110
+        height: 146
+      alignment: 9
+      pivot: {x: 0.52727273, y: 0.08219178}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0049160408b252482a929afbd27b0a8d
+      internalID: 1026717971056815491
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 573
+        width: 110
+        height: 146
+      alignment: 9
+      pivot: {x: 0.51818182, y: 0.08219178}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03f01c8215767401ed57992a9e8893a3
+      internalID: 4777870811227800865
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 1507
+        width: 72
+        height: 184
+      alignment: 9
+      pivot: {x: 0.43055556, y: 0.04891304}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c605d9cde3828114105f4de3fe67dda1
+      internalID: -4672883718437339668
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 1503
+        width: 46
+        height: 178
+      alignment: 9
+      pivot: {x: 0.47826087, y: 0.03932584}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3676a934121e3b777181909aeea512bb
+      internalID: 746511294596039668
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_0
+      rect:
+        serializedVersion: 2
+        x: 661
+        y: 1019
+        width: 116
+        height: 155
+      alignment: 9
+      pivot: {x: 0.71551724, y: 0.09677419}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e75d02415933e8ffa415acb51dba9125
+      internalID: 4918831350769967722
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_1
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 868
+        width: 123
+        height: 152
+      alignment: 9
+      pivot: {x: 0.71544715, y: 0.09868421}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67843f65f1a0d86ec67f00d1a3ee0ebd
+      internalID: -3369089764436728881
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_2
+      rect:
+        serializedVersion: 2
+        x: 777
+        y: 1018
+        width: 109
+        height: 153
+      alignment: 9
+      pivot: {x: 0.68807339, y: 0.09803922}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e62e956532ab455bfba79346f31712c
+      internalID: -4103235708800688965
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1017
+        width: 68
+        height: 152
+      alignment: 9
+      pivot: {x: 0.52941176, y: 0.09210526}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d77d970e8fb4987436dd899fe7d9736a
+      internalID: 3862932597335559100
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_4
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 1690
+        width: 64
+        height: 190
+      alignment: 9
+      pivot: {x: 0.51562500, y: 0.05789474}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef59d5e57f7b36a6d1d39bd54f7f8dcb
+      internalID: -585895749357966418
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_west_5
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 1510
+        width: 56
+        height: 181
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.04419890}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e563536ab3f8a89e5d8f687e73dab45a
+      internalID: -8171420155328970513
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 287
+        width: 111
+        height: 142
+      alignment: 9
+      pivot: {x: 0.70270270, y: 0.07746479}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 716ee0478777ba14200523b38f74dc5e
+      internalID: 4242891179398594388
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 144
+        width: 129
+        height: 142
+      alignment: 9
+      pivot: {x: 0.70542636, y: 0.07746479}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06497e79fa4f1da7fda8a7b0fbc68171
+      internalID: -2788861212777015819
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 145
+        width: 126
+        height: 142
+      alignment: 9
+      pivot: {x: 0.68253968, y: 0.07746479}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b28f21ebb51cb59e7f117b28da16a141
+      internalID: -7049065992588073576
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 286
+        width: 125
+        height: 143
+      alignment: 9
+      pivot: {x: 0.68800000, y: 0.07692308}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62d3250ede10d02956a76ba0ee125cc5
+      internalID: -5536683191702198409
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 1333
+        width: 105
+        height: 170
+      alignment: 9
+      pivot: {x: 0.65714286, y: 0.05294118}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b52a19f1ed98ca50efca066b417de23d
+      internalID: -7354653379814947372
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beaconkeeper_skill3_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 1336
+        width: 73
+        height: 172
+      alignment: 9
+      pivot: {x: 0.49315068, y: 0.04069767}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a67e8b2a952d86984b8fb9c52a75eca
+      internalID: 2056192312690825872
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      beaconkeeper_skill2_south_0: -4198693058780907314
+      beaconkeeper_skill2_south_1: -741376638585847598
+      beaconkeeper_skill2_south_2: 3474201497307552839
+      beaconkeeper_skill2_south_3: 6525241896895536963
+      beaconkeeper_skill2_south_4: 172891460283083485
+      beaconkeeper_skill2_south_5: 3864416040096288516
+      beaconkeeper_skill2_south-east_0: -836366718615085592
+      beaconkeeper_skill2_south-east_1: 7412816493992388467
+      beaconkeeper_skill2_south-east_2: 5034137918068995545
+      beaconkeeper_skill2_south-east_3: -4411084072104073801
+      beaconkeeper_skill2_south-east_4: 4575510822097626957
+      beaconkeeper_skill2_south-east_5: 3582934658380870722
+      beaconkeeper_skill2_east_0: -2677756032904356014
+      beaconkeeper_skill2_east_1: -180755681277966989
+      beaconkeeper_skill2_east_2: -2353008963730208789
+      beaconkeeper_skill2_east_3: -6695826667800971249
+      beaconkeeper_skill2_east_4: -5695257626381467515
+      beaconkeeper_skill2_east_5: 1212255815356952309
+      beaconkeeper_skill2_north-east_0: 3437249790518409104
+      beaconkeeper_skill2_north-east_1: -8220192527960156455
+      beaconkeeper_skill2_north-east_2: -4470999994650542258
+      beaconkeeper_skill2_north-east_3: 2107011359370634914
+      beaconkeeper_skill2_north-east_4: -8285819294808026030
+      beaconkeeper_skill2_north-east_5: 4506670699280643493
+      beaconkeeper_skill2_north_0: 7278187215236073664
+      beaconkeeper_skill2_north_1: 6863699996725707621
+      beaconkeeper_skill2_north_2: -2789779693064660909
+      beaconkeeper_skill2_north_3: -1045159293649450242
+      beaconkeeper_skill2_north_4: 3628815505475174679
+      beaconkeeper_skill2_north_5: 5285784139952230720
+      beaconkeeper_skill2_north-west_0: -5357412308203115816
+      beaconkeeper_skill2_north-west_1: 922317484558329882
+      beaconkeeper_skill2_north-west_2: -8982237767748650564
+      beaconkeeper_skill2_north-west_3: 1073742514271219730
+      beaconkeeper_skill2_north-west_4: 7566946530759100045
+      beaconkeeper_skill2_north-west_5: 6555786841140148229
+      beaconkeeper_skill2_west_0: 5825409666305751967
+      beaconkeeper_skill2_west_1: -9096352471803447861
+      beaconkeeper_skill2_west_2: -5448949700749918329
+      beaconkeeper_skill2_west_3: 6758917009738731454
+      beaconkeeper_skill2_west_4: -1963742345499908309
+      beaconkeeper_skill2_west_5: -596560991865185696
+      beaconkeeper_skill2_south-west_0: -8340722096286647492
+      beaconkeeper_skill2_south-west_1: 8800443689621225181
+      beaconkeeper_skill2_south-west_2: 4880309148419829069
+      beaconkeeper_skill2_south-west_3: -8348262731586592058
+      beaconkeeper_skill2_south-west_4: 2975678205876797068
+      beaconkeeper_skill2_south-west_5: -1050319227119291276
+      beaconkeeper_skill3_south_0: -6569120021873765960
+      beaconkeeper_skill3_south_1: 2289623317850103307
+      beaconkeeper_skill3_south_2: 8071856790702086626
+      beaconkeeper_skill3_south_3: -8934786153346971277
+      beaconkeeper_skill3_south_4: -3449720242134578262
+      beaconkeeper_skill3_south_5: -1213623176110471908
+      beaconkeeper_skill3_south-east_0: 3372546052898084274
+      beaconkeeper_skill3_south-east_1: 795720082319229872
+      beaconkeeper_skill3_south-east_2: 9035221303946641573
+      beaconkeeper_skill3_south-east_3: -4436274258895673538
+      beaconkeeper_skill3_south-east_4: 5471872862953046896
+      beaconkeeper_skill3_south-east_5: -298374702280355669
+      beaconkeeper_skill3_east_0: 6633546976700947063
+      beaconkeeper_skill3_east_1: -6314967123438354692
+      beaconkeeper_skill3_east_2: -2469857534898686077
+      beaconkeeper_skill3_east_3: -7772317331063370827
+      beaconkeeper_skill3_east_4: 5081348203604450309
+      beaconkeeper_skill3_east_5: -6650987004820448160
+      beaconkeeper_skill3_north-east_0: -5283628161543674601
+      beaconkeeper_skill3_north-east_1: 4635076904357034678
+      beaconkeeper_skill3_north-east_2: -1458930805324262452
+      beaconkeeper_skill3_north-east_3: -8748125844732498099
+      beaconkeeper_skill3_north-east_4: -1736847752559477323
+      beaconkeeper_skill3_north-east_5: 7750734819672244526
+      beaconkeeper_skill3_north_0: 4526290439679890663
+      beaconkeeper_skill3_north_1: -705714964157121140
+      beaconkeeper_skill3_north_2: -3928327151908225034
+      beaconkeeper_skill3_north_3: 2539803619257961969
+      beaconkeeper_skill3_north_4: 7953096767710026275
+      beaconkeeper_skill3_north_5: -5340685704563115865
+      beaconkeeper_skill3_north-west_0: 1215295289882189558
+      beaconkeeper_skill3_north-west_1: -2887975590570842728
+      beaconkeeper_skill3_north-west_2: 1026717971056815491
+      beaconkeeper_skill3_north-west_3: 4777870811227800865
+      beaconkeeper_skill3_north-west_4: -4672883718437339668
+      beaconkeeper_skill3_north-west_5: 746511294596039668
+      beaconkeeper_skill3_west_0: 4918831350769967722
+      beaconkeeper_skill3_west_1: -3369089764436728881
+      beaconkeeper_skill3_west_2: -4103235708800688965
+      beaconkeeper_skill3_west_3: 3862932597335559100
+      beaconkeeper_skill3_west_4: -585895749357966418
+      beaconkeeper_skill3_west_5: -8171420155328970513
+      beaconkeeper_skill3_south-west_0: 4242891179398594388
+      beaconkeeper_skill3_south-west_1: -2788861212777015819
+      beaconkeeper_skill3_south-west_2: -7049065992588073576
+      beaconkeeper_skill3_south-west_3: -5536683191702198409
+      beaconkeeper_skill3_south-west_4: -7354653379814947372
+      beaconkeeper_skill3_south-west_5: 2056192312690825872
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

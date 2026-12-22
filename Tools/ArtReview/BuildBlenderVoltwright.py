@@ -10,7 +10,8 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/voltwright-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-12-06/voltwright-blender-01/tess-coil.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,
+                     skill2,skill3
     --samples N      Cycles samples per render pixel (default 10)
     --preview        only the first frame of each clip (--frame N: that frame instead)
     --no-render      build and save the .blend, render nothing
@@ -40,7 +41,9 @@ wrench hand points at the target; the cast is an Overclock - the wrench raised, 
 puffed up (docs/44 lists Overclock among Tess's skills; the hero's skill 1 raises AbilityController.Used, which plays
 the Cast clip). Glows the sprite cannot hold - Pip's light, the muzzle's flash, the coil's flare - are recorded per
 frame in frames.json (where they project and how hard) and laid on as soft halos by PackVoltwrightSprites.py, as Ilya's
-crucible is.
+crucible is. Two optional clips joined them on 2026-12-22, each the pose of a skill at its press: skill2, the Barrage (down
+on one knee, an ear covered, the wrench planted, the mortar thumping out three shells), and skill3, the Coil Anchor (bent
+over a small coil on claws, pressed and wrenched into the floor, lightning running out from it).
 """
 import bpy
 import json
@@ -96,6 +99,8 @@ CLIPS = {  # frames, frames a second, loops: RenderedMotion's timings
     'cast': (5, 14.0, False),        # Overclock: 0.36 s, Ilya's cast timing
     'hit': (3, 20.0, False),
     'death': (5, 9.0, False),
+    'skill2': (6, 14.0, False),      # the Barrage: 0.43 s, the damage lands at the press (its first frame)
+    'skill3': (6, 14.0, False),      # the Coil Anchor: the same clock
 }
 
 wanted_facings = option('--facings')
@@ -1266,14 +1271,63 @@ def build_wrench():
     sphere('Wrench worm', c - d * WRENCH_JAW * 0.6 + k * 0.026, (0.01, 0.01, 0.01), 6, 10)
 
 
+ANCHOR_SIZE = 1.2
+ANCHOR_AT = V(0.0, -0.37, 0.0)     # where the Coil Anchor stands on the floor, ahead of the feet
+
+
+def build_salvo():
+    """The Barrage's shells in the air over the muzzle, three stations up the lob, each a molten ball on a tail of fire;
+    shown only on its frames. They ride the mortar."""
+    for name, start, side, radius, tail in (('near', 0.23, 0.02, 0.055, 0.14), ('mid', 0.44, -0.035, 0.053, 0.19),
+                                            ('far', 0.64, 0.03, 0.05, 0.2)):
+        across = AIM_REST.cross(V(0, 0, 1)).normalized()
+        c = MUZZLE_REST + AIM_REST * start + across * side
+        sphere('Salvo ' + name, c, (radius,) * 3, 8, 14)
+        tube('Salvo %s tail' % name, [c, c - AIM_REST * tail * 0.5, c - AIM_REST * tail],
+             [radius * 0.85, radius * 0.5, 0.002], 8)
+
+
+def build_anchor():
+    """The Coil Anchor: a small copper coil round a cyan core on three iron claws, a hexagonal head for the wrench; and the
+    lightning running out over the floor from it, two sets. Shown only on its frames."""
+    a = ANCHOR_AT
+    lathe('Anchor spike', [(0.004, 0.0), (0.02, 0.05), (0.05, 0.085), (0.062, 0.1), (0.062, 0.12), (0.05, 0.128)], a,
+          V(0, 0, 1), 16, cap_end=True)
+    for k in range(3):
+        t = math.radians(90 + 120 * k)
+        d = V(math.cos(t), math.sin(t), 0)
+        tube('Anchor claw %d' % k, [a + d * 0.05 + V(0, 0, 0.1), a + d * 0.105 + V(0, 0, 0.095), a + d * 0.14 + V(0, 0, 0.012)],
+             [0.017, 0.015, 0.007], 8, twist_ref=V(-d.y, d.x, 0))
+    lathe('Anchor core', [(0.042, 0.12), (0.042, 0.26)], a, V(0, 0, 1), 14, cap_end=True)
+    path = []
+    for i in range(71):
+        t = i / 70
+        th = 2 * math.pi * 2.5 * t
+        path.append(a + V(math.cos(th) * 0.062, math.sin(th) * 0.062, lerp(0.135, 0.255, t)))
+    tube('Anchor coil', path, [0.0125] * len(path), 8)
+    lathe('Anchor cap', [(0.05, 0.256), (0.056, 0.262), (0.056, 0.274), (0.03, 0.28)], a, V(0, 0, 1), 16, cap_end=True)
+    lathe('Anchor head', [(0.034, 0.278), (0.034, 0.318), (0.026, 0.324)], a, V(0, 0, 1), 6, cap_end=True)
+    rng = random.Random(41)
+    for group, turn in (('A', 0.0), ('B', 29.0)):
+        for k in range(6):
+            t = math.radians(turn + 60 * k)
+            d = V(math.cos(t), math.sin(t), 0)
+            reach = (0.34, 0.26)[k % 2]
+            path = [q if i == 0 else V(q.x, q.y, 0.014) for i, q in
+                    enumerate(zigzag(a + d * 0.1 + V(0, 0, 0.05), a + d * reach + V(0, 0, 0.014), 6, 0.026, rng))]
+            tube('Floor arc %s %d' % (group, k), path, [lerp(0.011, 0.005, i / (len(path) - 1)) for i in range(len(path))], 6)
+
+
 build_body()
 build_vest()
 build_pack()
 build_pip()
 build_arcs()
 build_wrench()
+build_salvo()
+build_anchor()
 
-TOGGLED = [n for n in PARTS if n.startswith(('Flash', 'Shell', 'Smoke', 'Arc '))]
+TOGGLED = [n for n in PARTS if n.startswith(('Flash', 'Shell', 'Smoke', 'Arc ', 'Salvo', 'Anchor', 'Floor arc'))]
 
 
 def material_of(name):
@@ -1289,6 +1343,8 @@ def material_of(name):
         'Coil cap': 'copper', 'Coil lead': 'copper', 'Pip terminal': 'copper', 'Mortar post': 'iron',
         'Mortar barrel': 'iron', 'Mortar mouth': 'molten', 'Shell': 'shell', 'Smoke': 'smoke', 'Pip': 'pip',
         'Pip eye L': 'pip-eye', 'Pip eye R': 'pip-eye', 'Wrench grip': 'leather',
+        'Salvo near': 'shell', 'Salvo mid': 'shell', 'Salvo far': 'shell', 'Anchor core': 'coil-core',
+        'Anchor coil': 'copper', 'Anchor cap': 'copper', 'Anchor head': 'steel',
     }
     if name in exact:
         return exact[name]
@@ -1300,7 +1356,7 @@ def material_of(name):
                         ('Vest skirt', 'skirt'), ('Pouch', 'leather'), ('Tool handle', 'copper'),
                         ('Pack strap', 'leather'), ('Strap rivet', 'copper'), ('Pack band', 'copper'),
                         ('Trunnion', 'copper'), ('Barrel band', 'copper'), ('Flash', 'flash'), ('Pip spark', 'spark'),
-                        ('Arc', 'arc'), ('Wrench', 'steel')):
+                        ('Arc', 'arc'), ('Wrench', 'steel'), ('Salvo', 'flash'), ('Floor arc', 'arc'), ('Anchor', 'iron')):
         if name.startswith(prefix):
             return key
     raise RuntimeError('No material for ' + name)
@@ -1313,7 +1369,8 @@ NO_CONTOUR = {'Nose', 'Mouth', 'Brow L', 'Brow R', 'Lens L', 'Lens R', 'Pupil L'
               'Belt buckle', 'Tool buckle', 'Chest buckle', 'Coil core', 'Mortar mouth', 'Pip', 'Pip eye L', 'Pip eye R',
               'Shell', 'Vial'} | {n for n in PARTS if n.startswith(('Boot buckle', 'Boot strap', 'Knee stud', 'Pad rivet',
                                                                    'Strap rivet', 'Flash', 'Pip spark', 'Arc ',
-                                                                   'Tool handle'))}
+                                                                   'Tool handle', 'Salvo', 'Floor arc',
+                                                                   'Anchor core'))}
 SUBDIVIDE = {'Head', 'Hair', 'Curls', 'Puff', 'Shirt', 'Vest body', 'Vest skirt L', 'Vest skirt R', 'Collar',
              'Sleeve L', 'Sleeve R', 'Glove L', 'Glove R', 'Leg L', 'Leg R', 'Boot L', 'Boot R', 'Foot L', 'Foot R',
              'Kerchief', 'Kerchief fold', 'Neck', 'Pack', 'Coil', 'Coil lead', 'Pip', 'Knee pad L', 'Knee pad R',
@@ -1355,6 +1412,7 @@ bone('puff', tuple(PUFF_ROOT), tuple(PUFF_ROOT + V(0, 0.02, 0.08)), 'head')
 bone('mortar', tuple(MORTAR_PIVOT), tuple(MORTAR_PIVOT + AIM_REST * BARREL), 'chest')
 bone('smoke', tuple(MUZZLE_FIRE), tuple(MUZZLE_FIRE + V(0, 0, 0.06)), 'chest')
 bone('pip', tuple(PIP_C), tuple(PIP_C + V(0, 0, 0.05)), 'chest')
+bone('anchor', tuple(ANCHOR_AT), tuple(ANCHOR_AT + V(0, 0, 0.1)), 'root')
 for side, s in ((1, 'L'), (-1, 'R')):
     sh = SHOULDER if side > 0 else mirror_x(SHOULDER)
     el = ELBOW if side > 0 else mirror_x(ELBOW)
@@ -1390,11 +1448,13 @@ for pb in RIG.pose.bones:
 
 # ---- Weights: computed from the geometry, never painted ----
 CHEST_PARTS = ('Pack', 'Coil', 'Pip terminal', 'Mortar post', 'Arc ')
-MORTAR_PARTS = ('Mortar barrel', 'Barrel band', 'Mortar mouth', 'Trunnion', 'Flash', 'Shell')
+MORTAR_PARTS = ('Mortar barrel', 'Barrel band', 'Mortar mouth', 'Trunnion', 'Flash', 'Shell', 'Salvo')
 
 
 def weights_for(name, co):
     x, y, z = co
+    if name.startswith(('Anchor', 'Floor arc')):
+        return {'anchor': 1.0}
     if name in ('Puff', 'Hair band'):
         return {'puff': 1.0}
     if name in HEAD_PARTS:
@@ -1561,6 +1621,7 @@ class Pose:
         self.show = set()         # the toggled parts (flash, shell, smoke, arcs) this frame shows
         self.pip_tilt = 0.0       # Pip's nod and wobble, degrees, on top of facing the camera
         self.pip_turn = 0.0
+        self.anchor_glow = 1.0    # the halo round the planted anchor, on the frames its lightning runs
 
     def add(self, bone_name, m):
         self.rot[bone_name] = m @ self.rot.get(bone_name, Matrix.Identity(3))
@@ -1697,7 +1758,7 @@ def glow_points(pose):
     solver.solve()
     G = solver.G
     return {'pip': G['pip'] @ PIP_C, 'muzzle': G['mortar'] @ (MUZZLE_REST + AIM_REST * 0.03),
-            'coil': G['chest'] @ COIL_MID}
+            'coil': G['chest'] @ COIL_MID, 'anchor': G['anchor'] @ (ANCHOR_AT + V(0, 0, 0.12))}
 
 
 def apply(pose):
@@ -1952,6 +2013,126 @@ def cast(k, n):
     return p
 
 
+# The Barrage (skill 2): three shells thumped out one after another. Not the strike's upright shot: Tess drops to one knee
+# under the pack, plants the wrench as a prop, claps a hand over an ear and lets the mortar go - low body, a tall plume of
+# molten shells over it, the most in the air on the third frame.
+BARRAGE_KEYS = [
+    dict(low=1.0, kick=1.0, flash='Flash big', shells=('Salvo near',), smoke=0.0, recoil=0.03, aim=1.0, molten=2.4, ear=1.0),
+    dict(low=1.0, kick=0.6, flash='Flash big', shells=('Salvo near', 'Salvo mid'), smoke=0.0, recoil=0.016, aim=1.0, molten=2.4, ear=1.0),
+    dict(low=1.0, kick=1.0, flash='Flash big', shells=('Salvo near', 'Salvo mid', 'Salvo far'), smoke=0.0, recoil=0.035, aim=1.0,
+         molten=2.4, ear=1.0),
+    dict(low=0.95, kick=0.4, flash=None, shells=(), smoke=0.75, recoil=0.012, aim=0.95, molten=1.7, ear=0.9),
+    dict(low=0.5, kick=0.1, flash=None, shells=(), smoke=1.0, recoil=0.0, aim=0.6, molten=1.3, ear=0.35),
+    dict(low=0.12, kick=0.0, flash=None, shells=(), smoke=0.0, recoil=0.0, aim=0.2, molten=1.05, ear=0.0),
+]
+BARRAGE_LOB = V(-0.12, -0.3, 0.95).normalized()
+REST_WRENCH = (V(-0.192, -0.05, 0.558), V(-0.26, -0.2, -0.94), V(-0.9, 0.25, 0.0))
+REST_LEFT = (V(0.205, -0.03, 0.572), V(0.24, -0.12, -0.96), V(0.9, 0.3, 0.1))
+
+
+def between(a, b, t):
+    return [u.lerp(v, t) for u, v in zip(a, b)]
+
+
+def skill2(k, n):
+    c = BARRAGE_KEYS[k]
+    p = stance()
+    low, kick = c['low'], c['kick']
+    p.offset = V(-0.01, 0.02 * low, -0.2 * low - 0.014 * kick)
+    p.add('spine', rot(x=3 * low + 4 * kick))
+    p.add('chest', rot(x=4 * low + 4 * kick, y=-3 * kick))
+    p.add('head', rot(x=8 * low + 5 * kick, y=7 * low, z=6 * low))
+    p.feet['R'] = (V(-0.075, -0.03, ANKLE_Z).lerp(V(-0.1, 0.2, 0.075), low), 62 * low, -14)
+    p.feet['L'] = (V(0.09, 0.05, ANKLE_Z).lerp(V(0.13, -0.13, ANKLE_Z), low), 0, lerp(18, 22, low))
+    pos, along, knuckles = between(REST_WRENCH, (V(-0.27, -0.2, 0.42), V(-0.16, -0.22, -0.96), V(-0.9, 0.2, 0.1)), low)
+    p.hands['R'] = (pos, held('R', along, knuckles), (-0.9, 0.5, 0.1))
+    pos, along, knuckles = between(REST_LEFT, (V(0.17, -0.1, 0.835), V(-0.1, -0.1, 1.0), V(1.0, 0.1, 0.1)), c['ear'])
+    p.hands['L'] = (pos, held('L', along, knuckles), (0.9, 0.1, -0.35))
+    if c['aim'] >= 1.0:
+        # Fired nearly straight up, however the body bends: the lob that drops three shells on one point.
+        solver = Solver(p)
+        solver.solve()
+        turn = solver.W['chest'].inverted() @ AIM_REST.rotation_difference(BARRAGE_LOB).to_matrix()
+        p.rot['mortar'] = turn
+        p.move['mortar'] = -(turn @ AIM_REST) * c['recoil']
+    else:
+        aim_mortar(p, c['aim'] * 0.5, c['recoil'])
+    if c['flash']:
+        p.show.add(c['flash'])
+    p.show.update(c['shells'])
+    if c['smoke'] > 0:
+        p.show.add('Smoke')
+        p.scale['smoke'] = lerp(0.7, 1.6, c['smoke'])
+        p.move['smoke'] = V(0, 0.01 * c['smoke'], 0.05 * c['smoke'])
+    p.glow['molten'] = c['molten']
+    p.glow['flash'] = 1.6
+    pip_life(p, k, n, bob=0.006)
+    p.move['pip'] = p.move['pip'] + V(0, 0, 0.022 * kick)
+    p.pip_tilt += 12 * kick
+    p.add('puff', rot(x=[-8, 4, -8, 5, 2, 0][k]))
+    for s, sign in (('L', 1), ('R', -1)):
+        p.add('coat_back1.' + s, rot(x=14 * low + 4 * kick, y=-7 * sign * low))
+        p.add('coat_front1.' + s, rot(x=-16 * low, y=-8 * sign * low))
+    return p
+
+
+# The Coil Anchor (skill 3): the coil planted at the feet. Tess folds over it in a wide squat, the free hand pressing its cap
+# down, the wrench on its head swung round, the wrench's bar out to the side and never across the face; the
+# lightning leaves along the floor. The game's ring marks the anchor's life after the clip.
+ANCHOR_KEYS = [
+    dict(low=1.0, turn=0.0, arcs=('Floor arc A',), glow=1.0, core=2.6, hold=1.0, sink=0.0),
+    dict(low=1.0, turn=0.6, arcs=('Floor arc A', 'Floor arc B'), glow=1.6, core=3.0, hold=1.0, sink=0.012),
+    dict(low=1.0, turn=1.0, arcs=('Floor arc B',), glow=1.4, core=2.8, hold=1.0, sink=0.02),
+    dict(low=0.95, turn=1.0, arcs=('Floor arc A',), glow=1.0, core=2.2, hold=1.0, sink=0.02),
+    dict(low=0.5, turn=0.0, arcs=(), glow=0.0, core=1.6, hold=0.0, sink=0.02),
+    dict(low=0.14, turn=0.0, arcs=(), glow=0.0, core=1.0, hold=0.0, sink=None),
+]
+
+
+def skill3(k, n):
+    c = ANCHOR_KEYS[k]
+    p = stance()
+    low = c['low']
+    p.offset = V(0.0, 0.06 * low, -0.17 * low)
+    p.add('pelvis', rot(x=14 * low))
+    p.add('spine', rot(x=12 * low))
+    p.add('chest', rot(x=12 * low, z=-8 * low * (1 - c['turn'])))
+    p.add('neck', rot(x=-8 * low))
+    p.add('head', rot(x=-14 * low, z=5 * low))
+    p.feet['R'] = (V(-0.075, -0.03, ANKLE_Z).lerp(V(-0.19, -0.02, ANKLE_Z), low), 0, lerp(-14, -34, low))
+    p.feet['L'] = (V(0.09, 0.05, ANKLE_Z).lerp(V(0.19, 0.05, ANKLE_Z), low), 0, lerp(18, 38, low))
+    if c['hold'] > 0:
+        head = ANCHOR_AT + V(0, 0, 0.3 * ANCHOR_SIZE - c['sink'])
+        a = math.radians(lerp(144, 162, c['turn']))       # the bar's bearing from the anchor: her right, swung round to the front
+        out = V(math.cos(a), math.sin(a), 0.16).normalized()
+        reach = WRENCH_REACH + WRENCH_JAW + 0.012
+        p.hands['R'] = (head + out * reach, held('R', -out, V(0, 0, 1)), (-0.9, 0.5, 0.3))
+        p.hands['L'] = (head + V(0.03, 0.015, 0.075), held('L', V(-0.35, -0.6, -0.7), V(0.5, -0.4, 0.75)), (0.9, 0.5, 0.2))
+    else:
+        t = low * 1.2
+        pos, along, knuckles = between(REST_WRENCH, (V(-0.28, -0.22, 0.45), V(-0.5, -0.5, -0.7), V(-0.9, 0.2, 0.2)), t)
+        p.hands['R'] = (pos, held('R', along, knuckles), (-0.7, 0.7, -0.2))
+        pos, along, knuckles = between(REST_LEFT, (V(0.17, -0.26, 0.5), V(0.1, -0.6, -0.8), V(0.8, 0.2, 0.4)), t)
+        p.hands['L'] = (pos, held('L', along, knuckles), (0.7, 0.7, -0.2))
+    if c['sink'] is not None:
+        p.show.add('Anchor')
+        p.scale['anchor'] = ANCHOR_SIZE
+        p.move['anchor'] = V(0, 0, -c['sink'])
+    p.show.update(c['arcs'])
+    p.anchor_glow = c['glow']
+    p.glow['coil'] = c['core']
+    p.glow['arc'] = 1.6
+    p.glow['lens'] = 1.0 + 0.4 * (c['core'] - 1)
+    pip_life(p, k, n, bob=0.006)
+    p.scale['pip'] = [1.25, 1.35, 1.3, 1.15, 1.05, 1.0][k]
+    p.glow['pip'] = [1.3, 1.5, 1.4, 1.2, 1.0, 1.0][k]
+    p.add('puff', rot(x=[8, 4, 2, 0, -3, 0][k]))
+    for s, sign in (('L', 1), ('R', -1)):
+        p.add('coat_back1.' + s, rot(x=10 * low, y=-9 * sign * low))
+        p.add('coat_front1.' + s, rot(x=-14 * low, y=-13 * sign * low))
+    return p
+
+
 def hit(k, n):
     """A flinch: the chest snaps back and the head turns from the blow, the hips give, the arms fly up and out, the
     tails whip forward a beat late, the coil flickers and Pip jumps; then back to the stance."""
@@ -2033,7 +2214,7 @@ def death(k, n):
 
 
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death}
+              'death': death, 'skill2': skill2, 'skill3': skill3}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2123,6 +2304,10 @@ def glow_record(pose):
     out = {'pip': dict(at=screen(at['pip']), strength=round(pose.glow['pip'] * pose.scale.get('pip', 1.0), 4))}
     if 'Flash big' in pose.show or 'Flash small' in pose.show:
         out['muzzle'] = dict(at=screen(at['muzzle']), strength=1.0 if 'Flash big' in pose.show else 0.55)
+    if any(name.startswith('Floor arc') for name in pose.show):
+        # The packer lays halos over the figure: seen from behind, the body stands between, so the anchor's fades with it.
+        behind = smooth(0.0, 0.37, (rig_matrix() @ at['anchor']).y)
+        out['anchor'] = dict(at=screen(at['anchor']), strength=round(pose.anchor_glow * (1 - 0.85 * behind), 4))
     if pose.glow['coil'] > 1.25:
         out['coil'] = dict(at=screen(at['coil']), strength=round(pose.glow['coil'], 4))
     return out
