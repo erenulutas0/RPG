@@ -4,14 +4,12 @@ docs/73 task 47. docs/77's lead note: the Vanguard, Ilya and Nix fight the gate 
 docs/69 heroes fight every gate boss in 34-43 s. The task: read docs/70's g3h on the whole climb against today, and if g3h alone does
 not bring the docs/69 heroes into the band, at most two per-hero gate-boss shares.
 
-> **Status: read on the exploration seeds 1-2000 (2026-12-17).** g3h, and both candidates, sized from g3h by section 3's rule before
-> their reads. **The answer:** g3h alone brings Orr and Tess to the band's lower edge, and leaves Sable under it on floors 1-3
-> (sections 5-6). Candidate B (`own=`) brings all three in on floors 1-3 and passes docs/56's bar on the six heroes together.
-> Candidate A (`sig=`) fails the clumsy cohort. Either share costs Sable most of what it costs. Floors 4-5 under g3h stand on a
-> translated frame that was never fitted. It puts the other three's floor-5 fight at 76-79 s, and the docs/69 three's
-> at 67-75 s once a share is on (section 7). **Recommendation**
-> (section 8): fit that frame first, then confirm today, `aa-f1`, g3h and B once on 32001-35200. Not run: the full `dotnet test`.
-> The default batch's byte gate passes (section 4).
+> **Status: second round read on the exploration seeds 1-2000 (2026-12-22, section 9). Nothing applied, nothing confirmed.**
+> Floors 4-5's g3h frame is fitted: Nine's health share 4.4, the Astronomer's 3.7. On it, **candidate C** (g3h for everyone, and a
+> gate-boss share of 0.75 on Sable alone) puts all six heroes' careful fights at 45-61 s on all five floors and passes docs/56 on
+> every cohort. Candidate B passes too, at a higher cost to Tess and Sable. **The candidate to confirm is C** (section 9.5: the
+> commands, the cost, and a paragraph for the owner).
+> The first round (2026-12-17) is sections 1-8. Its candidate A failed the clumsy cohort. Section 8's advice is replaced by 9.5.
 
 ## 1. What is built
 
@@ -356,3 +354,175 @@ about 55 s with health about x1.37 on floor 4 and x1.19 on floor 5, against the 
 5. **If the lead does not want Sable to pay:**
    - Orr and Tess are already at the band's edge under g3h alone, so B on Sable only is the obvious next design.
    - It would need its own written reason and would count against this round's two candidates (docs/56 rule 4). Not read here.
+
+## 9. The fit of floors 4-5 and the second round (2026-12-22)
+
+### 9.1 Written before the reads
+
+**The tools.** `Tools/BossBand/`: `read_parts.py` (the read in parts), `size.py`, `band.py`. They give sections 4-6's
+numbers from the same CSVs (checked: the same tables, `band.py` with the deaths by floor added).
+
+**The words.** `nine=S:H` and `astro=S:H` after `g3h` set one new floor's gate: the health share S, and the harm H on its blow and
+its own weapon against today's.
+
+**The fit's rule.**
+- The health: with B on the docs/69 three, all six careful P50s inside 45-65 s on floors 4 and 5, with room at both edges. Of
+  the shares that do so, the smaller one, since a longer fight costs careful deaths there (section 7).
+- The harm: docs/70 section 7's rule for floors 1-3, 0.7 over the health's ratio. It is what 0.45 was for x1.5.
+
+**The candidates of this round, two:**
+- **B**, `own=orr:0.77,tess:0.68,sable:0.57`, as sized in section 6 (its sizing stands on floor 2, which the fit does not touch).
+- **C**, `own=sable:0.75`: a share only for the hero whose fight is out of the band.
+  - The reason: g3h alone already puts Orr and Tess inside (45.5-48.2 s on floors 1-3), and docs/70 section 14 took a P50 of
+    45-46 s as in the band. B cuts both all the same, to stand at 48 s, and Tess's clumsy players pay 2.9 points for it.
+  - So C leaves both as g3h leaves them, and brings Sable to where they stand: 45.5 s on the shortest floor (Tess's own),
+    not 48. `size.py --target 45.5` gives Sable 0.754.
+  - It should cost Sable about half of what B does, Tess and Orr nothing.
+  - What it gives up: the three stay at the band's lower edge, about half of their fights inside.
+
+### 9.2 The fit
+
+**The runs before are still valid.** This code gives docs/77's rows for seeds 1-20 (`clock-ahead`, careful, six heroes) and section
+5's g3h rows for seeds 1-40 (clumsy, six heroes): 360 climbs, every column the same. So today and g3h stay the reads of sections 2
+and 4.
+
+Careful P50 s (share inside 45-65 s), seeds 1-300, floor 4 then floor 5:
+
+| Frame (health over today's) | Vanguard | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|
+| today, 3.5 | 49.9 (58 %) | 48.5 (55 %) | 52.7 (61 %) | 38.9 (26 %) | 38.7 (29 %) | 35.1 (12 %) |
+| g3h, 5.3 (x1.51) | 68.8 (41 %) | 66.3 (43 %) | 69.7 (35 %) | 55.1 (64 %) | 53.5 (54 %) | 48.4 (56 %) |
+| 4.6 (x1.31) | 62.0 (53 %) | 59.9 (54 %) | 63.2 (48 %) | 50.1 (61 %) | 48.1 (50 %) | 44.4 (43 %) |
+| **4.4 (x1.26)**, B on the three | 58.8 (59 %) | 57.7 (58 %) | 61.7 (53 %) | 51.8 (64 %) | 50.6 (51 %) | 50.5 (58 %) |
+| | | | | | | |
+| today, 3.4 | 55.7 (52 %) | 54.2 (53 %) | 52.8 (51 %) | 41.7 (36 %) | 43.2 (44 %) | 41.1 (32 %) |
+| g3h, 5.3 (x1.56) | 80.9 (21 %) | 80.4 (19 %) | 78.6 (25 %) | 63.4 (44 %) | 64.1 (43 %) | 61.3 (45 %) |
+| 3.9 (x1.15) | 62.4 (47 %) | 60.2 (49 %) | 59.9 (48 %) | 47.6 (48 %) | 50.1 (47 %) | 46.8 (51 %) |
+| **3.7 (x1.09)**, B on the three | 59.4 (48 %) | 59.1 (51 %) | 57.2 (51 %) | 50.2 (56 %) | 52.8 (47 %) | 53.7 (51 %) |
+
+**Taken: Nine 4.4 with harm 0.56, the Astronomer 3.7 with harm 0.64** (`nine=4.4:0.56+astro=3.7:0.64`), chosen on seeds 1-300 from
+two probes. With B every P50 stands at 50.2-61.7 s, the six together at 55.2 and 55.4 s. 4.6 and 3.9 also fit the band, but
+stand nearer its top.
+
+### 9.3 The reads
+
+Seeds 1-2000, typical hands, four cohorts, the rule clock ahead (`clock-ahead`) so that they pair with docs/77's today:
+- `fit`, the fitted g3h: six heroes, 48,000 climbs.
+- B on it: the docs/69 three, 24,000. C on it: Sable, 8,000. The heroes a share does not touch are `fit`'s runs.
+- No climb threw. On floors 1-3, `fit` and the new B are the first round's g3h and B in every floor and fight time, as they must
+  be: the frame starts on floor 4.
+- The candidates were fixed before the reads (9.1). A look at `fit` and B on seeds 1-500, to try the tables, changed nothing.
+
+**B's sizing does not change.** `size.py` on `fit` gives 0.765 / 0.682 / 0.568 against 0.77 / 0.68 / 0.57.
+
+**The careful gate fights**, P50 s (share inside 45-65 s), `fit` ; B ; C where they differ:
+
+| Hero | floor 1 | floor 2 | floor 3 | floor 4 | floor 5 |
+|---|---|---|---|---|---|
+| Vanguard | 55.2 (75 %) | 52.7 (78 %) | 56.0 (69 %) | 58.4 (60 %) | 58.1 (52 %) |
+| Ilya | 51.4 (68 %) | 52.0 (66 %) | 54.7 (70 %) | 56.9 (59 %) | 58.1 (52 %) |
+| Nix | 52.9 (67 %) | 50.9 (68 %) | 57.8 (63 %) | 61.4 (53 %) | 55.9 (52 %) |
+| Orr, `fit` and C | 46.6 (55 %) | 45.6 (52 %) | 47.5 (59 %) | 47.2 (54 %) | 45.6 (50 %) |
+| Orr, B | 49.7 (64 %) | 48.4 (62 %) | 50.3 (66 %) | 50.4 (62 %) | 49.2 (54 %) |
+| Tess, `fit` and C | 47.6 (59 %) | 45.5 (52 %) | 48.2 (57 %) | 45.5 (48 %) | 46.1 (43 %) |
+| Tess, B | 51.1 (67 %) | 48.7 (62 %) | 51.5 (64 %) | 49.8 (52 %) | 52.2 (48 %) |
+| Sable, `fit` | 43.9 (41 %) | 42.8 (39 %) | 43.7 (43 %) | 41.3 (34 %) | 43.2 (40 %) |
+| Sable, B | 51.1 (70 %) | 49.2 (67 %) | 51.0 (64 %) | 50.0 (57 %) | 53.1 (53 %) |
+| Sable, C | 47.3 (59 %) | 46.5 (55 %) | 47.4 (56 %) | 45.2 (48 %) | 48.5 (49 %) |
+
+- The frame did its work: the Vanguard, Ilya and Nix stand at 56-61 s on floors 4-5, against 66-79 s under the first frame.
+- Under `fit` alone Sable is out on every floor. Under B and under C all thirty P50s are in the band.
+- C's three stand at its lower edge: six of their fifteen P50s are under 46.5 s, and Sable's floor 4 is 45.2 s (90 % CI
+  44.7-45.8). B's lowest is 48.4 s.
+
+**docs/56's bar against today, six heroes** (points, 90 % CI from 10,000 resamples of seeds):
+
+| Read | careful | first-card | clumsy | standing (reported) |
+|---|---|---|---|---|
+| `fit` | +0.38 (+0.20 to +0.57) easing | +1.15 (+0.83 to +1.46) easing | +0.88 (+0.41 to +1.36) easing | +4.12 (+3.74 to +4.51) |
+| B | +0.10 (-0.09 to +0.28) pass | +0.62 (+0.30 to +0.94) easing | -0.22 (-0.71 to +0.25) pass | +3.66 (+3.29 to +4.03) |
+| **C** | +0.27 (+0.09 to +0.46) easing | +0.83 (+0.51 to +1.15) easing | +0.42 (-0.06 to +0.89) pass | +3.85 (+3.48 to +4.23) |
+
+**The docs/69 three alone**, against today:
+
+| Read | careful | first-card | clumsy |
+|---|---|---|---|
+| `fit` | +0.25 (+0.05 to +0.45) | +0.58 (+0.28 to +0.88) | +0.17 (-0.43 to +0.77) |
+| B | -0.32 (-0.53 to -0.10) | -0.47 (-0.80 to -0.13) | **-2.05 (-2.68 to -1.45), under the bar** |
+| **C** | +0.03 (-0.17 to +0.23) | -0.05 (-0.38 to +0.28) | -0.77 (-1.37 to -0.17), inside it |
+
+**By hero, against today**:
+
+| Hero | careful | first-card | clumsy | standing |
+|---|---|---|---|---|
+| Vanguard (all three reads) | +1.4 (+0.8 to +1.9) | +2.2 (+1.2 to +3.3) | +2.5 (+1.1 to +3.9) | +7.5 (+6.4 to +8.6) |
+| Ilya (all three) | +0.1 (-0.1 to +0.2) | +1.7 (+1.1 to +2.2) | +2.4 (+1.1 to +3.6) | +4.8 (+4.0 to +5.6) |
+| Nix (all three) | +0.1 (-0.5 to +0.9) | +1.2 (+0.1 to +2.3) | -0.1 (-1.2 to +1.1) | +7.4 (+6.3 to +8.5) |
+| Orr, `fit` and C | +0.1 (+0.0 to +0.1) | +0.1 (-0.1 to +0.3) | +0.2 (-0.7 to +1.1) | +0.1 (+0.0 to +0.2) |
+| Orr, B | +0.1 (+0.0 to +0.1) | -0.1 (-0.3 to +0.1) | +0.2 (-0.6 to +1.1) | +0.0 (-0.1 to +0.1) |
+| Tess, `fit` and C | -0.1 (-0.2 to +0.1) | +0.5 (+0.2 to +0.9) | -0.2 (-1.5 to +0.9) | +1.3 (+0.9 to +1.8) |
+| Tess, B | +0.1 (+0.0 to +0.1) | +0.4 (+0.0 to +0.7) | **-2.8 (-4.0 to -1.5)** | +1.2 (+0.8 to +1.8) |
+| Sable, `fit` | +0.8 (+0.2 to +1.3) | +1.1 (+0.3 to +1.9) | +0.5 (-0.5 to +1.7) | +3.7 (+2.8 to +4.7) |
+| Sable, B | **-1.1 (-1.7 to -0.4)** | **-1.7 (-2.5 to -0.8)** | **-3.6 (-4.8 to -2.6)** | +1.1 (+0.1 to +1.9) |
+| Sable, C | +0.1 (-0.5 to +0.7) | -0.8 (-1.7 to +0.1) | **-2.2 (-3.4 to -1.2)** | +2.1 (+1.1 to +2.9) |
+
+**Deaths on floors 4-5**, all six heroes, of 12,000 climbs a cohort (careful / first-card / clumsy): today 65 / 155 / 161; the first
+g3h frame 112 / 159 / 161; `fit` 52 / 108 / 133; B 65 / 122 / 130; C 55 / 113 / 137. The fit takes back what the first frame cost.
+
+**The pit.** The fit changes nothing: the pit kills on floors 1-3. Its deaths inside gate fights are 1,298 today, 1,589 under
+`fit`, 1,626 under B and 1,610 under C, nearly all clumsy. That is g3h's cost, not a candidate's, and the completions above
+already include it.
+
+### 9.4 With the game's own clock
+
+The reads above keep the rule clock ahead, to pair with docs/77. The shipped rule clock follows the horde (docs/71 section 18), and
+the confirmation reads that. C with it, careful, seeds 1-500, six heroes (3,000 climbs): floors 1-3 the same; floors 4-5's P50s move
+by -0.6 to +0.7 s; 2,952 climbs complete against 2,953. Every P50 stays in the band (45.4-61.9 s). Only the careful cohort was read
+this way.
+
+### 9.5 The candidate, its confirmation and its cost
+
+**Confirm C**: `g3h+nine=4.4:0.56+astro=3.7:0.64+own=sable:0.75`.
+- It meets the goal (every hero's careful P50 inside 45-65 s on every floor) with one hero's share, where B needs three.
+- It passes with more room than B: the clumsy lower bound is -0.06 against -0.71, and the bar's is -1.5.
+- It stays inside the bar on the docs/69 three alone, where B does not.
+- **What B has over C** is the fights' place in the band: 48-53 s for the three instead of 45-49 s. If the lead wants that more than
+  Tess's and Sable's clumsy completions, B passes the bar too. One of the two is confirmed, not both.
+- **In doubt**: C's P50s near 45 s can read just under it on fresh seeds. That is a band miss of tenths of a second, not a balance
+  fail. docs/56 decides on the completions; the band is reported.
+
+**The commands** (docs/56 rule 1: 32001-35200, once; not run, the block is untouched). Three reads of 76,800 climbs: today, the A/A
+and C. The fitted g3h alone is not read again: for five of the heroes C is that read.
+
+    dotnet build Tools/CombatChecks -c Release -p:NuGetAudit=false -o <bin>
+    python Tools/BossBand/read_parts.py <bin>/CombatChecks.dll <out>/today none --first 32001 --last 35200 --part 400 --confirm
+    python Tools/BossBand/read_parts.py <bin>/CombatChecks.dll <out>/aa aa-f1 --first 32001 --last 35200 --part 400 --confirm
+    python Tools/BossBand/read_parts.py <bin>/CombatChecks.dll <out>/C "g3h+nine=4.4:0.56+astro=3.7:0.64+own=sable:0.75" --first 32001 \
+      --last 35200 --part 400 --confirm
+    python Tools/BossBand/band.py today=<out>/today/whole-climb.csv aa=<out>/aa/whole-climb.csv C=<out>/C/whole-climb.csv
+
+- Time: 230,400 climbs. Tonight's pace on a shared machine (80,000 in 4 hours) makes it 11-12 hours; docs/77's 9 threads on a free
+  one, 6-7 (`--processes 9`). A stopped read goes on with the same command. Add `--normal N` where other work runs beside it.
+- Pass: the `C` table's careful, first-card and clumsy rows, point at least -1.0 and lower bound at least -1.5.
+- Then record the block in docs/56 section 10, whatever the verdict.
+
+**What it costs whom**, against today:
+- **Sable's clumsy players**: 2.2 points (699 -> 654 of 2,000 climbs). Sable's first-card players: 0.8, within noise. Careful: nothing.
+- **Nobody else** loses anything measurable. The Vanguard and Ilya gain 2.4-2.5 points clumsy, the Vanguard 1.4 careful.
+- **The hero who stands still gains 3.9 points** over the six heroes, from the bosses' softer blows. docs/70 section 14 already
+  reported this for g3h. It is the largest effect, and a design question rather than a cost.
+- **Everybody's fights are longer** by about 3-13 s a gate (careful P50s), and the clumsy die in the pit inside them more often.
+
+**To ship it** after a pass, still to build:
+- the five floors' gate knobs (Nine: share 4.4, blow 0.56, baton 2.5 x 0.56 = 1.4; the Astronomer: 3.7, 0.64, 0.64; floors 1-3 as
+  docs/70 section 7);
+- Sable's 0.75 in the scene, on the Bow and skills 1-3 against gate bosses. Today it is a research share in the simulation only.
+
+**For the owner (Turkish):**
+
+> Kat sonu patron dövüşleri üç kahramanda (Orr, Tess, Sable) fazla kısa sürüyor: 34-43 saniye. Hedefimiz 45-65 saniye. Önerim şu:
+> patronların canı artsın ama daha hafif vursunlar; Sable'ın kendi yayı ve becerileri de patronlara dörtte bir daha az hasar versin.
+> Simülasyonda bununla altı kahramanın dikkatli oyuncudaki tipik dövüşü beş katta da 45-61 saniye oluyor. Bedelini en çok Sable'ı
+> dikkatsiz oynayan ödüyor: 100 denemede yaklaşık 35 yerine 33 kez bitiriyor. Diğer kahramanlarda ölçülebilir bir kayıp yok;
+> yerinde duran oyuncu ise biraz rahatlıyor. Oyunda henüz hiçbir şey değişmedi. Sırada, daha önce kullanılmamış denemelerle tek
+> seferlik bir doğrulama var (6-12 saat). Geçerse oyuna eklemeyi öneriyorum.

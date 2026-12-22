@@ -20,12 +20,7 @@ namespace Cryptforge.UI
         public const string CanvasName = "Achievements Canvas";
         // Seconds after a list is shown before it takes a tap, as the forge's screens.
         private const float InputDelay = .25f;
-        // Canvas units: the surface's sides in the 1080-wide safe area, its ends, and its parts from its top.
-        internal const float Side = 24f;
-        internal const float End = 16f;
-        internal const float Inset = 40f;
-        internal const float TitleTop = 26f;
-        internal const float TitleHeight = 90f;
+        // Canvas units: the page's own parts from the surface's top; the frame and the title band are PageLayout's.
         internal const float SummaryTop = 134f;
         internal const float SummaryHeight = 44f;
         internal const float BarTop = 188f;
@@ -65,8 +60,8 @@ namespace Cryptforge.UI
         private AchievementService _service;
         private AchievementBadgeArt _art;
         private Font _font;
+        private PageShell _shell;
         private GameObject _canvas;
-        private Image _surface;
         private Text _summary;
         private RectTransform _summaryFill;
         private ScrollRect _scroll;
@@ -78,7 +73,7 @@ namespace Cryptforge.UI
         public int Chip { get; private set; }
         // For tests and captures.
         public AchievementPage Page => _page;
-        public Button BackButton { get; private set; }
+        public Button BackButton => _shell?.Back;
         public Button ChipButton(int chip) => _chips[chip];
         public string ChipText(int chip) => _chipLabels[chip].text;
         public string SummaryText => _summary != null ? _summary.text : string.Empty;
@@ -233,71 +228,19 @@ namespace Cryptforge.UI
         private void Build()
         {
             _art = new AchievementBadgeArt(_setup);
-            // A root canvas of its own, as the Anvil's: one under the forge's would be nested and its scaler ignored.
-            _canvas = new GameObject(CanvasName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            _canvas.layer = LayerMask.NameToLayer("UI") >= 0 ? LayerMask.NameToLayer("UI") : 0;
-            if (_canvas.scene != gameObject.scene && gameObject.scene.IsValid())
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_canvas, gameObject.scene);
-            var canvas = _canvas.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = AnvilView.SortingOrder;
-            var scaler = _canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0f;
-
-            Image backdrop = AchievementUi.Part(_canvas.transform, "Achievements Backdrop");
-            AchievementUi.Stretch(backdrop.rectTransform, 0f, 0f, 0f, 0f);
-            backdrop.color = new Color(.02f, .02f, .04f, .94f);
-            backdrop.raycastTarget = true;
-            var safe = new GameObject("Achievements Safe Area", typeof(RectTransform));
-            safe.layer = _canvas.layer;
-            safe.transform.SetParent(_canvas.transform, false);
-            AchievementUi.Stretch((RectTransform)safe.transform, 0f, 0f, 0f, 0f);
-            safe.AddComponent<SafeAreaFitter>();
-
-            _surface = AchievementUi.Part(safe.transform, "Achievements Surface");
-            AchievementUi.Stretch(_surface.rectTransform, Side, End, Side, End);
-            AchievementUi.Dress(_surface, _art.Screens != null ? _art.Screens.Surface : null, new Color(.09f, .08f, .11f, .97f));
-            Transform surface = _surface.transform;
-
-            Image plate = AchievementUi.Part(surface, "Achievements Title Plate");
-            float plateWidth = _art.Screens != null ? _art.Screens.HeaderPlateWidth : 600f;
-            AchievementUi.Dress(plate, _art.Screens != null ? _art.Screens.HeaderPlate : null, AchievementUi.Smoke);
-            // At the plate's own height, as the forge's: its studs stay round.
-            float plateHeight = _art.Screens != null ? _art.Screens.HeaderPlate.rect.height : TitleHeight;
-            Centre(plate.rectTransform, TitleTop + (TitleHeight - plateHeight) / 2f, plateWidth, plateHeight);
-            Text title = AchievementUi.Label(surface, "Achievements Title", _font, 50, 30, TextAnchor.MiddleCenter, AchievementUi.Bright, FontStyle.Bold);
-            Centre(title.rectTransform, TitleTop + 8f, plateWidth - 170f, TitleHeight - 16f);
-            LocalisedLabel.Bind(title, () => Loc.Text("achievements.title", "Achievements"));
-
-            BackButton = MakeButton(surface, "Achievements Back", 34, out Text back);
-            AchievementUi.Place((RectTransform)BackButton.transform, 14f, TitleTop, 186f, TitleHeight);
-            LocalisedLabel.Bind(back, () => Loc.Text("achievements.back", "‹ Back"));
-            BackButton.onClick.AddListener(() => { if (Ready()) Close(); });
+            _shell = new PageShell(this, CanvasName, "Achievements", AnvilView.SortingOrder, _art.Screens, _font);
+            _canvas = _shell.Canvas;
+            Transform surface = _shell.Surface;
+            LocalisedLabel.Bind(_shell.Title, () => Loc.Text("achievements.title", "Achievements"));
+            _shell.Back.onClick.AddListener(() => { if (Ready()) Close(); });
 
             _summary = AchievementUi.Label(surface, "Achievements Summary", _font, 32, 24, TextAnchor.MiddleCenter, AchievementUi.Bright);
-            AchievementUi.Band(_summary.rectTransform, Inset, SummaryTop, Inset, SummaryHeight);
+            AchievementUi.Band(_summary.rectTransform, PageLayout.Inset, SummaryTop, PageLayout.Inset, SummaryHeight);
             RectTransform bar = MakeBar(surface, "Achievements Bar", AchievementUi.Ember, out _summaryFill);
-            Centre(bar, BarTop, BarWidth, BarHeight);
+            PageShell.Centre(bar, BarTop, BarWidth, BarHeight);
 
-            var viewport = new GameObject("Achievements List", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
-            viewport.layer = _canvas.layer;
-            viewport.transform.SetParent(surface, false);
-            // Clear, but there: a drag that begins between two rows scrolls too.
-            viewport.GetComponent<Image>().color = Color.clear;
-            var content = new GameObject("Achievements Rows", typeof(RectTransform));
-            content.layer = _canvas.layer;
-            _content = (RectTransform)content.transform;
-            _content.SetParent(viewport.transform, false);
-            _content.anchorMin = new Vector2(0f, 1f);
-            _content.anchorMax = Vector2.one;
-            _content.pivot = new Vector2(.5f, 1f);
-            _scroll = viewport.GetComponent<ScrollRect>();
-            _scroll.horizontal = false;
-            _scroll.viewport = (RectTransform)viewport.transform;
-            _scroll.content = _content;
-            _scroll.scrollSensitivity = 40f;
+            _scroll = _shell.AddList("List", "Rows");
+            _content = _scroll.content;
         }
 
         // The filters in rows of three, and the list under them.
@@ -305,23 +248,23 @@ namespace Cryptforge.UI
         {
             int count = _page.Chips.Count;
             int across = Mathf.Min(ChipsInRow, count);
-            float width = (1080f - 2f * Side - 2f * Inset - (across - 1) * ChipGap) / across;
+            float width = (1080f - 2f * PageLayout.Side - 2f * PageLayout.Inset - (across - 1) * ChipGap) / across;
             for (int i = _chips.Count; i < count; i++)
             {
                 int chip = i;
-                _chips.Add(MakeButton(_surface.transform, "Achievements Filter " + (i + 1), 32, out Text label));
+                _chips.Add(_shell.MakeButton(_shell.Surface, "Achievements Filter " + (i + 1), 32, out Text label));
                 _chipLabels.Add(label);
                 _chips[i].onClick.AddListener(() => OnChip(chip));
             }
             for (int i = 0; i < _chips.Count; i++)
             {
                 _chips[i].gameObject.SetActive(i < count);
-                AchievementUi.Place((RectTransform)_chips[i].transform, Inset + i % across * (width + ChipGap),
+                AchievementUi.Place((RectTransform)_chips[i].transform, PageLayout.Inset + i % across * (width + ChipGap),
                     ChipsTop + i / across * (ChipHeight + ChipGap), width, ChipHeight);
             }
             int lines = (count + across - 1) / across;
             float listTop = ChipsTop + lines * (ChipHeight + ChipGap) - ChipGap + ListGap;
-            AchievementUi.Stretch(_scroll.viewport, Inset, ListFoot, Inset, listTop);
+            AchievementUi.Stretch(_scroll.viewport, PageLayout.Inset, ListFoot, PageLayout.Inset, listTop);
         }
 
         private Row MakeRow(int index)
@@ -373,26 +316,6 @@ namespace Cryptforge.UI
             fill = filled.rectTransform;
             AchievementUi.Stretch(fill, 0f, 0f, 0f, 0f);
             return rim.rectTransform;
-        }
-
-        private Button MakeButton(Transform parent, string name, int size, out Text label)
-        {
-            var button = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            button.layer = parent.gameObject.layer;
-            button.transform.SetParent(parent, false);
-            var made = button.GetComponent<Button>();
-            made.targetGraphic = button.GetComponent<Image>();
-            AchievementUi.Paint(made, _art.Screens, false);
-            label = AchievementUi.Label(button.transform, name + " Label", _font, size, 20, TextAnchor.MiddleCenter, AchievementUi.Bright, FontStyle.Bold);
-            AchievementUi.Stretch(label.rectTransform, 14f, 8f, 14f, 8f);
-            return made;
-        }
-
-        private static void Centre(RectTransform rect, float top, float width, float height)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -top);
-            rect.sizeDelta = new Vector2(width, height);
         }
 
         private static void Corner(RectTransform rect, float right, float top, float width, float height)

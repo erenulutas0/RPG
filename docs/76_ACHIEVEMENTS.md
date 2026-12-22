@@ -256,9 +256,9 @@ then: a run the simulation stops at its floor's limit mid-fight writes `run_inte
 - `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`.
 - The resumed floor is entered again at its next `room_start`, as it is played again from its start.
 - Read from a whole log (`Runs`), the play between the checkpoint and the kill is dropped, because that play was lost and
-  played again. The part before keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
-  floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
-  deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
+  played again. The run so far keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
+  floor F-1), or, resumed there before and killed again before the next gate, up to that `run_resume`. Failing both, every line
+  of floor F or deeper is dropped. The checkpoint may be an older gate's than the last resume's. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
   the run's, as `DevicePull` reads it.
 - The run's own session is its first part whatever the wall clock says (a phone's clock can go back before the resume); the
   resumed parts follow in the order their sessions began.

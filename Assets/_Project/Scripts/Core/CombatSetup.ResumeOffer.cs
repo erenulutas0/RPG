@@ -23,11 +23,13 @@ namespace Cryptforge.Core
         // The offer's own view, for tests and captures; null when nothing was asked or told.
         internal ResumeOfferView ResumeOfferView => _resumeOfferView;
 
-        // LoadClimb found a checkpoint, and it can be resumed or not.
-        private void NoteClimbFound(CheckpointRead read, RunCheckpoint checkpoint, bool resumable)
+        // LoadClimb found a checkpoint, and it can be resumed or not. One the profile's ledger refuses is a leftover: the climb
+        // ended, or the player began another since.
+        private void NoteClimbFound(CheckpointRead read, RunCheckpoint checkpoint, ClimbStateData state, bool resumable)
         {
-            bool ended = checkpoint != null && Profile.Gear.ClimbSeed == checkpoint.Seed && Profile.Gear.ClimbEnded;
-            _resumeOffer = ResumeOffer.For(DevelopmentStart.OffersMapChoice(), read, resumable, ended);
+            bool over = checkpoint != null && state != null &&
+                        ClimbResumeRule.LedgerProblem(Profile.Gear, _profileStore.RevisionInHand, checkpoint.Seed, state) != null;
+            _resumeOffer = ResumeOffer.For(DevelopmentStart.OffersMapChoice(), read, resumable, over);
         }
 
         // Before anything of the run begins (Awake), and again when the climb failed as it was let go.

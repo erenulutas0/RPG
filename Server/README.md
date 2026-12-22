@@ -65,8 +65,8 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |
 | `GET /v1/account` | -> `AccountReply` | 04 |
 | `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
-| `POST /v1/account/play-games` | `PlayGamesRequest` -> `AccountReply`, or 409 `play_games_taken` | 04 |
-| `DELETE /v1/account` | deletes every row of the player -> 204 | 05 |
+| `POST /v1/account/play-games` | `LinkPlayGamesRequest` (a code, and the secret for a new link) -> `AccountReply`, 401, or 409 `play_games_taken` | 04, T58 |
+| `DELETE /v1/account` | `DeleteAccountRequest` (the secret, or a code of the linked Play Games account) deletes every row of the player -> 204, or 401 | 05, T58 |
 | `GET /v1/account/export` | -> `AccountExport` (account, saves, defence, fights) | 05 |
 | `PUT /v1/save` | `SaveUploadRequest` -> `SaveUploadReply`, or 409 `SaveConflictReply` with both headers | 06 |
 | `GET /v1/save`, `GET /v1/save/{revision}` | -> `SaveDownloadReply`, or 404 | 06 |
@@ -134,6 +134,8 @@ Every command runs against the database without starting the server (`--db <path
     dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; --create for a new path, --delete-again below
     dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days without a sign-in or upload, idle > 400 days
     dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
+    dotnet run --project Server/src/Host -- admin find-player "True Fox"               # accounts by display name or part of it; "A player asks for deletion" below
+    dotnet run --project Server/src/Host -- admin show-player <playerId>               # one account: is it still used?
     dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
     dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
     dotnet run --project Server/src/Host -- admin season                               # the season and week; closes ended weeks
@@ -166,6 +168,42 @@ busy disk into an outage.
 
 **Settings** (`Server:*`) are checked at the start. A value that cannot be read (a limit of "5 GB") stops it with the name;
 a name no one reads, and `FakePlayGames` outside Development, are warnings.
+
+### A player asks for deletion and cannot sign in
+
+For a player who lost the phone and has no Play Games link (PRIVACY.md section 3). One who can still open the arena, or has
+the link, deletes the account in the game: answer with that.
+
+`admin find-player "<name or part of it>"` lists at most 20 accounts, a whole name first, and says when there are more. Case
+does not matter, and i, İ, I and ı are one letter. A row is: player id, name, created, last sign-in, Play Games linked,
+saves, fights. `admin show-player <playerId>` adds when the last save was uploaded and when the player last began a fight.
+Both only read, beside a running server or on a backup. Neither shows a secret, a token, a hash, the rating or an opponent.
+Times are UTC.
+
+1. **Ask** these, all at once, and never say which answer was wrong or what the server holds:
+
+   | Question | What it is worth |
+   |---|---|
+   | The player id, or the display name as exactly as you remember it | Finds the account; proves nothing. Every opponent sees both |
+   | In which month did you start with the arena? | Counts: nobody else sees it. Right within a month of `created` |
+   | When did you last play it? | Counts: nobody else sees it. Right within about two weeks of the latest of the three dates |
+   | Had you linked Play Games? | Counts only against: "no" to a linked account does not fit; "yes" means the game can delete it |
+
+   Hero, weapon, league, wins and losses prove nothing: opponents and the league group see them. Never ask for the secret,
+   an e-mail's password, an identity document or a payment receipt: the server has nothing to compare them with.
+2. **It fits** when exactly one account has the name and both dates are right. Two accounts with one name: only the dates
+   decide, and if they fit both, neither is deleted. An account used since the letter was written does not fit.
+3. **Answer the same whether it fits or not:** if what was written fits an account, that account is deleted after 14 days
+   unless it is used meanwhile; if it fits none, the account goes by itself once it is no longer played (30, 90 or 400 days,
+   PRIVACY.md); whoever still has the game can keep the account by opening the arena.
+4. **Note** the player id and the day of the answer where the letters are kept, not the letter's text beside the id.
+5. **After 14 full days**, `admin show-player <playerId>` again. If the last sign-in, the last upload or the last fight begun
+   is later than the letter, the owner is playing: do not delete, and close the request. A token lives 24 hours, so an account in
+   use shows a new sign-in well within the wait. Otherwise `admin delete-player <playerId>`, at once after looking.
+6. **Forget** the note. Backups from before still hold the account until they rotate; after a restore, look at the requests
+   carried out since that backup.
+
+There is no `delete-player --after 14d`, on purpose (decisions log).
 
 ### Updating the server (task 21)
 
@@ -278,13 +316,34 @@ and a claim's collect.
   player 7-30 ms, because every offer of the day is searched for its id (2,000 offers here, at their longest). If they
   grow in line with the players (not measured), 10,000 would make them some 200 ms, 200 ms and up to 150 ms.
 - **A stuck writer no longer stops the reads** (THREATS.md T49). With 256 writes waiting on a lock held from outside, the
-  slowest `/healthz` took 6 ms. Before, 200 waiting writes held it for 55 s.
-- **The queue of writes** (one thread runs them) is faster when it has a core: 505-534 fights a second at 32 concurrent
-  players, against 475-480 before it and 446-478 with a semaphore's `WaitAsync` (1,000 players, one day, three to six runs
-  each, above-normal priority). P99 57-74 ms, before it 89-105. **It is slower when it has not:** at normal priority among
-  the other work, 170-274 (one run 416) against 345-384 before. The one thread is then pushed off its core while it holds
-  the lock: the same build held it 1.25 ms a write in one run and 2.99 ms in the next. So the server needs a machine whose
-  cores are not shared out to others; the old way's price was T49, every read stopped.
+  slowest `/healthz` took 6 ms. Before, 200 waiting writes held it for 55 s. On one or two cores that was not true at
+  first: see the last column below.
+- **Who runs the queued writes** decides how the server does on a small or a busy machine. Fights a second at 32 callers
+  (five fights for each of 200 players, 400 in the last row), and the P99 of a read beside them; medians of three runs in
+  turn. "Blocking" is the way before the queue, "pool" the queue on a thread of the thread pool, "own" the server now.
+
+  | Machine | Blocking | Pool | Own | Read P99: blocking / pool / own | Slowest read, lock held 8 s elsewhere |
+  |---|---|---|---|---|---|
+  | 1 core | 231 | 227 | 221 | 163 / 130 / 47 ms | 8.1 s / 1.2-3.8 s / 65-105 ms |
+  | 1 core, 2 busy threads beside it | 75 | 78 | 93 | 519 / 386 / 90 ms | |
+  | 2 cores | 258 | 269 | 332 | 153 / 23 / 39 ms | 8.1 s / 2.3-4.2 s / 19-38 ms |
+  | 2 cores, 4 busy threads beside it | 87 | 99 | 226 | 520 / 85 / 148 ms | |
+  | 12 cores, other work, normal priority | 231 | 147 | 329 | 110 / 18 / 21 ms | |
+
+  - The server was pinned to the cores and had `DOTNET_PROCESSOR_COUNT` set; the first four rows ran above normal priority,
+    as the busy threads did. The measuring tool was a throw-away and is not in the repository.
+  - The thread goes before the others (`ThreadPriority.AboveNormal`) when there is more than one core. At normal priority
+    the own thread did about as well as the pool's beside busy threads. On one core the raised priority was worse (119-145
+    fights a second in three runs, against 209-223), so it is not raised there.
+  - .NET ignores thread priorities on Linux, by its documentation. There, expect the reads' gain and not the raised
+    priority's; **not measured**.
+  - The price: a lone caller's fight takes 5-6 ms instead of 3-4, two hand-overs between threads. The thread waits 5 s for
+    the next write, since starting one took 30 ms on this machine: without that wait the lone fight took 23 ms.
+  - At below-normal priority nothing could be told: 11 of 15 runs, of every kind, were not done in 90 s beside the
+    machine's other work.
+  - Tried and dropped: up to 16 queued writes in one transaction, each in a savepoint. It was not clearly faster than
+    the pool's queue in any setup (212, 72, 246 and 88 against 204, 73, 261 and 99 in the first four rows, four runs each).
+- The table of endpoints above is from before the own thread.
 - **`secure_delete`** showed no cost that could be told from the noise.
 - **The tools' own bug:** since the limit of 150 new accounts an hour for a network, the load run, the drill and the soak
   stopped at their 151st player. They now lift every caller's limit through `ServerSettings.LiftCallerLimits`.
@@ -655,8 +714,9 @@ checkpoint between batches.
 - **64.** The third attack (2026-12-22), from outside and from the operator's chair; each finding with a test that failed
   first (`AttackThreeTests`, `OperatorTests`; THREATS.md T46-T57). What was decided on the way:
   - A signed-in request with a body asks for its session twice: before the body, to refuse early, and inside its write.
-  - A request's write waits for its turn without a thread (`IStore.WriteAsync`): one thread runs the queue. Admin
-    commands and jobs still block.
+  - A request's write waits for its turn without a thread (`IStore.WriteAsync`): one thread runs the queue. It is a thread
+    of its own, not the pool's, and with more than one core it goes before the others ("Each endpoint on its own", above).
+    Admin commands and jobs still block.
   - `secure_delete` is on for every connection (its cost: "Each endpoint on its own", above).
   - A claim's id is a hash of player, kind and period, so closing a week again makes the same claims.
   - Retention also deletes the tickets, offers and upload counts of past days: none is read once its day is over.
@@ -666,4 +726,16 @@ checkpoint between batches.
   - `MigrationDataTests` migrates every older schema with rows in every table, then runs the jobs over them.
   - The drill holds one player's fight back until the server is down. With reads no longer waiting behind writes, a graceful
     stop answers nearly every fight in flight, and the drill's resends fell from 14-31 a run to 0-2.
-  - Not built, since it changes the client's contract: deleting an account with a token alone (T58).
+  - T58, as the lead decided the same night: deleting an account needs its secret or a fresh code of its Play Games account,
+    not a token alone. Linking Play Games then needed the secret too, or a thief would have linked their own and used its
+    code. The deletion stays a `DELETE` with a body. HTTP gives such a body no general meaning, and some proxies drop or
+    refuse it: check the one in front of the server before going online.
+  - Retention ends when a stop begins, not once the listener has closed.
+- **Support (2026-12-22).** `admin find-player` and `admin show-player` (`SupportTests`, THREATS.md T59).
+  - They open the database read-only (`SqliteStore.OpenReadOnly`). A store's ordinary opening sets WAL mode, which would
+    change a backup file an operator only looks into.
+  - The name is compared by a function of ours, not `LIKE`: SQLite's folds ASCII only, and with `instr` a `%` in the input is
+    only a `%`. The names are English words and the players Turkish, so i, İ, I and ı are one letter rather than two pairs.
+  - No `delete-player --after 14d`. It needs a table of requests (a migration and one more list of players' data), and a restore
+    would lose or revive requests. The daily job would then delete, with nobody looking, on the word of someone who proved
+    little. By hand it is one more look and one command, for letters that should be rare. If they are not, build it then.

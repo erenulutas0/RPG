@@ -148,10 +148,13 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
 | `Save.AchievementStore._unsavedDirectory`, `_unsavedText` | Nothing: the achievements' unsaved copy, their own file's (docs/76 section 5). |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
+| `Save.UnsavedProfile._directory`, `_json`, `_revision` | Nothing: the profile a save could not write, held for the next scene. A kill loses it; section 16 gives the climb's part of it back. |
 
-The MonoBehaviour scripts the checks do not compile have statics of their own: `RunStartRequest` (a hand-off across a scene
-load) and `UnsavedProfile`. A resume goes through `RunStartRequest` (section 6) and must clear it after use, as a fresh start
-does.
+One readonly set beside them, which the list does not show: `RunCheckpointStore.Refused`, the checkpoints whose restore failed
+in this session (section 16).
+
+The MonoBehaviour scripts the checks do not compile have a static of their own: `RunStartRequest` (a hand-off across a scene
+load). A resume goes through it (section 6) and must clear it after use, as a fresh start does.
 
 The list holds the fields that can be assigned. A read-only field can still hold an array or a list that a run writes, and so can
 the simulation's own statics (`Tests/Support`). `ParallelClimbTests.AClimbWritesNothingItsThreadsShare` (2026-12-22, docs/73 task
@@ -181,6 +184,9 @@ scene opens the channel.
   simulation is fixed-step and can show bit for bit; the game cannot, and needs not.
 
 ## 6. What the scene must do, file by file (for the lead)
+
+This is the plan as it was made. Sections 9-16 are what was built; section 16 changed two of its rules, when the checkpoint is
+cleared and what a failed write leaves.
 
 Order: write at Descend after the deposits; at start, read before anything is built, then build the run and apply the state.
 
@@ -273,7 +279,7 @@ the envelope guards. The pure envelope does not care.
 | `AnOlderProfileBanksEverything` | another climb's ledger refused instead of started over |
 | `AGateBankedBeforeAKillDoesNotBankAgain` | the ledger (task 38's finding 4) |
 | `TheLedgerTravelsWithTheSave` | the ledger; the save's three fields |
-| `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (new) |
+| `ARestoredLedgerDepositsOnlyWhatCameAfter` | `RestoreLedger` (since section 16, `RestoreClimb`'s gates) |
 
 ## 9. The scene, step 1: the checkpoint is written (the lead, 2026-12-17)
 
@@ -283,10 +289,10 @@ release build writes nothing and plays as before.
 - **Written at every Descend.** `CombatSetup.WriteClimbCheckpoint` runs after `Bank.SecureGate()` (section 14; it was
   `Run.SecureGold()` and `Loot.Secure()`) and `DescendToNextFloor()`, so it names the floor below and that floor's earlier rooms and halls. A kill between the deposits and
   the write replays the floor above, and the ledger (section 8) keeps its gate from banking twice.
-- **Dropped as a run starts and as any run ends.** A fresh run clears the store in `Awake`. `Run.Ending` clears it, which comes
-  before `Ended` and so before the run-end and extract deposits: a death, the walk-out and an Extract all leave nothing.
-- **A failed write leaves none at all** (`ClimbCheckpoints.Write` catches, clears and logs a warning). An earlier gate's
-  checkpoint can then never be resumed past a gate the profile banked.
+- **Dropped as a run starts and as any run ends.** A fresh run clears the store in `Awake`. A death, the walk-out and an
+  Extract all clear it once their deposit is saved (section 16; until then `Run.Ending` did, before the deposit).
+- **A failed write leaves the last gate's** (section 16; until then it cleared the store). `ClimbCheckpoints.Write` catches,
+  and the scene logs a warning.
 - **The state** is `Core/ClimbStateData` as JSON in the envelope's `State`. It holds (at step 1):
   - `RunState`'s six numbers;
   - the start floor, the earlier floors' rooms and halls, and `FoundryMap.OutworksChannelOpen`;
@@ -365,7 +371,7 @@ Each class has a `Resume.cs` file of its own (`partial`), with an `internal` `Ca
 | `GroundDrops` | the next drop's serial, the magnet's first serial, both reaches. Also not in section 2 |
 | `EncounterProgress` | the encounters begun over the climb, the last one's clock, hits and wait. Also not in section 2 |
 | `RunLoot` | the stream's index (`RestoreMoments`), the secured arrays, the gift owed, the floor last cleared (the gate the bank's ledger knows), the items dropped |
-| `RunBank` | the ledger, through `RestoreLedger` |
+| `RunBank` | the ledger, through `RestoreLedger` (since section 16 each gate's own deposit, and the items stored and melted) |
 
 **Weapons picked up are put back by id.** `UpgradeService.RestoreClimb` makes each weapon past the starting one from its own
 card, adds it to the loadout and raises `WeaponAcquired`, so whoever drives or shows a weapon wires it afresh. Only then does
@@ -384,7 +390,7 @@ card, adds it to the loadout and raises `WeaponAcquired`, so whoever drives or s
 - **`UpgradeService.LastSelected`:** the offer the last pick came from. Telemetry and `RunFeedbackView` read it only as a pick
   is answered.
 - **`RunBank.ItemDeposits`:** the result screen's list of the items stored and melted. They are `ItemInstance`s with the
-  profile's uids. **The lead decides:** keep their uids in the checkpoint, or show only the resumed part's.
+  profile's uids. (Done in section 16: found again in the bag, no uid kept.)
 - **`RunBank._gateFloor`, `_gateBanks`:** the gate's decision, made again at the next gate's first deposit from the profile's
   ledger.
 - **What the floor above leaves:** its enemies and packs, a strike's scratch (`WeaponRuntime._felled`), the kill reward's guard
@@ -681,9 +687,9 @@ take an existing run id, and a schema line. **Left for later.** (Done in section
 
   The resumed part writes no telemetry. (Done in sections 12-13.)
 - **The unlock feats' counts** (`SlamsTaken`, `ThreeKillStrikes`, `SwiftElites`) start again at 0. A hero whose feat is
-  checked at a later floor's clear needs the floors above counted again.
+  checked at a later floor's clear needs the floors above counted again. (Done in section 16.)
 - **Leftovers of the floor above:** the Beaconkeeper's mark, the walk step's heading (it never changed a climb, section 10).
-- **As section 10:** `RunBank.ItemDeposits` (the result screen lists only the resumed part's) and `LastSelected`.
+- **As section 10:** `LastSelected`; `RunBank.ItemDeposits` (done in section 16).
 - **The floor-kind decisions are not stored.** They are floor 1's, and a deeper start decides none.
   - A climb whose floor 1 played M1's new floor (`PlaysNewFloor`) resumes without the Bell's and the ash's services. They
     stand idle off that map anyway.
@@ -921,8 +927,10 @@ judged.
 
 ### `Pull-DeviceEvidence.ps1` counts a run once
 
-`run_interrupted` and `run_resume` are counted by run id. A run's interrupted ends are its `run_interrupted` lines less its
-`run_resume` lines (never below 0: a process killed hard may write no `run_interrupted`). This works in any file order.
+The run lines (`run_start`, `run_resume`, `run_interrupted`, `run_end`) are grouped by run id and put in order: the run's own
+session first, then the later sessions as they began, each by `seq`, whatever order the files are read in. A run is interrupted
+when the last of them is `run_interrupted`. (Until 2026-12-22 it was the `run_interrupted` lines less the `run_resume` lines, which
+hid a run resumed after a hard kill, which writes no `run_interrupted`, and interrupted again.)
 Resumes get a line of their own, only when there are any. There are no tests of the repo's .ps1 scripts, so the script was
 run with `-FromFolder` on a small fixture:
 - a Vanguard climb killed on floor 2, resumed, won;
@@ -940,7 +948,7 @@ After:
 
 ```
     4 sessions; runs begun: hero_cinder_arcanist 1, hero_vanguard 2; ended: defeat 1, interrupted 1, victory 1; floors cleared: floor 1 2, floor 2 2, floor 3 1
-    resumed after a kill (docs/75, development/resume.txt): 2 runs, 3 resumes; each begun and ended once above, the run_interrupted before a run_resume not counted as an end
+    resumed after a kill (docs/75, development/resume.txt): 2 runs, 3 resumes; each begun and ended once above, a run_interrupted counted as an end only where nothing of the run follows it
     deaths by run_end's cause: killed_by:pit_eruption 1
 ```
 
@@ -991,11 +999,11 @@ Nothing changes:
 - **The kit counters** (`HeroKitKeys`: the retort's, the arcs', the beacon's, the shared weapons' `run_end` keys) are the
   `HeroKit`s' own, not the recorder's: still the resumed part's (section 11).
 - **The skills' rate on the device.** `DevicePull` counts the killed part's skill uses after the Descend, whose seconds the
-  whole climb's `active_sec` leaves out: a slight overcount, only on resumed runs.
+  whole climb's `active_sec` leaves out: a slight overcount, only on resumed runs. (Fixed in section 16.)
 - **A version 3 checkpoint** (written by an earlier build) is refused with section 11's warning and cleared, as any other
   version is; the envelope's game version already drops another build's checkpoint.
-- As section 12 for the rest: a restore that fails in `FinishResume` after `run_resume`, the chest left at the gate, the
-  unlock feats' counts, `ItemDeposits`, `LastSelected`, the tomes' badge order.
+- As section 12 for the rest: a restore that fails in `FinishResume` after `run_resume`, the chest left at the gate,
+  `LastSelected`, the tomes' badge order. (The unlock feats' counts and `ItemDeposits`: done in section 16.)
 
 ### For the lead to check in Unity
 
@@ -1110,7 +1118,7 @@ The amounts banked are those of before:
 - What changes is the number of saves: one per gate instead of up to two, and one at the end instead of up to three.
 - The ledger's end mark is written in every build's profile. It is read only by `ResumeProblem` and the bank.
 
-### Still not, or not read
+### Still not, or not read (both done in section 16)
 
 - **Telemetry's `run_bank` lines** report the run's own numbers (`GoldBanked`, secured plus kept). On a replayed floor's end
   the ledger holds that part back, and the lines still count it. This happens on resumed runs alone.
@@ -1183,3 +1191,139 @@ A checkpoint the ledger says ended (section 14, finding 2) is dropped without a 
 - **PlayMode:** `ResumeOfferFlowTests`, then `ClimbCheckpointFlowTests`, `FoundryClimbResumeFlowTests`, `MapChoiceFlowTests` and
   the pause's and the level-up panel's flow tests (`RunPause`, `CombatSetup` and two views changed).
 - **On the phone:** the back button on all three screens, and the offer's first frames.
+
+## 16. Under fire, and the loose ends (docs/73 tasks 60 and 62, 2026-12-22): as built
+
+Everything here is behind `development/resume.txt`, as sections 9-14. `ClimbStateData.CurrentVersion` is 5; an older
+checkpoint is refused with section 11's warning and cleared. The profile's version did not move.
+
+### What the checkpoint carries now
+
+- **The unlock feats' counts** (`Core/UnlockFeats`: the slams taken, the three-kill strikes, the swift elites), so a hero whose
+  feat is checked at a later floor's clear unlocks as in an uncut climb.
+- **The kits', the skills' and the shared weapons' counts** and `RiposteTurned`, so `run_end`'s are the whole climb's.
+- **Each gate's own deposit** (floor, gold, materials, boosters), in place of the three sums. The bank lists what the profile
+  took. What a replayed gate held back is not counted, so telemetry's `run_bank` lines say what was really banked.
+- **Each item's loot moment, and which items a full bag melted.** On a resume the bank lists the earlier floors' items again: a
+  stored one by the piece in the bag, a melted one by its worth. The result screen is then the uncut climb's.
+- **The profile's revision and its unlocked heroes** (below).
+
+### The faults found under fire
+
+`ResumeUnderFireTests` plays the bank, the satchel, the run, `ProfileStore` and `ClimbCheckpoints` together over four floors,
+in the scene's order. It takes the folder as a kill leaves it at every step of every write: the temporary empty, half
+written, whole; the backup deleted; the file moved; each file of a clear deleted. From each it launches again and plays to the end.
+The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut climb's. Each fault below failed first.
+
+1. **The end's kill lost the climb and its end.** `Run.Ending` dropped the checkpoint before the end's deposit was saved. Now
+   `Run.Ended` drops it, after `SaveResult`, and only if that save landed. A kill between the two finds a checkpoint the
+   ledger refuses: the climb is marked ended in the deposit's own save (section 14).
+2. **A profile older than its checkpoint.** With a full phone every save of a climb can fail while its checkpoint, written later
+   or smaller, lands. The profile on disk then names the climb before, and the resume was refused as "another climb's". The same
+   holds when the profile's file is damaged and its backup is behind. Now:
+   - the checkpoint keeps the revision of the profile it saw (`ProfileStore.RevisionInHand`);
+   - `ClimbResumeRule.LedgerProblem` lets a climb go on over a profile with a lower one;
+   - `RunBank.RestoreClimb` banks the gates and items that profile lacks, each once, by the ledger;
+   - `ClimbResumeRule.RestoreProfile` gives it the depth and the heroes those gates unlocked, and the tiers below the climb's;
+     since the review (docs/80 i1, i3) on every resume, and before the hero and the tier are checked;
+   - the saves that follow are numbered past the checkpoint's (`ProfileStore.RaiseRevision`, docs/80 i2), so the profile is
+     never older than it again.
+3. **A failed checkpoint write lost the last good one.** It cleared the store (section 9) to keep a gate from banking twice. The
+   ledger does that since section 8, so the last gate's checkpoint now stays, and its floors are played again.
+4. **A restore that always fails could load the scene for ever,** if the checkpoint's file could not be deleted. Now
+   `RunCheckpointStore.Refuse` marks the checkpoint for the session by its folder and text, and `Load` passes over it
+   (`CheckpointRead.Refused`). Its files go too, unless no save of the session has landed (docs/80 i4). `RestoreClimbStep` does so for any exception, not two kinds. Each copy is tried at most once a
+   session; a later launch may try again.
+
+5. **A start dropped the only copy of a climb.** With no save landing, the checkpoint is all the disk has of what the gates
+   banked. The next fresh run, and End climb on the offer, deleted it, and a kill then lost the climb's gold, heroes and items.
+   Now `ClimbCheckpoints.Clear` leaves it while a profile waits in memory (`UnsavedProfile`). The profile in hand knows the climb
+   is over, so it is neither offered nor told of in that session. Once a save lands, the ledger refuses it and a start drops it.
+6. **Two kills wrote over the only copy.** A kill between writing a climb's first checkpoint and moving it into place leaves it in
+   the temporary file. The next launch read it there, and its own next write began by writing that file over; a second kill then
+   lost the climb. `ProfileStore` had the same fault and lost the last save. Now a load that takes the temporary finishes the
+   move first (`SmallSaveFile.FinishWrite`, `ProfileStore.MoveIntoPlace`; a damaged main profile goes aside, not over the
+   backup: docs/80 i5). The profile's part of this is not behind the switch:
+   it changes which file holds the profile after a kill, and nothing a player sees. The other small saves keep the old order:
+   there two such kills lose one save, never the file.
+
+| Test (`Tools/CombatChecks`) | What it holds |
+|---|---|
+| `ResumeUnderFireTests.AKillAtAnyStepOfAClimbLosesNothingAndBanksNothingTwice` | a kill at every step, an Extract and a death |
+| `ASecondKillInTheResumedClimbLosesNothingEither` | a second kill in the resumed climb (`EveryPairOfKillsInOneClimb`, explicit, takes every pair) |
+| `TheCopyALaunchReadOutlivesItsNextWrite` | fault 6, both stores |
+| `ASaveThatFailsLosesNothingTheCheckpointHolds` | each save failing, or every save from one on |
+| `AFloorPlayedAgainOtherwiseBanksEachGateOnce` | a replayed floor that goes otherwise: its gate is the first one's |
+| `ADamagedCopyIsSkippedAndTheClimbGoesOnFromTheOthers` | every byte changed and every cut of the profile, the checkpoint and their backups, read in memory; a sample played on |
+| `AGateWhoseCheckpointCouldNotBeWrittenKeepsTheLastOne` | fault 3 |
+| `AnEndedClimbIsNeverPlayedAgain`, `AnEndedClimbTheDiskDoesNotKnowOfIsNotPlayedAgainInItsSession` | an ended climb, its checkpoint undeletable, its end saved or held in memory |
+| `EndingAKeptClimbIsAllOrNothing` | End climb on the offer (section 15): offered again, or over; fault 5 |
+| `AFreshRunKeepsTheOnlyCopyOfAClimbTheDiskDoesNotHold` | fault 5 |
+| `TheAchievementsCountOneGateOrNothing` | a kill between the checkpoint and `achievements.json` (below) |
+| `ACheckpointWhoseRestoreFailedIsNotReadAgainThisSession` | fault 4 |
+| `LootLedgerTests`: `TheResultScreenTellsTheWholeClimbsItems`, `TheRunBankLinesSayWhatTheProfileTook`, `WhatTheProfilesFileLostIsBankedOnTheResume` | the lists and lines above |
+| `ClimbRestoreTests.TheUnlocksFeatsAreRestored` | the feats |
+
+`EveryDamagedByteAndEveryCutPlayedOn` (explicit) plays the damaged bytes and cuts on; what was run is below. In Unity, written
+and not run (the editor's license had lapsed): `ResumeOfferFlowTests.ARestoreThatFailsIsToldAndAFreshRunStarts`, now with a file
+that cannot be deleted too; `ClimbCheckpointFlowTests.ACheckpointThatCanBeNeitherRestoredNorDeletedIsTriedOnce`,
+`AnEndThatCouldNotBeSavedKeepsTheCheckpoint`, `AGateTheProfilesFileLostIsBankedAsTheClimbGoesOn`; the feats and the skills'
+counts in `FoundryClimbResumeFlowTests`; `NewHeroKitTests.EveryCountOfTheKitsSkillsAndSharedWeaponsGoesThroughACheckpoint`.
+
+### A climb killed at every gate of one climb
+
+Section 3's proof cuts a climb once. `ClimbRestoreResearch.EveryGateOfOneClimbInParts` kills one climb at every gate it reaches
+and resumes it each time from the state as text, over the five gates of the six-stage chain; the end must be the uncut climb's, field for
+field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
+
+**It covers seeds 1-162, not the 2,000 asked for.** 2,751 climbs of the six heroes were killed 10,691 times, and all ended as
+their uncut climbs, field for field: careful hands whole to seed 174, clumsy to 162, and some seeds beyond, to 320. The machine
+was shared that night and the parts ran at idle priority. The rest is 24,000 climbs less these. Four parts side by side made 25
+to 45 climbs a minute at best, so 8 to 14 hours more. The first 2,491 ran on the build of 541c48ae and the others on
+42bf09e6; no simulation rule changed between them.
+
+The files under fire, over two seeds of `ResumeUnderFireTests`' four-floor climb:
+
+| Run | Launches | Wrong |
+|---|---|---|
+| Every pair of kills, an Extract and a death (`EveryPairOfKillsInOneClimb`) | 14,579 | 0 (3 before fault 6 was fixed) |
+| Every eighth byte changed, and every eighth cut (seed 3 twice, from byte 0 and 4; seed 11 once), played on | 25,124 | 0 |
+
+The default test reads every byte and every cut; playing on all of them, not every eighth, was not run.
+
+### One home for each count
+
+| Count | Where it is kept | Why there |
+|---|---|---|
+| The unlock feats; `run_end`'s counters | The checkpoint only | They mean nothing outside this climb |
+| The achievements' run counters | `achievements.json` only, with the floor below their gate (`AchievementEngine.KeepRun`) | The engine that reads them saves them, and its grants, in that file |
+| What a gate banked | The profile; the checkpoint's list only where the profile's ledger lacks that gate | The ledger is saved with the deposit |
+
+No count is in two places, so none has to win. The two files can stand a gate apart, and **the checkpoint's floor decides**:
+achievement counters kept at another floor are not taken. The run then counts as seen in part and is granted no run-wide "none
+of X". It can miss an achievement and cannot be given a false one.
+
+### What else reads a resume
+
+- **The telemetry's readers.** A climb can go on from an older gate than its last resume's: the newer checkpoint damaged, or not
+  written (fault 3). `AchievementTelemetry` and `DevicePull` cut each part by itself and counted the floor between twice. They now
+  cut the run so far. (The other points of docs/73 section 8.8 are in docs/76 section 3.1.)
+- **The resume offer** (section 15). A restore that failed is told once. The fresh start after it, finding the same undeletable
+  file (`Refused`), says nothing more. A checkpoint of a climb that another one followed is a leftover like an ended climb's, and
+  is not told of either.
+
+### Decided here, for the lead to know
+
+- **A replayed gate gives what it gave the first time,** also when the floor goes better the second time (section 8's rule).
+- **While the end cannot be saved, the climb is not over.** A kill then loses the end and leaves the last gate's checkpoint: the
+  player replays the last floor. The other choice loses the climb.
+- **The feats are read as the gate left them,** so an older profile's heroes come from the checkpoint's list and are not judged again.
+
+### Still not
+
+- **Two climbs on a phone where no profile save lands.** The second climb's first gate writes its checkpoint over the first
+  climb's, and a kill then loses the first. The player has been told in each scene that saving fails.
+- **A crash in the resume itself, launch after launch.** The mark of fault 4 lives in memory. A checkpoint that crashes the
+  process (not an exception: a native crash, out of memory) would crash the next launch too. It needs a count of tries on
+  disk, written before the restore and cleared after it. Not built: no such crash is known, and the file is one more to keep.
+- The chest left at the gate, `LastSelected`, the tomes' badge order, as section 13.

@@ -264,7 +264,9 @@ public sealed class OperatorTests
         Assert.That(running.Wait(TimeSpan.FromSeconds(10)), Is.True, "it runs beside the server");
         using (var http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) })
             Assert.That((await http.GetAsync("/healthz")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        // The job hears of the stop when it begins, not once the listener has closed.
         Task stop = app.StopAsync();
+        Assert.That(app.Lifetime.ApplicationStopping.WaitHandle.WaitOne(TimeSpan.FromSeconds(10)), Is.True);
         release.Set();
         await stop;
         await app.DisposeAsync();

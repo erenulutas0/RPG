@@ -10,7 +10,8 @@ namespace Cryptforge.UI
     // The HUD pause button and the pause overlay. The button shows only while the player can pause (a live run with no
     // choice open); the overlay follows RunPause, so leaving the app also shows it on return. The overlay is the game's
     // settings for now: the language toggle stands between Resume and the hint (docs/60), and "Skip reward videos" (docs/58
-    // 7.4, the store's one product) above it, as low key.
+    // 7.4, the store's one product) above it, as low key. With development/settings.txt all of them stand on the settings page
+    // (SettingsView) instead, and one Settings button takes the toggle's place.
     public sealed class PauseView : MonoBehaviour
     {
         public const string PrivacyLinkName = "Privacy Policy Link";
@@ -51,6 +52,7 @@ namespace Cryptforge.UI
         private SkipVideosButton _skip;
         private Button _privacy;
         private SoundSettingsView _sound;
+        private Button _settings;
 
         public bool IsOpen => _panel != null && _panel.activeSelf;
         // The language toggle on the overlay, for tests and captures.
@@ -61,6 +63,8 @@ namespace Cryptforge.UI
         public Button PrivacyLink => _privacy;
         // The sound row, null without a SoundStage; for tests and captures.
         public SoundSettingsView SoundSettings => _sound;
+        // The Settings button, null without development/settings.txt; for tests and captures.
+        public Button SettingsButton => _settings;
 
         private void Start()
         {
@@ -96,10 +100,17 @@ namespace Cryptforge.UI
             var resume = (RectTransform)_resumeButton.transform;
             if (resume.parent is not RectTransform parent)
                 return;
+            var place = new Vector2(resume.anchoredPosition.x, resume.anchoredPosition.y + resume.sizeDelta.y + LanguageGap);
+            var size = new Vector2(resume.sizeDelta.x - 2f * LanguageInset, LanguageHeight);
+            if (DevelopmentStart.Settings())
+            {
+                // Back from the page the overlay's delay runs again: Back's second tap must not reach what is under it.
+                _settings = SettingsView.AddEntry(_setup, parent, _resumeLabel, LanguageFontSize, resume.anchorMin, resume.anchorMax,
+                    resume.pivot, place, size, () => HoldInput(true));
+                return;
+            }
             _language = LanguageToggleView.Create(parent, _resumeLabel, LanguageFontSize, resume.anchorMin, resume.anchorMax,
-                resume.pivot,
-                new Vector2(resume.anchoredPosition.x, resume.anchoredPosition.y + resume.sizeDelta.y + LanguageGap),
-                new Vector2(resume.sizeDelta.x - 2f * LanguageInset, LanguageHeight));
+                resume.pivot, place, size);
             // Before the store's early return below: a release build has the sound row too, once sound ships.
             if (_setup.Sound != null)
                 _sound = SoundSettingsView.Create(parent, _resumeLabel, SoundFontSize, resume.anchorMin, resume.anchorMax,
@@ -122,41 +133,18 @@ namespace Cryptforge.UI
         {
             if (!PrivacyPolicy.IsPublished)
                 return;
-            var root = new GameObject(PrivacyLinkName, typeof(RectTransform), typeof(Image), typeof(Button));
-            root.layer = parent.gameObject.layer;
-            var rect = (RectTransform)root.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = resume.anchorMin;
-            rect.anchorMax = resume.anchorMax;
-            rect.pivot = resume.pivot;
             float above = resume.anchoredPosition.y - (_sound != null ? SoundGap + SoundHeight : 0f);
-            rect.anchoredPosition = new Vector2(resume.anchoredPosition.x, above - PrivacyGap - PrivacyHeight);
-            rect.sizeDelta = new Vector2(resume.sizeDelta.x - 2f * LanguageInset, PrivacyHeight);
-            _privacy = root.GetComponent<Button>();
-            _privacy.targetGraphic = root.GetComponent<Image>();
-            LanguageToggleView.PaintPlate(_privacy);
-            var labelObject = new GameObject(PrivacyLinkName + " Label", typeof(RectTransform));
-            labelObject.layer = root.layer;
-            labelObject.transform.SetParent(rect, false);
-            Text label = labelObject.AddComponent<Text>();
-            label.font = _resumeLabel.font;
-            label.fontStyle = _resumeLabel.fontStyle;
-            label.color = _resumeLabel.color;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(24f, 10f);
-            label.rectTransform.offsetMax = new Vector2(-24f, -10f);
-            label.fontSize = PrivacyFontSize;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = PrivacyFontSize / 2;
-            label.resizeTextMaxSize = PrivacyFontSize;
-            label.raycastTarget = false;
-            LocalisedLabel.Bind(label, () => Loc.Text("settings.privacy_policy", "Privacy policy"));
+            _privacy = LanguageToggleView.PlateButton(parent, PrivacyLinkName, _resumeLabel, PrivacyFontSize, resume.anchorMin,
+                resume.anchorMax, resume.pivot, new Vector2(resume.anchoredPosition.x, above - PrivacyGap - PrivacyHeight),
+                new Vector2(resume.sizeDelta.x - 2f * LanguageInset, PrivacyHeight), out Text label);
+            LocalisedLabel.Bind(label, () => PrivacyCaption);
             _privacy.onClick.AddListener(OpenPrivacyPolicy);
         }
 
-        private static void OpenPrivacyPolicy() => Application.OpenURL(PrivacyPolicy.Url);
+        internal static string PrivacyCaption => Loc.Text("settings.privacy_policy", "Privacy policy");
+
+        // The one place that leaves the game for a page (ReleaseSurfaceTests); the settings page opens it here too.
+        internal static void OpenPrivacyPolicy() => Application.OpenURL(PrivacyPolicy.Url);
 
         private void Refresh()
         {
@@ -182,6 +170,8 @@ namespace Cryptforge.UI
                 _privacy.interactable = false;
             if (_sound != null)
                 _sound.SetInputEnabled(false);
+            if (_settings != null)
+                _settings.interactable = false;
             _inputEnabledAt = Time.unscaledTime + _inputDelay;
             _awaitingInputDelay = awaiting;
             _restampDelay = false;
@@ -234,6 +224,8 @@ namespace Cryptforge.UI
                 _privacy.interactable = true;
             if (_sound != null)
                 _sound.SetInputEnabled(true);
+            if (_settings != null)
+                _settings.interactable = true;
         }
 
         private void OnPause() => _setup.Pause.TryPause();

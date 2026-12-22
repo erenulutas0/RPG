@@ -331,6 +331,14 @@ namespace Cryptforge.Core
         public static string SoundPath => PathOf(SoundFileName);
         public static bool Sound() => SwitchOn(SoundFileName);
 
+        // The settings page (docs/59 section 9): any text in it but "off" puts one Settings button where the language toggle
+        // stands on the pause overlay and in the map choice's title band, and the toggle, the sound row, the skip and the
+        // privacy policy's link move onto its page, with the credits, the version and "Delete my data". Read as each screen is
+        // built. Only the Editor and a development build look; without the file every screen stays as it shipped.
+        public const string SettingsFileName = "settings.txt";
+        public static string SettingsPath => PathOf(SettingsFileName);
+        public static bool Settings() => SwitchOn(SettingsFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

@@ -157,7 +157,7 @@ public sealed class SaveBackupTests
         await Upload(host.Client, aSession.token, 0, data);
         Assert.That(await Download(host.Client, bSession.token), Is.Null, "B has no save, and never sees A's");
         Assert.That(await Download(host.Client, bSession.token, "/v1/save/1"), Is.Null);
-        await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Delete, "/v1/account", aSession.token));
+        await host.Client.SendAsync(AccountTests.Deletion(a, aSession.token));
         Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(a.playerId));
     }
 

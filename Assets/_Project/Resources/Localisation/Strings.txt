@@ -11,6 +11,21 @@ settings.privacy_policy	Privacy policy	Gizlilik politikası	Draft (docs/83): the
 settings.sound_on	Sound: on	Ses: açık	Pause overlay, the sound row's switch (development/sound.txt). Draft: the owner reviews (docs/83).
 settings.sound_off	Sound: off	Ses: kapalı	The same switch, off. Draft: the owner reviews (docs/83).
 settings.volume	Volume: {percent}%	Ses düzeyi: %{percent}	Beside it: 100, 75, 50 or 25. Turkish writes the sign first. Draft: the owner reviews (docs/83).
+settings.title	Settings	Ayarlar	The settings page's title and its button on the pause overlay and the map choice (development/settings.txt). Draft: the owner reviews (docs/83 section 10).
+settings.credits	Credits and licences	Emeği geçenler ve lisanslar	The page's button and the title of the page it opens. Draft: the owner reviews (docs/83 section 10).
+settings.credits_intro	Made with Unity. The game carries the parts below; each one's notice and licence is as its owner wrote it.	Unity ile yapıldı. Oyun aşağıdaki parçaları taşır; her birinin bildirimi ve lisansı sahibinin yazdığı gibidir.	The first line over the licences, which stay in English. Draft: the owner reviews (docs/83 section 10).
+settings.version	Version {version}	Sürüm {version}	The small line at the page's foot. Draft: the owner reviews (docs/83 section 10).
+settings.delete	Delete my data	Verilerimi sil	The page's foot, in the warning colour. Opens the question. Draft: the owner reviews (docs/83 section 10).
+settings.delete_closed	Closed during a run. Open Settings on the map screen.	Sefer sırasında kapalı. Ayarlar'ı harita ekranında aç.	Over that button while a run is paused. Draft: the owner reviews (docs/83 section 10).
+settings.delete_title	Delete all your data?	Bütün verilerin silinsin mi?	The question's title. Draft: the owner reviews (docs/83 section 10).
+settings.delete_detail	All your progress and your settings go from this phone, and the game starts as on its first day. This cannot be undone.	Bütün ilerlemen ve ayarların bu telefondan silinir, oyun ilk günkü gibi başlar. Bu geri alınamaz.	The question. Draft: the owner reviews (docs/83 section 10).
+settings.delete_bought	What you bought comes back from the store.	Satın aldıkların mağazadan geri gelir.	Under it, only where the store sells something. Draft: the owner reviews (docs/83 section 10).
+settings.delete_confirm	Delete everything	Her şeyi sil	The question's yes. Draft: the owner reviews (docs/83 section 10).
+settings.delete_keep	Keep my data	Verilerim kalsın	The question's no, where Delete my data stood. Draft: the owner reviews (docs/83 section 10).
+settings.failed_title	Not everything was deleted	Her şey silinemedi	In the question's place when a file could not be deleted. Draft: the owner reviews (docs/83 section 10).
+settings.failed_detail	The phone kept a file. Try again, or close the game, open it and try once more.	Telefon bir dosyayı bırakmadı. Tekrar dene ya da oyunu kapatıp aç ve bir kez daha dene.	Under it. Draft: the owner reviews (docs/83 section 10).
+settings.failed_again	Try again	Tekrar dene	Its button. Draft: the owner reviews (docs/83 section 10).
+settings.failed_back	Go back	Geri dön	Its way out: the scene loads again. Draft: the owner reviews (docs/83 section 10).
 
 # ---- HUD, world labels and the game's own words (PrototypeTextDefinition: prototype.<field>)
 hud.tap_to_continue	Tap to continue	Devam etmek için dokun	Gate arrival cinematic, bottom of the screen.

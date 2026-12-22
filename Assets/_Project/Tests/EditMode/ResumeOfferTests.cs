@@ -73,6 +73,14 @@ namespace Cryptforge.Tests
             Assert.That(ResumeOffer.For(true, CheckpointRead.Resumed, false, true).IsOpen, Is.False);
         }
 
+        // Its restore failed and was told in this session, and only the file's deletion failed (docs/75 section 16): the fresh
+        // start after the notice does not tell it again.
+        [Test]
+        public void ACheckpointWhoseRestoreFailedIsToldOnce()
+        {
+            Assert.That(ResumeOffer.For(true, CheckpointRead.Refused, false, false).IsOpen, Is.False);
+        }
+
         [Test]
         public void ResumeGoesOnOnce()
         {

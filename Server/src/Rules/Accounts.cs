@@ -76,6 +76,11 @@ public static class DisplayNames
         return Adjectives[adjective] + " " + Nouns[noun] + " " + number.ToString(CultureInfo.InvariantCulture);
     }
 
+    // A name as a search compares it: without case, and with i, İ, I and ı as one letter. The names are English and the
+    // players Turkish, so "Iron" is looked for as iron, ıron and İRON. U+0307 is the dot of an İ written as two characters.
+    public static string Folded(string text) =>
+        text.Replace('İ', 'i').Replace('ı', 'i').Replace("\u0307", "", StringComparison.Ordinal).ToLowerInvariant();
+
     // True when the text is a name this list can draw.
     public static bool IsDrawable(string text)
     {

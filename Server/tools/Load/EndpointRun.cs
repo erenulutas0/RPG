@@ -201,10 +201,12 @@ public static class EndpointRun
                     extra.Enqueue(Read<CreateAccountReply>(answer));
                 return answer.status == 201;
             });
-            var leaving = new List<string>();
+            var leaving = new List<(string token, string secret)>();
             foreach (CreateAccountReply account in extra.Take(players.Length))
-                leaving.Add(Read<SessionReply>(await Send(HttpMethod.Post, "/v1/sessions", body: new SessionRequest { playerId = account.playerId, secret = account.secret })).token);
-            await Measure("DELETE /v1/account", async i => (await Send(HttpMethod.Delete, "/v1/account", leaving[i])).status == 204, leaving.Count);
+                leaving.Add((Read<SessionReply>(await Send(HttpMethod.Post, "/v1/sessions", body: new SessionRequest { playerId = account.playerId, secret = account.secret })).token,
+                    account.secret));
+            await Measure("DELETE /v1/account", async i => (await Send(HttpMethod.Delete, "/v1/account", leaving[i].token,
+                new DeleteAccountRequest { secret = leaving[i].secret })).status == 204, leaving.Count);
 
             // A writer stuck on the database (an admin command, a long checkpoint): waiting writers, and who else waits.
             double stuck = 0;
