@@ -6,6 +6,8 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 
 ## Sahip için özet
 
+- **Kısa yol (2026-12-22):** tabloda onay bekleyen 189 satırın hepsi, resimleriyle ve "Doğru" / "Düzelt" düğmeleriyle tek sayfada:
+  `python -B Tools/TurkishReview/make_page.py ÇIKTI.html ArtDirection/2026-12-22`. Sayfa her seferinde `Strings.txt`'den yapılır.
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
 - **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
