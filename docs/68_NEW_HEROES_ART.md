@@ -122,6 +122,31 @@ pooling in the death, the vest's tails splay into spikes from the north and the 
 passed, none failed (the art is not compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h
 '^guid:' | sort | uniq -d` prints nothing with the new metas staged.
 
+### Skill casts (2026-12-22)
+
+Skills 2 and 3 have their own optional clips (RenderedMotion.Skill2 and Skill3; slots as in `Hero_Voltwright.asset`), 6
+frames in each of the eight facings at 14 a second, 0.43 s; the damage lands at the press, so frame 0 is already the act.
+
+| Clip | Skill | Pose |
+|---|---|---|
+| skill2 | Barrage | down on one knee under the pack, the wrench planted as a prop, a hand over the ear; the barrel nearly upright, a flash on each of the first three frames with one, two and three molten shells above it; the smoke, the rise, the settle |
+| skill3 | Coil Anchor | a wide squat bent over a small coil on three claws ahead of the feet, the free hand on its cap, the wrench on its head with the bar out to the right; lightning along the floor for four frames; the rise with the coil still standing, the settle without it |
+
+- The three shells and the anchor are in the sprite: the game draws the Barrage's impacts and the anchor's ring, not these.
+- `PackVoltwrightSprites.py --add skill2,skill3` packs them alone on `CHR_Voltwright_1.png` (704 x 1716);
+  `CHR_Voltwright_0.png` and its .meta are not written. The set: 432 frames, **3.38 -> 4.53 MB** as ASTC 4x4, two
+  textures; the test pins 4.95 million bytes. The packer's halo for the anchor fades when the body is in front of it.
+- Weak: from the north the anchor is behind the body, only the lightning's ends show; both poses bow the head, so from
+  the south the hair hides much of the face; the anchor goes with the figure while the clip plays if Tess is walking,
+  and the game shows no coil after it, only the ring.
+- Unity has not imported the page or run the tests.
+
+    blender --background --factory-startup --python Tools/ArtReview/BuildBlenderVoltwright.py -- --clips skill2,skill3 --out <render> --blend <file>
+    python Tools/ArtReview/PackVoltwrightSprites.py --render <render> --docs <folder> --add skill2,skill3
+    python Tools/ArtReview/ReviewRangedSkillPoses.py voltwright --out <folder> --art-direction E:/MobileGame/ArtDirection
+
+Review pictures (untracked): `E:/MobileGame/ArtDirection/2026-12-22/skill-poses/voltwright/`.
+
 ## Beaconkeeper
 
 Sable Quill, the Beaconkeeper (new; the brief's section 3), whose weapon is the Forge Bow: a direct hit at 5 units,
@@ -284,6 +309,33 @@ camera (south) is foreshortened, the bow seen edge-on across the face; Sable's p
 
 **Checked here.** `UnityCompileCheck`: 0 errors, 0 warnings. CombatChecks: 1,476 passed, none failed (the art is not
 compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing.
+
+### Skill casts (2026-12-22)
+
+Skills 2 and 3 have their own optional clips (RenderedMotion.Skill2 and Skill3; slots as in `Hero_Beaconkeeper.asset`), 6
+frames in each of the eight facings at 14 a second, 0.43 s; the damage lands at the press, so frame 0 is already the act.
+
+| Clip | Skill | Pose |
+|---|---|---|
+| skill2 | Piercing Volley | a long lunge, the bow canted 45 degrees and held at the chest, one heavy burning arrow at full draw; loosed, the draw arm flung straight back and one ember streak ahead; held; the rise, the settle |
+| skill3 | Scatter Shot | a wide low crouch squared to the crowd, the bow laid flat at the waist, three arrows splayed on the string; loosed, a fan of five ember streaks and the free arm flung out; held; the rise, the settle |
+
+- The strike stands tall with the bow upright; these two are lower, one diagonal and one level, and neither carries the
+  bow across the face from the south.
+- `PackBeaconkeeperSprites.py --add skill2,skill3` packs them alone on `CHR_Beaconkeeper_1.png` (888 x 1880);
+  `CHR_Beaconkeeper_0.png` and its .meta are not written. The set: 432 frames, **3.88 -> 5.47 MB** as ASTC 4x4, two
+  textures; the test pins 5.95 million bytes.
+- Weak: the Volley's arrow and streak are foreshortened toward the camera (south) and mostly behind the hood from the
+  north; from the east and the west the flat bow is foreshortened to a short upright one, and the fan carries the Scatter
+  Shot there; from the west the Volley's bow stands upright as the strike's does, and the lunge and the streak tell them
+  apart. The skill strikes all round Sable, the pose shoots a fan ahead (the game's ring shows the reach).
+- Unity has not imported the page or run the tests.
+
+    blender --background --factory-startup --python Tools/ArtReview/BuildBlenderBeaconkeeper.py -- --clips skill2,skill3 --out <render> --blend <file>
+    python Tools/ArtReview/PackBeaconkeeperSprites.py --render <render> --docs <folder> --add skill2,skill3
+    python Tools/ArtReview/ReviewRangedSkillPoses.py beaconkeeper --out <folder> --art-direction E:/MobileGame/ArtDirection
+
+Review pictures (untracked): `E:/MobileGame/ArtDirection/2026-12-22/skill-poses/beaconkeeper/`.
 
 ## Bastion
 

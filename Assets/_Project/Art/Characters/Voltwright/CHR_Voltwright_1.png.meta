@@ -1,0 +1,2626 @@
+fileFormatVersion: 2
+guid: db9cae5bfbda419fad2951f5a32ab4db
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4353578582954486951
+    second: voltwright_skill2_south_0
+  - first:
+      213: 4133408003785871738
+    second: voltwright_skill2_south_1
+  - first:
+      213: 4456894081799109509
+    second: voltwright_skill2_south_2
+  - first:
+      213: 332870753756040503
+    second: voltwright_skill2_south_3
+  - first:
+      213: 8571855806611260029
+    second: voltwright_skill2_south_4
+  - first:
+      213: 446692367914353812
+    second: voltwright_skill2_south_5
+  - first:
+      213: -3172700762306223412
+    second: voltwright_skill2_south-east_0
+  - first:
+      213: 3307816381902886432
+    second: voltwright_skill2_south-east_1
+  - first:
+      213: -341195925463761777
+    second: voltwright_skill2_south-east_2
+  - first:
+      213: 1053391619386250998
+    second: voltwright_skill2_south-east_3
+  - first:
+      213: 5433656714855769079
+    second: voltwright_skill2_south-east_4
+  - first:
+      213: 9111120904643750370
+    second: voltwright_skill2_south-east_5
+  - first:
+      213: 6719729781255247074
+    second: voltwright_skill2_east_0
+  - first:
+      213: 1538047532387297730
+    second: voltwright_skill2_east_1
+  - first:
+      213: -4655823000190610759
+    second: voltwright_skill2_east_2
+  - first:
+      213: -7035774096681637078
+    second: voltwright_skill2_east_3
+  - first:
+      213: -2985810451061305402
+    second: voltwright_skill2_east_4
+  - first:
+      213: 8842715780511665695
+    second: voltwright_skill2_east_5
+  - first:
+      213: -190587106301720306
+    second: voltwright_skill2_north-east_0
+  - first:
+      213: -2733761920750889857
+    second: voltwright_skill2_north-east_1
+  - first:
+      213: 8209739718425939406
+    second: voltwright_skill2_north-east_2
+  - first:
+      213: -6399398909395537710
+    second: voltwright_skill2_north-east_3
+  - first:
+      213: 1589254461406201536
+    second: voltwright_skill2_north-east_4
+  - first:
+      213: 5928687085892700306
+    second: voltwright_skill2_north-east_5
+  - first:
+      213: -8428851530887763165
+    second: voltwright_skill2_north_0
+  - first:
+      213: 5547418104827207696
+    second: voltwright_skill2_north_1
+  - first:
+      213: -1414709728221451193
+    second: voltwright_skill2_north_2
+  - first:
+      213: 2410460179244318182
+    second: voltwright_skill2_north_3
+  - first:
+      213: 6462364196548190613
+    second: voltwright_skill2_north_4
+  - first:
+      213: -4129966743231309105
+    second: voltwright_skill2_north_5
+  - first:
+      213: 5033669814911482479
+    second: voltwright_skill2_north-west_0
+  - first:
+      213: 7331142993209778384
+    second: voltwright_skill2_north-west_1
+  - first:
+      213: 8149197322249138551
+    second: voltwright_skill2_north-west_2
+  - first:
+      213: 5129199362592606817
+    second: voltwright_skill2_north-west_3
+  - first:
+      213: -3354011489132735728
+    second: voltwright_skill2_north-west_4
+  - first:
+      213: -5761747578871257006
+    second: voltwright_skill2_north-west_5
+  - first:
+      213: -1979738357801166954
+    second: voltwright_skill2_west_0
+  - first:
+      213: 843352725211657805
+    second: voltwright_skill2_west_1
+  - first:
+      213: -766485525038286464
+    second: voltwright_skill2_west_2
+  - first:
+      213: 6827155928214711612
+    second: voltwright_skill2_west_3
+  - first:
+      213: 9107991834574091636
+    second: voltwright_skill2_west_4
+  - first:
+      213: 8235972998295770087
+    second: voltwright_skill2_west_5
+  - first:
+      213: -6014023846783218629
+    second: voltwright_skill2_south-west_0
+  - first:
+      213: 1407968646638344212
+    second: voltwright_skill2_south-west_1
+  - first:
+      213: 461044010197832645
+    second: voltwright_skill2_south-west_2
+  - first:
+      213: 5272804316371717081
+    second: voltwright_skill2_south-west_3
+  - first:
+      213: -7339369059117963341
+    second: voltwright_skill2_south-west_4
+  - first:
+      213: 7053410988957962667
+    second: voltwright_skill2_south-west_5
+  - first:
+      213: 969116900788883707
+    second: voltwright_skill3_south_0
+  - first:
+      213: 3666874500955647382
+    second: voltwright_skill3_south_1
+  - first:
+      213: 1095391051284900481
+    second: voltwright_skill3_south_2
+  - first:
+      213: 3339647928775824128
+    second: voltwright_skill3_south_3
+  - first:
+      213: -4612348039407115122
+    second: voltwright_skill3_south_4
+  - first:
+      213: 8452192591762956477
+    second: voltwright_skill3_south_5
+  - first:
+      213: -6569460301091568860
+    second: voltwright_skill3_south-east_0
+  - first:
+      213: -8217052826566351769
+    second: voltwright_skill3_south-east_1
+  - first:
+      213: -5310706236548674816
+    second: voltwright_skill3_south-east_2
+  - first:
+      213: -4387613166799666372
+    second: voltwright_skill3_south-east_3
+  - first:
+      213: 775842375769705703
+    second: voltwright_skill3_south-east_4
+  - first:
+      213: 7354385564938743394
+    second: voltwright_skill3_south-east_5
+  - first:
+      213: 5016482327454571439
+    second: voltwright_skill3_east_0
+  - first:
+      213: -5595327815901008644
+    second: voltwright_skill3_east_1
+  - first:
+      213: -2641857041611030707
+    second: voltwright_skill3_east_2
+  - first:
+      213: 6077254820568026379
+    second: voltwright_skill3_east_3
+  - first:
+      213: -2208697812368888242
+    second: voltwright_skill3_east_4
+  - first:
+      213: 5661920200441685106
+    second: voltwright_skill3_east_5
+  - first:
+      213: -840742939768245354
+    second: voltwright_skill3_north-east_0
+  - first:
+      213: -6027635062153599615
+    second: voltwright_skill3_north-east_1
+  - first:
+      213: 3740443184471065646
+    second: voltwright_skill3_north-east_2
+  - first:
+      213: 7358663879120488670
+    second: voltwright_skill3_north-east_3
+  - first:
+      213: 5644179183960226546
+    second: voltwright_skill3_north-east_4
+  - first:
+      213: 6077005922954126882
+    second: voltwright_skill3_north-east_5
+  - first:
+      213: 2304283960795304251
+    second: voltwright_skill3_north_0
+  - first:
+      213: 6509575683429151044
+    second: voltwright_skill3_north_1
+  - first:
+      213: 9186899352567933888
+    second: voltwright_skill3_north_2
+  - first:
+      213: 2339051810107201805
+    second: voltwright_skill3_north_3
+  - first:
+      213: -8846065954738256966
+    second: voltwright_skill3_north_4
+  - first:
+      213: -400030718540245422
+    second: voltwright_skill3_north_5
+  - first:
+      213: -1769351779714563869
+    second: voltwright_skill3_north-west_0
+  - first:
+      213: -6728003792889239982
+    second: voltwright_skill3_north-west_1
+  - first:
+      213: -1267645058094393020
+    second: voltwright_skill3_north-west_2
+  - first:
+      213: -5076200645499673966
+    second: voltwright_skill3_north-west_3
+  - first:
+      213: -6355657472486498805
+    second: voltwright_skill3_north-west_4
+  - first:
+      213: -2249224810036557076
+    second: voltwright_skill3_north-west_5
+  - first:
+      213: -7182816967326978021
+    second: voltwright_skill3_west_0
+  - first:
+      213: -4596827393295112582
+    second: voltwright_skill3_west_1
+  - first:
+      213: -806394137175684801
+    second: voltwright_skill3_west_2
+  - first:
+      213: -5585842708462261146
+    second: voltwright_skill3_west_3
+  - first:
+      213: -2491372122860498456
+    second: voltwright_skill3_west_4
+  - first:
+      213: 1939392872860481834
+    second: voltwright_skill3_west_5
+  - first:
+      213: -553163995893466347
+    second: voltwright_skill3_south-west_0
+  - first:
+      213: -4160347132632024792
+    second: voltwright_skill3_south-west_1
+  - first:
+      213: 7078900207964641508
+    second: voltwright_skill3_south-west_2
+  - first:
+      213: -172114585874752087
+    second: voltwright_skill3_south-west_3
+  - first:
+      213: 6591807954775310693
+    second: voltwright_skill3_south-west_4
+  - first:
+      213: -8574867932111697973
+    second: voltwright_skill3_south-west_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: voltwright_skill2_south_0
+      rect:
+        serializedVersion: 2
+        x: 445
+        y: 401
+        width: 73
+        height: 135
+      alignment: 9
+      pivot: {x: 0.56164384, y: 0.09629630}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e2f33467bb898367ccbef2e4923edef
+      internalID: -4353578582954486951
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south_1
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 1382
+        width: 73
+        height: 151
+      alignment: 9
+      pivot: {x: 0.56164384, y: 0.08609272}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca87c67d59ddb23230e69c6316524ce7
+      internalID: 4133408003785871738
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south_2
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 1549
+        width: 73
+        height: 167
+      alignment: 9
+      pivot: {x: 0.56164384, y: 0.07784431}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1915c0c69af263c5c9f4309fcf98acde
+      internalID: 4456894081799109509
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south_3
+      rect:
+        serializedVersion: 2
+        x: 573
+        y: 7
+        width: 72
+        height: 127
+      alignment: 9
+      pivot: {x: 0.55555556, y: 0.10236220}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e268f3545700bce2e0cc916b89127872
+      internalID: 332870753756040503
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south_4
+      rect:
+        serializedVersion: 2
+        x: 634
+        y: 402
+        width: 69
+        height: 133
+      alignment: 9
+      pivot: {x: 0.55072464, y: 0.06766917}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20af19ea49e34396ac19a10115192918
+      internalID: 8571855806611260029
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south_5
+      rect:
+        serializedVersion: 2
+        x: 557
+        y: 953
+        width: 68
+        height: 140
+      alignment: 9
+      pivot: {x: 0.54411765, y: 0.05714286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab2948706f44d7116ef75bccecbe78f3
+      internalID: 446692367914353812
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 536
+        width: 63
+        height: 136
+      alignment: 9
+      pivot: {x: 0.47619048, y: 0.14705882}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60f6c8ff18d85d9fca63bb5c8d11ac51
+      internalID: -3172700762306223412
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 1391
+        width: 62
+        height: 151
+      alignment: 9
+      pivot: {x: 0.46774194, y: 0.13245033}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 747378b04c1bbbc470c6fba10e7a1a0c
+      internalID: 3307816381902886432
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 1547
+        width: 63
+        height: 169
+      alignment: 9
+      pivot: {x: 0.47619048, y: 0.11834320}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c8e847bd75f35011c5627e923e7855
+      internalID: -341195925463761777
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 812
+        width: 61
+        height: 138
+      alignment: 9
+      pivot: {x: 0.45901639, y: 0.13768116}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7ca105f5a584debb9aefb11685429e3
+      internalID: 1053391619386250998
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 673
+        width: 60
+        height: 137
+      alignment: 9
+      pivot: {x: 0.51666667, y: 0.06569343}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13b0c518fc9e28cb0fb5f35ff26abc25
+      internalID: 5433656714855769079
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 1244
+        width: 61
+        height: 147
+      alignment: 9
+      pivot: {x: 0.55737705, y: 0.06802721}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06c2baf3f165d42781b24e90eecefa13
+      internalID: 9111120904643750370
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 400
+        width: 75
+        height: 135
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.11851852}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ddeca848137befaa1a51fd31bbeb416
+      internalID: 6719729781255247074
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_1
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 1238
+        width: 72
+        height: 147
+      alignment: 9
+      pivot: {x: 0.48611111, y: 0.10884354}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f2d235cba8b109ea63e8cc4061582d0
+      internalID: 1538047532387297730
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_2
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 1549
+        width: 75
+        height: 167
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.09580838}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9879d717dd512d8545459510564bb561
+      internalID: -4655823000190610759
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_3
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 536
+        width: 71
+        height: 136
+      alignment: 9
+      pivot: {x: 0.49295775, y: 0.11029412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdb353761fb9c95b89053992ed14c82c
+      internalID: -7035774096681637078
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_4
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 811
+        width: 67
+        height: 139
+      alignment: 9
+      pivot: {x: 0.52238806, y: 0.07194245}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58f4f893d23afcf5a3bab0246998493f
+      internalID: -2985810451061305402
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_east_5
+      rect:
+        serializedVersion: 2
+        x: 628
+        y: 1094
+        width: 63
+        height: 144
+      alignment: 9
+      pivot: {x: 0.53968254, y: 0.05555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92c83b0ada8b8979a7dc8e1d277c74ee
+      internalID: 8842715780511665695
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 266
+        width: 84
+        height: 134
+      alignment: 9
+      pivot: {x: 0.41666667, y: 0.11194030}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d3538bf260ecc0856f937654fba833b
+      internalID: -190587106301720306
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 1383
+        width: 85
+        height: 153
+      alignment: 9
+      pivot: {x: 0.42352941, y: 0.09803922}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f82d80021227c0d07cce6762854ab2e2
+      internalID: -2733761920750889857
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 1542
+        width: 84
+        height: 174
+      alignment: 9
+      pivot: {x: 0.41666667, y: 0.08620690}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 337646d05462a9984f46ce2169946b39
+      internalID: 8209739718425939406
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 266
+        width: 84
+        height: 134
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.11194030}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e108af13e4558e51be8dc18ddd040f23
+      internalID: -6399398909395537710
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 400
+        width: 78
+        height: 135
+      alignment: 9
+      pivot: {x: 0.46153846, y: 0.07407407}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70197eb4d30aa97b0273d2ebc1faf714
+      internalID: 1589254461406201536
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 672
+        width: 72
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.04347826}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26790a1f23b789ff50e54b8a6a2c2943
+      internalID: 5928687085892700306
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_0
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 811
+        width: 73
+        height: 140
+      alignment: 9
+      pivot: {x: 0.43835616, y: 0.11428571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57f7cbc741a728d292d9c815651716ab
+      internalID: -8428851530887763165
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_1
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 1384
+        width: 73
+        height: 163
+      alignment: 9
+      pivot: {x: 0.43835616, y: 0.09202454}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf85c113a63cf61938be71bf54aafa9d
+      internalID: 5547418104827207696
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_2
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 1532
+        width: 73
+        height: 184
+      alignment: 9
+      pivot: {x: 0.43835616, y: 0.08695652}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7325e2d277b4bb6ca50275077844e325
+      internalID: -1414709728221451193
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3
+        width: 72
+        height: 131
+      alignment: 9
+      pivot: {x: 0.44444444, y: 0.10687023}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a7e142d3f4a1146cef7a09b7490fea3
+      internalID: 2410460179244318182
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_4
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 536
+        width: 69
+        height: 136
+      alignment: 9
+      pivot: {x: 0.44927536, y: 0.05147059}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6bbe1d1c8ab7489865bf9beee10566b
+      internalID: 6462364196548190613
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north_5
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 536
+        width: 68
+        height: 136
+      alignment: 9
+      pivot: {x: 0.45588235, y: 0.02941176}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6970d9e5b115280e84a5c5764a2d689
+      internalID: -4129966743231309105
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 1100
+        width: 62
+        height: 144
+      alignment: 9
+      pivot: {x: 0.53225806, y: 0.09722222}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b10c65043722008dafad522e58073889
+      internalID: 5033669814911482479
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 1547
+        width: 62
+        height: 169
+      alignment: 9
+      pivot: {x: 0.53225806, y: 0.08284024}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbea533767b5006f9cb8766c908807a0
+      internalID: 7331142993209778384
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1528
+        width: 62
+        height: 188
+      alignment: 9
+      pivot: {x: 0.53225806, y: 0.07446809}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 853efbd6680ed9ee824e55c4f9a35741
+      internalID: 8149197322249138551
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 401
+        width: 61
+        height: 134
+      alignment: 9
+      pivot: {x: 0.54098361, y: 0.08955224}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bef269ff80b7c83ea612461b6f6ee19
+      internalID: 5129199362592606817
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 811
+        width: 61
+        height: 139
+      alignment: 9
+      pivot: {x: 0.47540984, y: 0.03597122}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 707070eb55e965d4f654cd8396cc52dd
+      internalID: -3354011489132735728
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 673
+        width: 61
+        height: 137
+      alignment: 9
+      pivot: {x: 0.44262295, y: 0.05109489}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa95a899352b42cea45ece8b54cfe87a
+      internalID: -5761747578871257006
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_0
+      rect:
+        serializedVersion: 2
+        x: 628
+        y: 951
+        width: 75
+        height: 143
+      alignment: 9
+      pivot: {x: 0.53333333, y: 0.07692308}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14176f3e8b3f1599add9f553a4471a43
+      internalID: -1979738357801166954
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_1
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 1383
+        width: 72
+        height: 166
+      alignment: 9
+      pivot: {x: 0.51388889, y: 0.06626506}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23a94ea38f8828cdd62aca8216f33647
+      internalID: 843352725211657805
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_2
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 1533
+        width: 75
+        height: 183
+      alignment: 9
+      pivot: {x: 0.53333333, y: 0.06010929}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1a83ddf02fa983579b73b1c26c394b0
+      internalID: -766485525038286464
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 134
+        width: 71
+        height: 132
+      alignment: 9
+      pivot: {x: 0.50704225, y: 0.08333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6ae25bbfdf1fb810471d6d7442921c5
+      internalID: 6827155928214711612
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_4
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 1237
+        width: 67
+        height: 145
+      alignment: 9
+      pivot: {x: 0.47761194, y: 0.06896552}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c184c1925fafc63064db1214c21f887
+      internalID: 9107991834574091636
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_west_5
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 673
+        width: 63
+        height: 138
+      alignment: 9
+      pivot: {x: 0.46031746, y: 0.06521739}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 978d8f197493e5f527ca8f673e5b3146
+      internalID: 8235972998295770087
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 1093
+        width: 84
+        height: 144
+      alignment: 9
+      pivot: {x: 0.58333333, y: 0.11111111}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90b341764ceaa1f8b658578f0e8a67d7
+      internalID: -6014023846783218629
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 1385
+        width: 85
+        height: 164
+      alignment: 9
+      pivot: {x: 0.57647059, y: 0.09756098}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 580e003fe370ef5aceee82c198c1ccea
+      internalID: 1407968646638344212
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 1536
+        width: 84
+        height: 180
+      alignment: 9
+      pivot: {x: 0.58333333, y: 0.08888889}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58c808f91f32fd05d3312d9676b8ab88
+      internalID: 461044010197832645
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 489
+        y: 4
+        width: 84
+        height: 130
+      alignment: 9
+      pivot: {x: 0.57142857, y: 0.11538462}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c38fbdbbb192e3580a284c69d237b00
+      internalID: 5272804316371717081
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 951
+        width: 78
+        height: 142
+      alignment: 9
+      pivot: {x: 0.53846154, y: 0.08450704}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dac1b9ce9e189a03f794a9c97050f509
+      internalID: -7339369059117963341
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill2_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 672
+        width: 72
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06521739}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50c71b6d157842729c03761f95304c57
+      internalID: 7053410988957962667
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 950
+        width: 81
+        height: 142
+      alignment: 9
+      pivot: {x: 0.46913580, y: 0.26760563}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c55cd49e688f1186898bad030dc39b81
+      internalID: 969116900788883707
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_1
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 1237
+        width: 85
+        height: 146
+      alignment: 9
+      pivot: {x: 0.49411765, y: 0.29452055}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9346e9c0896f7452db48b9afac79c9fe
+      internalID: 3666874500955647382
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_2
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 950
+        width: 80
+        height: 143
+      alignment: 9
+      pivot: {x: 0.52500000, y: 0.28671329}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4b9d69bb089fe8b26189919b4a20280
+      internalID: 1095391051284900481
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_3
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 950
+        width: 84
+        height: 142
+      alignment: 9
+      pivot: {x: 0.48809524, y: 0.26760563}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f597c79f1dfc992e5c6d0c847d72c198
+      internalID: 3339647928775824128
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_4
+      rect:
+        serializedVersion: 2
+        x: 552
+        y: 1093
+        width: 76
+        height: 145
+      alignment: 9
+      pivot: {x: 0.61842105, y: 0.17931034}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36704137b22046b4b6abb320b43ca48e
+      internalID: -4612348039407115122
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 672
+        width: 68
+        height: 138
+      alignment: 9
+      pivot: {x: 0.57352941, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cae44bf42f4eac853f062bf99771a7e7
+      internalID: 8452192591762956477
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 810
+        width: 94
+        height: 140
+      alignment: 9
+      pivot: {x: 0.37234043, y: 0.24285714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eba52f8e24351d78c61527a7be82e5b
+      internalID: -6569460301091568860
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1092
+        width: 99
+        height: 145
+      alignment: 9
+      pivot: {x: 0.35353535, y: 0.25517241}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2e37d98f25a8ce758030b037648bd4e
+      internalID: -8217052826566351769
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 1093
+        width: 96
+        height: 144
+      alignment: 9
+      pivot: {x: 0.36458333, y: 0.25000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4101e7169e1b35040ac2beef430b9b31
+      internalID: -5310706236548674816
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 1093
+        width: 93
+        height: 144
+      alignment: 9
+      pivot: {x: 0.36559140, y: 0.24305556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36c62baa3dcff4ff35d8371c1931ec61
+      internalID: -4387613166799666372
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 1383
+        width: 72
+        height: 149
+      alignment: 9
+      pivot: {x: 0.36111111, y: 0.16107383}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93ba764411bf8e1e5c7edce071f098b5
+      internalID: 775842375769705703
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1381
+        width: 60
+        height: 147
+      alignment: 9
+      pivot: {x: 0.53333333, y: 0.07482993}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 904a35c8c83703c2035122f3ac54628b
+      internalID: 7354385564938743394
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_0
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 132
+        width: 116
+        height: 134
+      alignment: 9
+      pivot: {x: 0.35344828, y: 0.12686567}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8081742a4dfabbad9addae6de0d6eab5
+      internalID: 5016482327454571439
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_1
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 950
+        width: 121
+        height: 143
+      alignment: 9
+      pivot: {x: 0.33884298, y: 0.16783217}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89f7367ce5bc457c6db85cdb388f4fb8
+      internalID: -5595327815901008644
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_2
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 810
+        width: 121
+        height: 141
+      alignment: 9
+      pivot: {x: 0.33884298, y: 0.15602837}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c03df6d92c263e0e5169dc7c2c8114da
+      internalID: -2641857041611030707
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_3
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 535
+        width: 115
+        height: 137
+      alignment: 9
+      pivot: {x: 0.34782609, y: 0.13138686}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46b71fc0a34a39c601b26f6defaf7af8
+      internalID: 6077254820568026379
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_4
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 951
+        width: 80
+        height: 142
+      alignment: 9
+      pivot: {x: 0.38750000, y: 0.07746479}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6668646883ce7dc65fa59b263ff82c34
+      internalID: -2208697812368888242
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_east_5
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 1237
+        width: 65
+        height: 146
+      alignment: 9
+      pivot: {x: 0.52307692, y: 0.06164384}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc4b6392e2551c92e006723710d8573e
+      internalID: 5661920200441685106
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 133
+        width: 106
+        height: 133
+      alignment: 9
+      pivot: {x: 0.35849057, y: 0.06766917}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2cf6cd442267afba354e9c184a82c99
+      internalID: -840742939768245354
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 133
+        width: 106
+        height: 134
+      alignment: 9
+      pivot: {x: 0.35849057, y: 0.06716418}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a666a5a42b569a442fe4941ecd8e1b92
+      internalID: -6027635062153599615
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 266
+        width: 97
+        height: 134
+      alignment: 9
+      pivot: {x: 0.39175258, y: 0.06716418}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b5d73e9e44fc03acc9865603ced4cad
+      internalID: 3740443184471065646
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 266
+        width: 105
+        height: 134
+      alignment: 9
+      pivot: {x: 0.35238095, y: 0.06716418}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9068c425d37c287cfee651ba180be1d
+      internalID: 7358663879120488670
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 672
+        width: 90
+        height: 139
+      alignment: 9
+      pivot: {x: 0.38888889, y: 0.05035971}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7870131a133ccb335a45af46062f8a3d
+      internalID: 5644179183960226546
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 672
+        width: 76
+        height: 139
+      alignment: 9
+      pivot: {x: 0.47368421, y: 0.03597122}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32e6bfd4d0e7c4ae7f0257946e477187
+      internalID: 6077005922954126882
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_0
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 133
+        width: 81
+        height: 133
+      alignment: 9
+      pivot: {x: 0.53086420, y: 0.07518797}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d9d3d090b0b5a7415e30ca82697b9a5
+      internalID: 2304283960795304251
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_1
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 266
+        width: 85
+        height: 134
+      alignment: 9
+      pivot: {x: 0.50588235, y: 0.07462687}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec56a7890daffbc5d6a76cbadc49be2f
+      internalID: 6509575683429151044
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_2
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 267
+        width: 80
+        height: 134
+      alignment: 9
+      pivot: {x: 0.47500000, y: 0.07462687}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b853678815d3ab4cb7a46e7484521bcb
+      internalID: 9186899352567933888
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_3
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 134
+        width: 84
+        height: 132
+      alignment: 9
+      pivot: {x: 0.51190476, y: 0.06818182}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dff52afc21798f04534fd2357531de06
+      internalID: 2339051810107201805
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_4
+      rect:
+        serializedVersion: 2
+        x: 489
+        y: 134
+        width: 76
+        height: 132
+      alignment: 9
+      pivot: {x: 0.38157895, y: 0.03787879}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20e503cff69645786bf643f6b0299843
+      internalID: -8846065954738256966
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north_5
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 535
+        width: 68
+        height: 137
+      alignment: 9
+      pivot: {x: 0.42647059, y: 0.03649635}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c462cecea3fa6a192f1f222f5fcbacf8
+      internalID: -400030718540245422
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 7
+        width: 93
+        height: 125
+      alignment: 9
+      pivot: {x: 0.63440860, y: 0.09600000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5868a15efe9efa8c985b50223500357
+      internalID: -1769351779714563869
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 6
+        width: 93
+        height: 127
+      alignment: 9
+      pivot: {x: 0.63440860, y: 0.09448819}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4eae9e61f4bbbefb641a99a89fcdb6b8
+      internalID: -6728003792889239982
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 6
+        width: 93
+        height: 127
+      alignment: 9
+      pivot: {x: 0.63440860, y: 0.09448819}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30d5bc968defe22adb36fa14f9ff9c5c
+      internalID: -1267645058094393020
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 6
+        width: 92
+        height: 127
+      alignment: 9
+      pivot: {x: 0.64130435, y: 0.09448819}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10fe955735a178971dcb6e2b99370a91
+      internalID: -5076200645499673966
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 267
+        width: 72
+        height: 133
+      alignment: 9
+      pivot: {x: 0.63888889, y: 0.07518797}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba28e782c4809e38408583b4552e295b
+      internalID: -6355657472486498805
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1243
+        width: 60
+        height: 138
+      alignment: 9
+      pivot: {x: 0.46666667, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa5a111cfc8baaac0646dbbc40e3687e
+      internalID: -2249224810036557076
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_0
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 400
+        width: 116
+        height: 135
+      alignment: 9
+      pivot: {x: 0.64655172, y: 0.16296296}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69a86c73f4cd05a72f2674637c7f696d
+      internalID: -7182816967326978021
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_1
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 535
+        width: 121
+        height: 138
+      alignment: 9
+      pivot: {x: 0.66115702, y: 0.17391304}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 194f09052d40a97bcd708906116bbbbc
+      internalID: -4596827393295112582
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_2
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 400
+        width: 121
+        height: 136
+      alignment: 9
+      pivot: {x: 0.66115702, y: 0.16176471}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f4b6abcd898d039730ecdfd9c27be0f
+      internalID: -806394137175684801
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_3
+      rect:
+        serializedVersion: 2
+        x: 438
+        y: 672
+        width: 115
+        height: 138
+      alignment: 9
+      pivot: {x: 0.65217391, y: 0.16666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffbeae039aae0c93f3f8644dd7087c50
+      internalID: -5585842708462261146
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 266
+        width: 80
+        height: 134
+      alignment: 9
+      pivot: {x: 0.61250000, y: 0.08955224}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29c488e8d37cf5da58fbe915b254dfdf
+      internalID: -2491372122860498456
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_west_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 535
+        width: 65
+        height: 137
+      alignment: 9
+      pivot: {x: 0.47692308, y: 0.06569343}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc1508bd391e7d792fe571845ddd102a
+      internalID: 1939392872860481834
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 810
+        width: 106
+        height: 140
+      alignment: 9
+      pivot: {x: 0.64150943, y: 0.21428571}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2565ffb6c7763f7926e6c8d2329c284e
+      internalID: -553163995893466347
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 1237
+        width: 106
+        height: 147
+      alignment: 9
+      pivot: {x: 0.64150943, y: 0.25170068}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11fcb6c70b370c2ed33a856276c7dc32
+      internalID: -4160347132632024792
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 1092
+        width: 99
+        height: 145
+      alignment: 9
+      pivot: {x: 0.61616162, y: 0.24827586}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf6dc75801fcca1a40d8b264eedccaab
+      internalID: 7078900207964641508
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 810
+        width: 106
+        height: 141
+      alignment: 9
+      pivot: {x: 0.64150943, y: 0.21276596}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd49512e11179e11ab09a03d22f1e03e
+      internalID: -172114585874752087
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 1237
+        width: 90
+        height: 146
+      alignment: 9
+      pivot: {x: 0.61111111, y: 0.16438356}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85faad176f671b284d953f0164d88197
+      internalID: 6591807954775310693
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: voltwright_skill3_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 400
+        width: 76
+        height: 136
+      alignment: 9
+      pivot: {x: 0.52631579, y: 0.05882353}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f81f2ba13190b7b8ea64f9947521d0dd
+      internalID: -8574867932111697973
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      voltwright_skill2_south_0: -4353578582954486951
+      voltwright_skill2_south_1: 4133408003785871738
+      voltwright_skill2_south_2: 4456894081799109509
+      voltwright_skill2_south_3: 332870753756040503
+      voltwright_skill2_south_4: 8571855806611260029
+      voltwright_skill2_south_5: 446692367914353812
+      voltwright_skill2_south-east_0: -3172700762306223412
+      voltwright_skill2_south-east_1: 3307816381902886432
+      voltwright_skill2_south-east_2: -341195925463761777
+      voltwright_skill2_south-east_3: 1053391619386250998
+      voltwright_skill2_south-east_4: 5433656714855769079
+      voltwright_skill2_south-east_5: 9111120904643750370
+      voltwright_skill2_east_0: 6719729781255247074
+      voltwright_skill2_east_1: 1538047532387297730
+      voltwright_skill2_east_2: -4655823000190610759
+      voltwright_skill2_east_3: -7035774096681637078
+      voltwright_skill2_east_4: -2985810451061305402
+      voltwright_skill2_east_5: 8842715780511665695
+      voltwright_skill2_north-east_0: -190587106301720306
+      voltwright_skill2_north-east_1: -2733761920750889857
+      voltwright_skill2_north-east_2: 8209739718425939406
+      voltwright_skill2_north-east_3: -6399398909395537710
+      voltwright_skill2_north-east_4: 1589254461406201536
+      voltwright_skill2_north-east_5: 5928687085892700306
+      voltwright_skill2_north_0: -8428851530887763165
+      voltwright_skill2_north_1: 5547418104827207696
+      voltwright_skill2_north_2: -1414709728221451193
+      voltwright_skill2_north_3: 2410460179244318182
+      voltwright_skill2_north_4: 6462364196548190613
+      voltwright_skill2_north_5: -4129966743231309105
+      voltwright_skill2_north-west_0: 5033669814911482479
+      voltwright_skill2_north-west_1: 7331142993209778384
+      voltwright_skill2_north-west_2: 8149197322249138551
+      voltwright_skill2_north-west_3: 5129199362592606817
+      voltwright_skill2_north-west_4: -3354011489132735728
+      voltwright_skill2_north-west_5: -5761747578871257006
+      voltwright_skill2_west_0: -1979738357801166954
+      voltwright_skill2_west_1: 843352725211657805
+      voltwright_skill2_west_2: -766485525038286464
+      voltwright_skill2_west_3: 6827155928214711612
+      voltwright_skill2_west_4: 9107991834574091636
+      voltwright_skill2_west_5: 8235972998295770087
+      voltwright_skill2_south-west_0: -6014023846783218629
+      voltwright_skill2_south-west_1: 1407968646638344212
+      voltwright_skill2_south-west_2: 461044010197832645
+      voltwright_skill2_south-west_3: 5272804316371717081
+      voltwright_skill2_south-west_4: -7339369059117963341
+      voltwright_skill2_south-west_5: 7053410988957962667
+      voltwright_skill3_south_0: 969116900788883707
+      voltwright_skill3_south_1: 3666874500955647382
+      voltwright_skill3_south_2: 1095391051284900481
+      voltwright_skill3_south_3: 3339647928775824128
+      voltwright_skill3_south_4: -4612348039407115122
+      voltwright_skill3_south_5: 8452192591762956477
+      voltwright_skill3_south-east_0: -6569460301091568860
+      voltwright_skill3_south-east_1: -8217052826566351769
+      voltwright_skill3_south-east_2: -5310706236548674816
+      voltwright_skill3_south-east_3: -4387613166799666372
+      voltwright_skill3_south-east_4: 775842375769705703
+      voltwright_skill3_south-east_5: 7354385564938743394
+      voltwright_skill3_east_0: 5016482327454571439
+      voltwright_skill3_east_1: -5595327815901008644
+      voltwright_skill3_east_2: -2641857041611030707
+      voltwright_skill3_east_3: 6077254820568026379
+      voltwright_skill3_east_4: -2208697812368888242
+      voltwright_skill3_east_5: 5661920200441685106
+      voltwright_skill3_north-east_0: -840742939768245354
+      voltwright_skill3_north-east_1: -6027635062153599615
+      voltwright_skill3_north-east_2: 3740443184471065646
+      voltwright_skill3_north-east_3: 7358663879120488670
+      voltwright_skill3_north-east_4: 5644179183960226546
+      voltwright_skill3_north-east_5: 6077005922954126882
+      voltwright_skill3_north_0: 2304283960795304251
+      voltwright_skill3_north_1: 6509575683429151044
+      voltwright_skill3_north_2: 9186899352567933888
+      voltwright_skill3_north_3: 2339051810107201805
+      voltwright_skill3_north_4: -8846065954738256966
+      voltwright_skill3_north_5: -400030718540245422
+      voltwright_skill3_north-west_0: -1769351779714563869
+      voltwright_skill3_north-west_1: -6728003792889239982
+      voltwright_skill3_north-west_2: -1267645058094393020
+      voltwright_skill3_north-west_3: -5076200645499673966
+      voltwright_skill3_north-west_4: -6355657472486498805
+      voltwright_skill3_north-west_5: -2249224810036557076
+      voltwright_skill3_west_0: -7182816967326978021
+      voltwright_skill3_west_1: -4596827393295112582
+      voltwright_skill3_west_2: -806394137175684801
+      voltwright_skill3_west_3: -5585842708462261146
+      voltwright_skill3_west_4: -2491372122860498456
+      voltwright_skill3_west_5: 1939392872860481834
+      voltwright_skill3_south-west_0: -553163995893466347
+      voltwright_skill3_south-west_1: -4160347132632024792
+      voltwright_skill3_south-west_2: 7078900207964641508
+      voltwright_skill3_south-west_3: -172114585874752087
+      voltwright_skill3_south-west_4: 6591807954775310693
+      voltwright_skill3_south-west_5: -8574867932111697973
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

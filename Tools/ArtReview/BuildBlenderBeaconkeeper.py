@@ -9,7 +9,8 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/beaconkeeper-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-12-06/beaconkeeper-blender-01/sable-quill.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,
+                     skill2,skill3
     --samples N      Cycles samples per render pixel (default 10)
     --preview        only the first frame of each clip (--frame N: that frame instead)
     --literal        the design sheet's flat accents and the family's rim, without the readability measures (a
@@ -44,7 +45,9 @@ key fixed (the light on the screen's upper left, the bow in the right hand, noth
 the floor origin on the same render pixel in every frame. The canvas is 0.2 unit taller than Nix's (2.7), for the cast's
 bow raised overhead. The clips are the game's RenderedMotion: the strike is the Forge Bow's draw and loose (its interval
 is 1.2 s, so RenderedCharacterFrames.StrikeSeconds plays it over 0.25 s), the cast the bow raised skyward and its string
-struck to a blaze, as a beacon is lit.
+struck to a blaze, as a beacon is lit. Two optional clips joined them on 2026-12-22, each the pose of a skill at its press:
+skill2, the Piercing Volley (a deep lunge, one heavy ember arrow loosed along a straight line of both arms), and skill3,
+the Scatter Shot (a wide crouch, the bow laid flat, three arrows loosed as a fan).
 """
 import bpy
 import json
@@ -99,6 +102,8 @@ CLIPS = {  # frames, frames a second, loops: RenderedMotion's timings (the famil
     'cast': (5, 14.0, False),        # the bow raised skyward, lit like a beacon: 0.36 s, as Ilya's and the Vanguard's
     'hit': (3, 20.0, False),
     'death': (5, 9.0, False),
+    'skill2': (6, 14.0, False),      # the Piercing Volley: 0.43 s, the damage lands at the press (its first frame)
+    'skill3': (6, 14.0, False),      # the Scatter Shot: the same clock
 }
 
 wanted_facings = option('--facings')
@@ -1553,6 +1558,11 @@ class Pose:
         self.flex = 0.0           # the limbs' bend toward the string, in degrees
         self.arrow = False        # an arrow nocked on the string, pointing through the arrow rest
         self.burst = None         # (rig-space point, size): the ember burst at the loose
+        self.arrow_scale = 1.0    # the Scatter Shot's arrows are drawn larger, so three read at the phone's size
+        self.fan = ()             # more arrows on the string: degrees off the nocked one, across the bow's plane
+        self.heavy = False        # the nocked arrow is the Piercing Volley's: longer, thicker, its shaft burning
+        self.spray = 0.0          # the Scatter Shot's flash: a fan of ember streaks this long off the arrow rest
+        self.lance = 0.0          # the Piercing Volley's: one ember streak this long
         self.glow = dict(GLOWS)   # the glow levels: lantern, hip lantern, string, halo, flare
 
     def add(self, bone_name, m):
@@ -1747,6 +1757,49 @@ def build_loose_arrow():
 ARROW = build_loose_arrow()
 
 
+def arrow_copies():
+    """The Scatter Shot's two further arrows: the nocked one's meshes, linked."""
+    copies = []
+    for n in range(2):
+        copies.append([])
+        for obj in ARROW:
+            twin = obj.copy()
+            twin.name = 'Fan %d %s' % (n, obj.name)
+            collection.objects.link(twin)
+            twin.hide_render = True
+            copies[-1].append(twin)
+    return copies
+
+
+HEAVY_LENGTH = 0.74
+
+
+def build_heavy_arrow():
+    """The Piercing Volley's arrow, along +Y from its nock: a burning shaft, a long barbed ember head, big fletching."""
+    e = HEAVY_LENGTH
+    objects = [
+        (tube('Heavy shaft', [V(0, 0, 0), V(0, e - 0.09, 0)], [0.0095, 0.0095], 8, twist_ref=V(0, 0, 1)), 'string'),
+        (tube('Heavy head', [V(0, e - 0.115, 0), V(0, e - 0.1, 0), V(0, e - 0.075, 0), V(0, e + 0.03, 0)],
+              [0.008, 0.03, 0.024, 0.001], 8, twist_ref=V(0, 0, 1)), 'arrowhead')]
+    for j, across in enumerate((V(1, 0, 0), V(0, 0, 1))):
+        path = [V(0, lerp(0.015, 0.15, i / 6), 0) for i in range(7)]
+        widths = [(0.003, 0.026 * math.sin(math.pi * (0.15 + 0.85 * (1 - i / 6))) ** 0.6 + 0.004) for i in range(7)]
+        objects.append((tube('Heavy fletching %d' % j, path, widths, 6, twist_ref=across), 'fletch'))
+    for obj, mat in objects:
+        obj.data.materials.append(MATERIALS[mat])
+        del PARTS[obj.name]
+        obj.parent = RIG
+        obj.hide_render = True
+        attr = obj.data.color_attributes.new('occlusion', 'FLOAT_COLOR', 'POINT')
+        for i in range(len(obj.data.vertices)):
+            attr.data[i].color = (1.0, 1.0, 1.0, 1.0)
+    return [obj for obj, _ in objects]
+
+
+FAN = arrow_copies()
+HEAVY = build_heavy_arrow()
+
+
 def build_burst():
     """The ember burst at the loose: thin spikes in every direction from a point, white-hot at the root."""
     verts, faces, uvs = [], [], []
@@ -1771,6 +1824,33 @@ def build_burst():
 
 
 BURST = build_burst()
+
+
+def build_streaks(name, streaks):
+    """Flat ember streaks from the origin along +Y, spread in the XY plane: (degrees off +Y, length, half width)."""
+    verts, faces, uvs = [], [], []
+    for degrees, length, width in streaks:
+        a = math.radians(degrees)
+        d, side, up = V(math.sin(a), math.cos(a), 0), V(math.cos(a), -math.sin(a), 0), V(0, 0, 1)
+        base = len(verts)
+        verts.append(d * 0.1)
+        uvs.append((0.0, 0.5))
+        for offset in (side * width, up * width, -side * width, -up * width):
+            verts.append(d * length * 0.3 + offset)
+            uvs.append((0.25, 0.5))
+        verts.append(d * length)
+        uvs.append((1.0, 0.5))
+        for i in range(4):
+            j = (i + 1) % 4
+            faces.append((base, base + 1 + j, base + 1 + i))
+            faces.append((base + 1 + i, base + 1 + j, base + 5))
+    obj = dynamic_mesh(name, verts, faces, MATERIALS['flare'], uvs)
+    obj.hide_render = True
+    return obj
+
+
+SPRAY = build_streaks('Scatter streaks', [(-56, 0.8, 0.04), (-28, 0.95, 0.045), (0, 1.0, 0.045), (28, 0.95, 0.045), (56, 0.8, 0.04)])
+LANCE = build_streaks('Volley streak', [(0, 1.0, 0.075), (90, 0.26, 0.03), (-90, 0.26, 0.03)])
 
 
 def apply(pose):
@@ -1802,9 +1882,34 @@ def apply(pose):
     upish = across.cross(direction).normalized()
     m = Matrix((across, direction, upish)).transposed().to_4x4()
     m.translation = points['middle']
+    if pose.arrow_scale != 1.0:
+        m = m @ Matrix.Scale(pose.arrow_scale, 4)
     for obj in ARROW:
         obj.matrix_basis = m
-        obj.hide_render = not pose.arrow
+        obj.hide_render = not pose.arrow or pose.heavy
+    for obj in HEAVY:
+        obj.matrix_basis = m
+        obj.hide_render = not (pose.arrow and pose.heavy)
+    # A fan spreads along the bow, in the plane of its long axis and the arrow, about the nock.
+    long_axis = points['up'] - points['low']
+    long_axis = (long_axis - direction * long_axis.dot(direction)).normalized()
+    flat = Matrix((long_axis, direction, long_axis.cross(direction))).transposed().to_4x4()
+    flat.translation = points['middle']
+    for n, twins in enumerate(FAN):
+        for obj in twins:
+            obj.hide_render = not (pose.arrow and n < len(pose.fan))
+            if n < len(pose.fan):
+                obj.matrix_basis = flat @ Matrix.Rotation(math.radians(pose.fan[n]), 4, 'Z') @ \
+                    Matrix.Scale(pose.arrow_scale, 4)
+    # The streaks leave straight ahead of the bow's back (a loosed string's own line tilts with the bow's cant).
+    ahead = solver.W['hand.R'] @ BOW_B
+    long_axis = solver.W['hand.R'] @ BOW_U
+    flat = Matrix((long_axis, ahead, long_axis.cross(ahead))).transposed().to_4x4()
+    flat.translation = points['rest']
+    for obj, size in ((SPRAY, pose.spray), (LANCE, pose.lance)):
+        obj.hide_render = size <= 0.0
+        if size > 0.0:
+            obj.matrix_basis = flat @ Matrix.Scale(size, 4)
     if pose.burst:
         at, size = pose.burst
         BURST.matrix_basis = Matrix.Translation(at) @ Matrix.Scale(size, 4)
@@ -2141,8 +2246,106 @@ def death(k, n):
     return p
 
 
+# The Piercing Volley (skill 2): the hunter's big shot down the whole line. The strike stands tall with its hands by the
+# face; this one drops into a long lunge and lays both arms along the arrow's line - at the press the heavy arrow at full
+# draw, burning; loosed, the draw hand flung straight back - with the bow canted far out, clear of the hood from the front.
+VOLLEY_BOW = (V(-0.72, 0.0, 0.7), V(0.0, -1.0, 0.0))
+VOLLEY_KEYS = [
+    dict(twist=66, lunge=1.0, lean=-7, fist=V(-0.05, -0.43, 0.775), up=VOLLEY_BOW[0], back=VOLLEY_BOW[1],
+         draw_hand=V(-0.045, 0.03, 0.8), draw=1.0, flex=15, arrow=True, string=0.95, halo=0.5, burst=0.0, lance=0.0),
+    dict(twist=74, lunge=1.0, lean=3, fist=V(-0.05, -0.46, 0.765), up=VOLLEY_BOW[0], back=VOLLEY_BOW[1],
+         draw_hand=V(0.02, 0.33, 0.85), draw=0.0, flex=-4, arrow=False, string=1.0, halo=1.0, burst=1.0, lance=0.56),
+    dict(twist=74, lunge=1.0, lean=5, fist=V(-0.05, -0.465, 0.75), up=VOLLEY_BOW[0], back=VOLLEY_BOW[1],
+         draw_hand=V(0.03, 0.34, 0.83), draw=0.0, flex=0, arrow=False, string=0.85, halo=0.6, burst=0.6, lance=0.46),
+    dict(twist=72, lunge=0.95, lean=4, fist=V(-0.05, -0.455, 0.745), up=VOLLEY_BOW[0], back=VOLLEY_BOW[1],
+         draw_hand=V(0.05, 0.32, 0.78), draw=0.0, flex=0, arrow=False, string=0.7, halo=0.25, burst=0.0, lance=0.0),
+    dict(twist=40, lunge=0.5, lean=1, fist=V(-0.17, -0.3, 0.7), up=V(-0.4, -0.12, 0.9), back=V(-0.25, -0.97, 0),
+         draw_hand=V(0.17, 0.1, 0.68), draw=0.0, flex=0, arrow=False, string=0.58, halo=0.0, burst=0.0, lance=0.0),
+    dict(twist=10, lunge=0.12, lean=0, fist=V(-0.235, -0.18, 0.625), up=V(-0.12, 0.02, 1.0), back=V(-0.38, -0.925, 0),
+         draw_hand=V(0.185, -0.01, 0.62), draw=0.0, flex=0, arrow=False, string=0.52, halo=0.0, burst=0.0, lance=0.0),
+]
+
+
+def skill_glows(p, key):
+    p.draw, p.flex, p.arrow = key['draw'], key['flex'], key['arrow']
+    p.glow['string'] = key['string']
+    p.glow['halo'] = key['halo']
+    p.glow['flare'] = max(key['burst'], 0.55 if key.get('lance') or key.get('spray') else 0.0)
+    p.glow['lantern'] = 0.5 + 0.35 * key['halo']
+
+
+def skill2(k, n):
+    c = VOLLEY_KEYS[k]
+    p = stance()
+    lunge, twist = c['lunge'], c['twist']
+    p.offset = V(0.006, -0.02 * lunge, -0.135 * lunge)
+    p.add('pelvis', rot(z=30 * lunge))
+    p.add('spine', rot(x=c['lean'] * 0.4, z=twist * 0.25))
+    p.add('chest', rot(x=c['lean'] * 0.6, z=twist * 0.75 - 26 * lunge))
+    p.add('neck', rot(z=-twist * 0.35))
+    p.add('head', rot(x=4, z=-twist * 0.55))
+    p.feet['R'] = (V(-0.074, -0.024, ANKLE_Z).lerp(V(-0.05, -0.29, ANKLE_Z), lunge), 0, lerp(-8, 6, lunge))
+    p.feet['L'] = (V(0.068, 0.03, ANKLE_Z).lerp(V(0.075, 0.26, ANKLE_Z + 0.015), lunge), 22 * lunge, lerp(10, 58, lunge))
+    p.hands['R'] = (c['fist'], bow_held(c['up'], c['back']), (-0.5, 0.4, -0.7))
+    p.hands['L'] = (c['draw_hand'], Matrix.Identity(3), (0.6, 0.6, 0.3) if k == 0 else (0.7, 0.2, -0.3))
+    p.heavy = True
+    p.lance = c['lance']
+    skill_glows(p, c)
+    kick = [0.0, 1.0, 0.7, 0.4, 0.1, 0.0][k]
+    cloth(p, back=6 + 26 * lunge + 8 * kick, front=20 * lunge, sash=8 + 22 * kick, sash_out=6 + 6 * kick,
+          braid=-4 * kick, lantern=10 * kick)
+    burst_at(p, c)
+    return p
+
+
+# The Scatter Shot (skill 3): a fan of arrows at arm's length. A wide, low crouch squared to the crowd, the bow laid flat
+# across the body - the only clip with it level, a bar wider than Sable's stance from the front and the back - three arrows
+# splayed on the string at the press; loosed, a fan of ember streaks and the free arm flung wide.
+SCATTER_BOW = (V(-1.0, 0.0, 0.16), V(0.0, -0.95, -0.3))
+SCATTER_KEYS = [
+    dict(low=1.0, lean=9, twist=20, fist=V(0.0, -0.37, 0.72), up=SCATTER_BOW[0], back=SCATTER_BOW[1],
+         draw_hand=V(0.02, -0.12, 0.745), draw=1.0, flex=12, arrow=True, string=0.8, halo=0.2, burst=0.0, spray=0.0),
+    dict(low=1.0, lean=13, twist=-6, fist=V(-0.02, -0.4, 0.7), up=SCATTER_BOW[0], back=SCATTER_BOW[1],
+         draw_hand=V(0.4, 0.02, 0.86), draw=0.0, flex=-4, arrow=False, string=1.0, halo=1.0, burst=0.8, spray=0.56),
+    dict(low=1.0, lean=12, twist=-8, fist=V(-0.02, -0.4, 0.69), up=SCATTER_BOW[0], back=SCATTER_BOW[1],
+         draw_hand=V(0.41, 0.04, 0.84), draw=0.0, flex=0, arrow=False, string=0.85, halo=0.6, burst=0.4, spray=0.44),
+    dict(low=0.95, lean=10, twist=-6, fist=V(-0.03, -0.38, 0.69), up=SCATTER_BOW[0], back=SCATTER_BOW[1],
+         draw_hand=V(0.39, 0.04, 0.76), draw=0.0, flex=0, arrow=False, string=0.7, halo=0.2, burst=0.0, spray=0.0),
+    dict(low=0.5, lean=5, twist=0, fist=V(-0.17, -0.27, 0.67), up=V(-0.62, 0.0, 0.78), back=V(-0.2, -0.97, -0.1),
+         draw_hand=V(0.28, 0.0, 0.66), draw=0.0, flex=0, arrow=False, string=0.58, halo=0.0, burst=0.0, spray=0.0),
+    dict(low=0.12, lean=1, twist=0, fist=V(-0.235, -0.18, 0.625), up=V(-0.14, 0.04, 1.0), back=V(-0.38, -0.925, 0),
+         draw_hand=V(0.2, -0.01, 0.615), draw=0.0, flex=0, arrow=False, string=0.52, halo=0.0, burst=0.0, spray=0.0),
+]
+
+
+def skill3(k, n):
+    c = SCATTER_KEYS[k]
+    p = stance()
+    low, twist = c['low'], c['twist']
+    p.offset = V(0.004, 0.03 * low, -0.115 * low)
+    p.add('spine', rot(x=c['lean'] * 0.5, z=twist * 0.4))
+    p.add('chest', rot(x=c['lean'] * 0.5, z=twist * 0.6))
+    p.add('neck', rot(z=-twist * 0.3))
+    p.add('head', rot(x=-c['lean'] * 0.6, z=-twist * 0.6))
+    p.feet['R'] = (V(-0.074, -0.024, ANKLE_Z).lerp(V(-0.2, -0.07, ANKLE_Z), low), 0, lerp(-8, -28, low))
+    p.feet['L'] = (V(0.068, 0.03, ANKLE_Z).lerp(V(0.2, 0.06, ANKLE_Z), low), 0, lerp(10, 34, low))
+    p.hands['R'] = (c['fist'], bow_held(c['up'], c['back']), (-0.8, 0.2, -0.4))
+    p.hands['L'] = (c['draw_hand'], Matrix.Identity(3), (0.8, 0.4, 0.1) if k == 0 else (0.5, 0.6, -0.5))
+    p.fan, p.arrow_scale = (-24, 24), 1.35
+    p.spray = c['spray']
+    skill_glows(p, c)
+    kick = [0.0, 1.0, 0.7, 0.4, 0.1, 0.0][k]
+    cloth(p, back=5 + 9 * low + 6 * kick, front=10 * low, sash=8 + 10 * kick, sash_out=8 + 16 * kick, braid=4 * kick,
+          lantern=8 * kick, lantern_side=6 * kick)
+    for s, sign in (('L', 1), ('R', -1)):      # the skirt opens over the wide stance
+        p.add('skirt_front1.' + s, rot(y=-13 * sign * low))
+        p.add('skirt_back1.' + s, rot(y=-11 * sign * low))
+    burst_at(p, c)
+    return p
+
+
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death}
+              'death': death, 'skill2': skill2, 'skill3': skill3}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2199,6 +2402,21 @@ for obj in PARTS.values():
     finish_modifiers(obj)
 for obj in ARROW:
     finish_modifiers(obj, contour=obj.name != 'Arrowhead')
+for obj in HEAVY:
+    finish_modifiers(obj, contour=obj.name.startswith('Heavy fletching'))
+for twins in FAN:       # the meshes are the nocked arrow's, outline material and all; each copy needs its own modifiers
+    for obj, source in zip(twins, ARROW):
+        for mod in list(obj.modifiers):
+            obj.modifiers.remove(mod)
+        clamp = obj.modifiers.new('Floor', 'NODES')
+        clamp.node_group = FLOOR
+        if source.name != 'Arrowhead':
+            hull = obj.modifiers.new('Contour', 'SOLIDIFY')
+            hull.thickness = CONTOUR * 0.55
+            hull.offset = 1.0
+            hull.use_flip_normals = True
+            hull.use_rim = False
+            hull.material_offset = 1
 
 
 # ---------------------------------------------------------------------------------------------------------------------

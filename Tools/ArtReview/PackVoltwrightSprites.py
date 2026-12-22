@@ -1,7 +1,7 @@
 """Packs Tess Coil's raw Blender frames (BuildBlenderVoltwright.py) into the game's sprite atlases: the Voltwright's own
 look (docs/68 "Voltwright", 2026-12-06).
 
-    python Tools/ArtReview/PackVoltwrightSprites.py [--render DIR] [--docs DIR]
+    python Tools/ArtReview/PackVoltwrightSprites.py [--render DIR] [--docs DIR] [--add skill2,skill3]
 
 PackRiftbladeSprites.py's pipeline (the Vanguard's packer), with PackArcanistSprites.py's halo: per frame the 4x render
 is box-filtered down in linear light with premultiplied alpha (area-exact anti-aliasing; the floor pivot stays on a
@@ -27,6 +27,11 @@ Sprite IDs are derived from the frame names, which carry a "voltwright_" prefix 
 sprite referenced from outside the set (the hero's portrait, once a HeroDefinition names voltwright_idle_south_0 by
 its texture's GUID) is kept on the texture it was on: the pages are ordered so that every such frame lands on the page
 whose GUID the reference holds.
+
+--add packs the named clips alone (the render needs no others) onto pages of their own after the pages the game has: those
+pages and their .meta are not opened for writing, so every frame already shipped keeps its pixels, its pivot, its name, its
+ID and its texture. The optional skill casts of 2026-12-22 (skill2, skill3) joined the set this way; a rerun regenerates
+their pages alone. Without --add every clip of the set is packed anew from a full render.
 """
 import hashlib
 import json
@@ -55,7 +60,11 @@ SET_NAME = 'VoltwrightArtSet'
 DOCS = Path(arg('--docs', str(ROOT / 'ArtDirection/2026-12-06/voltwright-blender-01')))
 SET_SCRIPT_GUID = '9a023454e5b64792879bd5578ca2bdac'   # Scripts/Art/Unity/RenderedCharacterArtSet.cs.meta
 # RenderedMotion order: the render's clip names (the cast is the Overclock).
-MOTIONS = ['idle', 'walk', 'walk-strike', 'strike', 'cast', 'hit', 'death']
+MOTIONS = ['idle', 'walk', 'walk-strike', 'strike', 'cast', 'hit', 'death', 'skill2', 'skill3']
+MOTION_IDS = {clip: m if m < 7 else m + 1 for m, clip in enumerate(MOTIONS)}    # 7 is the dash, which this set has not
+ADD = [c for c in arg('--add', '').split(',') if c]
+if not set(ADD) <= set(MOTIONS):
+    sys.exit('--add names a clip that is not one of %s' % MOTIONS)
 FACINGS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']  # RenderedFacing
 OUTLINE = (0x16, 0x10, 0x0F)       # BuildBlenderVoltwright.py's contour colour
 # The halos (PackArcanistSprites.py's crucible glow): colour, width (texels, a Gaussian's sigma at strength 1), gain and
@@ -65,6 +74,7 @@ GLOWS = {
     'pip': dict(colour=(0x8C, 0xF0, 0xF4), sigma=2.6, gain=0.24, peak=0.5, lift=0.0),
     'muzzle': dict(colour=(0xFF, 0xB0, 0x4A), sigma=4.2, gain=0.5, peak=0.6, lift=0.02),
     'coil': dict(colour=(0x54, 0xC9, 0xCF), sigma=5.0, gain=0.1, peak=0.32, lift=0.0),
+    'anchor': dict(colour=(0x54, 0xC9, 0xCF), sigma=11.0, gain=0.2, peak=0.34, lift=0.0),   # the Coil Anchor's, on the floor
 }
 FOLDER_META = ('fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n'
                '  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
@@ -388,7 +398,7 @@ size = (int(round(CANVAS * PPU)), int(round(meta_in.get('canvas_height', CANVAS)
 pivot_x, pivot_top = meta_in['pivot'][0], size[1] - meta_in['pivot'][1]
 records = {(r['facing'], r['clip'], r['frame']): r for r in meta_in['frames']}
 frames = []
-for clip in MOTIONS:
+for clip in ADD or MOTIONS:
     count = meta_in['clips'][clip]['frames']
     for facing in FACINGS:
         for k in range(count):
@@ -400,6 +410,44 @@ for clip in MOTIONS:
             frames.append(dict(name='voltwright_%s_%s_%d' % (clip, facing, k), clip=clip, facing=facing, frame=k,
                                pixels=pixels[y0:y1, x0:x1], crop=(x0, y0, x1, y1), glows=r.get('glows'),
                                source=r['file']))
+
+def shipped_pages():
+    """With --add, the pages the set has that hold none of the added clips: each with its GUID, its size and its sprites,
+    read from its .meta. A page that mixes added and other clips is refused; the added clips' own pages come after them."""
+    kept = []
+    if not ADD:
+        return kept
+    metas = sorted(OUT.glob((PAGE % 0)[:-1] + '*.png.meta'), key=lambda m: int(m.name.split('.')[0].rsplit('_', 1)[1]))
+    for index, meta in enumerate(metas):
+        text = meta.read_text(encoding='utf-8')
+        path = OUT / meta.name[:-len('.meta')]
+        sprites = []
+        for block in re.split(r'\n    - serializedVersion: 2\n', text)[1:]:
+            name = re.search(r'name: (\S+)', block).group(1)
+            clip, facing, k = re.fullmatch(PREFIX + r'(%s)_(%s)_(\d+)' % ('|'.join(sorted(MOTIONS, key=len, reverse=True)),
+                                           '|'.join(sorted(FACINGS, key=len, reverse=True))), name).groups()
+            rect = [int(re.search(r'\n        %s: (\d+)' % key, block).group(1)) for key in ('x', 'y', 'width', 'height')]
+            pivot = [float(v) for v in re.search(r'pivot: \{x: ([\d.]+), y: ([\d.]+)\}', block).groups()]
+            sprites.append(dict(name=name, clip=clip, facing=facing, frame=int(k), page=index, unity_rect=rect, pivot=pivot,
+                                id=int(re.search(r'internalID: (-?\d+)', block).group(1)), guid=existing_guid(meta)))
+        added = [s['clip'] in ADD for s in sprites]
+        if any(added):
+            if not all(added):
+                sys.exit('%s mixes the added clips with others: pack the full render instead' % path.name)
+            continue
+        if index != len(kept):
+            sys.exit('%s holds shipped clips after a page of added ones' % path.name)
+        kept.append(dict(path=path, guid=existing_guid(meta), size=Image.open(path).size, sprites=sprites))
+    missing = [c for c in MOTIONS[:7] if c not in ADD and not any(s['clip'] == c for p in kept for s in p['sprites'])]
+    if missing:
+        sys.exit('The shipped pages lack %s: pack the full render instead' % missing)
+    return kept
+
+
+PREFIX = 'voltwright_'
+KEPT = shipped_pages()
+FIRST = len(KEPT)       # the first page this run writes
+
 
 # Pack onto as many pages of a shape as it takes; each page is cropped to the rows and columns it uses, rounded up to
 # whole 4x4 ASTC blocks (the importer keeps non-power-of-two sizes: nPOTScale 0).
@@ -442,13 +490,20 @@ def ordered(group, key):
     return sorted(group, key=lambda f: (key(f), f['name']))
 
 
+def rank(result):
+    # The fewest texels, then the fewest pages; for added clips the other way round: one more texture beside the set's own
+    # is worth the few texels two would save.
+    size_, pages = texels(result), len(result[1])
+    return (pages, size_) if ADD else (size_, pages)
+
+
 candidates = []
 for s, shape in enumerate(PAGE_SHAPES):
     for r, rule in enumerate(RULES):
         for k, key in enumerate(ORDERS):
             result = pack(ordered(frames, key), shape, rule)
             if result is not None:
-                candidates.append(((texels(result), len(result[1]), s, r, k), result))
+                candidates.append(((*rank(result), s, r, k), result))
 candidates.sort(key=lambda c: c[0])
 
 
@@ -471,21 +526,21 @@ def repack_last(result):
 
 
 # The few best layouts get their last page repacked; the fewest texels wins, then the fewest pages.
-best = min((repack_last(result) for _, result in candidates[:4]), key=lambda r: (texels(r), len(r[1])))
+best = min((repack_last(result) for _, result in candidates[:4]), key=rank)
 for f, index, at in best[0]:
     f['page'], f['at'] = index, at
 shapes = best[1]
 
 
 def page_guid(index):
-    return existing_guid(OUT / ((PAGE % index) + '.png.meta'))
+    return existing_guid(OUT / ((PAGE % (FIRST + index)) + '.png.meta'))
 
 
 def references_from_outside(set_path):
     """{frame name: (texture GUID, referencing asset)} for every frame another asset references by sprite ID and
     texture GUID: the art set, rewritten below, aside."""
     ids = {internal_id(f['name']): f['name'] for f in frames}
-    known = {page_guid(i) for i in range(max(len(shapes), len(list(OUT.glob((PAGE % 0)[:-1] + '*.png.meta')))))}
+    known = {page_guid(i) for i in range(max(len(shapes), len(list(OUT.glob((PAGE % 0)[:-1] + '*.png.meta'))) - FIRST))}
     found = {}
     for path in sorted((ROOT / 'Assets').rglob('*')):
         if path.suffix not in ('.asset', '.prefab', '.unity', '.mat', '.anim', '.controller') or path == set_path:
@@ -520,16 +575,17 @@ shapes = [shapes[p] for p in sorted(range(len(shapes)), key=lambda p: final[p])]
 OUT.mkdir(parents=True, exist_ok=True)
 DOCS.mkdir(parents=True, exist_ok=True)
 for stale in OUT.glob((PAGE % 0)[:-1] + '*.png'):
-    if int(stale.stem.rsplit('_', 1)[1]) >= len(shapes):
+    if int(stale.stem.rsplit('_', 1)[1]) >= FIRST + len(shapes):
         stale.unlink()
         Path(str(stale) + '.meta').unlink(missing_ok=True)
 folder_meta = Path(str(OUT) + '.meta')
 if not folder_meta.exists():
     folder_meta.write_text(FOLDER_META % existing_guid(folder_meta), encoding='utf-8', newline='\n')
 
-atlases = []
+atlases = [dict(file=p['path'].name, guid=p['guid'], size=list(p['size']), sprites=len(p['sprites']),
+                sha256=hashlib.sha256(p['path'].read_bytes()).hexdigest()) for p in KEPT]
 for index, (page_w, page_h) in enumerate(shapes):
-    name = PAGE % index
+    name = PAGE % (FIRST + index)
     path = OUT / (name + '.png')
     guid = existing_guid(Path(str(path) + '.meta'))
     canvas = np.zeros((page_h, page_w, 4), np.uint8)
@@ -551,13 +607,19 @@ for index, (page_w, page_h) in enumerate(shapes):
     atlases.append(dict(file=path.name, guid=guid, size=[page_w, page_h], sprites=len(sprites),
                         sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
 
-by_key = {(f['clip'], f['facing'], f['frame']): f for f in frames}
-clips = []
-for m, clip in enumerate(MOTIONS):
+by_key = {(f['clip'], f['facing'], f['frame']): f for f in frames + [s for p in KEPT for s in p['sprites']]}
+clips, timings = [], []
+for clip in MOTIONS:
+    # A kept clip has as many frames as its page holds; the render's own table says the same or the packing stops.
     count = meta_in['clips'][clip]['frames']
+    if clip not in (ADD or MOTIONS) and not any(c == clip for c, _, _ in by_key):
+        continue        # an optional clip the set does not have yet
+    if sorted(k for c, facing, k in by_key if c == clip) != sorted(list(range(count)) * len(FACINGS)):
+        sys.exit('The clip %s is not whole: %d frames in each facing expected' % (clip, count))
+    m = MOTION_IDS[clip]
     for fi, facing in enumerate(FACINGS):
         clips.append((m, fi, [(by_key[(clip, facing, k)]['id'], by_key[(clip, facing, k)]['guid']) for k in range(count)]))
-timings = [(m, meta_in['clips'][c]['fps'], meta_in['clips'][c]['loops']) for m, c in enumerate(MOTIONS)]
+    timings.append((m, meta_in['clips'][clip]['fps'], meta_in['clips'][clip]['loops']))
 set_path = OUT / (SET_NAME + '.asset')
 set_guid = existing_guid(Path(str(set_path) + '.meta'))
 set_path.write_text(art_set(clips, timings, meta_in['stride']), encoding='utf-8', newline='\n')
@@ -566,15 +628,16 @@ Path(str(set_path) + '.meta').write_text('fileFormatVersion: 2\nguid: %s\nNative
                                          '  assetBundleVariant: \n' % set_guid, encoding='utf-8', newline='\n')
 
 texels = sum(a['size'][0] * a['size'][1] for a in atlases)
-used = sum(f['pixels'].shape[0] * f['pixels'].shape[1] for f in frames)
+used = sum(f['pixels'].shape[0] * f['pixels'].shape[1] for f in frames) + \
+    sum(s['unity_rect'][2] * s['unity_rect'][3] for p in KEPT for s in p['sprites'])
 report = dict(art_set=dict(file=set_path.name, guid=set_guid), atlases=atlases, pixels_per_unit=PPU,
               canvas=list(size), pivot=meta_in['pivot'], stride=meta_in['stride'], facings=FACINGS,
               kept_on_their_texture={name: where for name, (guid, where) in sorted(pins.items())},
               memory=dict(astc_4x4_bytes=texels, rgba32_bytes=texels * 4, frame_texels=used,
                           fill=round(used / texels, 3)),
-              frames=[dict(name=f['name'], atlas=f['page'], rect=list(f['unity_rect']),
+              frames=[dict(name=f['name'], atlas=FIRST + f['page'], rect=list(f['unity_rect']),
                            pivot=[round(f['pivot'][0], 6), round(f['pivot'][1], 6)], crop=[int(v) for v in f['crop']],
                            glows=f['glows'], source=f['source']) for f in frames])
 (DOCS / 'frames.json').write_text(json.dumps(report, indent=1), encoding='utf-8', newline='\n')
 print('VOLTWRIGHT_PACKED frames %d atlases %s ASTC4x4 %.2f MB (%d texels, fill %.0f%%) set %s'
-      % (len(frames), [tuple(a['size']) for a in atlases], texels / 2 ** 20, texels, 100 * used / texels, set_guid))
+      % (len(by_key), [tuple(a['size']) for a in atlases], texels / 2 ** 20, texels, 100 * used / texels, set_guid))
