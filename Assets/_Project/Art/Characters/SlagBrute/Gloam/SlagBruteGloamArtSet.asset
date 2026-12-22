@@ -14,30 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _front:
   - Body: {fileID: 21300000, guid: 58d2607112664a1bbed0b4003eccfea0, type: 3}
-    Flash: {fileID: 21300000, guid: db2e048111cf5ca4ea6e781c95abc387, type: 3}
+    Flash: {fileID: 21300000, guid: d76b7329b9d245c2b136076160bcad47, type: 3}
   - Body: {fileID: 21300000, guid: bef4eb9ec8104bf2ae78f2b9033a1287, type: 3}
-    Flash: {fileID: 21300000, guid: 21adc430a59affb46bc9404974e74bf1, type: 3}
+    Flash: {fileID: 21300000, guid: 3e19d0f4777a4a679ed3906fa65928c4, type: 3}
   - Body: {fileID: 21300000, guid: 4025c82d0a1c4b5681824f116afdcdbf, type: 3}
-    Flash: {fileID: 21300000, guid: a0fb5b917e555a74ba936274492c8d1d, type: 3}
+    Flash: {fileID: 21300000, guid: 87bfc0e9ba11400e97cae87967b0b483, type: 3}
   - Body: {fileID: 21300000, guid: 7d716d100bb746ce85fa9cf64e662fd1, type: 3}
-    Flash: {fileID: 21300000, guid: e7cd57a967eb283438a99c830112a52b, type: 3}
+    Flash: {fileID: 21300000, guid: 0d98a68586b14629af8298d59dca6ef2, type: 3}
   - Body: {fileID: 21300000, guid: d5f616dc92754aaeb97df013ad6e8757, type: 3}
-    Flash: {fileID: 21300000, guid: 8131b6606659aa144a1fb12a8e9fcb6c, type: 3}
+    Flash: {fileID: 21300000, guid: f77fe42077594ace8ecb08dabadc2d7c, type: 3}
   - Body: {fileID: 21300000, guid: 8d00fd4219204090b735c5f827c53f64, type: 3}
-    Flash: {fileID: 21300000, guid: c946557530b344e4faaaaa2a40bbe204, type: 3}
+    Flash: {fileID: 21300000, guid: 39178bd610a44a3188999f3c973afdf5, type: 3}
   _rear:
   - Body: {fileID: 21300000, guid: 8fba9958827746cb8f3e4fdec721f2d8, type: 3}
-    Flash: {fileID: 21300000, guid: 1612e823e3060ab4b95a7b72a7ac3c4d, type: 3}
+    Flash: {fileID: 21300000, guid: c2f1bb3b65884dcb8d4600ec7f867f3d, type: 3}
   - Body: {fileID: 21300000, guid: f063ad727278477fa55cb94641c13679, type: 3}
-    Flash: {fileID: 21300000, guid: 88e7b88821cd3e6448708bc6a16f91d1, type: 3}
+    Flash: {fileID: 21300000, guid: f3d5aa38de8b476aa61a0f8b7ba34fc8, type: 3}
   - Body: {fileID: 21300000, guid: a6a44b408b3746c297a9bec53256975c, type: 3}
-    Flash: {fileID: 21300000, guid: b50db42217e90dd4daa2a278eb5f8af1, type: 3}
+    Flash: {fileID: 21300000, guid: 6932372ccbcd4505ab12a7f2e4b0aaaa, type: 3}
   - Body: {fileID: 21300000, guid: ddf512ff1e314acfa8e6f01e9bcd4be2, type: 3}
-    Flash: {fileID: 21300000, guid: d59e478eee227d0418b7f7c618e0af73, type: 3}
+    Flash: {fileID: 21300000, guid: 532126b9d3f949de9dbe21c1772391fd, type: 3}
   - Body: {fileID: 21300000, guid: 4f79642421374459889918124ac8ba02, type: 3}
-    Flash: {fileID: 21300000, guid: 00e2597e13d473c4991d04059e1bbab5, type: 3}
+    Flash: {fileID: 21300000, guid: 7ca87a8cf83543a285a6eb1275e523c0, type: 3}
   - Body: {fileID: 21300000, guid: 405bcf34b50d4483b1fb152639eeaeb9, type: 3}
-    Flash: {fileID: 21300000, guid: f51c2a48089c97f4a9bab1197b877de6, type: 3}
+    Flash: {fileID: 21300000, guid: 5038a3580cd6427b97cf3b8dfef9d39e, type: 3}
   _death:
   - {fileID: 21300000, guid: aa135b819b254d5c9c3ee9c5af2216d5, type: 3}
   - {fileID: 21300000, guid: 70e7d1d6c0284c5fabc9b9bc98e597cd, type: 3}
@@ -46,9 +46,9 @@ MonoBehaviour:
   _walkCycleDistance: 0.7
   _strikeWindup:
   - Body: {fileID: 21300000, guid: 9dd0cfa7b42c4a0c847e91dff5dffb6e, type: 3}
-    Flash: {fileID: 21300000, guid: 6eba6c0132fa4dbdaa0b105eee98fc47, type: 3}
+    Flash: {fileID: 21300000, guid: c965d4d9071544a3a21c47c9c00b9304, type: 3}
   - Body: {fileID: 21300000, guid: 04a93ebefe344937ad92d260403b1b31, type: 3}
-    Flash: {fileID: 21300000, guid: 800a954e7aca4cad971904a2be0f31fd, type: 3}
+    Flash: {fileID: 21300000, guid: d14449899c98440aa337c7f6231a68f7, type: 3}
   _strikeWindupSeconds: 0.2
   _deathFront:
   - {fileID: 21300000, guid: 0d974ee89ada40eea161fe3303e41fa4, type: 3}

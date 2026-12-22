@@ -100,6 +100,7 @@ Region today: 38 renderers, ~161k vertices against ceilings of 174,000 total and
 
 1. Name: keep "Quicksilver Vaults" with a frozen look, or rename (e.g. "The Frozen Vaults")?
 2. Do enemies get ice variants now, or keep their current art until phase 2?
+   First answered with frosted copies of the foundry set; since 2026-12-22 the five common enemies have bodies of their own here (quicksilver bead, faceless clerk, alchemist's construct, iced vat, mirror-crowned captain; `Tools/ArtReview/BuildBlenderIceHorde.py`), pose for pose on the same canvases. The Grunt Captain is not spawned on this floor today.
 3. Vanguard on ice: accept a thin ice-edge rim / stronger contact shadow on floor 2?
 4. How much snow: drifts at walls only (recommended), or falling snow on screen too?
 5. Should floor 1 -> floor 2 show a transition (the heat stopping at the stair), or a hard cut?

@@ -49,12 +49,13 @@ namespace Cryptforge.Art
         [SerializeField] private Sprite[] _deathFront;
         [SerializeField] private Sprite[] _deathRear;
         [SerializeField, Min(0f)] private float _deathStep;
-        // Optional: the same enemy frosted for the ice floor (FloorTheme.Ice, docs/49) - its drawings re-coloured
-        // cold silver stone with violet cracks (Tools/ArtReview/GenerateIceEnemyArt.py), pose for pose with this set.
-        // Visual only; the frosted set has none of its own.
+        // Optional: the same enemy on the ice floor (FloorTheme.Ice, docs/49), pose for pose with this set - the horde's
+        // own bodies of glass, silver and quicksilver (Tools/ArtReview/BuildBlenderIceHorde.py), or the Forge Warden's
+        // drawings re-coloured (GenerateIceEnemyArt.py). Visual only; the ice set has none of its own.
         [SerializeField] private EnemyArtSet _frost;
-        // Optional: the same enemy for the garden floor (FloorTheme.Gloam, docs/51) - charred bark with an orchid bloom
-        // where the lava burned (Tools/ArtReview/GenerateGloamEnemyArt.py), pose for pose with this set. Visual only.
+        // Optional: the same enemy for the garden floor (FloorTheme.Gloam, docs/51), pose for pose with this set: a
+        // body the garden grew, with flashes of its own (Tools/ArtReview/BuildBlenderGardenHorde.py), or for the Warden
+        // its drawings re-coloured to bark and orchid (GenerateGloamEnemyArt.py). Visual only.
         [SerializeField] private EnemyArtSet _gloam;
         // The fall as frames FallStep apart, built once for each facing.
         [NonSerialized] private Sprite[] _fallTimelineFront;

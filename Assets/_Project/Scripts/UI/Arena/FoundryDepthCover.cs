@@ -67,6 +67,71 @@ namespace Cryptforge.UI
                     Mark(i, j, near);
         }
 
+        // A themed floor's own cards over the structures (FoundryRegionYardProps.cs): the cells they touch, each with the
+        // nearest depth written there, worked out ahead - pure, on a worker - so that the change of dress only lays them on
+        // and lifts them off again. Lifted, every cell is what it was.
+        internal sealed class Marks
+        {
+            internal int[] Cells;
+            internal float[] Near, Under;
+            internal bool Laid;
+        }
+
+        // Three corners a triangle; `reach`: how far a moving corner strays, given to all of them.
+        internal Marks MarksOf(System.Collections.Generic.List<Vector3> corners, float reach)
+        {
+            var near = new System.Collections.Generic.SortedDictionary<int, float>();
+            for (int t = 0; t + 2 < corners.Count; t += 3)
+            {
+                Vector3 a = corners[t], b = corners[t + 1], c = corners[t + 2];
+                if (!Cells(Mathf.Min(a.x, Mathf.Min(b.x, c.x)) - reach, Mathf.Min(a.y, Mathf.Min(b.y, c.y)) - reach,
+                        Mathf.Max(a.x, Mathf.Max(b.x, c.x)) + reach, Mathf.Max(a.y, Mathf.Max(b.y, c.y)) + reach,
+                        out int i0, out int j0, out int i1, out int j1))
+                    continue;
+                float z = Mathf.Min(a.z, Mathf.Min(b.z, c.z));
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        if (!Touches(a, b, c, i, j, reach))
+                            continue;
+                        int cell = j * _columns + i;
+                        if (!near.TryGetValue(cell, out float other) || z < other)
+                            near[cell] = z;
+                    }
+            }
+            var marks = new Marks { Cells = new int[near.Count], Near = new float[near.Count], Under = new float[near.Count] };
+            int at = 0;
+            foreach (var pair in near)
+            {
+                marks.Cells[at] = pair.Key;
+                marks.Near[at++] = pair.Value;
+            }
+            return marks;
+        }
+
+        internal void Lay(Marks marks)
+        {
+            if (marks == null || marks.Laid)
+                return;
+            for (int i = 0; i < marks.Cells.Length; i++)
+            {
+                float under = _nearest[marks.Cells[i]];
+                marks.Under[i] = under;
+                if (marks.Near[i] < under)
+                    _nearest[marks.Cells[i]] = marks.Near[i];
+            }
+            marks.Laid = true;
+        }
+
+        internal void Lift(Marks marks)
+        {
+            if (marks == null || !marks.Laid)
+                return;
+            for (int i = 0; i < marks.Cells.Length; i++)
+                _nearest[marks.Cells[i]] = marks.Under[i];
+            marks.Laid = false;
+        }
+
         // What the cover can tell of a box: no structure can write depth over it nearer than the limit (Open), one may
         // (Covered), or nothing is known there - an unfinished cover, a box reaching beyond the cells, or NaN (Unknown).
         internal enum Answer { Open, Covered, Unknown }
@@ -131,9 +196,9 @@ namespace Cryptforge.UI
 
         // Whether the triangle touches cell (i, j), grown by Slack: the cells come from the triangle's own box, so only
         // its three edges can separate them.
-        private bool Touches(Vector3 a, Vector3 b, Vector3 c, int i, int j)
+        private bool Touches(Vector3 a, Vector3 b, Vector3 c, int i, int j, float reach = 0f)
         {
-            float cx = _left + (i + .5f) * CellSize, cy = _bottom + (j + .5f) * CellSize, half = CellSize * .5f + Slack;
+            float cx = _left + (i + .5f) * CellSize, cy = _bottom + (j + .5f) * CellSize, half = CellSize * .5f + Slack + reach;
             return !Separates(a, b, c, cx, cy, half) && !Separates(b, c, a, cx, cy, half) && !Separates(c, a, b, cx, cy, half);
         }
 

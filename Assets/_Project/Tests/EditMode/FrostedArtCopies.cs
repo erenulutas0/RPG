@@ -6,9 +6,10 @@ using UnityEngine;
 
 namespace Cryptforge.Tests
 {
-    // An enemy's art folder holds its painted set and, under Ice/, the floor-2 frosted copies of it
-    // (Tools/ArtReview/GenerateIceEnemyArt.py, EnemyArtSet.Frosted), and under Gloam/ the floor-3 bloomed copies
-    // (GenerateGloamEnemyArt.py, EnemyArtSet.ForTheme). The budget tests count them apart: the painted drawings as
+    // An enemy's art folder holds its painted set and, under Ice/ and Gloam/, its floor-2 and floor-3 art
+    // (EnemyArtSet.ForTheme), pose for pose and canvas for canvas with it: the horde's own bodies (Tools/ArtReview:
+    // BuildBlenderIceHorde.py, BuildBlenderGardenHorde.py) or the Forge Warden's recolours (GenerateIceEnemyArt.py,
+    // GenerateGloamEnemyArt.py). The budget tests count them apart: the painted drawings as
     // before, from the folder itself, and each theme's copies as a mirror of them.
     internal static class FrostedArtCopies
     {
@@ -26,9 +27,11 @@ namespace Cryptforge.Tests
         }
 
         // Every painted drawing of the folder but the white flashes (shared, not copied) has one themed copy under
-        // `theme`/ (Ice, Gloam) of its name, its size and its import, and that folder holds nothing else. Returns the
+        // `theme`/ (Ice, Gloam) of its name, its size and its import, and that folder holds nothing else. `ownFlashes`:
+        // the themed bodies have silhouettes of their own, so every flash has its twin there too. Returns the
         // copies' bytes as ASTC 4x4 among the painted drawings `counted` names (paths), for the caller's budget.
-        public static long AssertMirror(string folder, ICollection<string> counted, string theme = "Ice")
+        public static long AssertMirror(string folder, ICollection<string> counted, string theme = "Ice",
+            bool ownFlashes = false)
         {
             string ice = folder + "/" + theme;
             Assert.That(AssetDatabase.IsValidFolder(ice), Is.True, ice);
@@ -44,7 +47,7 @@ namespace Cryptforge.Tests
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path);
-                if (name.EndsWith("_Flash"))
+                if (name.EndsWith("_Flash") && !ownFlashes)
                 {
                     Assert.That(copies.ContainsKey(name), Is.False, name + ": a flash is shared, not copied.");
                     continue;
