@@ -418,5 +418,55 @@ namespace Cryptforge.Tests
                 Assert.That(Lane.Get<int[]>(lane.A, "Cooldowns"), Is.EqualTo(new[] { 4, 0, 8 }));
             }
         }
+
+        // Settle and Expire: a daze of one tick is a daze; a slow that joins another in its last tick keeps the stronger share,
+        // one that comes after it brings its own; a ward stands through its last tick and is gone after it.
+        [Test]
+        public void ADazeASlowAndAWardLastToTheirLastTick()
+        {
+            ArenaFighter f = Bare(ArenaRules.Current, ArenaRules.Ilya);
+            var lane = new Lane(f, f);
+            Lane.Set(lane.A, "PendingStun", 1);
+            lane.Settle(lane.A, 1);
+            Assert.That((Lane.Get<int>(lane.A, "StunTicks"), lane.Log.Events.Count(e => e.Kind == DuelEventKind.Daze)), Is.EqualTo((1, 1)));
+
+            Lane.Set(lane.A, "SlowTicks", 1);
+            Lane.Set(lane.A, "SlowPermille", 400);
+            Lane.Set(lane.A, "PendingSlowTicks", 2);
+            Lane.Set(lane.A, "PendingSlowPermille", 100);
+            lane.Settle(lane.A, 2);
+            Assert.That((Lane.Get<int>(lane.A, "SlowTicks"), Lane.Get<int>(lane.A, "SlowPermille")), Is.EqualTo((2, 400)));
+            lane.Call("Expire", lane.A);
+            Assert.That((Lane.Get<int>(lane.A, "SlowTicks"), Lane.Get<int>(lane.A, "SlowPermille")), Is.EqualTo((1, 400)));
+            lane.Call("Expire", lane.A);
+            Assert.That((Lane.Get<int>(lane.A, "SlowTicks"), Lane.Get<int>(lane.A, "SlowPermille")), Is.EqualTo((0, 0)));
+            Lane.Set(lane.A, "PendingSlowTicks", 2);
+            Lane.Set(lane.A, "PendingSlowPermille", 100);
+            lane.Settle(lane.A, 3);
+            Assert.That(Lane.Get<int>(lane.A, "SlowPermille"), Is.EqualTo(100));
+
+            Lane.Set(lane.A, "Ward", 5);
+            Lane.Set(lane.A, "WardTicks", 2);
+            lane.Call("Expire", lane.A);
+            Assert.That(Lane.Get<int>(lane.A, "Ward"), Is.EqualTo(5));
+            lane.Call("Expire", lane.A);
+            Assert.That(Lane.Get<int>(lane.A, "Ward"), Is.Zero);
+        }
+
+        // Land: a plate of one point keeps its share of a blow (no table's plate is so thin).
+        [Test]
+        public void APlateOfOnePointKeepsItsShare()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            ArenaHero orr = rules.Hero(ArenaRules.Bastion);
+            rules = rules.WithHero(new ArenaHero(orr.Id, orr.Name, orr.Health, orr.SpeedPerTick, false, 1000, 1000, orr.SkillIds.ToArray(),
+                orr.WeaponIds.ToArray(), 0, 1, orr.Passive));
+            var lane = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Bastion));
+            int health = Lane.Get<int>(lane.B, "Health"), kept = 10_000 * ArenaHero.PlateReduction(1) / 10_000;
+            lane.Call("Queue", lane.A, ArenaEffect.Weapon, DuelEventKind.Strike, -1, 10_000, 0, false, 0, 0, true);
+            lane.Tick("Land", lane.B, lane.A, 1);
+            Assert.That(kept, Is.EqualTo(99));
+            Assert.That((health - Lane.Get<int>(lane.B, "Health"), Lane.Get<int>(lane.B, "Bank")), Is.EqualTo((10_000 - kept, kept)));
+        }
     }
 }
