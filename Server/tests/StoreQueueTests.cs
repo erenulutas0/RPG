@@ -1,5 +1,6 @@
 using Cryptforge.Server.Host.Storage;
 using Cryptforge.Server.Rules;
+using Microsoft.Data.Sqlite;
 using NUnit.Framework;
 
 namespace Cryptforge.Server.Tests;
@@ -41,6 +42,33 @@ public sealed class StoreQueueTests
         s.InsertPlayer(new PlayerRecord(id, "Name", At));
         return 0;
     };
+
+    // A machine of one or two cores has as many ready pool threads. A write that waits on one, for another process's lock,
+    // leaves none for the reads until the pool grows: their slowest took 1.2 to 4.3 s there.
+    [Test]
+    public async Task AWriteTakesNoThreadOfThePoolNorItsCallers()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        Assert.That(await store.WriteAsync(_ => Thread.CurrentThread.IsThreadPoolThread, CancellationToken.None), Is.False);
+        Task<int> write;
+        using (var admin = new SqliteConnection($"Data Source={db.Path};Pooling=False"))
+        {
+            admin.Open();
+            using SqliteCommand hold = admin.CreateCommand();
+            hold.CommandText = "BEGIN IMMEDIATE;";
+            hold.ExecuteNonQuery();
+            Task<Task<int>> call = Task.Factory.StartNew(() => store.WriteAsync(Insert("late"), CancellationToken.None),
+                CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            Assert.That(await Task.WhenAny(call, Task.Delay(3000)), Is.SameAs(call), "the caller has its task while the lock is held elsewhere");
+            write = call.Result;
+            Assert.That(write.IsCompleted, Is.False);
+            hold.CommandText = "ROLLBACK;";
+            hold.ExecuteNonQuery();
+        }
+        await write;
+        Assert.That(store.Read(s => s.FindPlayer("late")), Is.Not.Null);
+    }
 
     [Test]
     public async Task ACancelledWaitingWriteIsAnsweredAtOnceAndNeverRuns()
