@@ -11,7 +11,7 @@ using Cryptforge.Mutants;
 //       --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel" [--max 60] [--seed 39]
 //       [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
 //       [--project Server/tests/Cryptforge.Server.Tests.csproj] [--shard 1/4] [--first "FullyQualifiedName~RatingTests"] [--again report.md]
-//       [--new "FullyQualifiedName~MutantsLadder"]
+//       [--new "FullyQualifiedName~MutantsLadder"] [--priority below] [--lines "660-705;789-813"]
 //
 // Options come in any order, `--name value` or `--name=value`; --fresh deletes the work copy first. Without it the copy is
 // still checked against the source by hash every run (Copy.Prepare). --skip leaves the folder's files it names out.
@@ -30,7 +30,7 @@ try
 catch (ArgumentException e)
 {
     Console.Error.WriteLine(e.Message);
-    Console.Error.WriteLine("Options: --source --work --folder --filter --max --seed --out --skip --project --shard --first --new --again (each with a value), --fresh.");
+    Console.Error.WriteLine("Options: --source --work --folder --filter --max --seed --out --skip --project --shard --first --new --again --priority --lines (each with a value), --fresh.");
     return 1;
 }
 const string NewTests = " by the new tests";
@@ -40,6 +40,17 @@ string folder = options.GetValueOrDefault("folder", "Assets/_Project/Scripts/Are
 string filter = options.GetValueOrDefault("filter", "FullyQualifiedName~Arena");
 int max = int.Parse(options.GetValueOrDefault("max", "60"), CultureInfo.InvariantCulture);
 int seed = int.Parse(options.GetValueOrDefault("seed", "39"), CultureInfo.InvariantCulture);
+// Idle gives way to everything; on a machine that is busy all night an idle run gets next to nothing (docs/73 task 70).
+string priority = options.GetValueOrDefault("priority", "idle");
+// --lines "660-705;789-813": only the mutants on those lines (of every file the run takes: name one with --skip).
+List<(int From, int To)> lines = options.GetValueOrDefault("lines", "").Split(';', StringSplitOptions.RemoveEmptyEntries)
+    .Select(l => l.Split('-')).Select(l => (int.Parse(l[0], CultureInfo.InvariantCulture), int.Parse(l[^1], CultureInfo.InvariantCulture))).ToList();
+bool below = priority == "below";
+if (!below && priority != "idle")
+{
+    Console.Error.WriteLine($"--priority is idle or below, not `{priority}`.");
+    return 1;
+}
 string? report = options.GetValueOrDefault("out");
 string? skip = options.GetValueOrDefault("skip");
 string project = Path.GetFullPath(Path.Combine(work, suite.Project));
@@ -75,7 +86,7 @@ AppDomain.CurrentDomain.ProcessExit += (_, _) =>
 // one process, so that no other build is served by an idle one (four copies with a node a core each starved one another).
 // A mutant may leave code unreachable: a warning, not a broken build, or it would never be measured.
 if (OperatingSystem.IsWindows())
-    Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Idle;
+    Process.GetCurrentProcess().PriorityClass = below ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Idle;
 string pipe = $"mutants-{Environment.ProcessId}";
 string build = $"build \"{project}\" -c Release --no-incremental -v:n -m:1 -nodeReuse:false -p:NuGetAudit=false -p:TreatWarningsAsErrors=false " +
                $"-p:SharedCompilationId={pipe}";
@@ -133,7 +144,7 @@ var all = Directory.GetFiles(Path.Combine(work, folder), "*.cs", SearchOption.Al
     .Where(f => compiled.Contains(Path.GetFullPath(f)))
     .Where(f => !Skip.Matches(f, skip))
     .OrderBy(f => f, StringComparer.Ordinal)
-    .SelectMany(Mutator.Of).ToList();
+    .SelectMany(Mutator.Of).Where(m => lines.Count == 0 || lines.Any(l => m.Line >= l.From && m.Line <= l.To)).ToList();
 var random = new Random(seed);
 if (options.TryGetValue("again", out string? earlier))
 {

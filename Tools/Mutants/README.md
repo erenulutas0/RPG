@@ -8,7 +8,7 @@ passes: the mutants no test kills.
         --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel"
         [--max 60] [--seed 39] [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
         [--project Server/tests/Cryptforge.Server.Tests.csproj] [--first "<quick tests>"] [--shard 1/4] [--again report.md]
-        [--new "<tests written since>"]
+        [--new "<tests written since>"] [--priority below] [--lines "660-705;789-813"]
     dotnet test Tools/Mutants/Tests -c Release
 
 **Options** come in any order, as `--name value` or `--name=value`; `--fresh` is a switch and takes nothing after it. An
@@ -43,6 +43,13 @@ on a compiler server of its own, so other builds go first. The baseline's build 
 copy while no source file has changed. Mutants are tried in the order drawn and `--out` is written after each, so a run
 stopped early has still measured a sample. When the whole filter is dear, run the quick tests and `--new` alone first, then
 `--again` that report with the whole filter: only what both leave pays for it.
+
+`--priority below` runs at below-normal in place of idle: on a machine that is never idle an idle run gets next to nothing. `--lines`
+keeps the mutants on those lines alone, of every file the run takes (name one file with `--skip`).
+
+**A slim source** is quicker still for the arena: it is an assembly of its own, so a folder with `Scripts/Arena`, `GearStat.cs` and a
+`Tools/CombatChecks/CombatChecks.csproj` of the arena's test files alone can be the `--source` (some 20 files to compile in place of 576).
+Put what survives there to the whole project with `--again`.
 
 **A baseline** must run at least one test (a filter that selects nothing passes too). A mutant's tests are stopped at five
 times the baseline's processor time, never under a minute, or at ten times its time on the clock (ten minutes at least). The
@@ -237,7 +244,54 @@ the new `MutantsReportTests`, 14 left. Tests were then added for ten of the 14 a
 kill all ten (run again). Left: `Program.cs` (three; the command line's output file, no test starts the program) and `TelemetryReader.cs:57:163`
 (`>` -> `>=` between two equal days, the same day).
 
+**DuelCore.cs** (the arena's v4: the bleed, the turned blow, the ember, the daze and the pin, the mines), 276 of its 820
+mutants, seed 70, 243 of them among the 283 on lines 553-680, 775-802, 862-890, 955-1015, 1058-1085, 1110-1118 and 1152-1230. The first
+74 were put to the older tests alone (the arena's filter on the whole project): 59 killed, 15 survived. The other 202 met the older arena
+tests of a slim source with the growing `Tools/CombatChecks/MutantsDuelTests.cs` (23 cases) beside them, most of them in a scratch runner that
+compiles in memory; its tests ran first, so its kills there do not say that the older tests would have missed them.
+
+| | Mutants |
+|---|---|
+| Killed (66 of them by `MutantsDuelTests` first; eight of those had survived the older tests) | 225 |
+| Survive and change nothing on any table (read, not run) | 36 |
+| Survived; a test is written, **not yet run on the mutant** | 15 |
+
+The eight seen both ways, surviving before and killed by the new test:
+
+| Survivor | Change | Killed by |
+|---|---|---|
+| `365:27` | `<=` -> `<` | TwoSidesDownOnOneTickAreADraw |
+| `587:49` | `0` -> `1` | ARhythmOfOneIsEveryStrike (no table has such a weapon) |
+| `593:52` | `0` -> `1` | TheFlurrysLastTickKeepsTheStridesStrike |
+| `640:25` | `0` -> `1` | ANinthMineTakesTheOldestsPlace |
+| `659:37` | `true` -> `false` | AMineSteppedOntoBurstsOnceTheFoeHasStoodOffIt (a research option) |
+| `785:75` | `0` -> `1` | ABleedsPaymentIsNoCrit |
+| `794:32` | `0` -> `1` | AWoundKeepsTheClockAtEveryPayment: the bleed's clock was held only while two or more payments were left |
+| `914:32` | `false` -> `true` | EverySkillIsUsedToItsReachAndNoFurther |
+
+The fifteen whose tests pass on the good code and were not run on the mutant (two of them, `657:56` and `996:29`, only ran out of a
+starved runner's time, which says nothing):
+
+| Survivor | Change | Test meant for it |
+|---|---|---|
+| `597:109`, `662:92` | `0` -> `1` | APlainBlowIsNoCrit |
+| `657:56`, `665:39` | `<=` -> `<`, `>=` -> `>` | AMineBurstsAtItsEdgeAndLiesItsTime |
+| `996:29`, `1008:34` | `0` -> `1` | AOneTickDazeAndSlowAreKept |
+| `1064:55`, `1074:61` | `0` -> `1` | ATurnHoldsThroughItsLastTick |
+| `1070:30` | `<=` -> `<` | APaymentOfNothingIsNoEvent |
+| `1083:42` | `0` -> `1` | APlateOfOnePointKeepsItsShare |
+| `1177:33`, `1186:48`, `1212:31`, `1212:53` | `0` -> `1` | ADazeASlowAndAWardLastToTheirLastTick |
+| `1195:33` | `false` -> `true` | AShieldRushLeapsToItsReachOnce: no fight of the older tests ever leapt |
+
+The 36 that change nothing: a timer let below zero where every reader asks `> 0` (`564:40`, `1202:30`, `1208:29`, `1212:29`, `1214:31`,
+`1216:31`, `1218:29`, `1220:33`, `1222:32`, `1224:34`, `1228:29`); a blow's slot, which nothing reads, or its stacks and rhythm where only a
+burn's or a strike's are read (`597:73`, `597:112`, `662:69`, `785:67`, `785:78`, `785:88`); a value set again before it is read
+(`1051:31`, `1159:31`, `1188:38`, `1189:41`, `1209:34`); a comparison with nothing at stake at the equal value (`557:25`, `828:44`,
+`971:30`, `996:27`, `1002:77`, `1008:32`, `1083:40`, `1184:36`, `1186:46`); and what no table reaches (`603:73` a mark without a passive, `871:52`
+a dash of one tick, `956:28` a seventeenth blow, which throws either way, `996:44` two equal dazes in one tick, `1144:75` a rhythm that is
+no crit).
+
 **Written without a mutant run**, from reading the rules and their edges: `Tools/CombatChecks/MutantsAchievementTests.cs`
 (37 cases: docs/76's table number by number, the engine's edges) and `MutantsResumeTests.cs` (11: a damaged checkpoint is refused at
-each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** Core's sample up to 60, Analytics'
-last 3, the arena's v4, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.
+each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** the other 544 mutants of `DuelCore.cs`,
+`ArenaRules` and `ArenaResolver`, Core's sample up to 60, Analytics' last 3, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.

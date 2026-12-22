@@ -597,6 +597,7 @@
     <Compile Include="WordsReviewTests.cs" />
     <!-- docs/73 task 39, Arena/: the survivors' rules. -->
     <Compile Include="MutantsArenaTests.cs" />
+    <Compile Include="MutantsDuelTests.cs" />
     <!-- docs/73 task 39, Economy/: the survivors' rules. -->
     <Compile Include="MutantsEconomyTests.cs" />
     <!-- docs/73 task 39, Save/: the survivors' rules. -->
