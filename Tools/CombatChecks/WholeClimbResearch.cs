@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Progression;
 using NUnit.Framework;
 
 namespace Cryptforge.Tests
@@ -18,7 +19,7 @@ namespace Cryptforge.Tests
     //   WHOLE_SEEDS (2000), WHOLE_FIRST (1), WHOLE_CONFIRM (a fresh block past 2000, "<first>-<last>"), FOUNDRY_PARALLEL (9),
     //   FOUNDRY_REALISM (typical), FOUNDRY_OUT; WHOLE_COHORTS;
     //   WHOLE_LEVER (none, or words of ApplyLever's list below joined by '+': the worst five's trials, docs/82's g3h and
-    //   its per-hero candidates); WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
+    //   its per-hero candidates, docs/77 section 4's pit1=, orr= and decline=); WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
     //   is read on those alone, the others' runs being today's line for line); WHOLE_TAG (the files' prefix; the lever's
     //   words by default).
     // `dotnet test` prints none of the test's own lines at its usual verbosity, and the tables are written at the end, so a
@@ -70,6 +71,20 @@ namespace Cryptforge.Tests
         private static string[] Words(string lever) =>
             (lever ?? "none").Split('+').Select(w => w.Trim()).Where(w => w.Length > 0).ToArray();
 
+        // The pool every hero draws from (docs/70).
+        internal static readonly string[] SharedWeapons = { GravityAnvilRule.WeaponId, SearingLanceRule.WeaponId, EmberMineRule.WeaponId };
+
+        private static IEnumerable<(string knob, float value)> Knobs(string text)
+        {
+            foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] pair = part.Split(':');
+                if (pair.Length != 2)
+                    throw new ArgumentException("A knob is name:value: " + part);
+                yield return (pair[0].Trim(), float.Parse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture));
+            }
+        }
+
         // The trial levers, each a word, joined by '+' ("none" is today's): docs/77's worst five, docs/82's g3h and its
         // per-hero gate-boss shares (HeroLever).
         internal static void ApplyLever(DescentSimulation.FoundryLevers levers, string lever)
@@ -80,8 +95,34 @@ namespace Cryptforge.Tests
 
         private static void ApplyWord(DescentSimulation.FoundryLevers levers, string lever)
         {
-            if (lever.StartsWith("sig=", StringComparison.Ordinal) || lever.StartsWith("own=", StringComparison.Ordinal))
-                return; // the hero's kit: HeroLever
+            if (lever.StartsWith("sig=", StringComparison.Ordinal) || lever.StartsWith("own=", StringComparison.Ordinal) ||
+                lever.StartsWith("orr=", StringComparison.Ordinal))
+                return; // the hero's own: HeroLever
+            // docs/77 section 4: floor 1's spill, "pit1=warning:S" (seconds of glow) and "pit1=harm:H" (the share of the hero's
+            // maximum), a part not named staying as built.
+            if (lever.StartsWith("pit1=", StringComparison.Ordinal))
+            {
+                float warning = PitEruptionRule.AsBuilt.Warning, harm = PitEruptionRule.AsBuilt.HeroShare;
+                foreach ((string knob, float value) in Knobs(lever.Substring(5)))
+                {
+                    if (knob == "warning")
+                        warning = value;
+                    else if (knob == "harm")
+                        harm = value;
+                    else
+                        throw new ArgumentException("The pit's knobs are warning:S and harm:H: " + lever);
+                }
+                levers.PitFloorOne = new PitEruptionTuning(warning, harm);
+                return;
+            }
+            // docs/77 section 4: the weapon the pilot never takes from a card, "decline=gravity_anvil".
+            if (lever.StartsWith("decline=", StringComparison.Ordinal))
+            {
+                levers.DeclinesWeapon = "weapon_" + lever.Substring(8);
+                if (Array.IndexOf(SharedWeapons, levers.DeclinesWeapon) < 0)
+                    throw new ArgumentException("Declined weapons are the shared ones: " + lever);
+                return;
+            }
             if (NewFloorGate(levers, lever))
                 return;
             switch (lever)
@@ -163,6 +204,22 @@ namespace Cryptforge.Tests
             {
                 if (word == "retort" && hero.Kit != null && hero.Id == BastionRule.HeroId)
                     hero.Kit.RetortShare = BastionRule.RetortShare * 0.7f;
+                // docs/77 section 4: the Bastion's body, "orr=health:H" and "orr=plate:P", each the number itself.
+                if (word.StartsWith("orr=", StringComparison.Ordinal))
+                {
+                    foreach ((string knob, float value) in Knobs(word.Substring(4)))
+                    {
+                        if (knob != "health" && knob != "plate")
+                            throw new ArgumentException("The Bastion's knobs are health:H and plate:P: " + word);
+                        if (hero.Id != BastionRule.HeroId)
+                            continue;
+                        if (knob == "health")
+                            hero.MaximumHealth = value;
+                        else
+                            hero.Kit.Armor = value;
+                    }
+                    continue;
+                }
                 bool own = word.StartsWith("own=", StringComparison.Ordinal);
                 if (hero.Kit == null || !(own || word.StartsWith("sig=", StringComparison.Ordinal)))
                     continue;
@@ -204,6 +261,37 @@ namespace Cryptforge.Tests
             public float[] BossBySkills = new float[DescentSimulation.PlacedFinaleFloor];
             public float[] BossByBurn = new float[DescentSimulation.PlacedFinaleFloor];
             public float[] BossByPit = new float[DescentSimulation.PlacedFinaleFloor];
+            // docs/77 section 4: the first floor each weapon was offered on by a card, and the one it was taken on ("id 1", a
+            // floor's gate hall and after it "id 2g"), in the order met; and what the pit did on the court's floors.
+            public string Offered = "", Taken = "";
+            public int[] PitSpills = new int[PitFloors];
+            public int[] PitHits = new int[PitFloors];
+            public float[] PitTaken = new float[PitFloors];
+        }
+
+        // Floors 1-3 play on the court, round the pit.
+        private const int PitFloors = 3;
+
+        // The new-weapon cards of a floor's offers, kept once each at the first meeting. By floor 2's gate means before its
+        // gate hall: a pick there is made with the boss due or down.
+        private static void NoteWeapons(DescentSimulation.FoundryResult floor, List<string> offered, List<string> taken)
+        {
+            if (floor.PickLog == null)
+                return;
+            void Note(List<string> list, string id, string at)
+            {
+                if (!list.Any(e => e.StartsWith(id + " ", StringComparison.Ordinal)))
+                    list.Add(id + " " + at);
+            }
+            foreach (DescentSimulation.FoundryPick pick in floor.PickLog)
+            {
+                string at = floor.Floor.ToString(CultureInfo.InvariantCulture) + (pick.Room >= floor.Kinds.Length ? "g" : "");
+                foreach (UpgradeOption card in pick.Offer.Choices)
+                    if (card.Category == OfferCategory.NewWeapon)
+                        Note(offered, card.Id, at);
+                if (pick.Card != null && pick.Card.Category == OfferCategory.NewWeapon)
+                    Note(taken, pick.Card.Id, at);
+            }
         }
 
         internal static Climb Read(DescentSimulation.FoundryResult first, string hero, string cohort, int seed, string signature = null)
@@ -215,6 +303,8 @@ namespace Cryptforge.Tests
                 climb.BossSeconds[i] = -1f;
             }
             DescentSimulation.FoundryResult last = first;
+            var offered = new List<string>();
+            var taken = new List<string>();
             for (DescentSimulation.FoundryResult floor = first; floor != null; floor = floor.NextFloor)
             {
                 int i = floor.Floor - 1;
@@ -232,6 +322,13 @@ namespace Cryptforge.Tests
                         if (work.Id == signature)
                             climb.BossBySignature[i] += work.DealtWarden;
                 }
+                if (i >= 0 && i < PitFloors)
+                {
+                    climb.PitSpills[i] = floor.Eruptions;
+                    climb.PitHits[i] = floor.EruptionsOnHero;
+                    climb.PitTaken[i] = floor.TakenFromPit;
+                }
+                NoteWeapons(floor, offered, taken);
                 climb.Total += floor.FloorSeconds;
                 climb.Reached = floor.Floor;
                 last = floor;
@@ -246,6 +343,8 @@ namespace Cryptforge.Tests
             climb.Level = last.Level;
             climb.Weapons = last.Weapons ?? "";
             climb.Tomes = last.Tomes ?? "";
+            climb.Offered = string.Join(", ", offered);
+            climb.Taken = string.Join(", ", taken);
             return climb;
         }
 
@@ -289,6 +388,7 @@ namespace Cryptforge.Tests
             {
                 HeroLever(hero, lever);
                 DescentSimulation.FoundryLevers levers = Levers(cohort, realism, lever);
+                levers.LogsPicks = true; // accounting only; read into the climb's row and let go
                 var played = new Climb[seedList.Length];
                 int ended = 0;
                 // docs/82: a climb that throws is listed in the report and left out of every table, never lost silently - one
@@ -344,6 +444,7 @@ namespace Cryptforge.Tests
                                         string.Join(",", Enumerable.Range(1, DescentSimulation.PlacedFinaleFloor).Select(f => $"floor{f}_s,boss{f}_s")) +
                                         ",weapons,tomes," +
                                         string.Join(",", Enumerable.Range(1, gates).Select(f => $"boss{f}_hp,boss{f}_sig,boss{f}_weapons,boss{f}_skill1,boss{f}_skills,boss{f}_burn,boss{f}_pit")) +
+                                        "," + string.Join(",", Enumerable.Range(1, PitFloors).Select(f => $"pit{f}_spills,pit{f}_hits,pit{f}_taken")) + ",weapons_offered,weapons_taken" +
                                         "\n");
             foreach (Climb c in climbs)
             {
@@ -352,6 +453,9 @@ namespace Cryptforge.Tests
                 csv.Append($",\"{c.Weapons}\",\"{c.Tomes}\",");
                 csv.Append(string.Join(",", Enumerable.Range(0, gates).Select(i =>
                     $"{c.BossHealth[i]:0},{c.BossBySignature[i]:0},{c.BossByWeapons[i]:0},{c.BossByAbility[i]:0},{c.BossBySkills[i]:0},{c.BossByBurn[i]:0},{c.BossByPit[i]:0}")));
+                // docs/77 section 4's, after docs/82's.
+                csv.Append("," + string.Join(",", Enumerable.Range(0, PitFloors).Select(i => $"{c.PitSpills[i]},{c.PitHits[i]},{c.PitTaken[i]:0.0}")));
+                csv.Append($",\"{c.Offered}\",\"{c.Taken}\"");
                 csv.Append('\n');
             }
             return csv.ToString();
