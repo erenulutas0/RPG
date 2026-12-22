@@ -1,6 +1,6 @@
 """Packs Ilya Kest's raw Blender frames (BuildBlenderArcanist.py) into the game's sprite atlases.
 
-    python Tools/ArtReview/PackArcanistSprites.py [--render DIR]
+    python Tools/ArtReview/PackArcanistSprites.py [--render DIR] [--append CLIPS [--report PATH]]
 
 Per frame: the 4x render is box-filtered down in linear light with premultiplied alpha (area-exact anti-aliasing; the
 floor pivot stays on a pixel corner), given a one-pixel dark outline and the crucible's soft ember halo (at the anchor
@@ -19,6 +19,11 @@ Existing GUIDs are kept, so re-running never breaks a reference; a page beyond t
 from its name. Sprite IDs are derived from the frame names. A sprite referenced from outside the set (the hero's portrait,
 Hero_CinderArcanist._portrait, names idle_south_0 by its texture's GUID) is kept on the texture it was on: the pages are
 ordered so that every such frame lands on the page whose GUID the reference holds.
+
+--append skill2,skill3 packs only those clips, from a render that holds only them, onto pages of their own after the
+existing ones (2026-12-22, the skills' own casts): the existing pages and their .meta files are not written at all, so
+every earlier frame keeps its pixels, rect, pivot, id and GUID; the art set keeps its other clips and gains these. A
+rerun replaces the pages it made. The report of the added frames goes to --report, not over the full pack's frames.json.
 """
 import hashlib
 import json
@@ -44,7 +49,10 @@ OUT = ROOT / 'Assets/_Project/Art/Characters/CinderArcanist'
 DOCS = ROOT / 'ArtDirection/2026-10-27/arcanist-blender-01'
 SET_SCRIPT_GUID = '9a023454e5b64792879bd5578ca2bdac'   # Scripts/Art/Unity/RenderedCharacterArtSet.cs.meta
 FOLDER_GUID = '45e42a0cc5514f69a7aec6efd3515b68'
-MOTIONS = ['idle', 'walk', 'walk-strike', 'strike', 'cast', 'hit', 'death']        # RenderedMotion order
+PAGE = 'CHR_CinderArcanist_%d'
+# The render's clip names and their RenderedMotion values (Ilya has no dash, 7); the last two are docs/57's skills.
+MOTIONS = {'idle': 0, 'walk': 1, 'walk-strike': 2, 'strike': 3, 'cast': 4, 'hit': 5, 'death': 6, 'skill2': 8, 'skill3': 9}
+PREFIX = ''
 FACINGS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']  # RenderedFacing
 OUTLINE = (0x16, 0x0F, 0x17)
 # The crucible's halo: ember orange, centred a little above the cup's mouth (on the flame), about three texels wide at
@@ -361,12 +369,24 @@ def art_set(clips, timings, stride):
 
 
 meta_in = json.loads((RENDER / 'frames.json').read_text())
+APPEND = [c for c in arg('--append', '').split(',') if c]
+if any(c not in MOTIONS for c in APPEND):
+    sys.exit('Unknown clip in --append %s' % ','.join(APPEND))
+
+
+def only_appended(meta):
+    names = re.findall(r'^      name: (\S+)', meta.read_text(encoding='utf-8'), re.M)
+    return all(any(n.startswith(PREFIX + c + '_') for c in APPEND) for n in names)
+
+
+# The first page this run writes: 0, or after the pages that hold any clip not being appended.
+BASE = sum(not only_appended(m) for m in OUT.glob((PAGE % 0)[:-1] + '*.png.meta')) if APPEND else 0
 PPU, SS, CANVAS = meta_in['ppu'], meta_in['supersample'], meta_in['canvas']
 size = (int(round(CANVAS * PPU)), int(round(meta_in.get('canvas_height', CANVAS) * PPU)))   # width, height
 pivot_x, pivot_top = meta_in['pivot'][0], size[1] - meta_in['pivot'][1]
 records = {(r['facing'], r['clip'], r['frame']): r for r in meta_in['frames']}
 frames = []
-for clip in MOTIONS:
+for clip in APPEND or MOTIONS:
     count = meta_in['clips'][clip]['frames']
     for facing in FACINGS:
         for k in range(count):
@@ -375,7 +395,7 @@ for clip in MOTIONS:
                 sys.exit('Missing render: %s %s %d (render every frame first)' % (facing, clip, k))
             pixels = process(RENDER / r['file'], SS, r.get('crucible'), r.get('flare', 0.0))
             x0, y0, x1, y1 = trim(pixels, pivot_x, pivot_top)
-            frames.append(dict(name='%s_%s_%d' % (clip, facing, k), clip=clip, facing=facing, frame=k,
+            frames.append(dict(name=PREFIX + '%s_%s_%d' % (clip, facing, k), clip=clip, facing=facing, frame=k,
                                pixels=pixels[y0:y1, x0:x1], crop=(x0, y0, x1, y1), crucible=r.get('crucible'),
                                flare=r.get('flare'), source=r['file']))
 
@@ -456,14 +476,14 @@ shapes = best[1]
 
 
 def page_guid(index):
-    return existing_guid(OUT / ('CHR_CinderArcanist_%d.png.meta' % index))
+    return existing_guid(OUT / ((PAGE % (BASE + index)) + '.png.meta'))
 
 
 def references_from_outside(set_path):
     """{frame name: (texture GUID, referencing asset)} for every frame another asset references by sprite ID and
     texture GUID: the art set, rewritten below, aside."""
     ids = {internal_id(f['name']): f['name'] for f in frames}
-    known = {page_guid(i) for i in range(max(len(shapes), len(list(OUT.glob('CHR_CinderArcanist_*.png.meta')))))}
+    known = {page_guid(i) for i in range(len(shapes))} | {existing_guid(m) for m in OUT.glob((PAGE % 0)[:-1] + '*.png.meta')}
     found = {}
     for path in sorted((ROOT / 'Assets').rglob('*')):
         if path.suffix not in ('.asset', '.prefab', '.unity', '.mat', '.anim', '.controller') or path == set_path:
@@ -496,9 +516,10 @@ for f in frames:
 shapes = [shapes[p] for p in sorted(range(len(shapes)), key=lambda p: final[p])]
 
 OUT.mkdir(parents=True, exist_ok=True)
-DOCS.mkdir(parents=True, exist_ok=True)
-for stale in OUT.glob('CHR_CinderArcanist_*.png'):
-    if int(stale.stem.rsplit('_', 1)[1]) >= len(shapes):
+if not APPEND:
+    DOCS.mkdir(parents=True, exist_ok=True)
+for stale in OUT.glob((PAGE % 0)[:-1] + '*.png'):
+    if int(stale.stem.rsplit('_', 1)[1]) >= BASE + len(shapes):
         stale.unlink()
         Path(str(stale) + '.meta').unlink(missing_ok=True)
 folder_meta = ROOT / 'Assets/_Project/Art/Characters/CinderArcanist.meta'
@@ -508,7 +529,7 @@ if not folder_meta.exists():
 
 atlases = []
 for index, (page_w, page_h) in enumerate(shapes):
-    name = 'CHR_CinderArcanist_%d' % index
+    name = PAGE % (BASE + index)
     path = OUT / (name + '.png')
     guid = existing_guid(Path(str(path) + '.meta'))
     canvas = np.zeros((page_h, page_w, 4), np.uint8)
@@ -532,12 +553,25 @@ for index, (page_w, page_h) in enumerate(shapes):
 
 by_key = {(f['clip'], f['facing'], f['frame']): f for f in frames}
 clips = []
-for m, clip in enumerate(MOTIONS):
+for clip in APPEND or MOTIONS:
+    m = MOTIONS[clip]
     count = meta_in['clips'][clip]['frames']
     for fi, facing in enumerate(FACINGS):
         clips.append((m, fi, [(by_key[(clip, facing, k)]['id'], by_key[(clip, facing, k)]['guid']) for k in range(count)]))
-timings = [(m, meta_in['clips'][c]['fps'], meta_in['clips'][c]['loops']) for m, c in enumerate(MOTIONS)]
+timings = [(MOTIONS[c], meta_in['clips'][c]['fps'], meta_in['clips'][c]['loops']) for c in APPEND or MOTIONS]
 set_path = OUT / 'CinderArcanistArtSet.asset'
+if APPEND:      # the set's other clips and timings as the asset has them, in RenderedMotion order
+    added = {MOTIONS[c] for c in APPEND}
+    text = set_path.read_text(encoding='utf-8')
+    if float(re.search(r'_strideLength: (\S+)', text).group(1)) != float(meta_in['stride']):
+        sys.exit('The render has another stride than the set')
+    timings += [(int(m), float(fps), int(loops)) for m, fps, loops in re.findall(
+        r'- Motion: (\d+)\n    FramesPerSecond: (\S+)\n    Loops: (\d)', text) if int(m) not in added]
+    clips += [(int(m), int(fi), [(int(i), g) for i, g in re.findall(r'fileID: (-?\d+), guid: ([0-9a-f]{32})', refs)])
+              for m, fi, refs in re.findall(r'- Motion: (\d+)\n    Facing: (\d)\n    Frames:\n((?:    - \{.*\}\n)+)', text)
+              if int(m) not in added]
+    timings.sort()
+    clips.sort(key=lambda c: c[:2])
 set_guid = existing_guid(Path(str(set_path) + '.meta'))
 set_path.write_text(art_set(clips, timings, meta_in['stride']), encoding='utf-8', newline='\n')
 Path(str(set_path) + '.meta').write_text('fileFormatVersion: 2\nguid: %s\nNativeFormatImporter:\n  externalObjects: {}\n'
@@ -551,9 +585,10 @@ report = dict(art_set=dict(file=set_path.name, guid=set_guid), atlases=atlases, 
               kept_on_their_texture={name: where for name, (guid, where) in sorted(pins.items())},
               memory=dict(astc_4x4_bytes=texels, rgba32_bytes=texels * 4, frame_texels=used,
                           fill=round(used / texels, 3)),
-              frames=[dict(name=f['name'], atlas=f['page'], rect=list(f['unity_rect']),
+              frames=[dict(name=f['name'], atlas=f['page'] + BASE, rect=list(f['unity_rect']),
                            pivot=[round(f['pivot'][0], 6), round(f['pivot'][1], 6)], crop=[int(v) for v in f['crop']],
                            crucible=f['crucible'], flare=f['flare'], source=f['source']) for f in frames])
-(DOCS / 'frames.json').write_text(json.dumps(report, indent=1), encoding='utf-8', newline='\n')
+report_path = Path(arg('--report', str(RENDER / 'packed.json'))) if APPEND else DOCS / 'frames.json'
+report_path.write_text(json.dumps(report, indent=1), encoding='utf-8', newline='\n')
 print('ARCANIST_PACKED frames %d atlases %s ASTC4x4 %.2f MB (%d texels, fill %.0f%%) set %s'
       % (len(frames), [tuple(a['size']) for a in atlases], texels / 2 ** 20, texels, 100 * used / texels, set_guid))

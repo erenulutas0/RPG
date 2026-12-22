@@ -1,0 +1,2626 @@
+fileFormatVersion: 2
+guid: 4e2e2fc4a108804d29549ab3117f24c3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2444331250275202881
+    second: skill2_south_0
+  - first:
+      213: 8582126632178667963
+    second: skill2_south_1
+  - first:
+      213: 3460009335302010464
+    second: skill2_south_2
+  - first:
+      213: 823023872608354348
+    second: skill2_south_3
+  - first:
+      213: 9051907879421705244
+    second: skill2_south_4
+  - first:
+      213: -9091048969473024240
+    second: skill2_south_5
+  - first:
+      213: -2606290643794870926
+    second: skill2_south-east_0
+  - first:
+      213: -8752350397954814176
+    second: skill2_south-east_1
+  - first:
+      213: -8964360774463140284
+    second: skill2_south-east_2
+  - first:
+      213: -6048993228414431052
+    second: skill2_south-east_3
+  - first:
+      213: 6103394611340951279
+    second: skill2_south-east_4
+  - first:
+      213: -4482231878397632305
+    second: skill2_south-east_5
+  - first:
+      213: 178180944186847531
+    second: skill2_east_0
+  - first:
+      213: 7024115738277204369
+    second: skill2_east_1
+  - first:
+      213: 1722408850334961673
+    second: skill2_east_2
+  - first:
+      213: 3386033585516317391
+    second: skill2_east_3
+  - first:
+      213: -2176935477128820320
+    second: skill2_east_4
+  - first:
+      213: -98478432037822337
+    second: skill2_east_5
+  - first:
+      213: -7819027357412157060
+    second: skill2_north-east_0
+  - first:
+      213: 3977017489996864391
+    second: skill2_north-east_1
+  - first:
+      213: 8138827904600547246
+    second: skill2_north-east_2
+  - first:
+      213: -33863182795590939
+    second: skill2_north-east_3
+  - first:
+      213: -4566721200156971325
+    second: skill2_north-east_4
+  - first:
+      213: -4649425111020374402
+    second: skill2_north-east_5
+  - first:
+      213: 2448651316792227680
+    second: skill2_north_0
+  - first:
+      213: 1635870662527800912
+    second: skill2_north_1
+  - first:
+      213: 4826440580449682886
+    second: skill2_north_2
+  - first:
+      213: -4473173249546138692
+    second: skill2_north_3
+  - first:
+      213: 6550422739139153858
+    second: skill2_north_4
+  - first:
+      213: -997374952075870788
+    second: skill2_north_5
+  - first:
+      213: 102670228359012759
+    second: skill2_north-west_0
+  - first:
+      213: -641221310423051696
+    second: skill2_north-west_1
+  - first:
+      213: 7852429433498223687
+    second: skill2_north-west_2
+  - first:
+      213: -5010445462077734133
+    second: skill2_north-west_3
+  - first:
+      213: 2034708058825786923
+    second: skill2_north-west_4
+  - first:
+      213: -4925034173001190125
+    second: skill2_north-west_5
+  - first:
+      213: -8306949349926392139
+    second: skill2_west_0
+  - first:
+      213: 1822703512468221931
+    second: skill2_west_1
+  - first:
+      213: -2302679493895473900
+    second: skill2_west_2
+  - first:
+      213: 1740267884507773067
+    second: skill2_west_3
+  - first:
+      213: 3255050925185986392
+    second: skill2_west_4
+  - first:
+      213: 2220541626297877731
+    second: skill2_west_5
+  - first:
+      213: 1520551852517265159
+    second: skill2_south-west_0
+  - first:
+      213: -1153271332506462080
+    second: skill2_south-west_1
+  - first:
+      213: 6333435971033557145
+    second: skill2_south-west_2
+  - first:
+      213: -962020274773036436
+    second: skill2_south-west_3
+  - first:
+      213: -5505241817253636455
+    second: skill2_south-west_4
+  - first:
+      213: -4864791091640105688
+    second: skill2_south-west_5
+  - first:
+      213: 6690576635162568778
+    second: skill3_south_0
+  - first:
+      213: -1900391714496022961
+    second: skill3_south_1
+  - first:
+      213: -4257916028514984734
+    second: skill3_south_2
+  - first:
+      213: 1956320439151489927
+    second: skill3_south_3
+  - first:
+      213: 2691633862604364608
+    second: skill3_south_4
+  - first:
+      213: -46200077426588524
+    second: skill3_south_5
+  - first:
+      213: -9096639101760658724
+    second: skill3_south-east_0
+  - first:
+      213: -1977497248995454950
+    second: skill3_south-east_1
+  - first:
+      213: -6610854176595565362
+    second: skill3_south-east_2
+  - first:
+      213: -8293996987191613685
+    second: skill3_south-east_3
+  - first:
+      213: 8506132175653746363
+    second: skill3_south-east_4
+  - first:
+      213: -7175786166290340928
+    second: skill3_south-east_5
+  - first:
+      213: -5760583866124786367
+    second: skill3_east_0
+  - first:
+      213: -7923869397383800045
+    second: skill3_east_1
+  - first:
+      213: 5388167739885906444
+    second: skill3_east_2
+  - first:
+      213: 5867981142440955399
+    second: skill3_east_3
+  - first:
+      213: 1251390629737781434
+    second: skill3_east_4
+  - first:
+      213: 9166128966711364699
+    second: skill3_east_5
+  - first:
+      213: -7852914685209976217
+    second: skill3_north-east_0
+  - first:
+      213: 4724247488145429530
+    second: skill3_north-east_1
+  - first:
+      213: 7601528933558349871
+    second: skill3_north-east_2
+  - first:
+      213: -7905393129626438524
+    second: skill3_north-east_3
+  - first:
+      213: 8456860462744749925
+    second: skill3_north-east_4
+  - first:
+      213: -3463638820978332031
+    second: skill3_north-east_5
+  - first:
+      213: 9059139706505518100
+    second: skill3_north_0
+  - first:
+      213: 45365654897864519
+    second: skill3_north_1
+  - first:
+      213: -3369353071527081804
+    second: skill3_north_2
+  - first:
+      213: 4116904254576218482
+    second: skill3_north_3
+  - first:
+      213: 349104660404544760
+    second: skill3_north_4
+  - first:
+      213: -4639843785950304043
+    second: skill3_north_5
+  - first:
+      213: 5431677002180950536
+    second: skill3_north-west_0
+  - first:
+      213: -4157416506576846596
+    second: skill3_north-west_1
+  - first:
+      213: 2299515148499846462
+    second: skill3_north-west_2
+  - first:
+      213: 8296272872599380216
+    second: skill3_north-west_3
+  - first:
+      213: -412274781156954837
+    second: skill3_north-west_4
+  - first:
+      213: -7597511347209202291
+    second: skill3_north-west_5
+  - first:
+      213: 6912581959205538401
+    second: skill3_west_0
+  - first:
+      213: 6324918219926364711
+    second: skill3_west_1
+  - first:
+      213: 8686552060789508978
+    second: skill3_west_2
+  - first:
+      213: 1463811323454304450
+    second: skill3_west_3
+  - first:
+      213: 5435002234060519051
+    second: skill3_west_4
+  - first:
+      213: 8304386552176485569
+    second: skill3_west_5
+  - first:
+      213: 1171870505646196229
+    second: skill3_south-west_0
+  - first:
+      213: 8316872295698604026
+    second: skill3_south-west_1
+  - first:
+      213: -8366774784777303485
+    second: skill3_south-west_2
+  - first:
+      213: -7397153026935202635
+    second: skill3_south-west_3
+  - first:
+      213: -2806205108973829570
+    second: skill3_south-west_4
+  - first:
+      213: 9104199128501677057
+    second: skill3_south-west_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: skill2_south_0
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 877
+        width: 110
+        height: 152
+      alignment: 9
+      pivot: {x: 0.51818182, y: 0.19736842}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba93761f1c8654a7f20789fd4dc3d6e9
+      internalID: -2444331250275202881
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south_1
+      rect:
+        serializedVersion: 2
+        x: 797
+        y: 1189
+        width: 109
+        height: 163
+      alignment: 9
+      pivot: {x: 0.49541284, y: 0.22085890}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aff2df54689d76d6d2e3da60532e122
+      internalID: 8582126632178667963
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south_2
+      rect:
+        serializedVersion: 2
+        x: 827
+        y: 430
+        width: 109
+        height: 148
+      alignment: 9
+      pivot: {x: 0.47706422, y: 0.19594595}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 806805eba4833d0d8b787af6dffcc58a
+      internalID: 3460009335302010464
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south_3
+      rect:
+        serializedVersion: 2
+        x: 750
+        y: 141
+        width: 109
+        height: 144
+      alignment: 9
+      pivot: {x: 0.47706422, y: 0.18750000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae6ed5da64fb24b98002774e75a55f53
+      internalID: 823023872608354348
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south_4
+      rect:
+        serializedVersion: 2
+        x: 869
+        y: 19
+        width: 101
+        height: 122
+      alignment: 9
+      pivot: {x: 0.48514851, y: 0.09016393}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 696ee37db0df3e65c27222aa4f0560fe
+      internalID: 9051907879421705244
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south_5
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 891
+        width: 67
+        height: 134
+      alignment: 9
+      pivot: {x: 0.49253731, y: 0.07462687}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b292ce654e9c8a2e7dffdeb5602da6e
+      internalID: -9091048969473024240
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 970
+        y: 1191
+        width: 100
+        height: 161
+      alignment: 9
+      pivot: {x: 0.49000000, y: 0.24844720}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba8e93e49a4ea4ba172d1ae112fbfe25
+      internalID: -2606290643794870926
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 913
+        y: 578
+        width: 102
+        height: 149
+      alignment: 9
+      pivot: {x: 0.49019608, y: 0.21476510}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51e0d5f4556b36c993ac681125b14123
+      internalID: -8752350397954814176
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 9
+        width: 113
+        height: 132
+      alignment: 9
+      pivot: {x: 0.46017699, y: 0.18181818}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 309c3933dd2d5e08d49e85e09ea7103d
+      internalID: -8964360774463140284
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 1097
+        y: 9
+        width: 113
+        height: 133
+      alignment: 9
+      pivot: {x: 0.46017699, y: 0.18045113}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dd9d6f12ad2728a4d82ea39a18c402d
+      internalID: -6048993228414431052
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 3
+        width: 136
+        height: 139
+      alignment: 9
+      pivot: {x: 0.46323529, y: 0.14388489}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6fc324fc551bdb1deea528ad4c3a1a6
+      internalID: 6103394611340951279
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1035
+        width: 62
+        height: 143
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.09790210}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01fbef9eb310c885118b1de82be79483
+      internalID: -4482231878397632305
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_0
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 141
+        width: 119
+        height: 144
+      alignment: 9
+      pivot: {x: 0.48739496, y: 0.18750000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a52a8818c2c4995fc9dd42816622caeb
+      internalID: 178180944186847531
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_1
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 6
+        width: 129
+        height: 136
+      alignment: 9
+      pivot: {x: 0.45736434, y: 0.16176471}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd6ef52582f4cf875b0bcb4d2f067d49
+      internalID: 7024115738277204369
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1
+        width: 119
+        height: 141
+      alignment: 9
+      pivot: {x: 0.48739496, y: 0.17021277}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b17018dae3f72e1fc8c1164ce72474e
+      internalID: 1722408850334961673
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_3
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 142
+        width: 115
+        height: 142
+      alignment: 9
+      pivot: {x: 0.50434783, y: 0.16901408}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c1f02a7ee21fbddbe2faf1ef87222e2
+      internalID: 3386033585516317391
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 283
+        width: 141
+        height: 147
+      alignment: 9
+      pivot: {x: 0.36879433, y: 0.14285714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6118b4c52a168dc5323bf6e6f2fb4cf6
+      internalID: -2176935477128820320
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_east_5
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 878
+        width: 90
+        height: 152
+      alignment: 9
+      pivot: {x: 0.34444444, y: 0.10526316}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c526302559d78b120c442fef3b1ed496
+      internalID: -98478432037822337
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 430
+        width: 129
+        height: 147
+      alignment: 9
+      pivot: {x: 0.39534884, y: 0.15646259}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ace2d17b7487c938c78064b619d2b70
+      internalID: -7819027357412157060
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 252
+        y: 284
+        width: 116
+        height: 146
+      alignment: 9
+      pivot: {x: 0.43965517, y: 0.17123288}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbf43b0b6428b804a41253f1d2b02391
+      internalID: 3977017489996864391
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 815
+        y: 578
+        width: 98
+        height: 149
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.17449664}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c083da1dc03fb06d6706d539939cb093
+      internalID: 8138827904600547246
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 718
+        y: 578
+        width: 97
+        height: 149
+      alignment: 9
+      pivot: {x: 0.49484536, y: 0.17449664}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e9f4a4d894a64f0287ad25907e1cf62
+      internalID: -33863182795590939
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 1025
+        width: 102
+        height: 154
+      alignment: 9
+      pivot: {x: 0.44117647, y: 0.14935065}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b74aa61a5b3004ac625f47adb1d6e04
+      internalID: -4566721200156971325
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 1029
+        width: 91
+        height: 157
+      alignment: 9
+      pivot: {x: 0.35164835, y: 0.10191083}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa4527336e3147f38036406986ba8c6a
+      internalID: -4649425111020374402
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_0
+      rect:
+        serializedVersion: 2
+        x: 1089
+        y: 578
+        width: 109
+        height: 150
+      alignment: 9
+      pivot: {x: 0.47706422, y: 0.16000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e7c4bf9b99c973b275fa53aad02fce7
+      internalID: 2448651316792227680
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_1
+      rect:
+        serializedVersion: 2
+        x: 718
+        y: 430
+        width: 109
+        height: 148
+      alignment: 9
+      pivot: {x: 0.50458716, y: 0.17567568}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aa7397f1dc0dbd3bc29bb527d91324c
+      internalID: 1635870662527800912
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_2
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 577
+        width: 109
+        height: 149
+      alignment: 9
+      pivot: {x: 0.52293578, y: 0.18791946}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 605ddaddab0dbd4f0d20c8b468a0f9f6
+      internalID: 4826440580449682886
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_3
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 577
+        width: 109
+        height: 149
+      alignment: 9
+      pivot: {x: 0.52293578, y: 0.18791946}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e2ac03b9339def7d5f67367756e41fd
+      internalID: -4473173249546138692
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_4
+      rect:
+        serializedVersion: 2
+        x: 829
+        y: 878
+        width: 101
+        height: 153
+      alignment: 9
+      pivot: {x: 0.51485149, y: 0.15032680}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d93c8245e223d4729eb8868d74486d7
+      internalID: 6550422739139153858
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north_5
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 1179
+        width: 67
+        height: 173
+      alignment: 9
+      pivot: {x: 0.50746269, y: 0.09248555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42ae856835f244ab90fa6786952a52ee
+      internalID: -997374952075870788
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 1018
+        y: 286
+        width: 100
+        height: 144
+      alignment: 9
+      pivot: {x: 0.51000000, y: 0.15972222}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfc62890144e1081d7759c574a196f4e
+      internalID: 102670228359012759
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 142
+        width: 102
+        height: 141
+      alignment: 9
+      pivot: {x: 0.50980392, y: 0.17730496}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da4131e480602de5503944bbcfd210cb
+      internalID: -641221310423051696
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 930
+        y: 878
+        width: 113
+        height: 153
+      alignment: 9
+      pivot: {x: 0.53982301, y: 0.16339869}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be5377f57418ae003b3e9026356421fd
+      internalID: 7852429433498223687
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 1030
+        width: 113
+        height: 155
+      alignment: 9
+      pivot: {x: 0.53982301, y: 0.16129032}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93653e42137ecfcf50e3178466d255c
+      internalID: -5010445462077734133
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 936
+        y: 430
+        width: 136
+        height: 148
+      alignment: 9
+      pivot: {x: 0.53676471, y: 0.15540541}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b46df13b5dd929da9d1aee57c49f7a6
+      internalID: 2034708058825786923
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1178
+        width: 62
+        height: 174
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.09770115}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8cea85ab4229e50bfa49f06928a6336
+      internalID: -4925034173001190125
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_0
+      rect:
+        serializedVersion: 2
+        x: 978
+        y: 7
+        width: 119
+        height: 135
+      alignment: 9
+      pivot: {x: 0.51260504, y: 0.15555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c1b9488a7e2a754ff562195cf256ba2
+      internalID: -8306949349926392139
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_1
+      rect:
+        serializedVersion: 2
+        x: 557
+        y: 430
+        width: 129
+        height: 147
+      alignment: 9
+      pivot: {x: 0.54263566, y: 0.15646259}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b5f2cf8af7ccefa9d5bdb149bd70988
+      internalID: 1822703512468221931
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_2
+      rect:
+        serializedVersion: 2
+        x: 602
+        y: 1029
+        width: 119
+        height: 160
+      alignment: 9
+      pivot: {x: 0.51260504, y: 0.15000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b10fbc6d2ab31c2066577692375a956
+      internalID: -2302679493895473900
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_3
+      rect:
+        serializedVersion: 2
+        x: 1070
+        y: 1191
+        width: 115
+        height: 161
+      alignment: 9
+      pivot: {x: 0.49565217, y: 0.14906832}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d09ec5954c81a811aa7c0584e9d7152
+      internalID: 1740267884507773067
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_4
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 5
+        width: 141
+        height: 137
+      alignment: 9
+      pivot: {x: 0.63120567, y: 0.15328467}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0daee46cb845f7b6a565b66289646a9d
+      internalID: 3255050925185986392
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_west_5
+      rect:
+        serializedVersion: 2
+        x: 970
+        y: 1031
+        width: 90
+        height: 160
+      alignment: 9
+      pivot: {x: 0.65555556, y: 0.10625000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef74473653e3c7b72ebeee31726ef35a
+      internalID: 2220541626297877731
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 4
+        width: 129
+        height: 138
+      alignment: 9
+      pivot: {x: 0.60465116, y: 0.13768116}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 496029ea9362fbb9d45b0defa949d76f
+      internalID: 1520551852517265159
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 577
+        width: 116
+        height: 150
+      alignment: 9
+      pivot: {x: 0.56034483, y: 0.14000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 740ee1041b583c11874f68a5a28f84eb
+      internalID: -1153271332506462080
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 1189
+        width: 98
+        height: 163
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.19018405}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ab64f73ab6f4d791dc8802185878741
+      internalID: 6333435971033557145
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 602
+        y: 1189
+        width: 97
+        height: 163
+      alignment: 9
+      pivot: {x: 0.50515464, y: 0.19631902}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e126d3d47147e2cccf70c607e1f505b
+      internalID: -962020274773036436
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 767
+        y: 12
+        width: 102
+        height: 129
+      alignment: 9
+      pivot: {x: 0.55882353, y: 0.15503876}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6aa786306fa3abe529206f5d018d14e7
+      internalID: -5505241817253636455
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill2_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 1118
+        y: 292
+        width: 91
+        height: 138
+      alignment: 9
+      pivot: {x: 0.64835165, y: 0.10869565}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee0535c2d7f1eb6ca2deb390d9a885dc
+      internalID: -4864791091640105688
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_0
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 578
+        width: 86
+        height: 148
+      alignment: 9
+      pivot: {x: 0.56976744, y: 0.07432432}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f967f6b3e732d7ef52491d4fea29e95f
+      internalID: 6690576635162568778
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_1
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 284
+        width: 111
+        height: 146
+      alignment: 9
+      pivot: {x: 0.58558559, y: 0.03424658}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0719fab5313776108c44f6991e3476a
+      internalID: -1900391714496022961
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_2
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 430
+        width: 128
+        height: 147
+      alignment: 9
+      pivot: {x: 0.59375000, y: 0.02721088}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a06efc0d9e75028a806876eb94182d83
+      internalID: -4257916028514984734
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_3
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 284
+        width: 125
+        height: 146
+      alignment: 9
+      pivot: {x: 0.60000000, y: 0.02739726}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6cea102dbbd0a45b4f058126c6dd81c
+      internalID: 1956320439151489927
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_4
+      rect:
+        serializedVersion: 2
+        x: 1018
+        y: 142
+        width: 108
+        height: 144
+      alignment: 9
+      pivot: {x: 0.61111111, y: 0.04861111}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b97bac3775d8e08995f1c9f7c98c3b0d
+      internalID: 2691633862604364608
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south_5
+      rect:
+        serializedVersion: 2
+        x: 1015
+        y: 579
+        width: 71
+        height: 148
+      alignment: 9
+      pivot: {x: 0.52112676, y: 0.04729730}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d2f54613d545bfc79eaae05b5c87c37
+      internalID: -46200077426588524
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 824
+        y: 727
+        width: 124
+        height: 151
+      alignment: 9
+      pivot: {x: 0.44354839, y: 0.08609272}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4230b8f5c8b355a7b8916cd6f2bab7b
+      internalID: -9096639101760658724
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 726
+        width: 143
+        height: 151
+      alignment: 9
+      pivot: {x: 0.44055944, y: 0.05298013}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 467f62289439d7da1af1d3efb7646163
+      internalID: -1977497248995454950
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 726
+        width: 142
+        height: 151
+      alignment: 9
+      pivot: {x: 0.42957746, y: 0.04635762}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53289077b042988c2688cdaf68afc7fd
+      internalID: -6610854176595565362
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 948
+        y: 727
+        width: 141
+        height: 151
+      alignment: 9
+      pivot: {x: 0.43262411, y: 0.04635762}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d16f65785a50ac982c017af5fa5c350
+      internalID: -8293996987191613685
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 727
+        width: 101
+        height: 151
+      alignment: 9
+      pivot: {x: 0.44554455, y: 0.07284768}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c827890e973f515d6a0f4c3a837595f5
+      internalID: 8506132175653746363
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 540
+        y: 1033
+        width: 61
+        height: 154
+      alignment: 9
+      pivot: {x: 0.52459016, y: 0.07792208}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37f937e5eccc06790b3971a61b704a19
+      internalID: -7175786166290340928
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_0
+      rect:
+        serializedVersion: 2
+        x: 1043
+        y: 878
+        width: 123
+        height: 153
+      alignment: 9
+      pivot: {x: 0.34146341, y: 0.09803922}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ac0d51f7d6ef5f16826daef2df7a28a
+      internalID: -5760583866124786367
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_1
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 877
+        width: 136
+        height: 152
+      alignment: 9
+      pivot: {x: 0.39705882, y: 0.06578947}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96a5ea65d8955aef033aef199553c6e7
+      internalID: -7923869397383800045
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_2
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 577
+        width: 129
+        height: 150
+      alignment: 9
+      pivot: {x: 0.44961240, y: 0.04666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bffb280ab7bdb16c4fd41f8f5193034
+      internalID: 5388167739885906444
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_3
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 577
+        width: 128
+        height: 150
+      alignment: 9
+      pivot: {x: 0.43750000, y: 0.04666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 345e832a7314424c4d80c551c9422f1a
+      internalID: 5867981142440955399
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_4
+      rect:
+        serializedVersion: 2
+        x: 1060
+        y: 1031
+        width: 91
+        height: 160
+      alignment: 9
+      pivot: {x: 0.50549451, y: 0.08750000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7254065d8d388f4c615652f6c03c76ee
+      internalID: 1251390629737781434
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_east_5
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 1032
+        width: 64
+        height: 159
+      alignment: 9
+      pivot: {x: 0.53125000, y: 0.08176101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08bca13a4a4a7f212e1fb3085771edf5
+      internalID: 9166128966711364699
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 1186
+        width: 93
+        height: 166
+      alignment: 9
+      pivot: {x: 0.41935484, y: 0.10240964}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d19258905cc22ef2fb9829342c8e8fc
+      internalID: -7852914685209976217
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 878
+        width: 95
+        height: 153
+      alignment: 9
+      pivot: {x: 0.50526316, y: 0.05882353}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2dccf6053a7153be2d9c341e1c7a49df
+      internalID: 4724247488145429530
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 727
+        width: 102
+        height: 150
+      alignment: 9
+      pivot: {x: 0.49019608, y: 0.02666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da4375f332798ae21af4f13fe504b945
+      internalID: 7601528933558349871
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 878
+        width: 99
+        height: 152
+      alignment: 9
+      pivot: {x: 0.49494949, y: 0.03289474}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbca45d51452f0195c8a3eb30bd8fe6d
+      internalID: -7905393129626438524
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 1185
+        width: 93
+        height: 167
+      alignment: 9
+      pivot: {x: 0.44086022, y: 0.08383234}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 206f70c3e1e1aa4567724543b9aea046
+      internalID: 8456860462744749925
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 1187
+        width: 69
+        height: 165
+      alignment: 9
+      pivot: {x: 0.49275362, y: 0.08484848}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06457d5fed75a1c265d02da438929aa6
+      internalID: -3463638820978332031
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_0
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 1181
+        width: 86
+        height: 171
+      alignment: 9
+      pivot: {x: 0.43023256, y: 0.08771930}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 130c1efc8420122145af4c38c436f322
+      internalID: 9059139706505518100
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_1
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 727
+        width: 110
+        height: 151
+      alignment: 9
+      pivot: {x: 0.40909091, y: 0.03973510}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecd1ccd004798540134887ceb9574574
+      internalID: 45365654897864519
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_2
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 142
+        width: 128
+        height: 142
+      alignment: 9
+      pivot: {x: 0.40625000, y: 0.00704225}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3e4411fc8373df453ad89086e4e5b96
+      internalID: -3369353071527081804
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_3
+      rect:
+        serializedVersion: 2
+        x: 750
+        y: 285
+        width: 125
+        height: 145
+      alignment: 9
+      pivot: {x: 0.40000000, y: 0.01379310}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5dc8d55e2eb98df4fec191ecf9e15ad
+      internalID: 4116904254576218482
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_4
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 1030
+        width: 108
+        height: 159
+      alignment: 9
+      pivot: {x: 0.38888889, y: 0.07547170}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa6d3bb7a62cfeaa9bccf1eda212b56f
+      internalID: 349104660404544760
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north_5
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 1185
+        width: 71
+        height: 167
+      alignment: 9
+      pivot: {x: 0.47887324, y: 0.08383234}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe5b8c6f56cf9cad901ca99288a8afdd
+      internalID: -4639843785950304043
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 829
+        y: 1031
+        width: 124
+        height: 158
+      alignment: 9
+      pivot: {x: 0.55645161, y: 0.10126582}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 383ee93a7adec435ae48339dd78fe964
+      internalID: 5431677002180950536
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 875
+        y: 285
+        width: 143
+        height: 145
+      alignment: 9
+      pivot: {x: 0.55944056, y: 0.05517241}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29d244da50319f003ebc68b32d1e95bd
+      internalID: -4157416506576846596
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 142
+        width: 142
+        height: 142
+      alignment: 9
+      pivot: {x: 0.57042254, y: 0.02816901}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95df0edfac78c20ebb01af3b2f19add8
+      internalID: 2299515148499846462
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 142
+        width: 141
+        height: 142
+      alignment: 9
+      pivot: {x: 0.56737589, y: 0.02816901}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ac7020e0d29648a919b58649c2a69f0
+      internalID: 8296272872599380216
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 727
+        width: 101
+        height: 150
+      alignment: 9
+      pivot: {x: 0.55445545, y: 0.08666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a07dd2f09cc6fa9a641b036b211369d1
+      internalID: -412274781156954837
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 1186
+        width: 61
+        height: 166
+      alignment: 9
+      pivot: {x: 0.47540984, y: 0.08433735}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd8dc57419667c2a9c447b0379299816
+      internalID: -7597511347209202291
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_0
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 877
+        width: 123
+        height: 152
+      alignment: 9
+      pivot: {x: 0.65853659, y: 0.10526316}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 648665d30e81b3e57da41bbfb93668cf
+      internalID: 6912581959205538401
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_1
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 430
+        width: 136
+        height: 148
+      alignment: 9
+      pivot: {x: 0.60294118, y: 0.06756757}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd237abf63370cf6276256a51c438fad
+      internalID: 6324918219926364711
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_2
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 284
+        width: 129
+        height: 146
+      alignment: 9
+      pivot: {x: 0.55038760, y: 0.04794521}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c15aa2c160433d824933978da1dd115
+      internalID: 8686552060789508978
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_3
+      rect:
+        serializedVersion: 2
+        x: 493
+        y: 284
+        width: 128
+        height: 146
+      alignment: 9
+      pivot: {x: 0.56250000, y: 0.04794521}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86ffc6711efe35e41406c9bc147f261a
+      internalID: 1463811323454304450
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_4
+      rect:
+        serializedVersion: 2
+        x: 1089
+        y: 728
+        width: 91
+        height: 150
+      alignment: 9
+      pivot: {x: 0.49450549, y: 0.09333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92708ef1e497a450bf411914a4c5569c
+      internalID: 5435002234060519051
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_west_5
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 1190
+        width: 64
+        height: 162
+      alignment: 9
+      pivot: {x: 0.46875000, y: 0.08641975}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79fb2c7d3bde73cf8d697ecfa7d5acb8
+      internalID: 8304386552176485569
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 874
+        width: 93
+        height: 151
+      alignment: 9
+      pivot: {x: 0.58064516, y: 0.09933775}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22367c5f9262cc598b57ca7377405607
+      internalID: 1171870505646196229
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 430
+        width: 95
+        height: 148
+      alignment: 9
+      pivot: {x: 0.49473684, y: 0.06081081}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ac3a0fb237022ef63d83be253edb196
+      internalID: 8316872295698604026
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 430
+        width: 102
+        height: 147
+      alignment: 9
+      pivot: {x: 0.50980392, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32c3cedddfbde63ab6e2df46dfcf3382
+      internalID: -8366774784777303485
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 430
+        width: 99
+        height: 147
+      alignment: 9
+      pivot: {x: 0.50505051, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 554ea94fef143278ee026a8878db9854
+      internalID: -7397153026935202635
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 727
+        width: 93
+        height: 147
+      alignment: 9
+      pivot: {x: 0.55913978, y: 0.08163265}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2222adb961131fb6653bf4844adb26a
+      internalID: -2806205108973829570
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skill3_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 1031
+        width: 70
+        height: 155
+      alignment: 9
+      pivot: {x: 0.51428571, y: 0.07096774}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a54e6933329dca89ae271e18c4c1d5ce
+      internalID: 9104199128501677057
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      skill2_south_0: -2444331250275202881
+      skill2_south_1: 8582126632178667963
+      skill2_south_2: 3460009335302010464
+      skill2_south_3: 823023872608354348
+      skill2_south_4: 9051907879421705244
+      skill2_south_5: -9091048969473024240
+      skill2_south-east_0: -2606290643794870926
+      skill2_south-east_1: -8752350397954814176
+      skill2_south-east_2: -8964360774463140284
+      skill2_south-east_3: -6048993228414431052
+      skill2_south-east_4: 6103394611340951279
+      skill2_south-east_5: -4482231878397632305
+      skill2_east_0: 178180944186847531
+      skill2_east_1: 7024115738277204369
+      skill2_east_2: 1722408850334961673
+      skill2_east_3: 3386033585516317391
+      skill2_east_4: -2176935477128820320
+      skill2_east_5: -98478432037822337
+      skill2_north-east_0: -7819027357412157060
+      skill2_north-east_1: 3977017489996864391
+      skill2_north-east_2: 8138827904600547246
+      skill2_north-east_3: -33863182795590939
+      skill2_north-east_4: -4566721200156971325
+      skill2_north-east_5: -4649425111020374402
+      skill2_north_0: 2448651316792227680
+      skill2_north_1: 1635870662527800912
+      skill2_north_2: 4826440580449682886
+      skill2_north_3: -4473173249546138692
+      skill2_north_4: 6550422739139153858
+      skill2_north_5: -997374952075870788
+      skill2_north-west_0: 102670228359012759
+      skill2_north-west_1: -641221310423051696
+      skill2_north-west_2: 7852429433498223687
+      skill2_north-west_3: -5010445462077734133
+      skill2_north-west_4: 2034708058825786923
+      skill2_north-west_5: -4925034173001190125
+      skill2_west_0: -8306949349926392139
+      skill2_west_1: 1822703512468221931
+      skill2_west_2: -2302679493895473900
+      skill2_west_3: 1740267884507773067
+      skill2_west_4: 3255050925185986392
+      skill2_west_5: 2220541626297877731
+      skill2_south-west_0: 1520551852517265159
+      skill2_south-west_1: -1153271332506462080
+      skill2_south-west_2: 6333435971033557145
+      skill2_south-west_3: -962020274773036436
+      skill2_south-west_4: -5505241817253636455
+      skill2_south-west_5: -4864791091640105688
+      skill3_south_0: 6690576635162568778
+      skill3_south_1: -1900391714496022961
+      skill3_south_2: -4257916028514984734
+      skill3_south_3: 1956320439151489927
+      skill3_south_4: 2691633862604364608
+      skill3_south_5: -46200077426588524
+      skill3_south-east_0: -9096639101760658724
+      skill3_south-east_1: -1977497248995454950
+      skill3_south-east_2: -6610854176595565362
+      skill3_south-east_3: -8293996987191613685
+      skill3_south-east_4: 8506132175653746363
+      skill3_south-east_5: -7175786166290340928
+      skill3_east_0: -5760583866124786367
+      skill3_east_1: -7923869397383800045
+      skill3_east_2: 5388167739885906444
+      skill3_east_3: 5867981142440955399
+      skill3_east_4: 1251390629737781434
+      skill3_east_5: 9166128966711364699
+      skill3_north-east_0: -7852914685209976217
+      skill3_north-east_1: 4724247488145429530
+      skill3_north-east_2: 7601528933558349871
+      skill3_north-east_3: -7905393129626438524
+      skill3_north-east_4: 8456860462744749925
+      skill3_north-east_5: -3463638820978332031
+      skill3_north_0: 9059139706505518100
+      skill3_north_1: 45365654897864519
+      skill3_north_2: -3369353071527081804
+      skill3_north_3: 4116904254576218482
+      skill3_north_4: 349104660404544760
+      skill3_north_5: -4639843785950304043
+      skill3_north-west_0: 5431677002180950536
+      skill3_north-west_1: -4157416506576846596
+      skill3_north-west_2: 2299515148499846462
+      skill3_north-west_3: 8296272872599380216
+      skill3_north-west_4: -412274781156954837
+      skill3_north-west_5: -7597511347209202291
+      skill3_west_0: 6912581959205538401
+      skill3_west_1: 6324918219926364711
+      skill3_west_2: 8686552060789508978
+      skill3_west_3: 1463811323454304450
+      skill3_west_4: 5435002234060519051
+      skill3_west_5: 8304386552176485569
+      skill3_south-west_0: 1171870505646196229
+      skill3_south-west_1: 8316872295698604026
+      skill3_south-west_2: -8366774784777303485
+      skill3_south-west_3: -7397153026935202635
+      skill3_south-west_4: -2806205108973829570
+      skill3_south-west_5: 9104199128501677057
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

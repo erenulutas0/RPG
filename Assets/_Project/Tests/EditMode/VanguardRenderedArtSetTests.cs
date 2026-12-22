@@ -11,7 +11,7 @@ namespace Cryptforge.Tests
 {
     // The Blender Vanguard's imported sprites (docs/08, 2026-11-22; rendered by Tools/ArtReview/BuildBlenderVanguard.py,
     // look pass 2, packed by PackVanguardSprites.py), as CinderArcanistArtSetTests pins Ilya's: the set is complete in
-    // all eight facings, the optional dash (docs/57's Shield Rush) included, every frame is cut from the Vanguard's
+    // all eight facings, the optional dash (docs/57's Shield Rush) and skill 2's cast (its Iron Resolve) included, every frame is cut from the Vanguard's
     // CHR_VanguardBlender atlases at 100 pixels a unit with its pivot on the floor, the atlases import as Ilya's do inside
     // the measured memory, the portrait is the south idle, and the Vanguard wears the set and starts with its Sword alone
     // (the owner, 2026-11-22). A set without the dash stays valid; a dash drawn in only some facings does not.
@@ -20,8 +20,9 @@ namespace Cryptforge.Tests
         private const string Folder = "Assets/_Project/Art/Characters/Vanguard";
         private const string SetPath = Folder + "/VanguardRenderedArtSet.asset";
         // 2026-11-22: 6,025,472 texels as ASTC 4x4 (8 bits a texel; 5.75 MB) for the eight facings and the dash - the
-        // sword held out widens the frames past Ilya's 4.20 MB. A little headroom, so a repack that grows is noticed.
-        private const long BudgetBytes = 6_200_000L;
+        // sword held out widens the frames past Ilya's 4.20 MB. 2026-12-22: Iron Resolve on
+        // a page of its own, 6,812,544 (6.50 MB). A little headroom, so a repack that grows is noticed.
+        private const long BudgetBytes = 7_000_000L;
         // The most texels a standing frame's lowest pixels lie under the floor pivot: the near sabaton, and the Forge
         // Burst's blade driven into the floor ahead of a knight facing the camera.
         private const float FeetBelowPivot = 30f;
@@ -30,7 +31,7 @@ namespace Cryptforge.Tests
         {
             { RenderedMotion.Idle, 8 }, { RenderedMotion.Walk, 8 }, { RenderedMotion.WalkStrike, 8 },
             { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 },
-            { RenderedMotion.Dash, 4 }
+            { RenderedMotion.Dash, 4 }, { RenderedMotion.Skill2, 6 }
         };
 
         private static RenderedCharacterArtSet Set()
@@ -85,7 +86,7 @@ namespace Cryptforge.Tests
                             "The packer's frame for that motion, facing and step.");
                     }
             }
-            Assert.That(seen.Count, Is.EqualTo(368), "46 frames in each of the eight facings.");
+            Assert.That(seen.Count, Is.EqualTo(416), "52 frames in each of the eight facings.");
             RenderedClipTiming[] timings = set.Timings();
             Assert.That(timings.Length, Is.EqualTo(RenderedCharacterFrames.MotionCount));
             Assert.That(timings[(int)RenderedMotion.Idle].Loops, Is.True);
@@ -93,8 +94,12 @@ namespace Cryptforge.Tests
             Assert.That(timings[(int)RenderedMotion.Death].Loops, Is.False, "Death holds its last frame.");
             Assert.That(timings[(int)RenderedMotion.Dash].Loops, Is.False, "The Rush plays once.");
             Assert.That(timings[(int)RenderedMotion.Dash].Seconds, Is.EqualTo(0.3f).Within(0.01f), "docs/57: 4 units in 0.3 s.");
+            Assert.That(set.Draws(RenderedMotion.Skill2), Is.True, "Iron Resolve is drawn.");
+            Assert.That(timings[(int)RenderedMotion.Skill2].Loops, Is.False, "It plays once.");
+            Assert.That(timings[(int)RenderedMotion.Skill2].Seconds, Is.InRange(0.35f, 0.5f));
+            Assert.That(set.Draws(RenderedMotion.Skill3), Is.False, "Skill 3 is the Shield Rush: the dash.");
             foreach (RenderedMotion timed in new[] { RenderedMotion.Idle, RenderedMotion.Strike, RenderedMotion.Cast,
-                         RenderedMotion.Hit, RenderedMotion.Death, RenderedMotion.Dash })
+                         RenderedMotion.Hit, RenderedMotion.Death, RenderedMotion.Dash, RenderedMotion.Skill2 })
                 Assert.That(timings[(int)timed].FramesPerSecond, Is.GreaterThan(0f), timed.ToString());
         }
 
@@ -166,7 +171,7 @@ namespace Cryptforge.Tests
         {
             long bytes = 0;
             string[] guids = AssetDatabase.FindAssets("CHR_VanguardBlender_ t:Texture2D", new[] { Folder });
-            Assert.That(guids.Length, Is.EqualTo(6), "Six pages.");
+            Assert.That(guids.Length, Is.EqualTo(7), "Six pages, and Iron Resolve's.");
             foreach (string guid in guids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
