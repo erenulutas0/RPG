@@ -1,0 +1,47 @@
+# 95 - The owner's decisions of 2026-12-22
+
+Answered in chat at about 23:50 on the decisions page the lead built that evening. The number in brackets is the page's.
+"Built" says what the repository does today, "next" what the answer still asks for. A line moves to "done" when it is in `main`.
+
+## Goes to players in the closed test
+
+| Decision | Answer | Built | Next |
+|---|---|---|---|
+| Floors 2 and 3: their own hordes and yard things (3, 4, 5) | into the game | merged into `lead-integrate-72`, no switch | the Unity gate |
+| An interrupted climb asks at the start: go on, or begin anew (10) | this screen | docs/75 section 15, `resume.txt` | on for players |
+| Hints for a new player (12) | on in the closed test | `first-run.txt` | on for players |
+| Achievements, 45 of 60 winnable (13), and the eight new icons (14) | on in the closed test, the icons in | docs/76, `achievements.txt` | on for players |
+| The settings page (15) | this one in the release | `settings.txt` | on for players |
+| Credits (16) | **no names** | the page carries only the licences | its title says "credits": a word to change, for the owner's text list |
+| Sound (19) | add the module | `com.unity.modules.audio` is in the manifest since this commit | Unity's import, then the owner listens on a phone, then on for players |
+| The first release's content (24) | **the four new heroes and floors 4-5 are in it** (the lead had recommended leaving them out) | behind their switches | on for players, after the whole climb is read in Unity and on a phone |
+| The first closed test (22) | without the ad, purchase and analytics SDKs | nothing of them is in the build | the store forms say "no data collected" (docs/store) |
+
+## Tried on a phone first
+
+| Decision | Answer | Next |
+|---|---|---|
+| The battle screen's legibility (11) | try it on the phone, then switch it on | `hud-clear.txt` in the next development build |
+| Enemy pictures compressed further (25) | decide by eye on the phone | docs/84: a build with it beside one without |
+
+## Changes to make
+
+| Decision | Answer | Next |
+|---|---|---|
+| Gate bosses and floor 1's pit (20) | both, after the confirmation | docs/82 section 9.6: one read on seeds 32001-35200, then the numbers into the game |
+| Shared weapons in the arena (21) | a second coefficient for each hero, and no Ember Mines until they have a rule there | docs/74 section 13, option `six+nomines`: a new table version |
+| The arena's hero choice (17) | layout B | docs/74: B becomes the only layout |
+| Installed size (26) | do it | docs/84 section 6, point 1: the libraries stay packed (138 to about 121 MB) |
+| Pushing the game's code (2) | when the Unity tests pass | the gate, then `main` |
+
+## Settled words and looks
+
+- The map choice page: its layout, the names (Kule, Güneş Çölü, Gök Rıhtımı), every line of docs/94's table, the two lines for a hero lost
+  to the sand or with a bridge, the two new goal lines (6, 7).
+- The maps open in the order docs/94 has: the desert after the Tower's floor 1, the quay after the desert's (8).
+- The gate bosses' names: Tartıcı and Liman Reisi (9). Their spoken lines and their looks are still to be shown.
+- The store pictures' order and words (18). Pictures 1, 3, 4 and 6 are to be taken again from the game.
+- A player who cannot sign in and asks by letter for deletion gets the one answer everybody gets, and 14 days pass before it (23). The lawyer is
+  asked too.
+
+Still open: the 204 and 74 Turkish texts of the two review pages, the Unity licence.
