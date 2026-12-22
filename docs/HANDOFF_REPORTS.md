@@ -523,3 +523,31 @@ haftalık kullanım %80'e gelince otomatik duracağım, 05:22'den sonraki 5 saat
 - Docs: the audit's corrections across docs/73-83 and the handoff's owner list.
 - Checks on 4bf9909a: full gate EditMode 2338/2338; PlayMode 695 + the 6 known skips (one flaky frost-allocation test failed once under load, passed alone and in the rerun). CombatChecks 1875/1875, Server 297/297. APK `Builds/Android/Cryptforge-Prototype-4bf9909a.apk`, 90,499,483 bytes, CFE52DE4..., not installed.
 - Waiting for the owner: unchanged from li70 (the resume offer, the achievements' rewards and page, the arena page, the Turkish lines, the store picture, a phone test).
+
+---
+
+## 2026-12-22 - lead (Claude Opus 5.6), the night's work, li72 (NOT on main, Unity not run)
+
+**Özet:** Bu gece yazılan her şey bu bilgisayarda `lead-integrate-72` dalında birleşti; derleme, kural testleri ve sunucu testleri
+temiz. **Unity'de hiçbiri denenmedi:** lisans 18 Aralık'ta doldu, yenilemek için Unity Hub'ı açıp giriş yapman gerekiyor. Yeni özellikler
+anahtarların arkasında kapalı duruyor. Karar sayfası: `ArtDirection/2026-12-22/sabah-kararlar.html`, metinler:
+`ArtDirection/2026-12-22/onay-turkce.html`.
+
+- **Branches.** `lead-integrate-72` (code at 8fa5905c) holds everything. `lead-main-safe` (checked out in the gate worktree b) holds the part without `Assets/` (Server, Tools,
+  docs) on top of origin/main a644a8ab; the push to main was refused by the session's permission check, so both are local.
+- **Checks on li72:** compile check 0 errors, 0 warnings; CombatChecks 2248/2248 on 8fa5905c (2330 listed, 82 run by hand only); Server 413/413, TelemetryReport 48 and one skip by design. **Unity EditMode, PlayMode and the APK: not run.**
+- **Behind a switch, off:** `achievements.txt`, `first-run.txt`, `hud-clear.txt`, `sound.txt` (silent until the Audio module is in
+  Packages/manifest.json), `settings.txt`; the resume offer and the resume's loose ends behind `resume.txt`; arena page B behind
+  `arena-six.txt`.
+- **Not behind a switch:** docs/86 section 3 lists all of it, 16 rows with a one-step phone check each. The largest: bigger touch areas, the
+  fit on tablets and 16:9 screens, `ProfileStore.Load` finishing an interrupted write and setting a damaged file aside.
+- **Reviews:** docs/80 sections (g) to (j). The worst find was live code of the same night (i5: a damaged main file put over a good backup).
+- **Server:** third attack, 19 finds fixed; account deletion and a new Play Games link need the secret; reads never wait on a writer;
+  numbers and the small-machine table in Server/README.md.
+- **When the license is back:** docs/86, in its order. Then the whole gate with `Tools/Run-UnityGate.ps1` (new, never yet run to its
+  end) and the APK.
+- **Research read, nothing changed in the game:** boss band candidate C with floor 1's softer pit (docs/82 9.6, waits for one confirming read on 32001-35200),
+  the arena's shared weapons (docs/74 section 13), the whole climb's levers (docs/77 section 4).
+- **Tests of the tests:** `Tools/Mutants` now covers the server, the report tool, `DuelCore`'s v4 lines and all of `ArenaRules` and
+  `ArenaResolver`; docs/73 section 9.1 says what is left.
+- **Waiting for the owner:** the license; the push of `lead-main-safe`; 21 decisions and 204 lines of Turkish on the two pages above.
