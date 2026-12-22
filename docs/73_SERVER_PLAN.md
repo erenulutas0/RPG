@@ -431,7 +431,7 @@ second agent or tested by rules that run without Unity, and merged there.
 | 64 | Done: `THREATS.md` names a test for each row, and `ThreatModelTests` checks that it does |
 | 65 | Done: the report counts what phones earned, and a pull made twice once |
 | 66 | Done: docs/83, and `Tools/TurkishReview` makes the owner's page from it |
-| 67, 70 | **Partly.** `Tools/Mutants` runs on `Server` and `TelemetryReport` too. Sampled: 51 of 611 in `Server/src/Rules`, 83 of 183 in `TelemetryReport`, 276 of 820 in the arena's `DuelCore` (its v4 lines first), each with new tests for what survived. Its README lists the survivors that change nothing, and 15 of `DuelCore`'s whose new test was not yet run against its mutant. The achievements' and the resume's new tests were written without a mutant run. Not begun: `ArenaRules`, `ArenaResolver`, Core up to 60, the last 3 of Analytics, Progression's core. It needs a machine that is otherwise idle |
+| 67, 70 | **Partly.** `Tools/Mutants` runs on `Server` and `TelemetryReport` too. Sampled: 51 of 611 in `Server/src/Rules`, 83 of 183 in `TelemetryReport`, 276 of 820 in the arena's `DuelCore` (its v4 lines first), each with new tests for what survived. Its README lists the survivors, which change nothing a test could see. The achievements' and the resume's new tests were written without a mutant run. Not begun: `ArenaRules`, `ArenaResolver`, Core up to 60, the last 3 of Analytics, Progression's core. It needs a machine that is otherwise idle |
 | 68, 69 | Done: the rivals' art (behind `arena-six.txt`), and the four services' order with the chest spawner's (not behind a switch) |
 
 New on the way: the resume offer, the settings page with "Delete my data", the first ten minutes' hints, the HUD's touch areas, a
