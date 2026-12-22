@@ -1,0 +1,2418 @@
+fileFormatVersion: 2
+guid: 914cf3165bd24e95b3fc26b707295493
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3827082538973202766
+    second: riftblade_skill2_south_0
+  - first:
+      213: -2008256666818376605
+    second: riftblade_skill2_south_1
+  - first:
+      213: -2183906261583777775
+    second: riftblade_skill2_south_2
+  - first:
+      213: -5826659947403347336
+    second: riftblade_skill2_south_3
+  - first:
+      213: 6150155351482897542
+    second: riftblade_skill2_south_4
+  - first:
+      213: 8525523452763885843
+    second: riftblade_skill2_south_5
+  - first:
+      213: 457642612675378480
+    second: riftblade_skill2_south-east_0
+  - first:
+      213: -123230463064042372
+    second: riftblade_skill2_south-east_1
+  - first:
+      213: -8371987791155046288
+    second: riftblade_skill2_south-east_2
+  - first:
+      213: -3205882419239329140
+    second: riftblade_skill2_south-east_3
+  - first:
+      213: -8281399996599251113
+    second: riftblade_skill2_south-east_4
+  - first:
+      213: -525807778834413568
+    second: riftblade_skill2_south-east_5
+  - first:
+      213: -3800685759185035062
+    second: riftblade_skill2_east_0
+  - first:
+      213: 4359584410540704850
+    second: riftblade_skill2_east_1
+  - first:
+      213: -9050499414727822106
+    second: riftblade_skill2_east_2
+  - first:
+      213: -3293783630210915156
+    second: riftblade_skill2_east_3
+  - first:
+      213: 9173656111577324636
+    second: riftblade_skill2_east_4
+  - first:
+      213: -7728707698973321443
+    second: riftblade_skill2_east_5
+  - first:
+      213: -3216628954460706518
+    second: riftblade_skill2_north-east_0
+  - first:
+      213: 4679284443256939620
+    second: riftblade_skill2_north-east_1
+  - first:
+      213: 6093801903988955416
+    second: riftblade_skill2_north-east_2
+  - first:
+      213: -3670906877540482281
+    second: riftblade_skill2_north-east_3
+  - first:
+      213: 40727836632800259
+    second: riftblade_skill2_north-east_4
+  - first:
+      213: 978831378248958290
+    second: riftblade_skill2_north-east_5
+  - first:
+      213: 2299434701849313710
+    second: riftblade_skill2_north_0
+  - first:
+      213: -6119374110676619740
+    second: riftblade_skill2_north_1
+  - first:
+      213: -7148399298897006073
+    second: riftblade_skill2_north_2
+  - first:
+      213: 1539717746323068028
+    second: riftblade_skill2_north_3
+  - first:
+      213: 7049554912722923111
+    second: riftblade_skill2_north_4
+  - first:
+      213: -4113310575951287944
+    second: riftblade_skill2_north_5
+  - first:
+      213: 4291207011216563467
+    second: riftblade_skill2_north-west_0
+  - first:
+      213: 5393222756940655906
+    second: riftblade_skill2_north-west_1
+  - first:
+      213: -342779858480757269
+    second: riftblade_skill2_north-west_2
+  - first:
+      213: 3155266459280853518
+    second: riftblade_skill2_north-west_3
+  - first:
+      213: -5359448079517729691
+    second: riftblade_skill2_north-west_4
+  - first:
+      213: -482409246950902371
+    second: riftblade_skill2_north-west_5
+  - first:
+      213: 3563803481763336268
+    second: riftblade_skill2_west_0
+  - first:
+      213: -9013930243569550812
+    second: riftblade_skill2_west_1
+  - first:
+      213: -4576269520476760164
+    second: riftblade_skill2_west_2
+  - first:
+      213: 7863989709659295667
+    second: riftblade_skill2_west_3
+  - first:
+      213: 2011533365949558533
+    second: riftblade_skill2_west_4
+  - first:
+      213: 6321809025566788252
+    second: riftblade_skill2_west_5
+  - first:
+      213: 1027461098785935928
+    second: riftblade_skill2_south-west_0
+  - first:
+      213: 8475762459216094477
+    second: riftblade_skill2_south-west_1
+  - first:
+      213: 6499486155049232035
+    second: riftblade_skill2_south-west_2
+  - first:
+      213: 1353788394412876624
+    second: riftblade_skill2_south-west_3
+  - first:
+      213: 3472277901625565814
+    second: riftblade_skill2_south-west_4
+  - first:
+      213: 8728116506481720316
+    second: riftblade_skill2_south-west_5
+  - first:
+      213: -95106315372549698
+    second: riftblade_skill3_south_0
+  - first:
+      213: -8223955927410080854
+    second: riftblade_skill3_south_1
+  - first:
+      213: 1148228253401443082
+    second: riftblade_skill3_south_2
+  - first:
+      213: -2478856640696549985
+    second: riftblade_skill3_south_3
+  - first:
+      213: -8546596458956025283
+    second: riftblade_skill3_south_4
+  - first:
+      213: -1741123752037783150
+    second: riftblade_skill3_south-east_0
+  - first:
+      213: 893235829097419658
+    second: riftblade_skill3_south-east_1
+  - first:
+      213: -8106644513709339922
+    second: riftblade_skill3_south-east_2
+  - first:
+      213: 1891619663124185139
+    second: riftblade_skill3_south-east_3
+  - first:
+      213: 387191668525052996
+    second: riftblade_skill3_south-east_4
+  - first:
+      213: -4020603978427979240
+    second: riftblade_skill3_east_0
+  - first:
+      213: -2085398632197485742
+    second: riftblade_skill3_east_1
+  - first:
+      213: -2718013965227596951
+    second: riftblade_skill3_east_2
+  - first:
+      213: -7406959079334454862
+    second: riftblade_skill3_east_3
+  - first:
+      213: 8617353400582826768
+    second: riftblade_skill3_east_4
+  - first:
+      213: -5412031121206529250
+    second: riftblade_skill3_north-east_0
+  - first:
+      213: -4350223047455941486
+    second: riftblade_skill3_north-east_1
+  - first:
+      213: 726167319686672504
+    second: riftblade_skill3_north-east_2
+  - first:
+      213: 3608632867775998470
+    second: riftblade_skill3_north-east_3
+  - first:
+      213: 6534411905239819557
+    second: riftblade_skill3_north-east_4
+  - first:
+      213: -734613878260185890
+    second: riftblade_skill3_north_0
+  - first:
+      213: 4934618913079220567
+    second: riftblade_skill3_north_1
+  - first:
+      213: -3628136240511771570
+    second: riftblade_skill3_north_2
+  - first:
+      213: -1658643509089919264
+    second: riftblade_skill3_north_3
+  - first:
+      213: 8606974961143826971
+    second: riftblade_skill3_north_4
+  - first:
+      213: 3834923189700510051
+    second: riftblade_skill3_north-west_0
+  - first:
+      213: 8649840197345362077
+    second: riftblade_skill3_north-west_1
+  - first:
+      213: 615771497951411314
+    second: riftblade_skill3_north-west_2
+  - first:
+      213: -2559595802583178536
+    second: riftblade_skill3_north-west_3
+  - first:
+      213: 6204501778285969324
+    second: riftblade_skill3_north-west_4
+  - first:
+      213: -482598343179553393
+    second: riftblade_skill3_west_0
+  - first:
+      213: 1681089724931322930
+    second: riftblade_skill3_west_1
+  - first:
+      213: 1575152884914992840
+    second: riftblade_skill3_west_2
+  - first:
+      213: -2160905322570766598
+    second: riftblade_skill3_west_3
+  - first:
+      213: -8462739945448255180
+    second: riftblade_skill3_west_4
+  - first:
+      213: 1079018139077227731
+    second: riftblade_skill3_south-west_0
+  - first:
+      213: 637799172577078207
+    second: riftblade_skill3_south-west_1
+  - first:
+      213: 2277338304931616511
+    second: riftblade_skill3_south-west_2
+  - first:
+      213: 216458352774656355
+    second: riftblade_skill3_south-west_3
+  - first:
+      213: 3014542757683527117
+    second: riftblade_skill3_south-west_4
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: riftblade_skill2_south_0
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 133
+        width: 123
+        height: 134
+      alignment: 9
+      pivot: {x: 0.53658537, y: 0.05970149}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e10e17e36ae23b53a35af329217d965
+      internalID: 3827082538973202766
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 126
+        width: 129
+        height: 132
+      alignment: 9
+      pivot: {x: 0.54263566, y: 0.06060606}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2f25410acf44c696a6fb311aa15e0fb
+      internalID: -2008256666818376605
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south_2
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 2
+        width: 129
+        height: 132
+      alignment: 9
+      pivot: {x: 0.54263566, y: 0.06060606}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c92c67f22381a515d64356fdd94f7a9
+      internalID: -2183906261583777775
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south_3
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 134
+        width: 132
+        height: 134
+      alignment: 9
+      pivot: {x: 0.53030303, y: 0.05970149}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3c3ab782d0e40d045c00f33b645baab
+      internalID: -5826659947403347336
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south_4
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 5
+        width: 95
+        height: 124
+      alignment: 9
+      pivot: {x: 0.54736842, y: 0.06451613}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c57180ecfa442a1202f070bc6d0d5b25
+      internalID: 6150155351482897542
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south_5
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 2
+        width: 69
+        height: 127
+      alignment: 9
+      pivot: {x: 0.52173913, y: 0.06299213}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ce020f7f280fdb45f2244bbcb90e759
+      internalID: 8525523452763885843
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 1424
+        y: 408
+        width: 90
+        height: 152
+      alignment: 9
+      pivot: {x: 0.44444444, y: 0.09210526}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 595727af75e52baeb3eed5e3bc6ed11b
+      internalID: 457642612675378480
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 1164
+        y: 409
+        width: 99
+        height: 150
+      alignment: 9
+      pivot: {x: 0.45454545, y: 0.09333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db4685e99172dbdc989acacc225abbc
+      internalID: -123230463064042372
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 961
+        y: 409
+        width: 99
+        height: 149
+      alignment: 9
+      pivot: {x: 0.45454545, y: 0.09395973}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fe5859868b0b0cc5f683f7c936d835b
+      internalID: -8371987791155046288
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 129
+        width: 93
+        height: 133
+      alignment: 9
+      pivot: {x: 0.41935484, y: 0.10526316}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be8f30b3f34bf10991603fbcc1d665db
+      internalID: -3205882419239329140
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 1050
+        y: 2
+        width: 72
+        height: 129
+      alignment: 9
+      pivot: {x: 0.48611111, y: 0.10077519}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c3d8bc4f7445e7ae4b62372847ca81b
+      internalID: -8281399996599251113
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 1123
+        y: 2
+        width: 61
+        height: 131
+      alignment: 9
+      pivot: {x: 0.57377049, y: 0.08396947}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 980f40c1790a5fd4823d565402454762
+      internalID: -525807778834413568
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_0
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 556
+        width: 66
+        height: 160
+      alignment: 9
+      pivot: {x: 0.57575758, y: 0.08125000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b43a5d3c57de7eb1b35d9804bec745b
+      internalID: -3800685759185035062
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_1
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 554
+        width: 69
+        height: 162
+      alignment: 9
+      pivot: {x: 0.56521739, y: 0.08641975}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e27d42dcf45ff1e30c2c652c3185188a
+      internalID: 4359584410540704850
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_2
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 555
+        width: 71
+        height: 161
+      alignment: 9
+      pivot: {x: 0.60563380, y: 0.08695652}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c198ec62011b126dc6f7f9267e159cd
+      internalID: -9050499414727822106
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_3
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 403
+        width: 66
+        height: 144
+      alignment: 9
+      pivot: {x: 0.60606061, y: 0.09722222}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 064076ab7f56074b53c02a4d93b7d6ef
+      internalID: -3293783630210915156
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_4
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 129
+        width: 62
+        height: 133
+      alignment: 9
+      pivot: {x: 0.53225806, y: 0.09022556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e3366eef33758cc17c05c2b9a3fde85
+      internalID: 9173656111577324636
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_east_5
+      rect:
+        serializedVersion: 2
+        x: 298
+        y: 127
+        width: 53
+        height: 133
+      alignment: 9
+      pivot: {x: 0.49056604, y: 0.06766917}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37ba7a9f90615c80630d701bbd978065
+      internalID: -7728707698973321443
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 1323
+        y: 407
+        width: 101
+        height: 153
+      alignment: 9
+      pivot: {x: 0.40594059, y: 0.05228758}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30ebd443de34b4032d43e1aa6f2434c2
+      internalID: -3216628954460706518
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 1538
+        y: 561
+        width: 107
+        height: 155
+      alignment: 9
+      pivot: {x: 0.41121495, y: 0.05161290}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e37444acf55bcff8a073189a535854f
+      internalID: 4679284443256939620
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 1538
+        y: 407
+        width: 108
+        height: 154
+      alignment: 9
+      pivot: {x: 0.41666667, y: 0.05194805}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f627bda1ff74f36a54b698abe734fb2a
+      internalID: 6093801903988955416
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 1123
+        y: 133
+        width: 110
+        height: 134
+      alignment: 9
+      pivot: {x: 0.39090909, y: 0.05970149}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3e9fb01ad108b2d0a54ddd72ab0124c
+      internalID: -3670906877540482281
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 129
+        width: 80
+        height: 133
+      alignment: 9
+      pivot: {x: 0.43750000, y: 0.05263158}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 213085c7bf1abc50b20b127111555795
+      internalID: 40727836632800259
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 127
+        width: 58
+        height: 133
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.03759398}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8265510384a66f8497a123386d463189
+      internalID: 978831378248958290
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_0
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 400
+        width: 123
+        height: 147
+      alignment: 9
+      pivot: {x: 0.46341463, y: 0.03401361}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d309b7022c9d27a45aa76db414324fe7
+      internalID: 2299434701849313710
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 395
+        width: 129
+        height: 146
+      alignment: 9
+      pivot: {x: 0.45736434, y: 0.03424658}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f16e4e80a8a9451d0cfc246b356dbea
+      internalID: -6119374110676619740
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_2
+      rect:
+        serializedVersion: 2
+        x: 867
+        y: 263
+        width: 129
+        height: 146
+      alignment: 9
+      pivot: {x: 0.45736434, y: 0.03424658}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1b2fefd4fc2c616fa26aaf72efe55e9
+      internalID: -7148399298897006073
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_3
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 407
+        width: 132
+        height: 147
+      alignment: 9
+      pivot: {x: 0.46969697, y: 0.03401361}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 632b3ba290e6be244eb13b50ec570cb6
+      internalID: 1539717746323068028
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_4
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 129
+        width: 95
+        height: 134
+      alignment: 9
+      pivot: {x: 0.45263158, y: 0.03731343}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe53de015ef8a046da44aed191dbe094
+      internalID: 7049554912722923111
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north_5
+      rect:
+        serializedVersion: 2
+        x: 1361
+        y: 133
+        width: 70
+        height: 135
+      alignment: 9
+      pivot: {x: 0.48571429, y: 0.03703704}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d20305846109d6216126d433bb783a9
+      internalID: -4113310575951287944
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 546
+        width: 90
+        height: 170
+      alignment: 9
+      pivot: {x: 0.55555556, y: 0.06470588}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1514329ff2eb970bea52681a3cbf35b
+      internalID: 4291207011216563467
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 547
+        width: 99
+        height: 169
+      alignment: 9
+      pivot: {x: 0.54545455, y: 0.07100592}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40900721f454fdccd5ad391d42d8d835
+      internalID: 5393222756940655906
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 547
+        width: 99
+        height: 169
+      alignment: 9
+      pivot: {x: 0.54545455, y: 0.07100592}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96360aa4bf10615c6ec6841624e9f557
+      internalID: -342779858480757269
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 545
+        width: 93
+        height: 171
+      alignment: 9
+      pivot: {x: 0.58064516, y: 0.07017544}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 791ef66893ccf57a07acda9c3dbd8478
+      internalID: 3155266459280853518
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 1313
+        y: 268
+        width: 72
+        height: 139
+      alignment: 9
+      pivot: {x: 0.51388889, y: 0.07913669}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 538033690a1046b5b3332136567aaba4
+      internalID: -5359448079517729691
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 385
+        y: 407
+        width: 61
+        height: 139
+      alignment: 9
+      pivot: {x: 0.42622951, y: 0.06474820}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: caf57e96812c07bf46c51eb2aab590e8
+      internalID: -482409246950902371
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_0
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 542
+        width: 66
+        height: 174
+      alignment: 9
+      pivot: {x: 0.42424242, y: 0.08045977}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5c3e1e4bc7adc80c2ed54f811d06c5c
+      internalID: 3563803481763336268
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_1
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 543
+        width: 69
+        height: 173
+      alignment: 9
+      pivot: {x: 0.43478261, y: 0.08092486}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9452ff2cf04262dab8121a6f10c1749
+      internalID: -9013930243569550812
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_2
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 544
+        width: 70
+        height: 172
+      alignment: 9
+      pivot: {x: 0.40000000, y: 0.08139535}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf72d8983924c0fa61438c2c2473121d
+      internalID: -4576269520476760164
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 541
+        width: 66
+        height: 175
+      alignment: 9
+      pivot: {x: 0.39393939, y: 0.08000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30c386633e3a5aff694f7590f7b1b1dc
+      internalID: 7863989709659295667
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_4
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 131
+        width: 62
+        height: 137
+      alignment: 9
+      pivot: {x: 0.46774194, y: 0.08759124}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92f6a26896d7ee5324fd6af5332b395d
+      internalID: 2011533365949558533
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_west_5
+      rect:
+        serializedVersion: 2
+        x: 687
+        y: 131
+        width: 53
+        height: 137
+      alignment: 9
+      pivot: {x: 0.50943396, y: 0.07299270}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9c3a4c37c5a8b184676f19c13dc6761
+      internalID: 6321809025566788252
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 559
+        width: 102
+        height: 157
+      alignment: 9
+      pivot: {x: 0.58823529, y: 0.06369427}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a628d1d594777fe74952545d2cac492
+      internalID: 1027461098785935928
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 1431
+        y: 560
+        width: 107
+        height: 156
+      alignment: 9
+      pivot: {x: 0.58878505, y: 0.07051282}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db63efdd57f138bd08efbac28aea054c
+      internalID: 8475762459216094477
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 1323
+        y: 560
+        width: 108
+        height: 156
+      alignment: 9
+      pivot: {x: 0.58333333, y: 0.07051282}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4328b433af5180bc82bf79c11988b371
+      internalID: 6499486155049232035
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 961
+        y: 558
+        width: 111
+        height: 158
+      alignment: 9
+      pivot: {x: 0.60360360, y: 0.06962025}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04d09a51260d038b37ff2217ad3e2654
+      internalID: 1353788394412876624
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 0
+        width: 81
+        height: 129
+      alignment: 9
+      pivot: {x: 0.55555556, y: 0.07751938}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 600d5a5a0b3e2601860449ed911dd643
+      internalID: 3472277901625565814
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill2_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 3
+        width: 58
+        height: 130
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06153846}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f0b87e8d40d7c4c2e1780008c3d5bb8
+      internalID: 8728116506481720316
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south_0
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 268
+        width: 75
+        height: 141
+      alignment: 9
+      pivot: {x: 0.48000000, y: 0.06382979}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7aef9a27a05c286ed692de5bb6f8e242
+      internalID: -95106315372549698
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south_1
+      rect:
+        serializedVersion: 2
+        x: 996
+        y: 267
+        width: 75
+        height: 142
+      alignment: 9
+      pivot: {x: 0.48000000, y: 0.06338028}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b64f0b9f4471d19c7fc388d1f1640e45
+      internalID: -8223955927410080854
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south_2
+      rect:
+        serializedVersion: 2
+        x: 1164
+        y: 267
+        width: 74
+        height: 142
+      alignment: 9
+      pivot: {x: 0.47297297, y: 0.06338028}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 301d2e047e357dc6c67bbca957e053af
+      internalID: 1148228253401443082
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south_3
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 267
+        width: 71
+        height: 141
+      alignment: 9
+      pivot: {x: 0.45070423, y: 0.06382979}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ee39f23c16a080442f9350dc8640525
+      internalID: -2478856640696549985
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south_4
+      rect:
+        serializedVersion: 2
+        x: 1289
+        y: 133
+        width: 72
+        height: 135
+      alignment: 9
+      pivot: {x: 0.48611111, y: 0.06666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce482eb164dc29c3cd6ac964b35032b9
+      internalID: -8546596458956025283
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 421
+        width: 47
+        height: 138
+      alignment: 9
+      pivot: {x: 0.59574468, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8002feaab052c5cc915114794ce18ae
+      internalID: -1741123752037783150
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 1071
+        y: 131
+        width: 52
+        height: 137
+      alignment: 9
+      pivot: {x: 0.57692308, y: 0.05839416}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0f0a0d25d895c35788b889c2784b11e
+      internalID: 893235829097419658
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 131
+        width: 51
+        height: 137
+      alignment: 9
+      pivot: {x: 0.58823529, y: 0.05839416}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 971ddd21ee02182b18a71b82dd67f217
+      internalID: -8106644513709339922
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 258
+        width: 46
+        height: 138
+      alignment: 9
+      pivot: {x: 0.60869565, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cdb5d11f8045f11c33a464be401a2c6
+      internalID: 1891619663124185139
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 1613
+        y: 134
+        width: 50
+        height: 134
+      alignment: 9
+      pivot: {x: 0.60000000, y: 0.05970149}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8298c48f649fa0b6517573538299a81
+      internalID: 387191668525052996
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_east_0
+      rect:
+        serializedVersion: 2
+        x: 1184
+        y: 2
+        width: 104
+        height: 129
+      alignment: 9
+      pivot: {x: 0.43269231, y: 0.01550388}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d1ea3d94ba81eb50d3f9ea19b860335
+      internalID: -4020603978427979240
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_east_1
+      rect:
+        serializedVersion: 2
+        x: 221
+        y: 1
+        width: 114
+        height: 126
+      alignment: 9
+      pivot: {x: 0.44736842, y: 0.00793651}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e20c01b0d29e586ef5392ae9c086e37
+      internalID: -2085398632197485742
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_east_2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 112
+        height: 126
+      alignment: 9
+      pivot: {x: 0.45535714, y: 0.00793651}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3042907b694fe5c581599cf300a7f929
+      internalID: -2718013965227596951
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_east_3
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 0
+        width: 89
+        height: 129
+      alignment: 9
+      pivot: {x: 0.50561798, y: 0.01550388}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fb900718bbd5a8ebcc2ae1e8d6f10b6
+      internalID: -7406959079334454862
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_east_4
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 1
+        width: 65
+        height: 132
+      alignment: 9
+      pivot: {x: 0.35384615, y: 0.03030303}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fd9ba6993043366800a8b211bd880c1
+      internalID: 8617353400582826768
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 1289
+        y: 4
+        width: 125
+        height: 129
+      alignment: 9
+      pivot: {x: 0.47200000, y: 0.02325581}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab004d2360519fd77380c59d210022ca
+      internalID: -5412031121206529250
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 643
+        y: 268
+        width: 131
+        height: 139
+      alignment: 9
+      pivot: {x: 0.47328244, y: 0.02877698}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1280442781bf1ea621080ea5e608432e
+      internalID: -4350223047455941486
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 1528
+        y: 268
+        width: 129
+        height: 139
+      alignment: 9
+      pivot: {x: 0.48062016, y: 0.02877698}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d00470c56e79dd82ea0b8de3f67b8ec
+      internalID: 726167319686672504
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 2
+        width: 109
+        height: 129
+      alignment: 9
+      pivot: {x: 0.54128440, y: 0.03100775}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9ea22934aef99b6b913b30052ff9c7a
+      internalID: 3608632867775998470
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 2
+        width: 92
+        height: 131
+      alignment: 9
+      pivot: {x: 0.42391304, y: 0.01526718}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04bd7ec78ec518d4d5bc28127b5fe65a
+      internalID: 6534411905239819557
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north_0
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 408
+        width: 75
+        height: 148
+      alignment: 9
+      pivot: {x: 0.52000000, y: 0.04729730}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b21ddb5c88ad5c3aabfa963328ed8819
+      internalID: -734613878260185890
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north_1
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 559
+        width: 75
+        height: 157
+      alignment: 9
+      pivot: {x: 0.52000000, y: 0.05095541}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c15e05012ea4a12db6eb71da5b91130
+      internalID: 4934618913079220567
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north_2
+      rect:
+        serializedVersion: 2
+        x: 1249
+        y: 559
+        width: 74
+        height: 157
+      alignment: 9
+      pivot: {x: 0.52702703, y: 0.05095541}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edd831db9f6a12a2d49079bea4362217
+      internalID: -3628136240511771570
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north_3
+      rect:
+        serializedVersion: 2
+        x: 867
+        y: 409
+        width: 71
+        height: 147
+      alignment: 9
+      pivot: {x: 0.54929577, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a578c883e2eff994df83aa1a24f3522b
+      internalID: -1658643509089919264
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north_4
+      rect:
+        serializedVersion: 2
+        x: 996
+        y: 133
+        width: 72
+        height: 134
+      alignment: 9
+      pivot: {x: 0.51388889, y: 0.04477612}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb77313db2f53b737852b6d754a5f075
+      internalID: 8606974961143826971
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 407
+        width: 47
+        height: 152
+      alignment: 9
+      pivot: {x: 0.40425532, y: 0.05263158}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db608599a05fa90aed68846197b24d5a
+      internalID: 3834923189700510051
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 858
+        y: 556
+        width: 52
+        height: 160
+      alignment: 9
+      pivot: {x: 0.42307692, y: 0.05625000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f0adcbddcadb09808c0c3a83e862949
+      internalID: 8649840197345362077
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 556
+        width: 51
+        height: 160
+      alignment: 9
+      pivot: {x: 0.41176471, y: 0.05625000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea71ba7eeffb0e4fbbb56ced68ade236
+      internalID: 615771497951411314
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 1119
+        y: 407
+        width: 45
+        height: 152
+      alignment: 9
+      pivot: {x: 0.37777778, y: 0.05921053}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5184de3e6b20ff7eb89e537a413620d5
+      internalID: -2559595802583178536
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 1431
+        y: 133
+        width: 50
+        height: 135
+      alignment: 9
+      pivot: {x: 0.40000000, y: 0.05185185}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f861955aa8db56a2dd2f912e7f3b632
+      internalID: 6204501778285969324
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_west_0
+      rect:
+        serializedVersion: 2
+        x: 1424
+        y: 268
+        width: 104
+        height: 140
+      alignment: 9
+      pivot: {x: 0.56730769, y: 0.05000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf5df73ec27dae73849063627ef987f7
+      internalID: -482598343179553393
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_west_1
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 398
+        width: 114
+        height: 147
+      alignment: 9
+      pivot: {x: 0.55263158, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d49a6d4f29c41b1bd37761bb528e3700
+      internalID: 1681089724931322930
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_west_2
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 396
+        width: 112
+        height: 147
+      alignment: 9
+      pivot: {x: 0.54464286, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b6d234d3fa464d84fdcf60d6b725a07
+      internalID: 1575152884914992840
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_west_3
+      rect:
+        serializedVersion: 2
+        x: 1071
+        y: 268
+        width: 89
+        height: 139
+      alignment: 9
+      pivot: {x: 0.49438202, y: 0.05035971}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a988601f18845720b130a11862329643
+      internalID: -2160905322570766598
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_west_4
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 259
+        width: 65
+        height: 137
+      alignment: 9
+      pivot: {x: 0.64615385, y: 0.05839416}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc06976d3cc8d60589de5f9123ecf59e
+      internalID: -8462739945448255180
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 258
+        width: 125
+        height: 137
+      alignment: 9
+      pivot: {x: 0.52800000, y: 0.03649635}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cfd5f85c69aa5fa274199b53775e18d
+      internalID: 1079018139077227731
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 385
+        y: 262
+        width: 131
+        height: 138
+      alignment: 9
+      pivot: {x: 0.52671756, y: 0.03623188}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af325f74088e784a964f5d5064d9ddd5
+      internalID: 637799172577078207
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 260
+        width: 129
+        height: 138
+      alignment: 9
+      pivot: {x: 0.51937984, y: 0.03623188}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d38b9d22978f8f1774f7e327cc6955e
+      internalID: 2277338304931616511
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 262
+        width: 109
+        height: 138
+      alignment: 9
+      pivot: {x: 0.45871560, y: 0.04347826}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 140bb42e8120a50036ba9efb55ea9727
+      internalID: 216458352774656355
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: riftblade_skill3_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 126
+        width: 92
+        height: 132
+      alignment: 9
+      pivot: {x: 0.57608696, y: 0.03787879}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 146353778a46c265620fbd007ae07a8a
+      internalID: 3014542757683527117
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      riftblade_skill2_south_0: 3827082538973202766
+      riftblade_skill2_south_1: -2008256666818376605
+      riftblade_skill2_south_2: -2183906261583777775
+      riftblade_skill2_south_3: -5826659947403347336
+      riftblade_skill2_south_4: 6150155351482897542
+      riftblade_skill2_south_5: 8525523452763885843
+      riftblade_skill2_south-east_0: 457642612675378480
+      riftblade_skill2_south-east_1: -123230463064042372
+      riftblade_skill2_south-east_2: -8371987791155046288
+      riftblade_skill2_south-east_3: -3205882419239329140
+      riftblade_skill2_south-east_4: -8281399996599251113
+      riftblade_skill2_south-east_5: -525807778834413568
+      riftblade_skill2_east_0: -3800685759185035062
+      riftblade_skill2_east_1: 4359584410540704850
+      riftblade_skill2_east_2: -9050499414727822106
+      riftblade_skill2_east_3: -3293783630210915156
+      riftblade_skill2_east_4: 9173656111577324636
+      riftblade_skill2_east_5: -7728707698973321443
+      riftblade_skill2_north-east_0: -3216628954460706518
+      riftblade_skill2_north-east_1: 4679284443256939620
+      riftblade_skill2_north-east_2: 6093801903988955416
+      riftblade_skill2_north-east_3: -3670906877540482281
+      riftblade_skill2_north-east_4: 40727836632800259
+      riftblade_skill2_north-east_5: 978831378248958290
+      riftblade_skill2_north_0: 2299434701849313710
+      riftblade_skill2_north_1: -6119374110676619740
+      riftblade_skill2_north_2: -7148399298897006073
+      riftblade_skill2_north_3: 1539717746323068028
+      riftblade_skill2_north_4: 7049554912722923111
+      riftblade_skill2_north_5: -4113310575951287944
+      riftblade_skill2_north-west_0: 4291207011216563467
+      riftblade_skill2_north-west_1: 5393222756940655906
+      riftblade_skill2_north-west_2: -342779858480757269
+      riftblade_skill2_north-west_3: 3155266459280853518
+      riftblade_skill2_north-west_4: -5359448079517729691
+      riftblade_skill2_north-west_5: -482409246950902371
+      riftblade_skill2_west_0: 3563803481763336268
+      riftblade_skill2_west_1: -9013930243569550812
+      riftblade_skill2_west_2: -4576269520476760164
+      riftblade_skill2_west_3: 7863989709659295667
+      riftblade_skill2_west_4: 2011533365949558533
+      riftblade_skill2_west_5: 6321809025566788252
+      riftblade_skill2_south-west_0: 1027461098785935928
+      riftblade_skill2_south-west_1: 8475762459216094477
+      riftblade_skill2_south-west_2: 6499486155049232035
+      riftblade_skill2_south-west_3: 1353788394412876624
+      riftblade_skill2_south-west_4: 3472277901625565814
+      riftblade_skill2_south-west_5: 8728116506481720316
+      riftblade_skill3_south_0: -95106315372549698
+      riftblade_skill3_south_1: -8223955927410080854
+      riftblade_skill3_south_2: 1148228253401443082
+      riftblade_skill3_south_3: -2478856640696549985
+      riftblade_skill3_south_4: -8546596458956025283
+      riftblade_skill3_south-east_0: -1741123752037783150
+      riftblade_skill3_south-east_1: 893235829097419658
+      riftblade_skill3_south-east_2: -8106644513709339922
+      riftblade_skill3_south-east_3: 1891619663124185139
+      riftblade_skill3_south-east_4: 387191668525052996
+      riftblade_skill3_east_0: -4020603978427979240
+      riftblade_skill3_east_1: -2085398632197485742
+      riftblade_skill3_east_2: -2718013965227596951
+      riftblade_skill3_east_3: -7406959079334454862
+      riftblade_skill3_east_4: 8617353400582826768
+      riftblade_skill3_north-east_0: -5412031121206529250
+      riftblade_skill3_north-east_1: -4350223047455941486
+      riftblade_skill3_north-east_2: 726167319686672504
+      riftblade_skill3_north-east_3: 3608632867775998470
+      riftblade_skill3_north-east_4: 6534411905239819557
+      riftblade_skill3_north_0: -734613878260185890
+      riftblade_skill3_north_1: 4934618913079220567
+      riftblade_skill3_north_2: -3628136240511771570
+      riftblade_skill3_north_3: -1658643509089919264
+      riftblade_skill3_north_4: 8606974961143826971
+      riftblade_skill3_north-west_0: 3834923189700510051
+      riftblade_skill3_north-west_1: 8649840197345362077
+      riftblade_skill3_north-west_2: 615771497951411314
+      riftblade_skill3_north-west_3: -2559595802583178536
+      riftblade_skill3_north-west_4: 6204501778285969324
+      riftblade_skill3_west_0: -482598343179553393
+      riftblade_skill3_west_1: 1681089724931322930
+      riftblade_skill3_west_2: 1575152884914992840
+      riftblade_skill3_west_3: -2160905322570766598
+      riftblade_skill3_west_4: -8462739945448255180
+      riftblade_skill3_south-west_0: 1079018139077227731
+      riftblade_skill3_south-west_1: 637799172577078207
+      riftblade_skill3_south-west_2: 2277338304931616511
+      riftblade_skill3_south-west_3: 216458352774656355
+      riftblade_skill3_south-west_4: 3014542757683527117
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

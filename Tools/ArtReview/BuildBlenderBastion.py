@@ -10,7 +10,7 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/bastion-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-12-06/bastion-blender-01/orr-bramm.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,guard,skill3
     --samples N      Cycles samples per render pixel (default 10)
     --ppu N          texels a world unit (default 64; see "Scale and texels" below)
     --preview        only the first frame of each clip (--frame N: that frame instead)
@@ -64,8 +64,9 @@ Nothing here is generated imagery: the geometry is lofted rings and deformed pri
 from the geometry, the shading is the family's toon node group fed by authored palettes (the gold patterns are painted
 in the materials from each part's coordinates), and every frame is a pose computed by the functions below. One model
 renders every frame and every facing, so details cannot drift between frames. The clips are the game's RenderedMotion:
-idle 8, walk 8 and walk strike 8 (driven by distance: STRIDE floor units a cycle), strike 5, the cast 5 (Groundbreak:
-the whole bell dropped onto the floor), hit 3, death 5 (it sits down and its lights go out).
+idle 8, walk 8 and walk strike 8 (driven by distance: STRIDE floor units a cycle), strike 5, the cast 5 (Groundbreak,
+its skill 2: the whole bell dropped onto the floor), hit 3, death 5 (it sits down and its lights go out), and since
+2026-12-22 the other two skills' poses: guard 5 (Molten Guard) and skill3 6 (Halo Cast).
 """
 import bpy
 import bmesh
@@ -126,6 +127,10 @@ CLIPS = {  # frames, frames a second, loops: RenderedMotion's timings (Ilya's ar
     'cast': (5, 14.0, False),        # Groundbreak: 0.36 s, the impact on its second frame
     'hit': (3, 20.0, False),
     'death': (5, 9.0, False),
+    # The skills' poses (2026-12-22). 'cast' above is Groundbreak, skill 2: it keeps its name so its shipped sprites keep
+    # theirs; skill 1's own cast is 'guard', Molten Guard; 'skill3' is Halo Cast.
+    'guard': (5, 12.5, False),       # 0.4 s
+    'skill3': (6, 13.0, False),      # 0.46 s: the halo is off its hubs for the first four frames (0.31 s)
 }
 
 wanted_facings = option('--facings')
@@ -414,6 +419,10 @@ class Shading:
         g.inputs['Band Shift'].default_value = band_shift
         if occlusion:
             self.links.new(self.occlusion(), g.inputs['Occlusion'])
+        if palette == 'gold':
+            heat = driven(self, 'Plate heat', 0.0)
+            hot = self.mix(self.step(self.facing(0.35), 0.3, 0.8), self.rgb('#FF9A3C'), self.rgb(EMBER))
+            return self.mix(self.math('MINIMUM', heat, 1.0), g.outputs['Color'], hot)
         return g.outputs['Color']
 
     def rgb(self, hexstr):
@@ -550,7 +559,8 @@ def outline_material():
 
 MATERIALS = {}
 # Value nodes the frame loop drives: the joints' and the eyes' pale-blue light, the halo's heat and its whirl.
-DRIVEN = {'Joint glow': [], 'Eye glow': [], 'Halo heat': [], 'Whirr': []}
+# Molten Guard's 'Plate heat' turns every gold band and trim to ember (0 in every other clip: the gold as painted).
+DRIVEN = {'Joint glow': [], 'Eye glow': [], 'Halo heat': [], 'Whirr': [], 'Plate heat': []}
 
 
 def driven(s, name, default):
@@ -1501,6 +1511,8 @@ class Pose:
         self.heat = 0.6           # the halo's ember edges
         self.whirr = 0.0          # the strike's smear
         self.spin = 0.0           # the teeth's phase, degrees (they run clockwise from the front: negative)
+        self.plate = 0.0          # the gold bands' heat (Molten Guard)
+        self.halo = True          # False while the halo is thrown: only its hubs and struts stay on the back
 
     def add(self, bone_name, m):
         self.rot[bone_name] = m @ self.rot.get(bone_name, Matrix.Identity(3))
@@ -1601,7 +1613,8 @@ class Solver:
 
     def arm(self, s):
         target, hand_rot, pole = self.pose.hands[s]
-        shoulder = self.G['chest'] @ REST['upper_arm.' + s].to_translation()
+        shoulder = self.G['chest'] @ (REST['upper_arm.' + s].to_translation()
+                                      + self.pose.shift.get('upper_arm.' + s, Vector()))
         el0 = REST['forearm.' + s].to_translation()
         wr0 = REST['hand.' + s].to_translation()
         sh0 = REST['upper_arm.' + s].to_translation()
@@ -1624,6 +1637,7 @@ def rig_matrix():
 
 TEETH_OBJ = PARTS['Halo teeth']
 WHIRR_OBJ = PARTS['Halo whirl']
+RING_OBJS = [obj for name, obj in PARTS.items() if name.startswith('Halo ') and obj is not WHIRR_OBJ]
 
 
 def apply(pose):
@@ -1632,12 +1646,14 @@ def apply(pose):
     for b, m in basis_.items():
         RIG.pose.bones[b].matrix_basis = m
     for name, value in (('Joint glow', pose.glow), ('Eye glow', pose.eyes), ('Halo heat', pose.heat),
-                        ('Whirr', pose.whirr)):
+                        ('Whirr', pose.whirr), ('Plate heat', pose.plate)):
         for node in DRIVEN[name]:
             node.outputs[0].default_value = value
     place(TEETH_OBJ, teeth_vertices(pose.spin))
     place(WHIRR_OBJ, whirr_vertices(pose.spin))
-    WHIRR_OBJ.hide_render = pose.whirr <= 0.01
+    WHIRR_OBJ.hide_render = pose.whirr <= 0.01 or not pose.halo
+    for obj in RING_OBJS:
+        obj.hide_render = not pose.halo
     return solver
 
 
@@ -1861,6 +1877,81 @@ def cast(k, n):
     return p
 
 
+# Molten Guard, skill 1 (docs/69 2.1: +200 armour for 3 s): the wall closes. It plants its boots wide and hunches, the
+# pauldrons roll forward and the two gauntlets clash knuckle to knuckle before the chest, elbows out - a barred gate -
+# while the halo tips forward over the bowed head as a roof and the gold bands heat to ember. Held, then it opens again.
+# Groundbreak drives its fists down and its bell onto the floor; here the bell stays up and the arms are shut.
+GUARD_KEYS = [
+    dict(shut=0.92, sink=0.04, lean=9, roof=0.75, plate=0.75, heat=1.5, whirr=0.5, glow=1.5, spin=0),
+    dict(shut=1.0, sink=0.065, lean=15, roof=1.0, plate=1.0, heat=2.0, whirr=0.9, glow=1.6, spin=8),
+    dict(shut=1.0, sink=0.06, lean=14, roof=1.0, plate=1.0, heat=1.8, whirr=0.7, glow=1.45, spin=15),
+    dict(shut=0.9, sink=0.05, lean=11, roof=0.8, plate=0.7, heat=1.4, whirr=0.3, glow=1.25, spin=20),
+    dict(shut=0.35, sink=0.03, lean=4, roof=0.3, plate=0.25, heat=0.9, whirr=0.0, glow=1.1, spin=24),
+]
+
+
+def guard(k, n):
+    c = GUARD_KEYS[k]
+    p = stance()
+    shut, roof = c['shut'], c['roof']
+    sink(p, c['sink'])
+    p.add('spine', rot(x=c['lean'] * 0.5))
+    p.add('chest', rot(x=c['lean'] * 0.5))
+    p.add('head', rot(x=6 * shut, y=5 * shut))
+    for s, side in (('L', 1), ('R', -1)):
+        p.feet[s] = (V(side * lerp(0.185, 0.25, shut), 0.01 * side + 0.05 * shut, ANKLE_Z), 0,
+                     side * lerp(9, 20, shut), V(side * 0.4, -1, -0.2))
+        p.shift['upper_arm.' + s] = V(-0.02 * side, -0.13, 0.01) * shut
+        rest = (FIST if side > 0 else mirror_x(FIST)) + V(0, -0.035, -c['sink'])
+        clash = V(side * 0.12, -0.53, 1.08 - c['sink'])
+        p.hands[s] = (rest.lerp(clash, shut), rot(y=88 * side * shut), POLE_OUT[s].lerp(V(side, 0.1, -0.35), shut))
+    p.add('halo', rot(x=34 * roof))
+    p.shift['halo'] = V(0, -0.1, 0.05) * roof
+    p.plate, p.heat, p.whirr, p.glow = c['plate'], c['heat'], c['whirr'], c['glow']
+    p.eyes = 1.0 + 0.4 * shut
+    p.spin = -c['spin']
+    return p
+
+
+# Halo Cast, skill 3 (docs/69 2.3: the halo thrown 5 units along a line and back). The effect draws the flying halo, so
+# the back stands empty while it is away - the two hubs flare at the ends of their struts and nothing spans them - from
+# the clip's first frame (the damage lands at the press) until it snaps back on the fifth. Its only lopsided pose: a
+# discus throw, the right fist flung out along the heading, the left swept back, the bell wrung round between them.
+THROW_KEYS = [
+    dict(out=0.85, lean=10, twist=30, glow=1.8, halo=False, back=0.0, heat=0.6, whirr=0.0, spin=0),
+    dict(out=1.0, lean=16, twist=42, glow=1.6, halo=False, back=0.0, heat=0.6, whirr=0.0, spin=0),
+    dict(out=1.0, lean=15, twist=40, glow=1.4, halo=False, back=0.0, heat=0.6, whirr=0.0, spin=0),
+    dict(out=0.72, lean=7, twist=26, glow=1.5, halo=False, back=0.25, heat=0.6, whirr=0.0, spin=0),
+    dict(out=0.3, lean=-5, twist=6, glow=1.8, halo=True, back=1.0, heat=2.0, whirr=1.0, spin=6),
+    dict(out=0.1, lean=0, twist=2, glow=1.15, halo=True, back=0.3, heat=1.1, whirr=0.3, spin=12),
+]
+
+
+def skill3(k, n):
+    c = THROW_KEYS[k]
+    p = stance()
+    out, back = c['out'], c['back']
+    sink(p, 0.05 * out + 0.03 * back)
+    p.offset.y = -0.03 * out + 0.03 * back
+    p.add('pelvis', rot(z=c['twist'] * 0.25))
+    p.add('spine', rot(x=c['lean'] * 0.6, z=c['twist'] * 0.35))
+    p.add('chest', rot(x=c['lean'] * 0.4, z=c['twist'] * 0.4))
+    p.add('head', rot(x=-0.5 * c['lean'] - 5 * back, z=-c['twist'] * 0.8))
+    p.feet['R'] = (V(-0.2, lerp(-0.02, -0.2, out), ANKLE_Z), 0, -4)
+    p.feet['L'] = (V(0.21, lerp(0.03, 0.17, out), ANKLE_Z), 0, lerp(9, 30, out))
+    p.shift['upper_arm.R'] = V(0, -0.12, 0.02) * out
+    hanging = {s: (FIST if s == 'L' else mirror_x(FIST)) + V(0, -0.035, -0.05 * out + 0.05 * back) for s in ('L', 'R')}
+    p.hands['R'] = (hanging['R'].lerp(V(-0.2, -0.86, 1.08), out), rot(x=-88 * out), POLE_OUT['R'].lerp(V(-1, 0, -0.3), out))
+    p.hands['L'] = (hanging['L'].lerp(V(0.72, 0.42, 0.98), out), rot(x=70 * out, y=-35 * out), POLE_OUT['L'])
+    p.halo = c['halo']
+    p.add('halo', rot(x=-14 * back))
+    p.shift['halo'] = V(0, 0.03, 0.0) * back
+    p.heat, p.whirr, p.glow = c['heat'], c['whirr'], c['glow']
+    p.eyes = 1.2
+    p.spin = -c['spin']
+    return p
+
+
 def hit(k, n):
     """A flinch: the bell rocks back and the head jolts from the blow, the fists fly up and out, the halo jumps and
     rattles, the joints flicker; then back to the stance."""
@@ -1923,7 +2014,7 @@ def death(k, n):
 
 
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death}
+              'death': death, 'guard': guard, 'skill3': skill3}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2037,7 +2128,8 @@ def render_all():
                                     halo_centre=screen(solver.G['halo'] @ HALO_C),
                                     fists={s: screen(solver.G['hand.' + s] @ (FIST if s == 'L' else mirror_x(FIST)))
                                            for s in ('L', 'R')},
-                                    heat=round(pose.heat, 3), whirr=round(pose.whirr, 3), spin=round(pose.spin, 3)))
+                                    heat=round(pose.heat, 3), whirr=round(pose.whirr, 3), spin=round(pose.spin, 3),
+                                    halo=pose.halo))
                 print('BASTION_FRAME', facing, clip, k, '%.1fs' % (time.time() - started), flush=True)
     meta = dict(blender=bpy.app.version_string, ppu=PPU, supersample=SS, canvas=CANVAS, canvas_height=CANVAS_HEIGHT,
                 pivot=PIVOT, elevation_degrees=30, height_compensation=HEIGHT, stride=STRIDE, duty=DUTY,

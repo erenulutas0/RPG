@@ -8,7 +8,8 @@ render is box-filtered down in linear light with premultiplied alpha (area-exact
 a pixel corner), given a one-pixel dark outline, and trimmed to its pixels plus a transparent margin (always keeping the
 pivot inside). Every facing is packed, the west three included (they are rendered, not mirrored), and the seven
 required RenderedMotions; the dash is Phase Dash's lunge in the Cast clip (the hero's skill 1 raises
-AbilityController.Used), so the set draws no optional Dash motion, as Ilya's. The packing tries a few page shapes
+AbilityController.Used), so the set draws no optional Dash motion, as Ilya's; since 2026-12-22 it draws the optional
+Skill2 (Quicksilver Flurry) and Skill3 (Mirror Riposte). The packing tries a few page shapes
 (2048x1024, 2048x2048, 1024x1024), MaxRects rules and orders and keeps the layout with the fewest atlas texels; its last
 page is then repacked into the smallest bin that holds it. Pages are cropped to whole 4x4 ASTC blocks. Writes, all
 regenerated on every run (a rerun on the same renders is byte-identical):
@@ -19,6 +20,10 @@ regenerated on every run (a rerun on the same renders is byte-identical):
     Assets/_Project/Art/Characters/Riftblade.meta: the folder, on the first run
     <docs>/frames.json (default ArtDirection/2026-12-06/nix-blender-01): every frame's atlas rect and pivot, and the
         memory
+
+A render of some clips only (BuildBlenderRiftblade.py --clips) adds to the shipped set: the pages that hold none of the
+rendered clips are kept byte for byte with their metas, the rendered clips are packed onto pages of their own after them,
+and the set is rewritten to list both.
 
 Existing GUIDs are kept, so re-running never breaks a reference; a new page, set or folder takes a fresh random GUID.
 Sprite IDs are derived from the frame names, which carry a "riftblade_" prefix so they never share Ilya's or the
@@ -52,8 +57,10 @@ PAGE = 'CHR_Riftblade_%d'
 SET_NAME = 'RiftbladeArtSet'
 DOCS = Path(arg('--docs', str(ROOT / 'ArtDirection/2026-12-06/nix-blender-01')))
 SET_SCRIPT_GUID = '9a023454e5b64792879bd5578ca2bdac'   # Scripts/Art/Unity/RenderedCharacterArtSet.cs.meta
-# RenderedMotion order: the render's clip names (the cast is Phase Dash's lunge).
-MOTIONS = ['idle', 'walk', 'walk-strike', 'strike', 'cast', 'hit', 'death']
+# Which render clip each RenderedMotion shows, in the set's order (the cast is Phase Dash's lunge, Skill2 Quicksilver
+# Flurry, Skill3 Mirror Riposte).
+MOTIONS = [(0, 'idle'), (1, 'walk'), (2, 'walk-strike'), (3, 'strike'), (4, 'cast'), (5, 'hit'), (6, 'death'),
+           (8, 'skill2'), (9, 'skill3')]
 FACINGS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']  # RenderedFacing
 OUTLINE = (0x14, 0x0F, 0x1E)       # BuildBlenderRiftblade.py's contour colour
 FOLDER_META = ('fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n'
@@ -360,8 +367,41 @@ PPU, SS, CANVAS = meta_in['ppu'], meta_in['supersample'], meta_in['canvas']
 size = (int(round(CANVAS * PPU)), int(round(meta_in.get('canvas_height', CANVAS) * PPU)))   # width, height
 pivot_x, pivot_top = meta_in['pivot'][0], size[1] - meta_in['pivot'][1]
 records = {(r['facing'], r['clip'], r['frame']): r for r in meta_in['frames']}
+rendered = {r['clip'] for r in meta_in['frames']}
+
+
+def shipped_pages():
+    """[(page size, texture GUID, {sprite name: (rect, pivot)})] of the atlases in the project, read from their metas."""
+    pages = []
+    while (OUT / ((PAGE % len(pages)) + '.png.meta')).exists():
+        path = OUT / ((PAGE % len(pages)) + '.png')
+        text = Path(str(path) + '.meta').read_text(encoding='utf-8')
+        cut = {m[0]: (tuple(int(v) for v in m[1:5]), (float(m[5]), float(m[6]))) for m in re.findall(
+            r'      name: (\S+)\n      rect:\n        serializedVersion: 2\n        x: (\d+)\n        y: (\d+)\n'
+            r'        width: (\d+)\n        height: (\d+)\n      alignment: \d+\n      pivot: \{x: ([0-9.]+), y: ([0-9.]+)\}',
+            text)}
+        pages.append((Image.open(path).size, existing_guid(Path(str(path) + '.meta')), cut))
+    return pages
+
+
+# The pages kept as they are: none when every clip was rendered.
+kept_pages = []
+if any(clip not in rendered for _, clip in MOTIONS):
+    for page_size, guid, cut in shipped_pages():
+        clips_on = {re.match(r'riftblade_(.+?)_(?:south|north|east|west)', name).group(1) for name in cut}
+        if clips_on & rendered:
+            if clips_on - rendered:
+                sys.exit('A shipped page holds rendered and kept clips: render %s too' % sorted(clips_on - rendered))
+            break
+        kept_pages.append((page_size, guid, cut))
+kept = {name: dict(name=name, page=i, unity_rect=rect, pivot=pivot, guid=guid, id=internal_id(name), kept=True)
+        for i, (_, guid, cut) in enumerate(kept_pages) for name, (rect, pivot) in cut.items()}
+if kept_pages:       # a few clips fit one page: let it be tall before a second is opened
+    PAGE_SHAPES.append((1024, 2048))
 frames = []
-for clip in MOTIONS:
+for _, clip in MOTIONS:
+    if clip not in rendered:
+        continue
     count = meta_in['clips'][clip]['frames']
     for facing in FACINGS:
         for k in range(count):
@@ -373,6 +413,7 @@ for clip in MOTIONS:
             frames.append(dict(name='riftblade_%s_%s_%d' % (clip, facing, k), clip=clip, facing=facing, frame=k,
                                pixels=pixels[y0:y1, x0:x1], crop=(x0, y0, x1, y1), blade_tips=r.get('blade_tips'),
                                source=r['file']))
+
 
 # Pack onto as many pages of a shape as it takes; each page is cropped to the rows and columns it uses, rounded up to
 # whole 4x4 ASTC blocks (the importer keeps non-power-of-two sizes: nPOTScale 0).
@@ -444,6 +485,10 @@ def repack_last(result):
 
 
 # The few best layouts get their last page repacked; the fewest texels wins, then the fewest pages.
+# Adding to a set, a page fewer (a texture fewer to load) is worth more than the last few texels.
+if kept_pages:
+    fewest = min(len(result[1]) for _, result in candidates)
+    candidates = [c for c in candidates if len(c[1][1]) == fewest]
 best = min((repack_last(result) for _, result in candidates[:4]), key=lambda r: (texels(r), len(r[1])))
 for f, index, at in best[0]:
     f['page'], f['at'] = index, at
@@ -451,7 +496,7 @@ shapes = best[1]
 
 
 def page_guid(index):
-    return existing_guid(OUT / ((PAGE % index) + '.png.meta'))
+    return existing_guid(OUT / ((PAGE % (len(kept_pages) + index)) + '.png.meta'))
 
 
 def references_from_outside(set_path):
@@ -493,16 +538,18 @@ shapes = [shapes[p] for p in sorted(range(len(shapes)), key=lambda p: final[p])]
 OUT.mkdir(parents=True, exist_ok=True)
 DOCS.mkdir(parents=True, exist_ok=True)
 for stale in OUT.glob((PAGE % 0)[:-1] + '*.png'):
-    if int(stale.stem.rsplit('_', 1)[1]) >= len(shapes):
+    if int(stale.stem.rsplit('_', 1)[1]) >= len(kept_pages) + len(shapes):
         stale.unlink()
         Path(str(stale) + '.meta').unlink(missing_ok=True)
 folder_meta = Path(str(OUT) + '.meta')
 if not folder_meta.exists():
     folder_meta.write_text(FOLDER_META % existing_guid(folder_meta), encoding='utf-8', newline='\n')
 
-atlases = []
+atlases = [dict(file=(PAGE % i) + '.png', guid=guid, size=list(page_size), sprites=len(cut), kept=True,
+                sha256=hashlib.sha256((OUT / ((PAGE % i) + '.png')).read_bytes()).hexdigest())
+           for i, (page_size, guid, cut) in enumerate(kept_pages)]
 for index, (page_w, page_h) in enumerate(shapes):
-    name = PAGE % index
+    name = PAGE % (len(kept_pages) + index)
     path = OUT / (name + '.png')
     guid = existing_guid(Path(str(path) + '.meta'))
     canvas = np.zeros((page_h, page_w, 4), np.uint8)
@@ -524,13 +571,13 @@ for index, (page_w, page_h) in enumerate(shapes):
     atlases.append(dict(file=path.name, guid=guid, size=[page_w, page_h], sprites=len(sprites),
                         sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
 
-by_key = {(f['clip'], f['facing'], f['frame']): f for f in frames}
+by_name = {**kept, **{f['name']: f for f in frames}}
 clips = []
-for m, clip in enumerate(MOTIONS):
-    count = meta_in['clips'][clip]['frames']
+for m, clip in MOTIONS:
     for fi, facing in enumerate(FACINGS):
-        clips.append((m, fi, [(by_key[(clip, facing, k)]['id'], by_key[(clip, facing, k)]['guid']) for k in range(count)]))
-timings = [(m, meta_in['clips'][c]['fps'], meta_in['clips'][c]['loops']) for m, c in enumerate(MOTIONS)]
+        cut = [by_name['riftblade_%s_%s_%d' % (clip, facing, k)] for k in range(meta_in['clips'][clip]['frames'])]
+        clips.append((m, fi, [(f['id'], f['guid']) for f in cut]))
+timings = [(m, meta_in['clips'][c]['fps'], meta_in['clips'][c]['loops']) for m, c in MOTIONS]
 set_path = OUT / (SET_NAME + '.asset')
 set_guid = existing_guid(Path(str(set_path) + '.meta'))
 set_path.write_text(art_set(clips, timings, meta_in['stride']), encoding='utf-8', newline='\n')
@@ -539,15 +586,17 @@ Path(str(set_path) + '.meta').write_text('fileFormatVersion: 2\nguid: %s\nNative
                                          '  assetBundleVariant: \n' % set_guid, encoding='utf-8', newline='\n')
 
 texels = sum(a['size'][0] * a['size'][1] for a in atlases)
-used = sum(f['pixels'].shape[0] * f['pixels'].shape[1] for f in frames)
+used = sum(f['unity_rect'][2] * f['unity_rect'][3] for f in by_name.values())
 report = dict(art_set=dict(file=set_path.name, guid=set_guid), atlases=atlases, pixels_per_unit=PPU,
               canvas=list(size), pivot=meta_in['pivot'], stride=meta_in['stride'], facings=FACINGS,
               kept_on_their_texture={name: where for name, (guid, where) in sorted(pins.items())},
               memory=dict(astc_4x4_bytes=texels, rgba32_bytes=texels * 4, frame_texels=used,
                           fill=round(used / texels, 3)),
-              frames=[dict(name=f['name'], atlas=f['page'], rect=list(f['unity_rect']),
+              kept_frames=[dict(name=f['name'], atlas=f['page'], rect=list(f['unity_rect']),
+                                pivot=[round(v, 6) for v in f['pivot']]) for f in kept.values()],
+              frames=[dict(name=f['name'], atlas=len(kept_pages) + f['page'], rect=list(f['unity_rect']),
                            pivot=[round(f['pivot'][0], 6), round(f['pivot'][1], 6)], crop=[int(v) for v in f['crop']],
                            blade_tips=f['blade_tips'], source=f['source']) for f in frames])
 (DOCS / 'frames.json').write_text(json.dumps(report, indent=1), encoding='utf-8', newline='\n')
 print('RIFTBLADE_PACKED frames %d atlases %s ASTC4x4 %.2f MB (%d texels, fill %.0f%%) set %s'
-      % (len(frames), [tuple(a['size']) for a in atlases], texels / 2 ** 20, texels, 100 * used / texels, set_guid))
+      % (len(by_name), [tuple(a['size']) for a in atlases], texels / 2 ** 20, texels, 100 * used / texels, set_guid))

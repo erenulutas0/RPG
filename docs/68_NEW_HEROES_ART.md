@@ -367,11 +367,14 @@ rendered at 100, 75 and 64 texels and set side by side on the Foundry's stone at
 | walk | 8 | by distance: 1.35 floor units a cycle of two steps | a heavy walk, never a run: each boot planted flat half the cycle (one lands as the other lifts, no flight) sliding back at the floor's speed, lifted low and put down flat; the hips waddle (turning the stepping side forward, rolling over the planted foot) and sink as the feet spread, the bell turning and rolling less, a beat late; the fists swing heavily, the halo bobs after the body |
 | walk strike | 8 | by distance, while a strike lasts | the walk's legs under the strike's brace: fists raised a little, the halo whirling hot (three teeth a stride) |
 | strike | 5 | 20 a second; the Cinder Saw's 0.2 s interval plays it over 0.13 s | the grind: the body braces, sinks and shudders, the halo does the work - the teeth whirl with ember smears, the edges flare white-hot; its last frame is nearly the stance, so the idle shown between strikes in a crowd does not jump |
-| cast (Groundbreak) | 5 | 14 a second: 0.36 s | the bible's Groundbreak: its arms are too short to reach the floor, so it drops its whole weight - both fists raised before the face, then the bell slammed down onto the floor, the legs folding under it and the fists driven down at its sides, the halo flaring white and whirling; the shock held; the rise |
+| cast (Groundbreak; `Skill2` since 2026-12-22) | 5 | 14 a second: 0.36 s | the bible's Groundbreak: its arms are too short to reach the floor, so it drops its whole weight - both fists raised before the face, then the bell slammed down onto the floor, the legs folding under it and the fists driven down at its sides, the halo flaring white and whirling; the shock held; the rise |
 | hit | 3 | 20 a second, standing idle only | the bell rocks back, the head jolts, the fists fly up and out, the halo jumps, the joints flicker |
 | death | 5 | 9 a second, holds the last frame | "The wall... is tired.": a stagger back, then it sits down - the bell settles onto the floor on its back hem, leaning back so the front lifts and the boots slide out under it, the fists come to rest on the floor at its sides, the head bows, the saw winds down and cools to iron and its lights go out |
 
-42 frames a facing, 336 in all, as Nix's and Ilya's. Root in place throughout (the game moves the hero). The walk's
+| guard (Molten Guard, the `Cast` motion since 2026-12-22) | 5 | 12.5 a second: 0.4 s | the wall closes: the boots planted wide, the pauldrons rolled forward, both gauntlets clashed knuckle to knuckle before the chest, the halo tipped forward over the bowed head, every gold band heated to ember; held; opened again |
+| skill3 (Halo Cast, `Skill3`, 2026-12-22) | 6 | 13 a second: 0.46 s | a discus throw, its only lopsided pose: the right fist flung out along the heading, the left swept back, the bell wrung round. The halo is off its back for the first four frames (0.31 s): the two hubs flare at the ends of their struts with nothing between them (the effect draws the flying halo); on the fifth it snaps back, whirling and hot |
+
+42 frames a facing, 336 in all, as Nix's and Ilya's; 53 and 424 with the two poses of 2026-12-22. Root in place throughout (the game moves the hero). The walk's
 cadence is the roster's slowest (the Vanguard's stride is 1.0, Ilya's 1.2, Nix's 1.25): its short legs reach 1.35 a
 cycle only by sinking and waddling, so the heaviness is carried by the sink, the roll, the flat stomp and the lag of the
 bell, the fists and the halo rather than by a slower step.
@@ -383,6 +386,14 @@ would be 15.5 MB. The excess over Nix's, 1.07 MB, is the giant's size: its frame
 density (9.45 MB at 100 texels a unit), and 64 texels a unit bring that to 1.4 times, inside the range the roster
 already ships for one hero. Three textures load with the set. Unreferenced, it enters no build until a hero names it;
 from then every build carries it (about its compressed size in the APK).
+
+**The skills' poses (2026-12-22).** The hero's slots are Molten Guard (1), Groundbreak (2) and Halo Cast (3). The Cast
+motion now shows Molten Guard's new clip (sprites `bastion_guard_*`); the slam shipped as the Cast clip is `Skill2`, on the
+same sprites (`bastion_cast_*`: names, ids and pixels unchanged); `Skill3` is new (`bastion_skill3_*`). The 88 new frames
+lie on a page of their own, `CHR_Bastion_3.png` 1836 x 644; the first three pages and their metas are byte for byte what
+they were. 5,241,264 texels, **5.00 MB** as ASTC 4x4 (3.87 before), four textures. `BuildBlenderBastion.py --clips
+guard,skill3` renders the new clips alone and `PackBastionSprites.py` adds them to the shipped pages; review pictures by
+`Tools/ArtReview/ReviewBastionNixSkills.py` in `ArtDirection/2026-12-22/skill-poses/bastion/` (untracked).
 
 **Portrait.** As Nix's and Ilya's: the south idle frame itself, `bastion_idle_south_0` (on `CHR_Bastion_0`;
 the packer keeps a referenced frame on its texture when re-packed). `portrait.png` shows it in the chooser's box beside
