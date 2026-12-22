@@ -266,6 +266,32 @@ namespace Cryptforge.Tests
             Assert.That(new AchievementStore(_folder).Load().granted, Is.Empty);
         }
 
+        // The Editor without a domain reload: a new Play session is a new launch, and nothing a save of the last one held goes
+        // into it. UnsavedProfile drops them all, since only it is Unity's to call (docs/80 j8).
+        [Test]
+        public void ANewLaunchHoldsNoUnsavedSaveOfTheLast()
+        {
+            string reset = Regex.Match(Scripts().Single(script => script.Name == "UnsavedProfile.cs").Code,
+                @"static void ResetForNewLaunch\(\)\s*\{(?<body>[^}]*)\}").Groups["body"].Value;
+            foreach (string store in Scripts().Where(script => script.Code.Contains("static void ForgetUnsaved()")).Select(script => script.Name))
+                Assert.That(reset, Does.Contain(Path.GetFileNameWithoutExtension(store) + ".ForgetUnsaved()"), store);
+        }
+
+        // Killed after any number of its files, the profile is whole or gone, and the climb goes before anything it belongs to.
+        [Test]
+        public void AKillAtAnyFileLeavesTheProfileWholeOrGone()
+        {
+            var files = SavedData.Files.ToList();
+            WriteEverything();
+            for (int killed = 0; killed < files.Count; killed++)
+            {
+                Assert.That(File.ReadAllText(Path.Combine(_folder, ProfileFiles.Main)), Is.EqualTo("old"), $"Killed after {killed} files.");
+                File.Delete(Path.Combine(_folder, files[killed]));
+            }
+            Assert.That(Left(), Is.Empty);
+            Assert.That(files.IndexOf(RunCheckpointStore.FileName), Is.EqualTo(2), "The climb and its two copies go first.");
+        }
+
         [Test]
         public void ADeletionStopsItsOwnFoldersStoresAlone()
         {
