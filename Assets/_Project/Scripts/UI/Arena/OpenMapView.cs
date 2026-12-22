@@ -49,6 +49,8 @@ namespace Cryptforge.UI
         public bool IsPainted => _stone.Count > 0;
         // The floor's painted objects; null where it has none.
         public HallPropsView Props { get; private set; }
+        // The enclosed floor's decor (FloorDecorSet); null where it has none.
+        public FloorDecorView Decor { get; private set; }
         public int RendererCount => _renderers.Count;
         public int VertexCount { get; private set; }
         public int LabelCount => _labels.Count;
@@ -68,9 +70,10 @@ namespace Cryptforge.UI
         }
 
         internal void Build(OpenMap map, Material sprites, PlatformMaterialSet.HallStone stone = default,
-            string hall = null)
+            string hall = null, Camera camera = null)
         {
             IReadOnlyList<HallProp> props = HallProps.For(hall, map);
+            FloorDecorSet decor = stone.IsComplete ? FloorDecorView.Load(hall) : null;
             bool objects = stone.IsComplete && HallPropsView.Covers(stone.Props, props);
             _plan = OpenMapGreybox.Build(map, stone.IsComplete, !objects);
             Material source = sprites != null ? sprites : new Material(Shader.Find("Sprites/Default"));
@@ -83,13 +86,20 @@ namespace Cryptforge.UI
                 HallSurface surface = HallSurface.Build(map, objects ? HallProps.CoveredLevels(map, props) : null);
                 if (objects && stone.Props.Inlay != null)
                     surface.LayInlay(HallProps.InlayOf(hall, map));
-                BuildStone(surface, source, stone);
+                BuildStone(surface, source, stone, decor != null && decor.Far != null);
             }
             if (objects)
             {
                 Props = new GameObject("Hall props").AddComponent<HallPropsView>();
                 Props.transform.SetParent(transform, false);
-                Props.Build(props, stone.Props, sprites != null ? sprites : SharedSpriteMaterial.For(null));
+                Props.Build(props, stone.Props, sprites != null ? sprites : SharedSpriteMaterial.For(null), decor);
+            }
+            if (decor != null)
+            {
+                Decor = new GameObject("Hall decor").AddComponent<FloorDecorView>();
+                Decor.transform.SetParent(transform, false);
+                Decor.HallObjects = objects ? props : null;
+                Decor.Show(decor, false, sprites != null ? sprites : SharedSpriteMaterial.For(null), camera);
             }
             if (sprites == null)
                 Destroy(source);
@@ -107,9 +117,11 @@ namespace Cryptforge.UI
         }
 
         // The meshes on the ground's order and the walls', their place in the drawing kept by the render queue.
-        private void BuildStone(HallSurface surface, Material source, PlatformMaterialSet.HallStone stone)
+        private void BuildStone(HallSurface surface, Material source, PlatformMaterialSet.HallStone stone, bool farPlate)
         {
-            AddStone("Stone under", surface.Under, source, null, TerrainOrder);
+            // Past the walls is ink, or the decor's far plate.
+            if (!farPlate)
+                AddStone("Stone under", surface.Under, source, null, TerrainOrder);
             AddStone("Stone floor", surface.Floor, source, stone.Floor, TerrainOrder);
             if (!surface.Inlay.IsEmpty)
                 AddStone("Stone inlay", surface.Inlay, source, stone.Props.Inlay, TerrainOrder);

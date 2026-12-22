@@ -32,6 +32,8 @@ namespace Cryptforge.UI
         }
 
         private readonly List<Standing> _standing = new List<Standing>();
+        // The decor's pictures of its own objects, cut from its page here and so this view's to free.
+        private readonly List<Sprite> _decorated = new List<Sprite>();
         private Texture2D _shadowTexture;
         private Sprite _shadow;
         private CombatSetup _setup;
@@ -59,13 +61,22 @@ namespace Cryptforge.UI
             return true;
         }
 
-        internal void Build(IReadOnlyList<HallProp> props, HallPropSet set, Material sprites)
+        // decor: the floor's decor, which may bring an object's picture itself (FloorDecorSet.Replaces); its footprint, shadow
+        // and thinning stay the object's.
+        internal void Build(IReadOnlyList<HallProp> props, HallPropSet set, Material sprites, FloorDecorSet decor = null)
         {
             _shadowTexture = ShadowTexture();
             _shadow = Sprite.Create(_shadowTexture, new Rect(0, 0, ShadowTexels, ShadowTexels), new Vector2(.5f, .5f), ShadowTexels);
             foreach (HallProp prop in props)
             {
                 set.TryFind(prop.Name, out HallPropSet.Entry entry);
+                int own = decor != null && decor.Replaces(prop.Name) ? decor.StandingAt(prop.X, prop.Y) : -1;
+                if (own >= 0)
+                {
+                    Sprite picture = decor.SpriteOf(own);
+                    _decorated.Add(picture);
+                    entry = new HallPropSet.Entry { Name = prop.Name, Frames = new[] { picture } };
+                }
                 float lift = prop.Level * OpenMap.LevelLift;
                 Transform root = new GameObject(prop.Name).transform;
                 root.SetParent(transform, false);
@@ -79,6 +90,7 @@ namespace Cryptforge.UI
                     Still = entry.Still != null ? Draw(root, "Still", entry.Still, sprites, lift, 0) : null,
                     Picture = Draw(root, "Picture", entry.Frames[0], sprites, lift, 1)
                 };
+                standing.Picture.flipX = own >= 0 && decor.IsMirrored(own);
                 standing.Hides = standing.Picture.sprite.bounds.max.y * 2f;
                 _standing.Add(standing);
                 if (prop.Name == HallProps.Bell)
@@ -207,6 +219,8 @@ namespace Cryptforge.UI
 
         private void OnDestroy()
         {
+            foreach (Sprite picture in _decorated)
+                Destroy(picture);
             if (_shadow != null)
                 Destroy(_shadow);
             if (_shadowTexture != null)
