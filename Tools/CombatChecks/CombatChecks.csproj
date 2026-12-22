@@ -407,6 +407,8 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/DuelCoreTests.cs" />
     <!-- docs/74 (task 23b): the six heroes' table beside the shipped one. -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaSixHeroesTests.cs" />
+    <!-- docs/74 section 15: the first release's table, version 6. -->
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaFirstReleaseTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaBuildTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaLadderTests.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/ArenaTrainingTests.cs" />

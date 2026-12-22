@@ -27,8 +27,8 @@ namespace Cryptforge.Arena
         public readonly int ReachBonus;
         public readonly int PlatePoints;
         public readonly ArenaPassive Passive;
-        // docs/74 section 13, research only (no shipped table sets them): the damage and health coefficients with a shared
-        // weapon in hand, in place of the hero's own two; 0 keeps the hero's own.
+        // docs/74 sections 13 and 15: the damage and health coefficients with a shared weapon in hand, in place of the hero's own
+        // two; 0 keeps the hero's own. The first release's table (version 6) sets the damage; the health is research's alone.
         public readonly int SharedDamagePermille;
         public readonly int SharedHealthPermille;
         private readonly string[] _skillIds;

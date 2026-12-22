@@ -64,6 +64,12 @@ namespace Cryptforge.Core
             return pieces;
         }
 
+        // Whether this player is owed a word on the Ember Mines (docs/95 decision 21): the rules leave them out, and the profile
+        // owns them or the stored build held them. They fight with WeaponOf's weapon, which is never none.
+        public static bool MissesTheMines(PlayerProfile profile, string storedWeaponId, ArenaRules rules) =>
+            rules != null && rules.LeavesOutTheMines &&
+            (storedWeaponId == ArenaRules.EmberMines || (profile != null && profile.OwnsWeapon(ArenaRules.EmberMines)));
+
         private static ArenaHero Hero(string heroId, ArenaRules rules) =>
             rules.Hero(heroId) ?? rules.Hero(ArenaRules.Vanguard);
 

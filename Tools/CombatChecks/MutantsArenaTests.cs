@@ -78,7 +78,7 @@ namespace Cryptforge.Tests
         public void ACarefulWardWaitsUntilTheSideIsHurt()
         {
             int wards = 0;
-            foreach (ArenaRules rules in new[] { ArenaRules.Current, ArenaRules.SixHeroes, ArenaRules.SharedWeapons })
+            foreach (ArenaRules rules in new[] { ArenaRules.Current, ArenaRules.SixHeroes, ArenaRules.SharedWeapons, ArenaRules.FirstRelease })
             {
                 int before = wards;
                 ArenaFighter Fighter(ArenaHero hero, ArenaPolicy policy) => ArenaResolver.Resolve(ArenaBuild.Ranked(hero.Id,
