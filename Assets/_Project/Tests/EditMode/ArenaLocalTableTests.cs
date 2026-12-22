@@ -156,7 +156,7 @@ namespace Cryptforge.Tests
 
             ArenaRules on = ArenaTables.Local(true);
             Assert.That(ReferenceEquals(on, ArenaRules.FirstRelease), Is.True);
-            Assert.That((on.Version, ArenaHash.Hex(on.Hash)), Is.EqualTo((6, "38C7F1D40EDCECE8")), "table v6 and its pin");
+            Assert.That((on.Version, ArenaHash.Hex(on.Hash)), Is.EqualTo((6, "29E94166E03FADB2")), "table v6 and its pin");
             Assert.That(on.Heroes.Select(h => h.Id), Is.EqualTo(new[]
             {
                 ArenaRules.Vanguard, ArenaRules.Ilya, ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper

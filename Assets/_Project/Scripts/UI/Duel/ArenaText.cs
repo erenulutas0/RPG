@@ -25,7 +25,6 @@ namespace Cryptforge.UI
         public static string WeaponHeading => Loc.Text("arena.build.weapon", "Weapon");
         public static string PolicyHeading => Loc.Text("arena.build.policy", "Autopilot");
         public static string Locked => Loc.Text("arena.build.locked", "Locked");
-        public static string NotOwned => Loc.Text("arena.build.not_owned", "Forge it first");
         // Beside the weapons, to a player who has the Ember Mines: the arena has no rule for them (docs/95 decision 21).
         public static string NoMines(string weaponId) => Loc.Format("arena.build.no_mines",
             "Ember Mines have no rule in the arena yet. Your weapon: {weapon}", ("weapon", WeaponName(weaponId)));

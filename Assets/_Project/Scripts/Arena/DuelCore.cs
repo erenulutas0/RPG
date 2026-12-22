@@ -707,7 +707,7 @@ namespace Cryptforge.Arena
             ArenaRules rules = s.F.Rules;
             // docs/73 task 41: the flare, the arcs and the kindle ride on the hero's own weapon alone (the Saw, the Mortar,
             // the Bow); the mark is on every weapon the hero carries (BeaconkeeperKit), and Retort's bank fills whatever the
-            // weapon (BastionKit.Kept: Groundbreak cashes it).
+            // weapon (BastionKit.Kept: Groundbreak cashes it), but not under ArenaRules.BankNeedsOwnWeapon.
             if (s.Passive == ArenaPassive.Retort && s.BankReady && s.OwnWeapon)
             {
                 Queue(s, ArenaEffect.Retort, DuelEventKind.Hit, -1, Scaled(s, (int)((long)s.Bank * DuelRules.RetortFlarePermille / 1000)), 0, false, 0, 0, true);
@@ -1090,7 +1090,7 @@ namespace Cryptforge.Arena
                     after -= plated;
                     armoured += basePlated;
                     victim.Tally.Kept[(int)ArenaEffect.MoltenGuard] += plated - basePlated;
-                    if (victim.Passive == ArenaPassive.Retort)
+                    if (victim.Passive == ArenaPassive.Retort && (victim.OwnWeapon || !victim.F.Rules.BankNeedsOwnWeapon))
                     {
                         victim.Bank += plated;
                         if (!victim.BankReady && victim.Bank >= DuelRules.RetortBankMilli)

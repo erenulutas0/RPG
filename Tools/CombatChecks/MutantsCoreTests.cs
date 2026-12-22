@@ -12,20 +12,22 @@ namespace Cryptforge.Tests
     // as a test.
     public sealed class MutantsCoreTests
     {
-        // ArenaProfileBuild.cs:72: the arena fights with a weapon the hero carries only when the profile has it - the starting
-        // weapon always, the Forge's ones once bought - else with the equipped one, else the starting one.
+        // ArenaProfileBuild.WeaponOf: the arena fights with the weapon asked for when the hero carries it, bought or not
+        // (docs/74 section 15), else with the equipped one when the hero carries that, else with the starting one.
         [Test]
-        public void TheArenaFightsWithAWeaponOnlyWhenTheProfileHasIt()
+        public void TheArenaFightsWithTheWeaponAskedForThenTheEquippedThenTheStarting()
         {
             var bare = new PlayerProfile();
-            Assert.That(ArenaProfileBuild.WeaponOf(bare, ArenaRules.Vanguard, ArenaRules.Daggers), Is.EqualTo(ArenaRules.Sword),
-                "the Daggers not bought: the starting Sword");
+            Assert.That(ArenaProfileBuild.WeaponOf(bare, ArenaRules.Vanguard, ArenaRules.Daggers), Is.EqualTo(ArenaRules.Daggers), "asked for");
+            Assert.That(ArenaProfileBuild.WeaponOf(bare, ArenaRules.Vanguard), Is.EqualTo(ArenaRules.Sword), "nothing asked for: the starting Sword");
             var owner = new PlayerProfile(0, null, null, 0, new[] { ArenaRules.Daggers }, ArenaRules.Daggers);
             Assert.That(ArenaProfileBuild.WeaponOf(owner, ArenaRules.Vanguard, ArenaRules.Sword), Is.EqualTo(ArenaRules.Sword),
                 "the starting Sword asked for, the Daggers equipped");
             Assert.That(ArenaProfileBuild.WeaponOf(owner, ArenaRules.Vanguard, ArenaRules.Daggers), Is.EqualTo(ArenaRules.Daggers));
-            Assert.That(ArenaProfileBuild.WeaponOf(owner, ArenaRules.Vanguard, ArenaRules.Staff), Is.EqualTo(ArenaRules.Daggers),
-                "the Staff not bought: the equipped Daggers");
+            Assert.That(ArenaProfileBuild.WeaponOf(owner, ArenaRules.Vanguard, ArenaRules.CinderSaw), Is.EqualTo(ArenaRules.Daggers),
+                "not the Vanguard's: the equipped Daggers");
+            Assert.That(ArenaProfileBuild.WeaponOf(owner, ArenaRules.Ilya, ArenaRules.CinderSaw), Is.EqualTo(ArenaRules.Staff),
+                "neither is Ilya's: her Staff");
         }
 
         // ClimbStateData.cs:56 and :81: a section nothing captured holds nothing - every array of a new climb state is empty,

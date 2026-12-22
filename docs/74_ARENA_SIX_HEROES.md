@@ -837,56 +837,57 @@ Nix that last step was 1.044 to 1.037, and 50.7 % became 46.8 %. It now answers 
 The owner's answers (docs/95 decisions 17, 21, 24), made the arena every player gets. Sections 1-14 are the road to it; where they
 say "behind a switch" or "research", this section wins.
 
-- **The table is `ArenaRules.FirstRelease`, version 6**, section 13's `six+nomines` sealed. Six heroes, each with its own weapons, the
-  Gravity Anvil and the Searing Lance; a second damage coefficient per hero on those two; no Ember Mines. Hash `38C7F1D40EDCECE8`, pinned
-  batch `19860EF71ED214CB` (`ArenaFirstReleaseTests`). Versions 2-5 keep their hashes and pins.
+- **The table is `ArenaRules.FirstRelease`, version 6**, section 13's `six+nomines` with one rule more (below). Six heroes, each with its own weapons, the
+  Gravity Anvil and the Searing Lance; a second damage coefficient per hero on those two; no Ember Mines. Hash `29E94166E03FADB2`, pinned
+  batch `E3EBA536B03B813A` (`ArenaFirstReleaseTests`). Versions 2-5 keep their hashes and pins.
 - **The switch is `Shipped`.** "off" in `development/arena-six.txt` brings the two heroes' arena back, in the Editor and a development build.
 - **The hero choice is section 12's layout B only.** The old two-card page and its test are gone; "off" shows two of the new cards.
 - **A save from an older table is restamped** as it loads: generated rivals are drawn again from the six, past heroes stand. A hero the
   player has not unlocked is a rival only.
+- **Every weapon the table gives a hero is open to every player.** The Forge's rack is gone (docs/63), so "Forge it first" asked for
+  something nobody could do. A locked hero stays locked; a stored build and a past hero stay as they are.
 - **A player with only the Mines is never without a weapon:** `ArenaProfileBuild.WeaponOf` falls back to the equipped weapon, then to the
   hero's own. The page opens on the build and says why beside "Weapon" (`arena.build.no_mines`, a draft in docs/83).
 - **The server** knows it as `Server:Rules=release`. The default is still `current`: phone and server must change together.
 
 ### The balance
 
-Section 13's loop circled because its smallest step was 1 %: from its values it went round between two states, the worst knob 4 points
-off, for 12 passes. With a floor of 0.2 % it settled in 3, every knob within 0.5 points of even on seeds 1-400. The table was then
-sealed and read. Seeds 4001-6000 were read once.
+Section 13's loop circled because its smallest step was 1 %; with a floor of 0.2 % it settles. The first reading of `six+nomines` as sealed
+then showed what section 13 had not counted: Orr with the Anvil or the Lance won **100.0 %** against the Vanguard's Sword, Staff and
+Daggers, Ilya's Staff and Nix's Daggers. Groundbreak also cashed the damage Retort had banked, at his 1.327. The lead's decision, before anyone
+played it: **with a shared weapon Orr's bank does not fill** (`ArenaRules.BankNeedsOwnWeapon`), so Groundbreak deals its own damage there. With
+the Saw, and in the game's runs, nothing changes. Calibrated again on seeds 1-400 (every knob within 0.7 points of even), sealed, and read once.
 
-| | Pairs inside 45-55 %, of 190 | Identities inside, of 20 | Builds over 60 %, of 460 (best) | Round P50 inside 20-40 s, of 20 | Heroes apart: Anvil / Lance |
-|---|---|---|---|---|---|
-| Section 13's row, 1-2000 (2001-4000) | 22 (24) | 17 (18) | 0 (0) (58.9 %) | 11 | 8 / 5 |
-| **Version 6, 1-2000** | 26 | 19 | 0 (58.2 %) | 11 | 5.5 / 5.3 |
-| **Version 6, 4001-6000** | 28 | 19 | 0 (59.2 %) | 11 | 6.3 / 5.1 |
+| | Pairs inside 45-55 %, of 190 | Pairs at 95 % or more | Identities inside, of 20 | Builds over 60 %, of 460 (best) | Round P50 inside 20-40 s, of 20 | Heroes apart: Anvil / Lance |
+|---|---|---|---|---|---|---|
+| Section 13's row, seeds 1-2000 | 22 | not counted | 17 | 0 (58.9 %) | 11 | 8 / 5 |
+| The same, settled, 4001-6000 | 28 | 20 | 19 | 0 (59.2 %) | 11 | 6.3 / 5.1 |
+| **Version 6, 6001-8000** | **29** | **10** | **20** | **0 (59.6 %)** | 10 | 8.1 / 6.3 |
 
 | Coefficient | Vanguard | Ilya | Nix | Orr (health) | Tess | Sable |
 |---|---|---|---|---|---|---|
-| Own weapon | 1.000 | 0.859 | 1.041 | 0.500 (0.395) | 0.904 | 0.616 |
-| Shared weapon | 0.890 | 0.791 | 1.150 | 1.327 (0.395) | 0.889 | 0.869 |
+| Own weapon | 1.000 | 0.859 | 1.035 | 0.500 (0.365) | 0.926 | 0.631 |
+| Shared weapon | 0.868 | 0.787 | 1.120 | 1.550 (0.365) | 0.884 | 0.862 |
 
-The Anvil 0.895, the Lance 1.010. The identity outside is Ilya with her Staff, 55.2 %. Orr with his Saw still ends a round in 13 s.
+The Anvil 0.930, the Lance 1.050. Orr with a shared weapon now wins 29-46 % against the Vanguard's own three, 56-77 % against Ilya, 60-62 % against Nix.
 
-### What is weak: Orr with a shared weapon cannot be beaten up close
+### The ten pairs still decided before they start
 
-**The even averages hide fights with no chance in them.** Section 13 did not count these, so the owner chose without seeing them. At equal
-strength 20 of 190 pairs are won 95 % or more by one side (19 on 1-2000; version 3 has 0 of 28). Orr with the Anvil or the Lance
-wins **100.0 %** against the Vanguard with the Sword, the Staff or the Daggers, Ilya with her Staff and Nix with his Daggers.
+| Winner | Loser |
+|---|---|
+| The Vanguard with the Sword, Staff, Daggers, Anvil or Lance | Orr with the Saw (96.6-99.7 %) |
+| Orr with the Saw | Ilya with the Staff (97.7 %); Sable with the Bow, the Anvil or the Lance (99.8-100 %) |
+| The Vanguard with the Lance | Nix with the Daggers (97.0 %) |
 
-- **Why:** Groundbreak (2.5 u around him) also cashes the damage Retort has banked, and his 1.327 multiplies the bank as well. One blast is
-  most of a foe's health. A foe that stands farther off is safe, so the losses there bring his average back to 50 %.
-- **Who meets it:** about one generated rival in nine is this Orr. The open arena's "chance to win" reads gear alone and will not warn.
-- **A new player cannot answer it.** No weapon can be bought since docs/63 retired the rack, so the Anvil and the Lance are "Forge it
-  first" chips that nobody new can open: a rival has them, the player does not.
+**Nine of the ten are Orr with his Saw, and Retort is most of it.** Its flare returns eight times what his plate and Molten Guard kept off, so
+it grows with the size of the foe's blows: about 565 of Sable's 720 health a round, but 340-360 of the Vanguard's 800 (read before the last calibration).
 
-Two remedies were read in a scratch build; neither is in the code:
+One rule of the same kind was tried in a scratch build: only the plate fills the bank, not Molten Guard. The ten became six, but 44 builds
+rose over 60 % (best 70.5 %, Ilya with her Staff), so it is **not in**. The ten stay. A rival is Orr with the Saw about once in eighteen.
 
-| Groundbreak with a shared weapon | Pairs at 95 % or more, of 190 | Orr's wins over those five | Builds over 60 %, of 460 |
-|---|---|---|---|
-| The bank at Orr's own coefficient (seeds 1-400, not calibrated again) | 20 | 96-100 % | 2 (version 6 has 2 there too) |
-| **The bank is not cashed** (1-1000 after the loop on 1-400) | **11** | none at 95 % or more | 0 (59.1 %) |
+### Still weak
 
-**Recommended before the closed test:** the second, as a version 7 (Orr 1.552 with a shared weapon), and either both shared weapons open to every player in the arena or their
-chips and rivals out until they can be won. Both change what the owner approved, so both are the owner's.
-
-Not read: a phone, a person, Unity's scene tests (the lead's), and version 5's worths (docs/80 h6), which version 6 does not carry.
+- The open arena's "chance to win" reads gear alone, so it does not warn of the ten.
+- In the open arena a weapon the player never had carries no gear of its own, so it fights at a lower gear power.
+- Orr with his Saw ends a round in 12 s.
+- Not read: a phone, a person, and version 5's worths (docs/80 h6), which version 6 does not carry.

@@ -568,7 +568,6 @@ arena.build.hero	Hero	Kahraman	Build page heading.
 arena.build.weapon	Weapon	Silah	Build page heading.
 arena.build.policy	Autopilot	Otomatik pilot	Build page heading: how the hero fights on its own.
 arena.build.locked	Locked	Kilitli	A hero not yet unlocked, before its unlock hint.
-arena.build.not_owned	Forge it first	Önce dövmelisin	A weapon chip the profile does not own yet.
 arena.build.continue	Continue	Devam et	Build page button, to the ladder.
 arena.build.no_mines	Ember Mines have no rule in the arena yet. Your weapon: {weapon}	Kor Mayınları'nın arenada henüz bir kuralı yok. Silahın: {weapon}	DRAFT (docs/83 section 7), the owner reviews it. Beside the Weapon heading, only to a player who has the Ember Mines; {weapon} is the weapon fought with instead. One line, 776 wide.
 arena.build.lines_note	Both sides fight at the same + level and line values: only the line types are yours.	İki taraf da aynı + seviyede ve aynı efsun değerleriyle dövüşür: yalnızca efsun türlerini sen seçersin.	Under the line picker (ranked normalisation, docs/55 section 9).

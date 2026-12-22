@@ -18,7 +18,7 @@ namespace Cryptforge.UI
     // the Anvil (AnvilView), opened with ArenaScreen.Open(setup) and closed with Close().
     //
     //   - Build: the hero (Ilya only once the run would let the player take it: CombatSetup.IsHeroPlayable), the weapon
-    //     type (one the hero carries and the profile owns), three distinct efsun line types of the hero's ranked pool
+    //     type (any the table gives the hero: docs/74 section 15), three distinct efsun line types of the hero's ranked pool
     //     (ArenaRules.RankedPool, each at the ranked value both sides fight at), and the autopilot, careful or bold. The
     //     builds are ArenaProfileBuild's, read from the profile and never written to it.
     //   - Ladder: the training ladder - the player's rung and training rating, three training rivals (or past heroes) near
@@ -374,11 +374,10 @@ namespace Cryptforge.UI
 
         private Func<HeroDefinition, bool> _isPlayable;
 
-        private bool Owns(string weaponId)
+        private bool Carries(string weaponId)
         {
             ArenaHero hero = _rules.Hero(_heroId);
-            return hero != null && hero.Carries(weaponId) &&
-                   (weaponId == hero.StartingWeaponId || _setup.Profile.OwnsWeapon(weaponId));
+            return hero != null && hero.Carries(weaponId);
         }
 
         public ArenaBuild RankedBuild() => ArenaProfileBuild.Ranked(_setup.Profile, _heroId, _lines, _policy, _weaponId, _rules);
@@ -398,7 +397,7 @@ namespace Cryptforge.UI
 
         public void PickWeapon(string weaponId)
         {
-            if (!Owns(weaponId))
+            if (!Carries(weaponId))
                 return;
             _weaponId = weaponId;
             Refresh();
@@ -455,7 +454,7 @@ namespace Cryptforge.UI
         }
 
         private bool BuildReady() =>
-            Playable(_heroId) && Owns(_weaponId) && _lines.Count == _rules.RankedLines;
+            Playable(_heroId) && Carries(_weaponId) && _lines.Count == _rules.RankedLines;
 
         // ---- The ladder ----
 
@@ -633,7 +632,7 @@ namespace Cryptforge.UI
             _weaponIds.Clear();
             if (chosen != null)
                 _weaponIds.AddRange(chosen.WeaponIds);
-            int noteSize = LayOutWeapons(_weaponIds.Count);
+            LayOutWeapons(_weaponIds.Count);
             for (int i = 0; i < _weaponChips.Length; i++)
             {
                 Choice chip = _weaponChips[i];
@@ -642,9 +641,7 @@ namespace Cryptforge.UI
                 if (!shown)
                     continue;
                 string id = _weaponIds[i];
-                bool owned = Owns(id);
-                chip.Label.text = ArenaText.WeaponName(id) + (owned ? string.Empty : "\n<size=" + noteSize + ">" + ArenaText.NotOwned + "</size>");
-                chip.Button.interactable = owned;
+                chip.Label.text = ArenaText.WeaponName(id);
                 _ui.Paint(chip.Button, id == _weaponId);
             }
             // The Ember Mines have no rule in the arena: whoever had them is told why they are gone and what is fought with
@@ -677,8 +674,8 @@ namespace Cryptforge.UI
             _ui.Paint(_continue, true);
         }
 
-        // The weapon row laid out for this many chips; returns the size of a chip's second line.
-        private int LayOutWeapons(int count)
+        // The weapon row laid out for this many chips.
+        private void LayOutWeapons(int count)
         {
             bool narrow = count > WeaponColumns;
             float step = (WeaponRow + WeaponGap) / Math.Max(WeaponColumns, count);
@@ -693,7 +690,6 @@ namespace Cryptforge.UI
                 float inset = narrow ? 8f : 16f;
                 ArenaUi.Stretch(label.rectTransform, new Vector2(inset, 8f), new Vector2(-inset, -8f));
             }
-            return narrow ? 21 : 24;
         }
 
         private void RefreshLadder()

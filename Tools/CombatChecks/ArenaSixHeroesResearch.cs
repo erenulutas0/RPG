@@ -233,6 +233,7 @@ namespace Cryptforge.Tests
         //   nearN   a mine bursts with the foe within N milli-units, not 800
         //   orrN    Orr's damage held at N per mille (his health is a knob in every loop)
         //   nomines the Mines stay out of the arena: 20 identities, the Mines' knob gone
+        //   ownbank Retort's bank fills on Orr's own weapon alone (docs/74 section 15): Groundbreak with a shared one cashes none
         // ARENA_PROPOSAL_ONLY=1 skips the loop: the options on v4's own coefficients. ARENA_START ("Nix damage=1037,Lance=1006")
         // starts the loop from these values instead, by the knobs' names, so a long loop can be run in pieces; ARENA_STEP and
         // ARENA_STEP_FLOOR are its first and its smallest step, per mille (150 and 10).
@@ -274,6 +275,8 @@ namespace Cryptforge.Tests
                         Identities = Identities.Where(x => x.Weapon != ArenaRules.EmberMines).ToArray();
                         knobs.RemoveAll(k => k.Name == "Mines");
                     }
+                    else if (option == "ownbank")
+                        r = r.WithBankOnOwnWeaponAlone();
                     else if (option == "step")
                         burst = MineBurst.SteppedOnto;
                     else if (option == "walk")

@@ -13,8 +13,8 @@ namespace Cryptforge.Tests
     {
         // ArenaRules.FirstRelease's hash and the XOR of PinnedBatch's fingerprints under it. It ships: a change that moves either
         // is a new version, beside this one, never a new value here.
-        private const ulong PinnedHash = 0x38C7F1D40EDCECE8UL;
-        private const ulong PinnedFingerprint = 0x19860EF71ED214CBUL;
+        private const ulong PinnedHash = 0x29E94166E03FADB2UL;
+        private const ulong PinnedFingerprint = 0xE3EBA536B03B813AUL;
 
         private static ArenaRules Rules => ArenaRules.FirstRelease;
         private static readonly string[] SharedIds = { ArenaRules.GravityAnvil, ArenaRules.SearingLance };
@@ -105,6 +105,70 @@ namespace Cryptforge.Tests
                     Is.EqualTo((h.StartingWeaponId, h.StartingWeaponId)), h.Id + " kept with the Mines");
             }
             Assert.That(ArenaResolver.WeaponOf(ArenaBuild.Ranked("hero_none", ArenaRules.Sword, null, ArenaPolicy.Careful, null), Rules), Is.Null);
+        }
+
+        // Retort's bank with a shared weapon (docs/74 section 15): it never fills, so Groundbreak deals its own damage there and
+        // the log says no bank was ready; with the Saw it fills and is cashed as before. Version 4 keeps its own rule.
+        [Test]
+        public void OrrsBankFillsOnHisSawAlone()
+        {
+            ArenaHero orr = Rules.Hero(ArenaRules.Bastion);
+            (int ready, long groundbreak) Read(string weapon, ArenaRules rules)
+            {
+                int ready = 0;
+                long most = 0;
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    var log = new DuelLog();
+                    ArenaHero foe = rules.Hero(ArenaRules.Vanguard);
+                    ArenaFighter a = ArenaResolver.Resolve(ArenaBuild.Ranked(orr.Id, weapon, orr.SkillIds, ArenaPolicy.Bold,
+                        new[] { ArenaStat.MaxHealth, ArenaStat.Armour, ArenaStat.MoveSpeed }, rules.Version), rules);
+                    ArenaFighter b = ArenaResolver.Resolve(ArenaBuild.Ranked(foe.Id, foe.StartingWeaponId, foe.SkillIds, ArenaPolicy.Bold,
+                        rules.RankedPool(foe).Take(rules.RankedLines), rules.Version), rules);
+                    DuelCore.BestOfThree(a, b, seed, log);
+                    ready += log.Events.Count(e => e.Kind == DuelEventKind.Retort && e.Side == 0);
+                    foreach (DuelEvent e in log.Events)
+                    {
+                        if (e.Kind == DuelEventKind.Hit && e.Side == 0 && e.Effect == ArenaEffect.Groundbreak)
+                            most = System.Math.Max(most, e.Value);
+                    }
+                }
+                return (ready, most);
+            }
+            foreach (string weapon in SharedIds)
+            {
+                (int ready, long groundbreak) now = Read(weapon, Rules);
+                Assert.That(now.ready, Is.Zero, weapon);
+                Assert.That(now.groundbreak, Is.GreaterThan(0).And.LessThan(Read(weapon, ArenaRules.SharedWeapons).groundbreak), weapon);
+                Assert.That(Read(weapon, ArenaRules.SharedWeapons).ready, Is.GreaterThan(0), weapon + " under version 4");
+            }
+            Assert.That(Read(ArenaRules.CinderSaw, Rules).ready, Is.GreaterThan(0));
+        }
+
+        // The rack is gone (docs/63), so nobody can come to own a weapon: every weapon a table gives a hero is every player's, in
+        // both arenas, the older table's Staff and Daggers too. One the hero does not carry is still never fielded.
+        [Test]
+        public void EveryWeaponOfTheTableIsOpenToAPlayerWhoOwnsNone()
+        {
+            var bare = new PlayerProfile(0, null, null, 0);
+            foreach (ArenaRules rules in new[] { ArenaRules.Current, Rules })
+            {
+                foreach (ArenaHero h in rules.Heroes)
+                {
+                    foreach (string weapon in h.WeaponIds)
+                    {
+                        foreach (ArenaBuild build in new[]
+                                 {
+                                     ArenaProfileBuild.Ranked(bare, h.Id, rules.RankedPool(h).Take(rules.RankedLines), ArenaPolicy.Bold, weapon, rules),
+                                     ArenaProfileBuild.Open(bare, h.Id, ArenaPolicy.Bold, weapon, rules)
+                                 })
+                            Assert.That((build.WeaponId, ArenaResolver.Resolve(build, rules).Weapon.Id), Is.EqualTo((weapon, weapon)), h.Id);
+                    }
+                    Assert.That(ArenaProfileBuild.WeaponOf(bare, h.Id, null, rules), Is.EqualTo(h.StartingWeaponId), "nothing asked for: its own");
+                }
+            }
+            Assert.That(ArenaProfileBuild.WeaponOf(bare, ArenaRules.Ilya, ArenaRules.Daggers, Rules), Is.EqualTo(ArenaRules.Staff));
+            Assert.That(ArenaProfileBuild.WeaponOf(bare, "hero_none", ArenaRules.Sword, Rules), Is.Null);
         }
 
         // Who is told why the Mines are not there: the player who owns them or whose stored build held them, under this table alone.

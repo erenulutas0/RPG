@@ -47,8 +47,11 @@ The server fights under one table, `Server:Rules`; the phone must send and use t
 | `shared` | The six heroes with docs/70's shared weapons: research, not for players | 4 | None: `ArenaTables.Named` refuses it |
 
 One object goes everywhere: the handshake, `FightRequest.rulesVersion` and `.rulesHash`, `RankedBuilds.Check` and
-`ArenaResolver.Resolve`. The phone's arena is version 6 since 2026-12-23, so the server it meets must be started with
-`Server:Rules=release`: the default is still `current`, and a phone of today would be turned away by it. Phones not updated get the update screen, and their pending fights are still answered.
+`ArenaResolver.Resolve`. A build may carry any weapon the table gives its hero: the server asks nothing about what a
+player owns, and since 2026-12-23 neither does the phone (`ArenaProfileBuild.WeaponOf`). The phone's arena is version 6
+since 2026-12-23, so the server it meets must be started with `Server:Rules=release`: the default is still `current`,
+and a phone of today would be turned away by it. Phones not updated get the update screen, and their pending fights are
+still answered.
 
 ## How each `CallOutcome` reads, everywhere
 

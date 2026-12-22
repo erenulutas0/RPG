@@ -26,7 +26,7 @@ public sealed class RulesTableTests
         Assert.That(ServerRules.ForMatch(ArenaRules.SharedWeapons.Version, CoreIdentity.Hex(ArenaRules.SharedWeapons.Hash)), Is.SameAs(ArenaRules.SharedWeapons));
         Assert.That(ServerRules.Named(" Release "), Is.SameAs(ArenaRules.FirstRelease));
         Assert.That(ServerRules.Named(ArenaTables.FirstReleaseName), Is.SameAs(ArenaTables.Local(true)), "the phone's table by the server's name");
-        Assert.That(ServerRules.ForMatch(6, "38C7F1D40EDCECE8"), Is.SameAs(ArenaRules.FirstRelease));
+        Assert.That(ServerRules.ForMatch(6, "29E94166E03FADB2"), Is.SameAs(ArenaRules.FirstRelease));
         Assert.That(() => ServerRules.Named("seven"), Throws.ArgumentException);
         Assert.That(ServerRules.ForMatch(ArenaRules.SixHeroes.Version, CoreIdentity.Hex(ArenaRules.SixHeroes.Hash)), Is.SameAs(ArenaRules.SixHeroes));
         Assert.That(ServerRules.ForMatch(2, "0000000000000000"), Is.Null);

@@ -201,6 +201,9 @@ namespace Cryptforge.Arena
         // bursts it.
         public MineBurst MinesBurst { get; private set; }
         public int MineTriggerMilli { get; private set; } = DuelRules.MineTriggerMilli;
+        // docs/74 section 15: Retort's bank fills on the Bastion's own weapon alone, so with a shared one no flare rides on a
+        // strike (as before) and Groundbreak has nothing to cash. The first release's; the older tables fill it on any weapon.
+        public bool BankNeedsOwnWeapon { get; private set; }
         // The six heroes' mechanics and fields: version 3 and the tables built on it.
         public bool IsSixHeroes => Version == SixHeroesVersion || IsSharedWeapons;
         public bool IsSharedWeapons => Version == SharedWeaponsVersion || Version == FirstReleaseVersion;
@@ -464,19 +467,19 @@ namespace Cryptforge.Arena
         }
 
         // docs/74 section 15: the shared weapons' table without the Ember Mines, and the second coefficients. Every number is the
-        // calibration's of 2026-12-23 (ArenaSixHeroesResearch.TheOpenProposals, "six+nomines" from section 13's values with a step
-        // of 0.8 % at most): each knob's identities within half a point of even on its seeds. Orr's damage is held at 0.500.
+        // calibration's of 2026-12-23 (ArenaSixHeroesResearch.TheOpenProposals, "six+nomines+ownbank"): each knob's identities
+        // within 0.7 points of even on its seeds. Orr's damage is held at 0.500.
         private static ArenaRules FirstReleaseTable()
         {
             ArenaRules shared = SharedWeaponsTable();
             var coefficients = new Dictionary<string, (int damage, int health, int withShared)>
             {
-                { Vanguard, (1000, 1000, 890) },
-                { Ilya, (859, 1000, 791) },
-                { Riftblade, (1041, 1000, 1150) },
-                { Bastion, (500, 395, 1327) },
-                { Voltwright, (904, 1000, 889) },
-                { Beaconkeeper, (616, 1000, 869) }
+                { Vanguard, (1000, 1000, 868) },
+                { Ilya, (859, 1000, 787) },
+                { Riftblade, (1035, 1000, 1120) },
+                { Bastion, (500, 365, 1550) },
+                { Voltwright, (926, 1000, 884) },
+                { Beaconkeeper, (631, 1000, 862) }
             };
             var heroes = new List<ArenaHero>();
             foreach (ArenaHero h in shared._heroes)
@@ -491,10 +494,11 @@ namespace Cryptforge.Arena
             foreach (ArenaWeapon w in shared._weapons)
             {
                 if (w.Id != EmberMines)
-                    weapons.Add(w.Id == GravityAnvil ? w.WithCoefficient(895) : w.Id == SearingLance ? w.WithCoefficient(1010) : w);
+                    weapons.Add(w.Id == GravityAnvil ? w.WithCoefficient(930) : w.Id == SearingLance ? w.WithCoefficient(1050) : w);
             }
             var rules = (ArenaRules)shared.MemberwiseClone();
             rules.Version = FirstReleaseVersion;
+            rules.BankNeedsOwnWeapon = true;
             rules._heroes = heroes.ToArray();
             rules._weapons = weapons.ToArray();
             rules.Seal();
@@ -656,6 +660,8 @@ namespace Cryptforge.Arena
             r.MineTriggerMilli = triggerMilli;
         });
 
+        public ArenaRules WithBankOnOwnWeaponAlone() => With(r => r.BankNeedsOwnWeapon = true);
+
         private static T[] Replace<T>(T[] items, T item, Predicate<T> match)
         {
             var copy = (T[])items.Clone();
@@ -742,6 +748,8 @@ namespace Cryptforge.Arena
                 hash = ArenaHash.Mix(hash, w.BurnPermille);
                 hash = ArenaHash.Mix(hash, w.CooldownPermille);
             }
+            if (BankNeedsOwnWeapon)
+                hash = ArenaHash.Mix(hash, 7415);
             // docs/74 sections 13 and 15: the second coefficients (the first release's table) and the research options, mixed in
             // only where one is set, so every older table's input stands.
             foreach (ArenaHero h in _heroes)

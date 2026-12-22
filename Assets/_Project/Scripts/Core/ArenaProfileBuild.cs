@@ -8,22 +8,21 @@ namespace Cryptforge.Core
     // and never written to it - the arena keeps its own save (ArenaSaveData), so the profile, its save and its version are
     // untouched. Ranked takes the identity (the hero, the weapon it carries, its three skills, the policy) and the line
     // types the player picked; open takes the same identity and the gear the profile wears with that weapon, stored as ids
-    // and levels (GearLoadout's pieces: the weapon's own gear and the equipped armour, amulet and ring).
+    // and levels (GearLoadout's pieces: the weapon's own gear and the equipped armour, amulet and ring). Every weapon the
+    // table gives the hero is every player's (docs/74 section 15): nothing here asks what the profile owns.
     public static class ArenaProfileBuild
     {
-        // The weapon the hero fights with: the one asked for when the hero carries it and the profile has it (the starting
-        // weapon always), else the profile's equipped weapon when the hero carries it, else the hero's starting weapon.
+        // The weapon the hero fights with: the one asked for when the hero carries it, else the profile's equipped weapon when
+        // the hero carries it, else the hero's starting weapon.
         public static string WeaponOf(PlayerProfile profile, string heroId, string weaponId = null, ArenaRules rules = null)
         {
             rules = rules ?? ArenaRules.Current;
             ArenaHero hero = rules.Hero(heroId);
-            if (hero == null || profile == null)
-                return hero?.StartingWeaponId;
-            if (Usable(profile, hero, weaponId))
+            if (hero == null)
+                return null;
+            if (hero.Carries(weaponId))
                 return weaponId;
-            if (Usable(profile, hero, profile.EquippedWeaponId))
-                return profile.EquippedWeaponId;
-            return hero.StartingWeaponId;
+            return hero.Carries(profile?.EquippedWeaponId) ? profile.EquippedWeaponId : hero.StartingWeaponId;
         }
 
         public static ArenaBuild Ranked(PlayerProfile profile, string heroId, IEnumerable<ArenaStat> lineTypes,
@@ -72,9 +71,5 @@ namespace Cryptforge.Core
 
         private static ArenaHero Hero(string heroId, ArenaRules rules) =>
             rules.Hero(heroId) ?? rules.Hero(ArenaRules.Vanguard);
-
-        private static bool Usable(PlayerProfile profile, ArenaHero hero, string weaponId) =>
-            !string.IsNullOrEmpty(weaponId) && hero.Carries(weaponId) &&
-            (weaponId == hero.StartingWeaponId || profile.OwnsWeapon(weaponId));
     }
 }

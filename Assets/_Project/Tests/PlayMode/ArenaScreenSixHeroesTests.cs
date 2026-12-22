@@ -145,13 +145,14 @@ namespace Cryptforge.Tests
             for (int i = 0; i < SixHeroes.Length; i++)
                 AssertPlaced((RectTransform)screen.HeroButton(i).transform, 20f + i % 2 * 490f, 230f + i / 2 * 154f, 470f, 144f, SixHeroes[i]);
             AssertPlaced(PageText(screen, "Arena Weapon Heading").rectTransform, 24f, 484f + 222f, 952f, 50f, "the weapon heading");
-            // The Vanguard's three weapons and the two shared ones in one row; the Sword alone is this profile's.
+            // The Vanguard's three weapons and the two shared ones in one row, each open though this profile owns none of them.
             Assert.That(screen.Weapons, Is.EqualTo(new[] { ArenaRules.Sword, ArenaRules.Staff, ArenaRules.Daggers, ArenaRules.GravityAnvil, ArenaRules.SearingLance }));
             for (int i = 0; i < screen.Weapons.Count; i++)
             {
                 AssertPlaced((RectTransform)screen.WeaponButton(i).transform, 20f + i * 195f, 538f + 222f, 180f, 116f, screen.Weapons[i]);
                 Assert.That(screen.WeaponButton(i).gameObject.activeInHierarchy, Is.True, screen.Weapons[i]);
-                Assert.That(screen.WeaponButton(i).interactable, Is.EqualTo(i == 0), screen.Weapons[i]);
+                Assert.That(screen.WeaponButton(i).interactable, Is.True, screen.Weapons[i]);
+                Assert.That(PageText(screen, "Arena Weapon " + i + " Label").text, Is.EqualTo(ArenaText.WeaponName(screen.Weapons[i])), "its name and nothing under it");
             }
             Assert.That(screen.WeaponNote, Is.Empty, "No word on the Mines to a player who never had them.");
             AssertPlaced(PageButton(screen, "Arena Line 0"), 20f, 806f + 222f, 470f, 106f, "the first line");
@@ -180,6 +181,11 @@ namespace Cryptforge.Tests
             for (int i = 0; i < 3; i++)
                 AssertPlaced((RectTransform)screen.WeaponButton(i).transform, 20f + i * 325f, 538f + 222f, 310f, 116f, "Nix's " + screen.Weapons[i]);
             Assert.That(screen.WeaponButton(3).gameObject.activeSelf, Is.False);
+            screen.WeaponButton(1).onClick.Invoke();
+            Assert.That(screen.WeaponId, Is.EqualTo(ArenaRules.GravityAnvil), "A shared weapon is any player's to pick.");
+            Assert.That((screen.RankedBuild().WeaponId, screen.CanContinue), Is.EqualTo((ArenaRules.GravityAnvil, true)));
+            screen.WeaponButton(0).onClick.Invoke();
+            Assert.That(screen.WeaponId, Is.EqualTo(ArenaRules.Daggers));
             Assert.That(screen.Lines.Count, Is.EqualTo(ArenaRules.FirstRelease.RankedLines));
             Assert.That(screen.CanContinue, Is.True);
 
