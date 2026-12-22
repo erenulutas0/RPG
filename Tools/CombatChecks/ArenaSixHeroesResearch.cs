@@ -176,13 +176,179 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/80 h4: with the bleed's clock kept as the game keeps it, Nix's damage alone turned until her own weapon's mean
+        // is even; every other coefficient stands. ARENA_TABLE 3 (the six heroes' eight identities) or 4 (the 26).
+        [Test]
+        public void CalibrateTheRiftblade()
+        {
+            int version = Env("ARENA_TABLE", 3);
+            ArenaBalanceResearch.Identity[] six = SixIdentities();
+            Identities = version == 3 ? six : SharedIdentities();
+            try
+            {
+                ArenaRules r = version == 3 ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
+                var md = new StringBuilder($"# Nix under table {version}\n\n");
+                if (Env("ARENA_PROPOSAL_ONLY", 0) == 0)
+                    r = Calibrate(r, new[] { HeroDamage(ArenaRules.Riftblade, "Nix") }, Seeds(1, Env("ARENA_SIX_SEARCH", 400)), Env("ARENA_SIX_PASSES", 40), md);
+                md.AppendLine().AppendLine($"Nix {r.Hero(ArenaRules.Riftblade).DamagePermille}.").AppendLine();
+                int report = Env("ARENA_SIX_REPORT", 2000);
+                md.Append(Report(r, Play(r, Seeds(1, report)), $"Table {version}, seeds 1-{report}"));
+                if (Env("ARENA_SIX_CONFIRM", 0) == 1)
+                    md.Append(Report(r, Play(r, Seeds(2001, 2000)), $"Table {version}, confirmation, seeds 2001-4000 (once, at the end)"));
+                string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, $"arena-nix-{version}.md"), md.ToString());
+                TestContext.Progress.WriteLine(md.ToString());
+            }
+            finally
+            {
+                Identities = six;
+            }
+        }
+
+        private static readonly string[] SharedIds = { ArenaRules.GravityAnvil, ArenaRules.EmberMines, ArenaRules.SearingLance };
+
+        // docs/74 section 13: a hero's second coefficient, steering the mean of its three shared weapons.
+        private static Knob SharedDamage(string id, string name) => new Knob
+        {
+            Name = name + " shared",
+            Get = r => r.Hero(id).DamageWith(false),
+            Set = (r, v) => r.WithHero(r.Hero(id).WithSharedCoefficients(v, r.Hero(id).SharedHealthPermille)),
+            Steers = x => x.Hero == id && SharedIds.Contains(x.Weapon)
+        };
+
+        // docs/73 task 59: the arena's open proposals (docs/74 section 11, "where a goal misses"), each from the shared weapons'
+        // table as it stands through the same loop: search 1-400, report 1-2000, and with ARENA_SIX_CONFIRM=1 2001-4000 once.
+        // ARENA_PROPOSAL joins the options with '+':
+        //   v4      the table as it stands, no loop
+        //   base    the table through the loop with no option: what the proposals are read against
+        //   six     a second damage coefficient for each hero on the shared weapons (six knobs more)
+        //   none    the shared weapons take no hero damage coefficient (1.000 for everyone, skills and burn with it)
+        //   whole   the shared weapons take no hero coefficient at all: Orr's health is 1.000 with them too
+        //   step    a mine bursts only on a foe that walks onto it armed (off it, then on it)
+        //   walk    a mine bursts only under a foe that is walking
+        //   nearN   a mine bursts with the foe within N milli-units, not 800
+        //   orrN    Orr's damage held at N per mille (his health is a knob in every loop)
+        //   nomines the Mines stay out of the arena: 20 identities, the Mines' knob gone
+        // ARENA_PROPOSAL_ONLY=1 skips the loop: the options on v4's own coefficients.
+        [Test]
+        public void TheOpenProposals()
+        {
+            var watch = Stopwatch.StartNew();
+            string proposal = Environment.GetEnvironmentVariable("ARENA_PROPOSAL") ?? "v4";
+            ArenaBalanceResearch.Identity[] six = SixIdentities();
+            Identities = SharedIdentities();
+            try
+            {
+                ArenaRules r = ArenaRules.SharedWeapons;
+                var knobs = new List<Knob>
+                {
+                    HeroDamage(ArenaRules.Riftblade, "Nix"), HeroHealth(ArenaRules.Bastion, "Orr"), HeroDamage(ArenaRules.Voltwright, "Tess"),
+                    HeroDamage(ArenaRules.Beaconkeeper, "Sable"), WeaponDamage(ArenaRules.GravityAnvil, "Anvil"),
+                    WeaponDamage(ArenaRules.EmberMines, "Mines"), WeaponDamage(ArenaRules.SearingLance, "Lance")
+                };
+                MineBurst burst = MineBurst.Near;
+                int near = DuelRules.MineTriggerMilli;
+                foreach (string option in proposal.Split('+'))
+                {
+                    if (option == "six")
+                    {
+                        foreach ((string id, string name) in HeroNames)
+                        {
+                            r = r.WithHero(r.Hero(id).WithSharedCoefficients(1000, 0));
+                            knobs.Add(SharedDamage(id, name));
+                        }
+                    }
+                    else if (option == "none" || option == "whole")
+                    {
+                        foreach ((string id, string _) in HeroNames)
+                            r = r.WithHero(r.Hero(id).WithSharedCoefficients(1000, option == "whole" ? 1000 : 0));
+                    }
+                    else if (option == "nomines")
+                    {
+                        Identities = Identities.Where(x => x.Weapon != ArenaRules.EmberMines).ToArray();
+                        knobs.RemoveAll(k => k.Name == "Mines");
+                    }
+                    else if (option == "step")
+                        burst = MineBurst.SteppedOnto;
+                    else if (option == "walk")
+                        burst = MineBurst.Walking;
+                    else if (option.StartsWith("near", StringComparison.Ordinal))
+                        near = int.Parse(option.Substring(4), CultureInfo.InvariantCulture);
+                    else if (option.StartsWith("orr", StringComparison.Ordinal))
+                        r = r.WithHero(r.Hero(ArenaRules.Bastion).WithCoefficients(int.Parse(option.Substring(3), CultureInfo.InvariantCulture), r.Hero(ArenaRules.Bastion).HealthPermille));
+                    else if (option != "v4" && option != "base")
+                        throw new ArgumentException("No such proposal option: " + option);
+                }
+                if (burst != MineBurst.Near || near != DuelRules.MineTriggerMilli)
+                    r = r.WithMines(burst, near);
+
+                var md = new StringBuilder();
+                md.AppendLine($"# {proposal}").AppendLine();
+                if (proposal != "v4" && Env("ARENA_PROPOSAL_ONLY", 0) == 0)
+                    r = Calibrate(r, knobs.ToArray(), Seeds(1, Env("ARENA_SIX_SEARCH", 400)), Env("ARENA_SIX_PASSES", 40), md);
+                md.AppendLine().AppendLine("Coefficients: " + string.Join(", ", knobs.Select(k => $"{k.Name} {k.Get(r)}")) + ".").AppendLine();
+                int report = Env("ARENA_SIX_REPORT", 2000);
+                md.Append(Report(r, Play(r, Seeds(1, report)), $"{proposal}, seeds 1-{report}"));
+                if (Env("ARENA_SIX_CONFIRM", 0) == 1)
+                    md.Append(Report(r, Play(r, Seeds(2001, 2000)), $"{proposal}, confirmation, seeds 2001-4000 (once, at the end)"));
+                md.AppendLine($"{watch.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s on {Threads} threads.");
+                string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, $"arena-proposal-{proposal}.md"), md.ToString());
+                TestContext.Progress.WriteLine(md.ToString());
+            }
+            finally
+            {
+                Identities = six;
+            }
+        }
+
+        // docs/74 section 13: how many mines each rule sets off, over every build with the Mines against opponents drawn from
+        // the whole field, on v4's coefficients. ARENA_MINE_SEEDS (40).
+        [Test]
+        public void HowOftenAMineBursts()
+        {
+            var md = new StringBuilder("| Rule | Matches | Laid a match | Burst a match | Burst of the laid |\n|---|---|---|---|---|\n");
+            foreach ((string name, MineBurst burst, int near) in new[]
+                     {
+                         ("near, 800 (v4)", MineBurst.Near, 800), ("near, 400", MineBurst.Near, 400), ("near, 200", MineBurst.Near, 200),
+                         ("walking, 800", MineBurst.Walking, 800), ("stepped onto, 800", MineBurst.SteppedOnto, 800), ("stepped onto, 400", MineBurst.SteppedOnto, 400)
+                     })
+            {
+                ArenaRules rules = ArenaRules.SharedWeapons.WithMines(burst, near);
+                ArenaFighter[][] field = SharedIdentities().Select(x => ArenaBalanceResearch.Builds(rules, x).Select(b => ArenaResolver.Resolve(b, rules)).ToArray()).ToArray();
+                ArenaFighter[] miners = field.SelectMany(f => f).Where(f => f.Weapon.Id == ArenaRules.EmberMines).ToArray();
+                int seeds = Env("ARENA_MINE_SEEDS", 40);
+                long laid = 0, bursts = 0;
+                Parallel.For(0, miners.Length * seeds, new ParallelOptions { MaxDegreeOfParallelism = Threads }, i =>
+                {
+                    ArenaRandom dice = ArenaRandom.Stream(i, Purpose, 3);
+                    ArenaFighter[] foes = field[dice.NextBelow(field.Length)];
+                    var log = new DuelLog();
+                    DuelCore.BestOfThree(miners[i / seeds], foes[dice.NextBelow(foes.Length)], dice.NextSeed(), log);
+                    System.Threading.Interlocked.Add(ref laid, log.Events.Count(e => e.Side == 0 && e.Kind == DuelEventKind.MineLaid));
+                    System.Threading.Interlocked.Add(ref bursts, log.Events.Count(e => e.Side == 0 && e.Kind == DuelEventKind.Hit && e.Effect == ArenaEffect.Mines));
+                });
+                double matches = miners.Length * seeds;
+                md.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2:0.0} | {3:0.00} | {4:0.0} % |", name, matches, laid / matches, bursts / matches, 100.0 * bursts / laid));
+            }
+            TestContext.Progress.WriteLine(md.ToString());
+            string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+            Directory.CreateDirectory(output);
+            File.WriteAllText(Path.Combine(output, "arena-mine-bursts.md"), md.ToString());
+        }
+
         // The loop over any knobs: each moved toward an even mean of the identities it steers, with Calibrate's damped
         // multiplicative step (at most 15 % a pass, halved each time its identities cross even). Settled when every knob's
-        // identities are within a point of even.
+        // identities are within a point of even. The pass whose furthest knob lies nearest even is the answer, not the step
+        // after it: 1 % of a coefficient moves an identity by five points (docs/74 section 14).
         private static ArenaRules Calibrate(ArenaRules r, Knob[] knobs, int[] seeds, int passes, StringBuilder md)
         {
             var limit = knobs.Select(_ => 0.15).ToArray();
             var side = new int[knobs.Length];
+            ArenaRules best = r;
+            double nearest = double.MaxValue;
             md.AppendLine("| Pass | " + string.Join(" | ", knobs.Select(k => k.Name)) + " | Knobs' means | Best / worst build |");
             md.AppendLine("|---|" + string.Join("|", knobs.Select(_ => "---")) + "|---|---|");
             for (int pass = 0; pass < passes; pass++)
@@ -192,6 +358,12 @@ namespace Cryptforge.Tests
                 md.AppendLine($"| {pass} | {string.Join(" | ", knobs.Select(k => k.Get(r)))} | {string.Join(", ", means.Select(P))} | " +
                               $"{P(f.Share.Max())} / {P(f.Share.Min())} |");
                 bool settled = true;
+                double furthest = means.Max(m => Math.Abs(m - 0.5));
+                if (furthest < nearest)
+                {
+                    nearest = furthest;
+                    best = r;
+                }
                 for (int i = 0; i < knobs.Length; i++)
                 {
                     double mean = Math.Min(0.995, Math.Max(0.005, means[i]));
@@ -207,7 +379,7 @@ namespace Cryptforge.Tests
                 if (settled)
                     break;
             }
-            return r;
+            return best;
         }
 
         private static readonly string[] Knobs = { ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper };
@@ -368,6 +540,19 @@ namespace Cryptforge.Tests
                           (outside.Count > 0 ? ": " + string.Join("; ", outside) : "") + ".").AppendLine();
             int best = Array.IndexOf(f.Share, f.Share.Max());
             md.AppendLine($"Best build {P(f.Share[best])} ({Describe(f.Builds[best], rules)}); worst {P(f.Share.Min())}; the bar is 60 %.").AppendLine();
+            double[] means = Enumerable.Range(0, n).Select(x => IdentityMean(f, x)).ToArray();
+            double[] middles = f.Lengths.Select(l => l.OrderBy(v => v).ElementAt(l.Count / 2)).ToArray();
+            md.AppendLine($"Pairs inside {n * (n - 1) / 2 - outside.Count}; identities inside 45-55 % {means.Count(v => v >= 0.45 && v <= 0.55)} of {n}; " +
+                          $"builds over 60 % {f.Share.Count(v => v > 0.6)}, under 40 % {f.Share.Count(v => v < 0.4)} of {f.Share.Length}; " +
+                          $"round P50 inside 20-40 s {middles.Count(v => v >= 20 && v <= 40)} of {n}.").AppendLine();
+            // How far apart the heroes stand with one weapon in hand (the weapons more than one identity carries).
+            foreach (IGrouping<string, int> g in Enumerable.Range(0, n).GroupBy(x => Identities[x].Weapon).Where(g => g.Count() > 1))
+            {
+                int[] byMean = g.OrderBy(x => means[x]).ToArray();
+                md.AppendLine($"- {rules.Weapon(g.Key).Name}: {P(means[byMean[0]])} ({Identities[byMean[0]].Name}) to {P(means[byMean[^1]])} ({Identities[byMean[^1]].Name}), " +
+                              $"{((means[byMean[^1]] - means[byMean[0]]) * 100).ToString("0.0", CultureInfo.InvariantCulture)} points apart");
+            }
+            md.AppendLine();
             md.AppendLine("| Line type | Builds carrying it | Their mean | Without it (where it could be) | Their mean | Gap |");
             md.AppendLine("|---|---|---|---|---|---|");
             for (int i = 0; i < ArenaGearTable.StatCount; i++)

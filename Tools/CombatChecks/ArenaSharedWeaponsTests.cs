@@ -13,8 +13,8 @@ namespace Cryptforge.Tests
     {
         // ArenaRules.SharedWeapons's hash and the XOR of the pinned batch's fingerprints under it (research's table: write
         // the new values here when it moves).
-        private const ulong PinnedHash = 0x072A45A363A33FE6UL;
-        private const ulong PinnedFingerprint = 0x070343BD7FA4253AUL;
+        private const ulong PinnedHash = 0xFE6AA0364D797A53UL;
+        private const ulong PinnedFingerprint = 0x83488B09FD2F6F9CUL;
 
         private static ArenaRules Shared => ArenaRules.SharedWeapons;
 
@@ -273,7 +273,7 @@ namespace Cryptforge.Tests
             (int dazed, int slowed) Read(ArenaRules rules)
             {
                 int dazed = 0, slowed = 0;
-                foreach ((ArenaFighter a, ArenaFighter b, int seed) in AgainstNix(rules, 4))
+                foreach ((ArenaFighter a, ArenaFighter b, int seed) in AgainstNix(rules, 24))
                 {
                     var log = new DuelLog();
                     DuelCore.BestOfThree(a, b, seed, log);
@@ -355,6 +355,77 @@ namespace Cryptforge.Tests
                 }
             }
             Assert.That(laid, Is.GreaterThan(0));
+        }
+
+        // docs/74 section 13: the research options are off in every table, and each that is set makes a table of its own.
+        [Test]
+        public void TheResearchOptionsAreOffAndNeverShareAHash()
+        {
+            foreach (ArenaRules table in new[] { ArenaRules.Current, ArenaRules.SixHeroes, Shared })
+            {
+                Assert.That(table.Heroes.All(h => h.SharedDamagePermille == 0 && h.SharedHealthPermille == 0), Is.True);
+                Assert.That((table.MinesBurst, table.MineTriggerMilli), Is.EqualTo((MineBurst.Near, DuelRules.MineTriggerMilli)));
+            }
+            Assert.That(Shared.WithMines(MineBurst.Near, DuelRules.MineTriggerMilli).Hash, Is.EqualTo(PinnedHash));
+            ArenaHero sable = Shared.Hero(ArenaRules.Beaconkeeper), orr = Shared.Hero(ArenaRules.Bastion);
+            ulong[] hashes =
+            {
+                Shared.Hash, Shared.WithMines(MineBurst.SteppedOnto, DuelRules.MineTriggerMilli).Hash, Shared.WithMines(MineBurst.Near, 400).Hash,
+                Shared.WithMines(MineBurst.Walking, 400).Hash, Shared.WithMines(MineBurst.SteppedOnto, 400).Hash, Shared.WithHero(sable.WithSharedCoefficients(1000, 0)).Hash,
+                Shared.WithHero(sable.WithSharedCoefficients(0, 1000)).Hash, Shared.WithHero(orr.WithSharedCoefficients(1000, 0)).Hash
+            };
+            Assert.That(hashes, Is.Unique);
+        }
+
+        // The second coefficients price a hero with a shared weapon alone: its own weapon's duels do not move.
+        [Test]
+        public void ASecondCoefficientTouchesTheSharedWeaponsAlone()
+        {
+            ArenaRules priced = Shared.Heroes.Aggregate(Shared, (r, h) => r.WithHero(h.WithSharedCoefficients(700, 600)));
+            int moved = 0;
+            foreach ((ArenaFighter a, ArenaFighter b, int seed) in SharedAgainstOwn(1))
+            {
+                ArenaFighter own = ArenaResolver.Resolve(b.Build, priced), shared = ArenaResolver.Resolve(a.Build, priced);
+                Assert.That(DuelCore.BestOfThree(own, own, seed).Fingerprint, Is.EqualTo(DuelCore.BestOfThree(b, b, seed).Fingerprint), b.Hero.Id);
+                if (DuelCore.BestOfThree(shared, own, seed).Fingerprint != DuelCore.BestOfThree(a, b, seed).Fingerprint)
+                    moved++;
+            }
+            Assert.That(moved, Is.GreaterThan(0));
+        }
+
+        // The walk: a mine bursts under a foe whose last Move says it is walking, and never under one that stands and trades.
+        [Test]
+        public void AMineThatNeedsAWalkingFoeSparesTheOneThatStands()
+        {
+            ArenaRules rules = Shared.WithMines(MineBurst.Walking, DuelRules.MineTriggerMilli);
+            int bursts = 0, standing = 0;
+            foreach ((ArenaFighter a, ArenaFighter b, int seed) in SharedAgainstOwn(2))
+            {
+                if (a.Weapon.Id != ArenaRules.EmberMines)
+                    continue;
+                foreach (bool walk in new[] { true, false })
+                {
+                    var log = new DuelLog();
+                    DuelCore.BestOfThree(walk ? ArenaResolver.Resolve(a.Build, rules) : a, walk ? ArenaResolver.Resolve(b.Build, rules) : b, seed, log);
+                    int step = 0;
+                    foreach (DuelEvent e in log.Events)
+                    {
+                        if (e.Side == 1 && e.Kind == DuelEventKind.RoundStart)
+                            step = 0;
+                        else if (e.Side == 1 && e.Kind == DuelEventKind.Move)
+                            step = e.Extra;
+                        else if (e.Side == 0 && e.Kind == DuelEventKind.Hit && e.Effect == ArenaEffect.Mines && walk)
+                        {
+                            Assert.That(step, Is.Not.Zero, $"{a.Hero.Id} v {b.Hero.Id}, seed {seed}, tick {e.Tick}");
+                            bursts++;
+                        }
+                        else if (e.Side == 0 && e.Kind == DuelEventKind.Hit && e.Effect == ArenaEffect.Mines && step == 0)
+                            standing++;
+                    }
+                }
+            }
+            Assert.That(bursts, Is.GreaterThan(0));
+            Assert.That(standing, Is.GreaterThan(0), "v4's mines burst under a standing foe");
         }
 
         [Test]

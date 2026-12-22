@@ -7,8 +7,7 @@ using NUnit.Framework;
 
 namespace Cryptforge.Tests
 {
-    // docs/80 section (h) (docs/73 task 63 b): the arena's save, its local ladder and its rules, attacked. The [Explicit]
-    // tests are defects left open, because their fix moves a pinned table: they fail until the lead takes it.
+    // docs/80 section (h) (docs/73 task 63 b): the arena's save, its local ladder and its rules, attacked.
     public sealed class CodeReviewArenaTests
     {
         private static string Put(string json, string key, string value, int which = 0)
@@ -98,12 +97,12 @@ namespace Cryptforge.Tests
             Assert.That(ArenaSaveJson.Version(Deep(1_000_000)), Is.Zero);
         }
 
-        // ---- Open: the fix moves version 3's and version 4's pins ----
+        // ---- Fixed in versions 3 and 4 (h4, h5) and in version 5 (h6) ----
 
         // h4: docs/74 section 2 has the Riftblade's Bleed "the same" as the game's, where a pooled bleed keeps its own clock
-        // (BleedState.Wound): it pays every half second whatever wounds join it. The lane sets the clock back at each wound,
+        // (BleedState.Wound): it pays every half second whatever wounds join it. The lane set the clock back at each wound,
         // so quick crits put every payment off.
-        [Test, Explicit("Open (docs/80 h4): the fix moves v3's and v4's pins and the Riftblade's calibration.")]
+        [Test]
         public void APooledBleedKeepsItsClock([Values(3, 4)] int version)
         {
             ArenaRules rules = version == 3 ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
@@ -141,12 +140,12 @@ namespace Cryptforge.Tests
             Assert.That(late, Is.Zero, $"of {paid} payments, those later than half a second after the last");
         }
 
-        // h5: since task 41 a blow turned away neither pins, nor dazes, nor slows (table v4), but Ember Memory's stack is
-        // lit as the strike is queued, turned or not.
-        [Test, Explicit("Open (docs/80 h5): the fix moves v4's pin.")]
-        public void ATurnedStrikeLightsNoEmber()
+        // h5: since task 41 a blow turned away neither pins, nor dazes, nor slows (table v4), but Ember Memory's stack was
+        // lit as the strike was queued, turned or not.
+        [Test]
+        public void ATurnedStrikeLightsNoEmber([Values(3, 4)] int version)
         {
-            ArenaRules rules = ArenaRules.SharedWeapons;
+            ArenaRules rules = version == 3 ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
             ArenaFighter nix = Fighter(rules, ArenaRules.Riftblade, ArenaRules.Daggers), ilya = Fighter(rules, ArenaRules.Ilya, ArenaRules.Staff);
             int lit = 0, turnedAway = 0;
             for (int seed = 0; seed < 40; seed++)
@@ -169,19 +168,24 @@ namespace Cryptforge.Tests
         }
 
         // h6: the offers' cards read the gear's power index, damage times health, and the lane also reads three lines the
-        // index does not: burn damage, ability cooldown and move speed. Gear of nothing but those is "level" with no gear.
-        [Test, Explicit("Open (docs/80 h6): the index and the chance's table are version 2's.")]
-        public void TheOffersCardCountsEveryLineTheLaneReads()
+        // index does not: burn damage, ability cooldown and move speed. Gear of nothing but those is "level" with no gear
+        // in version 2, which stays as it is for its saves and logs; version 5's index counts them. A worth is a hero's, over
+        // its weapons and both policies, so the cards are read over them too (the careful Sword alone wins 44.9 % of 49.9).
+        [TestCase(ArenaRules.Vanguard)]
+        [TestCase(ArenaRules.Ilya)]
+        public void TheOffersCardCountsEveryLineTheLaneReads(string hero)
         {
-            ArenaRules rules = ArenaRules.Current;
+            ArenaRules rules = ArenaRules.FullIndex;
             ArenaStat[] free = { ArenaStat.BurnDamage, ArenaStat.AbilityCooldown, ArenaStat.MoveSpeed };
             List<ArenaGearPiece> gear = Enumerable.Range(0, 4)
                 .Select(slot => new ArenaGearPiece(slot, 0, free.Select(stat => new ArenaGearLine(stat, ArenaGearTable.TierCount)).ToArray())).ToList();
-            ArenaBuild player = ArenaBuild.Open(ArenaRules.Vanguard, ArenaRules.Sword, rules.Hero(ArenaRules.Vanguard).SkillIds, ArenaPolicy.Careful, gear);
-            ArenaFighter mine = ArenaResolver.Resolve(player, rules);
+            ArenaBuild[] players = rules.Hero(hero).WeaponIds.SelectMany(weapon => new[] { ArenaPolicy.Careful, ArenaPolicy.Bold }
+                .Select(policy => ArenaBuild.Open(hero, weapon, rules.Hero(hero).SkillIds, policy, gear))).ToArray();
             int fights = 0, wins = 0, card = 0;
-            for (int seed = 1; seed <= 400; seed++)
+            for (int seed = 1; seed <= 600; seed++)
             {
+                ArenaBuild player = players[seed % players.Length];
+                ArenaFighter mine = ArenaResolver.Resolve(player, rules);
                 foreach (ArenaOpenOffer offer in ArenaLadder.OpenOffers(ArenaLadder.NewSave(seed, rules), player, rules))
                 {
                     fights++;
@@ -191,7 +195,36 @@ namespace Cryptforge.Tests
                 }
             }
             double won = 100.0 * wins / fights, promised = card / 10.0 / fights;
-            Assert.That(won, Is.EqualTo(promised).Within(5.0), $"power {mine.GearPower}: won {won:0.0} %, the cards said {promised:0.0} %");
+            Assert.That(won, Is.EqualTo(promised).Within(5.0), $"{hero}: won {won:0.0} %, the cards said {promised:0.0} %");
+        }
+
+        // h6: version 5 is version 2 but for the cards: the same fights to the event, the same power for gear without the
+        // three lines, and the two that win
+        // fights counted: the burn for the hero that burns, the cooldown for the Vanguard.
+        [Test]
+        public void TheFullIndexMovesNoFight()
+        {
+            ArenaRules old = ArenaRules.Current, full = ArenaRules.FullIndex;
+            Assert.That((old.Version, full.Version), Is.EqualTo((ArenaRules.ShippedVersion, ArenaRules.FullIndexVersion)));
+            Assert.That(ArenaTables.Local(false), Is.SameAs(old), "the phone's table");
+            for (int i = 0; i < 40; i++)
+            {
+                ArenaBuild a = ArenaRivals.Open(3, i, i * 100), b = ArenaRivals.Open(3, 100 + i, 4000 - i * 100);
+                Assert.That(DuelCore.BestOfThree(ArenaResolver.Resolve(a, full), ArenaResolver.Resolve(b, full), i).Fingerprint,
+                    Is.EqualTo(DuelCore.BestOfThree(ArenaResolver.Resolve(a, old), ArenaResolver.Resolve(b, old), i).Fingerprint));
+                Assert.That(ArenaResolver.Resolve(a, full).GearPower, Is.EqualTo(ArenaResolver.Resolve(a, old).GearPower));
+            }
+            int Power(ArenaRules rules, string hero, ArenaStat stat)
+            {
+                var gear = new[] { new ArenaGearPiece(0, 0, new[] { new ArenaGearLine(stat, ArenaGearTable.TierCount) }) };
+                ArenaHero h = rules.Hero(hero);
+                return ArenaResolver.Resolve(ArenaBuild.Open(h.Id, h.StartingWeaponId, h.SkillIds, ArenaPolicy.Careful, gear), rules).GearPower;
+            }
+            Assert.That(Power(old, ArenaRules.Ilya, ArenaStat.BurnDamage), Is.Zero);
+            Assert.That(Power(full, ArenaRules.Ilya, ArenaStat.BurnDamage), Is.Positive);
+            Assert.That(Power(full, ArenaRules.Vanguard, ArenaStat.BurnDamage), Is.Zero);
+            Assert.That(Power(full, ArenaRules.Vanguard, ArenaStat.AbilityCooldown), Is.Positive);
+            Assert.That(Power(full, ArenaRules.Vanguard, ArenaStat.MoveSpeed), Is.Zero, "a chaser and a kiter gain nothing from it (measured)");
         }
 
         private static ArenaFighter Fighter(ArenaRules rules, string hero, string weapon)

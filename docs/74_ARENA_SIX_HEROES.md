@@ -179,6 +179,9 @@ log. A bleed's or a zone's tick carries its own amount, so the view never re-der
 
 ## 10. The balance (23c, 2026-12-15)
 
+**Section 14 replaces Nix's numbers here** (2026-12-22): her bleed was not the game's. Her coefficient is 1.044, and all eight
+identities now stand within 45-55 % of the field.
+
 `Tools/CombatChecks/ArenaSixHeroesResearch.Calibrate` runs docs/55 10.4's calibration loop over 8 identities:
 - the Vanguard with the Sword, the Staff and the Daggers;
 - Ilya with the Staff;
@@ -259,6 +262,8 @@ Without it, Tess has no answer to anyone, so it stays at 250.
 
 
 ## 11. The shared weapons in the lane (tasks 37 and 41)
+
+**Section 14 replaces Nix's numbers and both tables' pins here** (2026-12-22).
 
 **The table.** `ArenaRules.SharedWeapons` is version 4: the six-hero table with docs/70's three shared weapons, which every hero carries
 beside its own. Task 37 built it (2026-12-16). The lead's review of it found three faults: every new hero's passive fired on any weapon,
@@ -664,3 +669,163 @@ hero's hint was cut, the heroes were small or missing, and nothing said what a h
 **Written, not run:** PlayMode `TheSwitchShowsSixHeroCards...` (the new places, tags and portraits) and
 `WithAllSixLoadedAndLockedEveryLabelFitsInBothLanguages`, the state the earlier fit check never reached. **Run:**
 `ArenaViewTextTests.EachOfTheSixHeroesHasItsRoleAndItsReach` in Tools/CombatChecks.
+
+## 13. The open proposals, read (docs/73 task 59, 2026-12-22)
+
+Section 11's "where a goal misses" left three proposals untried. This section tries them. **Nothing ships from it:** each
+option is a research field that no table sets, and with all of them off no pin moves. (v3's and v4's pins did move the same night,
+for section 14's fix.) Which one to take is the owner's choice.
+
+### What a player would feel (written before the reads)
+
+| Proposal | In one line |
+|---|---|
+| `six`: a second damage coefficient for each hero on the shared weapons | "I found an Anvil and my Sable can fight with it": today the hero decides whether a shared weapon is any good, not the weapon |
+| `none`: the shared weapons take no hero damage coefficient | "An Anvil hits as hard in anyone's hands": the simplest rule to say to a player, with no hidden price |
+| `whole`: no hero coefficient at all with them, Orr's health too | The same, and Orr feels like the heavy one again when he picks up an Anvil, not like the hero that falls first |
+| `step`: a mine bursts only on a foe that walks onto it armed | "It is a trap: whoever steps on it pays". Today it goes off under anyone who stands still to trade blows, so it plays as a second sword |
+| `walk`: a mine bursts under a foe that is walking, and spares one that stands | "Keep still among the mines": the nearest rule to `step` that can fire, since nobody in the lane walks back |
+| `nearN`: a shorter trigger | "It went off because he stood on it, not because he was near it": the burst looks fair |
+| `orr300`: Orr's damage at 0.3 against 0.5, his health free | "Orr is slow and hard to kill": at 0.5 he hits hard and falls in 12 s, which is not the hero on his card |
+
+**In the lane nobody steers.** The fighters walk by their weapon's role, so "stand still among the mines" is not a choice a
+player makes. A melee pair stands, a kiter walks backwards, and that is all.
+
+### How they were read
+
+Each option goes through `ArenaSixHeroesResearch.TheOpenProposals` (`ARENA_PROPOSAL=six`, `none`, `whole`, `step`, `walk`, `near200`,
+`orr300`, joined with `+`). It is 23c's loop, mended (section 14): search seeds 1-400, at most 16 passes, report 1-2000, and
+the confirmation on 2001-4000 once. The field is section 11's: 600 builds of 26 identities. All rows have the game's bleed
+(section 14). `base` is v4 through the same loop with no option; a proposal's gain is its distance from `base`, not from v4.
+
+### The proposals against v4 (seeds 1-2000; the confirmation in brackets where it differs)
+
+| Table | Pairs inside 45-55 %, of 325 | Identities inside, of 26 | Builds over 60 %, of 600 (best) | Round P50 inside 20-40 s, of 26 | Heroes apart with the Anvil / the Mines / the Lance, points |
+|---|---|---|---|---|---|
+| v4 as it stands | 20 (18) | 9 (8) | 200 (98.3 %) | 8 | 73 / 88 / 73 |
+| `base` | 20 (19) | 9 | 200 (98.7 %) | 8 (7) | 73 / 89 / 74 |
+| `six` | **32 (27)** | 13 (14) | 127 (86.6 %) | 10 | **31 / 65 / 31** |
+| `none` | 14 (16) | 16 (17) | 120 (93.8 %) | 10 | 72 / 85 / 73 |
+| `whole` | 15 (16) | 8 | 160 (97.9 %) | 14 | 89 / 87 / 88 |
+| `near200` | 23 (22) | 8 | 200 (98.0 %) | 7 | 74 / 87 / 77 |
+| `walk` | 12 | 5 | 240 (95.4 %) | 15 | 55 / 84 / 72 |
+| `step`, no loop | 15 (14) | 2 | 294 (92.1 %) | 14 | 63 / 18 / 63 |
+| `orr300` | 21 | 9 | 202 (98.7 %) | **15** | 72 / 91 / 73 |
+| `six+orr300` | **41 (39)** | 10 | 178 (85.3 %) | **18** | 33 / 58 / 36 |
+
+**Without the Mines (`nomines`): not one of the asked proposals, and thought of after `six` was read,** because what `six` left was mostly
+the Mines. The player's line, so written late: "the mines are for the dungeon; the arena is blade against blade". The field is smaller
+here (20 identities, 190 pairs, 460 builds), so read these rows against each other, not as counts against the table above.
+
+| Table | Pairs inside, of 190 | Identities inside, of 20 | Builds over 60 %, of 460 (best) | Round P50 inside 20-40 s, of 20 | Heroes apart with the Anvil / the Lance |
+|---|---|---|---|---|---|
+| `base+nomines` | 14 (15) | 8 | 160 (91.2 %) | 8 | 82 / 83 |
+| `six+nomines` | 22 (24) | **17 (18)** | **0 (0)** (58.9 %) | 11 | **8 / 5** |
+| `six+orr300+nomines` | 22 | 16 | 11 (9) (63.2 %) | **15** | 10 / 8 |
+
+Taking the Mines out alone does nothing; the coefficients do the work, and the Mines were what kept them from it.
+Neither loop met its own bar (every knob within 1 point) in 16 passes: `six+nomines` stopped within 3.0 points on its worst knob,
+`six+orr300+nomines` about 4 off, so part of the second's gap may be the loop's and not `orr300`'s.
+
+| Coefficient | Nix | Orr's health (damage) | Tess | Sable | Anvil / Lance | With a shared weapon: V / Ilya / Nix / Orr / Tess / Sable |
+|---|---|---|---|---|---|---|
+| `six+nomines` | 1.037 | 0.396 (0.5) | 0.907 | 0.619 | 0.898 / 1.006 | 0.887 / 0.794 / 1.146 / 1.329 / 0.890 / 0.873 |
+| `six+orr300+nomines` | 1.047 | 0.560 (0.3) | 0.900 | 0.621 | 0.853 / 0.974 | 0.921 / 0.810 / 1.216 / 0.982 / 0.911 / 0.905 |
+
+No line type is a must-pick in any row: a carrier's gap is -3.0 to +1.0 points.
+
+| Coefficient | v4 | `base` | `six` | `none` | `whole` | `near200` | `walk` | `orr300` | `six+orr300` |
+|---|---|---|---|---|---|---|---|---|---|
+| Nix's damage | 0.999 | 1.023 | 1.031 | 1.031 | 1.020 | 1.033 | 0.369 | 1.026 | 1.023 |
+| Orr's health (damage) | 0.356 (0.5) | 0.362 (0.5) | 0.391 (0.5) | 0.378 (0.5) | 0.375 (0.5) | 0.359 (0.5) | 0.230 (0.5) | 0.568 (0.3) | 0.571 (0.3) |
+| Tess's damage | 0.960 | 0.971 | 0.917 | 0.897 | 0.914 | 0.952 | 0.333 | 0.939 | 0.890 |
+| Sable's damage | 0.649 | 0.651 | 0.621 | 0.618 | 0.630 | 0.658 | 0.216 | 0.636 | 0.616 |
+| Anvil / Mines / Lance | 0.958 / 1.048 / 1.078 | 0.993 / 1.083 / 1.116 | 0.856 / 0.933 / 0.955 | 0.759 / 0.827 / 0.855 | 0.743 / 0.818 / 0.841 | 1.000 / 1.128 / 1.107 | 0.782 / 8.527 / 0.938 | 0.981 / 1.081 / 1.101 | 0.847 / 0.930 / 0.945 |
+| With a shared weapon: V / Ilya / Nix / Orr / Tess / Sable | their own | their own | 0.894 / 0.852 / 1.222 / 0.757 / 0.941 / 0.931 | 1.000 for all | 1.000 for all, Orr's health too | their own | their own | their own | 0.892 / 0.850 / 1.230 / 0.531 / 0.911 / 0.933 |
+
+### What each one does
+
+- **`six` is the only one that shrinks the first miss.** The heroes stand 31 points apart with the Anvil and the Lance, not 73, and
+  no build is past 87 %. The Mines stay 65 apart. With one number for three weapons, the loop balances a hero's mean over
+  them: the Vanguard and Orr win 80 % with the Mines and 34-37 % with the other two. The loop ended in a two-step cycle; every knob was within
+  2.2 points of even.
+- **`none` moves the miss to other heroes.** More identities stand inside, but Ilya wins 87 % with the Anvil and the Lance (her
+  burn is full there, 0.859 elsewhere), Nix 14 %, and Orr wins 93 % with the Mines.
+- **`whole` is worse than `none`.** Orr at full health wins 94 % with every shared weapon.
+- **The Mines' rules do not help, and the reason is the lane.** `HowOftenAMineBursts` counts over the whole field (5,600 matches a row, before section 14's fix):
+
+  | What sets a mine off | Mines laid a match | Burst |
+  |---|---|---|
+  | near, 800 (v4) | 38.0 | 97.2 % |
+  | near, 400 | 38.2 | 94.1 % |
+  | near, 200 | 38.2 | 93.4 % |
+  | walking, 800 | 68.6 | 6.6 % |
+  | stepped onto, 800 | 74.3 | 0.1 % |
+  | stepped onto, 400 | 74.1 | 1.1 % |
+
+  - **A shorter trigger changes nothing.** The mine is laid under the foe and arms in 0.3 s, so the foe is still on it.
+  - **`step`: a mine that waits for a foe to walk back onto it never goes off.** Nobody in the lane walks back.
+  - **`walk` was tried as the nearest rule that can fire.** It has no price: at 8.5 times the damage the Mines still win 33 %, the loop
+    did not settle in 16 passes, the shipped identities rise to 78 %, and some rounds run to the 90 s limit.
+- **`orr300` mends the rounds and costs little.** Orr with his Saw lasts 20.5 s, not 12.0 s, at a health of 0.568. 15 identities are inside
+  20-40 s, not 8. The pairs do not move (21 against 20). His long fights with the Anvil and the Lance have a P90 of 40-41 s.
+
+### The recommendation, ranked (the choice is the owner's)
+
+1. **`six`, with the Mines left out of the arena until they have a rule of their own** (`six+nomines`). The only table read here with no
+   build over 60 % on either set of seeds, and a hero's choice of Anvil or Lance costs at most 8 points, not 73. The price: six more numbers to keep, a
+   weapon a player owns that the arena refuses, and rounds that stay short (Orr with his Saw 13.0 s).
+2. **The same with `orr300`**, if Orr's short fights matter more: his Saw fights last 20.1 s and 15 of 20 round lengths are inside,
+   for 11 builds over 60 % (best 63-66 %) and one or two identities fewer. Worth a longer loop before it is refused.
+3. **`six` alone**, if the Mines must stay: better than v4 on every column, but 127 builds of 600 stay over 60 %.
+4. **`orr300` alone**, if only the rounds are to be mended.
+
+Not worth taking: `none`, `whole`, `nearN`, `walk`, `step`.
+
+**No row makes the pairs even.** At best 24 of 190 or 41 of 325 are inside 45-55 %: who beats whom is still decided mostly by the
+match-up. These coefficients balance a hero against the field, not against one foe; that needs another kind of change.
+
+**What was not read:** `near400` went through the burst count only, `step` without the loop, and no phone or person has played any of
+these. The fighters are the lane's two policies. Taking a row means a new table version with its own pins, and for the first two
+also a word on what the arena does with a player who carries only the Mines.
+
+**Sahibi için kısaca:** Bugünkü taslakta (v4) ortak silahın iyi olup olmadığını silah değil kahraman belirliyor: aynı Çekim Örsü
+bir kahramanda kazandırıyor, diğerinde kaybettiriyor (arada 73 puan). Önerim, her kahramana ortak silahlar için ikinci bir hasar katsayısı vermek
+ve Kor Mayınları'nı kendine uygun bir kural bulana kadar arenadan çıkarmak. Böylece fark 8 puana iniyor ve %60'ın üstünde
+kazanan hiçbir dizilim kalmıyor. Bedeli: mayın sahibi bir oyuncu onları arenada kullanamaz ve Orr'un dövüşleri kısa kalır
+(yaklaşık 13 saniye). Orr'u uzatan seçenek de var, ama denge biraz bozuluyor. Kimin kimi yendiği hiçbir seçenekte
+eşitlenmiyor. Hiçbiri açık değil; karar senin.
+
+## 14. The bleed's clock and the turned ember (docs/80 h4 and h5, 2026-12-22)
+
+The review of the arena found two places where the lane was not the game. Both are fixed in versions 3 and 4, which have not
+shipped. Version 2 has neither mechanic, and its pins hold.
+
+- **h4, the bleed keeps its clock.** In the game a wound that joins a bleed adds to the pool and starts the six payments again,
+  but the half-second clock runs on (`BleedState.Wound`). `DuelCore.Wound` set the clock back at every wound, so Nix's quick
+  crits kept putting her payments off. `CodeReviewArenaTests.APooledBleedKeepsItsClock`.
+- **h5, a turned strike lights no ember.** Ember Memory's stack was lit as Ilya's strike was queued. It now rides on the blow and
+  lights where it lands (`Blow.Ember`). `ATurnedStrikeLightsNoEmber`.
+
+**Nix turned again.** `ArenaSixHeroesResearch.CalibrateTheRiftblade` turns her damage alone until her own weapon's identity is even;
+every other coefficient stands. Search seeds 1-400, report 1-2000, confirmation 2001-4000 once.
+
+| Table | Nix's damage | Nix + Daggers: before the turn, then 1-2000 / 2001-4000 | Hash | Pinned batch's fingerprint |
+|---|---|---|---|---|
+| v3 | 1.082 -> **1.044** | 65.5 % -> **49.8 / 50.1 %** | `5410A8FD3B663924` | `5CFA01FEB9F8CC46` |
+| v4 | 1.073 -> **0.999** | 64.0 % -> **49.3 / 49.7 %** | `FE6AA0364D797A53` | `83488B09FD2F6F9C` |
+
+| v3, against the field | V + Sword | V + Staff | V + Daggers | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|---|---|
+| Section 10 | 48.0 | 49.6 | 44.5 | **57.0** | 45.1 | 50.8 | 53.3 | 51.1 |
+| Now | 50.8 | 52.0 | 47.9 | 54.8 | 49.8 | 51.1 | 47.4 | 45.9 |
+
+- **v3:** all eight identities are inside 45-55 %; two were outside. The pairs are no better: 18 of 28 outside (19 before), and the
+  rock-paper-scissors stands. Nix takes 89-92 % of Tess and Sable and loses 67-83 % to the Vanguard.
+- **v4:** the six heroes' eight identities are at 49-55 %. Nix's shared weapons fall with her coefficient, from 43-49 % to 34-35 %:
+  they pay for a bleed they do not have. That is section 11's first miss, now larger, and section 13's `six` and `none` are the
+  answers to it. The pairs inside 45-55 % go from 29 to 20 of 325.
+
+**The loop took one step too many.** `Calibrate` (over any knobs) broke off once settled, but only after moving every knob again. For
+Nix that last step was 1.044 to 1.037, and 50.7 % became 46.8 %. It now answers with the pass that read nearest even. Section
+11's coefficients carry such a last step, so section 13 reads its proposals against `base`: v4 through the mended loop, no option.

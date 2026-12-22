@@ -862,6 +862,36 @@ rival's damage (and none of the player's), the training ladder and its stamps, t
 restamping, the store restamping, the fitted table, the three offers' powers and cards, an offer's rating move and
 re-run, and the offer's Elo-equivalent rating. The rules pin moved to version 2; the fingerprint pin did not.
 
+**The index counts every line (docs/80 h6, 2026-12-22; table version 5, off).** The cards' power index is damage times health. The
+open lane also reads burn damage, ability cooldown and move speed, so a player with those lines met rivals too weak for
+them. Table 5 (`ArenaRules.FullIndex`) is version 2 with the lines' worth in the index. Every fight is version 2's to the
+event (`CodeReviewArenaTests.TheFullIndexMovesNoFight`), and `Current` stays version 2, so old saves and logs read as they
+did. The chance's table is kept: the gear it was fitted on holds none of these lines.
+
+- **The fit** (`ArenaBalanceResearch.OpenWorths`, 4,000 seeds a cell; bases 0, +15 and +35 %, one and two lines at tier 5; the change
+  in the logit through the 0.374 slope):
+
+  | A per cent of the line is worth, in per cent of gear power | Burn damage | Ability cooldown | Move speed |
+  |---|---|---|---|
+  | The Vanguard | 0 | **0.437** (0.39-0.55) | 0.002, taken as 0 |
+  | Ilya | **0.324** (0.32-0.33) | -0.017, taken as 0 | -0.008, taken as 0 |
+
+- **The cards on 24 drawn builds an identity** (up to four lines a piece, any the lane reads; 7,200 fights each):
+
+  | Player | The cards said | Won, version 2 | Won, version 5 | Furthest build, 2 / 5 |
+  |---|---|---|---|---|
+  | Vanguard + Sword | 50 % | 62.3 % | 46.8 % | +19.7 / -9.0 points |
+  | Vanguard + Staff | 50 % | 61.0 % | 49.3 % | +22.9 / -6.9 |
+  | Vanguard + Daggers | 50 % | 63.9 % | 50.0 % | +25.5 / -11.2 |
+  | Ilya + Staff | 50 % | 61.6 % | 49.0 % | +35.1 / -8.3 |
+
+- **Where it still misses.** A worth is a hero's, not a weapon's, so that the power a player reads does not change with the weapon
+  in hand. The Sword gains less from a cooldown line than the Daggers: gear of nothing but the three lines wins 44.9 % with
+  the careful Sword where the cards say 49.9 %. Cooldown is also worth more in the small: 0.49 a per cent at 6 %, 0.42 at 10 %.
+- **To take it:** `ArenaRules.Current` becomes version 5, or a development switch asks for it. A save is then restamped by
+  `ArenaLadder.Restamp`, as with any new version. Tables 3 and 4 still carry the short index: their four new heroes have no fitted
+  worths.
+
 ## 11. P0's view, built (2026-11-19)
 
 Built on section 10's core and 10.10's answers: the arena on the phone. Its playback is the heart of it, because section

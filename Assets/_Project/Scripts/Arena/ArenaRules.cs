@@ -47,7 +47,7 @@ namespace Cryptforge.Arena
         public const int StrideMilli = 2_500;
         public const int StrideGapTicks = 72;
         // The Bleed: a Daggers crit opens a wound of BleedPermille of its landing; the pool is paid in BleedPayments every
-        // BleedEveryTicks, a new wound resetting the payments.
+        // BleedEveryTicks, a new wound resetting the payments and keeping the clock (BleedState.Wound).
         public const int BleedPermille = 600;
         public const int BleedPayments = 6;
         public const int BleedEveryTicks = 30;
@@ -152,6 +152,12 @@ namespace Cryptforge.Arena
         public static readonly ArenaRules SixHeroes = SixHeroTable();
         public static readonly ArenaRules SharedWeapons = SharedWeaponsTable();
 
+        // docs/80 h6: version 2's fights to the letter, with the open offers' power index counting every line the lane reads.
+        // Nothing asks for it but tests and research until the owner takes it; Current stays version 2, so an old save or
+        // log reads as it did.
+        public const int FullIndexVersion = 5;
+        public static readonly ArenaRules FullIndex = FullIndexTable();
+
         private ArenaHero[] _heroes;
         private ArenaWeapon[] _weapons;
         private ArenaSkill[] _skills;
@@ -159,6 +165,7 @@ namespace Cryptforge.Arena
         private ArenaBoon[] _boons;
         private int[] _trainingHandicap;
         private int[] _openChance;
+        private ArenaPowerWorth[] _powerWorths = new ArenaPowerWorth[0];
 
         public int Version { get; private set; }
         // The rank every skill plays at, in both modes (docs/57 decision 8: ranked at rank III; ranks are not built yet).
@@ -183,6 +190,10 @@ namespace Cryptforge.Arena
         // The Conductive stand-in (docs/74 section 6): an arc of this share of a shell's landing on the foe after each shell,
         // one more under Overclock. The six-hero table's only; 0 is no arc.
         public int ArcPermille { get; private set; }
+        // docs/74 section 13, research only (no shipped table sets them): what sets an armed mine off, and how near the foe
+        // bursts it.
+        public MineBurst MinesBurst { get; private set; }
+        public int MineTriggerMilli { get; private set; } = DuelRules.MineTriggerMilli;
         // The six heroes' mechanics and fields: version 3 and the tables built on it.
         public bool IsSixHeroes => Version == SixHeroesVersion || Version == SharedWeaponsVersion;
         public bool IsSharedWeapons => Version == SharedWeaponsVersion;
@@ -311,7 +322,8 @@ namespace Cryptforge.Arena
         }
 
         // docs/74 sections 2-5: the shipped table's heroes, weapons and skills as they are, and the four new heroes with
-        // the game's own numbers. Their damage coefficients are 23c's calibration loop's (docs/74 section 10): Nix 1.082,
+        // the game's own numbers. Their damage coefficients are 23c's calibration loop's (docs/74 section 10), Nix's turned
+        // again since her bleed keeps its clock (section 14): Nix 1.044,
         // Orr 0.175, Tess 0.922, Sable 0.619 - the goals are not all met there; section 10 says by how much.
         private static ArenaRules SixHeroTable()
         {
@@ -319,7 +331,7 @@ namespace Cryptforge.Arena
             var heroes = new List<ArenaHero>(shipped._heroes)
             {
                 // Nix Vane: 85 health, the Daggers with +0.4 reach, Quicksilver Stride and the Bleed.
-                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1082, 1000,
+                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1044, 1000,
                     new[] { PhaseDash, QuicksilverFlurry, MirrorRiposte }, new[] { Daggers }, reachBonus: 400,
                     passive: ArenaPassive.Stride),
                 // Orr Bramm: 130 health, walks at 0.85 (42.5 has no integer: 42), plate 11, Retort.
@@ -383,6 +395,21 @@ namespace Cryptforge.Arena
             return rules;
         }
 
+        // The worths are ArenaBalanceResearch.OpenWorths' fit (docs/55 section 10.10): the Vanguard's skills gain from a
+        // shorter cooldown, Ilya's strikes from the burn; her cooldown line came out at zero within its noise.
+        private static ArenaRules FullIndexTable()
+        {
+            var rules = (ArenaRules)Shipped().MemberwiseClone();
+            rules.Version = FullIndexVersion;
+            rules._powerWorths = new[]
+            {
+                new ArenaPowerWorth(Vanguard, 0, 437),
+                new ArenaPowerWorth(Ilya, 324, 0)
+            };
+            rules.Seal();
+            return rules;
+        }
+
         public const string GravityAnvil = "weapon_gravity_anvil";
         public const string EmberMines = "weapon_ember_mines";
         public const string SearingLance = "weapon_searing_lance";
@@ -392,8 +419,8 @@ namespace Cryptforge.Arena
         // a mine every 1.0 s with the foe within 2.4); the Lance a heavy blow at 4 (40 every 1.6 s; it kites) - its line
         // and its +50 % on elites have nothing to strike with one foe and no elite, so the lane plays its blow alone.
         // The coefficients are task 41's calibration over the 26 identities (ArenaSixHeroesResearch.CalibrateTheSharedWeapons,
-        // docs/74 section 11): the new heroes' damage (Nix 1.073, Tess 0.960, Sable 0.649), Orr's damage set to 0.500 and his
-        // health turned to 0.356, and the weapons' damage (the Anvil 0.958, the Mines 1.048, the Lance 1.078). Not every
+        // docs/74 section 11): the new heroes' damage (Nix 0.999, turned again in section 14; Tess 0.960, Sable 0.649), Orr's damage
+        // set to 0.500 and his health turned to 0.356, and the weapons' damage (the Anvil 0.958, the Mines 1.048, the Lance 1.078). Not every
         // goal is met; the section says by how much.
         private static ArenaRules SharedWeaponsTable()
         {
@@ -406,7 +433,7 @@ namespace Cryptforge.Arena
             };
             var coefficients = new Dictionary<string, (int damage, int health)>
             {
-                { Riftblade, (1073, 1000) },
+                { Riftblade, (999, 1000) },
                 { Bastion, (500, 356) },
                 { Voltwright, (960, 1000) },
                 { Beaconkeeper, (649, 1000) }
@@ -479,6 +506,21 @@ namespace Cryptforge.Arena
                 chance = _openChance[step] + (_openChance[step + 1] - _openChance[step]) * within / OpenChanceStep;
             }
             return behind ? 1000 - chance : chance;
+        }
+
+        // A hero's gear power under these rules, hundredths of a percent: the gear's index, and where the table prices the lines
+        // it leaves out, each line's worth to this hero on top.
+        public int GearPower(ArenaHero hero, int[] totals)
+        {
+            int power = ArenaGearTable.Power(totals);
+            ArenaPowerWorth worth = Array.Find(_powerWorths, w => w.HeroId == hero.Id);
+            if (worth == null)
+                return power;
+            const long one = 10000;
+            long full = one + power;
+            full = full * (one + (long)totals[(int)ArenaStat.BurnDamage] * worth.BurnPermille / 1000) / one;
+            full = full * (one + (long)totals[(int)ArenaStat.AbilityCooldown] * worth.CooldownPermille / 1000) / one;
+            return (int)(full - one);
         }
 
         public ArenaHero Hero(string id) => Array.Find(_heroes, h => h.Id == id);
@@ -559,6 +601,14 @@ namespace Cryptforge.Arena
 
         public ArenaRules WithArcPermille(int permille) => With(r => r.ArcPermille = permille);
 
+        public ArenaRules WithMines(MineBurst burst, int triggerMilli) => With(r =>
+        {
+            if (triggerMilli <= 0)
+                throw new ArgumentOutOfRangeException(nameof(triggerMilli));
+            r.MinesBurst = burst;
+            r.MineTriggerMilli = triggerMilli;
+        });
+
         private static T[] Replace<T>(T[] items, T item, Predicate<T> match)
         {
             var copy = (T[])items.Clone();
@@ -637,6 +687,27 @@ namespace Cryptforge.Arena
                     hash = ArenaHash.Mix(hash, (int)h.Passive);
                 }
                 hash = ArenaHash.Mix(hash, ArcPermille);
+            }
+            // docs/80 h6: the offers' worths, where a table has them.
+            foreach (ArenaPowerWorth w in _powerWorths)
+            {
+                hash = ArenaHash.Mix(hash, w.HeroId);
+                hash = ArenaHash.Mix(hash, w.BurnPermille);
+                hash = ArenaHash.Mix(hash, w.CooldownPermille);
+            }
+            // docs/74 section 13: the research options, mixed in only where one is set, so every table's input stands.
+            foreach (ArenaHero h in _heroes)
+            {
+                if (h.SharedDamagePermille == 0 && h.SharedHealthPermille == 0)
+                    continue;
+                hash = ArenaHash.Mix(hash, h.Id);
+                hash = ArenaHash.Mix(hash, h.SharedDamagePermille);
+                hash = ArenaHash.Mix(hash, h.SharedHealthPermille);
+            }
+            if (MinesBurst != MineBurst.Near || MineTriggerMilli != DuelRules.MineTriggerMilli)
+            {
+                hash = ArenaHash.Mix(hash, (int)MinesBurst);
+                hash = ArenaHash.Mix(hash, MineTriggerMilli);
             }
             return hash;
         }

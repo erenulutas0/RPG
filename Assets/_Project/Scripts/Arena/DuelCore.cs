@@ -92,6 +92,8 @@ namespace Cryptforge.Arena
             public bool Pin;
             public int SlowTicks;
             public int SlowPermille;
+            // Ember Memory's stack, lit as the strike lands: a strike turned away lights none (docs/80 h5).
+            public bool Ember;
         }
 
         private sealed class Side
@@ -121,6 +123,8 @@ namespace Cryptforge.Arena
             public bool OwnWeapon;
             public long[] MineX = new long[DuelRules.MineCap];
             public int[] MineAge = new int[DuelRules.MineCap];
+            // The foe has stood off this mine since it armed (read under MineBurst.SteppedOnto alone).
+            public bool[] MineLeft = new bool[DuelRules.MineCap];
             public int Mines;
             public ArenaSkill[] Skills;
             public int[] SkillPower;
@@ -411,14 +415,14 @@ namespace Cryptforge.Arena
             // The hero's arena coefficient, and a training rival's handicap on top (docs/55 section 10.10): every point of
             // damage the side deals - strikes, skills, burn - and nothing else. 1000 x 1000 / 1000 is exact, so an
             // unhandicapped side fights as it did before handicaps existed.
-            int coefficient = hero.DamagePermille * f.Build.HandicapPermille / ArenaBuild.NoHandicap;
+            int coefficient = hero.DamageWith(f.OwnWeapon) * f.Build.HandicapPermille / ArenaBuild.NoHandicap;
             int own = (int)((long)hero.Health * (10000 + Total(ArenaStat.MaxHealth)) / 10000);
             var s = new Side
             {
                 Index = index,
                 F = f,
                 OwnMaxHealth = own,
-                MaxHealth = (int)((long)own * DuelRules.HealthScale * hero.HealthPermille / 1000),
+                MaxHealth = (int)((long)own * DuelRules.HealthScale * hero.HealthWith(f.OwnWeapon) / 1000),
                 Damage = (int)((long)weapon.Damage * coefficient * weapon.DamagePermille / 1000 * (10000 + damage) / 10000000),
                 IntervalTicks = weapon.IntervalTicks,
                 AttackSpeed = Total(ArenaStat.AttackSpeed),
@@ -592,7 +596,7 @@ namespace Cryptforge.Arena
                         primed || crit ? s.Damage * (DuelRules.CritPercent - 100) / 100 : 0;
                     Queue(s, ArenaEffect.Weapon, DuelEventKind.Strike, -1, s.Damage + extra, extra, rhythm, 0, 0, true);
                     if (s.BurnOnHit)
-                        foe.PendingStacks++;
+                        s.Out[s.OutCount - 1].Ember = true;
                     // docs/74 section 11: the Anvil's blow pins, unless the foe is immune or turns it (Land).
                     if (s.Pattern == ArenaWeaponPattern.Pin)
                         s.Out[s.OutCount - 1].Pin = true;
@@ -636,6 +640,7 @@ namespace Cryptforge.Arena
                 Drop(s, 0);
             s.MineX[s.Mines] = x;
             s.MineAge[s.Mines] = 0;
+            s.MineLeft[s.Mines] = false;
             s.Mines++;
             sink.Emit(tick, DuelEventKind.MineLaid, s.Index, ArenaEffect.Mines, (int)x, 0, 0);
         }
@@ -644,10 +649,15 @@ namespace Cryptforge.Arena
         // goes.
         private static void StepMines(Side s, Side foe)
         {
+            ArenaRules rules = s.F.Rules;
             for (int i = 0; i < s.Mines; i++)
             {
                 s.MineAge[i]++;
-                if (s.MineAge[i] >= DuelRules.MineArmTicks && Math.Abs(foe.X - s.MineX[i]) <= (long)DuelRules.MineTriggerMilli * Precision)
+                bool armed = s.MineAge[i] >= DuelRules.MineArmTicks;
+                bool on = Math.Abs(foe.X - s.MineX[i]) <= (long)rules.MineTriggerMilli * Precision;
+                if (armed && !on)
+                    s.MineLeft[i] = true;
+                if (armed && on && (rules.MinesBurst == MineBurst.Near || (rules.MinesBurst == MineBurst.Walking ? foe.LastStep != 0 : s.MineLeft[i])))
                 {
                     Queue(s, ArenaEffect.Mines, DuelEventKind.Hit, -1, s.Damage, 0, false, 0, 0, true);
                     Drop(s, i--);
@@ -663,6 +673,7 @@ namespace Cryptforge.Arena
             {
                 s.MineX[j - 1] = s.MineX[j];
                 s.MineAge[j - 1] = s.MineAge[j];
+                s.MineLeft[j - 1] = s.MineLeft[j];
             }
             s.Mines--;
         }
@@ -774,14 +785,16 @@ namespace Cryptforge.Arena
             Queue(owner, ArenaEffect.Bleed, DuelEventKind.Bleed, -1, pay, 0, false, 0, 0, false);
         }
 
-        // A wound opened on `s` (owned by its foe): the pool grows and the payments start again.
+        // A wound opened on `s` (owned by its foe): the pool grows and the payments start again. A
+        // fresh bleed's clock starts now, a pooled one keeps its own (the game's BleedState.Wound; docs/80 h4).
         private static void Wound(Side s, Side owner, int amount, int tick, Sink sink)
         {
             if (amount <= 0)
                 return;
+            if (s.BleedLeft == 0)
+                s.BleedClock = 0;
             s.BleedPool += amount;
             s.BleedLeft = DuelRules.BleedPayments;
-            s.BleedClock = 0;
             sink.Emit(tick, DuelEventKind.Wound, owner.Index, ArenaEffect.Bleed, s.BleedPool, 0, 0);
         }
 
@@ -957,6 +970,7 @@ namespace Cryptforge.Arena
             blow.Pin = false;
             blow.SlowTicks = 0;
             blow.SlowPermille = 0;
+            blow.Ember = false;
         }
 
         // The last blow queued dazes the foe (Shield Rush's, Groundbreak's) or slows it (Scatter Shot's, a zone's tick).
@@ -1051,6 +1065,8 @@ namespace Cryptforge.Arena
                 // A turned blow neither pins, nor dazes, nor slows (docs/73 task 41); the six heroes' table keeps its own.
                 if (!turned || victim.F.Rules.TurnedBlowsControl)
                     Control(victim, blow);
+                if (blow.Ember && !turned)
+                    victim.PendingStacks++;
                 if (blow.Raw <= 0)
                     continue;
                 if (turned)
