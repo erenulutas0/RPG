@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -46,8 +49,7 @@ public sealed class Compiler
             string obj = Path.GetDirectoryName(full)!, file = Path.GetFileName(full);
             _steps.Add(new Step(folder, m.Groups[1].Value, arguments, full, Path.Combine(obj, "refint", file), Path.Combine(obj, "ref", file), Compiled.Own(owner)));
         }
-        foreach (string file in _steps.SelectMany(s => new[] { s.Output, s.RefInt, s.Ref, InBin(s) }).Where(File.Exists))
-            _built[file] = File.ReadAllBytes(file);
+        Remember();
     }
 
     public int Projects => _steps.Count;
@@ -70,13 +72,11 @@ public sealed class Compiler
         for (int i = first; i < _steps.Count && shows; i++)
         {
             Step step = _steps[i];
-            string response = Path.Combine(Path.GetDirectoryName(step.Output)!, "mutant.rsp");
-            File.WriteAllText(response, step.Arguments);
             foreach (string file in new[] { step.Output, step.RefInt })
                 _changed.Add(file);
-            if (Run.Process(step.Csc, $"/noconfig /shared:{_pipe} @\"{response}\"", step.Folder, TimeSpan.FromMinutes(10)) != 0)
+            if (!Compile(step))
                 return false;
-            File.Copy(step.Output, InBin(step), true);
+            Replace(InBin(step), File.ReadAllBytes(step.Output));
             _changed.Add(InBin(step));
             // Once a project's public face has moved, all after it are compiled: cheaper than telling who references whom.
             if (i > first)
@@ -97,42 +97,226 @@ public sealed class Compiler
         foreach (string file in _changed)
         {
             if (_built.TryGetValue(file, out byte[]? bytes))
-                File.WriteAllBytes(file, bytes);
+                Replace(file, bytes);
         }
         _changed.Clear();
     }
+
+    // An assembly the tests' process still holds cannot be written over, but it can be moved out of the way.
+    private void Replace(string file, byte[] bytes)
+    {
+        string old = Path.Combine(_bin, "replaced");
+        Directory.CreateDirectory(old);
+        foreach (string stale in Directory.GetFiles(old))
+            TryDelete(stale);
+        if (File.Exists(file))
+            File.Move(file, Path.Combine(old, Guid.NewGuid().ToString("N")));
+        File.WriteAllBytes(file, bytes);
+    }
+
+    private static void TryDelete(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // still held: the next time
+        }
+    }
+
+    // Every project again, in order: what a run killed in the middle of a mutant left behind it.
+    public bool BuildAll()
+    {
+        foreach (Step step in _steps)
+        {
+            if (!Compile(step))
+                return false;
+            Replace(InBin(step), File.ReadAllBytes(step.Output));
+            if (File.Exists(step.RefInt))
+                File.Copy(step.RefInt, step.Ref, true);
+        }
+        Remember();
+        return true;
+    }
+
+    private bool Compile(Step step)
+    {
+        string response = Path.Combine(Path.GetDirectoryName(step.Output)!, "mutant.rsp");
+        File.WriteAllText(response, step.Arguments);
+        return Run.Process(step.Csc, $"/noconfig /shared:{_pipe} /keepalive:3600 @\"{response}\"", step.Folder, TimeSpan.FromMinutes(30)) == 0;
+    }
+
+    private void Remember()
+    {
+        foreach (string file in _steps.SelectMany(s => new[] { s.Output, s.RefInt, s.Ref, InBin(s) }).Where(File.Exists))
+            _built[file] = File.ReadAllBytes(file);
+    }
+
+    // The projects' assembly files: what a mutant may change.
+    public IEnumerable<string> Assemblies => _steps.Select(s => Path.GetFileNameWithoutExtension(s.Output));
 }
 
 // The tests of an assembly by NUnit itself, in a process that sees what the test DLL sees: the tool's own DLL is copied
-// beside it and started with the test DLL's runtime and dependency files. The same filter words as `dotnet test`.
+// beside it and started with the test DLL's runtime and dependency files. The same filter words as `dotnet test`. The
+// process stays for the next mutant with the framework warm, and only the projects' own assemblies are read again, in a
+// load context of their own (a process a mutant spent two processor-seconds where the tests themselves take tenths).
 public static class TestRun
 {
     public const string Command = "--run-tests";
     public const int Failed = 1;
     public const int NoTests = 5;
+    private const string Done = "##done ";
+    // A context may be held by what the framework caches: a new process now and then keeps the memory down.
+    private const int RunsPerProcess = 60;
 
-    public static int Start(string testDll, string filter, bool stopOnFailure, TimeSpan limit, double processorSeconds = double.PositiveInfinity)
+    private static Process? _process;
+    private static int _runs;
+    private static readonly StringBuilder Output = new();
+    private static readonly System.Collections.Concurrent.BlockingCollection<int> Codes = new();
+
+    public static int Start(string testDll, IEnumerable<string> own, string filter, bool stopOnFailure, TimeSpan limit, double processorSeconds = double.PositiveInfinity)
     {
+        if (_process == null || _process.HasExited || _runs >= RunsPerProcess)
+            Open(testDll, own);
+        _runs++;
+        lock (Output)
+            Output.Clear();
+        double before = _process!.TotalProcessorTime.TotalSeconds;
+        var clock = Stopwatch.StartNew();
+        _process.StandardInput.WriteLine((stopOnFailure ? "stop " : "all ") + filter);
+        _process.StandardInput.Flush();
+        while (true)
+        {
+            if (Codes.TryTake(out int code, 500))
+            {
+                Run.Report(Text(), _process.TotalProcessorTime.TotalSeconds - before);
+                return code;
+            }
+            _process.Refresh();
+            // A mutant may bring the whole process down (an overflowed stack): that is a failed test.
+            bool died = _process.HasExited;
+            double burnt = died ? 0 : _process.TotalProcessorTime.TotalSeconds - before;
+            // An idle process may be given next to nothing for minutes: a loop without an end is told by the processor time
+            // it burns, and the clock on the wall only stops what waits for ever.
+            if (!died && clock.Elapsed <= limit && burnt <= processorSeconds)
+                continue;
+            Run.Report(Text(), burnt);
+            Close();
+            return died ? Failed : Run.TimedOut;
+        }
+    }
+
+    public static void Close()
+    {
+        if (_process == null)
+            return;
+        try
+        {
+            _process.Kill(entireProcessTree: true);
+            _process.WaitForExit();
+        }
+        catch (InvalidOperationException)
+        {
+            // already gone
+        }
+        _process = null;
+        while (Codes.TryTake(out _))
+        {
+        }
+    }
+
+    private static string Text()
+    {
+        lock (Output)
+            return Output.ToString();
+    }
+
+    private static void Open(string testDll, IEnumerable<string> own)
+    {
+        Close();
+        _runs = 0;
         string bin = Path.GetDirectoryName(testDll)!, name = Path.GetFileNameWithoutExtension(testDll);
         string self = Path.Combine(bin, Path.GetFileName(typeof(TestRun).Assembly.Location));
         if (!File.Exists(self) || !File.ReadAllBytes(self).AsSpan().SequenceEqual(File.ReadAllBytes(typeof(TestRun).Assembly.Location)))
             File.Copy(typeof(TestRun).Assembly.Location, self, true);
-        return Run.Process("dotnet", $"exec --runtimeconfig \"{Path.Combine(bin, name + ".runtimeconfig.json")}\" " +
-                                     $"--depsfile \"{Path.Combine(bin, name + ".deps.json")}\" \"{self}\" {Command} \"{testDll}\" " +
-                                     $"\"{filter}\" {(stopOnFailure ? "stop" : "all")}", bin, limit, processorSeconds);
+        ProcessStartInfo info = Run.Info("dotnet", $"exec --runtimeconfig \"{Path.Combine(bin, name + ".runtimeconfig.json")}\" " +
+                                                   $"--depsfile \"{Path.Combine(bin, name + ".deps.json")}\" \"{self}\" {Command} \"{testDll}\" {string.Join(";", own)}", bin);
+        info.RedirectStandardInput = true;
+        _process = Process.Start(info)!;
+        void Keep(string? line, bool codes)
+        {
+            if (line == null)
+                return;
+            int done = codes ? line.IndexOf(Done, StringComparison.Ordinal) : -1;
+            if (done >= 0)
+            {
+                Codes.Add(int.Parse(line.AsSpan(done + Done.Length), NumberStyles.Integer, CultureInfo.InvariantCulture));
+                return;
+            }
+            lock (Output)
+                Output.AppendLine(line);
+        }
+        _process.OutputDataReceived += (_, e) => Keep(e.Data, true);
+        _process.ErrorDataReceived += (_, e) => Keep(e.Data, false);
+        _process.BeginOutputReadLine();
+        _process.BeginErrorReadLine();
     }
 
-    // The started process: 0 when all pass, else the reason.
-    public static int Inside(string testDll, string filter, bool stopOnFailure)
+    // The projects' assemblies from the tests' folder as they stand now, everything else from the process's own.
+    private sealed class Own : AssemblyLoadContext
     {
-        var runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
-        var settings = new Dictionary<string, object> { ["StopOnError"] = stopOnFailure };
-        runner.Load(System.Reflection.Assembly.LoadFrom(testDll), settings);
-        ITestResult result = runner.Run(TestListener.NULL, TestFilter.FromXml(Filter.ToXml(filter)));
-        foreach (ITestResult failure in Failures(result))
-            Console.WriteLine($"Failed {failure.FullName}: {failure.Message}");
-        Console.WriteLine($"Passed: {result.PassCount}, Failed: {result.FailCount}");
-        return result.FailCount > 0 || result.ResultState.Status == TestStatus.Failed ? Failed : result.PassCount == 0 ? NoTests : 0;
+        private readonly string _bin;
+        private readonly HashSet<string> _names;
+
+        public Own(string bin, HashSet<string> names) : base(isCollectible: true)
+        {
+            _bin = bin;
+            _names = names;
+        }
+
+        protected override Assembly? Load(AssemblyName name) =>
+            name.Name != null && _names.Contains(name.Name) ? LoadFromAssemblyPath(Path.Combine(_bin, name.Name + ".dll")) : null;
+    }
+
+    // The started process: a line a run, `stop` or `all` and the filter; it answers with the code, 0 when all pass.
+    public static int Inside(string testDll, string own)
+    {
+        var names = new HashSet<string>(own.Split(';'), StringComparer.OrdinalIgnoreCase);
+        TextWriter output = Console.Out;
+        while (Console.In.ReadLine() is { } line)
+        {
+            int space = line.IndexOf(' ');
+            int code = Once(testDll, names, line[(space + 1)..], line[..space] == "stop", output);
+            Console.SetOut(output);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            output.WriteLine();
+            output.WriteLine(Done + code.ToString(CultureInfo.InvariantCulture));
+            output.Flush();
+        }
+        return 0;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Once(string testDll, HashSet<string> names, string filter, bool stopOnFailure, TextWriter output)
+    {
+        var context = new Own(Path.GetDirectoryName(testDll)!, names);
+        try
+        {
+            var runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
+            runner.Load(context.LoadFromAssemblyPath(testDll), new Dictionary<string, object> { ["StopOnError"] = stopOnFailure });
+            ITestResult result = runner.Run(TestListener.NULL, TestFilter.FromXml(Filter.ToXml(filter)));
+            foreach (ITestResult failure in Failures(result))
+                output.WriteLine($"Failed {failure.FullName}: {failure.Message}");
+            output.WriteLine($"Passed: {result.PassCount}, Failed: {result.FailCount}");
+            return result.FailCount > 0 || result.ResultState.Status == TestStatus.Failed ? Failed : result.PassCount == 0 ? NoTests : 0;
+        }
+        finally
+        {
+            context.Unload();
+        }
     }
 
     private static IEnumerable<ITestResult> Failures(ITestResult result) =>
@@ -157,15 +341,22 @@ public static class Run
     // The last run's output, its end only: what a baseline that fails has to say.
     public static string Tail => All is var all && all.Length > 3000 ? all[^3000..] : all;
 
-    // The processor-seconds of the last program run (its own, not its children's).
+    // The processor-seconds of the last tests run.
     public static double Seconds { get; private set; }
 
     // How many tests the last run says passed.
     public static int Passed => Regex.Match(All, @"Passed: (\d+)") is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
 
-    public static int Process(string program, string arguments, string folder, TimeSpan limit, double processorSeconds = double.PositiveInfinity)
+    // What the tests' process said and burnt, as a run's.
+    public static void Report(string text, double seconds)
     {
-        Seconds = 0;
+        lock (Output)
+            Output.Clear().Append(text);
+        Seconds = seconds;
+    }
+
+    public static ProcessStartInfo Info(string program, string arguments, string folder)
+    {
         var info = new ProcessStartInfo(program, arguments)
         {
             WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -173,6 +364,14 @@ public static class Run
         info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         info.Environment["DOTNET_NOLOGO"] = "1";
         info.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
+        // No instrumentation for a second compile that a mutant's short run never repays.
+        info.Environment["DOTNET_TieredPGO"] = "0";
+        return info;
+    }
+
+    public static int Process(string program, string arguments, string folder, TimeSpan limit)
+    {
+        ProcessStartInfo info = Info(program, arguments, folder);
         lock (Output)
             Output.Clear();
         using System.Diagnostics.Process process = System.Diagnostics.Process.Start(info)!;
@@ -180,34 +379,14 @@ public static class Run
         process.ErrorDataReceived += (_, e) => Keep(e.Data);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        // An idle process may be given next to nothing for minutes: a loop without an end is told by the processor time it
-        // burns, and the clock on the wall only stops what waits for ever.
-        var clock = Stopwatch.StartNew();
-        while (!process.WaitForExit(500))
+        if (!process.WaitForExit(limit))
         {
-            Seconds = Burnt(process);
-            if (clock.Elapsed > limit || Seconds > processorSeconds)
-            {
-                process.Kill(entireProcessTree: true);
-                return TimedOut;
-            }
+            process.Kill(entireProcessTree: true);
+            return TimedOut;
         }
         // The parameterless wait drains the redirected output.
         process.WaitForExit();
-        Seconds = Burnt(process);
         return process.ExitCode;
-    }
-
-    private static double Burnt(System.Diagnostics.Process process)
-    {
-        try
-        {
-            return process.TotalProcessorTime.TotalSeconds;
-        }
-        catch (InvalidOperationException)
-        {
-            return Seconds; // it went between the wait and the question
-        }
     }
 
     private static void Keep(string? line)
