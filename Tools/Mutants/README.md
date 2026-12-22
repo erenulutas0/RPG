@@ -252,11 +252,10 @@ compiles in memory; its tests ran first, so its kills there do not say that the 
 
 | | Mutants |
 |---|---|
-| Killed (66 of them by `MutantsDuelTests` first; eight of those had survived the older tests) | 225 |
+| Killed (81 of them by `MutantsDuelTests` first; 21 of those had survived an earlier run) | 240 |
 | Survive and change nothing on any table (read, not run) | 36 |
-| Survived; a test is written, **not yet run on the mutant** | 15 |
 
-The eight seen both ways, surviving before and killed by the new test:
+Eight that survived before, each with the test that failed on it:
 
 | Survivor | Change | Killed by |
 |---|---|---|
@@ -269,10 +268,11 @@ The eight seen both ways, surviving before and killed by the new test:
 | `794:32` | `0` -> `1` | AWoundKeepsTheClockAtEveryPayment: the bleed's clock was held only while two or more payments were left |
 | `914:32` | `false` -> `true` | EverySkillIsUsedToItsReachAndNoFurther |
 
-The fifteen whose tests pass on the good code and were not run on the mutant (two of them, `657:56` and `996:29`, only ran out of a
-starved runner's time, which says nothing):
+Fifteen more, run again at the end: `MutantsDuelTests` alone (23 cases, passing on the good code) kills all fifteen. Thirteen had survived;
+`657:56` and `996:29` had only run out of a starved runner's time, which says nothing. The run names no test, so the last column is the
+test written for the mutant:
 
-| Survivor | Change | Test meant for it |
+| Mutant | Change | Test written for it |
 |---|---|---|
 | `597:109`, `662:92` | `0` -> `1` | APlainBlowIsNoCrit |
 | `657:56`, `665:39` | `<=` -> `<`, `>=` -> `>` | AMineBurstsAtItsEdgeAndLiesItsTime |
