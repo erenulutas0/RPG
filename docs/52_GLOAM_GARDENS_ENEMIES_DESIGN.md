@@ -113,6 +113,8 @@ cohort here) and out of **slow hands**, not out of the clumsy or first-card coho
 6. **Born on floor 3.** The three are drawn in the gloam palette from the start: their `EnemyArtSet` has no gloam
    variant (docs/51 step 4's `ForTheme` lookup returns null, so the set is its own look). The foundry's Grunt and Tank,
    the Cinder Mites at Thorn Post and the Grove, and the Warden stay in docs/51's bark-and-orchid recolour.
+   (Since 2026-12-22 only the Warden: the Grunt, Runner, Mite, Tank and Captain wear garden bodies of their own in the
+   same `Gloam/` sets, with their own flashes; `BuildBlenderGardenHorde.py`, `PackGardenHordeSprites.py`.)
 7. **Floor scaling as everyone.** Climb scaling, the horde's shares and the horde clock apply to the bodies below
    exactly as to the foundry's. The two punishments that are a share of the hero's maximum health (the bloom of pollen,
    the eruption) do not scale with the floor, as the Warden's slam (20 %) and docs/50's Clerk copy do not. Nothing here

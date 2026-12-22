@@ -239,12 +239,12 @@ namespace Cryptforge.Tests
                 var counted = new List<string>();
                 foreach (string guid in guids) counted.Add(AssetDatabase.GUIDToAssetPath(guid));
                 frosted += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted);
-                // Floor 3's bloomed copies the same way, in a budget of their own (docs/51).
-                gloamed += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted, "Gloam");
+                // Floor 3's own bodies the same way, in a budget of their own (docs/51), their flashes beside them.
+                gloamed += FrostedArtCopies.AssertMirror(Art.TrimEnd('/') + "/" + enemy.Folder, counted, "Gloam", ownFlashes: true);
             }
             Assert.That(bytes, Is.LessThanOrEqualTo(BudgetBytes), "The three enemies' frames as ASTC 4x4.");
             Assert.That(frosted, Is.LessThanOrEqualTo(BudgetBytes), "Their frosted copies as ASTC 4x4.");
-            Assert.That(gloamed, Is.EqualTo(frosted), "Their bloomed copies as ASTC 4x4, the frosted copies' size.");
+            Assert.That(gloamed, Is.EqualTo(frosted), "Their garden bodies as ASTC 4x4, the frosted copies' size.");
         }
 
         [Test]

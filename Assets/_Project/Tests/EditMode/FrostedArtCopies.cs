@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Cryptforge.Tests
 {
     // An enemy's art folder holds its painted set and, under Ice/, the floor-2 frosted copies of it
-    // (Tools/ArtReview/GenerateIceEnemyArt.py, EnemyArtSet.Frosted), and under Gloam/ the floor-3 bloomed copies
-    // (GenerateGloamEnemyArt.py, EnemyArtSet.ForTheme). The budget tests count them apart: the painted drawings as
+    // (Tools/ArtReview/GenerateIceEnemyArt.py, EnemyArtSet.Frosted), and under Gloam/ the floor-3 bloomed set: the
+    // garden's own bodies (BuildBlenderGardenHorde.py) or the Warden's recolour (GenerateGloamEnemyArt.py)
+    // (EnemyArtSet.ForTheme). The budget tests count them apart: the painted drawings as
     // before, from the folder itself, and each theme's copies as a mirror of them.
     internal static class FrostedArtCopies
     {
@@ -26,9 +27,11 @@ namespace Cryptforge.Tests
         }
 
         // Every painted drawing of the folder but the white flashes (shared, not copied) has one themed copy under
-        // `theme`/ (Ice, Gloam) of its name, its size and its import, and that folder holds nothing else. Returns the
+        // `theme`/ (Ice, Gloam) of its name, its size and its import, and that folder holds nothing else. `ownFlashes`:
+        // the themed bodies have silhouettes of their own, so every flash has its twin there too. Returns the
         // copies' bytes as ASTC 4x4 among the painted drawings `counted` names (paths), for the caller's budget.
-        public static long AssertMirror(string folder, ICollection<string> counted, string theme = "Ice")
+        public static long AssertMirror(string folder, ICollection<string> counted, string theme = "Ice",
+            bool ownFlashes = false)
         {
             string ice = folder + "/" + theme;
             Assert.That(AssetDatabase.IsValidFolder(ice), Is.True, ice);
@@ -44,7 +47,8 @@ namespace Cryptforge.Tests
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path);
-                if (name.EndsWith("_Flash"))
+                bool flash = name.EndsWith("_Flash");
+                if (flash && !ownFlashes)
                 {
                     Assert.That(copies.ContainsKey(name), Is.False, name + ": a flash is shared, not copied.");
                     continue;
@@ -71,7 +75,7 @@ namespace Cryptforge.Tests
                 var original = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(copyPath);
                 Assert.That((texture.width, texture.height), Is.EqualTo((original.width, original.height)), copyPath);
-                if (counted.Contains(path))
+                if (!flash && counted.Contains(path))
                     bytes += (long)((texture.width + 3) / 4) * ((texture.height + 3) / 4) * 16;
             }
             Assert.That(copies.Count, Is.EqualTo(drawings), ice + ": one copy per painted drawing, nothing else.");

@@ -1,5 +1,6 @@
-"""Floor 3 (Gloam Gardens) copies of the foundry enemies' painted art, for EnemyArtSet.ForTheme(Gloam) (visual only,
-docs/51).
+"""Floor 3 (Gloam Gardens) copy of the Forge Warden's painted art, for EnemyArtSet.ForTheme(Gloam) (visual only,
+docs/51). The five horde enemies were recoloured here too until 2026-12-22; they now have bodies of their own
+(BuildBlenderGardenHorde.py, PackGardenHordeSprites.py), which a run for them would overwrite, so SETS leaves them out.
 
 GenerateIceEnemyArt.py's masks with GenerateGloamMoodboard.bloom's colours: the lava golems' rock becomes charred bark
 (#4A3B33's warm brown, a step lighter than the ash-loam floor, the dark outline kept), brass becomes verdigris
@@ -34,11 +35,6 @@ BARK = np.array([1.10, 0.95, 0.84], dtype=np.float32)
 # folder, set asset name, glow onset (the captain's red rock is warm too, so only its brighter lava glows), core
 # boost, bark value (the Warden's steel starts lighter than the golems' rock; the Runner's drawing too)
 SETS = [
-    ("SlagBrute", "SlagBruteArtSet", 0.12, 0.0, 1.3),
-    ("Runner", "RunnerArtSet", 0.12, 0.0, 1.0),
-    ("Tank", "TankArtSet", 0.12, 0.0, 1.3),
-    ("GruntCaptain", "GruntCaptainArtSet", 0.5, 0.0, 1.3),
-    ("CinderMite", "CinderMiteArtSet", 0.12, 0.0, 1.3),
     ("ForgeWarden", "ForgeWardenArtSet", 0.12, 0.3, 1.1),
 ]
 
