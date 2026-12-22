@@ -47,7 +47,7 @@ namespace Cryptforge.Arena
         public const int StrideMilli = 2_500;
         public const int StrideGapTicks = 72;
         // The Bleed: a Daggers crit opens a wound of BleedPermille of its landing; the pool is paid in BleedPayments every
-        // BleedEveryTicks, a new wound resetting the payments.
+        // BleedEveryTicks, a new wound resetting the payments and keeping the clock (BleedState.Wound).
         public const int BleedPermille = 600;
         public const int BleedPayments = 6;
         public const int BleedEveryTicks = 30;
@@ -152,6 +152,12 @@ namespace Cryptforge.Arena
         public static readonly ArenaRules SixHeroes = SixHeroTable();
         public static readonly ArenaRules SharedWeapons = SharedWeaponsTable();
 
+        // docs/80 h6: version 2's fights to the letter, with the open offers' power index counting every line the lane reads.
+        // Nothing asks for it but tests and research until the owner takes it; Current stays version 2, so an old save or
+        // log reads as it did.
+        public const int FullIndexVersion = 5;
+        public static readonly ArenaRules FullIndex = FullIndexTable();
+
         private ArenaHero[] _heroes;
         private ArenaWeapon[] _weapons;
         private ArenaSkill[] _skills;
@@ -159,6 +165,7 @@ namespace Cryptforge.Arena
         private ArenaBoon[] _boons;
         private int[] _trainingHandicap;
         private int[] _openChance;
+        private ArenaPowerWorth[] _powerWorths = new ArenaPowerWorth[0];
 
         public int Version { get; private set; }
         // The rank every skill plays at, in both modes (docs/57 decision 8: ranked at rank III; ranks are not built yet).
@@ -387,6 +394,20 @@ namespace Cryptforge.Arena
             return rules;
         }
 
+        // The worths are ArenaBalanceResearch.OpenWorths' fit (docs/74 section 14).
+        private static ArenaRules FullIndexTable()
+        {
+            var rules = (ArenaRules)Shipped().MemberwiseClone();
+            rules.Version = FullIndexVersion;
+            rules._powerWorths = new[]
+            {
+                new ArenaPowerWorth(Vanguard, 0, 0, 0),
+                new ArenaPowerWorth(Ilya, 0, 0, 0)
+            };
+            rules.Seal();
+            return rules;
+        }
+
         public const string GravityAnvil = "weapon_gravity_anvil";
         public const string EmberMines = "weapon_ember_mines";
         public const string SearingLance = "weapon_searing_lance";
@@ -483,6 +504,22 @@ namespace Cryptforge.Arena
                 chance = _openChance[step] + (_openChance[step + 1] - _openChance[step]) * within / OpenChanceStep;
             }
             return behind ? 1000 - chance : chance;
+        }
+
+        // A hero's gear power under these rules, hundredths of a percent: the gear's index, and where the table prices the lines
+        // it leaves out, each line's worth to this hero on top.
+        public int GearPower(ArenaHero hero, int[] totals)
+        {
+            int power = ArenaGearTable.Power(totals);
+            ArenaPowerWorth worth = Array.Find(_powerWorths, w => w.HeroId == hero.Id);
+            if (worth == null)
+                return power;
+            const long one = 10000;
+            long full = one + power;
+            full = full * (one + (long)totals[(int)ArenaStat.BurnDamage] * worth.BurnPermille / 1000) / one;
+            full = full * (one + (long)totals[(int)ArenaStat.AbilityCooldown] * worth.CooldownPermille / 1000) / one;
+            full = full * (one + (long)totals[(int)ArenaStat.MoveSpeed] * worth.MovePermille / 1000) / one;
+            return (int)(full - one);
         }
 
         public ArenaHero Hero(string id) => Array.Find(_heroes, h => h.Id == id);
@@ -649,6 +686,14 @@ namespace Cryptforge.Arena
                     hash = ArenaHash.Mix(hash, (int)h.Passive);
                 }
                 hash = ArenaHash.Mix(hash, ArcPermille);
+            }
+            // docs/80 h6: the offers' worths, where a table has them.
+            foreach (ArenaPowerWorth w in _powerWorths)
+            {
+                hash = ArenaHash.Mix(hash, w.HeroId);
+                hash = ArenaHash.Mix(hash, w.BurnPermille);
+                hash = ArenaHash.Mix(hash, w.CooldownPermille);
+                hash = ArenaHash.Mix(hash, w.MovePermille);
             }
             // docs/74 section 13: the research options, mixed in only where one is set, so every table's input stands.
             foreach (ArenaHero h in _heroes)

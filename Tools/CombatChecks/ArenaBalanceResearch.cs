@@ -805,6 +805,88 @@ namespace Cryptforge.Tests
             Write("arena-p0-offers.md", md.ToString());
         }
 
+        // docs/80 h6: what a per cent of each line the index leaves out is worth in gear power, by hero. The hero wears gear at a
+        // base power, one piece after another given the line, against any identity at the same base; its share's logit over the
+        // same gear without the line, through the offers' fitted slope (0.374 a per cent), is the line's worth. ARENA_OFFER_SEEDS
+        // (4000 a cell). Then the cards of both tables against the measured share, on gear drawn with those lines.
+        [Test]
+        public void OpenWorths()
+        {
+            const double slope = 0.374;
+            int[] seeds = Enumerable.Range(1, Env("ARENA_OFFER_SEEDS", 4000)).ToArray();
+            ArenaRules rules = ArenaRules.Current;
+            ArenaStat[] stats = { ArenaStat.BurnDamage, ArenaStat.AbilityCooldown, ArenaStat.MoveSpeed };
+            ArenaFighter[] Field(string hero, List<ArenaGearPiece> gear) => Identities.Where(x => hero == null || x.Hero == hero)
+                .SelectMany(x => new[] { ArenaPolicy.Careful, ArenaPolicy.Bold }.Select(p =>
+                    ArenaResolver.Resolve(ArenaBuild.Open(x.Hero, x.Weapon, rules.Hero(x.Hero).SkillIds, p, gear, rules.Version), rules))).ToArray();
+            double Against(ArenaFighter[] a, ArenaFighter[] b) => Share(seeds, sd =>
+                (a[ArenaRandom.Stream(sd, FieldPurpose, 0).NextBelow(a.Length)], b[ArenaRandom.Stream(sd, FieldPurpose, 1).NextBelow(b.Length)]));
+            List<ArenaGearPiece> With(List<ArenaGearPiece> gear, ArenaStat stat, int pieces) => gear.Select((p, i) =>
+                i < pieces ? new ArenaGearPiece(p.Slot, p.Level, p.Lines.Append(new ArenaGearLine(stat, ArenaGearTable.TierCount))) : p).ToList();
+
+            var md = new StringBuilder("# What the lines the index leaves out are worth (docs/80 h6)\n\n");
+            md.AppendLine($"{seeds.Length} seeds a cell; every line at tier {ArenaGearTable.TierCount}.").AppendLine();
+            md.AppendLine("| Hero | Base | Without | Line | Total | With | Worth, per cent of power | A per cent of the line |").AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (ArenaHero hero in rules.Heroes)
+            {
+                var fits = stats.ToDictionary(s => s, _ => (xy: 0.0, xx: 0.0));
+                foreach (int at in new[] { 0, 1500, 3500 })
+                {
+                    List<ArenaGearPiece> gear = ArenaRivals.GearNear(at);
+                    ArenaFighter[] foes = Field(null, gear);
+                    double none = Against(Field(hero.Id, gear), foes);
+                    foreach (ArenaStat stat in stats)
+                        foreach (int pieces in new[] { 1, 2 })
+                        {
+                            ArenaFighter[] mine = Field(hero.Id, With(gear, stat, pieces));
+                            double total = mine[0].Total(stat) / 100.0, share = Against(mine, foes), worth = (Logit(share) - Logit(none)) / slope;
+                            fits[stat] = (fits[stat].xy + total * worth, fits[stat].xx + total * total);
+                            md.AppendLine($"| {hero.Name} | +{F(at / 100.0, "0")} % | {P(none)} | {ArenaGearTable.Id(stat)} | {F(total, "0")} % | {P(share)} | {F(worth, "0.00")} | {F(worth / total, "0.000")} |");
+                        }
+                }
+                md.AppendLine($"| **{hero.Name}, fitted** | | | {string.Join(", ", stats.Select(s => $"{ArenaGearTable.Id(s)} {F(1000 * fits[s].xy / fits[s].xx, "0")}"))} per mille | | | | |");
+            }
+            md.AppendLine();
+            // The cards on gear drawn at random: a level a piece shares, up to four lines a piece of any stat the lane reads.
+            md.AppendLine("| Player | Table | Fights | The cards said | Won | Furthest build |").AppendLine("|---|---|---|---|---|---|");
+            ArenaStat[] lane = { ArenaStat.Damage, ArenaStat.AttackSpeed, ArenaStat.CritChance, ArenaStat.MaxHealth, ArenaStat.Armour, ArenaStat.BurnDamage, ArenaStat.AbilityCooldown, ArenaStat.MoveSpeed };
+            foreach (ArenaRules table in new[] { ArenaRules.Current, ArenaRules.FullIndex })
+                foreach (Identity x in Identities)
+                {
+                    const int builds = 24;
+                    int per = Env("ARENA_CARD_SEEDS", 100), index = Array.IndexOf(Identities, x);
+                    double said = 0, won = 0, furthest = 0;
+                    for (int b = 0; b < builds; b++)
+                    {
+                        ArenaRandom dice = ArenaRandom.Stream(b, FieldPurpose, 40 + index);
+                        int level = dice.NextBelow(8);
+                        List<ArenaGearPiece> gear = Enumerable.Range(0, ArenaGearTable.SlotCount).Select(slot =>
+                        {
+                            List<ArenaStat> left = lane.Where(s => s != ArenaGearTable.MainStatOf(slot)).ToList();
+                            var lines = new List<ArenaGearLine>();
+                            for (int i = dice.NextBelow(5); i > 0; i--)
+                            {
+                                int pick = dice.NextBelow(left.Count);
+                                lines.Add(new ArenaGearLine(left[pick], 1 + dice.NextBelow(ArenaGearTable.TierCount)));
+                                left.RemoveAt(pick);
+                            }
+                            return new ArenaGearPiece(slot, level, lines);
+                        }).ToList();
+                        ArenaBuild player = ArenaBuild.Open(x.Hero, x.Weapon, table.Hero(x.Hero).SkillIds, (ArenaPolicy)(b % 2), gear, table.Version);
+                        ArenaFighter mine = ArenaResolver.Resolve(player, table);
+                        ArenaOpenOffer[] offers = Enumerable.Range(0, per).SelectMany(s => ArenaLadder.OpenOffers(ArenaLadder.NewSave(1 + s, table), player, table)).ToArray();
+                        double card = offers.Average(o => o.ExpectedPermille) / 1000.0;
+                        double share = Share(Enumerable.Range(0, offers.Length).ToArray(), i => (mine, ArenaResolver.Resolve(offers[i].Build, table)));
+                        said += card / builds;
+                        won += share / builds;
+                        if (Math.Abs(share - card) > Math.Abs(furthest))
+                            furthest = share - card;
+                    }
+                    md.AppendLine($"| {x.Name} | {table.Version} | {builds * per * 3} | {P(said)} | {P(won)} | {F(100 * furthest, "+0.0;-0.0")} points |");
+                }
+            Write("arena-open-worths.md", md.ToString());
+        }
+
         // A in gearA against B in gearB, each side's identity drawn evenly from the four and its policy at random.
         private static double AnyIdentity(ArenaRules rules, List<ArenaGearPiece> gearA, List<ArenaGearPiece> gearB, int[] seeds)
         {

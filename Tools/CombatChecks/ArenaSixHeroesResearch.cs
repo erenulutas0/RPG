@@ -176,6 +176,36 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/80 h4: with the bleed's clock kept as the game keeps it, Nix's damage alone turned until her own weapon's mean
+        // is even; every other coefficient stands. ARENA_TABLE 3 (the six heroes' eight identities) or 4 (the 26).
+        [Test]
+        public void CalibrateTheRiftblade()
+        {
+            int version = Env("ARENA_TABLE", 3);
+            ArenaBalanceResearch.Identity[] six = SixIdentities();
+            Identities = version == 3 ? six : SharedIdentities();
+            try
+            {
+                ArenaRules r = version == 3 ? ArenaRules.SixHeroes : ArenaRules.SharedWeapons;
+                var md = new StringBuilder($"# Nix under table {version}\n\n");
+                if (Env("ARENA_PROPOSAL_ONLY", 0) == 0)
+                    r = Calibrate(r, new[] { HeroDamage(ArenaRules.Riftblade, "Nix") }, Seeds(1, Env("ARENA_SIX_SEARCH", 400)), Env("ARENA_SIX_PASSES", 40), md);
+                md.AppendLine().AppendLine($"Nix {r.Hero(ArenaRules.Riftblade).DamagePermille}.").AppendLine();
+                int report = Env("ARENA_SIX_REPORT", 2000);
+                md.Append(Report(r, Play(r, Seeds(1, report)), $"Table {version}, seeds 1-{report}"));
+                if (Env("ARENA_SIX_CONFIRM", 0) == 1)
+                    md.Append(Report(r, Play(r, Seeds(2001, 2000)), $"Table {version}, confirmation, seeds 2001-4000 (once, at the end)"));
+                string output = Environment.GetEnvironmentVariable("ARENA_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "arena-six");
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, $"arena-nix-{version}.md"), md.ToString());
+                TestContext.Progress.WriteLine(md.ToString());
+            }
+            finally
+            {
+                Identities = six;
+            }
+        }
+
         private static readonly string[] SharedIds = { ArenaRules.GravityAnvil, ArenaRules.EmberMines, ArenaRules.SearingLance };
 
         // docs/74 section 13: a hero's second coefficient, steering the mean of its three shared weapons.

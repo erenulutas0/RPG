@@ -90,6 +90,29 @@ namespace Cryptforge.Arena
         public static int PlateReduction(int points) => points <= 0 ? 0 : (int)((long)points * 10000 / (points + 100));
     }
 
+    // What one hero's gear is worth to the open offers beside damage and health (docs/80 h6): per mille of a per cent of gear
+    // power for each per cent of the line - burn damage, ability cooldown and move speed, which the lane reads and
+    // ArenaGearTable.Power does not.
+    public sealed class ArenaPowerWorth
+    {
+        public readonly string HeroId;
+        public readonly int BurnPermille;
+        public readonly int CooldownPermille;
+        public readonly int MovePermille;
+
+        public ArenaPowerWorth(string heroId, int burnPermille, int cooldownPermille, int movePermille)
+        {
+            if (string.IsNullOrEmpty(heroId))
+                throw new ArgumentException("A hero id is required.", nameof(heroId));
+            if (burnPermille < 0 || cooldownPermille < 0 || movePermille < 0)
+                throw new ArgumentOutOfRangeException(nameof(burnPermille));
+            HeroId = heroId;
+            BurnPermille = burnPermille;
+            CooldownPermille = cooldownPermille;
+            MovePermille = movePermille;
+        }
+    }
+
     // A weapon type and its attack pattern (Weapon_*.asset's category numbers: the damage a strike, the interval, the
     // reach) in the duel's units, and its arena coefficient on damage. A ranged weapon keeps its reach (Kites).
     public sealed class ArenaWeapon

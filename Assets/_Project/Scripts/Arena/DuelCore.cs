@@ -92,6 +92,8 @@ namespace Cryptforge.Arena
             public bool Pin;
             public int SlowTicks;
             public int SlowPermille;
+            // Ember Memory's stack, lit as the strike lands: a strike turned away lights none (docs/80 h5).
+            public bool Ember;
         }
 
         private sealed class Side
@@ -594,7 +596,7 @@ namespace Cryptforge.Arena
                         primed || crit ? s.Damage * (DuelRules.CritPercent - 100) / 100 : 0;
                     Queue(s, ArenaEffect.Weapon, DuelEventKind.Strike, -1, s.Damage + extra, extra, rhythm, 0, 0, true);
                     if (s.BurnOnHit)
-                        foe.PendingStacks++;
+                        s.Out[s.OutCount - 1].Ember = true;
                     // docs/74 section 11: the Anvil's blow pins, unless the foe is immune or turns it (Land).
                     if (s.Pattern == ArenaWeaponPattern.Pin)
                         s.Out[s.OutCount - 1].Pin = true;
@@ -783,14 +785,16 @@ namespace Cryptforge.Arena
             Queue(owner, ArenaEffect.Bleed, DuelEventKind.Bleed, -1, pay, 0, false, 0, 0, false);
         }
 
-        // A wound opened on `s` (owned by its foe): the pool grows and the payments start again.
+        // A wound opened on `s` (owned by its foe): the pool grows and the payments start again. A
+        // fresh bleed's clock starts now, a pooled one keeps its own (the game's BleedState.Wound; docs/80 h4).
         private static void Wound(Side s, Side owner, int amount, int tick, Sink sink)
         {
             if (amount <= 0)
                 return;
+            if (s.BleedLeft == 0)
+                s.BleedClock = 0;
             s.BleedPool += amount;
             s.BleedLeft = DuelRules.BleedPayments;
-            s.BleedClock = 0;
             sink.Emit(tick, DuelEventKind.Wound, owner.Index, ArenaEffect.Bleed, s.BleedPool, 0, 0);
         }
 
@@ -966,6 +970,7 @@ namespace Cryptforge.Arena
             blow.Pin = false;
             blow.SlowTicks = 0;
             blow.SlowPermille = 0;
+            blow.Ember = false;
         }
 
         // The last blow queued dazes the foe (Shield Rush's, Groundbreak's) or slows it (Scatter Shot's, a zone's tick).
@@ -1060,6 +1065,8 @@ namespace Cryptforge.Arena
                 // A turned blow neither pins, nor dazes, nor slows (docs/73 task 41); the six heroes' table keeps its own.
                 if (!turned || victim.F.Rules.TurnedBlowsControl)
                     Control(victim, blow);
+                if (blow.Ember && !turned)
+                    victim.PendingStacks++;
                 if (blow.Raw <= 0)
                     continue;
                 if (turned)
