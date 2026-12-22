@@ -72,7 +72,7 @@ namespace Cryptforge.Sound
             ISoundOutput output = Output(setup.transform);
             if (output == null)
             {
-                Debug.LogWarning("development/sound.txt is on, but the project has no Audio module (com.unity.modules.audio in Packages/manifest.json; docs/85 section 6): the run is silent.");
+                Debug.LogWarning("Sound is switched on (development/sound.txt), but the project has no Audio module (com.unity.modules.audio in Packages/manifest.json; docs/85 section 6): the run is silent.");
                 return null;
             }
             SoundStage stage = setup.gameObject.AddComponent<SoundStage>();
