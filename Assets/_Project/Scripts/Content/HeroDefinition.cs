@@ -72,10 +72,6 @@ namespace Cryptforge.Content
         [SerializeField] private string _selectLine;
         [SerializeField] private string _deathLine;
         [SerializeField] private string _victoryLine;
-        // The hero's own pre-rendered look, rendered from one Blender model in eight facings: Ilya's (docs/45), the
-        // Vanguard's (docs/08) and the Riftblade's (docs/46, "Nix's art"). Empty, the hero wears the painted Vanguard
-        // (HeroLookView).
-        [SerializeField] private RenderedCharacterArtSet _renderedArt;
         // The hero as the forge's chooser pictures it (HeroChoiceView): one of its own standing frames. Empty, the
         // chooser shows the name alone.
         [SerializeField] private Sprite _portrait;
@@ -103,7 +99,10 @@ namespace Cryptforge.Content
         public string SelectLine => _selectLine ?? string.Empty;
         public string DeathLine => _deathLine ?? string.Empty;
         public string VictoryLine => _victoryLine ?? string.Empty;
-        public RenderedCharacterArtSet RenderedArt => _renderedArt;
+        // The hero's own pre-rendered look, rendered from one Blender model in eight facings, in memory from the first time it is
+        // asked for: a run knows six heroes and draws one (HeroArtReference). Null, the hero wears the painted Vanguard
+        // (HeroLookView).
+        public RenderedCharacterArtSet RenderedArt => HeroArtReference.For(_id);
         public Sprite Portrait => _portrait;
     }
 }

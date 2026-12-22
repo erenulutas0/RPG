@@ -33,5 +33,4 @@ MonoBehaviour:
   _selectLine: Someone has to light the way.
   _deathLine: Keep... the lights... lit.
   _victoryLine: The way is lit. Bring them home.
-  _renderedArt: {fileID: 11400000, guid: 5da09019ea2c44db8b54674b8b9b45b6, type: 2}
   _portrait: {fileID: 21300000, guid: 293182efbf2f44739b8a29323ba13d7f, type: 3}
