@@ -125,18 +125,21 @@ public sealed class StoreQueueTests
         }
         Assert.That(async () => await queued, Throws.InvalidOperationException.With.Message.EqualTo("mine"));
         await next;
-        // And on the way that does not queue.
+        // And with nothing before it.
         Assert.That(async () => await store.WriteAsync(failing, CancellationToken.None), Throws.InvalidOperationException);
         Assert.That(store.Read(s => s.CountPlayers()), Is.EqualTo(1));
     }
 
     // A write queued just as the thread that runs the queue leaves must not wait for the next one: every write here ends,
     // beside others that take the gate the blocking way, as the jobs do.
-    [Test]
-    public async Task NoWriteIsLeftInTheQueue()
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(5000)]
+    public async Task NoWriteIsLeftInTheQueue(int writerStaysMs)
     {
         using var db = new TempDatabase();
-        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        SqliteStore.OpenAndMigrate(db.Path);
+        var store = new SqliteStore(db.Path) { WriterStays = TimeSpan.FromMilliseconds(writerStaysMs) };
         const int callers = 16, each = 100;
         await Task.WhenAll(Enumerable.Range(0, callers).Select(c => Task.Run(async () =>
         {
