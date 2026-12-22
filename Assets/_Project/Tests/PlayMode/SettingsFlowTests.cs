@@ -13,6 +13,7 @@ using Cryptforge.Sound;
 using Cryptforge.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -102,6 +103,14 @@ namespace Cryptforge.Tests
             var maps = Object.FindFirstObjectByType<MapChoiceView>();
             Assert.That(maps.SettingsButton.interactable, Is.True);
             maps.SettingsButton.onClick.Invoke();
+        }
+
+        // Whether a finger down on the button's middle finds it. The canvas is the screen's own (overlay), so its corners are pixels.
+        private static bool IsUnderAFinger(Button button)
+        {
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = Box(button).center }, hits);
+            return hits.Any(hit => hit.gameObject.transform.IsChildOf(button.transform));
         }
 
         private static Rect Box(Component part)
@@ -243,12 +252,15 @@ namespace Cryptforge.Tests
             yield return null;
             Assert.That(Box(page.KeepButton).center.y, Is.EqualTo(delete.center.y).Within(1f), "The no stands where Delete was.");
             Assert.That(Box(page.ConfirmButton).Overlaps(delete), Is.False);
+            // A click counts as the finger lifts: one that came down here inside the delay must not find the yes (docs/80 j7).
+            Assert.That(IsUnderAFinger(page.ConfirmButton), Is.False);
             page.ConfirmButton.onClick.Invoke();
             Assert.That(page.Screen, Is.EqualTo(SettingsScreen.Question), "Not inside the delay.");
             var problems = new List<string>();
             TurkishScreensTests.Check(page.Panel.transform, "The question", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             yield return AfterTheDelay();
+            Assert.That(IsUnderAFinger(page.ConfirmButton), Is.True);
             page.ConfirmButton.onClick.Invoke();
 
             // The files are gone at once, and every hand the old scene still has writes nothing.
