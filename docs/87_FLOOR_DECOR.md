@@ -13,7 +13,7 @@ lapsed); it is compiled, its pure tests pass, and the packed files were drawn ba
 |---|---|---|
 | 1 Foundry | `foundry` | firelight and shade over the stone, the riveted seal, the great chain, the crest before the gate, tram rail, moulds, lit furnace mouths on the rim |
 | 2 Ice | `ice` | broken ice with shapes under it, snow along the walls, light shafts, silver channels, a glass seal, crystals and icicles; the machines, the keepers and the gate are its own (`Resources/Ice`) |
-| 3 Gloam | `gloam` | in work |
+| 3 Gloam | `gloam` | a pale path to the gate, moss and roots, a lily pool, a root well in the pit, trees and hanging growth on the rim; the machines, the keepers and the gate are its own (`Resources/Gloam`), and its paving is 1.3 times lighter |
 | 4 Choir of Gears | `choir` | a planetary gear for a floor, organs, stained glass, masks, clockwork pillars, turning gears behind the walls |
 | 5 Ashen Observatory | `observatory` | a star dial round the lens, its beam down the axis, windows and shelves, statues, the dead sun and the clouds |
 
@@ -52,3 +52,16 @@ The APK's growth is not measured; it needs a build.
    still hidden.
 5. Nine's mute sits on the clockwork pillar at 1.25 (`BellView.DecorMuteLift`), measured on the picture only.
 6. The old thin star shows its tips round the foundry's new crest.
+7. The ice and the garden wear new machine pictures on the foundry's cards and depth boxes: look at the pipe joints, and at what thins
+   when the hero stands behind the tall mirror wall and the tree crowns. The cards draw the whole picture, so nothing is cut off.
+8. The garden's engine-made moss caps (`Cap` in `FoundryRegionTheme.cs`) are a more vivid green than the new pictures. The artist
+   suggests (1.22, 1.42, 1.06); not tried.
+9. Still the foundry's on floors 2 and 3, because the engine builds them: the yard press, the moulding table, the braziers, the pipes,
+   and on the ice the two vessels in the pit.
+10. The garden's root well is drawn on the `rim` layer and is cut to the near rail and its posts. If the pit's rail moves, cut it again.
+
+## 6. Checks so far (2026-12-22, no Unity)
+
+Compile 0 errors, 0 warnings. Rule tests 2254 of 2254 on `95a151e7` (2336 listed, 82 run by hand); after it only pictures, sets, one
+EditMode test and this document changed. Each packed set was drawn back and compared with its artist's layout: the differences are
+one-pixel shifts of outlines in the preview.
