@@ -185,6 +185,8 @@ public sealed class OperationsTests
         Assert.That(Run(0, "retention"), Does.Contain("retention: 0 fights and 0 accounts removed"));
         string backup = Path.Combine(Path.GetDirectoryName(db)!, "copy.db");
         Assert.That(Run(0, "backup", backup), Does.Contain("integrity ok"));
+        Assert.That(Run(0, "find-player", a.displayName), Does.Contain(a.playerId));
+        Assert.That(Run(0, "show-player", a.playerId), Does.Contain(a.displayName));
         Assert.That(Run(0, "delete-player", a.playerId), Does.Contain("deleted"));
         Assert.That(Run(1, "delete-player", a.playerId), Does.Contain("no such player"));
         Assert.That(Run(2), Does.Contain("admin backup"));

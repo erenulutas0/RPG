@@ -134,6 +134,8 @@ Every command runs against the database without starting the server (`--db <path
     dotnet run --project Server/src/Host -- admin restore backups/arena-2026-12-14.db  # server stopped; --create for a new path, --delete-again below
     dotnet run --project Server/src/Host -- admin retention                            # fights > 90 days, unused accounts > 30 days, saves only > 90 days without a sign-in or upload, idle > 400 days
     dotnet run --project Server/src/Host -- admin replay <fightId>                     # re-run a stored fight, compare the fingerprint
+    dotnet run --project Server/src/Host -- admin find-player "True Fox"               # accounts by display name or part of it; "A player asks for deletion" below
+    dotnet run --project Server/src/Host -- admin show-player <playerId>               # one account: is it still used?
     dotnet run --project Server/src/Host -- admin delete-player <playerId>             # everything of one player
     dotnet run --project Server/src/Host -- admin abuse-report 7                       # leads for a person, never a ban
     dotnet run --project Server/src/Host -- admin season                               # the season and week; closes ended weeks
@@ -166,6 +168,42 @@ busy disk into an outage.
 
 **Settings** (`Server:*`) are checked at the start. A value that cannot be read (a limit of "5 GB") stops it with the name;
 a name no one reads, and `FakePlayGames` outside Development, are warnings.
+
+### A player asks for deletion and cannot sign in
+
+For a player who lost the phone and has no Play Games link (PRIVACY.md section 3). One who can still open the arena, or has
+the link, deletes the account in the game: answer with that.
+
+`admin find-player "<name or part of it>"` lists at most 20 accounts, a whole name first, and says when there are more. Case
+does not matter, and i, İ, I and ı are one letter. A row is: player id, name, created, last sign-in, Play Games linked,
+saves, fights. `admin show-player <playerId>` adds when the last save was uploaded and when the player last began a fight.
+Both only read, beside a running server or on a backup. Neither shows a secret, a token, a hash, the rating or an opponent.
+Times are UTC.
+
+1. **Ask** these, all at once, and never say which answer was wrong or what the server holds:
+
+   | Question | What it is worth |
+   |---|---|
+   | The player id, or the display name as exactly as you remember it | Finds the account; proves nothing. Every opponent sees both |
+   | In which month did you start with the arena? | Counts: nobody else sees it. Right within a month of `created` |
+   | When did you last play it? | Counts: nobody else sees it. Right within about two weeks of the latest of the three dates |
+   | Had you linked Play Games? | Counts only against: "no" to a linked account does not fit; "yes" means the game can delete it |
+
+   Hero, weapon, league, wins and losses prove nothing: opponents and the league group see them. Never ask for the secret,
+   an e-mail's password, an identity document or a payment receipt: the server has nothing to compare them with.
+2. **It fits** when exactly one account has the name and both dates are right. Two accounts with one name: only the dates
+   decide, and if they fit both, neither is deleted. An account used since the letter was written does not fit.
+3. **Answer the same whether it fits or not:** if what was written fits an account, that account is deleted after 14 days
+   unless it is used meanwhile; if it fits none, the account goes by itself once it is no longer played (30, 90 or 400 days,
+   PRIVACY.md); whoever still has the game can keep the account by opening the arena.
+4. **Note** the player id and the day of the answer where the letters are kept, not the letter's text beside the id.
+5. **After 14 full days**, `admin show-player <playerId>` again. If the last sign-in, the last upload or the last fight begun
+   is later than the letter, the owner is playing: do not delete, and close the request. A token lives 24 hours, so an account in
+   use shows a new sign-in well within the wait. Otherwise `admin delete-player <playerId>`, at once after looking.
+6. **Forget** the note. Backups from before still hold the account until they rotate; after a restore, look at the requests
+   carried out since that backup.
+
+There is no `delete-player --after 14d`, on purpose (decisions log).
 
 ### Updating the server (task 21)
 
@@ -693,3 +731,11 @@ checkpoint between batches.
     code. The deletion stays a `DELETE` with a body. HTTP gives such a body no general meaning, and some proxies drop or
     refuse it: check the one in front of the server before going online.
   - Retention ends when a stop begins, not once the listener has closed.
+- **Support (2026-12-22).** `admin find-player` and `admin show-player` (`SupportTests`, THREATS.md T59).
+  - They open the database read-only (`SqliteStore.OpenReadOnly`). A store's ordinary opening sets WAL mode, which would
+    change a backup file an operator only looks into.
+  - The name is compared by a function of ours, not `LIKE`: SQLite's folds ASCII only, and with `instr` a `%` in the input is
+    only a `%`. The names are English words and the players Turkish, so i, İ, I and ı are one letter rather than two pairs.
+  - No `delete-player --after 14d`. It needs a table of requests (a migration and one more list of players' data), and a restore
+    would lose or revive requests. The daily job would then delete, with nobody looking, on the word of someone who proved
+    little. By hand it is one more look and one command, for letters that should be rare. If they are not, build it then.

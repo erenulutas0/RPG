@@ -130,15 +130,21 @@ Operators with access to the machine can read everything; that access is the own
   It takes the account's secret (on the phone) or its linked Play Games account, so a stolen token cannot delete (T58).
 - **Erasure for a player who has neither** (a lost phone, no Play Games link): by writing to the policy's contact address.
   The server knows no name or e-mail, so nothing it holds can prove who is writing. Proposed, for the lawyer (question 12):
-  - The player names the player id, if it is known, or the display name, and roughly when they last played.
-  - The operator checks whether this fits, and never tells the writer what the server holds: that would hand a stranger
-    someone's data. Opponents see a display name too, so knowing it proves little; the wait below is the real protection.
-  - If it fits, the operator answers that the account will be deleted in 14 days unless it is used meanwhile, and then runs
-    `admin delete-player <playerId>`. Someone still signing in to it is the owner, and keeps it.
-  - **Missing for this:** an admin command that finds an account by its display name and shows its last sign-in. Today that
-    takes a query on the database by hand.
-  - If nobody can be found by what the writer knows, the answer is that the account goes by itself: 30 days unused, 90 days
-    with saves only, 400 days after the last sign-in. Not playing is enough.
+  - The player names the player id, if it is known, or the display name; the month they started; roughly when they last
+    played; and whether Play Games was linked.
+  - The operator looks with `admin find-player` and `admin show-player` (README, "A player asks for deletion and cannot sign
+    in": the questions, and which answers count). The commands show the id, the name, the dates of creation, last sign-in,
+    last upload and last fight begun, whether Play Games is linked, and how many saves and fights: no more than the check
+    needs, and no secret, token, hash, rating or opponent.
+  - The operator never tells the writer what the server holds, nor whether an account was found: that would hand a stranger
+    someone's data. Opponents see the id and the name too, so knowing them proves little; the wait below is the real protection.
+  - The answer is the same for every letter: an account that fits is deleted after 14 days unless it is used meanwhile; one
+    that does not goes by itself: 30 days unused, 90 days with saves only, 400 days after the last sign-in. Not playing is
+    enough.
+  - After the 14 days the operator looks again. An account used since the letter is its owner's, and stays; otherwise
+    `admin delete-player <playerId>`. A person does this, not the daily job (README, decisions log).
+  - The weak point: an owner who does not open the arena within the 14 days is not warned, as the server has no address to
+    write to.
 - **Rectification:** the only free-form field, the display name, is redrawn on request; nothing else is entered by the
   player.
 
