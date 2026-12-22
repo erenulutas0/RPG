@@ -25,11 +25,22 @@ namespace Cryptforge.UI
         internal const int Queue = (int)RenderQueue.Transparent + 20;
         internal const float StepsPerSecond = 20f;
 
+        // A picture among the actors: it thins while the hero stands behind it, as HallPropsView's objects do.
+        private sealed class Stood
+        {
+            public SpriteRenderer Picture;
+            public Color Tint;
+            public float X, Y, HalfWidth, Hides;
+            public float Alpha = 1f;
+        }
+
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<Sprite> _sprites = new List<Sprite>();
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<Transform> _turning = new List<Transform>();
         private readonly List<float> _spin = new List<float>();
+        private readonly List<Stood> _stood = new List<Stood>();
+        private Transform _hero;
         private FloorDecorSet _set;
         private Mesh _flame;
         private Color32[] _flameColours;
@@ -146,6 +157,11 @@ namespace Cryptforge.UI
             renderer.flipX = set.IsMirrored(index);
             renderer.color = new Color32(piece.R, piece.G, piece.B, piece.A);
             _sprites.Add(renderer.sprite);
+            _stood.Add(new Stood
+            {
+                Picture = renderer, Tint = renderer.color, X = piece.X, Y = piece.Y, HalfWidth = piece.Width * .5f,
+                Hides = (piece.Bottom + piece.Height) * 2f
+            });
             RendererCount++;
             VertexCount += 4;
         }
@@ -210,6 +226,16 @@ namespace Cryptforge.UI
             if (_set == null)
                 return;
             Follow();
+            if (_stood.Count > 0)
+            {
+                if (_hero == null)
+                {
+                    var movement = FindFirstObjectByType<HeroMovementInput>();
+                    _hero = movement != null ? movement.transform : null;
+                }
+                if (_hero != null)
+                    Thin(_hero.position.x, ArenaFloor.FloorY(_hero.position.y), Time.deltaTime);
+            }
             float now = Time.time;
             for (int i = 0; i < _turning.Count; i++)
                 _turning[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Repeat(now * _spin[i], 360f));
@@ -218,6 +244,26 @@ namespace Cryptforge.UI
             _nextStep = now + 1f / StepsPerSecond;
             Breathe(now);
         }
+
+        // The hero at a floor point: whoever hides him thins, the others are whole again.
+        internal void Thin(float x, float y, float deltaTime)
+        {
+            for (int i = 0; i < _stood.Count; i++)
+            {
+                Stood stood = _stood[i];
+                float target = y > stood.Y && y < stood.Y + stood.Hides && Mathf.Abs(x - stood.X) < stood.HalfWidth + .3f ? HallPropsView.ThinAlpha : 1f;
+                if (stood.Alpha == target)
+                    continue;
+                stood.Alpha = Mathf.MoveTowards(stood.Alpha, target, deltaTime * (1f - HallPropsView.ThinAlpha) / HallPropsView.ThinSeconds);
+                Color tint = stood.Tint;
+                tint.a *= stood.Alpha;
+                stood.Picture.color = tint;
+            }
+        }
+
+        internal int StoodCount => _stood.Count;
+        internal float StoodAlpha(int index) => _stood[index].Alpha;
+        internal Vector2 StoodAt(int index) => new Vector2(_stood[index].X, _stood[index].Y);
 
         internal void Follow()
         {
@@ -282,6 +328,7 @@ namespace Cryptforge.UI
             _materials.Clear();
             _turning.Clear();
             _spin.Clear();
+            _stood.Clear();
             _flame = null;
             _flameColours = null;
             _flameOwners = null;
