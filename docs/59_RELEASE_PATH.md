@@ -185,29 +185,51 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 11. **14 gün boyunca en az 12 kişinin testte kaldığını izle,** gelen sorunları bana ilet.
 12. Bu sırada reklam, satın alma ve ölçüm için **hukukçuya ve mali müşavire sor** (docs/store/README.md'deki sorular).
 
-## 9. A settings page for the release (proposed 2026-12-22, not built)
+## 9. The settings page (built 2026-12-22 behind `development/settings.txt`, off by default)
 
-The pause overlay is today's settings: the language and, where the store sells it, the skip of reward videos above Resume. Under Resume
-there is room for one row, and two want it (below). What the release needs in one place:
+Any text in the file but "off" turns it on; without it the pause overlay and the map choice are as they were. With it one "Settings"
+button stands where the language toggle did on both, and the toggle, the sound row, the skip and the policy's link are on its page alone.
+Pictures, both languages: `ArtDirection/2026-12-22/settings-built/` (drawn from the code's numbers; Unity had no licence that night).
 
-| Entry | Today | What is missing |
+| Entry | On the page | Still open |
 |---|---|---|
-| Language | on the pause overlay and the map choice | nothing |
-| Sound | behind `development/sound.txt` (docs/85): on/off and a volume, a row under Resume | the owner's yes, and the Audio module it names |
-| Privacy policy | built, hidden until `PrivacyPolicy.PublishedUrl` is filled | the published page (section 8 steps 7 and 8) |
-| Credits and licences | none | a scrolled text. No font file, plugin or third-party package is in `Assets/`; the font is Unity's own. To list: Unity and what its player carries (its legal notices, the frame pacing library). Whether that is enough is to be checked against Unity's terms |
-| Delete my data | none; Android's "Clear storage" does it | a button with a question, closed during a run. It removes every file of the game's folder with its `.bak` and `.tmp` (`profile`, `climb-checkpoint`, `achievements`, `first-run`, `arena`, `rewards`, `entitlements`, `telemetry/`) and the language in PlayerPrefs, then loads the scene. The skip is bought: it comes back from the store, not from a file. Once an arena account exists it must delete that too, and Play then asks for a web address that does the same |
-| Version | none | one small line; testers are asked for it in every report |
+| Sound | the row of docs/85, only when the run has a `SoundStage` (`development/sound.txt` and the Audio module) | the owner's yes to both |
+| Language | one wide button, the same toggle | nothing |
+| Skip reward videos | only where the store sells it, so not in a release build yet | the store's SDK |
+| Privacy policy | only once `PrivacyPolicy.PublishedUrl` is filled | the published page (section 8 steps 7 and 8) |
+| Credits and licences | a scrolled text, `Resources/Localisation/Licences.txt` | the list below |
+| Delete my data | from the map choice; closed during a run, with the reason in one line over the button | an arena account, once one exists, must go too, and Play then asks for a web address that does the same |
+| Version | `Application.version` at the foot | the commit: no build writes it into the player (it is only in `last-build.txt` and the APK's name), so the line cannot show it |
 
-Layout, one full panel in the Forge's plates, opened by one "Settings" button where the language toggle stands on the pause overlay and
-in the map choice's title band:
+An entry the build does not have leaves no hole. The code: `SettingsView` (the page), `SettingsFlow` (what a press does), `SettingsLayout`
+(where things stand), `SettingsText`, `PageShell` (the frame, shared with the achievements page).
 
-1. Title "Settings" with Back at its left, as the achievements page has them.
-2. Sound: on/off at the left, volume at the right.
-3. Language: one wide button, as today's toggle. "Skip reward videos" under it where the store sells it.
-4. Privacy policy at the left, Credits and licences at the right, both low key.
-5. At the foot, apart from the rest: Delete my data in the warning colour, and the version under it.
+**Delete my data.** Two presses on two buttons: the first opens a question whose yes stands in the middle of the screen, and "Keep my
+data" stands exactly where the first press was. The phone's back button never deletes.
 
-**Until then, one clash:** the sound row (148 to 268 from the foot) and the privacy link (176 to 276) are both placed right under Resume
-and would cover each other with `sound.txt` on and the policy published. Whoever merges the sound moves the link under the row (28 to 128
-fits), or builds this page first.
+- *What goes:* `SavedData` is the one list, fed by the stores' own constants: `profile.json` (and `.unreadable`), `climb-checkpoint.txt`,
+  `achievements.json`, `first-run.json`, `arena.json`, `rewards.json`, `entitlements.json`, telemetry's three `events` files and three
+  `lifetime` files, each saved one with its `.tmp` and `.bak`, and the PlayerPrefs keys of the language and the sound. By name, never by a
+  wildcard or a folder: the development switches stay, and so does the empty `telemetry` folder.
+- *A new store cannot be forgotten:* `SavedDataTests` reads the scripts and fails when one writes a file, or uses a PlayerPrefs key, that
+  the list does not have.
+- *Nothing comes back:* the old scene still holds the old game for a moment. `SaveFence` numbers the folder; a store made before the
+  deletion writes nothing after it, and saves held in memory for a full disk are dropped. Then the scene loads as a first launch.
+- *A file that cannot go:* the page says so and offers another try; the way out loads the scene.
+- A bought skip comes back from the store, not from a file. Today's fake store keeps its purchases in `entitlements.json`, so in a
+  development build a "bought" skip goes with the rest.
+
+**Credits: what is listed, and why.** A library is listed when the editor's own notices (`Editor/Data/Resources/legal.txt`, 6000.0.65f1)
+name it and the `libunity.so` built on 2026-12-12 holds its code: FMOD, PhysX, FreeType, libvorbis, ogg, LZ4, rapidjson, Recast/Detour,
+crunch, TinyXML2, zlib, libpng. The texts are copied from that file. The font is Liberation Sans under the SIL Open Font License 1.1, as
+the font's own name table in the Android player's `unity default resources` says. The sounds are the game's own (docs/85), and `Assets/`
+holds no font, plugin or third-party package.
+
+**To be checked before release (no licence was found on this machine, so none is claimed in the game):**
+
+1. The frame pacing library (`androidx.games:games-frame-pacing` 1.10.0): its package carries no licence text here.
+2. In the player but not named by `legal.txt`: ICU, SpookyHash, xxHash, and the IL2CPP runtime's bdwgc and libatomic_ops
+   (`il2cpp/external`). Also `libc++_shared.so` from the NDK.
+3. The PhysX and FMOD notices name terms of their own; whether Unity's licence covers them for a shipped game is Unity's to answer.
+4. Whether Unity asks for more than this list in the game (its terms, a logo), and the names of the people to credit: the page names none.
+5. The list again after an editor upgrade, the Audio module or an SDK: each changes what the player carries.
