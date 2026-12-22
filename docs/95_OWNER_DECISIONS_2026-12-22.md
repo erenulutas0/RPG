@@ -31,7 +31,7 @@ Answered in chat at about 23:50 on the decisions page the lead built that evenin
 | Gate bosses and floor 1's pit (20) | both, after the confirmation | docs/82 section 9.6: one read on seeds 32001-35200, then the numbers into the game |
 | Shared weapons in the arena (21) | a second coefficient for each hero, and no Ember Mines until they have a rule there | docs/74 section 13, option `six+nomines`: a new table version |
 | The arena's hero choice (17) | layout B | docs/74: B becomes the only layout |
-| Installed size (26) | do it | docs/84 section 6, point 1: the libraries stay packed (138 to about 121 MB) |
+| Installed size (26) | do it | **built** (`AndroidLibraryPackaging`, docs/84 section 6 point 1): the libraries run from the APK, 138 to about 121 MB; one start on a phone is still to prove it |
 | Pushing the game's code (2) | when the Unity tests pass | the gate, then `main` |
 
 ## Settled words and looks

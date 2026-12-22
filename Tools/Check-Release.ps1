@@ -82,6 +82,13 @@ if ($Aab) {
     $misaligned = @(Get-ChildItem "$work/apks/splits" -Filter *.apk | Where-Object { & "$($buildTools.FullName)/zipalign.exe" -c -P 16 4 $_.FullName | Out-Null; $LASTEXITCODE -ne 0 })
     Add-Check $(if ($misaligned) { 'FAIL' } else { 'PASS' }) '16 KB in the APKs' $(if ($misaligned) { $misaligned.Name -join ', ' } else { 'zipalign -P 16 on every split' })
 
+    # As they are, so the phone runs them from the APK and holds them once (AndroidLibraryPackaging; docs/84 section 6 point 1).
+    $libraries = @(Get-ChildItem "$work/apks/splits" -Filter *.apk | ForEach-Object {
+        $split = [IO.Compression.ZipFile]::OpenRead($_.FullName)
+        try { $split.Entries | Where-Object { $_.FullName -like 'lib/*.so' } } finally { $split.Dispose() } })
+    $squeezed = @($libraries | Where-Object { $_.CompressedLength -ne $_.Length })
+    Add-Check $(if ($libraries.Count -gt 0 -and $squeezed.Count -eq 0) { 'PASS' } else { 'FAIL' }) 'native libraries stored' $(if ($squeezed) { "squeezed: $($squeezed.Name -join ', ')" } else { "$($libraries.Count) in the APKs, as they are" })
+
     $badging = & "$($buildTools.FullName)/aapt2.exe" dump badging "$work/apks/splits/base-master.apk" | Out-String
     $label = [regex]::Match($badging, "(?m)^application-label:'(.*)'").Groups[1].Value
     Add-Check $(if (-not $label -or $label -match 'Project|Prototype') { 'OPEN' } else { 'PASS' }) 'name under the icon' "`"$label`""
