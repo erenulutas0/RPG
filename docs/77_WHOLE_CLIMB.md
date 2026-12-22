@@ -178,6 +178,144 @@ docs/73 task 58: rows 2-4 of section 3's table, read again under docs/56's bar. 
   quarter or more and no other cohort falls under docs/56's bar. The Bastion: worth the owner's look if his clumsy completion falls by 5
   points or more while careful stays inside the bar; he is meant to be the kindest hero, so a fall is not by itself better.
 
+### 4.2 How it was read
+
+- **Pairs.** Every read has `clock-ahead` (the rule clock as docs/77 read it), so section 1's own runs are today's side. They were not
+  replayed whole: 2,600 climbs of today played again with this code (first-card 1-400, the clumsy Vanguard 1-200) are section 1's rows,
+  every column the same.
+- **Seeds.** 1-400 first, then 1-2000 for what moved, in the cohort where it moved. No seed past 2000 was read. No climb threw.
+- **The CSV** gains, after docs/82's columns, the pit's spills, hits and harm on floors 1-3, and each shared weapon's first offer and its
+  pick with the floor ("weapon_gravity_anvil 1"; "2g" is floor 2's gate hall or later).
+- **The default batch is unchanged**: 60 seeds, 2 and 4 floors, against e55cbf9f. All 13 CSVs and reports are byte-identical; the two
+  `foundry-batch.md` differ in their clock and wall-time cells only.
+
+      WHOLE_LEVER="clock-ahead+pit1=harm:0.05" WHOLE_TAG=harm- WHOLE_COHORTS=clumsy WHOLE_SEEDS=400 FOUNDRY_PARALLEL=8 FOUNDRY_OUT=<out>/harm \
+        dotnet test Tools/CombatChecks -c Release --filter "FullyQualifiedName~WholeClimbResearch"
+      python Tools/BalanceRule/whole_climb_levers.py <folder of today's whole-climb.csv> <out>/harm        (files named whole-climb.csv)
+      python Tools/BalanceRule/whole_climb_levers.py --offers <folder of today's, with the offer columns> [--heroes hero_vanguard]
+
+**Not read:** `pit1=harm:0.05` past seed 400 for careful, standing and first-card; `pit1=warning:2.5` past seed 200 for the same three (it
+had already failed the clumsy cohort); `decline=searing_lance` and `decline=ember_mines` for careful and standing. The first command above
+finishes them with those words and cohorts, `WHOLE_FIRST` at the next seed and `WHOLE_SEEDS` the rest.
+
+### 4.3 (a) The pit: less harm works, a longer warning fails the clumsy pilot
+
+Completion today -> lever, change in points (90 % CI):
+
+| Cohort | Hero | Seeds | `harm:0.05` | Floor-1 deaths to the pit | Seeds | `warning:2.5` | Floor-1 deaths to the pit |
+|---|---|---|---|---|---|---|---|
+| clumsy | **all six** | 2,000 | 58.5 -> 70.0 %, +11.5 (+10.9 to +12.1) | 10.8 -> 2.8 % | 400 | 59.5 -> 57.5 %, -2.0 (-3.5 to -0.5) | 10.5 -> 12.0 % |
+| clumsy | Vanguard | 2,000 | 36.4 -> 49.9 %, +13.5 (+12.0 to +14.9) | 14.6 -> 4.2 % | 400 | 35.8 -> 38.8 %, +3.0 (-0.8 to +6.8) | 15.0 -> 14.0 % |
+| clumsy | Ilya | 2,000 | 77.7 -> 87.3 %, +9.7 (+8.3 to +10.9) | 4.5 -> 0.5 % | 400 | 77.5 -> 73.0 %, -4.5 (-8.2 to -0.8) | 4.0 -> 6.8 % |
+| clumsy | Nix | 2,000 | 36.8 -> 50.0 %, +13.2 (+11.8 to +14.8) | 17.4 -> 4.8 % | 400 | 41.8 -> 35.0 %, -6.8 (-10.8 to -2.8) | 14.8 -> 19.5 % |
+| clumsy | Orr | 2,000 | 92.1 -> 95.8 %, +3.8 (+2.8 to +4.7) | 1.2 -> 0.1 % | 400 | 92.8 -> 90.2 %, -2.5 (-5.0 to +0.2) | 1.5 -> 2.0 % |
+| clumsy | Tess | 2,000 | 73.3 -> 86.0 %, +12.7 (+11.3 to +14.1) | 8.1 -> 1.3 % | 400 | 71.8 -> 71.8 %, +0.0 (-4.0 to +4.0) | 8.8 -> 7.5 % |
+| clumsy | Sable | 2,000 | 35.0 -> 51.1 %, +16.2 (+14.8 to +17.7) | 18.9 -> 5.7 % | 400 | 37.2 -> 36.2 %, -1.0 (-5.0 to +3.0) | 19.2 -> 22.0 % |
+| first-card | **all six** | 400 | 84.7 -> 86.0 %, +1.3 (+1.0 to +1.8) | 0.6 -> 0.3 % | 200 | 86.7 -> 88.1 %, +1.4 (+0.1 to +2.8) | 0.4 -> 0.3 % |
+| first-card | Vanguard | 400 | 79.2 -> 79.8 %, +0.5 (+0.0 to +1.2) | 0.5 -> 0.5 % | 200 | 80.5 -> 82.5 %, +2.0 (-2.5 to +6.5) | 0.5 -> 0.5 % |
+| first-card | Ilya | 400 | 97.8 -> 98.0 %, +0.2 (+0.0 to +0.8) | 0.0 -> 0.0 % | 200 | 98.5 -> 98.5 %, +0.0 (-1.5 to +1.5) | 0.0 -> 0.0 % |
+| first-card | Nix | 400 | 66.0 -> 68.2 %, +2.2 (+1.0 to +3.8) | 1.2 -> 0.5 % | 200 | 70.5 -> 71.5 %, +1.0 (-3.5 to +5.5) | 1.0 -> 0.5 % |
+| first-card | Orr | 400 | 99.8 -> 99.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 100.0 -> 100.0 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % |
+| first-card | Tess | 400 | 98.2 -> 98.2 %, +0.0 (+0.0 to +0.0) | 0.5 -> 0.0 % | 200 | 100.0 -> 100.0 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % |
+| first-card | Sable | 400 | 67.2 -> 72.2 %, +5.0 (+3.2 to +6.8) | 1.2 -> 0.8 % | 200 | 70.5 -> 76.0 %, +5.5 (+0.5 to +10.5) | 1.0 -> 1.0 % |
+| standing | **all six** | 400 | 90.2 -> 91.0 %, +0.8 (+0.4 to +1.2) | 0.2 -> 0.1 % | 200 | 89.6 -> 90.8 %, +1.2 (-0.2 to +2.5) | 0.1 -> 0.0 % |
+| standing | Vanguard | 400 | 83.5 -> 85.8 %, +2.2 (+0.8 to +3.8) | 0.0 -> 0.0 % | 200 | 83.5 -> 82.5 %, -1.0 (-6.0 to +4.0) | 0.0 -> 0.0 % |
+| standing | Ilya | 400 | 93.8 -> 94.2 %, +0.5 (+0.0 to +1.2) | 0.0 -> 0.0 % | 200 | 93.5 -> 91.5 %, -2.0 (-5.0 to +1.0) | 0.0 -> 0.0 % |
+| standing | Nix | 400 | 82.5 -> 82.8 %, +0.2 (-0.8 to +1.2) | 0.5 -> 0.0 % | 200 | 79.5 -> 81.5 %, +2.0 (-2.0 to +6.0) | 0.0 -> 0.0 % |
+| standing | Orr | 400 | 99.8 -> 99.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 100.0 -> 100.0 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % |
+| standing | Tess | 400 | 97.8 -> 97.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 98.0 -> 98.5 %, +0.5 (-1.0 to +2.0) | 0.0 -> 0.0 % |
+| standing | Sable | 400 | 84.2 -> 85.8 %, +1.5 (+0.2 to +2.8) | 0.5 -> 0.5 % | 200 | 83.0 -> 90.5 %, +7.5 (+3.0 to +12.0) | 0.5 -> 0.0 % |
+| careful | **all six** | 400 | 98.0 -> 98.0 %, +0.1 (-0.1 to +0.3) | 0.0 -> 0.0 % | 200 | 97.8 -> 98.6 %, +0.8 (+0.0 to +1.6) | 0.1 -> 0.1 % |
+| careful | Vanguard | 400 | 96.5 -> 97.2 %, +0.8 (+0.2 to +1.5) | 0.2 -> 0.0 % | 200 | 97.0 -> 98.0 %, +1.0 (-1.0 to +3.0) | 0.5 -> 0.0 % |
+| careful | Ilya | 400 | 99.8 -> 99.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 99.5 -> 100.0 %, +0.5 (+0.0 to +1.5) | 0.0 -> 0.0 % |
+| careful | Nix | 400 | 96.0 -> 95.8 %, -0.2 (-1.2 to +0.5) | 0.0 -> 0.0 % | 200 | 96.0 -> 97.0 %, +1.0 (-1.5 to +3.5) | 0.0 -> 0.0 % |
+| careful | Orr | 400 | 99.8 -> 99.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 100.0 -> 100.0 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % |
+| careful | Tess | 400 | 99.8 -> 99.8 %, +0.0 (+0.0 to +0.0) | 0.0 -> 0.0 % | 200 | 99.5 -> 99.5 %, +0.0 (-1.0 to +1.0) | 0.0 -> 0.0 % |
+| careful | Sable | 400 | 96.0 -> 96.0 %, +0.0 (-0.5 to +0.5) | 0.0 -> 0.0 % | 200 | 95.0 -> 97.0 %, +2.0 (-0.5 to +4.5) | 0.0 -> 0.5 % |
+
+- **Less harm.** The clumsy cohort's floor-1 pit deaths fall by three quarters (1,296 to 330 of 12,000 climbs),
+  inside the boss's fight and before it alike (829 to 229, and 467 to 101). Half of all its floor-1 deaths go with them:
+  the pit wears a hero down for other killers too. Floor 2's pit deaths rise a little (564 to 632), as more heroes get there.
+- **Nobody pays.** Careful does not move, first-card and standing gain about a point: an easing by docs/56, which reports it and does not
+  fail it. It narrows the clumsy heroes' spread from below; Orr, then Ilya and Tess, then the other three stays the order.
+- **A longer warning.** The clumsy cohort falls under docs/56's bar, Ilya and Nix most, and its floor-1 pit deaths do not fall. The likely
+  reason is the pilot, not the glow: it leaves the band when it sees the glow, then its kite and its lure to the rim walk it back in
+  while the band still glows (`AutopilotCohort.Clumsy` lacks `KeepsOutOfTheGlow`). More glow is more time to walk back. The three
+  cohorts that do keep out of it gain about a point (first-card +1.4, careful +0.8). **So this read cannot say what a longer warning
+  does for a person who reads the glow late**; only a playtest can.
+- **Recommendation:** take `harm:0.05` for floor 1 to a confirmation (`PitEruptionRule.FloorOne`, one line, which the scene and the
+  simulation both read), and leave the warning at 1.5 s. It passes the rule set in 4.1.
+- **It touches the players docs/82's candidate C touches.** g3h's longer floor-1 fight raised the clumsy cohort's pit deaths in it from 829
+  to 1,079, and C costs clumsy Sable about two points. The two were not read together. If C is confirmed first, this lever's before is C's
+  game and needs its own read; it must not use 32001-35200.
+
+### 4.4 (b) The Anvil: not survivorship, and only for three heroes
+
+**When it is picked.** Of the 2,400 first-card climbs 2,320 were offered the Anvil, all of them on floor 1 before its boss, and 1,611 of the
+1,617 picks before floor 2's gate were made there too. A pick that early cannot be a reward for living long.
+
+**Offered and taken by floor 2's gate, against offered and passed over** (the first-card cohort, seeds 1-400):
+
+| Weapon | Heroes | Taken: climbs, completion | Passed over: climbs, completion | Gap (90 % CI) | Among climbs that reached floor 3 |
+|---|---|---|---|---|---|
+| Gravity Anvil | all six | 1,617, 92.8 % | 703, 66.0 % | +26.8 (+22.7 to +30.9) | +8.1 (+5.6 to +10.8) |
+| | Vanguard, Nix, Sable | 833, 86.2 % | 357, 36.4 % | **+49.8 (+44.0 to +55.5)** | +22.3 (+16.1 to +28.9) |
+| | Ilya, Orr, Tess | 784, 99.9 % | 346, 96.5 % | +3.3 (+1.7 to +5.2) | +1.2 (+0.3 to +2.5) |
+| Searing Lance | all six | 1,374, 85.4 % | 741, 91.2 % | -5.9 (-8.7 to -3.0) | -3.5 (-4.9 to -2.2) |
+| Ember Mines | all six | 1,627, 85.6 % | 716, 83.0 % | +2.6 (-1.1 to +6.3) | -3.6 (-4.8 to -2.5) |
+
+The clumsy cohort was recorded for the Vanguard only (seeds 1-200): Anvil taken 42.9 % of 105, passed over 24.2 % of 95, +18.6 (+7.4 to
++29.3). Careful and standing were not recorded; the switch below reads them.
+
+**The same seeds with a weapon passed over everywhere** (`decline=`, change in points, 90 % CI):
+
+| Passed over | Cohort | Seeds | Vanguard | Ilya | Nix | Orr | Tess | Sable | all |
+|---|---|---|---|---|---|---|---|---|---|
+| Anvil | first-card | 400 | -36.5 (-40.8 to -32.2) | -2.5 (-4.0 to -1.2) | -37.2 (-41.2 to -33.2) | -0.2 (-0.8 to +0.0) | -2.2 (-3.5 to -1.0) | -37.2 (-41.5 to -33.2) | -19.3 (-21.0 to -17.7) |
+| Anvil | clumsy | 400 | -18.2 (-21.8 to -14.8) | -5.8 (-8.0 to -3.5) | -21.0 (-24.8 to -17.2) | -1.5 (-2.8 to -0.2) | -7.5 (-10.2 to -4.8) | -21.5 (-25.2 to -17.8) | -12.6 (-14.1 to -11.1) |
+| Anvil | standing | 200 | -34.0 (-40.0 to -28.0) | -4.0 (-7.5 to -1.0) | -23.5 (-29.0 to -18.0) | -1.0 (-2.0 to +0.0) | -3.0 (-5.5 to -1.0) | -32.0 (-38.0 to -26.0) | -16.2 (-18.8 to -13.8) |
+| Anvil | careful | 200 | -10.0 (-13.5 to -6.5) | +0.0 (+0.0 to +0.0) | -16.5 (-21.0 to -12.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) | -15.0 (-19.5 to -11.0) | -6.9 (-8.4 to -5.4) |
+| Lance | first-card | 200 | +9.0 (+5.5 to +13.0) | +1.0 (-0.5 to +2.5) | +9.5 (+5.0 to +14.0) | +0.0 (+0.0 to +0.0) | -1.5 (-3.0 to -0.5) | +6.5 (+2.5 to +10.5) | +4.1 (+2.5 to +5.8) |
+| Lance | clumsy | 200 | +0.5 (+0.0 to +1.5) | +1.0 (-2.5 to +4.5) | +1.0 (+0.0 to +2.5) | +1.0 (-1.5 to +3.5) | +4.0 (+0.5 to +8.0) | +1.5 (+0.5 to +3.0) | +1.5 (+0.3 to +2.7) |
+| Mines | first-card | 200 | -4.0 (-9.0 to +1.0) | +1.5 (+0.5 to +3.0) | -5.5 (-11.0 to +0.0) | +0.0 (+0.0 to +0.0) | -0.5 (-1.5 to +0.0) | -9.0 (-14.0 to -4.0) | -2.9 (-4.9 to -0.9) |
+| Mines | clumsy | 200 | +11.0 (+7.0 to +15.5) | +1.5 (-2.0 to +5.0) | +5.0 (+0.5 to +9.5) | -3.0 (-5.0 to -1.0) | +2.5 (-1.5 to +6.5) | +11.0 (+6.0 to +16.0) | +4.7 (+2.8 to +6.7) |
+
+- **The gap is the weapon's.** Taking the Anvil away costs the Vanguard, Nix and Sable about 37 points in first-card hands, 18-22 in
+  clumsy ones and 10-17 even in careful ones. The crowd heroes miss it far less (0-8).
+- **It is the only one of the three like that.** Without the Lance nobody loses. Without the Mines first-card players finish a
+  little less, and clumsy ones more often (+4.7, the Vanguard and Sable +11): they then get the Anvil as their crowd weapon every time.
+- **Why:** the three heroes' own weapons hold no crowd (docs/70 section 1). Without the Anvil more of them die on floor 1 (the
+  first-card Vanguard 27.2 % against 8.8 %): the Mines, the pool's other crowd weapon, do not stand in for it.
+- **Recommendation: leave the Anvil alone.** Weakening it would cost the three heroes who finish least. The next read should lift the **Ember Mines** for them, so that a run without the Anvil is not a lost one. That is a new lever, not built here.
+
+### 4.5 (c) The Bastion: both halves carry a little, neither explains it
+
+Clumsy completion, seeds 1-2000, with the other five heroes as they are today:
+
+| Orr today | `plate:0` | `health:100` | Ilya | Tess | Nix | Vanguard | Sable |
+|---|---|---|---|---|---|---|---|
+| 92.1 % | 87.2 %, -4.95 (-6.15 to -3.80) | 87.8 %, -4.30 (-5.50 to -3.15) | 77.7 % | 73.3 % | 36.8 % | 36.4 % | 35.0 % |
+
+| Orr's other cohorts, seeds 1-400 | careful | standing | first-card |
+|---|---|---|---|
+| `plate:0` | +0.00 (-0.50 to +0.50) | -0.25 (-0.75 to +0.00) | -0.50 (-1.25 to +0.00) |
+| `health:100` | +0.00 (-0.50 to +0.50) | -0.25 (-0.75 to +0.00) | -0.75 (-1.50 to -0.25) |
+
+- With no plate at all, or no more health than the Vanguard, Orr still finishes about 87 % of clumsy climbs, ten points above the next hero.
+  His mercy is not in either number alone. What is left is the Saw round him, Molten Guard and holding his ground; none was read here, nor
+  plate and health together.
+- **Recommendation: change nothing.** Both fall just short of the 5 points set in 4.1, and he is meant to be the kindest hero (docs/70
+  section 0). If the owner wants him less forgiving, `plate:0` is the better feel for the same cost, because the guard then earns the halo.
+
+### 4.6 For the owner (Turkish)
+
+> Üç şeye baktım; oyunda henüz hiçbir şey değişmedi. **Lav çukuru:** birinci katta patlamanın verdiği hasarı yarıya indirirsek, dikkatsiz
+> oynayan biri oyunu 100 denemede 59 yerine 70 kez bitiriyor; dikkatli oyuncu için bir şey değişmiyor. Bunu öneriyorum, önce bir
+> doğrulama gerekiyor. Uyarı süresini uzatmak simülasyonda işe yaramadı, ama bunu ancak gerçek oyuncularla anlayabiliriz. **Çekim Örsü:**
+> Vanguard, Nix ve Sable için gerçekten çok önemli; onsuz çok daha az bitiriyorlar. Örsü zayıflatmayı önermiyorum; onun yerine Kor Mayınları
+> bu üç kahraman için güçlendirmeyi deneyelim. **Orr:** zırhını ya da fazla canını alsak bile en affedici kahraman olarak kalıyor. Zaten
+> öyle tasarlandığı için dokunmamayı öneriyorum.
+
 ## For the lead
 - **The fights' band and the hero spread are the two real findings** (withdrawn, see the lead's note). The pit is close behind.
 - **Two of my levers moved nothing.** That is a finding too: the Bastion's forgiveness and the Anvil's gap are not where the obvious lever
