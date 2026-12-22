@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Cryptforge.Art;
+using Cryptforge.Combat;
 using UnityEngine;
 using UnityEngine.Rendering;
 
