@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 namespace Cryptforge.Tests
 {
     // The development switches of 2026-12-22 on together, as nobody built them (docs/80 section g): resume.txt, first-run.txt,
-    // achievements.txt, hud-clear.txt, arena-six.txt and settings.txt over one new player's climb. Floor 1 is played through its gate, the
+    // achievements.txt, hud-clear.txt, arena-six.txt, settings.txt and sound.txt over one new player's climb. Floor 1 is played through its gate, the
     // hero dies on floor 2, and the result, the Forge and the achievements page stand with every part of theirs clear of the
     // others and nothing logged. Each switch's own tests hold what it does alone.
     public sealed class AllSwitchesFlowTests
@@ -39,7 +39,8 @@ namespace Cryptforge.Tests
             _overlaps.Clear();
             TestProfile.Begin();
             foreach (string path in new[] { DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath,
-                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath })
+                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath,
+                         DevelopmentStart.SoundPath })
                 File.WriteAllText(path, "on");
             File.Delete(DevelopmentStart.MapChoicePath);
             Time.timeScale = 1f;
@@ -74,6 +75,7 @@ namespace Cryptforge.Tests
         {
             // One way in each language.
             Loc.Override = killedAtTheGate ? Language.English : Language.Turkish;
+            ExpectTheSilence();
             yield return FoundryRunDriver.Load(null, PastFloorOnesGate);
             _setup = FoundryRunDriver.Setup;
             Assert.That(_setup.IsChoosingMap, Is.False, "A first launch starts at once.");
@@ -113,6 +115,14 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // sound.txt in a project without the Audio module: every load says once that the run is silent (SoundStage.Create).
+        private static void ExpectTheSilence()
+        {
+#if !CRYPTFORGE_AUDIO
+            LogAssert.Expect(LogType.Warning, new Regex("^Sound is switched on .* the run is silent\\.$"));
+#endif
+        }
+
         // Floor 1 to its gate, the gate's wave felled, the opened gate walked out of and the Descend taken, the HUD's plates
         // looked at in every frame of the way.
         private IEnumerator PlayFloorOne()
@@ -140,6 +150,7 @@ namespace Cryptforge.Tests
         {
             File.Delete(DevelopmentStart.RunSeedPath);
             File.Delete(DevelopmentStart.FloorClockPath);
+            ExpectTheSilence();
             yield return SceneManager.LoadSceneAsync(FoundryRunDriver.ScenePath);
             _setup = FoundryRunDriver.Setup;
             Assert.That(_setup.IsOfferingResume, Is.True);
