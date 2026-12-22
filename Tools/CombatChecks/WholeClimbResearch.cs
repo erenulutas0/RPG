@@ -82,6 +82,8 @@ namespace Cryptforge.Tests
         {
             if (lever.StartsWith("sig=", StringComparison.Ordinal) || lever.StartsWith("own=", StringComparison.Ordinal))
                 return; // the hero's kit: HeroLever
+            if (NewFloorGate(levers, lever))
+                return;
             switch (lever)
             {
                 case "none":
@@ -121,6 +123,34 @@ namespace Cryptforge.Tests
                 default:
                     throw new ArgumentException("No such lever: " + lever);
             }
+        }
+
+        // docs/82 section 9, the fit of the new floors' g3h frame: "nine=S:H" and "astro=S:H" set a boss's health share S and
+        // hold its harm at H of today's (its blow, and its own weapon: Nine's baton from NineGateWeaponScale, the Astronomer's
+        // sextant from 1). They follow the word whose frame they replace ("g3h+nine=4.8:0.51").
+        private static bool NewFloorGate(DescentSimulation.FoundryLevers levers, string word)
+        {
+            bool nine = word.StartsWith("nine=", StringComparison.Ordinal);
+            if (!nine && !word.StartsWith("astro=", StringComparison.Ordinal))
+                return false;
+            string[] pair = word.Substring(word.IndexOf('=') + 1).Split(':');
+            if (pair.Length != 2)
+                throw new ArgumentException("A new floor's gate is nine=SHARE:HARM or astro=SHARE:HARM: " + word);
+            float share = float.Parse(pair[0], NumberStyles.Float, CultureInfo.InvariantCulture);
+            float harm = float.Parse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture);
+            if (nine)
+            {
+                levers.NineHealthShare = share;
+                levers.NineBlowScale = harm;
+                levers.NineWeaponScale = DescentSimulation.NineGateWeaponScale * harm;
+            }
+            else
+            {
+                levers.AstronomerHealthShare = share;
+                levers.AstronomerBlowScale = harm;
+                levers.AstronomerWeaponScale = harm;
+            }
+            return true;
         }
 
         // A trial lever that lives on the hero rather than the run: Retort's share is the Bastion's kit's, and docs/82's
