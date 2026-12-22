@@ -147,6 +147,8 @@ namespace Cryptforge.Tests
             var advance = (System.Action<float>)System.Delegate.CreateDelegate(typeof(System.Action<float>), melt,
                 typeof(GloamTransitionView).GetMethod("Advance", Private));
             advance(.01f);
+            // Right after a collection too.
+            System.GC.Collect();
             UnityEngine.Profiling.Recorder recorder = UnityEngine.Profiling.Recorder.Get("GC.Alloc");
             recorder.enabled = false;
             recorder.FilterToCurrentThread();

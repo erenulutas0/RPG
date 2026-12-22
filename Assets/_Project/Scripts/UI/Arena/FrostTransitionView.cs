@@ -18,6 +18,8 @@ namespace Cryptforge.UI
         // The frost's reach in from the edge at its peak, as a share of the screen's shorter side, and the spikes' extra.
         private const float Reach=.16f,Spike=.09f;
         private static readonly Color EdgeFrost=new Color(.75f,.9f,.97f),BodyFrost=new Color(.5f,.85f,1f);
+        // Held: nothing else holds the managed one, so after a collection the next use of the property would make it again.
+        private Transform _transform;
         private Camera _camera;
         private Mesh _mesh;
         private MeshRenderer _renderer;
@@ -41,7 +43,7 @@ namespace Cryptforge.UI
         internal void Build(Camera camera,Material material)
         {
             if(_mesh!=null)return;
-            _camera=camera;
+            _camera=camera;_transform=transform;
             for(int i=0;i<Around;i++)_spike[i]=(i%2==0?1f:.35f)*(.6f+.4f*Mathf.Abs(Mathf.Sin(i*2.39f)));
             _vertices=new Vector3[Around*3];
             _colours=new Color[Around*3];
@@ -124,8 +126,8 @@ namespace Cryptforge.UI
         // when the camera's size or aspect changes. Placed just past the near plane, straight in front of the camera.
         private void Frame()
         {
-            transform.localPosition=new Vector3(0,0,_camera.nearClipPlane+.05f);
-            transform.localRotation=Quaternion.identity;transform.localScale=Vector3.one;
+            _transform.localPosition=new Vector3(0,0,_camera.nearClipPlane+.05f);
+            _transform.localRotation=Quaternion.identity;_transform.localScale=Vector3.one;
             float size=_camera.orthographicSize,aspect=_camera.aspect;
             if(!(size>0)||!(aspect>0)||float.IsInfinity(size)||float.IsInfinity(aspect))return;
             if(Mathf.Approximately(size,_framedSize)&&Mathf.Approximately(aspect,_framedAspect))return;

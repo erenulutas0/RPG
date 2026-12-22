@@ -23,6 +23,8 @@ namespace Cryptforge.UI
         private const float Reach=.16f,Spike=.09f,FrostGone=.45f;
         private static readonly Color EdgeFrost=new Color(.75f,.9f,.97f),BodyFrost=new Color(.5f,.85f,1f);
         private static readonly Color Ash=new Color(167/255f,169/255f,156/255f),Gloamlight=new Color(198/255f,238/255f,106/255f);
+        // Held: nothing else holds the managed one, so after a collection the next use of the property would make it again.
+        private Transform _transform;
         private Camera _camera;
         private Mesh _mesh;
         private MeshRenderer _renderer;
@@ -50,7 +52,7 @@ namespace Cryptforge.UI
         internal void Build(Camera camera,Material material)
         {
             if(_mesh!=null)return;
-            _camera=camera;
+            _camera=camera;_transform=transform;
             for(int i=0;i<Around;i++)_spike[i]=(i%2==0?1f:.35f)*(.6f+.4f*Mathf.Abs(Mathf.Sin(i*2.39f)));
             for(int m=0;m<Motes;m++)
             {
@@ -165,8 +167,8 @@ namespace Cryptforge.UI
         // The ring's outer edge on the camera's view rectangle, redone only when the camera's size or aspect changes.
         private void Frame()
         {
-            transform.localPosition=new Vector3(0,0,_camera.nearClipPlane+.05f);
-            transform.localRotation=Quaternion.identity;transform.localScale=Vector3.one;
+            _transform.localPosition=new Vector3(0,0,_camera.nearClipPlane+.05f);
+            _transform.localRotation=Quaternion.identity;_transform.localScale=Vector3.one;
             float size=_camera.orthographicSize,aspect=_camera.aspect;
             if(!(size>0)||!(aspect>0)||float.IsInfinity(size)||float.IsInfinity(aspect))return;
             if(Mathf.Approximately(size,_framedSize)&&Mathf.Approximately(aspect,_framedAspect))return;

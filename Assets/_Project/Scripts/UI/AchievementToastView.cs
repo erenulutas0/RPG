@@ -76,8 +76,9 @@ namespace Cryptforge.UI
             bool anotherSpeaks = (_guide != null && _guide.Guide != null && _guide.Guide.Speaks) || (_bark != null && _bark.IsBarking);
             if (_queue.Step(Time.deltaTime, blocked, anotherSpeaks))
                 Show();
-            // In the frame the clock steps below the boss's bar, and in its Update as the clock's own.
-            if (IsShowing && _underBoss != (_setup.Encounters.GateBoss != null))
+            // In the frame the clock steps below the boss's bar, and in its Update as the clock's own; not shown yet too, or a
+            // notice begun just before the boss stood would come up for a frame in the clock's new place.
+            if (_underBoss != (_setup.Encounters.GateBoss != null))
             {
                 _underBoss = !_underBoss;
                 Stand();

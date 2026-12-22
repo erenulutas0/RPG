@@ -196,11 +196,17 @@ namespace Cryptforge.Tests
             if (notice.IsShowing)
                 plates.Add(("notice", notice.Plate));
             if (clock != null && clock.IsShown && clock.Plate != null)
+            {
+                // The plate follows its words in LateUpdate, after this: where it is drawn, not where the last frame left it (a
+                // floor's clock comes back with the plate still under the last floor's boss).
+                clock.Plate.SendMessage("LateUpdate");
                 plates.Add(("clock", clock.Plate.Image.rectTransform));
+            }
             for (int a = 0; a < plates.Count; a++)
                 for (int b = a + 1; b < plates.Count; b++)
                     if (OnAShortScreen(plates[a].Rect).Overlaps(OnAShortScreen(plates[b].Rect)) && _overlaps.Count < 10)
-                        _overlaps.Add($"{plates[a].Name} over {plates[b].Name} at {Time.time:0.0} s");
+                        _overlaps.Add($"{plates[a].Name} over {plates[b].Name} on floor {_setup.Encounters.FloorNumber}, room {_setup.Encounters.RoomNumber}, " +
+                                      $"the boss {(_setup.Encounters.GateBoss != null ? "up" : "away")}, at {Time.time:0.0} s");
         }
 
         private IEnumerator AssertThePause()

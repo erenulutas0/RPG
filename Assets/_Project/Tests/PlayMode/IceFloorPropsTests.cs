@@ -160,10 +160,11 @@ namespace Cryptforge.Tests
             Assert.That(frost.GetComponentInChildren<Canvas>(), Is.Null);
             Assert.That(frost.GetComponent<MeshRenderer>().enabled, Is.True);
 
-            // A frame of the play allocates nothing.
+            // A frame of the play allocates nothing, a collection just past included.
             var advance = (Action<float>)Delegate.CreateDelegate(typeof(Action<float>), frost,
                 typeof(FrostTransitionView).GetMethod("Advance", Private));
             advance(.01f);
+            GC.Collect();
             Recorder recorder = Recorder.Get("GC.Alloc");
             recorder.enabled = false;
             recorder.FilterToCurrentThread();
