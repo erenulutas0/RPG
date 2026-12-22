@@ -42,12 +42,13 @@ The server fights under one table, `Server:Rules`; the phone must send and use t
 | `Server:Rules` | Table | Version | The phone's side |
 |---|---|---|---|
 | `current` (default) | Two heroes: the Vanguard and Ilya | 2 | `ArenaTables.Local(false)` |
-| `six` | docs/74's six heroes | 3 | `ArenaTables.Local(true)` |
+| `release` | The first release's arena: six heroes, two shared weapons, no Ember Mines (docs/74 section 15) | 6 | `ArenaTables.Local(true)`, every player's |
+| `six` | docs/74's six heroes on their own weapons | 3 | `ArenaTables.Named("six")`; no phone fights under it |
 | `shared` | The six heroes with docs/70's shared weapons: research, not for players | 4 | None: `ArenaTables.Named` refuses it |
 
 One object goes everywhere: the handshake, `FightRequest.rulesVersion` and `.rulesHash`, `RankedBuilds.Check` and
-`ArenaResolver.Resolve`. Turning the six heroes on is therefore one release: the server's setting and the phone's switch
-together. Phones not updated get the update screen, and their pending fights are still answered.
+`ArenaResolver.Resolve`. The phone's arena is version 6 since 2026-12-23, so the server it meets must be started with
+`Server:Rules=release`: the default is still `current`, and a phone of today would be turned away by it. Phones not updated get the update screen, and their pending fights are still answered.
 
 ## How each `CallOutcome` reads, everywhere
 

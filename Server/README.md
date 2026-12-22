@@ -219,7 +219,8 @@ There is no `delete-player --after 14d`, on purpose (decisions log).
    - tables that are not what its migrations make at the file's version.
    The refusal names the file and why. Then run the right build, or restore a backup.
 4. **A rules change** is `Server:Rules`:
-   - `current`, today's table, is the default;
+   - `current`, the two heroes' table, is the default;
+   - `release` is the first release's, version 6, the one the phone fights under (docs/74 section 15);
    - `six` is docs/74's table;
    - `shared` is docs/74 section 11's, the six heroes with docs/70's shared weapons (research's until the lead ships it).
    Phones on the other table get 426 `update_required` for new fights. A fight already made is still answered by its key

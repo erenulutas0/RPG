@@ -67,7 +67,7 @@ public static class ServerApp
             return fake ? new FakePlayGamesVerifier() : new DisabledPlayGamesVerifier();
         });
         // Ranked fights; generated rivals are drawn from "Server:RivalSeed" (2026 by default).
-        // The arena table the server fights under (task 23d): "Server:Rules", "current" (today's) by default, "six" or "shared".
+        // The arena table the server fights under (task 23d): "Server:Rules", "current" by default, "release", "six" or "shared".
         builder.Services.AddSingleton(services => new FightService(services.GetRequiredService<IStore>(),
             services.GetRequiredService<TimeProvider>(),
             int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RivalSeed"], out int rivalSeed) ? rivalSeed : 2026,
