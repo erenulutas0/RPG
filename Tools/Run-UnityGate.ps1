@@ -110,5 +110,8 @@ $apk = "$root/Builds/Android/Cryptforge-Prototype.apk"
 if (Test-Path $apk) {
   $file = Get-Item $apk
   Write-Output "APK: $($file.Length) bytes, $($file.LastWriteTime), SHA-256 $((Get-FileHash $apk -Algorithm SHA256).Hash)"
+  # The native libraries lie in it as they are, so the phone runs them from there (AndroidLibraryPackaging).
+  & "$PSScriptRoot/Test-ApkLibraries.ps1" -Apk $apk -UnityEditor $UnityEditor
+  if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 exit $process.ExitCode

@@ -41,6 +41,8 @@ namespace Cryptforge.UI
         private float _inputEnabledAt;
         private bool _awaitingInputDelay;
         private bool _subscribed;
+        // The heroes still locked as this scene began: the ones the run opens are named (HeroLine).
+        private readonly List<HeroDefinition> _lockedAtStart = new List<HeroDefinition>();
 
         public bool IsOpen => _panel != null && _panel.activeSelf;
 
@@ -64,6 +66,7 @@ namespace Cryptforge.UI
             _forgeButton.onClick.AddListener(OnForge);
             BuildOffer();
             StartGoals();
+            NoteLockedHeroes();
             // RunBank subscribed in CombatSetup.Awake, so the run's gold is already in the profile when Show runs.
             _setup.Run.Ended += Show;
             _subscribed = true;
@@ -127,6 +130,7 @@ namespace Cryptforge.UI
             // and that to nothing.
             AppendLoot();
             SeatPortrait(killer);
+            HeroLine = DescribeOpenedHeroes();
             SkillLine = DescribeOpenedSkills();
             DrawForgeHint();
             // After the labels: the offer may make room for itself under the gold and write the gold again once credited.
@@ -208,16 +212,18 @@ namespace Cryptforge.UI
 
         // Whether the build label holds this text inside its rect at its font, as the label would lay it out (best fit
         // included: the generator is asked at the label's own settings).
-        private bool Fits(string text)
+        private bool Fits(string text) => Fits(_buildLabel, text, _buildLabel.fontSize);
+
+        private static bool Fits(Text label, string text, int fontSize)
         {
-            RectTransform rect = _buildLabel.rectTransform;
-            Vector2 size = rect.rect.size;
-            if (size.x <= 0f || size.y <= 0f || _buildLabel.font == null)
+            Vector2 size = label.rectTransform.rect.size;
+            if (size.x <= 0f || size.y <= 0f || label.font == null)
                 return true;
-            TextGenerationSettings settings = _buildLabel.GetGenerationSettings(size);
+            TextGenerationSettings settings = label.GetGenerationSettings(size);
             settings.resizeTextForBestFit = false;
-            float scale = _buildLabel.pixelsPerUnit > 0f ? _buildLabel.pixelsPerUnit : 1f;
-            float height = _buildLabel.cachedTextGeneratorForLayout.GetPreferredHeight(text, settings) / scale;
+            settings.fontSize = fontSize;
+            float scale = label.pixelsPerUnit > 0f ? label.pixelsPerUnit : 1f;
+            float height = label.cachedTextGeneratorForLayout.GetPreferredHeight(text, settings) / scale;
             return height <= size.y + .5f;
         }
 
@@ -242,15 +248,48 @@ namespace Cryptforge.UI
         // The line saying this run's floor clear opened a hero skill for the profile, as shown; empty when it opened none.
         public string SkillLine { get; private set; } = string.Empty;
 
-        // The forge's hint, under the skill line when the run opened a skill: the skill is the nearest thing the Forge now
-        // sells, so it comes first, in the call's gold.
+        // The line naming the heroes this run opened, as shown; empty when it opened none.
+        public string HeroLine { get; private set; } = string.Empty;
+
+        // The forge's hint, under what the run opened, in the call's gold: a hero first, then a skill, the nearest thing the
+        // Forge now sells. A run that opened so much that the label cannot hold it all at its smallest letters goes without
+        // the hint.
         private void DrawForgeHint()
         {
             string hint = DescribeForge();
-            _forgeHintLabel.text = SkillLine.Length > 0
-                ? "<color=#" + ColorUtility.ToHtmlStringRGB(_victoryColor) + ">" + SkillLine + "</color>\n" + hint
-                : hint;
+            string opened = HeroLine.Length > 0 && SkillLine.Length > 0 ? HeroLine + "\n" + SkillLine : HeroLine + SkillLine;
+            if (opened.Length > 0)
+            {
+                string gold = "<color=#" + ColorUtility.ToHtmlStringRGB(_victoryColor) + ">" + opened + "</color>";
+                string whole = gold + "\n" + hint;
+                hint = Fits(_forgeHintLabel, whole, _forgeHintLabel.resizeTextMinSize) ? whole : gold;
+            }
+            _forgeHintLabel.text = hint;
             RedrawGoals();
+        }
+
+        // Before any floor's clear. A climb gone on with after a kill opened the heroes past its first depth itself, as the
+        // goals read it (StartGoals); one opened above that on a feat, before the kill, is not told apart and goes unnamed.
+        private void NoteLockedHeroes()
+        {
+            foreach (HeroDefinition hero in _setup.Heroes)
+                if (hero != null && !hero.UnlockedFromStart && (!_setup.Profile.HasUnlockedHero(hero.Id) ||
+                    _setup.IsResumedClimb && hero.UnlockFloor > _setup.DeepestFloorClearedAtStart))
+                    _lockedAtStart.Add(hero);
+        }
+
+        private string DescribeOpenedHeroes()
+        {
+            var names = new List<string>();
+            foreach (HeroDefinition hero in _lockedAtStart)
+                if (_setup.Profile.HasUnlockedHero(hero.Id))
+                    names.Add(HeroText.Name(hero));
+            if (names.Count == 0)
+                return string.Empty;
+            string all = string.Join(", ", names);
+            return names.Count == 1
+                ? Loc.Format("result.hero_opened", "New hero: {0}", all)
+                : Loc.Format("result.heroes_opened", "New heroes: {0}", all);
         }
 
         // docs/57 section 14: a floor's first clear opens skill 2 (floor 2) or skill 3 (floor 3) for the profile, whichever

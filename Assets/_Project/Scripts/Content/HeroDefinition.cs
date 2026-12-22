@@ -58,7 +58,7 @@ namespace Cryptforge.Content
         [SerializeField, Min(1)] private int _unlockFloor = 1;
         // docs/69's new heroes: the feat a run must do beside clearing _unlockFloor (HeroUnlock.FeatDone; no weapon asked) -
         // the Bastion a Warden slam taken on The Foundry's clear, the Voltwright five strikes that each fell three on the
-        // Vaults', the Beaconkeeper three elites felled within 10 s each on the Gardens'. None for every other hero.
+        // Vaults', the Beaconkeeper the Gardens' own elite felled within 10 s. None for every other hero.
         [SerializeField] private HeroUnlockFeat _unlockFeat = HeroUnlockFeat.None;
         // docs/69's new heroes' bodies (built 2026-12-07): the walk against every hero's (1; the Bastion's 0.85 through
         // BastionRule.Walk, CombatSetup), a plate of armour on HeroStats' pool from the run's start (0; the Bastion's), and
@@ -72,10 +72,6 @@ namespace Cryptforge.Content
         [SerializeField] private string _selectLine;
         [SerializeField] private string _deathLine;
         [SerializeField] private string _victoryLine;
-        // The hero's own pre-rendered look, rendered from one Blender model in eight facings: Ilya's (docs/45), the
-        // Vanguard's (docs/08) and the Riftblade's (docs/46, "Nix's art"). Empty, the hero wears the painted Vanguard
-        // (HeroLookView).
-        [SerializeField] private RenderedCharacterArtSet _renderedArt;
         // The hero as the forge's chooser pictures it (HeroChoiceView): one of its own standing frames. Empty, the
         // chooser shows the name alone.
         [SerializeField] private Sprite _portrait;
@@ -103,7 +99,10 @@ namespace Cryptforge.Content
         public string SelectLine => _selectLine ?? string.Empty;
         public string DeathLine => _deathLine ?? string.Empty;
         public string VictoryLine => _victoryLine ?? string.Empty;
-        public RenderedCharacterArtSet RenderedArt => _renderedArt;
+        // The hero's own pre-rendered look, rendered from one Blender model in eight facings, in memory from the first time it is
+        // asked for: a run knows six heroes and draws one (HeroArtReference). Null, the hero wears the painted Vanguard
+        // (HeroLookView).
+        public RenderedCharacterArtSet RenderedArt => HeroArtReference.For(_id);
         public Sprite Portrait => _portrait;
     }
 }

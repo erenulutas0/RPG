@@ -38,6 +38,9 @@ namespace Cryptforge.UI
         private const float LabelGap = .06f;
         // The Keeper's arrival: a column of lantern light rising RiseHeight over its stop through RiseSeconds, then fading.
         internal const float RiseSeconds = 1.6f;
+        // What one frame moves a light at the most: the frame that walks the Keeper's escort on can take longer than a light lasts,
+        // and swallowed it whole on a busy machine.
+        private const float LongestStep = .1f;
         internal const float RiseHeight = 4f;
         // The key: a gold ring widening from the Captain's feet over KeySeconds.
         internal const float KeySeconds = 1.2f;
@@ -380,7 +383,7 @@ namespace Cryptforge.UI
             MarksChosen = 0;
             if (!shown)
                 return;
-            float now = Time.unscaledTime, step = Time.unscaledDeltaTime;
+            float now = Time.unscaledTime, step = Mathf.Min(Time.unscaledDeltaTime, LongestStep);
             float heroX = _hero.position.x, heroY = ArenaFloor.FloorY(_hero.position.y);
             string text = null;
             Vector3 at = Vector3.zero;

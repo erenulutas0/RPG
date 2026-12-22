@@ -40,15 +40,17 @@ game:
 - **Your save:** your gold, materials, items with their + levels and efsun lines, your unlocked heroes, weapons and
   relics, and your progress through the floors.
 - **The arena's save:** your arena rivals, results and ladder position.
-- **Your settings:** the language you chose.
+- **Your achievements, the hints you have seen and a run you left unfinished:** so that you can go on from the last gate you went
+  down after closing the game.
+- **Your settings:** the language you chose, and whether the sound is on and how loud.
 - **Your purchase, cached:** a copy of whether you own "Skip reward videos", so the game knows even offline. The real
   record of the purchase is kept by Google Play (section 3.4).
 - **A small play log:** a record of your recent runs, used to find bugs. It stays on the phone; the oldest part is
   deleted as it grows (about 768 KB at most). [[CHECK: keep this sentence only if the release build keeps the local
   log (docs/59 section 3.3).]]
 
-**To delete it all**, uninstall the game or clear its storage in your phone's settings (Settings > Apps > Cryptforge >
-Storage). We cannot restore a deleted save, because we never had a copy.
+**To delete it all**, tap "Delete my data" on the game's Settings page. Uninstalling the game, or clearing its storage in your
+phone's settings (Settings > Apps > Cryptforge > Storage), does the same. We cannot restore a deleted save, because we never had a copy.
 
 **Android's own backup.** If you have turned on backup in your phone's settings, Android may copy the game's files to
 your Google account as part of its device backup. That backup is Google's service, under your Google account's

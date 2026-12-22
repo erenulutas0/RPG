@@ -99,7 +99,7 @@ namespace Cryptforge.UI
         {
             1 => Loc.Text("map.flavour_1", "Lava-lit halls where every Ascent begins. The Forge Warden keeps the gate."),
             2 => Loc.Text("map.flavour_2", "Frozen vaults of quicksilver. Mirror Sentries turn your blows back on you."),
-            3 => Loc.Text("map.flavour_3", "A dusk garden grown over the ash. The last floor before the Final Swarm."),
+            3 => Loc.Text("map.flavour_3", "A dusk garden grown over the ash. Rootmother Myrr keeps the gate."),
             // docs/71 M3 (development/floors-4-5.txt): the two new floors, starts once reached.
             4 => Loc.Text("map.flavour_4", "An octagon of brass pillars round a great bell. When it swings, stand in a pillar's shadow."),
             5 => Loc.Text("map.flavour_5", "Three terraces under a dead lens. Ash floods the low ground; the Final Swarm waits above."),

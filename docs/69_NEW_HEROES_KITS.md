@@ -44,7 +44,7 @@ simulation through shared bodies (`BarrageRule.Densest`, `SigilZone`, `SkillFoot
 | Skill 1 | **Molten Guard**: +200 armour 3 s / 12 s (`Guard`) | **Overclock**: every weapon 60 % faster and +2 arcs, 4 s / 16 s (kind 7) | **Signal Flare**: 25 on the heaviest within 7, 10 round it, marked +30 % from her weapons 5 s / 12 s (kind 8) |
 | A gate boss | takes half the flare; the pilot kites it | takes half an arc | takes half the kindling and the mark |
 | Skills 2 ; 3 (proposals, measured 5.8) | Groundbreak (slam, daze, the bank cashed) ; Halo Cast (the halo thrown 5 units) - identity, little value | Coil Anchor (a slowing, shocking coil) ; Ground Out (a leap) failed - the Anchor proposed for skill 3 | Piercing Volley (an arrow through the line) ; Scatter Shot (a slowing ring) - Scatter Shot covers the crowd: clumsy climb 37 -> 59, both 76 |
-| Unlock (proposal) | clear The Foundry after a Warden slam landed | clear the Vaults with five strikes that each fell three | clear the Gardens felling three elites within 10 s each |
+| Unlock (proposal) | clear The Foundry after a Warden slam landed | clear the Vaults with five strikes that each fell three | clear the Gardens, its elite felled within 10 s (three elites until 2026-12-23) |
 | Careful, the climb (fp ; hh) | 200 ; 200 | 200 ; 200 | 198 ; 189 |
 | Clumsy, the climb (fp ; hh) | 200 ; 189 - the kindest | 183 ; 135 | 94 ; 37 - with Nix, the hardest |
 | Careful gate fights, hh (s) | 39 ; 41 ; 37 | 36 ; 37 ; 36 | 35 ; 38 ; 36 |
@@ -258,6 +258,10 @@ night's order left them dark. She writes a lost worker's name on each arrow's fe
 - **The autopilot:** timing cohorts with 4 enemies within 3 or out of a surround; the clumsy on cooldown with any in reach.
 
 ### 4.4 Unlock (proposal, not built)
+
+**As changed 2026-12-23: the Gardens cleared, and that floor's own elite felled within 10 s of its walking in.** A floor has one
+elite, so three asked for a run from floor 1, which neither her card nor the goals said, and a run begun on floor 3 could never
+open her. The lead's decision; from floor 1 she opened on nearly every clear under the old rule too (100 seeds). As first proposed:
 
 **"Light the way." - clear the Gloam Gardens, and in that run fell three elites each within 10 s of its walking in.** The
 third floor's first clear - Myrr's garden, where the beacons failed - and the hunter's lesson: focus the elite. Checkable

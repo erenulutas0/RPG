@@ -189,6 +189,7 @@ APK savings are against the 90.5 MB development APK. They do not add up exactly 
 | 7 | `CompressWithLz4HC` in `AndroidPrototypeBuild` and `AndroidReleaseBuild` | -0.8 (reckoned) | 0 | Low. Its gain is load time, not size | Build, compare size and start time |
 | 8 | Drop `ENV_Furnace_Cavern_v1` from the scene: the foundry shows `FoundryCavernV2` instead | -0.6 | -0.7 | The hall, the scene tests' default arena, draws it, and the foundry needs a non-null plate | Code and test change first |
 | 9 | Short boilers 2048x1024 -> 1024x512 (three files) | about -1.4 | -0.9 each | Medium: from 171 to 85 texels a unit, under the screen's 120 | **Eye**; not recommended |
+| 13 | Only the hero a run draws in memory (`HeroArtReference`, `Resources/HeroArt`) | 0 | **-26 to -28** | **Done 2026-12-23.** Six heroes' sets are 32.5 MB (6.8, 6.0, 4.1, 5.2, 4.7, 5.7) and one is drawn. The arena loads a rival's as it draws it | `HeroArtReferenceTests`; the scene's load time on the phone |
 
 **Release build only** (the development APK needs this content for its switches):
 

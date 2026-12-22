@@ -1605,7 +1605,7 @@ namespace Cryptforge.Core
 
         // docs/69's unlock feats over this run (UnlockFeats, read as a floor is cleared): the Warden's slams that came
         // down on the hero on The Foundry, the strikes whose own landings felled three or more (AttackController.
-        // LastStrikeFelled), and the elite leaders felled within HeroUnlock.SwiftEliteSeconds of their wave walking in. Each
+        // LastStrikeFelled), and that floor's own elite leaders felled within HeroUnlock.SwiftEliteSeconds of their wave walking in. Each
         // is counted only while a hero on the roster asks for it and is still locked - behind its development switch - so
         // every other run listens to nothing new.
         // A resumed climb's are the whole climb's (docs/75 section 16).
@@ -1616,7 +1616,8 @@ namespace Cryptforge.Core
         private void WatchUnlockFeats()
         {
             HeroDefinition[] roster = Roster();
-            bool slams = false, strikes = false, elites = false;
+            bool slams = false, strikes = false;
+            int elitesOn = 0;
             for (int i = 0; i < roster.Length; i++)
             {
                 HeroDefinition hero = roster[i];
@@ -1624,7 +1625,8 @@ namespace Cryptforge.Core
                     continue;
                 slams |= hero.UnlockFeat == HeroUnlockFeat.WardenSlamTaken;
                 strikes |= hero.UnlockFeat == HeroUnlockFeat.ThreeKillStrikes;
-                elites |= hero.UnlockFeat == HeroUnlockFeat.SwiftElites;
+                if (hero.UnlockFeat == HeroUnlockFeat.SwiftElites)
+                    elitesOn = hero.UnlockFloor;
             }
             if (slams && Warden != null)
                 Warden.Slammed += hit =>
@@ -1637,11 +1639,11 @@ namespace Cryptforge.Core
                 _attack.CountsFelled = true;
                 _attack.StruckWith += (target, weapon) => Feats.Struck(_attack.LastStrikeFelled);
             }
-            if (elites)
+            if (elitesOn > 0)
             {
                 _encounters.EncounterStarted += () =>
                 {
-                    _eliteWatched = _encounters.EliteLeader;
+                    _eliteWatched = _encounters.FloorNumber == elitesOn ? _encounters.EliteLeader : null;
                     _eliteSince = Time.time;
                 };
                 _encounters.EnemyDefeated += enemy =>

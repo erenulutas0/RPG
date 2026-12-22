@@ -267,7 +267,7 @@ hero_voltwright.unlock_hint	Clear the Quicksilver Vaults with five strikes that 
 hero_beaconkeeper.name	Beaconkeeper	Fener Bekçisi	docs/69's Beaconkeeper, behind development/beaconkeeper.txt only (2026-12-07). The Turkish class name is the lead's call (2026-12-07).
 hero_beaconkeeper.subtitle	Sable Quill	Sable Quill	Proper name (the owner's brief of 2026-12-06).
 hero_beaconkeeper.role	The Bow hunts elites and bosses, hotter on one target. Signal Flare marks the heaviest foe.	Yay elitleri ve bossları avlar, aynı hedefte giderek kızışır. İşaret Fişeği en ağır düşmanı işaretler.	Map choice hero card. Yay: the Forge Bow (Ocak Yayı).
-hero_beaconkeeper.unlock_hint	Clear the Gloam Gardens felling three elites within 10s each	Loş Bahçeler katını, her birini 10 sn içinde devirdiğin üç elitle temizle	Locked hero (docs/69 4.4: the Gardens' clear in a run that felled three elite leaders, each within 10 s of walking in).
+hero_beaconkeeper.unlock_hint	Clear the Gloam Gardens, felling its elite within 10s	Loş Bahçeler katını, elitini 10 sn içinde devirerek temizle	Locked hero (docs/69 4.4, as changed 2026-12-23: the Gardens' clear in a run that felled that floor's elite within 10 s of its walking in). DRAFT.
 
 # ---- Floors, rooms (room.<english slug>.name) and floor rules
 floor_ember_halls.name	The Foundry	Dökümhane	Floor 1.
@@ -712,7 +712,7 @@ map.hero_weapon	Weapon: {0}	Silah: {0}	Map choice hero card. {0} the hero's weap
 map.hero_name	{0}\n<size=26>{1}</size>	{0}\n<size=26>{1}</size>	Map choice hero card: {0} the hero, {1} the character's own name. The same in both.
 map.flavour_1	Lava-lit halls where every Ascent begins. The Forge Warden keeps the gate.	Her Tırmanış'ın başladığı, lavla aydınlanan salonlar. Kapıyı Ocak Bekçisi tutar.	Map card, floor 1 (Dökümhane).
 map.flavour_2	Frozen vaults of quicksilver. Mirror Sentries turn your blows back on you.	Donmuş cıva mahzenleri. Ayna Nöbetçileri darbelerini sana geri çevirir.	Map card, floor 2 (Cıva Mahzenleri).
-map.flavour_3	A dusk garden grown over the ash. The last floor before the Final Swarm.	Küllerin üstünde büyümüş bir alacakaranlık bahçesi. Son Sürü'den önceki son kat.	Map card, floor 3 (Loş Bahçeler).
+map.flavour_3	A dusk garden grown over the ash. Rootmother Myrr keeps the gate.	Küllerin üstünde büyümüş bir alacakaranlık bahçesi. Kapıyı Kök Ana Myrr tutar.	Map card, floor 3 (Loş Bahçeler). It named itself the last floor until floors 4 and 5 shipped (docs/95). DRAFT.
 map.flavour_4	An octagon of brass pillars round a great bell. When it swings, stand in a pillar's shadow.	Büyük bir çanın çevresinde pirinç sütunlu bir sekizgen. Çan sallanınca bir sütunun gölgesine geç.	Map card, floor 4 (Çarklar Korosu), with the new floors placed (docs/71 M3).
 map.flavour_5	Three terraces under a dead lens. Ash floods the low ground; the Final Swarm waits above.	Sönmüş bir merceğin altında üç teras. Kül alçak zemini basar; Son Sürü yukarıda bekler.	Map card, floor 5 (Kül Gözlemevi), with the new floors placed (docs/71 M3).
 map.start_catch_up	Floor {0}. Start at level {1}: choose {1} level-ups first.	Kat {0}. {1}. seviyeden başla: önce {1} seviye seç.	Map card, a higher start. {0} floor, {1} the level the hero starts at; "31." is the Turkish ordinal; "seviye seç" as the catch-up's button says it.
@@ -720,6 +720,8 @@ map.start_fresh	Floor {0}. A fresh hero, the whole Ascent ahead.	Kat {0}. Taze b
 result.loot_nothing	nothing	hiçbir şey	Result loot line: what was banked when the run banked nothing but lost loot ("Ganimet: hiçbir şey  |  kayıp: ...").
 result.loot_pieces	{0} pieces (see the Bag)	{0} eşya (Çanta'ya bak)	Result loot line when the full line would not fit. {0} the count of items and materials; no plural after a number.
 result.skill_opened	New skill opened: {0}. Forge it at the Relic Forge	Yeni yetenek açıldı: {0}. Kalıntı Ocağı'nda döv	Result, the forge hint's first line, in gold, when this run's floor clear opened skill 2 or 3 for the profile (docs/57 section 14). {0} the run's hero's skill. The Relic Forge is the button under it; no suffix on the placeholder.
+result.hero_opened	New hero: {0}	Yeni kahraman: {0}	Result, over the skill's line and in the same gold, when this run opened a hero. {0} the hero. DRAFT.
+result.heroes_opened	New heroes: {0}	Yeni kahramanlar: {0}	The same when one run opened more than one. {0} their names, a comma between them. DRAFT.
 result.skills_opened	New skills opened: {0} and {1}. Forge them at the Relic Forge	Yeni yetenekler açıldı: {0} ve {1}. Kalıntı Ocağı'nda döv	The same when one run opened both (its first clears of floors 2 and 3). {0} skill 2, {1} skill 3.
 
 # ---- docs/88, the result screen's near goals (GoalWords; development/goals.txt): up to three rows in the forge hint's place, each a title, a bar and what is left. Drafts: the owner reviews.
@@ -747,7 +749,7 @@ goals.left_count	Best run: {0} / {1}	En iyi sefer: {0} / {1}	What is left of an 
 goals.feat_small	Clear floor {0} with its feat: {1} / {2}	{0}. katı göreviyle temizle: {1} / {2}	A hero won by a feat, on a row of one line. {1} the feat's count this run.
 goals.feat_slam	Clear floor {0} after a Warden slam lands on you	Bekçi'nin darbesini yedikten sonra {0}. katı temizle	The Bastion.
 goals.feat_strikes	Clear floor {0}, {1} strikes felling three each (this run: {2})	{0}. katı temizle, {1} vuruşta üçer düşman devir (bu sefer {2})	The Voltwright.
-goals.feat_elites	Clear floor {0}, {1} elites felled within 10s (this run: {2})	{0}. katı temizle, {1} eliti 10 sn içinde devir (bu sefer {2})	The Beaconkeeper. 10 s from the elite's arrival.
+goals.feat_elites	Clear floor {0}, its elite felled within 10s	{0}. katı, elitini 10 sn içinde devirerek temizle	The Beaconkeeper. 10 s from the elite's arrival. DRAFT.
 
 # ---- docs/58 7.4, the result screen's rewarded offer (RewardOfferText) and the one product the store sells, "Skip reward videos" (a link under the offer, an entry on the pause overlay). Plain words, never a nag. rewarded video = ödüllü video, bonus = bonus (the Turkish game word)
 result.offer_video	Watch a video: +{bonus} gold	Video izle: +{bonus} altın	Result screen, the offer's button with a video ready, 760 px wide. {bonus} the gold a watched video adds (the run's gold x1.5, rounded up).
