@@ -721,6 +721,33 @@ result.loot_pieces	{0} pieces (see the Bag)	{0} eşya (Çanta'ya bak)	Result loo
 result.skill_opened	New skill opened: {0}. Forge it at the Relic Forge	Yeni yetenek açıldı: {0}. Kalıntı Ocağı'nda döv	Result, the forge hint's first line, in gold, when this run's floor clear opened skill 2 or 3 for the profile (docs/57 section 14). {0} the run's hero's skill. The Relic Forge is the button under it; no suffix on the placeholder.
 result.skills_opened	New skills opened: {0} and {1}. Forge them at the Relic Forge	Yeni yetenekler açıldı: {0} ve {1}. Kalıntı Ocağı'nda döv	The same when one run opened both (its first clears of floors 2 and 3). {0} skill 2, {1} skill 3.
 
+# ---- docs/88, the result screen's near goals (GoalWords; development/goals.txt): up to three rows in the forge hint's place, each a title, a bar and what is left. Drafts: the owner reviews.
+goals.heading	Next goals	Sıradaki hedefler	The card's heading, at its left.
+goals.forge_gold	Forge gold: {0}	Ocak altını: {0}	At the heading's right. {0} the profile's gold.
+goals.tier	New difficulty: {0}	Yeni zorluk: {0}	A row's title. {0} the tier.
+goals.hero	New hero: {0}	Yeni kahraman: {0}	A row's title. {0} the hero.
+goals.skill	New skill: {0}	Yeni yetenek: {0}	A row's title. {0} the skill.
+goals.map	New map: {0}	Yeni harita: {0}	A row's title. {0} the floor.
+goals.relic	New relic: {0}	Yeni kalıntı: {0}	A row's title. {0} the relic.
+goals.strike	Upgrade: {0} {1}	Güçlendirme: {0} {1}	A row's title. {0} the weapon or the piece worn, {1} the level the next strike aims at ("+4").
+goals.achievement	Achievement: {0}	Başarım: {0}	A row's title. {0} the achievement.
+goals.opened	Opened!	Açıldı!	Under the title: this run won it.
+goals.opened_skill	Opened! Forge it for {0} gold	Açıldı! Ocak'ta {0} altına dövülür	Under a skill's title: this run opened it. {0} the Forge's price.
+goals.ready_forge	Ready at the Relic Forge	Altının yetiyor: Kalıntı Ocağı'nda döv	Under a relic's or a skill's title: the gold suffices.
+goals.ready_anvil	Ready at the Anvil	Altının yetiyor: Örs'te bas	Under an upgrade's title: gold and material suffice, and the strike is certain.
+goals.ready_anvil_chance	Ready at the Anvil: {0} to hold	Örs'te basabilirsin: tutma şansı {0}	The same for a strike that may miss. {0} its chance ("%75").
+goals.left_gold	{0} gold to go	{0} altın kaldı	What is left.
+goals.left_material	{0} {1} to go	{0} {1} kaldı	What is left of a strike whose gold suffices. {1} the material.
+goals.left_both	{0} gold and {1} {2} to go	{0} altın ve {1} {2} kaldı	What is left of a strike. {2} the material.
+goals.left_floor	Clear floor {0}	{0}. katı temizle	What is left.
+goals.left_floor_rooms	Clear floor {0} (this run: {1} / {2} rooms)	{0}. katı temizle (bu sefer {1} / {2} oda)	The same when this run ended on that floor.
+goals.left_floor_tier	Clear floor {0} on {1}	{1} zorluğunda {0}. katı temizle	What is left of a map on a tier above Forged. {1} the tier.
+goals.left_count	Best run: {0} / {1}	En iyi sefer: {0} / {1}	What is left of an achievement: its best in one run and what it takes.
+goals.feat_small	Clear floor {0} with its feat: {1} / {2}	{0}. katı göreviyle temizle: {1} / {2}	A hero won by a feat, on a row of one line. {1} the feat's count this run.
+goals.feat_slam	Clear floor {0} after a Warden slam lands on you	Bekçi'nin darbesini yedikten sonra {0}. katı temizle	The Bastion.
+goals.feat_strikes	Clear floor {0}, {1} strikes felling three each (this run: {2})	{0}. katı temizle, {1} vuruşta üçer düşman devir (bu sefer {2})	The Voltwright.
+goals.feat_elites	Clear floor {0}, {1} elites felled within 10s (this run: {2})	{0}. katı temizle, {1} eliti 10 sn içinde devir (bu sefer {2})	The Beaconkeeper. 10 s from the elite's arrival.
+
 # ---- docs/58 7.4, the result screen's rewarded offer (RewardOfferText) and the one product the store sells, "Skip reward videos" (a link under the offer, an entry on the pause overlay). Plain words, never a nag. rewarded video = ödüllü video, bonus = bonus (the Turkish game word)
 result.offer_video	Watch a video: +{bonus} gold	Video izle: +{bonus} altın	Result screen, the offer's button with a video ready, 760 px wide. {bonus} the gold a watched video adds (the run's gold x1.5, rounded up).
 result.offer_skip	Skip owned: +{bonus} gold	Videosuz al: +{bonus} altın	The same button for an owner of "Skip reward videos": the bonus without a video. "Videosuz al" = take it without a video.

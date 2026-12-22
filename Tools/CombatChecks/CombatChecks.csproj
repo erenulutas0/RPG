@@ -654,5 +654,8 @@
     <Compile Include="../../Assets/_Project/Scripts/Save/SavedData.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/SettingsPageTests.cs" />
     <Compile Include="SavedDataTests.cs" />
+    <!-- docs/88 (development/goals.txt): the result screen's near goals; the rule and its words compile with Progression. -->
+    <Compile Include="../../Assets/_Project/Scripts/UI/GoalLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NearGoalTests.cs" />
   </ItemGroup>
 </Project>

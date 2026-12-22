@@ -18,7 +18,7 @@ using Object = UnityEngine.Object;
 namespace Cryptforge.Tests
 {
     // The development switches of 2026-12-22 on together, as nobody built them (docs/80 section g): resume.txt, first-run.txt,
-    // achievements.txt, hud-clear.txt, arena-six.txt, settings.txt and sound.txt over one new player's climb. Floor 1 is played through its gate, the
+    // achievements.txt, hud-clear.txt, arena-six.txt, settings.txt, sound.txt and goals.txt over one new player's climb. Floor 1 is played through its gate, the
     // hero dies on floor 2, and the result, the Forge and the achievements page stand with every part of theirs clear of the
     // others and nothing logged. Each switch's own tests hold what it does alone.
     public sealed class AllSwitchesFlowTests
@@ -40,7 +40,7 @@ namespace Cryptforge.Tests
             TestProfile.Begin();
             foreach (string path in new[] { DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath,
                          DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath,
-                         DevelopmentStart.SoundPath })
+                         DevelopmentStart.SoundPath, DevelopmentStart.GoalsPath })
                 File.WriteAllText(path, "on");
             File.Delete(DevelopmentStart.MapChoicePath);
             Time.timeScale = 1f;
@@ -102,7 +102,7 @@ namespace Cryptforge.Tests
             yield return Watch(6f);
             yield return FoundryRunDriver.Until(_setup, hero, () => _setup.Pause.CanPause, 5f);
             yield return AssertThePause();
-            // On a phone's screen, where the result's card shows its badges.
+            // On a phone's shortest screen, where the near goals leave the achievements their one line.
             AchievementFlowTests.OnAPhone("Result Panel", HudLayout.PanelHeight);
             hero.ApplyDamage(new DamageContext(1000000f));
             yield return null;
@@ -235,7 +235,9 @@ namespace Cryptforge.Tests
             TurkishScreensTests.Check(GameObject.Find("Result Panel").transform, "The result", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             Assert.That(result.AchievementsCard, Is.Not.Null, "The run earned some.");
-            Assert.That(result.AchievementsCardIsLine, Is.False, "With their badges.");
+            Assert.That(result.AchievementsCardIsLine, Is.True, "In a line: the near goals took the badges' room.");
+            Assert.That((result.GoalsShape, result.GoalsShown), Is.EqualTo((GoalCardShape.Full, 3)));
+            Assert.That(Box(result.GoalsCard).Overlaps(Box((RectTransform)result.AchievementsCard.transform)), Is.False);
             Assert.That(result.ShowsPointer, Is.True, "The first result points on.");
             AchievementFlowTests.AssertCardStandsClear(result);
             Assert.That(Box((RectTransform)result.AchievementsCard.transform).Overlaps(Box(result.PointerReason.rectTransform)), Is.False);
