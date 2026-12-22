@@ -378,14 +378,14 @@ namespace Cryptforge.UI
             return cut;
         }
 
-        // The head and shoulders of the standing portrait: whole, it is a sliver in so small a place. Cut once as the maps are.
+        // The face of the hero's bust (docs/90): whole, it is lost in so small a place. Cut once as the maps are.
         private Sprite GoalFace(Sprite portrait)
         {
             if (portrait == null)
                 return null;
             if (!_goalFaces.TryGetValue(portrait, out Sprite face))
             {
-                face = Square(portrait, 1f, .5f, .78f);
+                face = Square(portrait, .62f, .55f, .82f);
                 _goalFaces[portrait] = face;
             }
             return face != null ? face : portrait;
