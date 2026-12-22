@@ -212,5 +212,118 @@ namespace Cryptforge.Tests
             Assert.That(strikes, Is.Not.Empty);
             Assert.That(strikes.All(e => e.Aux == 3), Is.True, "critical, by the rhythm");
         }
+
+        // Use: how far off the foe may stand for each skill, to the micro-unit, by the side's policy.
+        [Test]
+        public void EverySkillIsUsedToItsReachAndNoFurther()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            foreach (ArenaHero hero in rules.Heroes)
+            foreach (ArenaPolicy policy in new[] { ArenaPolicy.Careful, ArenaPolicy.Bold })
+            {
+                for (int i = 0; i < hero.SkillIds.Count; i++)
+                {
+                    ArenaSkill skill = rules.Skill(hero.SkillIds[i]);
+                    bool Used(long distance, int stacks = DuelRules.BurnMaxStacks)
+                    {
+                        var lane = new Lane(Bare(rules, hero.Id, null, policy), Bare(rules, ArenaRules.Vanguard));
+                        Lane.Set(lane.A, "Health", 1);
+                        Lane.Set(lane.B, "BurnStacks", stacks);
+                        return (bool)lane.Call("Use", lane.A, lane.B, i, distance);
+                    }
+                    ArenaFighter me = Bare(rules, hero.Id), foe = Bare(rules, ArenaRules.Vanguard);
+                    long reach = (long)me.Reach * DuelCore.Precision, radius = (long)skill.Radius * DuelCore.Precision;
+                    long atHand = ((long)foe.Reach + DuelRules.AtHand) * DuelCore.Precision, most;
+                    switch (skill.Kind)
+                    {
+                        case ArenaSkillKind.Rush:
+                            most = reach + radius;
+                            break;
+                        case ArenaSkillKind.Sigil:
+                            most = policy == ArenaPolicy.Bold ? (long)DuelRules.SigilBoldReach * DuelCore.Precision
+                                : reach + (long)DuelRules.SigilCarefulReach * DuelCore.Precision;
+                            break;
+                        case ArenaSkillKind.Guard:
+                        case ArenaSkillKind.Ward:
+                        case ArenaSkillKind.Riposte:
+                        case ArenaSkillKind.ArmourGuard:
+                        case ArenaSkillKind.Dash:
+                            most = atHand;
+                            break;
+                        case ArenaSkillKind.Flurry:
+                        case ArenaSkillKind.Overclock:
+                            most = reach;
+                            break;
+                        default:
+                            most = radius;
+                            break;
+                    }
+                    Assert.That((Used(most), Used(most + 1)), Is.EqualTo((true, false)), $"{skill.Id}, {policy}");
+                    if (skill.Kind == ArenaSkillKind.Dash)
+                    {
+                        long gap = reach + (long)DuelRules.DashGap * DuelCore.Precision;
+                        Assert.That((Used(gap), Used(gap + 1)), Is.EqualTo((false, true)), "closing in");
+                    }
+                    if (skill.Kind == ArenaSkillKind.Vent)
+                    {
+                        int least = policy == ArenaPolicy.Bold ? 1 : DuelRules.VentStacks;
+                        Assert.That((Used(most, least - 1), Used(most, least)), Is.EqualTo((false, true)), "the Vent's stacks");
+                    }
+                }
+            }
+        }
+
+        // Use, the careful policy: "under 70 %" is under it, never at it; the bold policy asks for no wound.
+        [Test]
+        public void ACarefulGuardWaitsForHealthUnderItsShare()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            foreach (ArenaHero hero in rules.Heroes)
+            {
+                for (int i = 0; i < hero.SkillIds.Count; i++)
+                {
+                    ArenaSkillKind kind = rules.Skill(hero.SkillIds[i]).Kind;
+                    if (kind != ArenaSkillKind.Guard && kind != ArenaSkillKind.Ward && kind != ArenaSkillKind.Riposte &&
+                        kind != ArenaSkillKind.ArmourGuard && kind != ArenaSkillKind.Dash)
+                        continue;
+                    bool Used(ArenaPolicy policy, int less)
+                    {
+                        var lane = new Lane(Bare(rules, hero.Id, null, policy), Bare(rules, ArenaRules.Vanguard));
+                        Lane.Set(lane.A, "MaxHealth", 100_000);
+                        Lane.Set(lane.A, "Health", 100 * DuelRules.CarefulHealthPermille - less);
+                        return (bool)lane.Call("Use", lane.A, lane.B, i, (long)DuelCore.Precision);
+                    }
+                    Assert.That((Used(ArenaPolicy.Careful, 0), Used(ArenaPolicy.Careful, 1), Used(ArenaPolicy.Bold, 0)),
+                        Is.EqualTo((false, true, true)), $"{hero.Id}, {kind}");
+                }
+            }
+        }
+
+        // Use, Groundbreak: it cashes the bank, so the next strike has no flare until the bank fills again.
+        [Test]
+        public void GroundbreakLeavesNoFlareBehind()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            var lane = new Lane(Bare(rules, ArenaRules.Bastion), Bare(rules, ArenaRules.Vanguard));
+            Lane.Set(lane.A, "Bank", DuelRules.RetortBankMilli);
+            Lane.Set(lane.A, "BankReady", true);
+            int slot = Array.IndexOf(rules.Hero(ArenaRules.Bastion).SkillIds.ToArray(), ArenaRules.Groundbreak);
+            Assert.That(lane.Call("Use", lane.A, lane.B, slot, 0L), Is.True);
+            Assert.That((Lane.Get<int>(lane.A, "Bank"), Lane.Get<bool>(lane.A, "BankReady")), Is.EqualTo((0, false)));
+        }
+
+        // Land: the ward takes a blow to its last point, and one point is a blow: it lights the ward's stacks on the striker.
+        [Test]
+        public void AWardTakesABlowOfOnePoint()
+        {
+            var lane = new Lane(Bare(ArenaRules.Current, ArenaRules.Vanguard), Bare(ArenaRules.Current, ArenaRules.Ilya));
+            Lane.Set(lane.B, "Ward", 3);
+            Lane.Set(lane.B, "WardStacks", 2);
+            int health = Lane.Get<int>(lane.B, "Health");
+            lane.Call("Queue", lane.A, ArenaEffect.Weapon, DuelEventKind.Strike, -1, 1, 0, false, 0, 0, true);
+            lane.Tick("Land", lane.B, lane.A, 1);
+            Assert.That((health - Lane.Get<int>(lane.B, "Health"), Lane.Get<int>(lane.B, "Ward"), Lane.Get<int>(lane.A, "PendingStacks")),
+                Is.EqualTo((0, 2, 2)));
+        }
     }
 }
