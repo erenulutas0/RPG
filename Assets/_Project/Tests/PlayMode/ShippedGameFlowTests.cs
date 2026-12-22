@@ -139,6 +139,30 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // One run from the Foundry that opens all five heroes and both skills: the result names them all, whole.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheMostOneRunCanOpenStandsWholeOnTheResult([Values(Language.English, Language.Turkish)] Language language)
+        {
+            yield return Install(null, language);
+            for (int floor = 1; floor <= 3; floor++)
+                _setup.Profile.RecordFloorCleared(floor);
+            foreach (HeroDefinition hero in _setup.Heroes)
+                if (!hero.UnlockedFromStart)
+                    Assert.That(_setup.Profile.UnlockHero(hero.Id), Is.True, hero.Id);
+            AchievementFlowTests.OnAPhone("Result Panel", HudLayout.PanelHeight);
+            _setup.Run.End(RunOutcome.Extracted);
+            yield return new WaitForSecondsRealtime(.8f);
+            var result = Object.FindFirstObjectByType<RunResultView>();
+            Assert.That(result.IsOpen, Is.True);
+            foreach (HeroDefinition hero in _setup.Heroes)
+                Assert.That(result.HeroLine.Contains(HeroText.Name(hero)), Is.EqualTo(!hero.UnlockedFromStart), hero.Id);
+            string words = GameObject.Find("Forge Hint Label").GetComponent<Text>().text;
+            Assert.That(words, Does.Contain(result.HeroLine).And.Contain(result.SkillLine));
+            Assert.That(result.SkillLine, Is.Not.Empty);
+            AssertFits(GameObject.Find("Result Panel").transform, "The result");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator APlayerPastFloorThreeChoosesAmongSixHeroesAndStartsOnFloorFour(
             [Values(Language.English, Language.Turkish)] Language language)

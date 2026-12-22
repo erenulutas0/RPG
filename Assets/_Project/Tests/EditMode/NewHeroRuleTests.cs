@@ -157,8 +157,8 @@ namespace Cryptforge.Tests
         }
 
         // docs/69's unlocks as built in the scene (2026-12-07): a feat in the run that clears the hero's floor, no weapon - a
-        // Warden slam taken (The Foundry), five strikes that each felled three (the Vaults), three elite leaders felled within
-        // 10 s of walking in (the Gardens); None, every hero before them, asks nothing more. Appended, never renumbered.
+        // Warden slam taken (The Foundry), five strikes that each felled three (the Vaults), that floor's elite leader felled
+        // within 10 s of walking in (the Gardens); None, every hero before them, asks nothing more. Appended, never renumbered.
         [Test]
         public void TheNewHeroesUnlockByTheirFeats()
         {
@@ -169,8 +169,8 @@ namespace Cryptforge.Tests
             Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.WardenSlamTaken, 1, 0, 0), Is.True);
             Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.ThreeKillStrikes, 9, 4, 9), Is.False, "four strikes are not five");
             Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.ThreeKillStrikes, 0, 5, 0), Is.True);
-            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 9, 9, 2), Is.False);
-            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 0, 0, 3), Is.True);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 9, 9, 0), Is.False);
+            Assert.That(HeroUnlock.FeatDone(HeroUnlockFeat.SwiftElites, 0, 0, 1), Is.True);
             Assert.That((HeroUnlock.IsThreeKillStrike(2), HeroUnlock.IsThreeKillStrike(3), HeroUnlock.IsThreeKillStrike(7)),
                 Is.EqualTo((false, true, true)));
             Assert.That((HeroUnlock.IsSwiftElite(0f), HeroUnlock.IsSwiftElite(10f), HeroUnlock.IsSwiftElite(10.01f),

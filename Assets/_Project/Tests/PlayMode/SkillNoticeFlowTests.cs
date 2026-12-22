@@ -139,7 +139,27 @@ namespace Cryptforge.Tests
             yield return EndRun();
             var result = Object.FindFirstObjectByType<RunResultView>();
             Assert.That(result.SkillLine, Is.Empty, "skill 2 was open before the run; floor 3 not cleared");
+            Assert.That(result.HeroLine, Is.Empty);
             Assert.That(HintLabel.text, Does.StartWith("Forge gold ").And.Not.Contain("\n"), "The hint alone, as before.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // A hero the run opened stands first, over the skill, in the same gold; the forge's hint stays under both.
+        [UnityTest]
+        public IEnumerator TheResultNamesTheHeroTheRunOpened()
+        {
+            yield return Load(new PlayerProfile(0, null, null, 1));
+            _setup.Profile.RecordFloorCleared(2);
+            Assert.That(_setup.Profile.UnlockHero("hero_cinder_arcanist"), Is.True);
+            yield return EndRun();
+            var result = Object.FindFirstObjectByType<RunResultView>();
+            Assert.That(result.HeroLine, Is.EqualTo("New hero: Cinder Arcanist"));
+            string[] lines = HintLabel.text.Split('\n');
+            Assert.That(lines.Length, Is.EqualTo(3));
+            Assert.That(lines[0], Does.StartWith("<color=#").And.EndWith(">" + result.HeroLine));
+            Assert.That(lines[1], Is.EqualTo(result.SkillLine + "</color>"));
+            Assert.That(lines[2], Does.StartWith("Forge gold "));
+            AssertFits("Result Panel");
             LogAssert.NoUnexpectedReceived();
         }
 

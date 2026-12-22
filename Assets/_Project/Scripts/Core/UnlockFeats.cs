@@ -1,8 +1,8 @@
 namespace Cryptforge.Core
 {
     // docs/69's unlock feats over one run (HeroUnlock.FeatDone, read as a floor is cleared): the Warden's slams that came down
-    // on the hero, the strikes that felled three or more, and the elite leaders felled within HeroUnlock.SwiftEliteSeconds of
-    // their wave walking in. CombatSetup counts them (WatchUnlockFeats). A climb's checkpoint carries them: a feat is the
+    // on the hero, the strikes that felled three or more, and the unlock floor's elite leaders felled within HeroUnlock.
+    // SwiftEliteSeconds of their wave walking in. CombatSetup counts them (WatchUnlockFeats). A climb's checkpoint carries them: a feat is the
     // run's, and the floor that asks for it may be cleared after a resume (docs/75 section 16).
     public sealed class UnlockFeats
     {

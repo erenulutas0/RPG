@@ -24,13 +24,14 @@ namespace Cryptforge.Core
         // the feat in that run - no weapon asked. The Bastion: The Foundry cleared after a Warden slam has landed on the hero
         // (WardenSlamTaken, one). The Voltwright: the Quicksilver Vaults cleared, the run's strikes having felled three or
         // more enemies each five times (ThreeKillStrikes; a strike's own landings - its target and its splash or aura -
-        // StrikeFelled). The Beaconkeeper: the Gloam Gardens cleared, three elite leaders having each fallen within
-        // SwiftEliteSeconds of their wave walking in (SwiftElites).
+        // StrikeFelled). The Beaconkeeper: the Gloam Gardens cleared, that floor's elite leader having fallen within
+        // SwiftEliteSeconds of its wave walking in (SwiftElites). It was three elites in the run until 2026-12-23: a floor has one,
+        // so a run that began on floor 2 or 3 could never open her, and nothing said so.
         public const int SlamsNeeded = 1;
         public const int StrikeKills = 3;
         public const int ThreeKillStrikesNeeded = 5;
         public const float SwiftEliteSeconds = 10f;
-        public const int SwiftElitesNeeded = 3;
+        public const int SwiftElitesNeeded = 1;
 
         // Whether a strike that felled this many enemies counts toward ThreeKillStrikes.
         public static bool IsThreeKillStrike(int felled) => felled >= StrikeKills;

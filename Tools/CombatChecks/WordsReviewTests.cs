@@ -76,7 +76,7 @@ namespace Cryptforge.Tests
                 if (entry.Turkish.IndexOf(row.Turkish, StringComparison.Ordinal) < 0)
                     wrong.Add($"{row.Key} (tr) lacks \"{row.Turkish}\" from {row.Rule}: {entry.Turkish}");
             }
-            Assert.That(HeroUnlock.SwiftElitesNeeded, Is.EqualTo(3), "hero_beaconkeeper.unlock_hint says three elites (üç elit)");
+            Assert.That(HeroUnlock.SwiftElitesNeeded, Is.EqualTo(1), "hero_beaconkeeper.unlock_hint says the floor's elite (elitini)");
             Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
         }
     }

@@ -194,4 +194,5 @@ Today's store documents say the game has no account and sends no gameplay to a s
 11. Must the export also list the rows that live a day (tickets, uploads, offers) and the session times, or is naming
     them in the policy enough?
 12. Is the path for a player with neither secret nor Play Games link (section 3) enough proof, and is the wait of 14 days
-    within the time the law allows (KVKK art. 13: 30 days)?
+    within the time the law allows (KVKK art. 13: 30 days)? The owner approved the path on 2026-12-22 (docs/95 decision 23);
+    the question to the lawyer stands.

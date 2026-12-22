@@ -29,7 +29,7 @@ MonoBehaviour:
   _walkFactor: 1
   _baseArmor: 0
   _footprint: 0
-  _unlockHint: Clear the Gloam Gardens felling three elites within 10s each
+  _unlockHint: Clear the Gloam Gardens, felling its elite within 10s
   _selectLine: Someone has to light the way.
   _deathLine: Keep... the lights... lit.
   _victoryLine: The way is lit. Bring them home.

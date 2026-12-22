@@ -80,8 +80,7 @@ namespace Cryptforge.Progression
                     return Loc.Format("goals.feat_strikes", "Clear floor {0}, {1} strikes felling three each (this run: {2})", goal.Floor,
                         goal.CountNeeded, goal.Count);
                 default:
-                    return Loc.Format("goals.feat_elites", "Clear floor {0}, {1} elites felled within 10s (this run: {2})", goal.Floor,
-                        goal.CountNeeded, goal.Count);
+                    return Loc.Format("goals.feat_elites", "Clear floor {0}, its elite felled within 10s", goal.Floor);
             }
         }
     }

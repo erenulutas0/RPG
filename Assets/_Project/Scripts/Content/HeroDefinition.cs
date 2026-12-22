@@ -58,7 +58,7 @@ namespace Cryptforge.Content
         [SerializeField, Min(1)] private int _unlockFloor = 1;
         // docs/69's new heroes: the feat a run must do beside clearing _unlockFloor (HeroUnlock.FeatDone; no weapon asked) -
         // the Bastion a Warden slam taken on The Foundry's clear, the Voltwright five strikes that each fell three on the
-        // Vaults', the Beaconkeeper three elites felled within 10 s each on the Gardens'. None for every other hero.
+        // Vaults', the Beaconkeeper the Gardens' own elite felled within 10 s. None for every other hero.
         [SerializeField] private HeroUnlockFeat _unlockFeat = HeroUnlockFeat.None;
         // docs/69's new heroes' bodies (built 2026-12-07): the walk against every hero's (1; the Bastion's 0.85 through
         // BastionRule.Walk, CombatSetup), a plate of armour on HeroStats' pool from the run's start (0; the Bastion's), and

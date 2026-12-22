@@ -40,15 +40,16 @@ birine gönderir:
 - **Kaydın:** altının, malzemelerin, + seviyeleri ve efsunlarıyla eşyaların, açtığın kahramanlar, silahlar ve
   kalıntılar, katlardaki ilerlemen.
 - **Arena kaydı:** arena rakiplerin, sonuçların ve sıralamadaki yerin.
-- **Ayarların:** seçtiğin dil.
+- **Başarımların, gördüğün ipuçları ve yarım kalan seferin:** oyunu kapatıp açınca son geçtiğin kapıdan devam edebilesin diye.
+- **Ayarların:** seçtiğin dil, sesin açık olup olmadığı ve düzeyi.
 - **Satın almanın kopyası:** "Ödül videolarını atla" ürününe sahip olup olmadığının bir kopyası; oyun bunu internetsiz de
   bilsin diye. Satın almanın asıl kaydını Google Play tutar (bölüm 3.4).
 - **Küçük bir oyun günlüğü:** hataları bulmak için son seferlerinin kaydı. Telefonda kalır; büyüdükçe en eski kısmı
   silinir (en fazla yaklaşık 768 KB). [[KONTROL: bu cümle yalnızca sürüm derlemesi yerel günlüğü tutuyorsa kalır
   (docs/59 bölüm 3.3).]]
 
-**Hepsini silmek için** oyunu kaldır ya da telefonunun ayarlarından oyunun depolama alanını temizle (Ayarlar >
-Uygulamalar > Cryptforge > Depolama). Silinen bir kaydı geri getiremeyiz, çünkü elimizde hiçbir zaman kopyası olmadı.
+**Hepsini silmek için** oyunun Ayarlar sayfasında "Verilerimi sil"e dokun. Oyunu kaldırmak ya da telefonunun ayarlarından
+oyunun depolama alanını temizlemek (Ayarlar > Uygulamalar > Cryptforge > Depolama) da aynı işi görür. Silinen bir kaydı geri getiremeyiz, çünkü elimizde hiçbir zaman kopyası olmadı.
 
 **Android'in kendi yedeği.** Telefonunun ayarlarında yedeklemeyi açtıysan Android, cihaz yedeğinin parçası olarak oyunun
 dosyalarını Google hesabına kopyalayabilir. Bu yedek, Google hesabının ayarlarına bağlı bir Google hizmetidir; biz onu
