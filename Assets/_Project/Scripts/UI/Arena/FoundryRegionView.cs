@@ -114,6 +114,7 @@ namespace Cryptforge.UI
                 if(decal){var bounds=emitted.bounds;bounds.Encapsulate(bounds.min+Vector3.down*DecalSortReach);emitted.bounds=bounds;}
             }
             _visibility.CompleteDepthCover();
+            ResolveYardSlots();
             _batches.Clear();
             _depthFootprints.Clear();_depthLandmarks.Clear();_depthScope=-1;
         }
@@ -408,6 +409,9 @@ namespace Cryptforge.UI
             foreach(var tip in b.Flames)target.Builder.Flames.Add(new FoundryFlameVertex(tip.Index+offset,tip.Weight,tip.Phase));
             foreach(var cloth in b.Cloth)target.Builder.Cloth.Add(new FoundryBannerVertex(cloth.Index+offset,cloth.Drop,cloth.Phase));
             foreach(var leaf in b.Door)target.Builder.Door.Add(new FoundryDoorVertex(leaf.Index+offset,leaf.Hinge,leaf.Reach,leaf.Height));
+            // What a themed floor stands something else for (FoundryRegionYardProps.cs), by its place in the batch.
+            foreach(var stretch in b.Replaced)YardStretchOf(target.Builder.Replaced,stretch.From+offset,stretch.End+offset,stretch.Themes);
+            if(_yardReplaced!=YardThemes.None)YardStretchOf(target.Builder.Replaced,offset,offset+b.V.Count,_yardReplaced);
             int owner=footprint>=0?footprint:_depthScope;
             for(int i=0;i<b.V.Count;i++)target.Owners.Add(owner);
         }
@@ -417,6 +421,7 @@ namespace Cryptforge.UI
             List<Vector2> flags=structure?ApplyStructureDepth(b,owners):null;
             if(structure)CoverStructureDepth(b,flags);
             var mesh=new Mesh{name=name};mesh.SetVertices(b.V);mesh.SetUVs(0,b.U);if(flags!=null)mesh.SetUVs(1,flags);mesh.SetColors(b.C);mesh.SetTriangles(b.T,0);mesh.RecalculateBounds();_owned.Add(mesh);
+            if(b.Replaced.Count>0)_yardStretches.Add(mesh,b.Replaced.ToArray());
             var obj=new GameObject(name);obj.transform.SetParent(transform,false);obj.AddComponent<MeshFilter>().sharedMesh=mesh;var r=obj.AddComponent<MeshRenderer>();r.sharedMaterial=structure?_visibility.ForStructure(material):material;r.sortingOrder=SceneryOrder(order);
             if(b.Flames.Count>0)obj.AddComponent<FoundryFlameMotion>().Initialize(mesh,b.Flames);
             if(b.Cloth.Count>0)obj.AddComponent<FoundryBannerMotion>().Initialize(mesh,b.Cloth);
@@ -443,6 +448,7 @@ namespace Cryptforge.UI
             internal readonly List<FoundryFlameVertex> Flames=new List<FoundryFlameVertex>();
             internal readonly List<FoundryBannerVertex> Cloth=new List<FoundryBannerVertex>();
             internal readonly List<FoundryDoorVertex> Door=new List<FoundryDoorVertex>();
+            internal readonly List<YardStretch> Replaced=new List<YardStretch>();
             internal readonly List<Vector3> V=new List<Vector3>();internal readonly List<Vector2> U=new List<Vector2>();
             internal readonly List<Color> C=new List<Color>();internal readonly List<int> T=new List<int>();
             // World-continuous UVs keep masonry courses from restarting at every one-unit wall cell.

@@ -15,8 +15,9 @@ using Debug = UnityEngine.Debug;
 namespace Cryptforge.UI
 {
     // The region's floor dress (FloorTheme). Foundry is what Build made and is never touched; Ice (docs/49) and Gloam
-    // (docs/51) dress it in place, once per change, with no geometry, no new material and no new draw, through one shared
-    // path that reads the theme's row of the palette table (ThemePalette):
+    // (docs/51) dress it in place, once per change, with no geometry and no new material, through one shared path that reads
+    // the theme's row of the palette table (ThemePalette); what a theme sets up of its own (the ice's props, the garden's
+    // growth, the yards' objects of FoundryRegionYardProps.cs) stands beside it, two or three draws, built ahead:
     // - property blocks on the mesh renderers: the court flagstones take the theme's paving (IcePavingV1, GloamPavingV1)
     //   and the masonry its masonry; the coping and inlay batch draws untextured (white), so its brass lines take the
     //   theme's rail colour (mirror-ice, a dim sap channel) from the vertex colours alone; a glowing texture takes its
@@ -105,7 +106,8 @@ namespace Cryptforge.UI
             // verdigris to lichen. No orchid anywhere (docs/51 7.3).
             Rail=Color.Lerp(Heartwood,Gloamlight,.5f),RailEdge=Gloamlight,Seal=Verdigris,SealEdge=Lichen,
             // Moss cap: ash-loam stone toward moss #3F5A32-#4F6B3A on caps and crenellations.
-            Cap=new Color(1.3f,1.65f,1.05f),
+            // Muted beside the decor's painted moss (docs/87 7): the caps are the largest green on the floor.
+            Cap=new Color(1.22f,1.42f,1.06f),
             Haze=AshHaze,AtmosphereLava=Gloamlight*.65f,AtmosphereBright=GloamlightCore,AtmosphereMote=AshDrift,OwnMotes=true,
             Atmosphere=.1f,BackdropTint=Color.Lerp(SkyGloam,SkyDusk,.5f)*2.4f,HeroShadow=1.25f,IceProps=false,GardenProps=true,
         };
@@ -273,11 +275,13 @@ namespace Cryptforge.UI
         {
             MeshFilter[] filters;
             Task<PropGeometry[]> geometry;
+            Task<YardGeometry> yard;
             using(PerformanceMarkers.ThemePrepare.Auto())
             {
                 filters=GetComponentsInChildren<MeshFilter>(true);
                 KeepSprites();
                 geometry=StartPropGeometry(dress.Palette);
+                yard=StartYardGeometry(dress.Palette.Theme);
             }
             yield return null;
             // Each kept mesh's snapshot taken and its grade handed to a worker, a slice a frame.
@@ -314,6 +318,9 @@ namespace Cryptforge.UI
             // The garden's growth atlas, loaded as one of its variants (released with them).
             if(dress.Palette.GardenProps&&!dress.Variants.ContainsKey(GloamGrowthAtlas)&&!dress.Requests.ContainsKey(GloamGrowthAtlas))
                 dress.Requests.Add(GloamGrowthAtlas,Resources.LoadAsync<Texture2D>(dress.Palette.Folder+GloamGrowthAtlas));
+            // The atlas of what stands for the foundry's own things, another.
+            if(!dress.Variants.ContainsKey(YardAtlas)&&!dress.Requests.ContainsKey(YardAtlas))
+                dress.Requests.Add(YardAtlas,Resources.LoadAsync<Texture2D>(dress.Palette.Folder+YardAtlas));
             // The loads finish in the background; a change that cannot wait takes them now.
             foreach(var pair in dress.Requests)
             {
@@ -353,6 +360,15 @@ namespace Cryptforge.UI
                     if(!dress.Draining)yield return null;
                     using(PerformanceMarkers.ThemePrepare.Auto())MakeProp(dress,set,made,1);
                 }
+            }
+            if(yard!=null)
+            {
+                if(!dress.Draining)yield return null;
+                while(!dress.Draining&&!yard.IsCompleted)yield return null;
+                YardGeometry cards=null;
+                try{cards=yard.Result;}
+                catch(System.Exception){cards=null;}
+                using(PerformanceMarkers.ThemePrepare.Auto())MakeYard(dress.Palette.Theme,cards,set);
             }
             dress.Prepared=true;
             dress.Coroutine=null;
@@ -420,7 +436,7 @@ namespace Cryptforge.UI
         }
 
         private bool IsThemeObject(GameObject candidate)=>candidate!=null&&
-            (candidate==_iceCrystals||candidate==_icePanels||candidate==_iceDrifts||candidate==_gloamGrowth);
+            (candidate==_iceCrystals||candidate==_icePanels||candidate==_iceDrifts||candidate==_gloamGrowth||IsYardObject(candidate));
 
         // The growth dressed with the garden's atlas on its block (the coping material's colour kept); the atlas loaded
         // now if the preparation never reached it.
@@ -464,7 +480,8 @@ namespace Cryptforge.UI
             Color[] foundry=_foundryColours[index];
             Dress kind=_themeDress[index];
             bool direct=_themeDirect[index];
-            return new PendingGrade{Snapshot=snapshot,Task=Task.Run(()=>GradeSnapshot(palette,data,foundry,kind,direct))};
+            _yardStretches.TryGetValue(_themeMeshes[index],out YardStretch[] replaced);
+            return new PendingGrade{Snapshot=snapshot,Task=Task.Run(()=>GradeSnapshot(palette,data,foundry,kind,direct,replaced))};
         }
 
         // A finished grade taken in: the snapshot released, a direct mesh's colours (and the foundry's) kept, a streamed
@@ -493,14 +510,17 @@ namespace Cryptforge.UI
         private Graded GradeNow(ThemePalette palette,int index)
         {
             if(_themeMeshes[index]==null)return null;
+            _yardStretches.TryGetValue(_themeMeshes[index],out YardStretch[] replaced);
             Mesh.MeshDataArray snapshot=Mesh.AcquireReadOnlyMeshData(_themeMeshes[index]);
-            try{return GradeSnapshot(palette,snapshot[0],_foundryColours[index],_themeDress[index],_themeDirect[index]);}
+            try{return GradeSnapshot(palette,snapshot[0],_foundryColours[index],_themeDress[index],_themeDirect[index],replaced);}
             finally{snapshot.Dispose();}
         }
 
         // A mesh's themed colours from a snapshot of it. Pure (it reads only the snapshot): it runs on a worker thread.
         // foundry: the foundry's colours when already kept (a direct mesh may show a theme's by now), else read here.
-        private static Graded GradeSnapshot(ThemePalette palette,Mesh.MeshData data,Color[] foundry,Dress kind,bool direct)
+        // replaced: the stretches of it the theme stands its own things for (FoundryRegionYardProps.cs), left empty.
+        private static Graded GradeSnapshot(ThemePalette palette,Mesh.MeshData data,Color[] foundry,Dress kind,bool direct,
+            YardStretch[] replaced)
         {
             int count=data.vertexCount;
             Color[] source=foundry;
@@ -517,11 +537,16 @@ namespace Cryptforge.UI
             int[] triangles=cap?Triangles(data):null;
             Color[] graded=Grade(palette,source,kind,uvs,positions,triangles);
             var result=new Graded{Foundry=direct?source:null};
-            if(direct)result.Colours=graded;
+            if(direct)
+            {
+                EmptyStretches(replaced,YardThemeOf(palette.Theme),graded,null);
+                result.Colours=graded;
+            }
             else
             {
                 var stream=new StreamVertex[count];
                 for(int v=0;v<count;v++){stream[v].Position=positions[v];stream[v].Colour=graded[v];}
+                EmptyStretches(replaced,YardThemeOf(palette.Theme),graded,stream);
                 result.Stream=stream;
             }
             return result;
@@ -717,6 +742,7 @@ namespace Cryptforge.UI
                 }
                 if(_icePanels!=null&&_icePanels.activeSelf!=ice)_icePanels.SetActive(ice);
                 if(_iceDrifts!=null&&_iceDrifts.activeSelf!=ice)_iceDrifts.SetActive(ice);
+                ShowYard(theme,next,set);
             }
             using(PerformanceMarkers.ThemeTextures.Auto())
             {

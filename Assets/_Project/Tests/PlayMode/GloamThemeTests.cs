@@ -236,8 +236,16 @@ namespace Cryptforge.Tests
             int growthVertices = growth.GetComponent<MeshFilter>().sharedMesh.vertexCount;
             Assert.That(growthVertices, Is.GreaterThan(0).And.LessThanOrEqualTo(6000), "The growth stays under IceCrystalVertexCap.");
             Count(region, out int gloamRenderers, out int gloamVertices);
-            Assert.That(gloamRenderers, Is.EqualTo(foundryRenderers + 1), "Floor 3's renderers are floor 1's and the growth's.");
-            Assert.That(gloamVertices, Is.EqualTo(foundryVertices + growthVertices), "Floor 3's vertices are floor 1's and the growth's.");
+            // And the garden's own yard objects, in place of the foundry's (FoundryRegionYardProps.cs): two layers of cards.
+            int yardVertices = 0;
+            foreach (string name in new[] { FoundryRegionView.YardLowName, FoundryRegionView.YardHighName })
+                foreach (MeshRenderer yard in region.GetComponentsInChildren<MeshRenderer>())
+                    if (yard.name == name)
+                        yardVertices += yard.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+            Assert.That(yardVertices, Is.GreaterThan(0).And.LessThanOrEqualTo(FoundryRegionView.YardVertexCap));
+            Assert.That(gloamRenderers, Is.EqualTo(foundryRenderers + 3), "Floor 3's renderers are floor 1's, the growth's and the yard's two.");
+            Assert.That(gloamVertices, Is.EqualTo(foundryVertices + growthVertices + yardVertices),
+                "Floor 3's vertices are floor 1's, the growth's and the yard's.");
             Assert.That(gloamVertices, Is.LessThanOrEqualTo(174000), "Floor 3 stays under the region's vertex ceiling (docs/51 section 8).");
             var growthBlock = new MaterialPropertyBlock();
             growth.GetComponent<MeshRenderer>().GetPropertyBlock(growthBlock);

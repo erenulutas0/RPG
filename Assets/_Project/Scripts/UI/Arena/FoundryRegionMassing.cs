@@ -284,7 +284,9 @@ namespace Cryptforge.UI
             MassPipe(arena,south,elbow,southFeed,.5f,southFeedOrder);
             MassPipe(arena,elbow,new Vector2(GateU(33.3f),-2.76f),southFeed,.5f,southFeedOrder);
             using(MassDepth(new Vector4(GateU(33f),south.y-.3f,GateU(33.6f),south.y+.3f),southFeed+.34f))
+            using(YardReplaced(YardThemes.Both))
             {
+                YardJoint(YardLayer.High,elbow,southFeed,.5f);
                 var joint=new Builder();
                 WorkshopMetalHull(joint,GateU(33f),south.y-.3f,GateU(33.6f),south.y+.3f,southFeed-.32f,southFeed+.34f,.05f);
                 Create("Boiler feed elbow",joint,arena.PlatformMaterials.FoundryIron,southFeedOrder);
@@ -300,6 +302,8 @@ namespace Cryptforge.UI
         {
             using var depth=MassDepth(new Vector4(Mathf.Min(from.x,to.x)-.25f,Mathf.Min(from.y,to.y)-.25f,
                 Mathf.Max(from.x,to.x)+.25f,Mathf.Max(from.y,to.y)+.25f),height+width);
+            using var replaced=YardReplaced(YardThemes.Both);
+            YardPipe(YardLayer.High,from,to,height,width);
             Vector3 lift=Vector3.up*height,a=Project(from.x,from.y)+lift,b=Project(to.x,to.y)+lift;
             PressureTube(arena,a,b,width,order,height);
             Vector3 d=(b-a).normalized;
@@ -360,7 +364,14 @@ namespace Cryptforge.UI
                 PitFurnaceBays(walls);
                 // Long iron vessels descend with the lining to the deep pool. The dedicated
                 // lining atlas contains a pipe strip used by their body, ribs and belts.
-                foreach(var c in PitBoilers)PitDrum(walls,c);
+                foreach(var c in PitBoilers)
+                {
+                    int drum=walls.V.Count;
+                    PitDrum(walls,c);
+                    // On the ice the vessels are the vaults' own, deck and depth (FoundryRegionYardProps.cs); in the garden
+                    // the decor's roots have grown over them.
+                    YardStretchOf(walls.Replaced,drum,walls.V.Count,YardThemes.Ice);
+                }
                 Create("Furnace pit lining and inner boilers",walls,set.FoundryPitLining,-15.5f);
             }
             var wall=set.FoundryWall;
@@ -416,6 +427,10 @@ namespace Cryptforge.UI
                 AddPiece(pieces,new Vector4(centre.x-1.1f,centre.y-1.1f,centre.x+1.1f,centre.y+1.1f),1.3f,
                     ()=>
                     {
+                        // Mirrored on the far side of the pool, so each turns its lit flank to it. A little farther than its
+                        // lamp, which stands on it.
+                        YardStand(YardProp.Vessel,YardThemes.Ice,YardLayer.High,centre,0,centre.x<PitCentre.x?1:-1).Far+=.1f;
+                        using var replaced=YardReplaced(YardThemes.Ice);
                         var dome=new Builder();PitHoodStoneFoot(dome,centre);Create("Pit boiler dome",dome,wall,-11);
                         var iron=new Builder();FormedPitHood(iron,centre);
                         Create("Pit boiler retaining iron",iron,set.FoundryCastIron,-10.5f);

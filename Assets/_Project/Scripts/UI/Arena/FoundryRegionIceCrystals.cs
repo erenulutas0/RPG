@@ -27,6 +27,8 @@ namespace Cryptforge.UI
             public readonly List<int> T=new List<int>();
             // Texture coordinates, for a prop drawn from an atlas (the garden growth); the ice's are left empty.
             public readonly List<Vector2> U=new List<Vector2>();
+            // UV1, for cards that own depth (FoundryRegionYardProps.cs): whether a vertex writes it, and may fade.
+            public readonly List<Vector2> F=new List<Vector2>();
         }
 
         private void BuildIceCrystals(PlatformMaterialSet set)

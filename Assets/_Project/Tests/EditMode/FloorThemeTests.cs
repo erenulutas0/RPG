@@ -226,7 +226,7 @@ namespace Cryptforge.Tests
                 AssertTwin("Assets/_Project/Resources/Gloam/" + System.IO.Path.GetFileName(ice), ice);
                 variants++;
             }
-            Assert.That(variants, Is.EqualTo(17), "The ice pass's sixteen variants and its own gate (docs/87).");
+            Assert.That(variants, Is.EqualTo(18), "The ice pass's sixteen variants, its own gate and the yards' objects (docs/87).");
             // Pass 2 adds one texture of its own beside the twins: the garden growth atlas (roots, fungi, moss).
             Assert.That(Resources.Load<Texture2D>("Gloam/GloamGrowth"), Is.Not.Null, "The garden growth atlas.");
             // Each floor wears its own gate: verdigris in the gardens, silver under ice in the vaults. The source's import.

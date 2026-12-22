@@ -310,6 +310,9 @@ namespace Cryptforge.UI
         {
             // Four small enclosed lamps replace existing post tips, supported by
             // the same cap. Scenery only; no particles or per-frame light work.
+            using var replaced=YardReplaced(YardThemes.Both);
+            YardStand(YardProp.CourtLantern,YardThemes.Both,YardLayer.High,p,1.69f);
+            int cage=iron.V.Count;
             WorkshopMetalHull(iron,p.x-.27f,p.y-.27f,p.x+.27f,p.y+.27f,1.69f,1.79f,.035f);
             var glow=new Builder();
             int face=0;
@@ -344,6 +347,8 @@ namespace Cryptforge.UI
                 ArchitectureBar(iron,a,b,.035f,new Color(.85f,.77f,.61f));
                 ArchitectureBar(iron,a,peak,.025f,new Color(.67f,.70f,.76f));
             }
+            // The cage is in the caller's builder, with the post's own metal.
+            YardStretchOf(iron.Replaced,cage,iron.V.Count,YardThemes.Both);
         }
 
         private static void LanternPane(Builder glow,Vector3 left,Vector3 right,Vector3 rise,float facing)
