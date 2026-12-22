@@ -547,3 +547,50 @@ harness is not kept in the repo.
 - **`SmallSaveFile.FinishWrite`** still puts a damaged checkpoint over its backup (i5's shape, behind the switch). It costs a climb
   only after two damaged copies.
 - **An item at a moment the killed part banked** is the first part's, also when the replay's is better: section 8's rule.
+
+## (j) The settings page, "Delete my data" and the sound layer (docs/73 task 63 b, 2026-12-22)
+
+**Sahibe özet:** Ayarlar sayfası, "Verilerimi sil" ve ses katmanı başka bir gözle kırılmaya çalışıldı. Silmeden sonra eski oyundan
+geri gelen bir şey bulunamadı. Sekiz hata bulundu, sekizi de düzeltildi; hiçbiri bugünkü oyuncuyu etkilemiyor, çünkü hepsi kapalı
+anahtarların arkasında ya da yalnızca Editor'de. En önemlisi: "Ses: kapalı" katın fon sesini kapatmıyordu. İkincisi: silme sorusunda
+bekleme süresi dolmadan basılan bir parmak, süre dolunca kalkarsa silmeyi onaylıyordu. Unity lisansı kapalı olduğu için sahne
+testleri yalnızca derlendi, çalıştırılmadı.
+
+The code of `ae25bb1f..lead-n-settings` and of `7b2f98f2`, `dcfe0321`, `1ab634b5`, read in full. Unity was down: the pure tests ran, the
+scene's were compiled, with the Audio module and without. **j4 to j7 rest on reading**: no run has shown them failing or fixed.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| j1 | **"Sound: off" left the floor's loop playing.** `SoundPlayer.ChangeAmbient` forgot, each time it began, which loop was on, so asked for silence it had nothing to do. The coroutine that ended at once was then kept as if it still ran, and no loop could change again: the next floors kept the old one. | `SoundPlayer.cs` itself compiled against a stand-in for the engine (not kept in the repo): off, on, the next floor and a floor without a loop wrong, and 413 of 2,000 random orders. The scene's: `TheAudioSourcesPlayWhatTheDirectorAllows`, **compiled, not run** | **Fixed**: the loop that is on is a field. The same runs: 0 of 2,000 wrong. |
+| j2 | **A tell begun while the run stood kept the others down too long.** Sound turned on in the pause during a pit's warning: the thaw added the whole pause to a tell that began near its end. After a pause of a minute the crowd stayed 9 dB down for up to a minute. | `SoundDirectorTests.ATellBegunWhileTheRunStandsLastsItsOwnLength` | **Fixed**: it begins on the run's clock, as it plays. |
+| j3 | **A level gained under a choice took a waiting tell's room.** The top-up of a weapon swap can give the level. The tell's duck read as over, the fanfare's -5 dB replaced it, and the tell went on over a loud crowd. | `SoundDirectorTests.ALesserFanfareUnderAChoiceLeavesTheWaitingTellItsRoom` (gain 1.0 for 0.35) | **Fixed** |
+| j4 | **Turned on again, it told what was over.** With the sound off `SoundStage` read nothing, so its last readings stood: a boss fallen, a bell rung or a gate opened meanwhile sounded at the moment of turning on. | `SoundFlowTests.TurnedOnAgainItTellsNothingThatIsOver`, **compiled, not run** | **Fixed**: it reads on and says nothing. |
+| j5 | **The ash's tell outlived its boss and the run.** The pit's, the bell's and the marks' are taken back; the ash's was not. | `SoundFlowTests.TheAshsTellEndsWithTheRun`, **compiled, not run** | **Fixed** |
+| j6 | **The heartbeat was spent under the resume offer.** A climb restored under 30 % health sounded it at once, over a run that stood still, and not again when play began. | `SoundFlowTests.TheHeartbeatWaitsForTheRun`, **compiled, not run** | **Fixed**: the hero is not read while the run stands. |
+| j7 | **A press begun inside the question's delay could delete everything.** uGUI keeps a press on a button that takes none yet, and asks again only as the finger lifts. Delete tapped, a second finger down on the middle at 0.30 s and up at 0.40 s: deleted. | `StandaloneInputModule` and `Button.OnPointerClick` read; `SettingsFlowTests`, the deletion's test, **compiled, not run** | **Fixed**: until the delay is over a finger does not find the yes. |
+| j8 | Editor only, no domain reload: an unsaved `achievements.json` of one Play session went into the next. `UnsavedProfile` dropped the profile's and the arena's alone. | `SavedDataTests.ANewLaunchHoldsNoUnsavedSaveOfTheLast` | **Fixed** |
+
+**Attacked and held.** By reading, unless a test is named.
+- **Nothing comes back.** Every store that writes asks the fence: the profile, the arena, achievements, the first run's mark, the
+  checkpoint, the reward ledger, the entitlement, telemetry and its lifetime counters. The held saves are dropped, and nothing in the
+  old scene holds one again. A runtime made anew in the old scene starts from the empty folder.
+- **The app killed at any file:** `AKillAtAnyFileLeavesTheProfileWholeOrGone`. The climb goes first and the profile's main file last, so
+  the old profile is whole until the last one. A kill after that, before the preferences, leaves the language and the volume.
+- **The fence after its purpose.** Its number only rises and a new store takes the current one, so the scene after the deletion saves,
+  also in an Editor that keeps its statics. A deletion that failed leads to another try or to a loaded scene, never back to the old one.
+- **Two deliberate presses.** The second tap of a double tap lands on "Keep my data". The back button never deletes. A return from the
+  background starts the delay again. The question opens over the map choice alone, never over a run.
+- **Without `settings.txt`** the pause overlay, the map choice and the achievements page build the same parts in the same places.
+- **The page's layout:** `SettingsPageTests` places every set of entries at heights from 1300 to 2158. No button is under 117 px, none
+  covers another. The drawn pictures in both languages at 1080 x 1920 show no cut word (three of them looked at).
+- **Without `sound.txt`** nothing subscribes, allocates or loads. With the module off and the file on: one warning a scene, no row.
+- **A reload** leaves no subscription, the static one included, and `AudioListener.pause` is put back.
+- **PlayerPrefs** are written on a tap and never in a frame.
+
+**Left as it is.**
+- **Only the checkpoint cannot be deleted** (locked): the rest is gone, the page says it failed, and "Go back" offers the old climb, which
+  brings its heroes and gold with it. The player was told and has another try; hiding the climb would hide that a file is left.
+- **`SoundStage` and `SoundPlayer` take the first `ChestSpawner` and `AudioListener` they find,** in any scene. `AchievementService` looks
+  in its own scene only, because the last one's may still stand while a restart loads. If that is so here too, the chests are silent, or
+  nothing is heard, after a restart. Not seen; to listen for on the first run with the module.
+- **The clips ship without the switch:** they are under `Resources`, so 1.21 MB go into every build. Nothing loads them.
