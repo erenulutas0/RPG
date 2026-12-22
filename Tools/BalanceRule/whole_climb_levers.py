@@ -1,7 +1,7 @@
 """docs/77 section 4: the whole climb's levers against today on the same seeds, and the weapons by what was offered.
 
 usage: python Tools/BalanceRule/whole_climb_levers.py <today> <lever> [more levers] [--last N]
-       python Tools/BalanceRule/whole_climb_levers.py --offers <today> [--last N]
+       python Tools/BalanceRule/whole_climb_levers.py --offers <today> [--heroes hero_vanguard,hero_riftblade] [--last N]
 Each argument is a folder searched for whole-climb.csv files (WholeClimbResearch's, in any parts). A pair is read on the climbs both
 hold (hero, cohort, seed), so a read that stopped early is compared on what it reached and says how many seeds that is. The change in
 completion is in points with docs/56's 90 % CI: 10,000 resamples of the seeds, every hero of a seed together, a fixed generator seed.
@@ -71,13 +71,8 @@ def pair(today, name, lever):
             pit = lambda r: died(r) and r['killer'] == 'pit'
             cells = [f"{rate(today, some, of):.1f} -> {rate(lever, some, of):.1f} %" for of in (lambda r: r['done'] == '1', died, pit)]
             print(f"| {cohort} | {NAMES.get(hero, '**all**')} | {len({k[2] for k in some})} | {cells[0]} | {point:+.2f} ({low:+.2f} to {high:+.2f}) | {cells[1]} | {cells[2]} |")
-    fall = [k for k in keys]
-    count = lambda climbs, floor: sum(climbs[k]['killer'] == 'pit' and climbs[k]['died_on'] == floor for k in fall)
-    print(f"\nPit deaths by floor, {len(fall):,} climbs each: " + '; '.join(f'floor {f} {count(today, f)} -> {count(lever, f)}' for f in '123'))
-    if all('pit1_hits' in climbs[k] for climbs in (today, lever) for k in fall[:1] + fall[-1:]):
-        print('Floor 1, a climb: ' + '; '.join(
-            f"{label} {sum(float(today[k][c]) for k in fall if c in today[k]) / len(fall):.2f} -> {sum(float(lever[k][c]) for k in fall) / len(fall):.2f}"
-            for label, c in (('spills', 'pit1_spills'), ('spills on the hero', 'pit1_hits'), ('health taken', 'pit1_taken'))))
+    count = lambda climbs, floor: sum(climbs[k]['killer'] == 'pit' and climbs[k]['died_on'] == floor for k in keys)
+    print(f"\nPit deaths by floor, {len(keys):,} climbs each: " + '; '.join(f'floor {f} {count(today, f)} -> {count(lever, f)}' for f in '123'))
 
 
 def met(text, weapon):
@@ -129,8 +124,9 @@ def main():
     p.add_argument('levers', nargs='*')
     p.add_argument('--offers', action='store_true')
     p.add_argument('--last', type=int, default=2000)
+    p.add_argument('--heroes', default=','.join(NAMES))
     args = p.parse_args()
-    today = load(args.today, args.last)
+    today = {k: r for k, r in load(args.today, args.last).items() if k[0] in args.heroes.split(',')}
     if args.offers:
         offers(today)
     for lever in args.levers:
