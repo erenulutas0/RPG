@@ -8,7 +8,7 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/arcanist-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-10-27/arcanist-blender-01/ilya-kest.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,skill2,skill3
     --samples N      Cycles samples per render pixel (default 10)
     --preview        only the first frame of each clip
     --no-render      build and save the .blend, render nothing
@@ -76,6 +76,9 @@ CLIPS = {  # frames, frames a second, loops
     'cast': (5, 14.0, False),
     'hit': (3, 20.0, False),
     'death': (5, 9.0, False),
+    # docs/57 3.2's own casts (RenderedMotion.Skill2 and Skill3; 2026-12-22): the Flame Sigil and the Cinder Ward.
+    'skill2': (6, 13.0, False),
+    'skill3': (6, 13.0, False),
 }
 
 wanted_facings = option('--facings')
@@ -1311,6 +1314,7 @@ class Pose:
         self.feet = {}            # 'L'/'R' -> (ankle target, foot pitch degrees, foot yaw degrees)
         self.hands = {}           # 'L'/'R' -> (grip or wrist target, 3x3 world rotation of the hand, elbow pole)
         self.scale = {}           # bone -> uniform scale (the flames)
+        self.slide = 0.0          # how far the staff has slid up through the fist (the grip nearer the butt when +)
         self.glow = {'lens-flame': 1.0, 'flame': 1.0, 'crucible': 1.0, 'flask': 1.0, 'crack': 1.0}
 
     def add(self, bone_name, m):
@@ -1363,6 +1367,8 @@ class Solver:
             D = D @ Matrix.Translation(h) @ Matrix.Diagonal((s[0], s[1], s[2], 1)) @ Matrix.Translation(-h)
         if b == 'pelvis':
             D = Matrix.Translation(self.pose.offset) @ D
+        if b == 'staff' and self.pose.slide:
+            D = D @ Matrix.Translation((0, 0, self.pose.slide))
         self.G[b] = Gp @ D
         self.W[b] = W_total
         return D
@@ -1640,6 +1646,104 @@ def cast(k, n):
     return p
 
 
+def wield(p, grip, staff, hand, pole, slide=0.0):
+    """The right fist at grip, turned by hand, with the staff turned on its own (staff: its rotation in the rig's space,
+    upright at none) and slid through the fist: the skills turn it further than a wrist would."""
+    p.hands['R'] = (Vector(grip), hand, pole)
+    p.add('staff', hand.transposed() @ staff)
+    p.slide = slide
+
+
+def skill2(k, n):
+    """Flame Sigil (docs/57 3.2): Ilya drops low, takes the staff short like a brush, the crucible down, and draws the
+    glyph on the floor before its own feet in one sweep from its right to its left; the free palm presses down as it
+    catches, then Ilya rises. Low and wide where the Vent's cast stands and pushes: the staff's butt is the high point."""
+    keys = [  # drop, sweep (the crucible's bearing, + left), lean, press (the free palm), down (the staff's turn), flare
+        dict(drop=0.15, sweep=-38, lean=16, press=0.25, down=1.0, flare=1.6),
+        dict(drop=0.185, sweep=0, lean=20, press=0.6, down=1.0, flare=2.2),
+        dict(drop=0.2, sweep=50, lean=22, press=1.0, down=1.0, flare=2.9),
+        dict(drop=0.2, sweep=56, lean=22, press=1.0, down=1.0, flare=2.7),
+        dict(drop=0.12, sweep=30, lean=12, press=0.55, down=0.72, flare=1.7),
+        dict(drop=0.035, sweep=4, lean=3, press=0.15, down=0.22, flare=1.15),
+    ]
+    c = keys[k]
+    p = stance()
+    drop, sweep, down = c['drop'], c['sweep'], c['down']
+    low = smooth(0.0, 0.18, drop)
+    p.offset = Vector((0, 0.05 * low, -drop))
+    p.feet['R'] = (Vector((-0.08, 0.13 * low - 0.03, lerp(ANKLE_Z, 0.075, low))), 24 * low, -4)
+    p.feet['L'] = (Vector((0.105, -0.13 * low + 0.01, ANKLE_Z)), 0, 16)
+    turn = sweep * 0.45 * low
+    p.add('pelvis', rot(x=4 * low, z=turn * 0.3))
+    p.add('spine', rot(x=c['lean'] * 0.5, z=turn * 0.35))
+    p.add('chest', rot(x=c['lean'] * 0.5, z=turn * 0.35))
+    p.add('head', rot(x=-c['lean'] * 0.35, z=turn * 0.3))
+    grip = STAFF_GRIP_REST.lerp(Vector((-0.17 + 0.0022 * sweep, -0.23, 0.5)), down)
+    wield(p, grip, rot(x=lerp(-2, 143, down), y=lerp(-4, 0, down), z=sweep * down), rot(x=30 * down, z=sweep * 0.4 * down),
+          (-0.9, 0.5, 0.1), slide=-0.22 * down)
+    press = c['press']
+    palm = LEFT_WRIST_REST.lerp(Vector((0.3, -0.16, 0.34)), press)
+    p.hands['L'] = (palm, rot(x=lerp(-8, -62, press), y=lerp(6, -28, press), z=lerp(10, 24, press)), (0.9, 0.5, 0.2))
+    # The robe pools round the crouch and the hood's tip swings after the sweep.
+    p.add('robe_back1', rot(x=20 * low))
+    p.add('robe_back2', rot(x=24 * low))
+    p.add('robe_front1.L', rot(x=-20 * low, y=-24 * low))
+    p.add('robe_front2.L', rot(x=-12 * low, y=-26 * low))
+    p.add('robe_front1.R', rot(x=-10 * low, y=24 * low))
+    p.add('robe_front2.R', rot(x=-8 * low, y=26 * low))
+    p.add('hood1', rot(x=4 * low, y=-sweep * 0.12))
+    p.add('hood2', rot(x=8 * low, y=-sweep * 0.3))
+    flames(p, k, lens=1.0 + 0.3 * press, flare=c['flare'])
+    p.glow['flask'] = 1.0 + 0.4 * press
+    return p
+
+
+def skill3(k, n):
+    """Cinder Ward (docs/57 3.2): the staff whirled level across the body in both fists stirs the ash up round Ilya, and
+    is held there as the bar of a gate while the robe and the hood's tip stand out in the updraught; then it comes down.
+    A cross where the other casts are a lance (the Vent) and a crouch (the Sigil)."""
+    keys = [  # rise (the tiptoe), bar (how far the staff is level), spin (its bearing), blow (the updraught), flare
+        dict(rise=-0.02, bar=0.8, spin=-64, blow=0.35, flare=1.4),
+        dict(rise=0.012, bar=1.0, spin=-36, blow=0.8, flare=2.0),
+        dict(rise=0.03, bar=1.0, spin=-20, blow=1.0, flare=2.6),
+        dict(rise=0.028, bar=1.0, spin=-22, blow=0.92, flare=2.4),
+        dict(rise=0.0, bar=0.66, spin=-14, blow=0.5, flare=1.6),
+        dict(rise=0.0, bar=0.22, spin=0, blow=0.15, flare=1.1),
+    ]
+    c = keys[k]
+    p = stance()
+    bar, blow, spin = c['bar'], c['blow'], c['spin']
+    p.offset = Vector((0, 0.01, c['rise']))
+    tip = smooth(0.0, 0.03, c['rise'])
+    p.feet['R'] = (Vector((-0.095, 0.0, ANKLE_Z + 0.03 * tip)), 22 * tip, -20)
+    p.feet['L'] = (Vector((0.095, 0.0, ANKLE_Z + 0.03 * tip)), 22 * tip, 20)
+    # The chest opens and lifts, the chin down behind the bar.
+    p.add('pelvis', rot(z=spin * 0.15))
+    p.add('spine', rot(x=-9 * bar, z=spin * 0.2))
+    p.add('chest', rot(x=-13 * bar, z=spin * 0.2))
+    p.add('head', rot(x=12 * bar, z=-spin * 0.3))
+    # The staff level: its head to Ilya's left and a little up, yawed so that no facing sees it end on.
+    level = lerp(-4, 74, bar)
+    grip = STAFF_GRIP_REST.lerp(Vector((-0.17, -0.24, 0.74)), bar)
+    staff = rot(z=spin * bar) @ rot(x=lerp(-2, 10, bar), y=level)
+    wield(p, grip, staff, rot(x=-50 * bar, y=-10 * bar), (-1.0, 0.2, -0.5), slide=-0.12 * bar)
+    along = staff @ Vector((0, 0, 1))
+    left = LEFT_WRIST_REST.lerp(grip + along * 0.36 + Vector((0, 0.02, -0.04)), smooth(0.2, 0.8, bar))
+    p.hands['L'] = (left, rot(x=lerp(-8, -70, bar), y=6, z=lerp(10, -10, bar)), (1.0, 0.2, -0.5))
+    # The updraught: every panel of the robe belled out, the hood's tip standing straight up.
+    p.add('robe_back1', rot(x=26 * blow))
+    p.add('robe_back2', rot(x=30 * blow))
+    for s, side in (('L', 1), ('R', -1)):
+        p.add('robe_front1.' + s, rot(x=-16 * blow, y=-16 * blow * side))
+        p.add('robe_front2.' + s, rot(x=-20 * blow, y=-20 * blow * side))
+    p.add('hood1', rot(x=-14 * blow))
+    p.add('hood2', rot(x=-34 * blow, y=-16 * blow))
+    p.add('crucible_flame', staff.transposed())     # its flame keeps standing while the staff lies
+    flames(p, k, lens=1.0 + 0.7 * bar, flare=c['flare'])
+    p.glow['flask'] = 1.0 + 0.8 * blow
+    return p
+
+
 def hit(k, n):
     """A flinch: the chest snaps back and the head turns from the blow, the hips give a little, the free hand flies up,
     the hood's tip whips forward a beat late and the lens flame jumps; then back to the stance."""
@@ -1712,7 +1816,7 @@ def death(k, n):
 
 
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death}
+              'death': death, 'skill2': skill2, 'skill3': skill3}
 
 
 # ---------------------------------------------------------------------------------------------------------------------

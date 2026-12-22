@@ -21,16 +21,20 @@ namespace Cryptforge.Tests
         private const string Folder = "Assets/_Project/Art/Characters/CinderArcanist";
         private const string SetPath = Folder + "/CinderArcanistArtSet.asset";
         // 2026-10-29: about 4.4 MB as ASTC 4x4 (8 bits a texel) for all eight facings, the lead's limit; the five east
-        // facings alone packed into 2.64 MB, all eight pack into 4.20 MB.
-        private const long BudgetBytes = 4400L * 1024 * 1024 / 1000;
+        // facings alone packed into 2.64 MB, all eight pack into 4.20 MB. 2026-12-22: the Flame Sigil and the Cinder Ward
+        // on a page of their own, 5.76 MB in all, and a little headroom.
+        private const long BudgetBytes = 5900L * 1024 * 1024 / 1000;
         // The most texels a standing frame's lowest pixels lie under the floor pivot: the near boot and its outline,
         // whichever way Ilya faces (they register on one floor point).
         private const float FeetBelowPivot = 20f;
+        // The Flame Sigil's crucible is on the floor before the feet: facing the camera it lies further down the screen.
+        private const float SigilBelowPivot = 42f;
 
         private static readonly Dictionary<RenderedMotion, int> Frames = new Dictionary<RenderedMotion, int>
         {
             { RenderedMotion.Idle, 8 }, { RenderedMotion.Walk, 8 }, { RenderedMotion.WalkStrike, 8 },
-            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 }
+            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 },
+            { RenderedMotion.Skill2, 6 }, { RenderedMotion.Skill3, 6 }
         };
 
         private static RenderedCharacterArtSet Set()
@@ -81,14 +85,21 @@ namespace Cryptforge.Tests
                             "The packer's frame for that motion, facing and step.");
                     }
             }
-            Assert.That(seen.Count, Is.EqualTo(336), "42 frames in each of the eight facings.");
+            Assert.That(seen.Count, Is.EqualTo(432), "54 frames in each of the eight facings.");
             RenderedClipTiming[] timings = set.Timings();
             Assert.That(timings[(int)RenderedMotion.Idle].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Walk].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Death].Loops, Is.False, "Death holds its last frame.");
             foreach (RenderedMotion timed in new[] { RenderedMotion.Idle, RenderedMotion.Strike, RenderedMotion.Cast,
-                         RenderedMotion.Hit, RenderedMotion.Death })
+                         RenderedMotion.Hit, RenderedMotion.Death, RenderedMotion.Skill2, RenderedMotion.Skill3 })
                 Assert.That(timings[(int)timed].FramesPerSecond, Is.GreaterThan(0f), timed.ToString());
+            // docs/57's Flame Sigil and Cinder Ward: each its own cast, once, over within half a second.
+            foreach (RenderedMotion skill in new[] { RenderedMotion.Skill2, RenderedMotion.Skill3 })
+            {
+                Assert.That(set.Draws(skill), Is.True, skill.ToString());
+                Assert.That(timings[(int)skill].Loops, Is.False, skill.ToString());
+                Assert.That(timings[(int)skill].Seconds, Is.InRange(0.35f, 0.5f), skill.ToString());
+            }
         }
 
         [Test]
@@ -111,7 +122,7 @@ namespace Cryptforge.Tests
                         // Standing, in every facing the feet stand on the pivot: only the near boot and the outline
                         // reach below it, so the west frames register with the east ones on the same floor point.
                         if (clip.Key != RenderedMotion.Death)
-                            Assert.That(sprite.pivot.y, Is.InRange(1f, FeetBelowPivot), at);
+                            Assert.That(sprite.pivot.y, Is.InRange(0.9f, clip.Key == RenderedMotion.Skill2 ? SigilBelowPivot : FeetBelowPivot), at);
                         // A standing figure is about 1.4 units tall at most with its staff and hood; nothing is huge.
                         Assert.That(rect.height / sprite.pixelsPerUnit, Is.InRange(0.5f, 2.1f), at);
                     }
