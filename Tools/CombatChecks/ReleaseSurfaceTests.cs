@@ -76,7 +76,7 @@ namespace Cryptforge.Tests
             CollectionAssert.AreEqual(new[] { "PauseView.cs" }, Using(scripts, new Regex(@"\bOpenURL\(")));
             string manifest = File.ReadAllText(Path.Combine(LocalisationChecks.Root(), "Packages/manifest.json"));
             CollectionAssert.AreEquivalent(
-                new[] { "com.unity.test-framework", "com.unity.ugui", "com.unity.modules.imgui" },
+                new[] { "com.unity.test-framework", "com.unity.ugui", "com.unity.modules.audio", "com.unity.modules.imgui" },
                 Regex.Matches(manifest, @"""(com\.[\w.\-]+)""\s*:").Select(match => match.Groups[1].Value));
         }
 
