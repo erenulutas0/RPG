@@ -55,6 +55,7 @@ namespace Cryptforge.Sound
         private bool _pitWarned;
         private bool _bellWarned;
         private bool _ashWarned;
+        private bool _ashRan;
         private int _tolls;
         private bool _wayOpen;
         private string _floorId;
@@ -345,12 +346,13 @@ namespace Cryptforge.Sound
 
         private void LateUpdate()
         {
-            if (!_on)
-                return;
-            ReadTap();
+            // Read with the sound off too: turned on again, it would tell of a boss that fell and a bell that rang meanwhile.
             ReadHero();
             ReadBoss();
             ReadFloor();
+            if (!_on)
+                return;
+            ReadTap();
             if (!_awake)
                 return;
             double now = Now;
@@ -363,6 +365,9 @@ namespace Cryptforge.Sound
 
         private void ReadHero()
         {
+            // Under a choice, the pause or the resume offer nothing of the hero's moves: a heartbeat there would warn of nothing.
+            if (_frozen)
+                return;
             for (int slot = 1; slot <= _ready.Length; slot++)
             {
                 AbilityRuntime skill = _ability.SkillAt(slot);
@@ -432,10 +437,15 @@ namespace Cryptforge.Sound
             }
 
             AshTideService ash = _setup.AshTide;
-            bool ashWarns = ash != null && ash.IsActive && ash.IsRunning && ash.Reading.Phase == AshTidePhase.Warning;
+            bool ashRuns = ash != null && ash.IsActive && ash.IsRunning;
+            bool ashWarns = ashRuns && ash.Reading.Phase == AshTidePhase.Warning;
             if (ashWarns && !_ashWarned)
                 Say(SoundCue.TellAsh);
+            // The boss fell or the run ended: neither the floor's tide nor the one he called comes any more.
+            else if (_ashRan && !ashRuns)
+                Hush(SoundCue.TellAsh);
             _ashWarned = ashWarns;
+            _ashRan = ashRuns;
 
             bool open = (_encounters.IsGateExitOpen || _encounters.IsStairOpen) && !_ended;
             if (open && !_wayOpen)
@@ -443,7 +453,7 @@ namespace Cryptforge.Sound
             _wayOpen = open;
 
             string floor = _encounters.Floor != null ? _encounters.Floor.Id : null;
-            if (floor != _floorId)
+            if (_on && floor != _floorId)
             {
                 _floorId = floor;
                 _output.SetAmbient(SoundBook.AmbientOf(floor));

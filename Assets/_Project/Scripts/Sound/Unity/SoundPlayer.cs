@@ -22,9 +22,11 @@ namespace Cryptforge.Sound
         private AudioClip[][] _clips;
         private AudioSource _ambient;
         private string _wanted;
+        // The loop on now, or coming in; null for none.
+        private string _playing;
         private float _ambientLevel;
         private float _ambientFade;
-        private Coroutine _changing;
+        private bool _isChanging;
         private AudioListener _madeListener;
 
         public static SoundPlayer Create(Transform parent)
@@ -120,14 +122,14 @@ namespace Cryptforge.Sound
             if (resource == _wanted)
                 return;
             _wanted = resource;
-            if (_changing == null)
-                _changing = StartCoroutine(ChangeAmbient());
+            if (!_isChanging)
+                StartCoroutine(ChangeAmbient());
         }
 
         private IEnumerator ChangeAmbient()
         {
-            string playing = null;
-            while (playing != _wanted)
+            _isChanging = true;
+            while (_playing != _wanted)
             {
                 for (; _ambientFade > 0f; _ambientFade -= Time.unscaledDeltaTime / AmbientFade)
                 {
@@ -137,17 +139,17 @@ namespace Cryptforge.Sound
                 _ambientFade = 0f;
                 _ambient.Stop();
                 _ambient.clip = null;
-                playing = _wanted;
-                if (playing == null)
+                _playing = _wanted;
+                if (_playing == null)
                     break;
-                ResourceRequest load = Resources.LoadAsync<AudioClip>(playing);
+                ResourceRequest load = Resources.LoadAsync<AudioClip>(_playing);
                 yield return load;
-                if (playing != _wanted || load.asset == null)
+                if (_playing != _wanted || load.asset == null)
                     continue;
                 _ambient.clip = (AudioClip)load.asset;
                 _ambient.volume = 0f;
                 _ambient.Play();
-                for (; _ambientFade < 1f && playing == _wanted; _ambientFade += Time.unscaledDeltaTime / AmbientFade)
+                for (; _ambientFade < 1f && _playing == _wanted; _ambientFade += Time.unscaledDeltaTime / AmbientFade)
                 {
                     _ambient.volume = _ambientLevel * _ambientFade;
                     yield return null;
@@ -155,7 +157,7 @@ namespace Cryptforge.Sound
                 _ambientFade = Mathf.Min(1f, _ambientFade);
                 _ambient.volume = _ambientLevel * _ambientFade;
             }
-            _changing = null;
+            _isChanging = false;
         }
 
         public void SetFrozen(bool frozen) => AudioListener.pause = frozen;

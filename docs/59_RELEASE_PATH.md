@@ -205,7 +205,8 @@ An entry the build does not have leaves no hole. The code: `SettingsView` (the p
 (where things stand), `SettingsText`, `PageShell` (the frame, shared with the achievements page).
 
 **Delete my data.** Two presses on two buttons: the first opens a question whose yes stands in the middle of the screen, and "Keep my
-data" stands exactly where the first press was. The phone's back button never deletes.
+data" stands exactly where the first press was. The yes is not under a finger until the page's delay is over, so a press begun too early
+counts for nothing. The phone's back button never deletes.
 
 - *What goes:* `SavedData` is the one list, fed by the stores' own constants: `profile.json` (and `.unreadable`), `climb-checkpoint.txt`,
   `achievements.json`, `first-run.json`, `arena.json`, `rewards.json`, `entitlements.json`, telemetry's three `events` files and three

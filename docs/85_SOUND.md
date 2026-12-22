@@ -82,7 +82,8 @@ together; a tell under that horde is in section 7.
 
 - `Scripts/Sound/`: `SoundCue`, `SoundBook` (the table), `SoundDirector`, `SoundVolume`. Pure.
 - `Scripts/Sound/Unity/SoundStage`: subscribes to the events, reads once a frame the few edges nothing raises an event for (a skill
-  ready, a warning begun), asks the director. Asleep it touches no source.
+  ready, a warning begun), asks the director. Asleep it touches no source. With the sound off it reads on and says nothing, so that
+  turning it on tells of nothing that is over.
 - `Scripts/Sound/Unity/SoundPlayer`: 19 AudioSources and one for the loop, made once. It adds the listener to the camera when the
   scene has none.
 - `UI/SoundSettingsView`: the pause row, 952 x 120 under Resume (y 148 to 268 from the bottom), two buttons of 464. The choice is

@@ -67,12 +67,14 @@ namespace Cryptforge.Save
         }
 
         // With domain reload disabled in the Editor, statics survive into the next Play session; a new Play session is a
-        // new launch (as MonetisationRuntime's): nothing of the previous one is held, the arena's unsaved save included.
+        // new launch (as MonetisationRuntime's): nothing of the previous one is held, the unsaved saves of the arena and the
+        // achievements included.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetForNewLaunch()
         {
             Clear();
             ArenaSaveStore.ForgetUnsaved();
+            AchievementStore.ForgetUnsaved();
         }
     }
 }

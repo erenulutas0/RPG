@@ -33,7 +33,8 @@ namespace Cryptforge.Tests
             public bool Frozen;
             public int Silenced;
 
-            public float SecondsOf(SoundCue cue, int variant) => cue == SoundCue.TellWarden ? WardenRule.Telegraph : .3f;
+            public float SecondsOf(SoundCue cue, int variant) => cue == SoundCue.TellWarden ? WardenRule.Telegraph
+                : cue == SoundCue.TellAsh ? AshTideRule.WarningSeconds : .3f;
             public void Play(SoundPlay play) => Plays.Add(play);
             public void Stop(int voice) => Stopped.Add(voice);
             public void SetAmbient(string resource) => Ambient = resource;
@@ -98,12 +99,14 @@ namespace Cryptforge.Tests
                 PlayerPrefs.SetInt(key, was);
         }
 
-        private IEnumerator Load(string sound, string startFloor = null)
+        private IEnumerator Load(string sound, string startFloor = null, string newFloor = null)
         {
             TestProfile.Begin(new PlayerProfile(20000, null, null, 3));
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             if (startFloor != null)
                 File.WriteAllText(DevelopmentStart.StartFloorPath, startFloor);
+            if (newFloor != null)
+                File.WriteAllText(DevelopmentStart.NewFloorPath, newFloor);
             if (sound != null)
                 File.WriteAllText(DevelopmentStart.SoundPath, sound);
             yield return SceneManager.LoadSceneAsync(ScenePath);
@@ -258,6 +261,69 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // What happened while the sound was off is not told when it is on again (docs/80 j4): the boss fell in silence.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TurnedOnAgainItTellsNothingThatIsOver()
+        {
+            yield return Load("on", "floor_gate_boss_proof");
+            foreach (AttackController attack in Object.FindObjectsByType<AttackController>(FindObjectsSortMode.None))
+                attack.enabled = false;
+            WardenSlamService warden = _setup.Warden;
+            yield return Until(() => warden.IsFighting && !_setup.Encounters.IsRevealHeld, 30f);
+            yield return null;
+            SoundRuntime.SetOn(false);
+            warden.Boss.ApplyDamage(new DamageContext(warden.Boss.Maximum * 40f));
+            yield return Until(() => warden.Boss == null, 5f);
+            yield return null;
+            yield return null;
+            _heard.Ambient = null;
+            SoundRuntime.SetOn(true);
+            yield return null;
+            yield return null;
+            Assert.That(_heard.Count(SoundCue.BossFall), Is.Zero);
+            Assert.That(_heard.Ambient, Is.Not.Null, "The floor's loop is asked for again.");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The ash's tell goes with the run it warned (docs/80 j5).
+        [UnityTest, Timeout(90000)]
+        public IEnumerator TheAshsTellEndsWithTheRun()
+        {
+            yield return Load("on", newFloor: "observatory");
+            AshTideService ash = _setup.AshTide;
+            yield return Until(() => ash.IsRunning, 10f);
+            _setup.Encounters.SkipFloorClock(AshTideRule.FirstTideSeconds - AshTideRule.WarningSeconds + .1f - _setup.Encounters.FloorClockSeconds);
+            yield return Until(() => _heard.Count(SoundCue.TellAsh) > 0, 3f);
+            Assert.That(_heard.Count(SoundCue.TellAsh), Is.EqualTo(1));
+            int voice = _heard.Plays.Last(p => p.Cue == SoundCue.TellAsh).Voice;
+            Assert.That(_heard.Stopped, Has.No.Member(voice));
+            _setup.Run.End(RunOutcome.Defeat);
+            yield return null;
+            yield return null;
+            Assert.That(_heard.Stopped, Does.Contain(voice));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        // The heartbeat waits for the run (docs/80 j6): under the pause, or the offer a restored climb stands under, it warns of
+        // nothing, and played there it is not played when the hero is in danger.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator TheHeartbeatWaitsForTheRun()
+        {
+            yield return Load("on");
+            Health hero = Object.FindFirstObjectByType<HeroMovementInput>().GetComponent<Health>();
+            Assert.That(_setup.Pause.TryPause(), Is.True);
+            hero.ApplyDamage(new DamageContext(hero.Current - hero.Maximum * .1f));
+            yield return null;
+            yield return null;
+            Assert.That(hero.IsAlive, Is.True);
+            Assert.That(_heard.Count(SoundCue.LowHealth), Is.Zero);
+            Assert.That(_setup.Pause.TryResume(), Is.True);
+            yield return null;
+            yield return null;
+            Assert.That(_heard.Count(SoundCue.LowHealth), Is.EqualTo(1));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest, Timeout(90000)]
         public IEnumerator AButtonClicksAndASkillsButtonDoesNot()
         {
@@ -287,6 +353,14 @@ namespace Cryptforge.Tests
             foreach (SoundCue cue in Enum.GetValues(typeof(SoundCue)))
                 for (int v = 0; v < SoundBook.Of(cue).Variants; v++)
                     Assert.That(player.SecondsOf(cue, v), Is.GreaterThan(0f), cue + " " + v);
+            yield return Until(() => player.Ambient.isPlaying, 5f);
+            Assert.That(player.Ambient.isPlaying, Is.True);
+
+            // Off takes the floor's loop too, and on brings it back (docs/80 j1).
+            SoundRuntime.SetOn(false);
+            yield return Until(() => !player.Ambient.isPlaying, 5f);
+            Assert.That(player.Ambient.isPlaying, Is.False);
+            SoundRuntime.SetOn(true);
             yield return Until(() => player.Ambient.isPlaying, 5f);
             Assert.That(player.Ambient.isPlaying, Is.True);
 

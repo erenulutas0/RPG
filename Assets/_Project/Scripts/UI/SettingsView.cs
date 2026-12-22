@@ -172,6 +172,8 @@ namespace Cryptforge.UI
             CreditsButton.interactable = taking;
             DeleteButton.interactable = taking && _flow.CanDelete;
             ConfirmButton.interactable = taking;
+            // A click counts when the finger lifts: one that came down inside the delay must not have found the yes under it.
+            ConfirmButton.targetGraphic.raycastTarget = taking;
             KeepButton.interactable = taking;
         }
 
