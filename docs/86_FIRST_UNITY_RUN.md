@@ -98,3 +98,19 @@ To leave them out until the owner decides: move `Assets/_Project/Resources/Sound
 build and back after it, the step `docs/84` row 11 already asks for `Resources/DevelopmentHeroes` (8.9 MB, shipped since before tonight). Safe
 with the switches off: nothing asks for them. With a switch on, `SoundPlayer` skips a missing clip. **Recommendation:** one such step for all three
 folders in the release build only; it is DevelopmentHeroes that pays for it.
+
+## 6. The skill poses (branch `lead-n-char`, 2026-12-22 noon)
+
+Every rendered hero has a pose of its own for skills 2 and 3 (`RenderedMotion.Skill2`, `Skill3`; the Vanguard's Shield Rush keeps its dash),
+and the Bastion's skill 1 its own cast in place of Groundbreak's. **No switch:** the Vanguard's and Ilya's show in every build once the
+branch is merged, so it is merged only after the owner has seen the pictures (`ArtDirection/2026-12-22/skill-poses/`).
+
+- The first import: six new atlas pages, six changed sets; no shipped picture or `.meta` of a picture changed.
+- EditMode: `RenderedCharacterArtTests`, `VanguardRenderedArtSetTests`, `CinderArcanistArtSetTests`, `RiftbladeArtSetTests`,
+  `BastionArtSetTests`, `VoltwrightArtSetTests`, `BeaconkeeperArtSetTests`.
+- PlayMode: `SkillPoseFlowTests` (new), then `VanguardRenderedAnimationTests`, `CinderArcanistAnimationTests`, `RiftbladeAnimationTests`,
+  `RiftbladeFlowTests`, `NewHeroesFlowTests`, `NewHeroSkillsFlowTests`, `ArenaScreenTests`.
+- On the phone: whether a pose that plants the feet slides under a walking hero; Orr's halo gone for 0.31 s beside the drawn line's
+  0.25 s; Tess's coil, drawn into the pose, against the ring the game leaves on the floor.
+- Memory, ASTC 4x4 (one hero loads at a time): Vanguard 5.75 to 6.50 MB, Ilya 4.20 to 5.76, Nix 2.80 to 3.94, Orr 3.87 to 5.00, Tess 3.38 to
+  4.53, Sable 3.88 to 5.47.
