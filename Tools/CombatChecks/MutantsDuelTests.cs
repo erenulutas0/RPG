@@ -152,5 +152,65 @@ namespace Cryptforge.Tests
             Assert.That(PrimedAfterAStrike(1), Is.True, "the Flurry's last tick");
             Assert.That(PrimedAfterAStrike(0), Is.False, "spent");
         }
+
+        // Use and Settle, Shield Rush: a rusher beyond its reach leaps to exactly its reach, on either side of the lane, once;
+        // within its reach it stays where it stands. No fight of the older tests ever leapt (a mutant that leapt again every
+        // tick passed them all).
+        [TestCase(1, true)]
+        [TestCase(-1, true)]
+        [TestCase(1, false)]
+        public void AShieldRushLeapsToItsReachOnce(int facing, bool beyond)
+        {
+            ArenaRules rules = ArenaRules.Current;
+            var lane = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Vanguard));
+            long reach = Lane.Get<long>(lane.A, "Reach"), radius = (long)rules.Skill(ArenaRules.ShieldRush).Radius * DuelCore.Precision;
+            long distance = beyond ? reach + radius : reach;
+            Lane.Set(lane.A, "X", 0L);
+            Lane.Set(lane.B, "X", facing * distance);
+            int rush = Array.IndexOf(rules.Hero(ArenaRules.Vanguard).SkillIds.ToArray(), ArenaRules.ShieldRush);
+            Assert.That(lane.Call("Use", lane.A, lane.B, rush, distance + (beyond ? 1 : radius + 1)), Is.False, "too far");
+            Assert.That(lane.Call("Use", lane.A, lane.B, rush, distance), Is.True);
+            lane.Settle(lane.A, 1);
+            long landed = beyond ? facing * radius : 0;
+            Assert.That(Lane.Get<long>(lane.A, "X"), Is.EqualTo(landed));
+            Lane.Set(lane.A, "X", landed - facing * 7);
+            lane.Settle(lane.A, 2);
+            Assert.That(Lane.Get<long>(lane.A, "X"), Is.EqualTo(landed - facing * 7), "it walks on from there");
+            Assert.That(lane.Log.Events.Where(e => e.Kind == DuelEventKind.Move).Select(e => (e.Tick, e.Side, e.Value, e.Aux)),
+                Is.EqualTo(beyond ? new[] { (1, 0, (int)landed, 1) } : new (int, int, int, int)[0]));
+        }
+
+        // Lay: past the cap a new mine takes the oldest's place, and the others keep their order and their ages.
+        [Test]
+        public void ANinthMineTakesTheOldestsPlace()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            var lane = new Lane(Bare(rules, ArenaRules.Vanguard, ArenaRules.EmberMines), Bare(rules, ArenaRules.Vanguard));
+            for (int i = 0; i <= DuelRules.MineCap; i++)
+            {
+                Lane.Set(lane.B, "X", (long)i);
+                lane.Tick("Lay", lane.A, lane.B, i);
+                Lane.Get<int[]>(lane.A, "MineAge")[Lane.Get<int>(lane.A, "Mines") - 1] = 100 + i;
+                Lane.Get<bool[]>(lane.A, "MineLeft")[Lane.Get<int>(lane.A, "Mines") - 1] = i % 2 == 0;
+            }
+            Assert.That(Lane.Get<int>(lane.A, "Mines"), Is.EqualTo(DuelRules.MineCap));
+            Assert.That(Lane.Get<long[]>(lane.A, "MineX"), Is.EqualTo(Enumerable.Range(1, DuelRules.MineCap).Select(i => (long)i)));
+            Assert.That(Lane.Get<int[]>(lane.A, "MineAge"), Is.EqualTo(Enumerable.Range(1, DuelRules.MineCap).Select(i => 100 + i)));
+            Assert.That(Lane.Get<bool[]>(lane.A, "MineLeft"), Is.EqualTo(Enumerable.Range(1, DuelRules.MineCap).Select(i => i % 2 == 0)));
+        }
+
+        // Act: a rhythm of one is every strike a crit (ArenaWeapon allows it; no table has one).
+        [Test]
+        public void ARhythmOfOneIsEveryStrike()
+        {
+            ArenaRules rules = ArenaRules.Current;
+            ArenaWeapon sword = rules.Weapon(ArenaRules.Sword);
+            rules = rules.WithWeapon(new ArenaWeapon(sword.Id, sword.Name, sword.Damage, sword.IntervalTicks, sword.Reach, false, sword.Pattern, 1, 200, 1000));
+            var log = new DuelLog();
+            DuelCore.Round(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Vanguard), 1, log);
+            DuelEvent[] strikes = log.Events.Where(e => e.Kind == DuelEventKind.Strike).ToArray();
+            Assert.That(strikes, Is.Not.Empty);
+            Assert.That(strikes.All(e => e.Aux == 3), Is.True, "critical, by the rhythm");
+        }
     }
 }
