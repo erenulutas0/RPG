@@ -109,7 +109,7 @@ namespace Cryptforge.Core
         }
 
         // This scene's spawner only: while a restart loads, the last scene's may still stand.
-        private static ChestSpawner ChestsOf(UnityEngine.SceneManagement.Scene scene)
+        internal static ChestSpawner ChestsOf(UnityEngine.SceneManagement.Scene scene)
         {
             foreach (ChestSpawner spawner in FindObjectsByType<ChestSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {

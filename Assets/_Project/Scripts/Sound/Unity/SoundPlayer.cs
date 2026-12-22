@@ -43,10 +43,11 @@ namespace Cryptforge.Sound
 
         private void Build()
         {
-            // The game was silent, so its scene hears nothing: the ears go on the camera, whose place does not matter to 2D
-            // sounds.
-            if (FindFirstObjectByType<AudioListener>() == null)
-                _madeListener = (Camera.main != null ? Camera.main.gameObject : gameObject).AddComponent<AudioListener>();
+            // The game was silent, so its scene hears nothing: the ears go here, their place does not matter to 2D sounds. A
+            // listener of another scene does not count: while a restart loads, the last scene's may still stand, and it goes
+            // with it.
+            if (!HasListener(gameObject.scene))
+                _madeListener = gameObject.AddComponent<AudioListener>();
             _clips = new AudioClip[SoundBook.CueCount][];
             for (int i = 0; i < _clips.Length; i++)
             {
@@ -61,6 +62,16 @@ namespace Cryptforge.Sound
             _ambient.loop = true;
             // The pause takes the loop down (SoundStage), not off.
             _ambient.ignoreListenerPause = true;
+        }
+
+        private static bool HasListener(UnityEngine.SceneManagement.Scene scene)
+        {
+            foreach (AudioListener listener in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (listener.gameObject.scene == scene)
+                    return true;
+            }
+            return false;
         }
 
         private AudioSource Source(string name)

@@ -582,7 +582,7 @@ scene's were compiled, with the Audio module and without. **j4 to j7 rest on rea
   background starts the delay again. The question opens over the map choice alone, never over a run.
 - **Without `settings.txt`** the pause overlay, the map choice and the achievements page build the same parts in the same places.
 - **The page's layout:** `SettingsPageTests` places every set of entries at heights from 1300 to 2158. No button is under 117 px, none
-  covers another. The drawn pictures in both languages at 1080 x 1920 show no cut word (three of them looked at).
+  covers another. The drawn pictures in both languages at 1080 x 1920 show no cut word (two of them looked at).
 - **Without `sound.txt`** nothing subscribes, allocates or loads. With the module off and the file on: one warning a scene, no row.
 - **A reload** leaves no subscription, the static one included, and `AudioListener.pause` is put back.
 - **PlayerPrefs** are written on a tap and never in a frame.
@@ -590,7 +590,8 @@ scene's were compiled, with the Audio module and without. **j4 to j7 rest on rea
 **Left as it is.**
 - **Only the checkpoint cannot be deleted** (locked): the rest is gone, the page says it failed, and "Go back" offers the old climb, which
   brings its heroes and gold with it. The player was told and has another try; hiding the climb would hide that a file is left.
-- **`SoundStage` and `SoundPlayer` take the first `ChestSpawner` and `AudioListener` they find,** in any scene. `AchievementService` looks
-  in its own scene only, because the last one's may still stand while a restart loads. If that is so here too, the chests are silent, or
-  nothing is heard, after a restart. Not seen; to listen for on the first run with the module.
+- **`SoundStage` and `SoundPlayer` took the first `ChestSpawner` and `AudioListener` they found,** in any scene. `AchievementService` looks
+  in its own scene only, because the last one's may still stand while a restart loads. Closed by the lead when merging: both look in their
+  own scene now, and the listener stands on the player's own object. Compiled only; listen to a chest after a restart on the first run
+  with the module.
 - **The clips ship without the switch:** they are under `Resources`, so they go into every build, 1.21 MB as docs/85 reckons it. Nothing loads them.

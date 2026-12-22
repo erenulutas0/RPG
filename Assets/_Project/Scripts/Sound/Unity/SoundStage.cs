@@ -111,7 +111,7 @@ namespace Cryptforge.Sound
             for (int slot = 0; slot < _ready.Length; slot++)
                 _ready[slot] = true;
 
-            _chests = FindFirstObjectByType<ChestSpawner>();
+            _chests = AchievementService.ChestsOf(setup.gameObject.scene);
             _attack.StruckWith += OnStruck;
             _hero.Damaged += OnHeroDamaged;
             _ability.Used += OnAbilityUsed;
