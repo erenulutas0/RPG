@@ -111,5 +111,46 @@ namespace Cryptforge.Tests
             Steps(1);
             Assert.That((Lane.Get<int>(lane.A, "Mines"), Lane.Get<int>(lane.A, "OutCount")), Is.EqualTo((0, 1)), "stepped onto");
         }
+
+        // Land: a blow of nothing is no blow and no event. A wound smaller than its six payments pays nothing until the last.
+        [Test]
+        public void APaymentOfNothingIsNoEvent()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            var lane = new Lane(Bare(rules, ArenaRules.Riftblade), Bare(rules, ArenaRules.Vanguard));
+            lane.Wound(lane.B, lane.A, 1);
+            for (int tick = 0; tick < DuelRules.BleedPayments * DuelRules.BleedEveryTicks; tick++)
+            {
+                Lane.Set(lane.A, "OutCount", 0);
+                lane.Call("Bleed", lane.B, lane.A);
+                lane.Tick("Land", lane.B, lane.A, tick);
+            }
+            DuelEvent[] paid = lane.Log.Events.Where(e => e.Kind == DuelEventKind.Bleed).ToArray();
+            Assert.That(paid.Select(e => (e.Tick, e.Value)), Is.EqualTo(new[] { (DuelRules.BleedPayments * DuelRules.BleedEveryTicks - 1, 1) }));
+        }
+
+        // Act: under the Flurry every strike is primed and the stride's own is kept, through the Flurry's last tick; the next
+        // strike after it spends it.
+        [Test]
+        public void TheFlurrysLastTickKeepsTheStridesStrike()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            var lane = new Lane(Bare(rules, ArenaRules.Riftblade), Bare(rules, ArenaRules.Vanguard));
+            Lane.Set(lane.B, "X", Lane.Get<long>(lane.A, "X") + DuelCore.Precision);
+            Lane.Set(lane.A, "Primed", true);
+            Lane.Set(lane.A, "Cooldowns", new[] { 1000, 1000, 1000 });
+            bool PrimedAfterAStrike(int flurry)
+            {
+                Lane.Set(lane.A, "FlurryTicks", flurry);
+                Lane.Set(lane.A, "Strikes", 0);
+                Lane.Set(lane.A, "Progress", (long)Lane.Get<int>(lane.A, "IntervalTicks") * 10_000);
+                Lane.Set(lane.A, "OutCount", 0);
+                lane.Tick("Act", lane.A, lane.B, 1);
+                Assert.That(Lane.Get<int>(lane.A, "Strikes"), Is.EqualTo(1), "it struck");
+                return Lane.Get<bool>(lane.A, "Primed");
+            }
+            Assert.That(PrimedAfterAStrike(1), Is.True, "the Flurry's last tick");
+            Assert.That(PrimedAfterAStrike(0), Is.False, "spent");
+        }
     }
 }
