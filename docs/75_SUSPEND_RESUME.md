@@ -927,10 +927,10 @@ judged.
 
 ### `Pull-DeviceEvidence.ps1` counts a run once
 
-`run_interrupted` and `run_resume` are counted by run id. A run's interrupted ends are its `run_interrupted` lines less its
-`run_resume` lines (never below 0: a process killed hard may write no `run_interrupted`). This works in any file order.
-(Since 2026-12-22 a run is interrupted when its last run line is: that subtraction hid one resumed after a hard kill and
-interrupted again.)
+The run lines (`run_start`, `run_resume`, `run_interrupted`, `run_end`) are grouped by run id and put in order: the run's own
+session first, then the later sessions as they began, each by `seq`, whatever order the files are read in. A run is interrupted
+when the last of them is `run_interrupted`. (Until 2026-12-22 it was the `run_interrupted` lines less the `run_resume` lines, which
+hid a run resumed after a hard kill, which writes no `run_interrupted`, and interrupted again.)
 Resumes get a line of their own, only when there are any. There are no tests of the repo's .ps1 scripts, so the script was
 run with `-FromFolder` on a small fixture:
 - a Vanguard climb killed on floor 2, resumed, won;
@@ -948,7 +948,7 @@ After:
 
 ```
     4 sessions; runs begun: hero_cinder_arcanist 1, hero_vanguard 2; ended: defeat 1, interrupted 1, victory 1; floors cleared: floor 1 2, floor 2 2, floor 3 1
-    resumed after a kill (docs/75, development/resume.txt): 2 runs, 3 resumes; each begun and ended once above, the run_interrupted before a run_resume not counted as an end
+    resumed after a kill (docs/75, development/resume.txt): 2 runs, 3 resumes; each begun and ended once above, a run_interrupted counted as an end only where nothing of the run follows it
     deaths by run_end's cause: killed_by:pit_eruption 1
 ```
 
@@ -1224,12 +1224,15 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
    - the checkpoint keeps the revision of the profile it saw (`ProfileStore.RevisionInHand`);
    - `ClimbResumeRule.LedgerProblem` lets a climb go on over a profile with a lower one;
    - `RunBank.RestoreClimb` banks the gates and items that profile lacks, each once, by the ledger;
-   - `ClimbResumeRule.RestoreProfile` gives it the depth and the heroes those gates unlocked.
+   - `ClimbResumeRule.RestoreProfile` gives it the depth and the heroes those gates unlocked, and the tiers below the climb's;
+     since the review (docs/80 i1, i3) on every resume, and before the hero and the tier are checked;
+   - the saves that follow are numbered past the checkpoint's (`ProfileStore.RaiseRevision`, docs/80 i2), so the profile is
+     never older than it again.
 3. **A failed checkpoint write lost the last good one.** It cleared the store (section 9) to keep a gate from banking twice. The
    ledger does that since section 8, so the last gate's checkpoint now stays, and its floors are played again.
 4. **A restore that always fails could load the scene for ever,** if the checkpoint's file could not be deleted. Now
    `RunCheckpointStore.Refuse` marks the checkpoint for the session by its folder and text, and `Load` passes over it
-   (`CheckpointRead.Refused`). `RestoreClimbStep` does so for any exception, not two kinds. Each copy is tried at most once a
+   (`CheckpointRead.Refused`). Its files go too, unless no save of the session has landed (docs/80 i4). `RestoreClimbStep` does so for any exception, not two kinds. Each copy is tried at most once a
    session; a later launch may try again.
 
 5. **A start dropped the only copy of a climb.** With no save landing, the checkpoint is all the disk has of what the gates
@@ -1239,7 +1242,8 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
 6. **Two kills wrote over the only copy.** A kill between writing a climb's first checkpoint and moving it into place leaves it in
    the temporary file. The next launch read it there, and its own next write began by writing that file over; a second kill then
    lost the climb. `ProfileStore` had the same fault and lost the last save. Now a load that takes the temporary finishes the
-   move first (`SmallSaveFile.FinishWrite`, `ProfileStore.MoveIntoPlace`). The profile's part of this is not behind the switch:
+   move first (`SmallSaveFile.FinishWrite`, `ProfileStore.MoveIntoPlace`; a damaged main profile goes aside, not over the
+   backup: docs/80 i5). The profile's part of this is not behind the switch:
    it changes which file holds the profile after a kill, and nothing a player sees. The other small saves keep the old order:
    there two such kills lose one save, never the file.
 

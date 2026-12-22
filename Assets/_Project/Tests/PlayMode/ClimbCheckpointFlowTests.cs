@@ -445,6 +445,32 @@ namespace Cryptforge.Tests
             }
         }
 
+        // docs/80 i3: the profile on disk lacks even what the climb began with - its hero and its tier, unlocked in saves that
+        // never landed. The checkpoint gives both back before they are asked for.
+        [UnityTest, Timeout(90000)]
+        public IEnumerator AClimbOfAHeroAndATierTheProfileLostGoesOn()
+        {
+            const string arcanist = "hero_cinder_arcanist";
+            var played = new PlayerProfile();
+            played.RecordDescentCompleted(DifficultyTier.Forged);
+            played.UnlockHero(arcanist);
+            TestProfile.Begin(played);
+            RunStartRequest.Set(1, arcanist, DifficultyTier.Tempered);
+            yield return Load(true);
+            Assert.That((_setup.Hero.Id, _setup.Tier), Is.EqualTo((arcanist, DifficultyTier.Tempered)));
+            yield return ClearTheFloor();
+            Assert.That(_setup.Choices.TrySelect(_setup.Choices.Current, 1), Is.True, "Descend.");
+            yield return null;
+            yield return KillTheApp();
+            foreach (string copy in new[] { ProfileStore.FileName, ProfileStore.TempFileName, ProfileStore.BackupFileName })
+                File.Delete(Path.Combine(TestProfile.Folder, copy));
+
+            yield return LoadScene();
+            Assert.That(_setup.IsResumedClimb, Is.True);
+            Assert.That((_setup.Hero.Id, _setup.Tier, _encounters.FloorNumber), Is.EqualTo((arcanist, DifficultyTier.Tempered, 2)));
+            Assert.That((_setup.Profile.HasUnlockedHero(arcanist), _setup.Profile.Tiers.HasCompleted(DifficultyTier.Forged)), Is.EqualTo((true, true)));
+        }
+
         private static int MaterialSum(PlayerProfile profile) =>
             Enumerable.Range(0, GearCurrency.MaterialCount).Sum(i => profile.Gear.Material((MaterialKind)i));
 

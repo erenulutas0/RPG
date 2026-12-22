@@ -17,12 +17,15 @@ namespace Cryptforge.Core
             state.unlockedHeroIds = profile.UnlockedHeroIds.ToArray();
         }
 
-        // What an older copy lacks of the gates above the resumed floor: their depth record and the heroes they unlocked.
-        // Nothing for a profile that is not older.
-        public static void RestoreProfile(PlayerProfile profile, int revision, ClimbStateData state, int floor, DifficultyTier tier)
+        // What an older copy lacks of what stood when the checkpoint was written: the tiers below the climb's completed, or it
+        // could not have begun, the depth record of the gates above the resumed floor, and the heroes unlocked. Given whatever
+        // the profile's revision: a launch that banked the climb's loot and was killed before the rest has already moved the
+        // file past the checkpoint's (docs/80 i1), and a profile that has it all takes nothing.
+        public static void RestoreProfile(PlayerProfile profile, ClimbStateData state, int floor, DifficultyTier tier)
         {
-            if (revision >= state.profileRevision)
-                return;
+            // On the shipped chain, whose finale both chains write.
+            for (DifficultyTier at = tier; DifficultyTiers.TryBelow(at, out DifficultyTier below); at = below)
+                profile.RecordDescentCompleted(below);
             if (floor > 1)
                 profile.RecordFloorCleared(floor - 1, tier, state.placesNewFloors);
             foreach (string heroId in state.unlockedHeroIds)

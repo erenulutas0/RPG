@@ -1865,11 +1865,8 @@ namespace Cryptforge.Core
                 return "its state is not a climb's";
             if (state.version != ClimbStateData.CurrentVersion)
                 return $"its state is version {state.version}, this build reads {ClimbStateData.CurrentVersion}";
-            if (!DifficultyTiers.TryParse(checkpoint.TierId, out tier) || !Profile.Tiers.IsOpen(tier))
-                return $"tier '{checkpoint.TierId}' is not open";
-            hero = ChooseHero(checkpoint.HeroId);
-            if (hero == null || hero.Id != checkpoint.HeroId)
-                return $"hero '{checkpoint.HeroId}' is not playable";
+            if (!DifficultyTiers.TryParse(checkpoint.TierId, out tier))
+                return $"tier '{checkpoint.TierId}' is not known";
             // docs/75 sections 14 and 16: another climb's checkpoint, or one whose deletion failed as its run ended.
             string ledger = ClimbResumeRule.LedgerProblem(Profile.Gear, _profileStore.RevisionInHand, checkpoint.Seed, state);
             if (ledger != null)
@@ -1887,6 +1884,14 @@ namespace Cryptforge.Core
             int halls = _encounters.HallsBefore(checkpoint.Floor);
             if (halls != state.hallsOnEarlierFloors)
                 return $"floor {checkpoint.Floor} opens after {halls} halls, the checkpoint {state.hallsOnEarlierFloors}";
+            // Before the hero and the tier are looked at: an older profile may lack the very unlocks the climb began with
+            // (docs/80 i3). Saved with the bank's deposits, or the next change.
+            ClimbResumeRule.RestoreProfile(Profile, state, checkpoint.Floor, tier);
+            if (!Profile.Tiers.IsOpen(tier))
+                return $"tier '{checkpoint.TierId}' is not open";
+            hero = ChooseHero(checkpoint.HeroId);
+            if (hero == null || hero.Id != checkpoint.HeroId)
+                return $"hero '{checkpoint.HeroId}' is not playable";
             WeaponDefinition weapon = DevelopmentStartWeapon() ?? hero.StartingWeapon;
             ClimbStateData.WeaponData[] slots = state.loadout.slots;
             if (slots.Length == 0)
@@ -1926,8 +1931,8 @@ namespace Cryptforge.Core
         private void RestoreClimbState(HeroMovementInput movement)
         {
             ClimbStateData state = _resume;
-            // Read before the bank's deposits, whose saves move it on.
-            int revision = _profileStore.RevisionInHand;
+            // Before the bank's deposits, whose saves go on from it.
+            _profileStore.RaiseRevision(state.profileRevision);
             Loot.RestoreClimb(state);
             Bank.RestoreClimb(state);
             Run.RestoreClimb(state);
@@ -1966,7 +1971,6 @@ namespace Cryptforge.Core
             _ability.RestoreClimb(state.counters);
             Shared?.RestoreClimb(state.counters);
             RiposteTurned = ClimbBits.Count(state.counters.riposteTurned);
-            ClimbResumeRule.RestoreProfile(Profile, revision, state, _resumeCheckpoint.Floor, Tier);
         }
 
         // The floor's part, after the encounter has entered the checkpoint's floor and every service is made: the climb

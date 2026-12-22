@@ -196,8 +196,10 @@ namespace Cryptforge.Economy
         {
             if (!_profile.Gear.TryBankLootMoment(_run.Seed, moment))
             {
-                // A floor played again (docs/75): the killed part's profile has this item already, in the bag or melted.
-                if (!ListStored(item))
+                // A floor played again (docs/75): the killed part's profile has this item already, in the bag or melted. Kills in
+                // another order may show another item than was banked then: with room in the bag, which only fills while a climb
+                // goes on, it was not melted either, and no gold is told for it (docs/80 i6).
+                if (!ListStored(item) && _profile.Gear.IsBagFull)
                     ListMelted(item);
                 return;
             }
