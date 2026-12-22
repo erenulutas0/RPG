@@ -27,6 +27,10 @@ public interface IStoreSession
     // The player linked to a Play Games id's hash, or null.
     string? FindPlayerByPlayGames(string playGamesIdHash);
     void SetPlayGames(string playerId, string playGamesIdHash);
+    // For the operator (Admin's find-player and show-player): at most `limit` players whose name holds the part, compared by
+    // DisplayNames.Folded, a whole name first.
+    IReadOnlyList<PlayerFacts> FindPlayersByName(string part, int limit);
+    PlayerFacts? FactsOf(string playerId);
     // Removes every row of the player (task 05): its sessions and its own fights go; a fight it shared with another
     // player stays in that player's history with this side nameless. False when there was no such player.
     bool DeletePlayer(string playerId);
@@ -152,6 +156,11 @@ public sealed class StoreBusyException : Exception
 // Games id, or null. Neither is ever the clear value.
 public sealed record PlayerRecord(string PlayerId, string DisplayName, DateTimeOffset CreatedAt, string SecretHash = "",
     string? PlayGamesIdHash = null);
+
+// What the operator sees of a player: no credential, not even its hash. LastSignIn is null for one that never signed in;
+// Fights counts both sides, LastFightBegun only the player's own attacks (being attacked is no sign of its owner).
+public sealed record PlayerFacts(string PlayerId, string DisplayName, DateTimeOffset CreatedAt, DateTimeOffset? LastSignIn,
+    bool PlayGamesLinked, long Saves, DateTimeOffset? LastUpload, long Fights, DateTimeOffset? LastFightBegun);
 
 // A session: the SHA-256 of its token, whose player, until when; RevokedAt once revoked.
 public sealed record SessionRecord(string TokenHash, string PlayerId, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt,
