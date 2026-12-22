@@ -122,11 +122,16 @@ namespace Cryptforge.Core
         {
             if (slot == GearSlot.Weapon)
                 throw new ArgumentException("Weapons are forged, not dropped.", nameof(slot));
+            // Taken only after the numbers have gone round, or in a damaged save.
+            while (FindItem(NextItemUid) != null)
+                NextItemUid = UidAfter(NextItemUid);
             var item = new ItemInstance(NextItemUid, itemId, slot, rarity, 0, 0, lines);
-            NextItemUid = NextItemUid == int.MaxValue ? 1 : NextItemUid + 1;
+            NextItemUid = UidAfter(NextItemUid);
             _bag.Add(item);
             return item;
         }
+
+        private static int UidAfter(int uid) => uid == int.MaxValue ? 1 : uid + 1;
 
         internal void RemoveItem(ItemInstance item)
         {
@@ -327,10 +332,10 @@ namespace Cryptforge.Core
             foreach (ItemInstance item in needUid)
             {
                 while (uids.Contains(gear.NextItemUid))
-                    gear.NextItemUid++;
+                    gear.NextItemUid = UidAfter(gear.NextItemUid);
                 item.Uid = gear.NextItemUid;
                 uids.Add(gear.NextItemUid);
-                gear.NextItemUid++;
+                gear.NextItemUid = UidAfter(gear.NextItemUid);
             }
 
             if (snapshot.Weapons != null)

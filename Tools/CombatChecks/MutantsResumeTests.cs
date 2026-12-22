@@ -243,16 +243,20 @@ namespace Cryptforge.Tests
         public void ABanksRestoredLedgerHoldsACountOfEachKind()
         {
             RunBank Bank() => new RunBank(new RunState(10), new PlayerProfile(), null, true);
+            ClimbStateData State(int gold, int[] m, int[] b) => new ClimbStateData
+            {
+                gates = new[] { new ClimbStateData.GateData { floor = 0, banked = true, gold = gold, materials = m, boosters = b } }
+            };
             int[] materials = new int[GearCurrency.MaterialCount], boosters = new int[GearCurrency.BoosterCount];
             materials[1] = 3;
             RunBank bank = Bank();
-            bank.RestoreLedger(0, materials, boosters);
+            bank.RestoreClimb(State(0, materials, boosters));
             Assert.That((bank.Deposited, bank.MaterialDeposited((MaterialKind)1), bank.MaterialDeposited(0)), Is.EqualTo((0, 3, 0)));
-            Refused(() => Bank().RestoreLedger(-1, materials, boosters), "gold");
-            Refused(() => Bank().RestoreLedger(0, null, boosters), "no materials");
-            Refused(() => Bank().RestoreLedger(0, materials, new int[GearCurrency.BoosterCount + 1]), "a booster too many");
+            Refused(() => Bank().RestoreClimb(State(-1, materials, boosters)), "gold");
+            Refused(() => Bank().RestoreClimb(State(0, null, boosters)), "no materials");
+            Refused(() => Bank().RestoreClimb(State(0, materials, new int[GearCurrency.BoosterCount + 1])), "a booster too many");
             boosters[0] = -1;
-            Refused(() => Bank().RestoreLedger(0, materials, boosters), "a negative count");
+            Refused(() => Bank().RestoreClimb(State(0, materials, boosters)), "a negative count");
         }
 
         // A bank with no loot of its own (the hall's runs): the gate secures the gold alone, once, and the end banks the rest.

@@ -140,5 +140,28 @@ namespace Cryptforge.Tests
             Assert.That(Describe(gear), Is.EqualTo(Describe(new ProfileGear())));
             Assert.That(ProfileMigration.Upgrade(new ProfileSaveData { saveVersion = 1 }).items, Is.Empty, "Every older version passes 4.");
         }
+
+        // A damaged save at the top of the numbers (docs/73 task 70): the count goes round to 1 and passes over what the bag
+        // holds, so no item gets a number below 1 or another item's.
+        [Test]
+        public void TheNumbersGoRoundAtTheTopAndNeverRepeatOne()
+        {
+            GearRecord Ring(int uid) => new GearRecord { Uid = uid, ItemId = "item_cinder_ring", Slot = (int)GearSlot.Ring };
+            foreach (int next in new[] { 1, 2, int.MaxValue - 1, int.MaxValue })
+            {
+                ProfileGear gear = ProfileGear.Restore(new GearSnapshot
+                {
+                    Items = new[] { Ring(1), Ring(1), Ring(int.MaxValue), Ring(int.MaxValue), Ring(3) }, NextItemUid = next
+                });
+                var profile = new PlayerProfile(0, null, null, 0, gear: gear);
+                for (int i = 0; i < 4; i++)
+                    Give(profile, "item_cinder_ring", GearSlot.Ring, UpgradeRarity.Common);
+                int[] uids = gear.Bag.Select(item => item.Uid).ToArray();
+                Assert.That(uids.Length, Is.EqualTo(9), $"next {next}");
+                Assert.That(uids, Is.Unique, $"next {next}");
+                Assert.That(uids, Is.All.GreaterThan(0), $"next {next}");
+                Assert.That(gear.NextItemUid, Is.GreaterThan(0), $"next {next}");
+            }
+        }
     }
 }
