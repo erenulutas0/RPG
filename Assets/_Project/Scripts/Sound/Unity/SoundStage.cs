@@ -136,6 +136,9 @@ namespace Cryptforge.Sound
             SoundRuntime.Changed += ReadSettings;
             ReadSettings();
             OnPauseChanged();
+            // A floor whose first room is its gate: the boss walked out as the encounters were set up, before this listened.
+            if (_encounters.GateBoss != null)
+                OnBossArrived();
         }
 
         private void OnDestroy()

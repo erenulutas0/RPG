@@ -76,6 +76,12 @@ namespace Cryptforge.UI
             bool anotherSpeaks = (_guide != null && _guide.Guide != null && _guide.Guide.Speaks) || (_bark != null && _bark.IsBarking);
             if (_queue.Step(Time.deltaTime, blocked, anotherSpeaks))
                 Show();
+            // In the frame the clock steps below the boss's bar, and in its Update as the clock's own.
+            if (IsShowing && _underBoss != (_setup.Encounters.GateBoss != null))
+            {
+                _underBoss = !_underBoss;
+                Stand();
+            }
             float alpha = _queue.Shown;
             if (alpha == _alpha)
                 return;
@@ -83,17 +89,6 @@ namespace Cryptforge.UI
             _group.alpha = alpha;
             if (_plate.gameObject.activeSelf != alpha > 0f)
                 _plate.gameObject.SetActive(alpha > 0f);
-        }
-
-        private void LateUpdate()
-        {
-            if (!IsShowing)
-                return;
-            bool underBoss = _setup.Encounters.GateBoss != null;
-            if (underBoss == _underBoss)
-                return;
-            _underBoss = underBoss;
-            Stand();
         }
 
         private void Show()

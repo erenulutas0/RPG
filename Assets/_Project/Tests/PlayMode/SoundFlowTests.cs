@@ -30,6 +30,7 @@ namespace Cryptforge.Tests
             public readonly List<int> Stopped = new List<int>();
             public readonly float[] Levels = new float[6];
             public string Ambient;
+            public int AmbientsAsked;
             public bool Frozen;
             public int Silenced;
 
@@ -37,7 +38,11 @@ namespace Cryptforge.Tests
                 : cue == SoundCue.TellAsh ? AshTideRule.WarningSeconds : .3f;
             public void Play(SoundPlay play) => Plays.Add(play);
             public void Stop(int voice) => Stopped.Add(voice);
-            public void SetAmbient(string resource) => Ambient = resource;
+            public void SetAmbient(string resource)
+            {
+                Ambient = resource;
+                AmbientsAsked++;
+            }
             public void SetFrozen(bool frozen) => Frozen = frozen;
             public void Silence() => Silenced++;
 
@@ -276,12 +281,13 @@ namespace Cryptforge.Tests
             yield return Until(() => warden.Boss == null, 5f);
             yield return null;
             yield return null;
-            _heard.Ambient = null;
+            int asked = _heard.AmbientsAsked;
             SoundRuntime.SetOn(true);
             yield return null;
             yield return null;
             Assert.That(_heard.Count(SoundCue.BossFall), Is.Zero);
-            Assert.That(_heard.Ambient, Is.Not.Null, "The floor's loop is asked for again.");
+            // The proof floor has no loop of its own: that it is asked for is what counts.
+            Assert.That(_heard.AmbientsAsked, Is.EqualTo(asked + 1), "The floor's loop is asked for again.");
             LogAssert.NoUnexpectedReceived();
         }
 
