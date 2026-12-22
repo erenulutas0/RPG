@@ -22,6 +22,11 @@ namespace Cryptforge.UI
     // ClearOfLane), and with none clear it hides until one is. It stays inside the free band between the HUD's panels and
     // the screen's edges.
     //
+    // docs/90 (the owner, 2026-12-22): a boss whose bust was painted speaks from a corner instead - its bust under its own bar
+    // at the screen's side, the words on the same band beside it - and its face is the second phase's once it is in it. The
+    // corner is the first of the four clear of the mark and of the boss's own body, kept for the whole line unless a mark
+    // reaches it; one of the marks clear if none is clear of both, and hidden as above with none.
+    //
     // Its own overlay canvas (over the HUD's, under every panel's), made once. It reads the slam service and the boss and
     // writes nothing to either; scaled time, so a pause or a panel holds a bark with the fight. After WardenSlamView (100), so
     // the mark is this frame's.
@@ -34,6 +39,8 @@ namespace Cryptforge.UI
         // The plate, in the HUD's canvas units (1080 across): its line's size and smallest best fit, its widest, its padding.
         internal const int LineSize = 34;
         internal const int LineMinSize = 24;
+        // The line beside a bust.
+        internal const int BustLineSize = 38;
         internal const float MaxWidth = 640f;
         internal const float PadX = 26f;
         internal const float PadY = 12f;
@@ -41,6 +48,8 @@ namespace Cryptforge.UI
         private const float HeadGap = .2f;
         private const float FeetGap = .3f;
         private const float SideGap = .8f;
+        // How far a boss's body reaches to each side of its feet, for the corner a bust takes.
+        private const float BodyHalf = .9f;
         // The blow's flash after a mark lands (WardenSlamView.FlashSeconds), through which the plate still keeps clear.
         private const float FlashSeconds = .35f;
         private static readonly Color Ivory = new Color(.933f, .910f, .851f, 1f);
@@ -56,6 +65,8 @@ namespace Cryptforge.UI
         private RectTransform _plate;
         private Image _plateImage;
         private Text _label;
+        private Image _bust;
+        private HudArtView _hud;
         private CanvasGroup _group;
         private readonly TextGenerator _generator = new TextGenerator();
         private readonly Vector3[] _corners = new Vector3[4];
@@ -78,6 +89,10 @@ namespace Cryptforge.UI
         private Vector3 _anchorFeet;
         private float _anchorTop;
         private int _barkFloor;
+        // The corner a bust's bark stands in, -1 before its first place; the boss's id its bust is shown by, and whether it has
+        // reached its second phase.
+        private int _corner = -1;
+        private bool _enraged;
 
         // The mark the plate keeps clear of: the Warden's circle or the Regent's lanes as they went down, or Myrr's snare
         // where it creeps (read again each frame), until the blow's flash is over.
@@ -113,6 +128,10 @@ namespace Cryptforge.UI
         internal RectTransform Plate => _plate;
         internal Text Label => _label;
         internal bool UsesPaintedPlate => _paintedPlate;
+        // The bust beside the line now; null for a boss without one.
+        public Sprite ShownBust => _bust != null && _bust.enabled ? _bust.sprite : null;
+        internal Image Bust => _bust;
+        internal int Corner => _corner;
 
         internal void Initialize(CombatSetup setup, WardenSlamService service)
         {
@@ -154,6 +173,15 @@ namespace Cryptforge.UI
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
+            var bust = new GameObject("Boss Bark Bust", typeof(RectTransform));
+            var bustRect = (RectTransform)bust.transform;
+            bustRect.SetParent(_plate, false);
+            bustRect.anchorMin = bustRect.anchorMax = bustRect.pivot = new Vector2(.5f, .5f);
+            bustRect.sizeDelta = new Vector2(BustLayout.BarkSide, BustLayout.BarkSide);
+            _bust = bust.AddComponent<Image>();
+            _bust.raycastTarget = false;
+            _bust.enabled = false;
+
             var line = new GameObject("Boss Bark Line", typeof(RectTransform));
             var lineRect = (RectTransform)line.transform;
             lineRect.SetParent(_plate, false);
@@ -194,6 +222,7 @@ namespace Cryptforge.UI
             HudArtView hud = FindFirstObjectByType<HudArtView>();
             if (hud == null || !hud.UsesPaintedArt || hud.Art == null || hud.Art.BossNamePlate == null)
                 return;
+            _hud = hud;
             _plateImage.sprite = hud.Art.BossNamePlate;
             _plateImage.type = Image.Type.Simple;
             _plateImage.color = Color.white;
@@ -291,6 +320,7 @@ namespace Cryptforge.UI
             _memory.Reset();
             _markLive = false;
             _spokePhaseTwo = false;
+            _enraged = false;
             _boss.Died += _onDied ??= OnBossDied;
             if (isActiveAndEnabled && _memory.Says(BarkMoment.Spawn, false))
                 Say(BarkMoment.Spawn, _boss);
@@ -331,17 +361,20 @@ namespace Cryptforge.UI
                 PhaseTwoSaid++;
             else
                 DeathsSaid++;
-            Show(line.Get());
+            Show(line.Get(), BustArt.Boss(_bossId, _enraged));
             _speaker = speaker;
             Anchor(speaker);
             _barkFloor = _setup.Encounters.FloorNumber;
         }
 
-        // Lays the plate for a line and starts its bark.
-        private void Show(string text)
+        // Lays the plate for a line, with the speaker's bust if it has one, and starts its bark.
+        private void Show(string text, Sprite bust)
         {
             TakePlate();
             LastLine = text;
+            _bust.sprite = bust;
+            _bust.enabled = bust != null;
+            _corner = -1;
             _group.alpha = 0f;
             // Active first, so the line is measured under its canvas's scale.
             _plate.gameObject.SetActive(true);
@@ -356,7 +389,7 @@ namespace Cryptforge.UI
         {
             if (_boss == null || _bossId == null || !BossBark.TryLine(_bossId, moment, out LocText line))
                 return;
-            Show(line.Get());
+            Show(line.Get(), BustArt.Boss(_bossId, _enraged));
             _speaker = _boss;
             Anchor(_boss);
             _barkFloor = _setup.Encounters.FloorNumber;
@@ -365,7 +398,7 @@ namespace Cryptforge.UI
         // The line's plate for a check (the Turkish fit): laid as a bark lays it, at the screen's middle, shown at full.
         internal void ShowForCheck(LocText line)
         {
-            Show(line.Get());
+            Show(line.Get(), BustArt.Boss(_bossId, _enraged));
             _barking = false;
             _plate.anchoredPosition = Vector2.zero;
             _group.alpha = 1f;
@@ -376,20 +409,39 @@ namespace Cryptforge.UI
         private void Lay(string text)
         {
             _label.text = text;
+            int size = _bust.enabled ? BustLineSize : LineSize;
+            _label.fontSize = _label.resizeTextMaxSize = size;
+            // Beside a bust the band runs in under it, so the words keep clear of that end.
+            float under = _bust.enabled ? BustLayout.BarkUnder : 0f;
             float ppu = _label.pixelsPerUnit > 0f ? _label.pixelsPerUnit : 1f;
             TextGenerationSettings settings = _label.GetGenerationSettings(Vector2.zero);
             settings.resizeTextForBestFit = false;
-            settings.fontSize = LineSize;
+            settings.fontSize = size;
             settings.horizontalOverflow = HorizontalWrapMode.Overflow;
             float width = _generator.GetPreferredWidth(text, settings) / ppu;
-            float inner = Mathf.Min(Mathf.Ceil(width) + 4f, MaxWidth - 2f * PadX);
+            float inner = Mathf.Min(Mathf.Ceil(width) + 4f, MaxWidth - 2f * PadX - under);
             settings = _label.GetGenerationSettings(new Vector2(inner, 0f));
             settings.resizeTextForBestFit = false;
-            settings.fontSize = LineSize;
+            settings.fontSize = size;
             settings.horizontalOverflow = HorizontalWrapMode.Wrap;
             float height = _generator.GetPreferredHeight(text, settings) / ppu;
-            _plate.sizeDelta = new Vector2(inner + 2f * PadX, Mathf.Ceil(height) + 2f * PadY + 4f);
+            _plate.sizeDelta = new Vector2(inner + 2f * PadX + under, Mathf.Ceil(height) + 2f * PadY + 4f);
+            Seat(false);
         }
+
+        // The bust at the words' left or right end, its foot a little under the band's.
+        private void Seat(bool onRight)
+        {
+            float under = _bust.enabled ? BustLayout.BarkUnder : 0f;
+            RectTransform line = _label.rectTransform;
+            line.offsetMin = new Vector2(PadX + (onRight ? 0f : under), PadY);
+            line.offsetMax = new Vector2(-PadX - (onRight ? under : 0f), -PadY);
+            _bust.rectTransform.anchoredPosition = new Vector2(BustLayout.BustFromWords(_plate.sizeDelta.x, onRight),
+                BustLayout.BarkSide / 2f - WordsLift());
+        }
+
+        // The words' middle over the bust's foot.
+        private float WordsLift() => BustLayout.BarkLift + _plate.sizeDelta.y / 2f;
 
         // Where the bark stands: the speaker's feet (lifted onto the foundry's surface) and the top of its body.
         private void Anchor(Health speaker)
@@ -413,6 +465,7 @@ namespace Cryptforge.UI
             float dt = Time.deltaTime;
             _elapsedClock += dt;
             Follow();
+            _enraged |= _boss != null && _service.IsEnraged;
             // docs/71 2.7: Choirmaster Nine says his spawn line again as he crosses half his health; docs/71 A2: the Starved
             // Astronomer his own half-health line as he calls the ash ("Then let it be dark.").
             if (_boss != null && !_spokePhaseTwo && (_service.KeepsCount || _service.TurnsLens) && _service.IsEnraged)
@@ -458,6 +511,8 @@ namespace Cryptforge.UI
             float unit = WorldPerCanvasUnit();
             float halfW = _plate.sizeDelta.x * .5f * unit, halfH = _plate.sizeDelta.y * .5f * unit;
             Band(out float left, out float right, out float bottom, out float top);
+            if (_bust.enabled)
+                return PlaceInCorner(unit, left, right, bottom, top);
             float x = _anchorFeet.x, feet = _anchorFeet.y, head = feet + _anchorTop;
             float markTop = ArenaFloor.WorldY(_markY + _markRadius + BossBark.MarkMargin) + _markLift;
             float markBottom = ArenaFloor.WorldY(_markY - _markRadius - BossBark.MarkMargin) + _markLift;
@@ -490,6 +545,53 @@ namespace Cryptforge.UI
             return false;
         }
 
+        // A bust's bark: the corner it stands in while no mark reaches it, else the first of the four that is clear of the mark
+        // and of the speaker's body, else the first clear of the mark; false with none.
+        private bool PlaceInCorner(float unit, float left, float right, float bottom, float top)
+        {
+            top = Mathf.Min(top, UnderBossBar()) - BustLayout.BarkGap * unit;
+            bottom += BustLayout.BarkGap * unit;
+            float width = BustLayout.BarkWidth(_plate.sizeDelta.x) * unit, height = BustLayout.BarkSide * unit;
+            if (_corner < 0 || !CornerClear(_corner, false, left, right, bottom, top, width, height))
+            {
+                int found = -1;
+                for (int pass = 0; pass < 2 && found < 0; pass++)
+                    for (int corner = 0; corner < BustLayout.Corners && found < 0; corner++)
+                        if (CornerClear(corner, pass == 0, left, right, bottom, top, width, height))
+                            found = corner;
+                if (found < 0)
+                    return false;
+                _corner = found;
+                Seat(BustLayout.OnRight(found));
+            }
+            BustLayout.InCorner(_corner, left, right, bottom, top, width, height, out float x, out float y);
+            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(x, y, 0f));
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screen, null, out Vector2 local))
+                _plate.anchoredPosition = local + new Vector2(BustLayout.WordsFromBlock(BustLayout.OnRight(_corner)),
+                    WordsLift() - BustLayout.BarkSide / 2f);
+            return true;
+        }
+
+        private bool CornerClear(int corner, bool ofSpeaker, float left, float right, float bottom, float top, float width, float height)
+        {
+            BustLayout.InCorner(corner, left, right, bottom, top, width, height, out float x, out float y);
+            float x0 = x - width / 2f, x1 = x + width / 2f, y0 = y - height / 2f, y1 = y + height / 2f;
+            if (_markLive && !ClearOfMark(x0, x1, y0, y1))
+                return false;
+            return !ofSpeaker || x1 < _anchorFeet.x - BodyHalf || x0 > _anchorFeet.x + BodyHalf || y1 < _anchorFeet.y ||
+                   y0 > _anchorFeet.y + _anchorTop;
+        }
+
+        // The foot of the boss's bar in world units, which a bust hangs under; no limit while the HUD has none painted.
+        private float UnderBossBar()
+        {
+            Image bar = _hud != null && _hud.Boss != null ? _hud.Boss.Frame : null;
+            if (bar == null || !bar.gameObject.activeInHierarchy || Screen.height <= 0)
+                return float.MaxValue;
+            bar.rectTransform.GetWorldCorners(_corners);
+            return _camera.ScreenToWorldPoint(new Vector3(0f, _corners[0].y, 0f)).y;
+        }
+
         // Whether a plate over [left, right] x [bottom, top] in world units keeps clear of the mark down.
         internal bool ClearOfMark(float left, float right, float bottom, float top)
         {
@@ -502,14 +604,21 @@ namespace Cryptforge.UI
             return true;
         }
 
-        // The plate's corners in world units now (for checks): false while it is hidden.
+        // The plate's corners in world units now, its bust's with them (for checks): false while it is hidden.
         internal bool TryPlateWorldRect(out float left, out float right, out float bottom, out float top)
         {
             left = right = bottom = top = 0f;
             if (_plate == null || !_plate.gameObject.activeInHierarchy || _camera == null)
                 return false;
             _plate.GetWorldCorners(_corners);
-            Vector3 a = _camera.ScreenToWorldPoint(_corners[0]), b = _camera.ScreenToWorldPoint(_corners[2]);
+            Vector3 low = _corners[0], high = _corners[2];
+            if (_bust.enabled)
+            {
+                _bust.rectTransform.GetWorldCorners(_corners);
+                low = Vector3.Min(low, _corners[0]);
+                high = Vector3.Max(high, _corners[2]);
+            }
+            Vector3 a = _camera.ScreenToWorldPoint(low), b = _camera.ScreenToWorldPoint(high);
             left = Mathf.Min(a.x, b.x);
             right = Mathf.Max(a.x, b.x);
             bottom = Mathf.Min(a.y, b.y);

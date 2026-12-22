@@ -347,6 +347,13 @@ namespace Cryptforge.Core
         public static string DailyPath => PathOf(DailyFileName);
         public static bool Daily() => SwitchOn(DailyFileName);
 
+        // The near goals (docs/88): any text in it but "off" shows up to three of the closest things to win on the result
+        // screen, in the forge hint's place (RunResultView.Goals.cs). Read as that view starts. Only the Editor and a
+        // development build look; without the file nothing of them is made. To give them to every player, answer true here.
+        public const string GoalsFileName = "goals.txt";
+        public static string GoalsPath => PathOf(GoalsFileName);
+        public static bool Goals() => SwitchOn(GoalsFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

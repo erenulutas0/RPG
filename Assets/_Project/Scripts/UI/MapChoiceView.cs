@@ -561,10 +561,8 @@ namespace Cryptforge.UI
             button.onClick.AddListener(() => ChooseHero(slot));
 
             Image portrait = Part(rect, "Hero Portrait");
-            portrait.preserveAspect = true;
             Place(portrait.rectTransform, 18f, 168f, 64f);
-            portrait.sprite = hero.Portrait;
-            portrait.enabled = hero.Portrait != null;
+            BustWell.Show(portrait, hero.Portrait, BustArt.Light(hero.Id), Color.white);
 
             // The name, role, weapon and state are written by RefreshHeroCards, in the language the game speaks.
             Text name = Label(rect, "Hero Name", nameSource, fallback, 38, TextAnchor.MiddleCenter);

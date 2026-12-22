@@ -11,7 +11,7 @@ lapsed); it is compiled, its pure tests pass, and the packed files were drawn ba
 
 | Floor | Set | What it brings |
 |---|---|---|
-| 1 Foundry | `foundry` | firelight and shade over the stone, the riveted seal, the great chain, the crest before the gate, tram rail, moulds, lit furnace mouths on the rim |
+| 1 Foundry | `foundry` | firelight and shade over the stone, the riveted seal, the great chain, the crest before the gate, a molten channel along the north wall, three moulds, sword, axe and hammer inlays, tool racks, a half-forged giant sword and lit furnace mouths on the rim (second pass, 2026-12-22) |
 | 2 Ice | `ice` | broken ice with shapes under it, snow along the walls, light shafts, silver channels, a glass seal, crystals and icicles; the machines, the keepers and the gate are its own (`Resources/Ice`) |
 | 3 Gloam | `gloam` | a pale path to the gate, moss and roots, a lily pool, a root well in the pit, trees and hanging growth on the rim; the machines, the keepers and the gate are its own (`Resources/Gloam`), and its paving is 1.3 times lighter |
 | 4 Choir of Gears | `choir` | a planetary gear for a floor, organs, stained glass, masks, clockwork pillars, turning gears behind the walls |
@@ -44,8 +44,9 @@ The APK's growth is not measured; it needs a build.
 
 ## 5. To look at on the first Unity run
 
-1. The foundry's floor is a little darker than before (luminance .243 in one frame; the brief asked for .25). Read the enemies and the
-   warning marks on a phone.
+1. The foundry's second pass is lighter than its first (luminance .28 to .32 in the three phone frames), so the enemies gain little
+   contrast on the open floor. Read them there, and see that the faint burst mould and the south statue over the hammer inlay's tip do
+   not trouble the eye. Only the pools flicker; the channel, the drips and the sparks stand still.
 2. The observatory's light plate is drawn small (14 texels a unit): look for bands after compression.
 3. The choir's and the observatory's ground pictures overlap by a few texels: look for thin lines between them.
 4. Statues and lamps on the observatory's stair posts hide up to .7 unit behind them. They thin as the hero passes; an enemy there is

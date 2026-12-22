@@ -52,6 +52,9 @@ namespace Cryptforge.UI
             Dot = Resources.Load<Sprite>(Folder + "Dot");
         }
 
+        // The cards' own icons (weapons, stats), for the views that show a thing itself (RunResultView.Goals.cs).
+        internal UpgradeIconSet Icons => _icons;
+
         internal Sprite Frame(AchievementTier tier) => _frames[(int)tier];
 
         internal Sprite Grey(Sprite icon) => _greys.Of(icon);

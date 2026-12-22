@@ -72,6 +72,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.SoundPath, "on");
                 Write(DevelopmentStart.SettingsPath, "on");
                 Write(DevelopmentStart.DailyPath, "on");
+                Write(DevelopmentStart.GoalsPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -104,6 +105,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Sound(), Is.True, "The sounds.");
                 Assert.That(DevelopmentStart.Settings(), Is.True, "The settings page.");
                 Assert.That(DevelopmentStart.Daily(), Is.True, "The trial of the day.");
+                Assert.That(DevelopmentStart.Goals(), Is.True, "The near goals.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -146,6 +148,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Sound(), Is.False, "A release build is as silent as it shipped.");
                 Assert.That(DevelopmentStart.Settings(), Is.False, "And has the pause overlay it shipped with.");
                 Assert.That(DevelopmentStart.Daily(), Is.False, "No trial of the day in a release build.");
+                Assert.That(DevelopmentStart.Goals(), Is.False, "And the result screen.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),

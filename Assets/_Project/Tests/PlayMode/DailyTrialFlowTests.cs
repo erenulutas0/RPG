@@ -170,6 +170,29 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The numbers and the longest of the trial's lines, whole, between the cause and the gold.
+        private static void AssertResultLinesFit(RunResultView result)
+        {
+            Text[] texts = result.GetComponentsInChildren<Text>(true);
+            Text numbers = texts.Single(text => text.text.Contains(result.TrialLine));
+            RectTransform own = numbers.rectTransform;
+            string longest = numbers.text.Replace(result.TrialLine,
+                Loc.Format("daily.result_milestone", "Trial of the Day met: +{0} gold with stamp {1}'s gift", 560, 100));
+            TextGenerationSettings settings = numbers.GetGenerationSettings(new Vector2(own.rect.width, 0f));
+            settings.resizeTextForBestFit = false;
+            settings.fontSize = 26;
+            float tall = new TextGenerator().GetPreferredHeight(longest, settings) / numbers.pixelsPerUnit;
+            Assert.That(tall, Is.LessThanOrEqualTo(own.rect.height), "Nothing cut off, at 26.");
+            foreach (Text other in texts)
+            {
+                RectTransform rect = other.rectTransform;
+                if (other == numbers || rect.parent != own.parent || !other.isActiveAndEnabled || other.text.Length == 0)
+                    continue;
+                float apart = Mathf.Abs(rect.localPosition.y + rect.rect.center.y - own.localPosition.y - own.rect.center.y);
+                Assert.That(apart, Is.GreaterThanOrEqualTo((rect.rect.height + own.rect.height) / 2f - .5f), other.name);
+            }
+        }
+
         private static IEnumerable<string> Kinds => TrialCatalogue.All.Select(kind => kind.Id);
 
         // Met, it is stamped and paid at once and once; the same day's second run says so and pays nothing.
@@ -187,6 +210,7 @@ namespace Cryptforge.Tests
             yield return EndRun();
             var result = Object.FindFirstObjectByType<RunResultView>();
             Assert.That(result.TrialLine, Is.EqualTo(TrialWords.Result(_setup.Trials.Progress, TrialReward.Daily, 1)));
+            AssertResultLinesFit(result);
 
             gold = TestProfile.ReadSaved().Gold;
             yield return Leave();

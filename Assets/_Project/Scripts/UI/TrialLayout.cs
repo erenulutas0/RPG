@@ -41,6 +41,12 @@ namespace Cryptforge.UI
         public const int HudSize = 28;
         public const int HudLeast = 22;
 
+        // ---- The result: the run's numbers with the trial's line under them, in the room the scene leaves between the cause
+        // and the gold. Three lines, as the longest one breaks beside the portrait (docs/90). ----
+
+        public const float ResultHeight = 108f;
+        public const float ResultRise = 3f;
+
         // ---- The stamp page, on PageShell's surface. ----
 
         public const float SurfaceWidth = HudLayout.CanvasWidth - 2f * PageLayout.Side;

@@ -85,6 +85,15 @@ namespace Cryptforge.Combat
             return PlacesNewFloors && floor.PlacedNextFloor != null ? floor.PlacedNextFloor : floor.NextFloor;
         }
 
+        // The chain's floor by its number (NextFloorOf), whatever floor the run began on; null past its last.
+        public FloorDefinition FloorAt(int number)
+        {
+            if (_floor == null || number < 1)
+                return null;
+            FloorDefinition floor = DescentFloor(_floor, number, PlacesNewFloors, out int reached, out int _);
+            return reached == number ? floor : null;
+        }
+
         // The floor below the one in play (NextFloorOf), null on the last.
         public FloorDefinition NextFloor => NextFloorOf(_currentFloor);
 

@@ -73,6 +73,8 @@ unlocked. `run_start` carries `trial` (the kind) on such runs only, so docs/77's
 - **Map choice** (`MapChoiceView.Trial`): one card under the title; a tap starts the trial. The panel is 204 units taller: whole on a
   1080x2340 phone, at nine tenths on a 16:9 one. Its button opens the stamps (`TrialStampsView`).
 - **HUD** (`TrialHudView`): a small line left of the clock. **Result** (`RunResultView.Trial`): a second line under the run's numbers.
+  Beside the portrait (docs/90) the longest one breaks in two, so the numbers' box is 108 units tall on a trial's run.
+- **Near goals** (docs/88): a hero not unlocked yet and a lent weapon are left out of the skills and strikes they name.
 - The numbers are in `TrialLayout`, the words in `TrialWords` (`daily.*`).
 
 ## 7. Weak points

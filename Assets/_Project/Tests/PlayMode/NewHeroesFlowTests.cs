@@ -116,12 +116,12 @@ namespace Cryptforge.Tests
             (float health, string weapon, AbilityKind kind, System.Type kit, string art, string portrait) expected =
                 heroId == BastionRule.HeroId
                     ? (BastionRule.MaximumHealth, WeaponRoster.CinderSawId, AbilityKind.Guard, typeof(BastionKit), "BastionArtSet",
-                        "bastion_idle_south_0")
+                        "hero_bastion")
                     : heroId == VoltwrightRule.HeroId
                         ? (VoltwrightRule.MaximumHealth, WeaponRoster.MagmaMortarId, AbilityKind.Overclock, typeof(VoltwrightKit),
-                            "VoltwrightArtSet", "voltwright_idle_south_0")
+                            "VoltwrightArtSet", "hero_voltwright")
                         : (BeaconkeeperRule.MaximumHealth, WeaponRoster.ForgeBowId, AbilityKind.Flare, typeof(BeaconkeeperKit),
-                            "BeaconkeeperArtSet", "beaconkeeper_idle_south_0");
+                            "BeaconkeeperArtSet", "hero_beaconkeeper");
             Assert.That(hero.Maximum, Is.EqualTo(expected.health));
             Assert.That(setup.HeroWeapon.Id, Is.EqualTo(expected.weapon), "its signature weapon, its own");
             Assert.That(setup.Ability.Kind, Is.EqualTo(expected.kind), "skill 1 on the one button");
@@ -137,7 +137,7 @@ namespace Cryptforge.Tests
             Assert.That(drawn, Is.Not.Null, "drawn from a rendered set");
             Assert.That(drawn.Art, Is.SameAs(setup.Hero.RenderedArt));
             Assert.That(drawn.Art.name, Is.EqualTo(expected.art), "its own set (docs/68)");
-            Assert.That(setup.Hero.Portrait.name, Is.EqualTo(expected.portrait), "its own portrait: its south idle");
+            Assert.That(setup.Hero.Portrait.name, Is.EqualTo(expected.portrait), "its own portrait: its bust");
             if (heroId == BastionRule.HeroId)
             {
                 Assert.That(setup.HeroStats.Armor, Is.EqualTo(BastionRule.PlateArmor), "the plate");
@@ -225,7 +225,7 @@ namespace Cryptforge.Tests
             string[] names = { "Bastion", "Voltwright", "Beaconkeeper" };
             string[] subtitles = { "Orr Bramm", "Tess Coil", "Sable Quill" };
             string[] weapons = { "Weapon: Cinder Saw", "Weapon: Magma Mortar", "Weapon: Forge Bow" };
-            string[] portraits = { "bastion_idle_south_0", "voltwright_idle_south_0", "beaconkeeper_idle_south_0" };
+            string[] portraits = { "hero_bastion", "hero_voltwright", "hero_beaconkeeper" };
             for (int i = 0; i < 3; i++)
             {
                 int slot = 3 + i;

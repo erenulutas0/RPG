@@ -529,6 +529,8 @@
     <!-- The gate bosses' barks (docs/44 section 1.8, docs/64 stage 1, 2026-11-23): their lines, clock, once-a-phase memory
          and placement test (BossBark lives in Scripts/Art, above). -->
     <Compile Include="../../Assets/_Project/Tests/EditMode/BossBarkRuleTests.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/BustLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/BustLayoutTests.cs" />
     <!-- Pure telemetry only: the Unity subfolder is compiled by Unity and UnityCompileCheck. -->
     <Compile Include="../../Assets/_Project/Scripts/Analytics/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/TelemetryJsonTests.cs" />
@@ -664,5 +666,8 @@
     <Compile Include="../../Assets/_Project/Scripts/UI/TrialLayout.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/DailyTrialTests.cs" />
     <Compile Include="DailyTrialSimulationTests.cs" />
+    <!-- docs/88 (development/goals.txt): the result screen's near goals; the rule and its words compile with Progression. -->
+    <Compile Include="../../Assets/_Project/Scripts/UI/GoalLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/NearGoalTests.cs" />
   </ItemGroup>
 </Project>
