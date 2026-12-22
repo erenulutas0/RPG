@@ -278,13 +278,34 @@ and a claim's collect.
   player 7-30 ms, because every offer of the day is searched for its id (2,000 offers here, at their longest). If they
   grow in line with the players (not measured), 10,000 would make them some 200 ms, 200 ms and up to 150 ms.
 - **A stuck writer no longer stops the reads** (THREATS.md T49). With 256 writes waiting on a lock held from outside, the
-  slowest `/healthz` took 6 ms. Before, 200 waiting writes held it for 55 s.
-- **The queue of writes** (one thread runs them) is faster when it has a core: 505-534 fights a second at 32 concurrent
-  players, against 475-480 before it and 446-478 with a semaphore's `WaitAsync` (1,000 players, one day, three to six runs
-  each, above-normal priority). P99 57-74 ms, before it 89-105. **It is slower when it has not:** at normal priority among
-  the other work, 170-274 (one run 416) against 345-384 before. The one thread is then pushed off its core while it holds
-  the lock: the same build held it 1.25 ms a write in one run and 2.99 ms in the next. So the server needs a machine whose
-  cores are not shared out to others; the old way's price was T49, every read stopped.
+  slowest `/healthz` took 6 ms. Before, 200 waiting writes held it for 55 s. On one or two cores that was not true at
+  first: see the last column below.
+- **Who runs the queued writes** decides how the server does on a small or a busy machine. Fights a second at 32 callers
+  (five fights for each of 200 players, 400 in the last row), and the P99 of a read beside them; medians of three runs in
+  turn. "Blocking" is the way before the queue, "pool" the queue on a thread of the thread pool, "own" the server now.
+
+  | Machine | Blocking | Pool | Own | Read P99: blocking / pool / own | Slowest read, lock held 8 s elsewhere |
+  |---|---|---|---|---|---|
+  | 1 core | 231 | 227 | 221 | 163 / 130 / 47 ms | 8.1 s / 1.2-3.8 s / 65-105 ms |
+  | 1 core, 2 busy threads beside it | 75 | 78 | 93 | 519 / 386 / 90 ms | |
+  | 2 cores | 258 | 269 | 332 | 153 / 23 / 39 ms | 8.1 s / 2.3-4.2 s / 19-38 ms |
+  | 2 cores, 4 busy threads beside it | 87 | 99 | 226 | 520 / 85 / 148 ms | |
+  | 12 cores, other work, normal priority | 231 | 147 | 329 | 110 / 18 / 21 ms | |
+
+  - The server was pinned to the cores and had `DOTNET_PROCESSOR_COUNT` set; the first four rows ran above normal priority,
+    as the busy threads did. The measuring tool was a throw-away and is not in the repository.
+  - The thread goes before the others (`ThreadPriority.AboveNormal`) when there is more than one core. At normal priority
+    the own thread did about as well as the pool's beside busy threads. On one core the raised priority was worse (119-145
+    fights a second in three runs, against 209-223), so it is not raised there.
+  - .NET ignores thread priorities on Linux, by its documentation. There, expect the reads' gain and not the raised
+    priority's; **not measured**.
+  - The price: a lone caller's fight takes 5-6 ms instead of 3-4, two hand-overs between threads. The thread waits 5 s for
+    the next write, since starting one took 30 ms on this machine: without that wait the lone fight took 23 ms.
+  - At below-normal priority nothing could be told: 11 of 15 runs, of every kind, were not done in 90 s beside the
+    machine's other work.
+  - Tried and dropped: up to 16 queued writes in one transaction, each in a savepoint. It was not clearly faster than
+    the pool's queue in any setup (212, 72, 246 and 88 against 204, 73, 261 and 99 in the first four rows, four runs each).
+- The table of endpoints above is from before the own thread.
 - **`secure_delete`** showed no cost that could be told from the noise.
 - **The tools' own bug:** since the limit of 150 new accounts an hour for a network, the load run, the drill and the soak
   stopped at their 151st player. They now lift every caller's limit through `ServerSettings.LiftCallerLimits`.
@@ -655,8 +676,9 @@ checkpoint between batches.
 - **64.** The third attack (2026-12-22), from outside and from the operator's chair; each finding with a test that failed
   first (`AttackThreeTests`, `OperatorTests`; THREATS.md T46-T57). What was decided on the way:
   - A signed-in request with a body asks for its session twice: before the body, to refuse early, and inside its write.
-  - A request's write waits for its turn without a thread (`IStore.WriteAsync`): one thread runs the queue. Admin
-    commands and jobs still block.
+  - A request's write waits for its turn without a thread (`IStore.WriteAsync`): one thread runs the queue. It is a thread
+    of its own, not the pool's, and with more than one core it goes before the others ("Each endpoint on its own", above).
+    Admin commands and jobs still block.
   - `secure_delete` is on for every connection (its cost: "Each endpoint on its own", above).
   - A claim's id is a hash of player, kind and period, so closing a week again makes the same claims.
   - Retention also deletes the tickets, offers and upload counts of past days: none is read once its day is over.
