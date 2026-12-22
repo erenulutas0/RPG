@@ -76,7 +76,7 @@ public sealed class Compiler
                 _changed.Add(file);
             if (!Compile(step))
                 return false;
-            Replace(InBin(step), File.ReadAllBytes(step.Output));
+            File.Copy(step.Output, InBin(step), true);
             _changed.Add(InBin(step));
             // Once a project's public face has moved, all after it are compiled: cheaper than telling who references whom.
             if (i > first)
@@ -97,33 +97,9 @@ public sealed class Compiler
         foreach (string file in _changed)
         {
             if (_built.TryGetValue(file, out byte[]? bytes))
-                Replace(file, bytes);
+                File.WriteAllBytes(file, bytes);
         }
         _changed.Clear();
-    }
-
-    // An assembly the tests' process still holds cannot be written over, but it can be moved out of the way.
-    private void Replace(string file, byte[] bytes)
-    {
-        string old = Path.Combine(_bin, "replaced");
-        Directory.CreateDirectory(old);
-        foreach (string stale in Directory.GetFiles(old))
-            TryDelete(stale);
-        if (File.Exists(file))
-            File.Move(file, Path.Combine(old, Guid.NewGuid().ToString("N")));
-        File.WriteAllBytes(file, bytes);
-    }
-
-    private static void TryDelete(string file)
-    {
-        try
-        {
-            File.Delete(file);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // still held: the next time
-        }
     }
 
     // Every project again, in order: what a run killed in the middle of a mutant left behind it.
@@ -133,7 +109,7 @@ public sealed class Compiler
         {
             if (!Compile(step))
                 return false;
-            Replace(InBin(step), File.ReadAllBytes(step.Output));
+            File.Copy(step.Output, InBin(step), true);
             if (File.Exists(step.RefInt))
                 File.Copy(step.RefInt, step.Ref, true);
         }
@@ -264,20 +240,49 @@ public static class TestRun
         _process.BeginErrorReadLine();
     }
 
-    // The projects' assemblies from the tests' folder as they stand now, everything else from the process's own.
+    // The projects' assemblies as they stand now, everything else from the process's own. They are read from a copy in a
+    // folder of the run's own: the runtime keeps a file it has read by its path, and a second context would be given the
+    // assembly of the mutant before (the first version of this did, and every mutant after the baseline survived).
     private sealed class Own : AssemblyLoadContext
     {
-        private readonly string _bin;
+        private readonly string _folder;
         private readonly HashSet<string> _names;
 
         public Own(string bin, HashSet<string> names) : base(isCollectible: true)
         {
-            _bin = bin;
             _names = names;
+            string runs = Path.Combine(bin, "runs");
+            if (Directory.Exists(runs))
+            {
+                foreach (string old in Directory.GetDirectories(runs))
+                    TryDelete(old);
+            }
+            _folder = Path.Combine(runs, Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_folder);
+            foreach (string name in names)
+            {
+                string file = Path.Combine(bin, name + ".dll");
+                if (File.Exists(file))
+                    File.Copy(file, Path.Combine(_folder, name + ".dll"));
+            }
         }
 
+        public Assembly Tests(string name) => LoadFromAssemblyPath(Path.Combine(_folder, name + ".dll"));
+
         protected override Assembly? Load(AssemblyName name) =>
-            name.Name != null && _names.Contains(name.Name) ? LoadFromAssemblyPath(Path.Combine(_bin, name.Name + ".dll")) : null;
+            name.Name != null && _names.Contains(name.Name) ? LoadFromAssemblyPath(Path.Combine(_folder, name.Name + ".dll")) : null;
+
+        private static void TryDelete(string folder)
+        {
+            try
+            {
+                Directory.Delete(folder, true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // an assembly still held: the next time
+            }
+        }
     }
 
     // The started process: a line a run, `stop` or `all` and the filter; it answers with the code, 0 when all pass.
@@ -306,7 +311,7 @@ public static class TestRun
         try
         {
             var runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
-            runner.Load(context.LoadFromAssemblyPath(testDll), new Dictionary<string, object> { ["StopOnError"] = stopOnFailure });
+            runner.Load(context.Tests(Path.GetFileNameWithoutExtension(testDll)), new Dictionary<string, object> { ["StopOnError"] = stopOnFailure });
             ITestResult result = runner.Run(TestListener.NULL, TestFilter.FromXml(Filter.ToXml(filter)));
             foreach (ITestResult failure in Failures(result))
                 output.WriteLine($"Failed {failure.FullName}: {failure.Message}");
