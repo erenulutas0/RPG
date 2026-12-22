@@ -100,6 +100,8 @@ namespace Cryptforge.UI
         private Transform _muteStand;
         // The painted pillar's top, over its footprint's centre.
         private const float MuteLift = 1.35f;
+        // The clockwork pillar of the floor's decor carries its dial a little lower.
+        private const float DecorMuteLift = 1.25f;
 
         // For tests and captures: what is on show.
         // docs/71 N2: his count's ticks lit on the dais (0 while he does not conduct), the pillar drawn hollow (-1 none),
@@ -185,7 +187,9 @@ namespace Cryptforge.UI
                 _muteStand.SetParent(_holder, false);
                 _muteStand.gameObject.AddComponent<SortingGroup>().sortingOrder = GroundedSorting.ActorOrder;
                 _mute.transform.SetParent(_muteStand, false);
-                _mute.transform.localPosition = new Vector3(0f, MuteLift + .01f, 0f);
+                FloorDecorView decor = _arena.OpenMapView.Decor;
+                bool clockwork = decor != null && decor.Set != null && decor.Set.Replaces("choir-pillar");
+                _mute.transform.localPosition = new Vector3(0f, (clockwork ? DecorMuteLift : MuteLift) + .01f, 0f);
             }
             _muteMaterial.color = MuteColour;
             _mute.enabled = false;

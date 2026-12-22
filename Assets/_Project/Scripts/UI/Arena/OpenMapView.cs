@@ -99,6 +99,7 @@ namespace Cryptforge.UI
                 Decor = new GameObject("Hall decor").AddComponent<FloorDecorView>();
                 Decor.transform.SetParent(transform, false);
                 Decor.HallObjects = objects ? props : null;
+                Decor.Hall = map;
                 Decor.Show(decor, false, sprites != null ? sprites : SharedSpriteMaterial.For(null), camera);
             }
             if (sprites == null)

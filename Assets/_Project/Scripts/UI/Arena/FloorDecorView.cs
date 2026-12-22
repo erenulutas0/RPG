@@ -31,7 +31,7 @@ namespace Cryptforge.UI
         {
             public SpriteRenderer Picture;
             public Color Tint;
-            public float X, Y, HalfWidth, Hides;
+            public float X, Y, HalfWidth, Top;
             public float Alpha = 1f;
         }
 
@@ -161,7 +161,7 @@ namespace Cryptforge.UI
             _stood.Add(new Stood
             {
                 Picture = renderer, Tint = renderer.color, X = piece.X, Y = piece.Y, HalfWidth = piece.Width * .5f,
-                Hides = (piece.Bottom + piece.Height) * 2f
+                Top = piece.DrawnY + piece.Bottom + piece.Height
             });
             RendererCount++;
             VertexCount += 4;
@@ -169,6 +169,10 @@ namespace Cryptforge.UI
 
         // The key's objects whose own picture the set brings (HallProps.For): asked only as the floor is built.
         internal IReadOnlyList<HallProp> HallObjects { private get; set; }
+
+        // The enclosed floor itself, for the hero's height on its terraces; null on the court.
+        internal OpenMap Hall { private get; set; }
+
         private bool IsHallProp(FloorDecorSet set, in FloorDecorPiece piece)
         {
             if (HallObjects != null)
@@ -235,7 +239,10 @@ namespace Cryptforge.UI
                     _hero = movement != null ? movement.transform : null;
                 }
                 if (_hero != null)
-                    Thin(_hero.position.x, ArenaFloor.FloorY(_hero.position.y), Time.deltaTime);
+                {
+                    float x = _hero.position.x, y = ArenaFloor.FloorY(_hero.position.y);
+                    Thin(x, y, Hall != null ? Hall.Height(x, y) : 0f, Time.deltaTime);
+                }
             }
             float now = Time.time;
             for (int i = 0; i < _turning.Count; i++)
@@ -246,13 +253,14 @@ namespace Cryptforge.UI
             Breathe(now);
         }
 
-        // The hero at a floor point: whoever hides him thins, the others are whole again.
-        internal void Thin(float x, float y, float deltaTime)
+        // The hero at a floor point, his terrace's height given: what stands before him and reaches over his feet thins, the
+        // rest is whole again.
+        internal void Thin(float x, float y, float height, float deltaTime)
         {
             for (int i = 0; i < _stood.Count; i++)
             {
                 Stood stood = _stood[i];
-                float target = y > stood.Y && y < stood.Y + stood.Hides && Mathf.Abs(x - stood.X) < stood.HalfWidth + .3f ? HallPropsView.ThinAlpha : 1f;
+                float target = y > stood.Y && y * .5f + height < stood.Top && Mathf.Abs(x - stood.X) < stood.HalfWidth + .3f ? HallPropsView.ThinAlpha : 1f;
                 if (stood.Alpha == target)
                     continue;
                 stood.Alpha = Mathf.MoveTowards(stood.Alpha, target, deltaTime * (1f - HallPropsView.ThinAlpha) / HallPropsView.ThinSeconds);

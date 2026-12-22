@@ -94,9 +94,9 @@ namespace Cryptforge.Tests
             if (decor.StoodCount > 0)
             {
                 Vector2 at = decor.StoodAt(0);
-                decor.Thin(at.x, at.y + .3f, 1f);
+                decor.Thin(at.x, at.y + .3f, 0f, 1f);
                 Assert.That(decor.StoodAlpha(0), NUnit.Framework.Is.EqualTo(HallPropsView.ThinAlpha));
-                decor.Thin(at.x, at.y - .3f, 1f);
+                decor.Thin(at.x, at.y - .3f, 0f, 1f);
                 Assert.That(decor.StoodAlpha(0), NUnit.Framework.Is.EqualTo(1f));
             }
             Debug.Log("[Decor test] " + key + " replaces " + replaced + " objects; " + decor.RendererCount + " renderers, " + decor.VertexCount + " vertices");
