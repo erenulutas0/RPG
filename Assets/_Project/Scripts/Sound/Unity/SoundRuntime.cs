@@ -7,8 +7,8 @@ namespace Cryptforge.Sound
     // Read by SoundStage alone, which stands only behind development/sound.txt.
     public static class SoundRuntime
     {
-        public const string OnKey = "cryptforge.sound";
-        public const string VolumeKey = "cryptforge.volume";
+        public const string OnKey = SoundVolume.OnPreferenceKey;
+        public const string VolumeKey = SoundVolume.VolumePreferenceKey;
 
         public static event Action Changed;
 

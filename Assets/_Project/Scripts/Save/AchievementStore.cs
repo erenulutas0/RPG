@@ -96,6 +96,9 @@ namespace Cryptforge.Save
         {
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
+            // Neither written nor held: the next scene's Load would hand a held one back.
+            if (_file.IsErased)
+                return;
             _revision++;
             string text = SaveCheck.Seal(Write(save, _revision));
             if (IsReadOnly)

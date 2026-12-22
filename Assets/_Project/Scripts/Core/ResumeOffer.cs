@@ -53,10 +53,9 @@ namespace Cryptforge.Core
     public sealed class ResumeOffer
     {
         // Seconds the buttons take no press after a screen shows, as the map choice's (MapChoiceView.InputDelay).
-        public const float InputDelay = .35f;
+        public const float InputDelay = PressDelay.Seconds;
 
-        private float _enabledAt = float.PositiveInfinity;
-        private int _heldFrame;
+        private readonly PressDelay _delay = new PressDelay();
 
         public ResumeScreen Screen { get; private set; }
         public ResumeReason Reason { get; private set; }
@@ -93,22 +92,11 @@ namespace Cryptforge.Core
             _ => ResumeReason.Changed
         };
 
-        // No press from now on until the delay has run from the first frame after this one. This frame's clock may not be the
-        // player's yet: the loading frame that builds the screen outlasts the delay, and the clock jumps on a return to the app.
-        public void Hold(int frame)
-        {
-            _enabledAt = float.PositiveInfinity;
-            _heldFrame = frame;
-        }
+        public void Hold(int frame) => _delay.Hold(frame);
 
-        // Every frame while a screen shows, on unscaled time.
-        public void Tick(float now, int frame)
-        {
-            if (float.IsPositiveInfinity(_enabledAt) && frame > _heldFrame)
-                _enabledAt = now + InputDelay;
-        }
+        public void Tick(float now, int frame) => _delay.Tick(now, frame);
 
-        public bool TakesPresses(float now) => IsOpen && !IsAnswered && now >= _enabledAt;
+        public bool TakesPresses(float now) => IsOpen && !IsAnswered && _delay.IsOver(now);
 
         public ResumeStep Press(ResumeButton button, float now, int frame)
         {

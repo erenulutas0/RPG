@@ -5,6 +5,9 @@ namespace Cryptforge.Sound
     {
         public const int Full = 100;
         public const int Step = 25;
+        // The PlayerPrefs keys of the switch and the volume (SoundRuntime).
+        public const string OnPreferenceKey = "cryptforge.sound";
+        public const string VolumePreferenceKey = "cryptforge.volume";
 
         public static int Next(int percent) => percent <= Step ? Full : Clean(percent) - Step;
 

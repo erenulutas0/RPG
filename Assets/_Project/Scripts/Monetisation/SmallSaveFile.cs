@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Cryptforge.Save;
 
 namespace Cryptforge.Monetisation
 {
@@ -11,13 +12,19 @@ namespace Cryptforge.Monetisation
     // readable copy and keeps the one with the highest revision. UTF-8 without a byte-order mark.
     internal sealed class SmallSaveFile
     {
+        internal const string TempSuffix = ".tmp";
+        internal const string BackupSuffix = ".bak";
+
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
 
         private readonly string _path;
         private readonly string _tempPath;
         private readonly string _backupPath;
+        private readonly int _fence;
 
         public string Directory { get; }
+        // The player deleted the game's data since this file was made ready (SaveFence): Write writes nothing.
+        public bool IsErased => SaveFence.Passed(Directory, _fence);
 
         public SmallSaveFile(string directory, string fileName)
         {
@@ -27,8 +34,9 @@ namespace Cryptforge.Monetisation
                 throw new ArgumentException("A file name is required.", nameof(fileName));
             Directory = directory;
             _path = Path.Combine(directory, fileName);
-            _tempPath = _path + ".tmp";
-            _backupPath = _path + ".bak";
+            _tempPath = _path + TempSuffix;
+            _backupPath = _path + BackupSuffix;
+            _fence = SaveFence.Of(directory);
         }
 
         // May throw IOException or UnauthorizedAccessException; the caller decides what a failed write costs.
@@ -36,6 +44,8 @@ namespace Cryptforge.Monetisation
         {
             if (text == null)
                 throw new ArgumentNullException(nameof(text));
+            if (IsErased)
+                return;
             System.IO.Directory.CreateDirectory(Directory);
             using (var stream = new FileStream(_tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream, Utf8))
