@@ -4,8 +4,8 @@
 
 Writes to DIR:
     sheet-<clip>.png        every frame of a clip in all eight facings, 2x (nearest neighbour) of the atlas texels on
-                            grey, the floor pivot marked: idle, walk, walk-strike, strike, groundbreak (the Cast clip),
-                            hit, death
+                            grey, the floor pivot marked: idle, walk, walk-strike, strike, groundbreak (skill 2's
+                            clip), hit, death; the poses of 2026-12-22 are ReviewBastionNixSkills.py's
     lineup.png              the Vanguard, Ilya, Nix and the Bastion at one scale (100 texels a world unit: the Bastion's
                             64-texel frames enlarged to it), five facings, the same floor line, with height marks
     phone-stone.png         the four at the S23's scale (120 pixels a world unit), then at the scale where Nix stands
@@ -48,7 +48,7 @@ FAMILY_PPU = 100     # the Vanguard's, Ilya's and Nix's texels a world unit
 PHONE = 120          # the S23's pixels per world unit (1080 across a 9-unit view)
 FACINGS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']
 CLIPS = [('idle', 8, 'idle'), ('walk', 8, 'walk'), ('walk-strike', 8, 'walk strike'), ('strike', 5, 'strike'),
-         ('cast', 5, 'Groundbreak (the Cast clip)'), ('hit', 3, 'hit'), ('death', 5, 'death')]
+         ('cast', 5, 'Groundbreak (skill 2)'), ('hit', 3, 'hit'), ('death', 5, 'death')]
 FONT = ImageFont.load_default(size=12)
 FONT_BIG = ImageFont.load_default(size=15)
 GREY = (74, 72, 80, 255)

@@ -1,0 +1,2418 @@
+fileFormatVersion: 2
+guid: 08449071feac4228ad7e942a20d69000
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7571124073655967533
+    second: bastion_guard_south_0
+  - first:
+      213: -1778582746391526793
+    second: bastion_guard_south_1
+  - first:
+      213: 4267097319216250960
+    second: bastion_guard_south_2
+  - first:
+      213: 5635421976783775381
+    second: bastion_guard_south_3
+  - first:
+      213: 8172454287324132598
+    second: bastion_guard_south_4
+  - first:
+      213: -3163235392096881879
+    second: bastion_guard_south-east_0
+  - first:
+      213: -3648392400875331335
+    second: bastion_guard_south-east_1
+  - first:
+      213: 2715503678823072018
+    second: bastion_guard_south-east_2
+  - first:
+      213: -8461314197468390331
+    second: bastion_guard_south-east_3
+  - first:
+      213: -3574508719733419509
+    second: bastion_guard_south-east_4
+  - first:
+      213: 4301510389635855370
+    second: bastion_guard_east_0
+  - first:
+      213: -5488657570613836598
+    second: bastion_guard_east_1
+  - first:
+      213: -6147373366119010940
+    second: bastion_guard_east_2
+  - first:
+      213: 3237748821013424835
+    second: bastion_guard_east_3
+  - first:
+      213: -8166130404983971425
+    second: bastion_guard_east_4
+  - first:
+      213: 4931787534219226771
+    second: bastion_guard_north-east_0
+  - first:
+      213: 6745589942552414218
+    second: bastion_guard_north-east_1
+  - first:
+      213: 4462766565262732859
+    second: bastion_guard_north-east_2
+  - first:
+      213: 8916472128977680201
+    second: bastion_guard_north-east_3
+  - first:
+      213: -8876931164896541158
+    second: bastion_guard_north-east_4
+  - first:
+      213: -8439544231883693262
+    second: bastion_guard_north_0
+  - first:
+      213: 7738961021971014721
+    second: bastion_guard_north_1
+  - first:
+      213: -3353431054340118813
+    second: bastion_guard_north_2
+  - first:
+      213: -1748944016022802612
+    second: bastion_guard_north_3
+  - first:
+      213: -119465031744293590
+    second: bastion_guard_north_4
+  - first:
+      213: 8865345926250762721
+    second: bastion_guard_north-west_0
+  - first:
+      213: 1472954646061194697
+    second: bastion_guard_north-west_1
+  - first:
+      213: -3375084362239240128
+    second: bastion_guard_north-west_2
+  - first:
+      213: 5232197962368637192
+    second: bastion_guard_north-west_3
+  - first:
+      213: -2777614209134123025
+    second: bastion_guard_north-west_4
+  - first:
+      213: -3941196989240184299
+    second: bastion_guard_west_0
+  - first:
+      213: -5999710210396709316
+    second: bastion_guard_west_1
+  - first:
+      213: 501783612758943731
+    second: bastion_guard_west_2
+  - first:
+      213: -5285082084567740553
+    second: bastion_guard_west_3
+  - first:
+      213: -5082063472184280136
+    second: bastion_guard_west_4
+  - first:
+      213: -5818249561351872921
+    second: bastion_guard_south-west_0
+  - first:
+      213: -4136561071503720149
+    second: bastion_guard_south-west_1
+  - first:
+      213: -386565092191877797
+    second: bastion_guard_south-west_2
+  - first:
+      213: -1918263214173568517
+    second: bastion_guard_south-west_3
+  - first:
+      213: -7654432327478097167
+    second: bastion_guard_south-west_4
+  - first:
+      213: 22688771993803695
+    second: bastion_skill3_south_0
+  - first:
+      213: 8305202972180059639
+    second: bastion_skill3_south_1
+  - first:
+      213: 9106189880547559868
+    second: bastion_skill3_south_2
+  - first:
+      213: 8702027291373686268
+    second: bastion_skill3_south_3
+  - first:
+      213: 8797319109043678009
+    second: bastion_skill3_south_4
+  - first:
+      213: 8638049171630586560
+    second: bastion_skill3_south_5
+  - first:
+      213: -1095479922679670333
+    second: bastion_skill3_south-east_0
+  - first:
+      213: -2762077452641860241
+    second: bastion_skill3_south-east_1
+  - first:
+      213: 432736445315226689
+    second: bastion_skill3_south-east_2
+  - first:
+      213: 571768182806293322
+    second: bastion_skill3_south-east_3
+  - first:
+      213: -6973357975944759940
+    second: bastion_skill3_south-east_4
+  - first:
+      213: 8962910093310018924
+    second: bastion_skill3_south-east_5
+  - first:
+      213: 5046600611129177814
+    second: bastion_skill3_east_0
+  - first:
+      213: -1899182184577010315
+    second: bastion_skill3_east_1
+  - first:
+      213: -6979495773473358250
+    second: bastion_skill3_east_2
+  - first:
+      213: -8303296189403231392
+    second: bastion_skill3_east_3
+  - first:
+      213: 523418351473295481
+    second: bastion_skill3_east_4
+  - first:
+      213: 4647243785806037018
+    second: bastion_skill3_east_5
+  - first:
+      213: -5712842219112770202
+    second: bastion_skill3_north-east_0
+  - first:
+      213: -5673172541653824118
+    second: bastion_skill3_north-east_1
+  - first:
+      213: 7846863858142782653
+    second: bastion_skill3_north-east_2
+  - first:
+      213: 3374071387390442242
+    second: bastion_skill3_north-east_3
+  - first:
+      213: -5867289605505511226
+    second: bastion_skill3_north-east_4
+  - first:
+      213: 312779781939333645
+    second: bastion_skill3_north-east_5
+  - first:
+      213: 289671298686222414
+    second: bastion_skill3_north_0
+  - first:
+      213: -7282381193877007989
+    second: bastion_skill3_north_1
+  - first:
+      213: -6848540856859598834
+    second: bastion_skill3_north_2
+  - first:
+      213: 1230548811290522537
+    second: bastion_skill3_north_3
+  - first:
+      213: 2878633097057172332
+    second: bastion_skill3_north_4
+  - first:
+      213: 4095916807438878332
+    second: bastion_skill3_north_5
+  - first:
+      213: 3054987663956731055
+    second: bastion_skill3_north-west_0
+  - first:
+      213: 5994615291339803985
+    second: bastion_skill3_north-west_1
+  - first:
+      213: 6780682293805656234
+    second: bastion_skill3_north-west_2
+  - first:
+      213: -2994838435506029183
+    second: bastion_skill3_north-west_3
+  - first:
+      213: 7992989472039392259
+    second: bastion_skill3_north-west_4
+  - first:
+      213: -4109067995326700105
+    second: bastion_skill3_north-west_5
+  - first:
+      213: 7765045740537518969
+    second: bastion_skill3_west_0
+  - first:
+      213: 2955660911171980347
+    second: bastion_skill3_west_1
+  - first:
+      213: -8128836472886938884
+    second: bastion_skill3_west_2
+  - first:
+      213: 5630805327971636228
+    second: bastion_skill3_west_3
+  - first:
+      213: -7829913975287430173
+    second: bastion_skill3_west_4
+  - first:
+      213: -2590439448704054384
+    second: bastion_skill3_west_5
+  - first:
+      213: 6619942747958750861
+    second: bastion_skill3_south-west_0
+  - first:
+      213: 6073845997655493552
+    second: bastion_skill3_south-west_1
+  - first:
+      213: -5695838170281125925
+    second: bastion_skill3_south-west_2
+  - first:
+      213: 4337006514239175817
+    second: bastion_skill3_south-west_3
+  - first:
+      213: -1255599131199207222
+    second: bastion_skill3_south-west_4
+  - first:
+      213: 7008909008477959698
+    second: bastion_skill3_south-west_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: bastion_guard_south_0
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 235
+        width: 88
+        height: 125
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06400000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d18e5193c3f7649e8a6203efc7d4798
+      internalID: -7571124073655967533
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south_1
+      rect:
+        serializedVersion: 2
+        x: 1394
+        y: 118
+        width: 88
+        height: 114
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.07017544}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5499173bb8cd064e7cd67cc3a3be089
+      internalID: -1778582746391526793
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south_2
+      rect:
+        serializedVersion: 2
+        x: 1394
+        y: 4
+        width: 88
+        height: 114
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.07017544}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 803eba4326a6e987ea88c52fb4951b2a
+      internalID: 4267097319216250960
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south_3
+      rect:
+        serializedVersion: 2
+        x: 1306
+        y: 117
+        width: 88
+        height: 121
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06611570}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56ff3de83d2a2b6cb3c1f1c6b5cf1d60
+      internalID: 5635421976783775381
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south_4
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 360
+        width: 92
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.06521739}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 889c7594bdc455dd688141e3636cae0a
+      internalID: 8172454287324132598
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 360
+        width: 93
+        height: 134
+      alignment: 9
+      pivot: {x: 0.49462366, y: 0.10447761}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ac4da6b1128e8729b650f335b5d58da
+      internalID: -3163235392096881879
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 236
+        width: 96
+        height: 124
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11290323}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff49cb7e269f908ecbd591a06038931b
+      internalID: -3648392400875331335
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 235
+        width: 96
+        height: 125
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11200000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6276b825cefd5b28c1d72fe271b31518
+      internalID: 2715503678823072018
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 915
+        y: 231
+        width: 94
+        height: 131
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.10687023}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f431f79b10b2d62558e4c7404e4342f8
+      internalID: -8461314197468390331
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 1178
+        y: 501
+        width: 85
+        height: 143
+      alignment: 9
+      pivot: {x: 0.49411765, y: 0.09790210}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 595ae8675f70f2338dd93afc582690f9
+      internalID: -3574508719733419509
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_east_0
+      rect:
+        serializedVersion: 2
+        x: 612
+        y: 498
+        width: 91
+        height: 146
+      alignment: 9
+      pivot: {x: 0.49450549, y: 0.10273973}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3826f66409e907b49d922ec4bfc66ee
+      internalID: 4301510389635855370
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_east_1
+      rect:
+        serializedVersion: 2
+        x: 1028
+        y: 358
+        width: 96
+        height: 143
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.10489510}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f87c9f692e51201efbbf5465b69f59b
+      internalID: -5488657570613836598
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_east_2
+      rect:
+        serializedVersion: 2
+        x: 1450
+        y: 501
+        width: 95
+        height: 143
+      alignment: 9
+      pivot: {x: 0.49473684, y: 0.10489510}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e50805b37024b6df10c2ca84ab72c038
+      internalID: -6147373366119010940
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_east_3
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 500
+        width: 91
+        height: 144
+      alignment: 9
+      pivot: {x: 0.50549451, y: 0.10416667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 891512b4e11ba1da32bd184a30e96293
+      internalID: 3237748821013424835
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_east_4
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 498
+        width: 71
+        height: 146
+      alignment: 9
+      pivot: {x: 0.56338028, y: 0.09589041}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0bafdba62b6f7359487f5f1fd8e5b55
+      internalID: -8166130404983971425
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 501
+        width: 93
+        height: 143
+      alignment: 9
+      pivot: {x: 0.49462366, y: 0.08391608}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb526a616f05af719ab7dd006e887de3
+      internalID: 4931787534219226771
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 1545
+        y: 501
+        width: 95
+        height: 143
+      alignment: 9
+      pivot: {x: 0.50526316, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e449bde487fffedd6cda2743b2b4dae6
+      internalID: 6745589942552414218
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 501
+        width: 95
+        height: 143
+      alignment: 9
+      pivot: {x: 0.50526316, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 799cc2c5bde892b99b6f88fe6650496d
+      internalID: 4462766565262732859
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 359
+        width: 94
+        height: 142
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.08450704}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90de71d7f1abb98d07090b3d278b0f2f
+      internalID: 8916472128977680201
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 362
+        width: 85
+        height: 139
+      alignment: 9
+      pivot: {x: 0.49411765, y: 0.07913669}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d12fd731998250a72f07b0bf075f0eb3
+      internalID: -8876931164896541158
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north_0
+      rect:
+        serializedVersion: 2
+        x: 1568
+        y: 362
+        width: 88
+        height: 139
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05755396}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f25f81893d05fd501d18cbbf39ca28da
+      internalID: -8439544231883693262
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north_1
+      rect:
+        serializedVersion: 2
+        x: 1744
+        y: 363
+        width: 88
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 946499e4245544236479dc2c209a8452
+      internalID: 7738961021971014721
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north_2
+      rect:
+        serializedVersion: 2
+        x: 1656
+        y: 362
+        width: 88
+        height: 139
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05755396}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34d3d8b6cc2c08d386bf09d6fdd883d7
+      internalID: -3353431054340118813
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north_3
+      rect:
+        serializedVersion: 2
+        x: 774
+        y: 362
+        width: 88
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05797101}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1614ddaf719ec8c63aad857bee3df5a
+      internalID: -1748944016022802612
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north_4
+      rect:
+        serializedVersion: 2
+        x: 1744
+        y: 231
+        width: 90
+        height: 132
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05303030}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c2ee40ae24a7eb2f4605eeaf082458f
+      internalID: -119465031744293590
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 936
+        y: 500
+        width: 92
+        height: 144
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.09027778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c662d34dbf225f3ce2489a16627dbb01
+      internalID: 8865345926250762721
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 1303
+        y: 359
+        width: 95
+        height: 142
+      alignment: 9
+      pivot: {x: 0.49473684, y: 0.09154930}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b82fa63fc30c6c7294b49add9ab22b87
+      internalID: 1472954646061194697
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 1735
+        y: 501
+        width: 95
+        height: 143
+      alignment: 9
+      pivot: {x: 0.49473684, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35006926bbe54b66eac69c9b406e90f8
+      internalID: -3375084362239240128
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 1356
+        y: 501
+        width: 94
+        height: 143
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1c1247724574504bcafa4eeee161af2
+      internalID: 5232197962368637192
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 1483
+        y: 362
+        width: 85
+        height: 139
+      alignment: 9
+      pivot: {x: 0.50588235, y: 0.07913669}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53f621dd6c96b9439c9db628bbeaab0c
+      internalID: -2777614209134123025
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_west_0
+      rect:
+        serializedVersion: 2
+        x: 862
+        y: 362
+        width: 91
+        height: 138
+      alignment: 9
+      pivot: {x: 0.50549451, y: 0.10869565}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f94eec5adf987ec5e49566efcd315ab3
+      internalID: -3941196989240184299
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_west_1
+      rect:
+        serializedVersion: 2
+        x: 819
+        y: 230
+        width: 96
+        height: 132
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11363636}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c49d9f00afb74bde321d80264164167f
+      internalID: -5999710210396709316
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_west_2
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 230
+        width: 95
+        height: 132
+      alignment: 9
+      pivot: {x: 0.50526316, y: 0.11363636}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eeabf2cb32e889c7caf3b0481ea0826
+      internalID: 501783612758943731
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_west_3
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 361
+        width: 91
+        height: 137
+      alignment: 9
+      pivot: {x: 0.49450549, y: 0.10948905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9316f298f6aa45e67130bf38862d069
+      internalID: -5285082084567740553
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_west_4
+      rect:
+        serializedVersion: 2
+        x: 1028
+        y: 501
+        width: 71
+        height: 143
+      alignment: 9
+      pivot: {x: 0.43661972, y: 0.09790210}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74088041e47e654f5c205ee88e73c524
+      internalID: -5082063472184280136
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 359
+        width: 93
+        height: 133
+      alignment: 9
+      pivot: {x: 0.50537634, y: 0.10526316}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03228a463899d8b1c6c3c7b19492b9fe
+      internalID: -5818249561351872921
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 1009
+        y: 235
+        width: 96
+        height: 123
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11382114}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1b60fd77527de29a6430233182a8cc1
+      internalID: -4136561071503720149
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 235
+        width: 96
+        height: 124
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11290323}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6089197483f6b2195e49f70f2b1a06bf
+      internalID: -386565092191877797
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 232
+        width: 94
+        height: 130
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.10769231}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8612983512d6af5e55d01a9b624f4ac6
+      internalID: -1918263214173568517
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_guard_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 359
+        width: 85
+        height: 142
+      alignment: 9
+      pivot: {x: 0.50588235, y: 0.09154930}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 016eb83308b254924d066729fe37e1d9
+      internalID: -7654432327478097167
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_0
+      rect:
+        serializedVersion: 2
+        x: 1069
+        y: 3
+        width: 103
+        height: 113
+      alignment: 9
+      pivot: {x: 0.43689320, y: 0.13274336}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96432809bf025db828de6c74e4da39e8
+      internalID: 22688771993803695
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_1
+      rect:
+        serializedVersion: 2
+        x: 1482
+        y: 3
+        width: 105
+        height: 114
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.14035088}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ef090e6e612543996840c950a548d6b
+      internalID: 8305202972180059639
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_2
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 2
+        width: 105
+        height: 114
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.14035088}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b79a74a21aa2240c8c54268a7ada52e
+      internalID: 9106189880547559868
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_3
+      rect:
+        serializedVersion: 2
+        x: 1589
+        y: 4
+        width: 101
+        height: 114
+      alignment: 9
+      pivot: {x: 0.43564356, y: 0.13157895}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29af863b3ff6f477568ce18e407e75f7
+      internalID: 8702027291373686268
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 492
+        width: 97
+        height: 152
+      alignment: 9
+      pivot: {x: 0.46391753, y: 0.07894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 940e6ae1fe279ea364461e3a13a1093b
+      internalID: 8797319109043678009
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south_5
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 496
+        width: 97
+        height: 148
+      alignment: 9
+      pivot: {x: 0.48453608, y: 0.07432432}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e6bf500eecd341af36b97faca8bf92d
+      internalID: 8638049171630586560
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 118
+        width: 76
+        height: 118
+      alignment: 9
+      pivot: {x: 0.55263158, y: 0.14406780}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a3af6547e6774ab17ffee3df56cb005
+      internalID: -1095479922679670333
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 236
+        width: 86
+        height: 123
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.14634146}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed0843229b019b14211200c567e4d968
+      internalID: -2762077452641860241
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 236
+        width: 86
+        height: 123
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.14634146}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09889a39046a90aa48f1dcd686ae59be
+      internalID: 432736445315226689
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 117
+        width: 74
+        height: 119
+      alignment: 9
+      pivot: {x: 0.56756757, y: 0.14285714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25d482f0c7729ac0d837b9f717f795f9
+      internalID: 571768182806293322
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 493
+        width: 85
+        height: 151
+      alignment: 9
+      pivot: {x: 0.55294118, y: 0.09933775}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14ec78136aa6d2e361b198bc69cd461e
+      internalID: -6973357975944759940
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 494
+        width: 82
+        height: 150
+      alignment: 9
+      pivot: {x: 0.51219512, y: 0.09333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce054515935d075919351f062e064a97
+      internalID: 8962910093310018924
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_0
+      rect:
+        serializedVersion: 2
+        x: 1106
+        y: 116
+        width: 104
+        height: 119
+      alignment: 9
+      pivot: {x: 0.40384615, y: 0.10924370}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6946d8c84e2d7b377be7dc93991bfa1
+      internalID: 5046600611129177814
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_1
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 115
+        width: 114
+        height: 119
+      alignment: 9
+      pivot: {x: 0.38596491, y: 0.10924370}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 366f9e76af055b1378464220d33517ae
+      internalID: -1899182184577010315
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_2
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 115
+        width: 114
+        height: 119
+      alignment: 9
+      pivot: {x: 0.38596491, y: 0.10924370}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 011ad91a386910615210795a8dfd4a3d
+      internalID: -6979495773473358250
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_3
+      rect:
+        serializedVersion: 2
+        x: 1009
+        y: 116
+        width: 97
+        height: 119
+      alignment: 9
+      pivot: {x: 0.43298969, y: 0.10924370}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 075f32683d1fe8fa3f5913ed58a07aea
+      internalID: -8303296189403231392
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_4
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 360
+        width: 79
+        height: 136
+      alignment: 9
+      pivot: {x: 0.55696203, y: 0.09558824}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b22a85bc29fd239667ddb95fcd2ce99
+      internalID: 523418351473295481
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_east_5
+      rect:
+        serializedVersion: 2
+        x: 774
+        y: 500
+        width: 71
+        height: 144
+      alignment: 9
+      pivot: {x: 0.53521127, y: 0.09027778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18945984a5fe55f3c4afb54ac213356d
+      internalID: 4647243785806037018
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 716
+        y: 114
+        width: 120
+        height: 116
+      alignment: 9
+      pivot: {x: 0.50833333, y: 0.05172414}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8b9569f50648281dc107ad75cc9ff98
+      internalID: -5712842219112770202
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 836
+        y: 114
+        width: 128
+        height: 116
+      alignment: 9
+      pivot: {x: 0.51562500, y: 0.05172414}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7699490ea52d1cb112e49dbb3f367777
+      internalID: -5673172541653824118
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 1210
+        y: 1
+        width: 128
+        height: 116
+      alignment: 9
+      pivot: {x: 0.51562500, y: 0.05172414}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd622053fa994c74a900deae7c5cf082
+      internalID: 7846863858142782653
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 1693
+        y: 115
+        width: 113
+        height: 116
+      alignment: 9
+      pivot: {x: 0.50442478, y: 0.06034483}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a13ab9a8264c41a8c74fda2a651c123d
+      internalID: 3374071387390442242
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 114
+        width: 95
+        height: 122
+      alignment: 9
+      pivot: {x: 0.49473684, y: 0.07377049}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b83a0c365e63c53ad26f3f91108b8d1
+      internalID: -5867289605505511226
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 360
+        width: 86
+        height: 132
+      alignment: 9
+      pivot: {x: 0.48837209, y: 0.06818182}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca9e7217c178febcaa3e2c9cff68d72f
+      internalID: 312779781939333645
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_0
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 114
+        width: 103
+        height: 121
+      alignment: 9
+      pivot: {x: 0.56310680, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc81a2795c34ad6d04dfc1d93d6e4720
+      internalID: 289671298686222414
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_1
+      rect:
+        serializedVersion: 2
+        x: 1492
+        y: 234
+        width: 105
+        height: 128
+      alignment: 9
+      pivot: {x: 0.57142857, y: 0.09375000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 916aebd089bd3e115290673aa9b9097c
+      internalID: -7282381193877007989
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_2
+      rect:
+        serializedVersion: 2
+        x: 1597
+        y: 234
+        width: 105
+        height: 128
+      alignment: 9
+      pivot: {x: 0.57142857, y: 0.09375000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 283506ebef9519d980d2b551356768d4
+      internalID: -6848540856859598834
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_3
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 115
+        width: 101
+        height: 120
+      alignment: 9
+      pivot: {x: 0.56435644, y: 0.08333333}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 023b724873298bfc0af38852b8908594
+      internalID: 1230548811290522537
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_4
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 117
+        width: 97
+        height: 117
+      alignment: 9
+      pivot: {x: 0.53608247, y: 0.06837607}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f037a11f8f2eae7adeee4ce4b2a1a1eb
+      internalID: 2878633097057172332
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north_5
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 234
+        width: 97
+        height: 126
+      alignment: 9
+      pivot: {x: 0.51546392, y: 0.05555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 747f98687a5dad15ec3533aab0091e37
+      internalID: 4095916807438878332
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 1306
+        y: 238
+        width: 76
+        height: 121
+      alignment: 9
+      pivot: {x: 0.44736842, y: 0.11570248}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bed82070908fda6e0b55365fa1ac254
+      internalID: 3054987663956731055
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 438
+        y: 234
+        width: 86
+        height: 127
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11811024}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b5c6588b05d01c615a54efa29f9027b
+      internalID: 5994615291339803985
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 234
+        width: 86
+        height: 127
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.11811024}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ee21eec046b60db0a5de3c642dc1e42
+      internalID: 6780682293805656234
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 379
+        width: 74
+        height: 121
+      alignment: 9
+      pivot: {x: 0.43243243, y: 0.11570248}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d73b33854159d2ff7a6676bc00edc42
+      internalID: -2994838435506029183
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 275
+        y: 367
+        width: 84
+        height: 127
+      alignment: 9
+      pivot: {x: 0.45238095, y: 0.09448819}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66e388192dda6c40699a72fd3eb407f0
+      internalID: 7992989472039392259
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 438
+        y: 361
+        width: 82
+        height: 135
+      alignment: 9
+      pivot: {x: 0.48780488, y: 0.08888889}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cce9ef62489259a47e6cd4062837364
+      internalID: -4109067995326700105
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_0
+      rect:
+        serializedVersion: 2
+        x: 1589
+        y: 118
+        width: 104
+        height: 116
+      alignment: 9
+      pivot: {x: 0.59615385, y: 0.12068966}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18f1c2aa2daaf2450a05a08197de2b0a
+      internalID: 7765045740537518969
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2
+        width: 114
+        height: 113
+      alignment: 9
+      pivot: {x: 0.61403509, y: 0.12389381}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d43bf46afe917e520a2e44c10f668938
+      internalID: 2955660911171980347
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_2
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 2
+        width: 114
+        height: 113
+      alignment: 9
+      pivot: {x: 0.61403509, y: 0.12389381}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c345c8f780495659bdda2584a8659ca4
+      internalID: -8128836472886938884
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_3
+      rect:
+        serializedVersion: 2
+        x: 1492
+        y: 117
+        width: 97
+        height: 117
+      alignment: 9
+      pivot: {x: 0.56701031, y: 0.11965812}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8879f3da7fd26093b0b664f8a31756f
+      internalID: 5630805327971636228
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_4
+      rect:
+        serializedVersion: 2
+        x: 1099
+        y: 501
+        width: 79
+        height: 143
+      alignment: 9
+      pivot: {x: 0.44303797, y: 0.09790210}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b2fd239901ab3a90b5a6f536b226d0f
+      internalID: -7829913975287430173
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_west_5
+      rect:
+        serializedVersion: 2
+        x: 703
+        y: 499
+        width: 71
+        height: 145
+      alignment: 9
+      pivot: {x: 0.46478873, y: 0.09655172}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62542e77fac20e9450b19925860aa0f8
+      internalID: -2590439448704054384
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 1690
+        y: 6
+        width: 120
+        height: 109
+      alignment: 9
+      pivot: {x: 0.49166667, y: 0.10091743}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 144eb0d535d3c941556f1195758dff9f
+      internalID: 6619942747958750861
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 7
+        width: 128
+        height: 107
+      alignment: 9
+      pivot: {x: 0.48437500, y: 0.09345794}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f138a31fa6cd6f23620b832685cc15f
+      internalID: 6073845997655493552
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 8
+        width: 128
+        height: 106
+      alignment: 9
+      pivot: {x: 0.48437500, y: 0.09433962}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb6f70e7d6bb73949190aa5a6dc3ddf7
+      internalID: -5695838170281125925
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 4
+        width: 113
+        height: 111
+      alignment: 9
+      pivot: {x: 0.49557522, y: 0.09909910}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36658daae63a6779af2cac9b5751f0df
+      internalID: 4337006514239175817
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 494
+        width: 95
+        height: 150
+      alignment: 9
+      pivot: {x: 0.50526316, y: 0.08000000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 692a5be1c6543ac18b1abfc5b439a55d
+      internalID: -1255599131199207222
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: bastion_skill3_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 496
+        width: 85
+        height: 148
+      alignment: 9
+      pivot: {x: 0.50588235, y: 0.08783784}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7244f1de23b771f2560562a4c3529b76
+      internalID: 7008909008477959698
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      bastion_guard_south_0: -7571124073655967533
+      bastion_guard_south_1: -1778582746391526793
+      bastion_guard_south_2: 4267097319216250960
+      bastion_guard_south_3: 5635421976783775381
+      bastion_guard_south_4: 8172454287324132598
+      bastion_guard_south-east_0: -3163235392096881879
+      bastion_guard_south-east_1: -3648392400875331335
+      bastion_guard_south-east_2: 2715503678823072018
+      bastion_guard_south-east_3: -8461314197468390331
+      bastion_guard_south-east_4: -3574508719733419509
+      bastion_guard_east_0: 4301510389635855370
+      bastion_guard_east_1: -5488657570613836598
+      bastion_guard_east_2: -6147373366119010940
+      bastion_guard_east_3: 3237748821013424835
+      bastion_guard_east_4: -8166130404983971425
+      bastion_guard_north-east_0: 4931787534219226771
+      bastion_guard_north-east_1: 6745589942552414218
+      bastion_guard_north-east_2: 4462766565262732859
+      bastion_guard_north-east_3: 8916472128977680201
+      bastion_guard_north-east_4: -8876931164896541158
+      bastion_guard_north_0: -8439544231883693262
+      bastion_guard_north_1: 7738961021971014721
+      bastion_guard_north_2: -3353431054340118813
+      bastion_guard_north_3: -1748944016022802612
+      bastion_guard_north_4: -119465031744293590
+      bastion_guard_north-west_0: 8865345926250762721
+      bastion_guard_north-west_1: 1472954646061194697
+      bastion_guard_north-west_2: -3375084362239240128
+      bastion_guard_north-west_3: 5232197962368637192
+      bastion_guard_north-west_4: -2777614209134123025
+      bastion_guard_west_0: -3941196989240184299
+      bastion_guard_west_1: -5999710210396709316
+      bastion_guard_west_2: 501783612758943731
+      bastion_guard_west_3: -5285082084567740553
+      bastion_guard_west_4: -5082063472184280136
+      bastion_guard_south-west_0: -5818249561351872921
+      bastion_guard_south-west_1: -4136561071503720149
+      bastion_guard_south-west_2: -386565092191877797
+      bastion_guard_south-west_3: -1918263214173568517
+      bastion_guard_south-west_4: -7654432327478097167
+      bastion_skill3_south_0: 22688771993803695
+      bastion_skill3_south_1: 8305202972180059639
+      bastion_skill3_south_2: 9106189880547559868
+      bastion_skill3_south_3: 8702027291373686268
+      bastion_skill3_south_4: 8797319109043678009
+      bastion_skill3_south_5: 8638049171630586560
+      bastion_skill3_south-east_0: -1095479922679670333
+      bastion_skill3_south-east_1: -2762077452641860241
+      bastion_skill3_south-east_2: 432736445315226689
+      bastion_skill3_south-east_3: 571768182806293322
+      bastion_skill3_south-east_4: -6973357975944759940
+      bastion_skill3_south-east_5: 8962910093310018924
+      bastion_skill3_east_0: 5046600611129177814
+      bastion_skill3_east_1: -1899182184577010315
+      bastion_skill3_east_2: -6979495773473358250
+      bastion_skill3_east_3: -8303296189403231392
+      bastion_skill3_east_4: 523418351473295481
+      bastion_skill3_east_5: 4647243785806037018
+      bastion_skill3_north-east_0: -5712842219112770202
+      bastion_skill3_north-east_1: -5673172541653824118
+      bastion_skill3_north-east_2: 7846863858142782653
+      bastion_skill3_north-east_3: 3374071387390442242
+      bastion_skill3_north-east_4: -5867289605505511226
+      bastion_skill3_north-east_5: 312779781939333645
+      bastion_skill3_north_0: 289671298686222414
+      bastion_skill3_north_1: -7282381193877007989
+      bastion_skill3_north_2: -6848540856859598834
+      bastion_skill3_north_3: 1230548811290522537
+      bastion_skill3_north_4: 2878633097057172332
+      bastion_skill3_north_5: 4095916807438878332
+      bastion_skill3_north-west_0: 3054987663956731055
+      bastion_skill3_north-west_1: 5994615291339803985
+      bastion_skill3_north-west_2: 6780682293805656234
+      bastion_skill3_north-west_3: -2994838435506029183
+      bastion_skill3_north-west_4: 7992989472039392259
+      bastion_skill3_north-west_5: -4109067995326700105
+      bastion_skill3_west_0: 7765045740537518969
+      bastion_skill3_west_1: 2955660911171980347
+      bastion_skill3_west_2: -8128836472886938884
+      bastion_skill3_west_3: 5630805327971636228
+      bastion_skill3_west_4: -7829913975287430173
+      bastion_skill3_west_5: -2590439448704054384
+      bastion_skill3_south-west_0: 6619942747958750861
+      bastion_skill3_south-west_1: 6073845997655493552
+      bastion_skill3_south-west_2: -5695838170281125925
+      bastion_skill3_south-west_3: 4337006514239175817
+      bastion_skill3_south-west_4: -1255599131199207222
+      bastion_skill3_south-west_5: 7008909008477959698
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

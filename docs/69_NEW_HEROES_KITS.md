@@ -767,7 +767,8 @@ tinted from the approved P1 palettes; pooled, placed after every Update, nothing
 - Skill 1 draws no Forge Burst ring for these kinds (`CombatEffectsView.OnAbilityUsed`); the button's icons are stand-ins
   (Molten Guard wears Iron Resolve's, Overclock the Forge Burst's, Signal Flare the Flame Sigil's). Each press plays the
   hero's rendered Cast clip (`AbilityController.Used`) - for the Bastion that is docs/68's Groundbreak slam, so Molten Guard
-  shows the bell slammed down (a mismatch to see on the phone; the clip belongs to skill 2).
+  shows the bell slammed down (a mismatch to see on the phone; the clip belongs to skill 2). Put right on 2026-12-22:
+  Molten Guard has its own cast, the slam plays for Groundbreak and Halo Cast has its throw (docs/68 "Bastion").
 
 docs/68's checks, as decided here and what is left for the phone:
 - **The Bastion's halo against the Cinder Saw's circling blade**: the blade is hidden for the Bastion (`CombatEffectsView.
@@ -872,7 +873,7 @@ each hero's stance, walks, strikes on the move and skill 1 in the Foundry.
   re-read (question 3). Built 2026-12-07: docs/70's three refill it in the scene behind `development/shared-weapons.txt`
   (docs/70 section 13, its adb commands with the three heroes' files).
 - **The art the kits still borrow**: the three icons, the greybox rings, lines and pips, and Molten Guard playing the
-  Bastion's Groundbreak cast. docs/68's phone checks (11.3).
+  Bastion's Groundbreak cast (its own since 2026-12-22, docs/68 "Bastion"). docs/68's phone checks (11.3).
 - **For the owner**: questions 3 (the gate band), 4 (now answered by the plate's trim, for the owner to feel), 5 (Sable's
   hardness) and 6 (skills 2 and 3); the Turkish working names; Sable's death and victory lines.
 - **For the lead**: the Unity suites above, the captures, and docs/23's APK for the phone.
@@ -1014,6 +1015,7 @@ On the phone (docs/23's development APK): the two files of 12.1, then each hero'
 
 - **The art**: the four icons are stand-ins and the looks greybox rings and lines; the Bastion's rendered Cast clip (docs/68's
   Groundbreak slam) still plays for Molten Guard (skill 1), not for Groundbreak - skills 2 and 3 play no cast clip yet.
+  2026-12-22: the Bastion's three skills each play their own pose (docs/68 "Bastion"); not yet seen in Unity.
 - **The Turkish names** are working names, for the owner.
 - **The throw's aim with a finger down**: a player's press aims at the heaviest elite or gate boss in the band first and
   only then along the stick; whether the stick should win (as the Shield Rush's does) is the phone's call.
