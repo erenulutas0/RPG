@@ -1260,8 +1260,9 @@ The holdings (gold, depth, heroes, materials, boosters, bag) must be the uncut c
 | `LootLedgerTests`: `TheResultScreenTellsTheWholeClimbsItems`, `TheRunBankLinesSayWhatTheProfileTook`, `WhatTheProfilesFileLostIsBankedOnTheResume` | the lists and lines above |
 | `ClimbRestoreTests.TheUnlocksFeatsAreRestored` | the feats |
 
-`EveryDamagedByteAndEveryCutPlayedOn` (explicit) plays every byte and every cut on; its result is below. In Unity, written and
-not run (the editor's license had lapsed): `ClimbCheckpointFlowTests.ACheckpointThatCanBeNeitherRestoredNorDeletedIsTriedOnce`,
+`EveryDamagedByteAndEveryCutPlayedOn` (explicit) plays the damaged bytes and cuts on; what was run is below. In Unity, written
+and not run (the editor's license had lapsed): `ResumeOfferFlowTests.ARestoreThatFailsIsToldAndAFreshRunStarts`, now with a file
+that cannot be deleted too; `ClimbCheckpointFlowTests.ACheckpointThatCanBeNeitherRestoredNorDeletedIsTriedOnce`,
 `AnEndThatCouldNotBeSavedKeepsTheCheckpoint`, `AGateTheProfilesFileLostIsBankedAsTheClimbGoesOn`; the feats and the skills'
 counts in `FoundryClimbResumeFlowTests`; `NewHeroKitTests.EveryCountOfTheKitsSkillsAndSharedWeaponsGoesThroughACheckpoint`.
 
@@ -1271,7 +1272,20 @@ Section 3's proof cuts a climb once. `ClimbRestoreResearch.EveryGateOfOneClimbIn
 and resumes it each time from the state as text, over the five gates of the six-stage chain; the end must be the uncut climb's, field for
 field. `AClimbKilledAtEveryGateEndsAsTheUncutOne` is its default sample.
 
-@@PROOF@@
+**It covers seeds 1-162, not the 2,000 asked for.** 2,751 climbs of the six heroes were killed 10,691 times, and all ended as
+their uncut climbs, field for field: careful hands whole to seed 174, clumsy to 162, and some seeds beyond, to 320. The machine
+was shared that night and the parts ran at idle priority. The rest is 24,000 climbs less these. Four parts side by side made 25
+to 45 climbs a minute at best, so 9 to 15 hours on a quiet machine. The first 2,491 ran on the build of 541c48ae and the others on
+42bf09e6; no simulation rule changed between them.
+
+The files under fire, over two seeds of `ResumeUnderFireTests`' four-floor climb:
+
+| Run | Launches | Wrong |
+|---|---|---|
+| Every pair of kills, an Extract and a death (`EveryPairOfKillsInOneClimb`) | 14,579 | 0 (3 before fault 6 was fixed) |
+| Every eighth byte changed, and every eighth cut (seed 3 twice, from byte 0 and 4; seed 11 once), played on | 25,124 | 0 |
+
+The default test reads every byte and every cut; playing on all of them, not every eighth, was not run.
 
 ### One home for each count
 
