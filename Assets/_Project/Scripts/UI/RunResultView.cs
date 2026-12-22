@@ -63,6 +63,7 @@ namespace Cryptforge.UI
             _restartButton.onClick.AddListener(OnRestart);
             _forgeButton.onClick.AddListener(OnForge);
             BuildOffer();
+            StartGoals();
             // RunBank subscribed in CombatSetup.Awake, so the run's gold is already in the profile when Show runs.
             _setup.Run.Ended += Show;
             _subscribed = true;
@@ -129,6 +130,7 @@ namespace Cryptforge.UI
             DrawForgeHint();
             // After the labels: the offer may make room for itself under the gold and write the gold again once credited.
             OpenOffer();
+            ShowGoals();
             ShowAchievements();
             PointFirstRun();
 
@@ -247,6 +249,7 @@ namespace Cryptforge.UI
             _forgeHintLabel.text = SkillLine.Length > 0
                 ? "<color=#" + ColorUtility.ToHtmlStringRGB(_victoryColor) + ">" + SkillLine + "</color>\n" + hint
                 : hint;
+            RedrawGoals();
         }
 
         // docs/57 section 14: a floor's first clear opens skill 2 (floor 2) or skill 3 (floor 3) for the profile, whichever
@@ -292,6 +295,7 @@ namespace Cryptforge.UI
         private void Update()
         {
             BreathePointer();
+            MoveGoals();
             if (!_awaitingInputDelay || Time.unscaledTime < _inputEnabledAt)
                 return;
 
@@ -341,6 +345,7 @@ namespace Cryptforge.UI
         private void OnDestroy()
         {
             DestroyOffer();
+            DestroyGoals();
             if (!_subscribed)
                 return;
 

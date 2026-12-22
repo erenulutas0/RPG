@@ -52,6 +52,8 @@ namespace Cryptforge.Core
         [SerializeField] private Sprite _groundGoldSprite;
         // The run's growth on the hero painted (RunFeedbackView); empty, it draws its lines.
         [SerializeField] private RunFeedbackArtSet _runFeedbackArt;
+        // The same painted rings and sparks for the result screen's near goals (RunResultView.Goals.cs); null without them.
+        internal RunFeedbackArtSet RunFeedbackArt => _runFeedbackArt != null && _runFeedbackArt.IsValid ? _runFeedbackArt : null;
         private RewardService _rewards;
         // Burn's own neighbourhood (TargetingNeighbourhood): never the AttackController's, whose list a burst walks.
         private INeighbourhood _burnNeighbourhood;
