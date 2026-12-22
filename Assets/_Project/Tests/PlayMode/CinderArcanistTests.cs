@@ -244,7 +244,7 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Profile.SelectedHeroId, Is.EqualTo(ArcanistId), "The profile remembers the choice.");
             Assert.That(forge.HeroChoice.ShownText, Does.StartWith("Cinder Arcanist").And.Contain("Ilya Kest"));
             Assert.That(forge.HeroChoice.ShownPortrait, Is.Not.Null.And.Not.SameAs(vanguard), "Ilya stands in its own art.");
-            Assert.That(forge.HeroChoice.ShownPortrait.texture.name, Does.StartWith("CHR_CinderArcanist"));
+            Assert.That(forge.HeroChoice.ShownPortrait.name, Is.EqualTo("hero_cinder_arcanist"));
             Assert.That(TestProfile.ReadSaved().SelectedHeroId, Is.EqualTo(ArcanistId), "And saves it.");
             // Ilya starts with its own Staff (the owner, 2026-10-29): the forge shows that weapon, never sold.
             Assert.That(_setup.NextWeapon.Id, Is.EqualTo("weapon_staff"));

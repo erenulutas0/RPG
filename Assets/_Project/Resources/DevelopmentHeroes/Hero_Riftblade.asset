@@ -30,4 +30,4 @@ MonoBehaviour:
   _deathLine: Tell the mirror I was faster.
   _victoryLine: One cut closer to the truth.
   _renderedArt: {fileID: 11400000, guid: 6e4f401e8e8c4868bd7e5421cb7092c3, type: 2}
-  _portrait: {fileID: -8230772683024903309, guid: 6a0aadce7aa24bad9f6574c4c92455b6, type: 3}
+  _portrait: {fileID: 21300000, guid: bece6ecb5ce140e9ae998a75c214a4dc, type: 3}
