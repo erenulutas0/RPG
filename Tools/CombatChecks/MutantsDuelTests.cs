@@ -397,7 +397,9 @@ namespace Cryptforge.Tests
                 Assert.That(health - Lane.Get<int>(lane.B, "Health"), Is.EqualTo(turned ? 0 : 1_000), what);
                 Assert.That((Lane.Get<bool>(lane.B, "PendingPin"), Lane.Get<int>(lane.B, "PendingStun"), Lane.Get<int>(lane.B, "PendingSlowTicks"),
                     Lane.Get<int>(lane.B, "PendingStacks")), Is.EqualTo(turned ? (false, 0, 0, 0) : (true, DuelRules.PinDazeTicks, 9, 1)), what);
-                Assert.That(lane.Log.Events.Count(e => e.Kind == DuelEventKind.Turned), Is.EqualTo(turned ? 1 : 0), what);
+                ArenaEffect by = guard == "DashTurnTicks" ? ArenaEffect.PhaseDash : ArenaEffect.MirrorRiposte;
+                Assert.That(lane.Log.Events.Where(e => e.Kind == DuelEventKind.Turned).Select(e => e.Effect),
+                    Is.EqualTo(turned ? new[] { by } : new ArenaEffect[0]), what);
             }
         }
 
@@ -467,6 +469,43 @@ namespace Cryptforge.Tests
             lane.Tick("Land", lane.B, lane.A, 1);
             Assert.That(kept, Is.EqualTo(99));
             Assert.That((health - Lane.Get<int>(lane.B, "Health"), Lane.Get<int>(lane.B, "Bank")), Is.EqualTo((10_000 - kept, kept)));
+        }
+
+        // StepMines: an armed mine bursts with the foe at its trigger's edge and not past it, and lies MineLifeTicks and no more.
+        [Test]
+        public void AMineBurstsAtItsEdgeAndLiesItsTime()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            Lane Laid(long off)
+            {
+                var lane = new Lane(Bare(rules, ArenaRules.Vanguard, ArenaRules.EmberMines), Bare(rules, ArenaRules.Vanguard));
+                lane.Tick("Lay", lane.A, lane.B, 0);
+                Lane.Set(lane.B, "X", Lane.Get<long>(lane.B, "X") - (long)DuelRules.MineTriggerMilli * DuelCore.Precision - off);
+                return lane;
+            }
+            Lane at = Laid(0), past = Laid(1);
+            for (int i = 1; i <= DuelRules.MineLifeTicks; i++)
+            {
+                at.Call("StepMines", at.A, at.B);
+                past.Call("StepMines", past.A, past.B);
+                Assert.That(Lane.Get<int>(at.A, "OutCount"), Is.EqualTo(i < DuelRules.MineArmTicks ? 0 : 1), $"tick {i}");
+                Assert.That(Lane.Get<int>(past.A, "Mines"), Is.EqualTo(i < DuelRules.MineLifeTicks ? 1 : 0), $"tick {i}");
+            }
+            Assert.That(Lane.Get<int>(past.A, "OutCount"), Is.Zero);
+        }
+
+        // Control: a daze and a slow of one tick wait for Settle as longer ones do.
+        [Test]
+        public void AOneTickDazeAndSlowAreKept()
+        {
+            ArenaFighter f = Bare(ArenaRules.Current, ArenaRules.Vanguard);
+            var lane = new Lane(f, f);
+            lane.Call("Queue", lane.A, ArenaEffect.ShieldRush, DuelEventKind.Hit, -1, 1_000, 0, false, 0, 0, true);
+            lane.Call("Dazes", lane.A, 1, ArenaEffect.ShieldRush);
+            lane.Call("Slows", lane.A, 1, 250);
+            lane.Tick("Land", lane.B, lane.A, 1);
+            Assert.That((Lane.Get<int>(lane.B, "PendingStun"), Lane.Get<int>(lane.B, "PendingSlowTicks"), Lane.Get<int>(lane.B, "PendingSlowPermille")),
+                Is.EqualTo((1, 1, 250)));
         }
     }
 }
