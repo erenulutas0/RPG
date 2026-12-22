@@ -25,7 +25,7 @@ namespace Cryptforge.Arena
         // Ranked: the line types it fights with, after the resolver's repair (distinct, in the pool, exactly RankedLines).
         public IReadOnlyList<ArenaStat> LineTypes { get; }
         // The power index of what it fights with (docs/54 section 7.1), in hundredths of a percent: the gear's in the open
-        // arena, the common level's and the lines' in ranked. Table 5 also counts burn damage, ability cooldown and move speed.
+        // arena, the common level's and the lines' in ranked. Table 5 also counts burn damage and ability cooldown.
         public int GearPower { get; }
 
         internal ArenaFighter(ArenaRules rules, ArenaBuild build, ArenaHero hero, ArenaWeapon weapon, ArenaSkill[] skills,

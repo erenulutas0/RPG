@@ -221,6 +221,7 @@ namespace Cryptforge.Tests
         // table as it stands through the same loop: search 1-400, report 1-2000, and with ARENA_SIX_CONFIRM=1 2001-4000 once.
         // ARENA_PROPOSAL joins the options with '+':
         //   v4      the table as it stands, no loop
+        //   base    the table through the loop with no option: what the proposals are read against
         //   six     a second damage coefficient for each hero on the shared weapons (six knobs more)
         //   none    the shared weapons take no hero damage coefficient (1.000 for everyone, skills and burn with it)
         //   whole   the shared weapons take no hero coefficient at all: Orr's health is 1.000 with them too
@@ -270,7 +271,7 @@ namespace Cryptforge.Tests
                         near = int.Parse(option.Substring(4), CultureInfo.InvariantCulture);
                     else if (option.StartsWith("orr", StringComparison.Ordinal))
                         r = r.WithHero(r.Hero(ArenaRules.Bastion).WithCoefficients(int.Parse(option.Substring(3), CultureInfo.InvariantCulture), r.Hero(ArenaRules.Bastion).HealthPermille));
-                    else if (option != "v4")
+                    else if (option != "v4" && option != "base")
                         throw new ArgumentException("No such proposal option: " + option);
                 }
                 if (burst != MineBurst.Near || near != DuelRules.MineTriggerMilli)
@@ -334,11 +335,14 @@ namespace Cryptforge.Tests
 
         // The loop over any knobs: each moved toward an even mean of the identities it steers, with Calibrate's damped
         // multiplicative step (at most 15 % a pass, halved each time its identities cross even). Settled when every knob's
-        // identities are within a point of even.
+        // identities are within a point of even. The pass whose furthest knob lies nearest even is the answer, not the step
+        // after it: 1 % of a coefficient moves an identity by five points (docs/74 section 14).
         private static ArenaRules Calibrate(ArenaRules r, Knob[] knobs, int[] seeds, int passes, StringBuilder md)
         {
             var limit = knobs.Select(_ => 0.15).ToArray();
             var side = new int[knobs.Length];
+            ArenaRules best = r;
+            double nearest = double.MaxValue;
             md.AppendLine("| Pass | " + string.Join(" | ", knobs.Select(k => k.Name)) + " | Knobs' means | Best / worst build |");
             md.AppendLine("|---|" + string.Join("|", knobs.Select(_ => "---")) + "|---|---|");
             for (int pass = 0; pass < passes; pass++)
@@ -348,6 +352,12 @@ namespace Cryptforge.Tests
                 md.AppendLine($"| {pass} | {string.Join(" | ", knobs.Select(k => k.Get(r)))} | {string.Join(", ", means.Select(P))} | " +
                               $"{P(f.Share.Max())} / {P(f.Share.Min())} |");
                 bool settled = true;
+                double furthest = means.Max(m => Math.Abs(m - 0.5));
+                if (furthest < nearest)
+                {
+                    nearest = furthest;
+                    best = r;
+                }
                 for (int i = 0; i < knobs.Length; i++)
                 {
                     double mean = Math.Min(0.995, Math.Max(0.005, means[i]));
@@ -363,7 +373,7 @@ namespace Cryptforge.Tests
                 if (settled)
                     break;
             }
-            return r;
+            return best;
         }
 
         private static readonly string[] Knobs = { ArenaRules.Riftblade, ArenaRules.Bastion, ArenaRules.Voltwright, ArenaRules.Beaconkeeper };

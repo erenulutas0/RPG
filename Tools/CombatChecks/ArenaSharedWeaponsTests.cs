@@ -13,8 +13,8 @@ namespace Cryptforge.Tests
     {
         // ArenaRules.SharedWeapons's hash and the XOR of the pinned batch's fingerprints under it (research's table: write
         // the new values here when it moves).
-        private const ulong PinnedHash = 0x072A45A363A33FE6UL;
-        private const ulong PinnedFingerprint = 0x070343BD7FA4253AUL;
+        private const ulong PinnedHash = 0xFE6AA0364D797A53UL;
+        private const ulong PinnedFingerprint = 0x83488B09FD2F6F9CUL;
 
         private static ArenaRules Shared => ArenaRules.SharedWeapons;
 
@@ -273,7 +273,7 @@ namespace Cryptforge.Tests
             (int dazed, int slowed) Read(ArenaRules rules)
             {
                 int dazed = 0, slowed = 0;
-                foreach ((ArenaFighter a, ArenaFighter b, int seed) in AgainstNix(rules, 4))
+                foreach ((ArenaFighter a, ArenaFighter b, int seed) in AgainstNix(rules, 24))
                 {
                     var log = new DuelLog();
                     DuelCore.BestOfThree(a, b, seed, log);

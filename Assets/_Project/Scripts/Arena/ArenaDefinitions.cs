@@ -91,25 +91,23 @@ namespace Cryptforge.Arena
     }
 
     // What one hero's gear is worth to the open offers beside damage and health (docs/80 h6): per mille of a per cent of gear
-    // power for each per cent of the line - burn damage, ability cooldown and move speed, which the lane reads and
-    // ArenaGearTable.Power does not.
+    // power for each per cent of the line - burn damage and ability cooldown, which the lane reads and ArenaGearTable.Power
+    // does not. Move speed, the third such line, was measured to be worth nothing in the lane.
     public sealed class ArenaPowerWorth
     {
         public readonly string HeroId;
         public readonly int BurnPermille;
         public readonly int CooldownPermille;
-        public readonly int MovePermille;
 
-        public ArenaPowerWorth(string heroId, int burnPermille, int cooldownPermille, int movePermille)
+        public ArenaPowerWorth(string heroId, int burnPermille, int cooldownPermille)
         {
             if (string.IsNullOrEmpty(heroId))
                 throw new ArgumentException("A hero id is required.", nameof(heroId));
-            if (burnPermille < 0 || cooldownPermille < 0 || movePermille < 0)
+            if (burnPermille < 0 || cooldownPermille < 0)
                 throw new ArgumentOutOfRangeException(nameof(burnPermille));
             HeroId = heroId;
             BurnPermille = burnPermille;
             CooldownPermille = cooldownPermille;
-            MovePermille = movePermille;
         }
     }
 

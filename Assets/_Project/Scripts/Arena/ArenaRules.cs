@@ -322,7 +322,8 @@ namespace Cryptforge.Arena
         }
 
         // docs/74 sections 2-5: the shipped table's heroes, weapons and skills as they are, and the four new heroes with
-        // the game's own numbers. Their damage coefficients are 23c's calibration loop's (docs/74 section 10): Nix 1.082,
+        // the game's own numbers. Their damage coefficients are 23c's calibration loop's (docs/74 section 10), Nix's turned
+        // again since her bleed keeps its clock (section 14): Nix 1.044,
         // Orr 0.175, Tess 0.922, Sable 0.619 - the goals are not all met there; section 10 says by how much.
         private static ArenaRules SixHeroTable()
         {
@@ -330,7 +331,7 @@ namespace Cryptforge.Arena
             var heroes = new List<ArenaHero>(shipped._heroes)
             {
                 // Nix Vane: 85 health, the Daggers with +0.4 reach, Quicksilver Stride and the Bleed.
-                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1082, 1000,
+                new ArenaHero(Riftblade, "Riftblade", 85_000, 50, false, 1044, 1000,
                     new[] { PhaseDash, QuicksilverFlurry, MirrorRiposte }, new[] { Daggers }, reachBonus: 400,
                     passive: ArenaPassive.Stride),
                 // Orr Bramm: 130 health, walks at 0.85 (42.5 has no integer: 42), plate 11, Retort.
@@ -394,15 +395,16 @@ namespace Cryptforge.Arena
             return rules;
         }
 
-        // The worths are ArenaBalanceResearch.OpenWorths' fit (docs/74 section 14).
+        // The worths are ArenaBalanceResearch.OpenWorths' fit (docs/55 section 10.10): the Vanguard's skills gain from a
+        // shorter cooldown, Ilya's strikes from the burn; her cooldown line came out at zero within its noise.
         private static ArenaRules FullIndexTable()
         {
             var rules = (ArenaRules)Shipped().MemberwiseClone();
             rules.Version = FullIndexVersion;
             rules._powerWorths = new[]
             {
-                new ArenaPowerWorth(Vanguard, 0, 0, 0),
-                new ArenaPowerWorth(Ilya, 0, 0, 0)
+                new ArenaPowerWorth(Vanguard, 0, 437),
+                new ArenaPowerWorth(Ilya, 324, 0)
             };
             rules.Seal();
             return rules;
@@ -417,8 +419,8 @@ namespace Cryptforge.Arena
         // a mine every 1.0 s with the foe within 2.4); the Lance a heavy blow at 4 (40 every 1.6 s; it kites) - its line
         // and its +50 % on elites have nothing to strike with one foe and no elite, so the lane plays its blow alone.
         // The coefficients are task 41's calibration over the 26 identities (ArenaSixHeroesResearch.CalibrateTheSharedWeapons,
-        // docs/74 section 11): the new heroes' damage (Nix 1.073, Tess 0.960, Sable 0.649), Orr's damage set to 0.500 and his
-        // health turned to 0.356, and the weapons' damage (the Anvil 0.958, the Mines 1.048, the Lance 1.078). Not every
+        // docs/74 section 11): the new heroes' damage (Nix 0.999, turned again in section 14; Tess 0.960, Sable 0.649), Orr's damage
+        // set to 0.500 and his health turned to 0.356, and the weapons' damage (the Anvil 0.958, the Mines 1.048, the Lance 1.078). Not every
         // goal is met; the section says by how much.
         private static ArenaRules SharedWeaponsTable()
         {
@@ -431,7 +433,7 @@ namespace Cryptforge.Arena
             };
             var coefficients = new Dictionary<string, (int damage, int health)>
             {
-                { Riftblade, (1073, 1000) },
+                { Riftblade, (999, 1000) },
                 { Bastion, (500, 356) },
                 { Voltwright, (960, 1000) },
                 { Beaconkeeper, (649, 1000) }
@@ -518,7 +520,6 @@ namespace Cryptforge.Arena
             long full = one + power;
             full = full * (one + (long)totals[(int)ArenaStat.BurnDamage] * worth.BurnPermille / 1000) / one;
             full = full * (one + (long)totals[(int)ArenaStat.AbilityCooldown] * worth.CooldownPermille / 1000) / one;
-            full = full * (one + (long)totals[(int)ArenaStat.MoveSpeed] * worth.MovePermille / 1000) / one;
             return (int)(full - one);
         }
 
@@ -693,7 +694,6 @@ namespace Cryptforge.Arena
                 hash = ArenaHash.Mix(hash, w.HeroId);
                 hash = ArenaHash.Mix(hash, w.BurnPermille);
                 hash = ArenaHash.Mix(hash, w.CooldownPermille);
-                hash = ArenaHash.Mix(hash, w.MovePermille);
             }
             // docs/74 section 13: the research options, mixed in only where one is set, so every table's input stands.
             foreach (ArenaHero h in _heroes)

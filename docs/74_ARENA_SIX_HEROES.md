@@ -179,6 +179,9 @@ log. A bleed's or a zone's tick carries its own amount, so the view never re-der
 
 ## 10. The balance (23c, 2026-12-15)
 
+**Section 14 replaces Nix's numbers here** (2026-12-22): her bleed was not the game's. Her coefficient is 1.044, and all eight
+identities now stand within 45-55 % of the field.
+
 `Tools/CombatChecks/ArenaSixHeroesResearch.Calibrate` runs docs/55 10.4's calibration loop over 8 identities:
 - the Vanguard with the Sword, the Staff and the Daggers;
 - Ilya with the Staff;
@@ -259,6 +262,8 @@ Without it, Tess has no answer to anyone, so it stays at 250.
 
 
 ## 11. The shared weapons in the lane (tasks 37 and 41)
+
+**Section 14 replaces Nix's numbers and both tables' pins here** (2026-12-22).
 
 **The table.** `ArenaRules.SharedWeapons` is version 4: the six-hero table with docs/70's three shared weapons, which every hero carries
 beside its own. Task 37 built it (2026-12-16). The lead's review of it found three faults: every new hero's passive fired on any weapon,
@@ -681,3 +686,37 @@ their pins stand, and each option is a research field that no table sets. Which 
 | `walk`: a mine bursts under a foe that is walking, and spares one that stands | "Keep still among the mines": the nearest rule to `step` that can fire, since nobody in the lane walks back |
 | `nearN`: a shorter trigger | "It went off because he stood on it, not because he was near it": the burst looks fair |
 | `orr300`: Orr's damage at 0.3 against 0.5, his health free | "Orr is slow and hard to kill": at 0.5 he hits hard and falls in 12 s, which is not the hero on his card |
+
+## 14. The bleed's clock and the turned ember (docs/80 h4 and h5, 2026-12-22)
+
+The review of the arena found two places where the lane was not the game. Both are fixed in versions 3 and 4, which have not
+shipped. Version 2 has neither mechanic, and its pins hold.
+
+- **h4, the bleed keeps its clock.** In the game a wound that joins a bleed adds to the pool and starts the six payments again,
+  but the half-second clock runs on (`BleedState.Wound`). `DuelCore.Wound` set the clock back at every wound, so Nix's quick
+  crits kept putting her payments off. `CodeReviewArenaTests.APooledBleedKeepsItsClock`.
+- **h5, a turned strike lights no ember.** Ember Memory's stack was lit as Ilya's strike was queued. It now rides on the blow and
+  lights where it lands (`Blow.Ember`). `ATurnedStrikeLightsNoEmber`.
+
+**Nix turned again.** `ArenaSixHeroesResearch.CalibrateTheRiftblade` turns her damage alone until her own weapon's identity is even;
+every other coefficient stands. Search seeds 1-400, report 1-2000, confirmation 2001-4000 once.
+
+| Table | Nix's damage | Nix + Daggers: before the turn, then 1-2000 / 2001-4000 | Hash | Pinned batch's fingerprint |
+|---|---|---|---|---|
+| v3 | 1.082 -> **1.044** | 65.5 % -> **49.8 / 50.1 %** | `5410A8FD3B663924` | `5CFA01FEB9F8CC46` |
+| v4 | 1.073 -> **0.999** | 64.0 % -> **49.3 / 49.7 %** | `FE6AA0364D797A53` | `83488B09FD2F6F9C` |
+
+| v3, against the field | V + Sword | V + Staff | V + Daggers | Ilya | Nix | Orr | Tess | Sable |
+|---|---|---|---|---|---|---|---|---|
+| Section 10 | 48.0 | 49.6 | 44.5 | **57.0** | 45.1 | 50.8 | 53.3 | 51.1 |
+| Now | 50.8 | 52.0 | 47.9 | 54.8 | 49.8 | 51.1 | 47.4 | 45.9 |
+
+- **v3:** all eight identities are inside 45-55 %; two were outside. The pairs are no better: 18 of 28 outside (19 before), and the
+  rock-paper-scissors stands. Nix takes 89-92 % of Tess and Sable and loses 67-83 % to the Vanguard.
+- **v4:** the six heroes' eight identities are at 49-55 %. Nix's shared weapons fall with her coefficient, from 43-49 % to 34-35 %:
+  they pay for a bleed they do not have. That is section 11's first miss, now larger, and section 13's `six` and `none` are the
+  answers to it. The pairs inside 45-55 % go from 29 to 20 of 325.
+
+**The loop took one step too many.** `Calibrate` (over any knobs) broke off once settled, but only after moving every knob again. For
+Nix that last step was 1.044 to 1.037, and 50.7 % became 46.8 %. It now answers with the pass that read nearest even. Section
+11's coefficients carry such a last step, so section 13 reads its proposals against `base`: v4 through the mended loop, no option.
