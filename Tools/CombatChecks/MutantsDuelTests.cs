@@ -325,5 +325,98 @@ namespace Cryptforge.Tests
             Assert.That((health - Lane.Get<int>(lane.B, "Health"), Lane.Get<int>(lane.B, "Ward"), Lane.Get<int>(lane.A, "PendingStacks")),
                 Is.EqualTo((0, 2, 2)));
         }
+
+        // Act and StepMines: a blow that is no crit leaves nothing in the crits' credit, also on a foe with no armour.
+        [Test]
+        public void APlainBlowIsNoCrit()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            var strike = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Vanguard));
+            Lane.Set(strike.B, "X", Lane.Get<long>(strike.A, "X"));
+            Lane.Set(strike.A, "CritPermille", 0);
+            Lane.Set(strike.A, "Cooldowns", new[] { 1000, 1000, 1000 });
+            Lane.Set(strike.A, "Progress", (long)Lane.Get<int>(strike.A, "IntervalTicks") * 10_000);
+            strike.Tick("Act", strike.A, strike.B, 1);
+            strike.Tick("Land", strike.B, strike.A, 1);
+            DuelTally tally = Lane.Get<DuelTally>(strike.A, "Tally");
+            Assert.That((tally.Weapon, tally.Crit), Is.EqualTo(((long)Lane.Get<int>(strike.A, "Damage"), 0L)));
+
+            var mine = new Lane(Bare(rules, ArenaRules.Vanguard, ArenaRules.EmberMines), Bare(rules, ArenaRules.Vanguard));
+            mine.Tick("Lay", mine.A, mine.B, 0);
+            for (int i = 0; i < DuelRules.MineArmTicks; i++)
+            {
+                Assert.That(Lane.Get<int>(mine.A, "OutCount"), Is.Zero, "not armed yet");
+                mine.Call("StepMines", mine.A, mine.B);
+            }
+            mine.Tick("Land", mine.B, mine.A, 1);
+            tally = Lane.Get<DuelTally>(mine.A, "Tally");
+            Assert.That((tally.Dealt[(int)ArenaEffect.Mines], tally.Crit), Is.EqualTo(((long)Lane.Get<int>(mine.A, "Damage"), 0L)));
+        }
+
+        // Wound: a wound that joins a bleed keeps the bleed's clock however many payments are left, the last one too; in the
+        // fights Nix always wounds again long before the last.
+        [Test]
+        public void AWoundKeepsTheClockAtEveryPayment()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            for (int left = 1; left <= DuelRules.BleedPayments; left++)
+            {
+                var lane = new Lane(Bare(rules, ArenaRules.Riftblade), Bare(rules, ArenaRules.Vanguard));
+                Lane.Set(lane.B, "BleedPool", 1_000 * left);
+                Lane.Set(lane.B, "BleedLeft", left);
+                Lane.Set(lane.B, "BleedClock", 17);
+                lane.Wound(lane.B, lane.A, 500);
+                Assert.That((Lane.Get<int>(lane.B, "BleedPool"), Lane.Get<int>(lane.B, "BleedLeft"), Lane.Get<int>(lane.B, "BleedClock")),
+                    Is.EqualTo((1_000 * left + 500, DuelRules.BleedPayments, 17)), $"{left} payments left");
+            }
+        }
+
+        // Land: Phase Dash's guard and Mirror Riposte turn a blow through their last tick, and none after it: no damage, no
+        // pin, no daze, no slow and no ember. A burn's or a bleed's tick is never turned.
+        [TestCase("DashTurnTicks")]
+        [TestCase("RiposteTicks")]
+        public void ATurnHoldsThroughItsLastTick(string guard)
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            foreach (DuelEventKind kind in new[] { DuelEventKind.Strike, DuelEventKind.Burn, DuelEventKind.Bleed })
+            for (int ticks = 0; ticks <= 1; ticks++)
+            {
+                var lane = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Riftblade));
+                Lane.Set(lane.B, guard, ticks);
+                bool turned = ticks > 0 && kind == DuelEventKind.Strike;
+                ArenaEffect source = kind == DuelEventKind.Burn ? ArenaEffect.EmberBurn : kind == DuelEventKind.Bleed ? ArenaEffect.Bleed : ArenaEffect.Weapon;
+                lane.Call("Queue", lane.A, source, kind, -1, 1_000, 0, false, 0, 0, true);
+                object blow = ((Array)lane.A.GetType().GetField("Out").GetValue(lane.A)).GetValue(0);
+                Lane.Set(blow, "Pin", true);
+                Lane.Set(blow, "Ember", true);
+                Lane.Set(blow, "SlowTicks", 9);
+                Lane.Set(blow, "SlowPermille", 300);
+                int health = Lane.Get<int>(lane.B, "Health");
+                lane.Tick("Land", lane.B, lane.A, 1);
+                string what = $"{guard} {ticks}, {kind}";
+                Assert.That(health - Lane.Get<int>(lane.B, "Health"), Is.EqualTo(turned ? 0 : 1_000), what);
+                Assert.That((Lane.Get<bool>(lane.B, "PendingPin"), Lane.Get<int>(lane.B, "PendingStun"), Lane.Get<int>(lane.B, "PendingSlowTicks"),
+                    Lane.Get<int>(lane.B, "PendingStacks")), Is.EqualTo(turned ? (false, 0, 0, 0) : (true, DuelRules.PinDazeTicks, 9, 1)), what);
+                Assert.That(lane.Log.Events.Count(e => e.Kind == DuelEventKind.Turned), Is.EqualTo(turned ? 1 : 0), what);
+            }
+        }
+
+        // Act: a side dazed for one more tick neither swings nor casts in it, and its skills' clocks run on.
+        [Test]
+        public void ADazeHoldsThroughItsLastTick()
+        {
+            ArenaRules rules = ArenaRules.Current;
+            foreach (int ticks in new[] { 1, 0 })
+            {
+                var lane = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Vanguard));
+                Lane.Set(lane.B, "X", Lane.Get<long>(lane.A, "X"));
+                Lane.Set(lane.A, "Progress", (long)Lane.Get<int>(lane.A, "IntervalTicks") * 10_000);
+                Lane.Set(lane.A, "Cooldowns", new[] { 5, 1, 9 });
+                Lane.Set(lane.A, "StunTicks", ticks);
+                lane.Tick("Act", lane.A, lane.B, 1);
+                Assert.That(Lane.Get<int>(lane.A, "OutCount"), Is.EqualTo(1 - ticks));
+                Assert.That(Lane.Get<int[]>(lane.A, "Cooldowns"), Is.EqualTo(new[] { 4, 0, 8 }));
+            }
+        }
     }
 }
