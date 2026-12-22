@@ -145,7 +145,8 @@ for clip, motion in HERO['clips'].items():
             canvas = stone(CELL)
             shadow(canvas, (CELL[0] / 2, PIVOT_Y), PPU)
             paste(canvas, sprite, (CELL[0] / 2, PIVOT_Y))
-            images.append(canvas.resize((CELL[0] * 2, CELL[1] * 2), Image.NEAREST).convert('RGB'))
+            images.append(canvas.resize((CELL[0] * 2, CELL[1] * 2), Image.NEAREST).convert('RGB').quantize(
+                256, Image.Quantize.MAXCOVERAGE))       # a median cut drops the few ember texels
         images[0].save(OUT / ('gif-%s-%s.gif' % (clip, FACINGS[f])), save_all=True, append_images=images[1:],
                        duration=[round(ms / 10) * 10 for _, ms in shown], loop=0, disposal=1)
 
