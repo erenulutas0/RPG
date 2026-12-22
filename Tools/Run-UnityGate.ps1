@@ -34,16 +34,22 @@ foreach ($project in $PlayModeProjects) {
   if ($LASTEXITCODE -ne 0) { throw "$project could not be moved to $sha." }
 }
 
-# Every PlayMode test class of the sources, spread over the parts, the longest first.
+# Every PlayMode test class of the sources, spread over the parts, the longest first. A fixture marked [Explicit] is for running by
+# hand, and to name it is to run it: a soak or a measurement plays for hours. They are left out by name.
 $classes = @()
+$byHand = @()
 foreach ($file in Get-ChildItem "$root/Assets/_Project/Tests/PlayMode" -Recurse -Filter *.cs) {
   $text = [System.IO.File]::ReadAllText($file.FullName)
   if ($text -notmatch '\[(Unity)?Test(Case)?\b|\[TestCase|\[UnityTest') { continue }
   $space = [regex]::Match($text, '(?m)^\s*namespace\s+([\w.]+)').Groups[1].Value
   # A file's fixtures: every top-level class that is not static; helpers without tests simply match nothing.
-  foreach ($m in [regex]::Matches($text, '(?m)^    public\s+(?:sealed\s+|partial\s+)*class\s+(\w+)')) { $classes += "$space.$($m.Groups[1].Value)" }
+  foreach ($m in [regex]::Matches($text, '(?m)^(?<marks>(?:    \[.*\]\s*?\n)*)    public\s+(?:sealed\s+|partial\s+)*class\s+(?<name>\w+)')) {
+    $name = "$space.$($m.Groups['name'].Value)"
+    if ($m.Groups['marks'].Value -match '\bExplicit\b') { $byHand += $name } else { $classes += $name }
+  }
 }
-$classes = @($classes | Sort-Object -Unique)
+$classes = @($classes | Where-Object { $_ -notin $byHand } | Sort-Object -Unique)
+if ($byHand) { Write-Output "left out, for running by hand: $((@($byHand | Sort-Object -Unique) -replace '^.*\.') -join ', ')" }
 $times = @{}
 if (Test-Path "$out/playmode-times.json") { $times = Get-Content "$out/playmode-times.json" -Raw | ConvertFrom-Json -AsHashtable }
 # These write the language or the sound setting into PlayerPrefs, which every checkout on this machine shares, and the
