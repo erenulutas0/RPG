@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Cryptforge.Core;
 using Cryptforge.Save;
@@ -24,6 +25,8 @@ namespace Cryptforge.Tests
             // Every scene test starts its run at once, as before the map choice (MapChoiceView); the map choice's own tests
             // delete this. No map chosen by an earlier test carries into this one either.
             File.WriteAllText(DevelopmentStart.MapChoicePath, "off");
+            foreach (string path in ShippedPaths)
+                File.WriteAllText(path, "off");
             RunStartRequest.Clear();
             // No profile, arena or achievement save an earlier test could not write carries into this one either.
             UnsavedProfile.Clear();
@@ -32,6 +35,22 @@ namespace Cryptforge.Tests
             TrialStore.ForgetUnsaved();
             if (seed != null)
                 new ProfileStore(Folder).Save(seed);
+        }
+
+        // What has shipped since most scene tests were written (docs/95, DevelopmentStart.Shipped). Begin holds each one off, so
+        // a test older than the feature keeps the game it pins; a test of the feature writes "on" over it, or calls AsShipped.
+        public static IReadOnlyList<string> ShippedPaths => new[]
+        {
+            DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath, DevelopmentStart.SettingsPath,
+            DevelopmentStart.RiftbladePath, DevelopmentStart.BastionPath, DevelopmentStart.VoltwrightPath, DevelopmentStart.BeaconkeeperPath,
+            DevelopmentStart.SharedWeaponsPath, DevelopmentStart.FloorsFourFivePath
+        };
+
+        // After Begin: no development file at all, so the scene starts as a player's does.
+        public static void AsShipped()
+        {
+            foreach (string path in Directory.GetFiles(Path.GetDirectoryName(DevelopmentStart.RegionPreviewPath)))
+                File.Delete(path);
         }
 
         // Starts the run's hero with this weapon instead of its own (development/start-weapon.txt), after Begin: every

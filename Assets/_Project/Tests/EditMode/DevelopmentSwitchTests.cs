@@ -36,8 +36,9 @@ namespace Cryptforge.Tests
                 Directory.Delete(_folder, true);
         }
 
-        // Every file a device session sets, each to a value its switch acts on: the run a release build starts is a
-        // player's all the same - the map choice, the foundry, the authored floor, a fresh seed, skill 1 alone.
+        // Every file a device session sets, each to a value its switch acts on ("off" for what has shipped, docs/95): the run a
+        // release build starts is a player's all the same - the map choice, the foundry, the authored floor, a fresh seed, skill
+        // 1 alone, the six heroes, floors 4 and 5.
         [Test]
         public void AReleaseBuildIgnoresEveryDevelopmentFileTheGateArrivalIncluded()
         {
@@ -59,18 +60,20 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.NewFloorPath, "observatory");
                 Write(DevelopmentStart.WeaponRosterPath, "on");
                 Write(DevelopmentStart.HeroPath, "hero_ilya");
-                Write(DevelopmentStart.RiftbladePath, "on");
-                Write(DevelopmentStart.BastionPath, "on");
-                Write(DevelopmentStart.VoltwrightPath, "on");
-                Write(DevelopmentStart.BeaconkeeperPath, "on");
+                Write(DevelopmentStart.RiftbladePath, "off");
+                Write(DevelopmentStart.BastionPath, "off");
+                Write(DevelopmentStart.VoltwrightPath, "off");
+                Write(DevelopmentStart.BeaconkeeperPath, "off");
+                Write(DevelopmentStart.FloorsFourFivePath, "off");
                 Write(DevelopmentStart.ProgressionPath, "on");
-                Write(DevelopmentStart.SharedWeaponsPath, "on");
+                Write(DevelopmentStart.SharedWeaponsPath, "off");
+                Write(DevelopmentStart.ResumePath, "off");
                 Write(DevelopmentStart.FirstRunPath, "new 1");
                 Write(DevelopmentStart.ArenaSixHeroesPath, "on");
-                Write(DevelopmentStart.AchievementsPath, "on");
+                Write(DevelopmentStart.AchievementsPath, "off");
                 Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.SoundPath, "on");
-                Write(DevelopmentStart.SettingsPath, "on");
+                Write(DevelopmentStart.SettingsPath, "off");
                 Write(DevelopmentStart.DailyPath, "on");
                 Write(DevelopmentStart.GoalsPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
@@ -93,17 +96,19 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.JumpButton(), Is.True, "The jump probe's button (docs/62 section 13).");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.EqualTo("B"), "The open map's layout (docs/65 B4a).");
                 Assert.That(DevelopmentStart.NewFloorSwitch(), Is.EqualTo("observatory"), "The new floor (docs/66 M1).");
-                Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade on the roster (docs/46).");
+                Assert.That(DevelopmentStart.Riftblade(), Is.False, "The Riftblade off the roster (docs/46).");
                 Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
-                    Is.EqualTo((true, true, true)), "docs/69's three on the roster.");
+                    Is.EqualTo((false, false, false)), "docs/69's three off the roster.");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "The climb of four stages.");
                 Assert.That(DevelopmentStart.Progression(), Is.True, "docs/67's progression lever.");
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
-                    Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three in the pool.");
+                    Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "docs/70's three out of the pool.");
+                Assert.That(DevelopmentStart.Resume(), Is.False, "No checkpoint.");
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
-                Assert.That(DevelopmentStart.Achievements(), Is.True, "docs/76's achievements, earned and shown.");
+                Assert.That(DevelopmentStart.Achievements(), Is.False, "docs/76's achievements off.");
                 Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
                 Assert.That(DevelopmentStart.Sound(), Is.True, "The sounds.");
-                Assert.That(DevelopmentStart.Settings(), Is.True, "The settings page.");
+                Assert.That(DevelopmentStart.Settings(), Is.False, "The screens with their own rows.");
                 Assert.That(DevelopmentStart.Daily(), Is.True, "The trial of the day.");
                 Assert.That(DevelopmentStart.Goals(), Is.True, "The near goals.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
@@ -119,7 +124,8 @@ namespace Cryptforge.Tests
                     "The new player's guidance, this profile taken for a new player's.");
 
                 DevelopmentStart.DevelopmentBuildOverride = false;
-                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((false, (string)null)));
+                Assert.That((DevelopmentStart.FirstRun(), DevelopmentStart.FirstRunReplay()), Is.EqualTo((true, (string)null)),
+                    "The guidance has shipped; nobody is taken for a new player by a file.");
                 Assert.That(DevelopmentStart.GateArrival(), Is.False, "No arrival in a release build.");
                 Assert.That(DevelopmentStart.OffersMapChoice(), Is.True, "A release build's run starts on the map choice.");
                 Assert.That((DevelopmentStart.Autopilot(), DevelopmentStart.AutopilotMode()), Is.EqualTo((false, string.Empty)));
@@ -132,21 +138,23 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.JumpButton(), Is.False, "No jump button, and no jump, in a release build.");
                 Assert.That(DevelopmentStart.OpenMapSwitch(), Is.Null, "No open map in a release build.");
                 Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "No new floor in a release build.");
-                Assert.That(DevelopmentStart.Riftblade(), Is.False, "No Riftblade in a release build: the two heroes as shipped.");
+                // What has shipped (docs/95 decisions 10, 12, 13, 15 and 24): on, though each file says "off".
+                Assert.That(DevelopmentStart.Riftblade(), Is.True, "The Riftblade ships.");
                 Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
-                    Is.EqualTo((false, false, false)), "None of docs/69's three in a release build.");
+                    Is.EqualTo((true, true, true)), "docs/69's three ship.");
                 for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
-                    Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.False, DevelopmentStart.DevelopmentHeroResourcePaths[i]);
-                Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
+                    Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.True, DevelopmentStart.DevelopmentHeroResourcePaths[i]);
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "Floors 4 and 5 ship.");
                 Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
-                    Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "The shipped pool in a release build.");
+                    Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "docs/70's three ship with them.");
+                Assert.That((DevelopmentStart.Resume(), DevelopmentStart.Achievements(), DevelopmentStart.Settings()),
+                    Is.EqualTo((true, true, true)), "So do the kept climb, the achievements and the settings page.");
+                Assert.That(DevelopmentStart.Progression(), Is.False, "No progression lever in a release build: today's game.");
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.False, "The shipped arena's table in a release build.");
-                Assert.That(DevelopmentStart.Achievements(), Is.False, "No achievements in a release build.");
                 Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
                     Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
                 Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
                 Assert.That(DevelopmentStart.Sound(), Is.False, "A release build is as silent as it shipped.");
-                Assert.That(DevelopmentStart.Settings(), Is.False, "And has the pause overlay it shipped with.");
                 Assert.That(DevelopmentStart.Daily(), Is.False, "No trial of the day in a release build.");
                 Assert.That(DevelopmentStart.Goals(), Is.False, "And the result screen.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
@@ -226,17 +234,17 @@ namespace Cryptforge.Tests
             Assert.That(DevelopmentStart.NewFloorSwitch(), Is.Null, "A release build ignores it.");
         }
 
-        // docs/46's nix.txt: any text in it but "off" puts the Riftblade on the roster; no file, nothing in it or "off" leaves
-        // the two heroes as shipped. Its definition is where the roster loads it from, with its own numbers.
+        // docs/46's Riftblade has shipped (docs/95): it is on the roster until nix.txt says "off", and in a release build whatever
+        // the file says. Its definition is where the roster loads it from, with its own numbers.
         [TestCase("on", true)]
         [TestCase("nix", true)]
-        [TestCase("  yes \n", true)]
+        [TestCase("   ", true)]
         [TestCase("off", false)]
-        [TestCase("   ", false)]
-        public void TheRiftbladesFilePutsItOnTheRoster(string text, bool on)
+        [TestCase("  off \n", false)]
+        public void TheRiftbladeIsOnTheRosterUntilItsFileSaysOff(string text, bool on)
         {
             DevelopmentStart.DevelopmentBuildOverride = true;
-            Assert.That(DevelopmentStart.Riftblade(), Is.False, "No file, no Riftblade.");
+            Assert.That(DevelopmentStart.Riftblade(), Is.True, "No file, the Riftblade.");
             Write(DevelopmentStart.RiftbladePath, text);
             Assert.That(DevelopmentStart.Riftblade(), Is.EqualTo(on));
             Assert.That(Path.GetFileName(DevelopmentStart.RiftbladePath), Is.EqualTo("nix.txt"));
@@ -245,7 +253,7 @@ namespace Cryptforge.Tests
             Assert.That((riftblade.Id, riftblade.MaximumHealth, riftblade.Passive), Is.EqualTo(("hero_riftblade", 85f,
                 HeroPassive.QuicksilverStride)));
             DevelopmentStart.DevelopmentBuildOverride = false;
-            Assert.That(DevelopmentStart.Riftblade(), Is.False, "A release build ignores it.");
+            Assert.That(DevelopmentStart.Riftblade(), Is.True, "A release build ignores it.");
         }
 
         // docs/67's progression.txt: any text in it but "off" turns the progression lever on; no file, nothing in it or "off"
@@ -265,30 +273,29 @@ namespace Cryptforge.Tests
             Assert.That(DevelopmentStart.Progression(), Is.False, "A release build ignores it.");
         }
 
-        // docs/69's three new heroes, a file each (2026-12-07): any text in it but "off" puts that hero on the roster - and that
-        // hero alone; no file, nothing in it or "off" leaves the roster as shipped. Its definition is where the roster loads it
-        // from (Resources/DevelopmentHeroes), with docs/69's numbers; a release build ignores the file.
+        // docs/69's three new heroes have shipped (docs/95), a file each: "off" in it takes that hero off the roster, and that hero
+        // alone; no file, nothing in it or any other text leaves it there. Its definition is where the roster loads it from
+        // (Resources/DevelopmentHeroes), with docs/69's numbers; a release build ignores the file.
         [TestCase("bastion.txt", "on", true)]
-        [TestCase("bastion.txt", "orr", true)]
         [TestCase("bastion.txt", "off", false)]
-        [TestCase("voltwright.txt", "  yes \n", true)]
-        [TestCase("voltwright.txt", "   ", false)]
+        [TestCase("voltwright.txt", "  off \n", false)]
+        [TestCase("voltwright.txt", "   ", true)]
         [TestCase("beaconkeeper.txt", "on", true)]
         [TestCase("beaconkeeper.txt", "off", false)]
-        public void EachNewHerosFilePutsItOnTheRoster(string file, string text, bool on)
+        public void EachNewHeroIsOnTheRosterUntilItsFileSaysOff(string file, string text, bool on)
         {
             DevelopmentStart.DevelopmentBuildOverride = true;
             int index = file == DevelopmentStart.BastionFileName ? 1 : file == DevelopmentStart.VoltwrightFileName ? 2 : 3;
             for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
-                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.False, "No file, no hero: " + i);
+                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.True, "No file, every hero: " + i);
             string path = index == 1 ? DevelopmentStart.BastionPath
                 : index == 2 ? DevelopmentStart.VoltwrightPath : DevelopmentStart.BeaconkeeperPath;
             Assert.That(Path.GetFileName(path), Is.EqualTo(file));
             Write(path, text);
             for (int i = 0; i < DevelopmentStart.DevelopmentHeroResourcePaths.Length; i++)
-                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.EqualTo(on && i == index), "this hero's file, this hero alone: " + i);
+                Assert.That(DevelopmentStart.DevelopmentHeroOn(i), Is.EqualTo(on || i != index), "this hero's file, this hero alone: " + i);
             Assert.That((DevelopmentStart.Bastion(), DevelopmentStart.Voltwright(), DevelopmentStart.Beaconkeeper()),
-                Is.EqualTo((on && index == 1, on && index == 2, on && index == 3)));
+                Is.EqualTo((on || index != 1, on || index != 2, on || index != 3)));
             string resource = DevelopmentStart.DevelopmentHeroResourcePaths[index];
             var hero = Resources.Load<HeroDefinition>(resource);
             Assert.That(hero, Is.Not.Null, "Resources/" + resource);
@@ -297,29 +304,23 @@ namespace Cryptforge.Tests
                 : index == 2 ? ("hero_voltwright", 80f, HeroPassive.Conductive) : ("hero_beaconkeeper", 90f, HeroPassive.Beacon);
             Assert.That((hero.Id, hero.MaximumHealth, hero.Passive), Is.EqualTo(expected));
             DevelopmentStart.DevelopmentBuildOverride = false;
-            Assert.That(DevelopmentStart.DevelopmentHeroOn(index), Is.False, "A release build ignores it.");
+            Assert.That(DevelopmentStart.DevelopmentHeroOn(index), Is.True, "A release build ignores it.");
         }
 
-        // docs/70's shared-weapons.txt (built in the scene 2026-12-07): any text in it but "off" puts the Gravity Anvil, Ember
-        // Mines and the Searing Lance in the pool - SharedWeaponPool's Always, whatever the roster; no file, nothing in it or
-        // "off" is Never, the shipped pool, even with all three new heroes on the roster (their signatures then empty it, as
-        // docs/69 11.1 says). The pool is SharedWeaponPool.Pool over the scene's order; a release build ignores the file.
+        // docs/70's three shared weapons have shipped (docs/95): the Gravity Anvil, Ember Mines and the Searing Lance are in the
+        // pool - SharedWeaponPool's Always, whatever the roster - until shared-weapons.txt says "off", which is Never: the older
+        // pool, even with all three new heroes on the roster (their signatures then empty it, as docs/69 11.1 says). The pool is
+        // SharedWeaponPool.Pool over the scene's order; a release build ignores the file.
         [TestCase("on", true)]
-        [TestCase("anvil", true)]
-        [TestCase("  yes \n", true)]
+        [TestCase("   ", true)]
         [TestCase("off", false)]
-        [TestCase("   ", false)]
-        public void TheSharedWeaponsFilePutsTheThreeInThePool(string text, bool on)
+        [TestCase("  off \n", false)]
+        public void TheThreeSharedWeaponsAreInThePoolUntilTheirFileSaysOff(string text, bool on)
         {
             DevelopmentStart.DevelopmentBuildOverride = true;
-            Assert.That(DevelopmentStart.SharedWeapons(), Is.False, "No file, the shipped pool.");
-            Assert.That(DevelopmentStart.SharedWeaponsWhen(), Is.EqualTo(Cryptforge.Progression.SharedWeaponsJoin.Never));
-            Write(DevelopmentStart.BastionPath, "on");
-            Write(DevelopmentStart.VoltwrightPath, "on");
-            Write(DevelopmentStart.BeaconkeeperPath, "on");
+            Assert.That(DevelopmentStart.SharedWeapons(), Is.True, "No file, all of them.");
+            Assert.That(DevelopmentStart.SharedWeaponsWhen(), Is.EqualTo(Cryptforge.Progression.SharedWeaponsJoin.Always));
             string[] six = { "hero_vanguard", "hero_cinder_arcanist", "hero_bastion", "hero_voltwright", "hero_beaconkeeper" };
-            Assert.That(Cryptforge.Progression.SharedWeaponPool.Joins(DevelopmentStart.SharedWeaponsWhen(), six), Is.False,
-                "The three heroes' files alone leave the shipped pool.");
             Write(DevelopmentStart.SharedWeaponsPath, text);
             Assert.That(Path.GetFileName(DevelopmentStart.SharedWeaponsPath), Is.EqualTo("shared-weapons.txt"));
             Assert.That(DevelopmentStart.SharedWeapons(), Is.EqualTo(on));
@@ -331,11 +332,11 @@ namespace Cryptforge.Tests
                 new[] { "hero_vanguard", "hero_cinder_arcanist" }), Is.EqualTo(on), "And on the shipped roster.");
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That((DevelopmentStart.SharedWeapons(), DevelopmentStart.SharedWeaponsWhen()),
-                Is.EqualTo((false, Cryptforge.Progression.SharedWeaponsJoin.Never)), "A release build ignores it.");
+                Is.EqualTo((true, Cryptforge.Progression.SharedWeaponsJoin.Always)), "A release build ignores it.");
         }
 
-        // docs/73 task 68: a development hero's definition is found by its id for its art, its switch on or off (none is on
-        // here), and no other id names one: the arena then falls back to the painted Vanguard.
+        // docs/73 task 68: a development hero's definition is found by its id for its art, its switch on or off, and no other id
+        // names one: the arena then falls back to the painted Vanguard.
         [Test]
         public void ADevelopmentHerosDefinitionIsFoundByItsId()
         {
@@ -392,22 +393,44 @@ namespace Cryptforge.Tests
             Assert.That(DevelopmentStart.HudClear(), Is.False, "A release build ignores it.");
         }
 
-        // docs/55 section 11.5's arena.txt, behind the one gate since 2026-12-22, and docs/75's resume.txt: a release build
-        // answers as if neither were there.
+        // docs/55 section 11.5's arena.txt, behind the one gate since 2026-12-22: a release build answers as if it were not there.
         [Test]
-        public void TheArenasEntryAndTheResumeFileAreIgnoredByAReleaseBuild()
+        public void TheArenasEntryIsIgnoredByAReleaseBuild()
         {
             DevelopmentStart.DevelopmentBuildOverride = true;
-            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.Resume()), Is.EqualTo((false, false)), "No files.");
+            Assert.That(UI.ArenaDevelopmentEntry.Requested(out _), Is.False, "No file.");
             Write(DevelopmentStart.ArenaEntryPath, "Open now");
-            Write(DevelopmentStart.ResumePath, "on");
             Assert.That(Path.GetFileName(DevelopmentStart.ArenaEntryPath), Is.EqualTo("arena.txt"));
             Assert.That(UI.ArenaDevelopmentEntry.Requested(out Cryptforge.Arena.ArenaMode mode), Is.True);
             Assert.That(mode, Is.EqualTo(Cryptforge.Arena.ArenaMode.Open));
-            Assert.That(DevelopmentStart.Resume(), Is.True);
             DevelopmentStart.DevelopmentBuildOverride = false;
-            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.ArenaEntry(), DevelopmentStart.Resume()),
-                Is.EqualTo((false, (string)null, false)));
+            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.ArenaEntry()), Is.EqualTo((false, (string)null)));
+        }
+
+        // docs/95's other four: the kept climb (resume.txt), the new player's guidance (first-run.txt), the achievements
+        // (achievements.txt) and the settings page (settings.txt) are on until their file says "off", in a release build always.
+        [TestCase("on", true)]
+        [TestCase("   ", true)]
+        [TestCase("off", false)]
+        public void WhatHasShippedIsOnUntilItsFileSaysOff(string text, bool on)
+        {
+            (string Path, string File, System.Func<bool> Answer)[] shipped =
+            {
+                (DevelopmentStart.ResumePath, "resume.txt", DevelopmentStart.Resume),
+                (DevelopmentStart.FirstRunPath, "first-run.txt", DevelopmentStart.FirstRun),
+                (DevelopmentStart.AchievementsPath, "achievements.txt", DevelopmentStart.Achievements),
+                (DevelopmentStart.SettingsPath, "settings.txt", DevelopmentStart.Settings)
+            };
+            foreach ((string path, string file, System.Func<bool> answer) in shipped)
+            {
+                DevelopmentStart.DevelopmentBuildOverride = true;
+                Assert.That(answer(), Is.True, "No file: " + file);
+                Write(path, text);
+                Assert.That(Path.GetFileName(path), Is.EqualTo(file));
+                Assert.That(answer(), Is.EqualTo(on), file);
+                DevelopmentStart.DevelopmentBuildOverride = false;
+                Assert.That(answer(), Is.True, "A release build ignores " + file);
+            }
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

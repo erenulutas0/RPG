@@ -23,6 +23,12 @@ namespace Cryptforge.Core
     // development build they build no path and read nothing, so a release build answers every switch as if the folder were
     // empty, whatever a development APK installed before it left there. A switch added later is behind the gate without
     // asking for it (gate-arrival.txt was the one switch that forgot its own test, until 2026-12-04).
+    //
+    // Some of them have shipped (Shipped below; docs/95, the owner's decisions of 2026-12-22): what they switch is part of the
+    // game every build plays, a release build's included, and the file is there to take it away again - "off" as its first
+    // line, in the Editor and a development build only - for comparisons, and for the scene tests older than the feature
+    // (TestProfile.Begin). They are the interrupted climb, the new player's guidance, the achievements, the settings page, the
+    // four new heroes with docs/70's three shared weapons, and floors 4 and 5.
     public static class DevelopmentStart
     {
         public const string FolderName = "development";
@@ -145,16 +151,17 @@ namespace Cryptforge.Core
         // Warden out of its gate; floor 2 on as shipped. It takes precedence over open-map.txt and outworks.txt. Only the
         // Editor and a development build look; nothing without the file (nor with an empty one), so a release build, the
         // default batch and the simulation play the shipped floor.
-        // docs/71 M3, the new floors placed as floors 4 and 5 (docs/66 M3): any text in it but "off" has a run on the foundry
-        // that begins on the authored Descent climb six stages - floors 1-3 on the court as shipped, the Choir of Gears as
-        // floor 4, the Ashen Observatory as floor 5 (each on its map with its rule, the Warden standing in at its gate), then
-        // the Final Swarm as floor 6, raised to its new height - and the map choice offer the two new floors once reached
-        // (FloorDefinition.PlacedNextFloor, EncounterController.PlacesNewFloors). It takes precedence over new-floor.txt,
-        // open-map.txt and outworks.txt: floors 1-3 play as shipped. Only the Editor and a development build look; nothing
-        // without the file, so a release build, the default batch and the simulation play the shipped climb.
+        // docs/71 M3, the new floors placed as floors 4 and 5 (docs/66 M3), shipped (docs/95 decision 24): a run on the foundry
+        // that begins on the authored Descent climbs six stages - floors 1-3 on the court, the Choir of Gears as floor 4, the
+        // Ashen Observatory as floor 5 (each on its map with its rule and its boss at its gate), then the Final Swarm as
+        // floor 6, raised to its new height - and the map choice offers the two new floors once reached
+        // (FloorDefinition.PlacedNextFloor, EncounterController.PlacesNewFloors). "off" in the file is the climb of four
+        // stages. With no file the ground another file names for floor 1 - new-floor.txt, open-map.txt, outworks.txt - comes
+        // before it and the run is that file's; any other text in this one puts the six stages before those.
         public const string FloorsFourFiveFileName = "floors-4-5.txt";
         public static string FloorsFourFivePath => PathOf(FloorsFourFiveFileName);
-        public static bool FloorsFourFive() => FoundryRegion() && SwitchOn(FloorsFourFiveFileName);
+        public static bool FloorsFourFive() => FoundryRegion() && Shipped(FloorsFourFiveFileName) &&
+            (SwitchOn(FloorsFourFiveFileName) || (NewFloorSwitch() == null && OpenMapSwitch() == null && !Outworks()));
 
         public const string NewFloorFileName = "new-floor.txt";
         public static string NewFloorPath => PathOf(NewFloorFileName);
@@ -185,25 +192,21 @@ namespace Cryptforge.Core
         public static string HeroPath => PathOf(HeroFileName);
         public static string HeroId() => ReadFirstLine(HeroFileName);
 
-        // docs/46's third hero, the Riftblade (Nix Vane), built 2026-12-06 behind this switch alone: any text in it but "off"
-        // puts the Riftblade on the roster - the hero choice on the forge and the map choice's hero cards show it third, it
-        // may be played whether or not it is unlocked (a development build opens every hero), and hero.txt may name it
-        // (hero_riftblade). Its definition loads from Resources/RiftbladeResourcePath only then. Only the Editor and a
-        // development build look; nothing without the file, so a release build and the default batch play the two heroes
-        // as shipped, whatever the folder holds.
+        // docs/46's third hero, the Riftblade (Nix Vane), shipped (docs/95 decision 24): it is on the roster - the hero choice
+        // on the forge and the map choice's hero cards show it third, locked until its own unlock is won (a development build
+        // opens every hero), and hero.txt may name it (hero_riftblade). Its definition loads from Resources/RiftbladeResourcePath
+        // only while it is. "off" in the file takes it off the roster.
         public const string RiftbladeFileName = "nix.txt";
         public const string RiftbladeResourcePath = "DevelopmentHeroes/Hero_Riftblade";
         public static string RiftbladePath => PathOf(RiftbladeFileName);
-        public static bool Riftblade() => SwitchOn(RiftbladeFileName);
+        public static bool Riftblade() => Shipped(RiftbladeFileName);
 
-        // docs/69's three new heroes, built in the scene 2026-12-07 behind a switch each, as the Riftblade (the lead's call:
-        // the owner tries one at a time until the new shared weapons exist): any text in the file but "off" puts the hero on
-        // the roster after the Riftblade's place - the Bastion Orr Bramm (bastion.txt), the Voltwright Tess Coil
-        // (voltwright.txt), the Beaconkeeper Sable Quill (beaconkeeper.txt) - so the forge's chooser and the map choice show
-        // it, hero.txt may name it (hero_bastion, hero_voltwright, hero_beaconkeeper), it may be played locked or not, and its
-        // signature weapon becomes a signature (WeaponRoster.Signatures: it leaves every other hero's cards). Its definition
-        // loads from Resources/<its resource path> only then. Only the Editor and a development build look; nothing without
-        // the files, so a release build and the default batch play the heroes as shipped, whatever the folder holds.
+        // docs/69's three new heroes, shipped with the Riftblade (docs/95 decision 24) and a file each: they stand on the roster
+        // after its place - the Bastion Orr Bramm (bastion.txt), the Voltwright Tess Coil (voltwright.txt), the Beaconkeeper
+        // Sable Quill (beaconkeeper.txt) - so the forge's chooser and the map choice show them, each locked until its own feat
+        // is done, hero.txt may name them (hero_bastion, hero_voltwright, hero_beaconkeeper), and each one's signature weapon
+        // is a signature (WeaponRoster.Signatures: it leaves every other hero's cards). A definition loads from
+        // Resources/<its resource path> only while its hero is on the roster. "off" in a file takes that hero off it.
         public const string BastionFileName = "bastion.txt";
         public const string VoltwrightFileName = "voltwright.txt";
         public const string BeaconkeeperFileName = "beaconkeeper.txt";
@@ -213,9 +216,9 @@ namespace Cryptforge.Core
         public static string BastionPath => PathOf(BastionFileName);
         public static string VoltwrightPath => PathOf(VoltwrightFileName);
         public static string BeaconkeeperPath => PathOf(BeaconkeeperFileName);
-        public static bool Bastion() => SwitchOn(BastionFileName);
-        public static bool Voltwright() => SwitchOn(VoltwrightFileName);
-        public static bool Beaconkeeper() => SwitchOn(BeaconkeeperFileName);
+        public static bool Bastion() => Shipped(BastionFileName);
+        public static bool Voltwright() => Shipped(VoltwrightFileName);
+        public static bool Beaconkeeper() => Shipped(BeaconkeeperFileName);
 
         // The development heroes in the roster's order after the scene's own (CombatSetup.Roster): the Riftblade, then
         // docs/69's three; each with its switch and its definition's place in Resources.
@@ -255,37 +258,34 @@ namespace Cryptforge.Core
             }
         }
 
-        // docs/70's three new shared weapons, built in the scene 2026-12-07 behind this switch: any text in it but "off" puts
-        // the Gravity Anvil, Ember Mines and the Searing Lance in the roster's shared pool after the shipped weapons
-        // (SharedWeaponPool, the simulation's FoundryLevers.SharedWeapons body: Always while it is on, Never without it), so
-        // every hero's cards may hand them over - with bastion.txt, voltwright.txt and beaconkeeper.txt, the six-hero roster
-        // docs/70 measured. Only the Editor and a development build look; nothing without the file, so a release build, the
-        // default batch and the simulation play the shipped pool.
-        // docs/75 section 9: any text in it but "off" writes the climb's checkpoint at every Descend and clears it as a run
-        // starts and ends (ClimbCheckpoints), and a start that finds one goes on with that climb (section 11). Where the map
-        // choice would open the player is asked first (ResumeOfferView, section 15). Only the Editor and a development build
-        // look; nothing without the file, so a release build writes no checkpoint and shows no offer.
+        // docs/75 section 9, shipped (docs/95 decision 10): every Descend writes the climb's checkpoint, a run's start and its
+        // end clear it (ClimbCheckpoints), and a start that finds one goes on with that climb (section 11). Where the map
+        // choice would open the player is asked first (ResumeOfferView, section 15). "off" in the file: no checkpoint, no offer.
         public const string ResumeFileName = "resume.txt";
         public static string ResumePath => PathOf(ResumeFileName);
-        public static bool Resume() => SwitchOn(ResumeFileName);
+        public static bool Resume() => Shipped(ResumeFileName);
 
-        // The new player's guidance (FirstRunGuide, the first-ten-minutes review of 2026-12-17): any text in it but "off"
-        // turns it on - the hints of a new profile's first runs, its first launch without the map choice, the stop cards'
-        // risk line and the first result's pointer. A text that begins with "new" ("new 1", "new 2") also takes this profile
-        // for a new player's, once for each distinct text, so the guidance can be looked at on a phone that has long been
-        // played. Only the Editor and a development build look; nothing without the file.
+        // The new player's guidance (FirstRunGuide, the first-ten-minutes review of 2026-12-17), shipped (docs/95 decision 12):
+        // the hints of a new profile's first runs, its first launch without the map choice, the stop cards' risk line and the
+        // first result's pointer. "off" in the file turns it off; a text that begins with "new" ("new 1", "new 2") takes this
+        // profile for a new player's, once for each distinct text, so the guidance can be looked at on a phone that has long
+        // been played.
         public const string FirstRunFileName = "first-run.txt";
         public static string FirstRunPath => PathOf(FirstRunFileName);
-        public static bool FirstRun() => SwitchOn(FirstRunFileName);
+        public static bool FirstRun() => Shipped(FirstRunFileName);
         public static string FirstRunReplay()
         {
             string line = ReadFirstLine(FirstRunFileName);
             return line != null && line.StartsWith("new", StringComparison.Ordinal) ? line : null;
         }
 
+        // docs/70's three new shared weapons, shipped with the four new heroes (docs/95 decision 24: the six-hero roster docs/70
+        // and docs/77 measured): the Gravity Anvil, Ember Mines and the Searing Lance stand in the roster's shared pool after
+        // the older weapons (SharedWeaponPool, the simulation's FoundryLevers.SharedWeapons body: Always, or Never under "off"
+        // in the file), so every hero's cards may hand them over.
         public const string SharedWeaponsFileName = "shared-weapons.txt";
         public static string SharedWeaponsPath => PathOf(SharedWeaponsFileName);
-        public static bool SharedWeapons() => SwitchOn(SharedWeaponsFileName);
+        public static bool SharedWeapons() => Shipped(SharedWeaponsFileName);
         public static Cryptforge.Progression.SharedWeaponsJoin SharedWeaponsWhen() =>
             SharedWeapons() ? Cryptforge.Progression.SharedWeaponsJoin.Always : Cryptforge.Progression.SharedWeaponsJoin.Never;
 
@@ -300,14 +300,13 @@ namespace Cryptforge.Core
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
         public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
 
-        // docs/76 section 3.2 (docs/73 task 61): any text in it but "off" has the achievements earned as a run is played
+        // docs/76 section 3.2 (docs/73 task 61), shipped (docs/95 decision 13): the achievements are earned as a run is played
         // (AchievementService), told by a notice during it and by a card on the result screen, and listed on a page the Relic
         // Forge opens (AchievementsView). They give a badge and nothing else, and are kept in a file of their own beside the
-        // profile (AchievementStore), which the profile never reads. Only the Editor and a development build look; nothing
-        // without the file, so a release build counts nothing, writes nothing and shows nothing of them.
+        // profile (AchievementStore), which the profile never reads. "off" in the file counts, writes and shows nothing of them.
         public const string AchievementsFileName = "achievements.txt";
         public static string AchievementsPath => PathOf(AchievementsFileName);
-        public static bool Achievements() => SwitchOn(AchievementsFileName);
+        public static bool Achievements() => Shipped(AchievementsFileName);
 
         // The readability fixes a player sees (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the battle HUD
         // (HudClearView), the Forge and the Anvil use HudLayout.Clear's sizes and colours - the health bar ending beside the
@@ -331,13 +330,13 @@ namespace Cryptforge.Core
         public static string SoundPath => PathOf(SoundFileName);
         public static bool Sound() => SwitchOn(SoundFileName);
 
-        // The settings page (docs/59 section 9): any text in it but "off" puts one Settings button where the language toggle
-        // stands on the pause overlay and in the map choice's title band, and the toggle, the sound row, the skip and the
-        // privacy policy's link move onto its page, with the credits, the version and "Delete my data". Read as each screen is
-        // built. Only the Editor and a development build look; without the file every screen stays as it shipped.
+        // The settings page (docs/59 section 9), shipped (docs/95 decision 15): one Settings button stands where the language
+        // toggle stood on the pause overlay and in the map choice's title band, and the toggle, the sound row, the skip and the
+        // privacy policy's link are on its page, with the credits, the version and "Delete my data". Read as each screen is
+        // built. "off" in the file gives the screens back their own rows.
         public const string SettingsFileName = "settings.txt";
         public static string SettingsPath => PathOf(SettingsFileName);
-        public static bool Settings() => SwitchOn(SettingsFileName);
+        public static bool Settings() => Shipped(SettingsFileName);
 
         // The trial of the day (docs/89): any text in it but "off" puts today's trial on the map choice (MapChoiceView.Trial) with
         // its stamp page, its line on the HUD and on the result, and keeps the stamps in a file of their own (TrialStore).
@@ -354,7 +353,10 @@ namespace Cryptforge.Core
         public static string GoalsPath => PathOf(GoalsFileName);
         public static bool Goals() => SwitchOn(GoalsFileName);
 
-        // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
+        // A feature every build has (docs/95), in the Editor and a development build until its file's first line says "off".
+        private static bool Shipped(string fileName) => !string.Equals(ReadFirstLine(fileName), "off", StringComparison.Ordinal);
+
+        // A feature on trial: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {
             string line = ReadFirstLine(fileName);

@@ -37,9 +37,8 @@ namespace Cryptforge.Core
         // only) gives a run today's open catalogue again, _weapons' alone, for comparisons.
         [SerializeField] private WeaponDefinition[] _rosterWeapons;
         // docs/70's three new shared weapons, in the pool's order: the Gravity Anvil, Ember Mines, the Searing Lance. In the
-        // roster's pool after _rosterWeapons only where SharedWeaponPool.Joins says so - development/shared-weapons.txt (the
-        // Editor and a development build only; DevelopmentStart.SharedWeapons) - and in no catalogue otherwise, so a release
-        // build and every run without the file draw from the shipped pool.
+        // roster's pool after _rosterWeapons where SharedWeaponPool.Joins says so - in every build since docs/95 decision 24,
+        // until development/shared-weapons.txt says "off" (DevelopmentStart.SharedWeapons) - and in no catalogue otherwise.
         [SerializeField] private WeaponDefinition[] _sharedWeapons;
         [SerializeField] private PrototypeTextDefinition _text;
         [SerializeField] private Health _hero;

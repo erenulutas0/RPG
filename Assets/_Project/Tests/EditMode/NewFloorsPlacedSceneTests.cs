@@ -291,10 +291,11 @@ namespace Cryptforge.Tests
             }
         }
 
-        // development/floors-4-5.txt: any text but "off" on the foundry in the Editor or a development build; no file, an
-        // empty one or "off" is the shipped climb; a release build ignores it. The profile points at a temporary folder.
+        // Floors 4 and 5 have shipped (docs/95): the foundry's climb has six stages in every build. In the Editor and a development
+        // build development/floors-4-5.txt says "off" to that, and a file that names another ground for floor 1 comes before it
+        // unless this one says "on". The profile points at a temporary folder.
         [Test]
-        public void TheSwitchIsADevelopmentFile()
+        public void TheSixStagesHaveShippedAndAFileTakesThemAway()
         {
             string folder = Path.Combine(Path.GetTempPath(), "cryptforge-floors-4-5-tests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(folder, DevelopmentStart.FolderName));
@@ -302,10 +303,10 @@ namespace Cryptforge.Tests
             try
             {
                 DevelopmentStart.DevelopmentBuildOverride = true;
-                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "no file");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "no file");
                 Assert.That(DevelopmentStart.FloorsFourFivePath, Does.EndWith("floors-4-5.txt"));
                 File.WriteAllText(DevelopmentStart.FloorsFourFivePath, string.Empty);
-                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "an empty file");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "an empty file");
                 File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "off");
                 Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "off");
                 File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "on");
@@ -314,8 +315,21 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "the foundry's only");
                 File.Delete(DevelopmentStart.RegionPreviewPath);
                 Assert.That(DevelopmentStart.FloorsFourFive(), Is.True);
+                foreach (string ground in new[] { DevelopmentStart.NewFloorPath, DevelopmentStart.OpenMapPath, DevelopmentStart.OutworksPath })
+                {
+                    File.WriteAllText(ground, "A");
+                    Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "this file's \"on\" comes before " + ground);
+                    File.Delete(DevelopmentStart.FloorsFourFivePath);
+                    Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "the run is that file's: " + ground);
+                    DevelopmentStart.DevelopmentBuildOverride = false;
+                    Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "a release build ignores it: " + ground);
+                    DevelopmentStart.DevelopmentBuildOverride = true;
+                    File.Delete(ground);
+                    File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "on");
+                }
+                File.WriteAllText(DevelopmentStart.FloorsFourFivePath, "off");
                 DevelopmentStart.DevelopmentBuildOverride = false;
-                Assert.That(DevelopmentStart.FloorsFourFive(), Is.False, "a release build ignores it");
+                Assert.That(DevelopmentStart.FloorsFourFive(), Is.True, "a release build ignores it");
             }
             finally
             {

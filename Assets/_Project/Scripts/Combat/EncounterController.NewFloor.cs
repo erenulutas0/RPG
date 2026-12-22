@@ -19,8 +19,8 @@ namespace Cryptforge.Combat
     // hazard as the pit's service is). No jump: the floor plays no Outworks and no open phase. It takes precedence over
     // open-map.txt and outworks.txt. Without the file nothing here runs, and the shipped floor is the floor.
     //
-    // docs/71 M3 (docs/66 M3), the new floors placed: with development/floors-4-5.txt (DevelopmentStart.FloorsFourFive, any
-    // text but "off") a run on the authored Descent climbs six stages - the Gloam Gardens go on to the Choir of Gears as floor
+    // docs/71 M3 (docs/66 M3), the new floors placed: shipped since docs/95 decision 24 (DevelopmentStart.FloorsFourFive;
+    // floors-4-5.txt "off" takes them away), a run on the authored Descent climbs six stages - the Gloam Gardens go on to the Choir of Gears as floor
     // 4 (FloorDefinition.PlacedNextFloor, NextFloorOf), the Choir to the Ashen Observatory as floor 5, the Observatory to the
     // Final Swarm as floor 6 - the simulation's FoundryLevers.NewFloorsPlaced chain. A floor whose asset names a new floor's
     // map (FloorDefinition.NewFloorMap) is played on it as M1 plays floor 1: the map built and shown as the floor is entered
@@ -56,7 +56,7 @@ namespace Cryptforge.Combat
 
         // docs/71 M3: whether this run climbs the six stages - the switch on (DevelopmentStart.FloorsFourFive), the foundry,
         // the authored Descent (no start-floor file). Read once a run (before Initialize too: CombatSetup resolves the start
-        // floor and the map choice reads the starts with it). Never in a release build.
+        // floor and the map choice reads the starts with it).
         public bool PlacesNewFloors
         {
             get
