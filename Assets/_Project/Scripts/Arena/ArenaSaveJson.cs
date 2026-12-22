@@ -13,6 +13,14 @@ namespace Cryptforge.Arena
     // and the handicap the rules give it (ArenaLadder.Restamp).
     public static class ArenaSaveJson
     {
+        // docs/80 h2: the bounds on what a save's numbers may say, far past any played ladder's and far enough inside an
+        // int that the ladder's sums and distances stay in one: a rating either way of zero, and a count (the fights, the
+        // wins), of which the open offers' index takes three times.
+        private const int MostRating = 1_000_000;
+        private const int MostCount = 500_000_000;
+        // How deep a text may nest: a save goes ten deep. Past a stack's worth no catch holds, so the reader counts.
+        private const int MostDepth = 64;
+
         public static string Write(ArenaSaveData save)
         {
             if (save == null)
@@ -61,12 +69,12 @@ namespace Cryptforge.Arena
             var save = new ArenaSaveData
             {
                 saveVersion = ArenaSaveData.CurrentVersion,
-                revision = Math.Max(0, Int(o, "revision", 0)),
+                revision = Count(o, "revision"),
                 rulesVersion = Int(o, "rulesVersion", ArenaRules.ShippedVersion),
                 seed = Int(o, "seed", 0),
-                fights = Math.Max(0, Int(o, "fights", 0)),
-                ranked = ReadLadder(Obj(o, "ranked")),
-                open = ReadLadder(Obj(o, "open")),
+                fights = Count(o, "fights"),
+                ranked = ReadLadder(Obj(o, "ranked"), "ranked"),
+                open = ReadLadder(Obj(o, "open"), "open"),
                 rankedBuild = ReadSnapshot(Obj(o, "rankedBuild")),
                 openBuild = ReadSnapshot(Obj(o, "openBuild"))
             };
@@ -209,31 +217,32 @@ namespace Cryptforge.Arena
             w.End();
         }
 
-        private static ArenaLadderData ReadLadder(Dictionary<string, object> o)
+        private static ArenaLadderData ReadLadder(Dictionary<string, object> o, string mode)
         {
             var ladder = new ArenaLadderData();
             if (o == null)
                 return ladder;
             ladder.training = Bool(o, "training");
-            ladder.rating = Int(o, "rating", ArenaLadder.StartRating);
-            ladder.wins = Math.Max(0, Int(o, "wins", 0));
-            ladder.losses = Math.Max(0, Int(o, "losses", 0));
-            ladder.draws = Math.Max(0, Int(o, "draws", 0));
+            ladder.rating = Rating(o, ArenaLadder.StartRating);
+            ladder.wins = Count(o, "wins");
+            ladder.losses = Count(o, "losses");
+            ladder.draws = Count(o, "draws");
             foreach (object item in List(o, "rivals"))
             {
                 if (!(item is Dictionary<string, object> r))
                     continue;
                 ArenaSnapshotData build = ReadSnapshot(Obj(r, "build"));
                 string id = Str(r, "id");
-                if (build == null || string.IsNullOrEmpty(id))
+                // A rival with no build, or with the other arena's, could be offered and never fought (ArenaLadder.Fight).
+                if (build == null || build.mode != mode || string.IsNullOrEmpty(id))
                     continue;
                 ladder.rivals.Add(new ArenaRivalData
                 {
                     id = id,
                     name = Str(r, "name") ?? id,
-                    rating = Int(r, "rating", ArenaLadder.StartRating),
-                    wins = Math.Max(0, Int(r, "wins", 0)),
-                    losses = Math.Max(0, Int(r, "losses", 0)),
+                    rating = Rating(r, ArenaLadder.StartRating),
+                    wins = Count(r, "wins"),
+                    losses = Count(r, "losses"),
                     rung = Math.Max(-1, Int(r, "rung", -1)),
                     pastSelf = Bool(r, "pastSelf"),
                     build = build
@@ -279,7 +288,7 @@ namespace Cryptforge.Arena
                 handicap = Int(o, "handicap", ArenaBuild.NoHandicap),
                 rulesVersion = Int(o, "rulesVersion", 0),
                 hash = Str(o, "hash"),
-                rating = Int(o, "rating", 0),
+                rating = Rating(o, 0),
                 fight = Int(o, "fight", 0)
             };
             foreach (object id in List(o, "skillIds"))
@@ -306,6 +315,11 @@ namespace Cryptforge.Arena
             }
             return s;
         }
+
+        private static int Rating(Dictionary<string, object> o, int fallback) =>
+            Math.Max(-MostRating, Math.Min(MostRating, Int(o, "rating", fallback)));
+
+        private static int Count(Dictionary<string, object> o, string key) => Math.Max(0, Math.Min(MostCount, Int(o, key, 0)));
 
         private static Dictionary<string, object> Obj(Dictionary<string, object> o, string key) =>
             o.TryGetValue(key, out object value) ? value as Dictionary<string, object> : null;
@@ -499,6 +513,7 @@ namespace Cryptforge.Arena
         {
             private readonly string _s;
             private int _i;
+            private int _depth;
 
             public Reader(string s)
             {
@@ -523,9 +538,14 @@ namespace Cryptforge.Arena
                 switch (c)
                 {
                     case '{':
-                        return Object();
                     case '[':
-                        return Array();
+                    {
+                        if (++_depth > MostDepth)
+                            throw new FormatException("Nested too deep.");
+                        object nested = c == '{' ? (object)Object() : Array();
+                        _depth--;
+                        return nested;
+                    }
                     case '"':
                         return String();
                     case 't':

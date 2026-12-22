@@ -304,10 +304,13 @@ namespace Cryptforge.Tests
             Assert.That(statics, Is.EqualTo(new[]
             {
                 "Cryptforge.Art.FoundryMap.OutworksChannelOpen (property)",
+                "Cryptforge.Core.PrivacyPolicy.UrlOverride",
                 "Cryptforge.Localisation.Loc.Warn (property)",
                 "Cryptforge.Localisation.Loc._chosen",
                 "Cryptforge.Localisation.Loc._override",
                 "Cryptforge.Localisation.Loc._table",
+                "Cryptforge.Save.AchievementStore._unsavedDirectory",
+                "Cryptforge.Save.AchievementStore._unsavedText",
                 "Cryptforge.Save.ArenaSaveStore._unsavedDirectory",
                 "Cryptforge.Save.ArenaSaveStore._unsavedText"
             }), "a new mutable static: say in docs/75 section 4 whether a resume must set it");

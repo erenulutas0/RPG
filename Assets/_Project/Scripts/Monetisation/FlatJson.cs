@@ -66,6 +66,21 @@ namespace Cryptforge.Monetisation
                 return this;
             }
 
+            // An array of {"key": name, "value": number}, the shape JsonUtility gives a list of named numbers.
+            public Writer Field(string key, IReadOnlyList<KeyValuePair<string, long>> pairs)
+            {
+                Key(key);
+                _text.Append('[');
+                for (int i = 0; i < pairs.Count; i++)
+                {
+                    _text.Append(i > 0 ? ", {\"key\": " : "{\"key\": ");
+                    Quote(pairs[i].Key);
+                    _text.Append(", \"value\": ").Append(pairs[i].Value.ToString(CultureInfo.InvariantCulture)).Append('}');
+                }
+                _text.Append(']');
+                return this;
+            }
+
             // The finished object with a closing newline.
             public string Finish()
             {

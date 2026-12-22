@@ -49,7 +49,7 @@ namespace Cryptforge.Editor
                 scenes = scenes,
                 locationPathName = Path.Combine(outputDirectory, "Cryptforge-Prototype.apk"),
                 target = BuildTarget.Android,
-                options = BuildOptions.Development | extraOptions
+                options = BuildOptions.Development | BuildOptions.CompressWithLz4HC | extraOptions
             });
 
             if (report.summary.result != BuildResult.Succeeded)

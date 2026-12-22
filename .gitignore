@@ -22,7 +22,7 @@
 *.jks
 /Tools/**/bin/
 /Tools/**/obj/
-!/Tools/CombatChecks/CombatChecks.csproj
+!/Tools/**/*.csproj
 /TestResults/
 .DS_Store
 Thumbs.db
@@ -32,3 +32,6 @@ Thumbs.db
 /Server/**/bin/
 /Server/**/obj/
 /Server/.data/
+
+# Python
+__pycache__/

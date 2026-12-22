@@ -300,6 +300,15 @@ namespace Cryptforge.Core
         public static string ArenaSixHeroesPath => PathOf(ArenaSixHeroesFileName);
         public static bool ArenaSixHeroes() => SwitchOn(ArenaSixHeroesFileName);
 
+        // docs/76 section 3.2 (docs/73 task 61): any text in it but "off" has the achievements earned as a run is played
+        // (AchievementService), told by a notice during it and by a card on the result screen, and listed on a page the Relic
+        // Forge opens (AchievementsView). They give a badge and nothing else, and are kept in a file of their own beside the
+        // profile (AchievementStore), which the profile never reads. Only the Editor and a development build look; nothing
+        // without the file, so a release build counts nothing, writes nothing and shows nothing of them.
+        public const string AchievementsFileName = "achievements.txt";
+        public static string AchievementsPath => PathOf(AchievementsFileName);
+        public static bool Achievements() => SwitchOn(AchievementsFileName);
+
         // The readability fixes a player sees (ArtDirection/2026-12-17/hud-audit): any text in it but "off" has the battle HUD
         // (HudClearView), the Forge and the Anvil use HudLayout.Clear's sizes and colours - the health bar ending beside the
         // third skill's button, brighter room pips and experience bar, plates behind words over the world, larger small texts
@@ -308,6 +317,19 @@ namespace Cryptforge.Core
         public const string HudClearFileName = "hud-clear.txt";
         public static string HudClearPath => PathOf(HudClearFileName);
         public static bool HudClear() => SwitchOn(HudClearFileName);
+
+        // The arena opened over the map choice as the scene loads (ArenaDevelopmentEntry, docs/55 section 11.5): the file's first
+        // line, or null for none. Read here since 2026-12-22, so it stands behind the one gate like every other switch.
+        public const string ArenaEntryFileName = "arena.txt";
+        public static string ArenaEntryPath => PathOf(ArenaEntryFileName);
+        public static string ArenaEntry() => ReadFirstLine(ArenaEntryFileName);
+
+        // The first sound layer (docs/85): any text in it but "off" gives the scene its ear and its voices (SoundStage) and the
+        // pause screen a sound row. Read as the run is composed. Only the Editor and a development build look; without the file
+        // there is no listener, no source and no clip in memory, and the game is as silent as it shipped.
+        public const string SoundFileName = "sound.txt";
+        public static string SoundPath => PathOf(SoundFileName);
+        public static bool Sound() => SwitchOn(SoundFileName);
 
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)

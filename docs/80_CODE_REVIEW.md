@@ -396,3 +396,94 @@ was refuted first, and what is below survived.
 - **f6.** Check whether best fit scales a `<size>` tag: the Bastion line in Turkish, with the development roster. The fix (17)
   does not depend on it. **Later:** f6 was dropped (bdd6a168: not reachable, size 17 kept), so
   `RelicForgeFlowTests.TheChoosersLockedHintFitsItsBoxInTurkish` was never added and does not exist.
+
+## (g) The achievements, the first-run guidance and the UI branches together (docs/73 task 63 c, 2026-12-22)
+
+**Sahibe özet:** O gece yazılan başarımlar, ilk oyun rehberi ve arayüz işleri, hepsi anahtarların arkasında, bir arada okundu. Bulunan
+dört hatanın üçü aynı yerdeydi: yarıda kesilip devam edilen bir tırmanışta "hiç sandık açmadan" gibi bir başarım haksız yere
+verilebiliyor ya da hak edildiği hâlde verilmiyordu. Dördüncüsü: belleği dolu bir telefona ilk kez kuran oyuncuya harita ve
+kahraman seçimi hiç açılmıyordu. Dördü de düzeltildi. Hiçbiri Unity'de çalıştırılmadı (lisans kapalı).
+
+Unity was down: the pure tests ran, the scene's tests were only compiled.
+
+| # | Where | What would be seen | How sure | Done |
+|---|---|---|---|---|
+| g1 | `AchievementEngine.KeepRun`, `ResumeRun` | **A false grant.** A climb the achievements joined on its way (the switch turned on mid-climb, `achievements.json` lost) is not judged on "none of X". Its next gate kept its counters like any other's, so a second kill and resume took it for seen whole, and `ach_found_not_bought` or `ach_the_unpaid_debt` could be granted over a chest or an altar never told | Sure | **Fixed:** the gate keeps that the run is partial. `AchievementSaveTests.ARunJoinedOnItsWayStaysSoOverTheNextGate` |
+| g2 | `ResumeRun` (`_kept.Count > 0`) | **A refused grant.** With every other run counter's achievement earned and no chest opened, a gate keeps no counter at all. The resumed climb then read as unknown, and the one still owed was refused | Sure | **Fixed:** the floor is kept beside the counters, so an empty set is a set. `AGateWithNothingCountedIsStillKnown` |
+| g3 | `ResumeRun`; `CombatSetup.OnCheckpointChosen` | **Both, by files a gate apart.** The counters and the checkpoint are two files, written one after the other. A kill between them, a damaged checkpoint read from its backup, or one write that failed sets a gate's counters under another gate's floor: that floor's altars are counted twice (`ach_double_or_nothing`), or a chest between the two gates is forgotten | Sure of the rule; rare | **Fixed:** counters kept at another gate are not taken, and the run is partial. `TheCountersOfALaterGateAreNotTaken`, `TheCountersOfAnEarlierGateAreNotTaken` |
+| g4 | `CombatSetup.Awake`, `FirstRunStore` | **A new install on a full phone** never gets the map choice: neither the profile nor `first-run.json` can be written, so every reload reads "new" again, skips the choice and repeats the hints | Sure (read) | **Fixed:** `ProfileStore.IsFirstLaunch` is false once a save of this session failed. EditMode test `ProfileStoreTests.AFullPhonesSecondLoadIsNoFirstLaunch`, not run |
+| g5 | `CombatSetup.BeginRun` | A resume whose telemetry section fails to restore still began the achievements on the scene about to be loaded again; the floor's entry was counted | Sure; harmless today | **Fixed:** not begun. No test |
+
+**Left as it is, for the lead or the owner:**
+- ~~**The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
+  They do not overlap, but it is two things to read at once.~~ Done later that night: the notice waits for the hint (15 s at the
+  most) and a hint for the notice. `AchievementLiveTests.ANoticeGivesWayToANewPlayersHint`
+- ~~**A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
+  gone in three seconds.~~ Done: the notice waits while a boss speaks (1.8 s)
+- **`FirstRunRecord` writes its file as a hint is shown or learned**, in the fight and flushed: a handful of writes once in a
+  profile's life, meant so by its author. Worth a look in the frame probe.
+- **A refused checkpoint is told only over the map choice.** With `first-run.txt` "new 1" on a played phone the choice is skipped,
+  and so is the word. Development only.
+
+**Looked at and left out, each refuted:**
+- **The run's end.** The service subscribes before the scene's own reactions, so the last kill and the last floor count before the
+  run ends on them. A swarm walked out of ends as a victory and is not counted as a gate's extract. Nothing is told after the end.
+- **The boss's harm.** A blow a ward or a guard takes whole raises no `Damaged`, so the live scene and the telemetry agree.
+- **A bleed or a burn over a pooled body's next life.** `EncounterController.RemoveBody` takes both off, and the shelf looks again.
+- **The notice** waits out the reveal, stands still in a pause or a choice (it runs on the run's time), clears at the end, and hangs
+  under the clock with and without a boss's bar. The guidance's hint and the forged skill's toast hold each other.
+- **The page.** 34 of the 45 told belong to the shipped heroes and the general list; it counts only heroes that can be played.
+- **`achievements.json`:** damaged, newer, older, missing and unwritable each read as their comments say, and what could not be
+  written is held over a reload.
+- **The risk line** says what `RunBank` does: a gate secures the gold and the loot, a death takes half of what came after it, items
+  stay, an extract risks nothing.
+- **The first result's pointer** names a step only on the same conditions the Forge and the Anvil check.
+- **The result with everything on it:** 1,370 units, the offer's 180, the card's 306 and 48 between them come to 1,904 of 1,920; on
+  1,760 the card is one line of 106 and fits.
+- **The Forge's header beside the plate, under `hud-clear.txt`:** at 34 bold the Turkish line ends at 558, the English at 462, and the
+  plate begins at 590 (Arial's widths, on paper).
+
+**The new test:** `AllSwitchesFlowTests` turns the five switches on for one new player: floor 1 through its gate, a death on floor 2, the
+result, the Forge and the page, once straight through and once killed at the gate and resumed. Compiled, not run: run it first
+when Unity is back.
+
+## (h) The faster simulation, the rule clock and the arena under attack (docs/73 task 63 b and d, 2026-12-22)
+
+The lead's own work of 2026-12-16/17 that nobody else had read: task 48's broad phase, task 49's rule clock, the arena's
+rules v4, the log codec's version 3 and the local ladder. Fixes here move no pin and no default. A defect whose fix would
+move one is left open, with an `[Explicit]` test that fails until it is taken.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| h1 | The simulation's rule clock (the bell, the ash) loses a frame at every level-up: the horde's clock has moved when the choice opens, and the rule skips that frame. The scene's bell reads the clock and does not. | Seeds 1-12, careful and clumsy, floor 4: about 7 frames behind on average, 8 at most (0.13 s of the bell's 16 s); floor 5 none. What it does to the climb's clears was not measured. `CodeReviewSpeedTests.TheRuleClockStepsOnTheFrameAChoiceOpens` | **Fixed behind a lever**, `RuleClockToTheFrame`, off: it moves the six-stage climb's readings (docs/71 section 18, docs/82), the lead's to take. With it off nothing moves: the default batch (10 seeds, 4 floors) and the six-stage climb (144 climbs) match the base byte for byte but for the date and the timings. |
+| h2 | A changed arena save could break the arena. A fight count or a rating near an int's end threw in the ladder; wins and the revision counted on into the negatives; a text of open brackets overflowed the stack, which no catch holds. | `CodeReviewArenaTests.AnExtremeNumberInTheSaveStillPlays`, `ADeepTextIsRefused`: four and one failed first. Low: the file's own check already refuses a changed copy (task 33), so this needs a file without one. | **Fixed** in `ArenaSaveJson`: ratings within a million, counts within 500 million, 64 deep. An honest save reads to the letter. |
+| h3 | A rival whose stored build is the other arena's was offered, and its fight threw. | `ARivalOfTheOtherArenaHoldsNoPlace`, failed first | **Fixed**: it holds no place, as a rival with no build. |
+| h4 | **The lane's Bleed is not the game's.** Docs/74 section 2 says "the same", and in the game a pooled bleed keeps its clock (`BleedState.Wound`). `DuelCore.Wound` sets it back at every wound, so quick crits put the payments off: 921 of 1,082 came late. | `APooledBleedKeepsItsClock` (explicit). With the clock kept, a careful or bold Nix with Daggers wins 56.4 % for 41.8 % (v3, 1,680 matches) and 56.5 % for 41.0 % (v4, 5,280). | **Open**: moves v3's and v4's pins and Nix's calibration. |
+| h5 | A strike turned away (Phase Dash, Mirror Riposte) still lights Ember Memory's stack: it is lit as the strike is queued. Since task 41 a turned blow neither pins, nor dazes, nor slows in v4. | `ATurnedStrikeLightsNoEmber` (explicit): 101 of 114 ticks. Worth 0.4 points to Ilya in v4. | **Open**: moves v4's pin. |
+| h6 | **The open offers' cards miss three lines.** The power index is damage times health; the lane also reads burn damage, ability cooldown and move speed. | `TheOffersCardCountsEveryLineTheLaneReads` (explicit): a Vanguard whose +0 gear holds only those three lines wins 66.8 % where the cards say 44.1 % (1,200 fights); Ilya 84.0 %. The table is version 2, the one the phone plays. | **Open**: the index and the fitted chance are version 2's. |
+| h7 | The "why" gives shorter cooldowns too little for the six heroes: `DuelCredits` takes their share of the two shipped heroes' skills only. | Read; words only, never in a fingerprint | **Open**, low |
+
+**Attacked and held.**
+- **The broad phase is exact.** `TheBroadPhaseIsExactUnderAttack` puts fifteen million queries to it and to the full test, and
+  none differs: ends on every edge of every box, moved by the margin, by the offsets it decides at and by a few ulps; points;
+  lines along an edge; corners; the channel open and shut; ends far out; NaN, infinities and denormals; every margin. It
+  runs in seconds.
+  - The test can see: with `BroadRelief` set wrong by 1e-5 past the edge it finds 14,000 differences a part, and the older
+    `FoundryMapTests.TheBroadPhaseNeverChangesAnAnswer` finds none.
+  - Outside the tests, twenty million more gave the same answers against the code from before task 48, and against a copy in
+    doubles, which stands in for the Editor's wide arithmetic.
+- **The bell under slow frames and holds.** `TheBellTollsAndReadsAlikeHoweverTheFramesFall`: 300 cuttings of the time, frames up
+  to the engine's 0.3333 s. The tolls fall within a frame of their time and each walker is read once a toll.
+- **The codec.** `Server/tests/ReviewEventLogTests` cuts a log at every byte, flips every bit and gives it every version byte: a
+  refusal, or the same events, never another duel or another exception. A log is far under the 20,000 events (3,586 at most).
+- **Replays.** Every match of a wide batch in v2, v3 and v4, ranked and open, replayed from its log to the same winner, health
+  and places. The arena holds no float at all, so Mono and .NET cannot round apart. The side a fighter stands on gives
+  nothing (v2: 7,974 to 8,008; v3: 15,911 to 16,062; v4 was not counted).
+- **The queue of blows** holds 16 and takes 12 at most. **A save across the six-hero switch** holds (docs/74 section 12).
+
+**Notes, no defect.** The save's comment says a fight kept in the history can be re-run; the player's own build is not kept, so
+only its record can be read. A player can keep a weak past hero at their own rating and beat it for rating: the ladder is
+local and pays nothing.
+
+**What was read.** In full: FoundryMap, BellService, all of Scripts/Arena, ArenaSaveStore, EventLogCodec, BleedRule and the
+simulation's new floors. In part: AshTideService, EncounterController's update, ArenaScreen. Nothing here was run in Unity.

@@ -68,6 +68,9 @@ namespace Cryptforge.Combat
         // Voltwright unlock: HeroUnlock.IsThreeKillStrike), 0 on every other.
         public bool CountsFelled { get; set; }
         public int LastStrikeFelled { get; private set; }
+        // The weapon whose landings are falling right now, so whoever hears an enemy fall inside them knows what felled it
+        // (the achievements' "with the Sword"); null outside a strike.
+        public WeaponRuntime Striking { get; private set; }
         // docs/70's shared weapons in the scene (built 2026-12-07 behind development/shared-weapons.txt): the Anvil's pin, the
         // Lance's count and the mines' ground and their events (SharedWeaponsKit). Set on the hero's attacker by CombatSetup with
         // the switch alone; null on every enemy's and on the hero's without it.
@@ -121,6 +124,7 @@ namespace Cryptforge.Combat
             _mines?.Clear();
             CountsFelled = false;
             LastStrikeFelled = 0;
+            Striking = null;
             Attacked = null;
             Struck = null;
             StruckWith = null;
@@ -217,8 +221,11 @@ namespace Cryptforge.Combat
                 targetX = at.x;
                 targetY = ArenaFloor.FloorY(at.y);
             }
-            if (!weapon.TryAttack(target, _owner, _nearby, _inPulseRadius, _inCritSplashRadius,
-                    weapon.KillBurst > 0f ? this : null, GateBoss, Elites))
+            Striking = weapon;
+            bool struck = weapon.TryAttack(target, _owner, _nearby, _inPulseRadius, _inCritSplashRadius,
+                weapon.KillBurst > 0f ? this : null, GateBoss, Elites);
+            Striking = null;
+            if (!struck)
                 return;
             if (CountsFelled)
                 LastStrikeFelled = Felled(target);
@@ -322,7 +329,9 @@ namespace Cryptforge.Combat
         {
             float radius = weapon.SplashRadius;
             _targeting.CollectInBlast(x, y, radius, _mineCaught);
+            Striking = weapon;
             int reached = weapon.Blast(_mineCaught, _owner, weapon.KillBurst > 0f ? this : null, GateBoss, Elites);
+            Striking = null;
             if (CountsFelled)
                 LastStrikeFelled = FelledAmong(_mineCaught);
             _mineCaught.Clear();

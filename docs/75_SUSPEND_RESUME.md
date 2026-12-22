@@ -144,12 +144,19 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 | Static | What a resume must do |
 |---|---|
 | `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
+| `Core.PrivacyPolicy.UrlOverride` | Nothing: a test's stand-in for the policy's address (docs/59 section 7). |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
+| `Save.AchievementStore._unsavedDirectory`, `_unsavedText` | Nothing: the achievements' unsaved copy, their own file's (docs/76 section 5). |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
 
 The MonoBehaviour scripts the checks do not compile have statics of their own: `RunStartRequest` (a hand-off across a scene
 load) and `UnsavedProfile`. A resume goes through `RunStartRequest` (section 6) and must clear it after use, as a fresh start
 does.
+
+The list holds the fields that can be assigned. A read-only field can still hold an array or a list that a run writes, and so can
+the simulation's own statics (`Tests/Support`). `ParallelClimbTests.AClimbWritesNothingItsThreadsShare` (2026-12-22, docs/73 task
+56) reads everything all of them reach before and after climbs and finds nothing written, `OutworksChannelOpen` included: only the
+scene opens the channel.
 
 ## 5. Randomness
 

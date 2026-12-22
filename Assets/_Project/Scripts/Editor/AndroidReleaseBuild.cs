@@ -5,7 +5,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Cryptforge.Editor.Release;
+using DebugSymbolFormat = Unity.Android.Types.DebugSymbolFormat;
+using DebugSymbolLevel = Unity.Android.Types.DebugSymbolLevel;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -111,6 +114,12 @@ namespace Cryptforge.Editor
             Of<AndroidBuildType>(ReleaseSettings.AndroidBuildType,
                 () => EditorUserBuildSettings.androidBuildType,
                 value => EditorUserBuildSettings.androidBuildType = value, EnumValue<AndroidBuildType>),
+            Of<DebugSymbolLevel>(ReleaseSettings.DebugSymbolLevel,
+                () => UserBuildSettings.DebugSymbols.level,
+                value => UserBuildSettings.DebugSymbols.level = value, EnumValue<DebugSymbolLevel>),
+            Of<DebugSymbolFormat>(ReleaseSettings.DebugSymbolFormat,
+                () => UserBuildSettings.DebugSymbols.format,
+                value => UserBuildSettings.DebugSymbols.format = value, EnumValue<DebugSymbolFormat>),
         };
 
         public static List<string> SettingNames => Settings.Select(setting => setting.Name).ToList();
@@ -239,7 +248,7 @@ namespace Cryptforge.Editor
                         scenes = scenes,
                         locationPathName = unityAab,
                         target = BuildTarget.Android,
-                        options = clean ? BuildOptions.CleanBuildCache : BuildOptions.None
+                        options = BuildOptions.CompressWithLz4HC | (clean ? BuildOptions.CleanBuildCache : BuildOptions.None)
                     });
                 }
                 finally

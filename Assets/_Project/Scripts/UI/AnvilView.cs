@@ -365,6 +365,9 @@ namespace Cryptforge.UI
                 return;
             }
             Current = tab;
+            // An achievement asks for the Anvil's own page (docs/44's The Furnace Remembers); null without their switch.
+            if (tab == Tab.Anvil && _setup.Achievements != null)
+                _setup.Achievements.AnvilOpened();
             ResetBagState();
             // The Efsun tab opens on a waiting reroll's piece, so Keep old and Take new stand there.
             if (tab == Tab.Efsun)
@@ -1142,10 +1145,17 @@ namespace Cryptforge.UI
             _momentText.supportRichText = true;
             _momentText.text = text;
             _momentText.color = success ? Held : Muted;
-            _moment.SetActive(true);
+            SetMoment(true);
             _moment.transform.SetAsLastSibling();
             _momentUntil = Time.unscaledTime + MomentSeconds;
             _momentPlate.rectTransform.localScale = success ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;
+        }
+
+        // The plate stands on the chance's three lines: they go while it shows, as their tops and feet stood out past it.
+        private void SetMoment(bool shown)
+        {
+            _moment.SetActive(shown);
+            _chanceCaption.enabled = _chance.enabled = _breakdown.enabled = !shown;
         }
 
         private void Reroll(bool scroll)
@@ -1297,7 +1307,7 @@ namespace Cryptforge.UI
             {
                 float left = _momentUntil - Time.unscaledTime;
                 if (left <= 0f)
-                    _moment.SetActive(false);
+                    SetMoment(false);
                 else
                 {
                     float settle = Mathf.Clamp01((MomentSeconds - left) / .25f);

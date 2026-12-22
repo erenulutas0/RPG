@@ -141,7 +141,15 @@ namespace Cryptforge.UI
             SetTaking(_offer.TakesPresses(now));
             if (Input.GetKeyDown(KeyCode.Escape))
                 PressBack();
-            FitNow();
+        }
+
+        // After every Update: CanvasScaler and SafeAreaFitter write the safe area's size in theirs, whose order against this
+        // view's is open. Fitted in Update, the offer's first frame could be drawn with the parts placed for the canvas as it
+        // was built, at a scale of 1.
+        private void LateUpdate()
+        {
+            if (IsOpen)
+                FitNow();
         }
 
         // Back in the app, the stray tap that brought the player back (a call's end button) presses nothing: PauseView's rule.
@@ -241,6 +249,8 @@ namespace Cryptforge.UI
             BuildNotice();
             _primary = AddButton(_stage, "Resume Offer Primary", ResumeButton.Primary, true, ResumeOfferLayout.PrimarySize, Ivory,
                 out _primaryLabel);
+            if (_offerPlate != null)
+                PrewarmNotice();
             FitNow();
         }
 
@@ -315,6 +325,16 @@ namespace Cryptforge.UI
             AddRule(_noticePlate, ResumeOfferLayout.NoticeRule);
             Label(_noticePlate, "Resume Offer Notice Banked", ResumeOfferLayout.NoticeBanked, ResumeOfferLayout.BankedSize,
                 FontStyle.Normal, Muted, () => ResumeOfferText.BankedKept);
+        }
+
+        // The notice a tap on Resume can open, its restore having thrown (ResumeOffer.Fail): its letters are in the font
+        // before, as the question's.
+        private void PrewarmNotice()
+        {
+            TextPrewarm prewarm = TextPrewarm.On(gameObject);
+            foreach (Text label in _noticePlate.GetComponentsInChildren<Text>(true))
+                prewarm.Add(label, label == _reasonLabel ? ResumeOfferText.Reason(ResumeReason.Changed) : label.text);
+            prewarm.Add(_primaryLabel, ResumeOfferText.NewRun);
         }
 
         // A plate with the flame standing on its top edge: alight for a kept climb, gone out for one that ends or cannot go on.

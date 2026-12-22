@@ -75,34 +75,39 @@ public static class ServerApp
         // Leagues and seasons: the service, and the minute tick that closes ended weeks ("Server:LeagueCloser" false
         // turns the tick off; requests still close weeks).
         builder.Services.AddSingleton<LeagueService>();
-        if (!string.Equals(builder.Configuration["Server:LeagueCloser"], "false", StringComparison.OrdinalIgnoreCase))
-            builder.Services.AddHostedService<LeagueCloser>();
         // Rate, size and time limits (task 12).
         builder.AddArenaLimits();
         // Retention (task 13): the daily job, off with "Server:RetentionJob" false; "admin retention" runs it by hand.
         builder.Services.AddSingleton(services => new Retention(services.GetRequiredService<IStore>(), services.GetRequiredService<TimeProvider>(),
             int.TryParse(services.GetRequiredService<IConfiguration>()["Server:RetentionBatch"], NumberStyles.None, CultureInfo.InvariantCulture, out int batch) && batch > 0
                 ? batch : Retention.DefaultBatch));
-        if (!string.Equals(builder.Configuration["Server:RetentionJob"], "false", StringComparison.OrdinalIgnoreCase))
-            builder.Services.AddHostedService<RetentionJob>();
         // Logging: none by default; "Server:Logging" = "json" writes one JSON line per request to the console (task 13:
         // the route's template, status and time - nothing personal) and the framework's warnings.
         builder.Logging.ClearProviders();
         // The framework's own request lines carry raw paths (with ids in them): only its warnings pass, for any provider.
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         builder.Logging.AddFilter("System", LogLevel.Warning);
+        configure?.Invoke(builder);
+        // The configuration is whole only now: a setting read above this line would miss one the caller made (the tests turned
+        // both jobs off, and both ran).
+        IReadOnlyList<string> unknownSettings = ServerSettings.Check(builder.Configuration);
+        if (!string.Equals(builder.Configuration["Server:LeagueCloser"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<LeagueCloser>();
+        if (!string.Equals(builder.Configuration["Server:RetentionJob"], "false", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddHostedService<RetentionJob>();
         if (string.Equals(builder.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase))
             builder.Logging.AddJsonConsole();
         // A graceful stop (task 21; Ctrl+C, SIGTERM or a service stop): the listener closes, the requests in flight finish
         // within "Server:StopSeconds" (30 by default), the jobs end, then the WAL is folded into the database.
         int stopSeconds = int.TryParse(builder.Configuration["Server:StopSeconds"], NumberStyles.None, CultureInfo.InvariantCulture, out int ss) && ss > 0 ? ss : 30;
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(stopSeconds));
-        configure?.Invoke(builder);
         // The proxies whose X-Forwarded-For is read (task 19): none unless listed.
         builder.Services.AddSingleton(TrustedProxies.Parse(builder.Configuration["Server:TrustedProxies"]));
         // /metricz's own loopback port (task 19, T38): off unless Server:MetricsPort names one. It is added beside the
         // public addresses, never instead of them. A setting that is not a port leaves it off with a warning (task 42d).
-        var startWarnings = new List<string>();
+        var startWarnings = unknownSettings.Select(name => $"{name} is not a setting of this server: it does nothing").ToList();
+        if (!builder.Environment.IsDevelopment() && string.Equals(builder.Configuration["Server:FakePlayGames"], "true", StringComparison.OrdinalIgnoreCase))
+            startWarnings.Add("Server:FakePlayGames is on: anyone can sign in to any account linked to Play Games");
         string? metricsSetting = builder.Configuration["Server:MetricsPort"];
         int metricsPort = 0;
         if (!string.IsNullOrWhiteSpace(metricsSetting))
@@ -191,6 +196,18 @@ public static class ServerApp
                 context.Response.Clear();
                 await ApiErrors.Write(context, ErrorCodes.Busy, "The server is busy; try again shortly.");
             }
+            catch (StoreFullException) when (!context.Response.HasStarted)
+            {
+                Operations.CountStorageFull();
+                context.Response.Clear();
+                await ApiErrors.Write(context, ErrorCodes.StorageFull, Operations.StorageFullMessage);
+            }
+            catch (Exception e) when (context.RequestAborted.IsCancellationRequested &&
+                                      e is OperationCanceledException or Microsoft.AspNetCore.Connections.ConnectionResetException)
+            {
+                // The client hung up while its request was read: no one to answer, and nothing failed here. The request log
+                // has it as a 499.
+            }
             catch (Exception e) when (!context.Response.HasStarted)
             {
                 // Never an exception page, never internals in the message. The log gets the type and the stack, never
@@ -216,6 +233,25 @@ public static class ServerApp
             status = "ok",
             rulesVersion = arenaRules.Version,
             rulesHash = CoreIdentity.Hex(arenaRules.Hash),
+        });
+
+        // Whether the server can answer now, for whatever sends it traffic: the store reads, and no stop has begun. /healthz says
+        // only that the process lives, and stays "ok" beside a store that fails.
+        app.MapGet("/readyz", (IStore store, IHostApplicationLifetime life) =>
+        {
+            try
+            {
+                if (!life.ApplicationStopping.IsCancellationRequested)
+                {
+                    store.Read(s => s.FindPlayer(""));
+                    return Results.Json(new HealthReply { status = "ready", rulesVersion = arenaRules.Version, rulesHash = CoreIdentity.Hex(arenaRules.Hash) });
+                }
+            }
+            catch (Exception)
+            {
+                // Whatever the store's trouble is, the answer is the same; the requests that meet it log it.
+            }
+            return ApiErrors.Reply(ErrorCodes.Busy, "Not ready.");
         });
 
         app.MapPost("/v1/handshake", async (HttpContext context, TimeProvider clock) =>
@@ -276,7 +312,8 @@ public static class ServerApp
             });
         }
 
-        app.MapFallback(() => ApiErrors.Reply(ErrorCodes.NotFound, "No such endpoint."));
+        // "{*path}", not the default pattern, which leaves out every path that looks like a file.
+        app.MapFallback("{*path}", () => ApiErrors.Reply(ErrorCodes.NotFound, "No such endpoint."));
         return app;
     }
 }

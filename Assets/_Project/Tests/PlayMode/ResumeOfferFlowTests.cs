@@ -116,6 +116,44 @@ namespace Cryptforge.Tests
             Assert.That(File.Exists(CheckpointPath + ".bak"), Is.False);
         }
 
+        // Every frame the offer is drawn in, the first too, its parts stand fitted to the safe area as the canvas then
+        // measures it. Another build's checkpoint opens the view at once, with no floor to play first.
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TheFirstFrameIsDrawnFitted()
+        {
+            int drawn = 0;
+            string wrong = null;
+            Canvas.WillRenderCanvases check = () =>
+            {
+                var view = Object.FindFirstObjectByType<ResumeOfferView>();
+                if (view == null || !view.IsOpen)
+                    return;
+                drawn++;
+                var stage = (RectTransform)view.PrimaryButton.transform.parent;
+                Vector2 safe = ((RectTransform)stage.parent).rect.size;
+                float scale = ResumeOfferLayout.Scale(safe.x, safe.y);
+                if (wrong == null && (Mathf.Abs(stage.localScale.x - scale) > 1e-4f ||
+                    Mathf.Abs(stage.sizeDelta.y - safe.y / scale) > .5f))
+                    wrong = $"drawing {drawn}: {stage.sizeDelta} at {stage.localScale.x} in a safe area of {safe}";
+            };
+            WriteCheckpoint("another build");
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint was not resumed \(AnotherBuild\)"));
+            Canvas.willRenderCanvases += check;
+            try
+            {
+                yield return Launch();
+                yield return null;
+                yield return null;
+            }
+            finally
+            {
+                Canvas.willRenderCanvases -= check;
+            }
+            Assert.That(View.Offer.Screen, Is.EqualTo(ResumeScreen.Notice));
+            Assert.That(drawn, Is.GreaterThan(0), "The offer was drawn.");
+            Assert.That(wrong, Is.Null);
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator TheKeptClimbWaitsFrozenUntilResume()
         {
@@ -148,6 +186,23 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Pause.CanPause, Is.False);
             Assert.That(CombatSetup.KeepsScreenOn, Is.False, "The offer keeps the phone's own screen timeout.");
             Assert.That(File.Exists(CheckpointPath), Is.True, "A kill here keeps the climb.");
+
+            // The letters of a failed restore's notice are in the font before a tap can open it.
+            string[] words = { ResumeOfferText.NotKeptTitle, ResumeOfferText.Reason(ResumeReason.Changed), ResumeOfferText.NewRunStarts,
+                ResumeOfferText.BankedKept };
+            string[] labels = { "Resume Offer Notice Title", "Resume Offer Reason", "Resume Offer Next", "Resume Offer Notice Banked" };
+            float scale = View.Panel.GetComponent<Canvas>().scaleFactor;
+            foreach (Text label in View.Panel.GetComponentsInChildren<Text>(true))
+            {
+                int at = System.Array.IndexOf(labels, label.name);
+                if (at < 0)
+                    continue;
+                labels[at] = null;
+                foreach (char c in words[at])
+                    Assert.That(label.font.GetCharacterInfo(c, out _, Mathf.Max(1, (int)(label.resizeTextMaxSize * scale)), label.fontStyle),
+                        Is.True, $"{label.name}: '{c}'");
+            }
+            Assert.That(labels, Is.All.Null, "All four were looked at.");
 
             // The question, and the back button out of it.
             yield return UntilItTakesPresses();

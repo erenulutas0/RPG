@@ -11,6 +11,7 @@ using Cryptforge.Monetisation;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using Cryptforge.Save;
+using Cryptforge.Sound;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -58,6 +59,8 @@ namespace Cryptforge.Core
         private bool _timeFrozen;
         private bool _restarting;
         private RunTelemetryBridge _telemetry;
+        // The achievements earned as this run is played (development/achievements.txt); null without the switch.
+        public AchievementService Achievements { get; private set; }
         // A deeper start's level-ups are open: the first wave waits for the last of them (OnChoicesChanged).
         private bool _firstWaveAfterChoices;
         // What Ember Memory's burns tick at: the gear's burn-damage factor (GearStats.BurnFactor), 1 without one.
@@ -160,6 +163,8 @@ namespace Cryptforge.Core
         public AshTideService AshTide { get; private set; }
         // The foundry gate boss's slams (WardenRule).
         public WardenSlamService Warden { get; private set; }
+        // The run's sounds (docs/85); null without development/sound.txt, or where nothing can play them.
+        public SoundStage Sound { get; private set; }
         // The Mirror Sentries' guards (MirrorGuardRule): their turn, their budget and the reflection they pay the hero.
         public MirrorGuardService Mirrors { get; private set; }
         // The Gloam Gardens' own enemies (docs/52): the Cinder Bloom's cycle, its rooting and its held maul.
@@ -255,8 +260,7 @@ namespace Cryptforge.Core
             Profile = _profileStore.LoadSession();
             DeepestFloorClearedAtStart = Profile.DeepestFloorCleared;
             if (DevelopmentStart.FirstRun())
-                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.LastLoadStatus == ProfileLoadStatus.New,
-                    DevelopmentStart.FirstRunReplay());
+                FirstRun = new FirstRunStore(ProfileLocation.Resolve(), _profileStore.IsFirstLaunch, DevelopmentStart.FirstRunReplay());
             ReportLoadProblems();
             TellProfileState();
             Relics = new RelicShop(Profile, relics);
@@ -444,6 +448,10 @@ namespace Cryptforge.Core
             RunTelemetryBridge telemetry = AttachTelemetry(equipped);
             _telemetry = telemetry;
             telemetry.WatchDrops(Drops);
+            // docs/76 section 3.2 (development/achievements.txt): before this root's own reactions, as telemetry, so a kill or
+            // a cleared floor counts before the run can end on it. Null, and nothing counted, without the switch.
+            if (DevelopmentStart.Achievements())
+                Achievements = AchievementService.Attach(this, _hero, _attack, _ability);
             if (FirstRun != null)
             {
                 telemetry.WatchFirstRun(FirstRun.Record);
@@ -620,6 +628,11 @@ namespace Cryptforge.Core
             // hero's health, the run's level and the weapons picked up, and writes nothing to any of them.
             _hero.gameObject.AddComponent<HeroFeelView>().Initialize(_attack, _hero, Run, Upgrades);
             telemetry.WatchFoundry(Altars, Pit, () => HeroStats.Difficulty);
+            if (Achievements != null)
+                Achievements.WatchFoundry(Altars, Pit, Warden);
+            // docs/85 (development/sound.txt): the sounds, over the events every view above listens to. Presentation only.
+            if (DevelopmentStart.Sound())
+                Sound = SoundStage.Create(this, _attack, _hero, _ability);
             if (movement != null && DevelopmentStart.Autopilot())
                 gameObject.AddComponent<DevelopmentAutopilot>().Initialize(this, movement, _hero.transform);
             if (IsChoosingMap)
@@ -722,6 +735,9 @@ namespace Cryptforge.Core
                 _telemetry.Begin();
                 FirstRun?.BeginRun();
             }
+            // A resume that failed just above is no run: the scene loads again.
+            if (Achievements != null && !_resumeFailed)
+                Achievements.Begin(RunId, IsResumedClimb ? _resumeCheckpoint.Floor : 0);
             MonetisationRuntime.BeginRun();
         }
 

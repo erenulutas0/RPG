@@ -130,8 +130,28 @@ namespace Cryptforge.Tests
                 }
                 var once = new AchievementEngine(catalogue);
                 var seen = new List<string>();
+                var bests = new Dictionary<string, long>();
                 foreach (AchievementEvent e in stream)
-                    seen.AddRange(once.Feed(e));
+                {
+                    foreach (string id in once.Feed(e))
+                    {
+                        seen.Add(id);
+                        Assert.That(once.GrantedInRun(id), Is.EqualTo(once.RunNumber), $"trial {trial}: {id}");
+                        // A grant means its first at-least check held, so the best has reached the threshold.
+                        if (once.TryProgress(id, out long reached, out long needed))
+                            Assert.That(reached, Is.GreaterThanOrEqualTo(needed), $"trial {trial}: {id} granted below its threshold");
+                    }
+                    foreach (AchievementDefinition d in catalogue)
+                    {
+                        if (!once.TryProgress(d.Id, out long best, out _))
+                            continue;
+                        bests.TryGetValue(d.Id, out long before);
+                        if (best < before)
+                            Assert.Fail($"trial {trial}: {d.Id}'s best fell from {before} to {best}");
+                        bests[d.Id] = best;
+                    }
+                }
+                Assert.That(once.RunNumber, Is.EqualTo(3), "three runs");
                 Assert.That(seen.Count, Is.EqualTo(seen.Distinct().Count()), $"trial {trial}: granted twice");
 
                 // The same stream with repeats: every event again, some delivered late (after later ones of its run).
@@ -193,6 +213,13 @@ namespace Cryptforge.Tests
 
                 // Saved and restored, then fed it all again: nothing new.
                 var restored = new AchievementEngine(catalogue, once.Save());
+                foreach (AchievementDefinition d in catalogue)
+                {
+                    bool has = once.TryProgress(d.Id, out long best, out long threshold);
+                    Assert.That(restored.TryProgress(d.Id, out long back, out long backThreshold), Is.EqualTo(has));
+                    Assert.That((back, backThreshold), Is.EqualTo((best, threshold)), $"trial {trial}: {d.Id}'s best after a reload");
+                    Assert.That(restored.GrantedInRun(d.Id), Is.EqualTo(once.GrantedInRun(d.Id)));
+                }
                 foreach (AchievementEvent e in stream)
                     Assert.That(restored.Feed(e).Where(id => once.IsGranted(id)), Is.Empty, $"trial {trial}: granted again after a reload");
                 grantedSomewhere += seen.Count;
@@ -364,7 +391,7 @@ namespace Cryptforge.Tests
             engine.Feed(E(AchievementEvents.ForgeUsed, 1));
             Assert.That(engine.IsNew("ach_open_for_business"), Is.True);
             AchievementSave saved = engine.Save();
-            Assert.That(saved.version, Is.EqualTo(2));
+            Assert.That(saved.version, Is.EqualTo(AchievementSave.CurrentVersion));
             Assert.That(saved.seen, Is.EqualTo(new[] { "ach_a_better_bargain", "ach_first_footstep" }));
         }
     }

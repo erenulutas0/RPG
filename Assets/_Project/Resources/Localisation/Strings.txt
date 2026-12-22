@@ -7,6 +7,10 @@ key	en	tr	note
 settings.language	Language: {language}	Dil: {language}	Pause overlay toggle. {language}: the current language in its own name.
 settings.language_english	English	English	Endonym: the same in both columns.
 settings.language_turkish	Türkçe	Türkçe	Endonym: the same in both columns.
+settings.privacy_policy	Privacy policy	Gizlilik politikası	Draft (docs/83): the pause overlay's link, shown only once PrivacyPolicy.PublishedUrl names the page.
+settings.sound_on	Sound: on	Ses: açık	Pause overlay, the sound row's switch (development/sound.txt). Draft: the owner reviews (docs/83).
+settings.sound_off	Sound: off	Ses: kapalı	The same switch, off. Draft: the owner reviews (docs/83).
+settings.volume	Volume: {percent}%	Ses düzeyi: %{percent}	Beside it: 100, 75, 50 or 25. Turkish writes the sign first. Draft: the owner reviews (docs/83).
 
 # ---- HUD, world labels and the game's own words (PrototypeTextDefinition: prototype.<field>)
 hud.tap_to_continue	Tap to continue	Devam etmek için dokun	Gate arrival cinematic, bottom of the screen.
@@ -738,6 +742,123 @@ save.failed	Could not save your progress. Free some space on the phone; the game
 # ---- docs/67, progression and time pressure (development/progression.txt; off by default): FloorClockView's danger rank past the floor's knee (5:00) and RunChoiceView's overlevel card. danger = tehlike, overlevel = üst seviye; the owner reviews them with docs/60's glossary
 progression.danger_format	DANGER {0} +{1}:{2:00}	TEHLİKE {0} +{1}:{2:00}	HUD floor clock past the floor's knee (5:00) under the progression lever, in a red that deepens towards violet with the rank; it stops as the gate opens. {0} the danger's rank, {1} minutes and {2} seconds past the knee.
 progression.card_overlevel_format	Overlevel {0} -> {1}	Üst seviye {0} -> {1}	Level-up card kind line for a level past a weapon's or tome's last (8) under the progression lever, in violet. {0} level now, {1} after.
+# ---- Achievements (development/achievements.txt; off by default): AchievementToastView, the result screen's card, the Relic Forge's plate and AchievementsView. DRAFTS: the owner has approved none of the Turkish below (docs/83 section 4)
+achievement.toast	Achievement: {name}	Başarım: {name}	The notice during a run, like the skill notice (960x84, 36 fitting to 24). {name}: the achievement.
+achievement.toast_more	Achievement: {name} +{n}	Başarım: {name} +{n}	Three or more waiting go as one notice: the first's name and how many more.
+achievements.title	Achievements	Başarımlar	The page's title plate.
+achievements.entry	Achievements {0}/{1}	Başarımlar {0}/{1}	The Relic Forge's plate that opens the page. {0} earned, {1} all.
+achievements.summary	Earned {0} / {1}	Kazanılan {0} / {1}	The page's count. {0} earned, {1} all.
+achievements.summary_run	Earned {0} / {1}  |  This run +{2}	Kazanılan {0} / {1}  |  Bu sefer +{2}	The same after a run that earned some. {2}: this run's.
+achievements.chip	{0}  {1}/{2}	{0}  {1}/{2}	A filter plate: {0} a hero or General, {1} earned, {2} all.
+achievements.general	General	Genel	The filter of the achievements any hero can earn.
+achievements.new	NEW	YENİ	Tag on an achievement not looked at yet (76 px).
+achievements.earned_this_run	Earned this run	Bu sefer kazanıldı	A row's status line.
+achievements.earned	Earned	Kazanıldı	A row's status line when the run is not known.
+achievements.earned_run	Earned · run {0}	Kazanıldı · {0}. sefer	A row's status line. {0}: the run's number since the achievements were on.
+achievements.best_run	Best run	En iyi sefer	Beside a row's bar: the most any one run reached.
+achievements.progress	{0} / {1}	{0} / {1}	The bar's numbers: {0} the best run's, {1} what it takes.
+achievements.hidden	Secret achievement	Gizli başarım	The line of a hidden achievement (none today).
+achievements.tier_e	EASY	KOLAY	Tier word at a row's top right (docs/44's E).
+achievements.tier_m	MEDIUM	ORTA	Tier word (docs/44's M).
+achievements.tier_h	HARD	ZOR	Tier word (docs/44's H).
+achievements.tier_s	SECRET	GİZLİ	Tier word (docs/44's S).
+achievements.back	‹ Back	‹ Geri	Closes the page.
+result.achievements_title	This run's achievements	Bu seferin başarımları	The result screen's card.
+result.achievements_new	{0} new ›	{0} yeni ›	Right end of the card's title: a tap opens the page. {0}: this run's.
+result.achievements_more	more	daha	Under the +N medallion past the card's third badge.
+result.achievements	Achievements: {names}	Başarımlar: {names}	The card's one line where the screen is too short for badges. {names}: up to three, comma separated.
+result.achievements_line_more	Achievements: {names} +{n}	Başarımlar: {names} +{n}	The same with more than three.
+ach_vanguard_first_shift.name	First Shift	İlk Vardiya	Achievement name, draft (docs/83).
+ach_vanguard_first_shift.description	Survive your first minute as Vanguard.	Vanguard olarak ilk dakikanda hayatta kal.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_proper_form.name	Proper Form	Usulüne Uygun	Achievement name, draft (docs/83).
+ach_vanguard_proper_form.description	Defeat 20 enemies with Sword without using a skill.	Hiç yetenek kullanmadan Kılıçla 20 düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_hammer_time.name	Hammer Time	Çekiç Vakti	Achievement name, draft (docs/83).
+ach_vanguard_hammer_time.description	Hit five enemies with one Forge Burst.	Tek bir Ocak Patlaması ile beş düşmana vur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_hard_as_iron.name	Hard as Iron	Demir Gibi	Achievement name, draft (docs/83).
+ach_vanguard_hard_as_iron.description	Take Iron Skin five times in one run.	Bir seferde Demir Deri'yi beş kez al.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_hold_the_door.name	Hold the Door	Kapıyı Tut	Achievement name, draft (docs/83).
+ach_vanguard_hold_the_door.description	Survive 12 seconds within reach of eight foes.	Sekiz düşmanın erişiminde 12 sn hayatta kal.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_no_easy_debt.name	No Easy Debt	Kolay Borç Yok	Achievement name, draft (docs/83).
+ach_vanguard_no_easy_debt.description	Clear The Foundry without stepping into an altar.	Hiçbir sunağa girmeden Dökümhane katını temizle.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_iron_resolve.name	Iron Resolve	Demir İrade	Achievement name, draft (docs/83).
+ach_vanguard_iron_resolve.description	Prevent 40 damage during a single Iron Resolve.	Tek bir Demir İrade içinde 40 hasar savuştur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_a_second_door.name	A Second Door	İkinci Kapı	Achievement name, draft (docs/83).
+ach_vanguard_a_second_door.description	Trigger Second Wind, then defeat an elite in the same run.	İkinci Nefes'i tetikle, sonra aynı seferde bir elit yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_vanguard_the_unbroken_watch.name	The Unbroken Watch	Bozulmayan Nöbet	Achievement name, draft (docs/83).
+ach_vanguard_the_unbroken_watch.description	Defeat Forge Warden without taking damage from the boss.	Bosstan hiç hasar almadan Ocak Bekçisi'ni yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_a_spark_of_trouble.name	A Spark of Trouble	Bela Kıvılcımı	Achievement name, draft (docs/83).
+ach_ilya_a_spark_of_trouble.description	Apply Burn to 10 different enemies in one run.	Bir seferde 10 farklı düşmanı tutuştur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_ash_to_ash.name	Ash to Ash	Külden Küle	Achievement name, draft (docs/83).
+ach_ilya_ash_to_ash.description	Defeat three enemies with Burn damage within four seconds.	Dört saniye içinde yanık hasarıyla üç düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_a_little_venting.name	A Little Venting	Biraz Deşarj	Achievement name, draft (docs/83).
+ach_ilya_a_little_venting.description	Hit five burning foes with one Crucible Vent.	Tek bir Pota Ağzı ile yanan beş düşmana vur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_hot_footwork.name	Hot Footwork	Sıcak Adımlar	Achievement name, draft (docs/83).
+ach_ilya_hot_footwork.description	Step out of the pit's ring before it erupts, then defeat three enemies with Burn within two seconds.	Çukur püskürmeden halkasından çık, sonra iki saniye içinde yanıkla üç düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_kindling_chain.name	Kindling Chain	Çıra Zinciri	Achievement name, draft (docs/83).
+ach_ilya_kindling_chain.description	Spread Burn through four enemies from one falling foe.	Düşen tek bir düşmandan yanığı dört düşmana yay.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_too_hot_to_hold.name	Too Hot to Hold	Avuç Yakan	Achievement name, draft (docs/83).
+ach_ilya_too_hot_to_hold.description	Defeat an elite while Flame Sigil is active.	Alev Mührü etkinken bir elit yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_against_the_flame.name	Against the Flame	Aleve Karşı	Achievement name, draft (docs/83).
+ach_ilya_against_the_flame.description	Defeat Forge Warden with Burn delivering the final blow.	Ocak Bekçisi'ni son darbeyi yanıkla vurarak yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_controlled_combustion.name	Controlled Combustion	Kontrollü Yanma	Achievement name, draft (docs/83).
+ach_ilya_controlled_combustion.description	Defeat ten foes with one Crucible Vent.	Tek bir Pota Ağzı ile on düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_ilya_no_fuel_wasted.name	No Fuel Wasted	Boşa Yakıt Yok	Achievement name, draft (docs/83).
+ach_ilya_no_fuel_wasted.description	Fell five enemies with the pit's eruptions and clear the floor without being burnt by the pit.	Çukurun püskürmesiyle beş düşman devir, kendin hiç yanmadan katı temizle.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_nix_mind_the_gap.name	Mind the Gap	Boşluğa Dikkat	Achievement name, draft (docs/83).
+ach_nix_mind_the_gap.description	Avoid a marked Warden slam with Phase Dash.	İşaretli bir Ocak Bekçisi darbesinden Faz Atılımı ile kaç.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_nix_bleeding_edge.name	Bleeding Edge	Kanlı Ağız	Achievement name, draft (docs/83).
+ach_nix_bleeding_edge.description	Defeat five bleeding enemies within six seconds.	Altı saniye içinde kanayan beş düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_nix_the_clean_escape.name	The Clean Escape	Temiz Kaçış	Achievement name, draft (docs/83).
+ach_nix_the_clean_escape.description	Extract with less than 25% health after a floor boss.	Bir kat bossundan sonra canın %25'in altındayken çık.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_nix_never_there.name	Never There	Hiç Orada Değil	Achievement name, draft (docs/83).
+ach_nix_never_there.description	Defeat Forge Warden without being hit by any marked slam.	İşaretli hiçbir darbesi sana inmeden Ocak Bekçisi'ni yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_orr_built_to_stay.name	Built to Stay	Yerinden Oynamaz	Achievement name, draft (docs/83).
+ach_orr_built_to_stay.description	Survive 90 seconds as Bastion.	Bastion olarak 90 sn hayatta kal.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_orr_a_proper_shield.name	A Proper Shield	Gerçek Bir Kalkan	Achievement name, draft (docs/83).
+ach_orr_a_proper_shield.description	Prevent 100 damage with your defenses in one run.	Bir seferde zırhınla 100 hasar savuştur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_orr_someone_to_protect.name	Someone to Protect	Korunacak Biri	Achievement name, draft (docs/83).
+ach_orr_someone_to_protect.description	Prevent 150 damage within one Molten Guard.	Tek bir Erimiş Kalkan içinde 150 hasar savuştur.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_orr_patient_stone.name	Patient Stone	Sabırlı Taş	Achievement name, draft (docs/83).
+ach_orr_patient_stone.description	Clear The Foundry without using Molten Guard.	Erimiş Kalkan kullanmadan Dökümhane katını temizle.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_orr_the_whole_weight.name	The Whole Weight	Bütün Ağırlık	Achievement name, draft (docs/83).
+ach_orr_the_whole_weight.description	Take three Warden slams under Molten Guard, then defeat the Warden.	Erimiş Kalkan altında üç Ocak Bekçisi darbesi al, sonra onu yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_tess_lightning_rod.name	Lightning Rod	Paratoner	Achievement name, draft (docs/83).
+ach_tess_lightning_rod.description	Defeat an elite within five seconds of deploying Coil Anchor.	Bobin Çapası kurduktan sonra beş saniye içinde bir elit yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_tess_all_circuits_live.name	All Circuits Live	Bütün Devreler Canlı	Achievement name, draft (docs/83).
+ach_tess_all_circuits_live.description	Defeat Forge Warden during Overclock.	Hız Aşımı sırasında Ocak Bekçisi'ni yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_first_footstep.name	First Footstep	İlk Adım	Achievement name, draft (docs/83).
+ach_first_footstep.description	Enter The Foundry.	Dökümhane katına gir.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_the_furnace_remembers.name	The Furnace Remembers	Ocak Hatırlar	Achievement name, draft (docs/83).
+ach_the_furnace_remembers.description	Open the Anvil after your first defeat.	İlk yenilginden sonra Örs'ü aç.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_a_better_bargain.name	A Better Bargain	Daha İyi Bir Pazarlık	Achievement name, draft (docs/83).
+ach_a_better_bargain.description	Step into an altar.	Bir sunağa gir.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_hot_potato.name	Hot Potato	Sıcak Patates	Achievement name, draft (docs/83).
+ach_hot_potato.description	Defeat five enemies with one eruption of the pit.	Çukurun tek bir püskürmesiyle beş düşman yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_open_for_business.name	Open for Business	Dükkân Açık	Achievement name, draft (docs/83).
+ach_open_for_business.description	Use The Forge during a run.	Bir sefer sırasında bir Ocak odasını kullan.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_what_could_go_wrong.name	What Could Go Wrong?	Ne Ters Gidebilir ki?	Achievement name, draft (docs/83).
+ach_what_could_go_wrong.description	Step into two altars on one floor.	Tek bir katta iki sunağa gir.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_no_more_waiting.name	No More Waiting	Bekleme Bitti	Achievement name, draft (docs/83).
+ach_no_more_waiting.description	Defeat Forge Warden for the first time.	Ocak Bekçisi'ni ilk kez yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_upward_bound.name	Upward Bound	Yukarı Yolda	Achievement name, draft (docs/83).
+ach_upward_bound.description	Reach Quicksilver Vaults.	Cıva Mahzenleri katına ulaş.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_one_more_page.name	One More Page	Bir Sayfa Daha	Achievement name, draft (docs/83).
+ach_one_more_page.description	Evolve a weapon with a matching tome.	Bir silahı ona uyan kitapla evrimleştir.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_keep_your_receipt.name	Keep Your Receipt	Fişini Sakla	Achievement name, draft (docs/83).
+ach_keep_your_receipt.description	Extract safely with at least one relic.	En az bir kalıntıyla sağ salim çık.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_dont_blink.name	Don't Blink	Gözünü Kırpma	Achievement name, draft (docs/83).
+ach_dont_blink.description	Escape a Warden slam marker at the last moment.	Bir Ocak Bekçisi darbe işaretinden son anda çık.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_a_quiet_bell.name	A Quiet Bell	Sessiz Çan	Achievement name, draft (docs/83).
+ach_a_quiet_bell.description	Clear a floor without stepping into an altar.	Hiçbir sunağa girmeden bir katı temizle.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_another_tomorrow.name	Another Tomorrow	Bir Yarın Daha	Achievement name, draft (docs/83).
+ach_another_tomorrow.description	Survive 45 seconds of the Final Swarm, then walk out.	Son Sürü'de 45 sn dayan, sonra sağ çık.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_double_or_nothing.name	Double or Nothing	Ya Hep Ya Hiç	Achievement name, draft (docs/83).
+ach_double_or_nothing.description	Extract after stepping into three altars in one run.	Bir seferde üç sunağa girip çık.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_found_not_bought.name	Found, Not Bought	Bulundu, Alınmadı	Achievement name, draft (docs/83).
+ach_found_not_bought.description	Defeat a floor boss without opening a chest in that run.	O seferde hiç sandık açmadan bir kat bossunu yen.	Its condition, two lines of 28 at most, draft (docs/83).
+ach_the_unpaid_debt.name	The Unpaid Debt	Ödenmemiş Borç	Achievement name, draft (docs/83).
+ach_the_unpaid_debt.description	Extract after clearing the first two floors without stepping into an altar.	İlk iki katı hiçbir sunağa girmeden temizleyip çık.	Its condition, two lines of 28 at most, draft (docs/83).
+
 # ---- docs/75 section 15, the resume offer (development/resume.txt; off by default): ResumeOfferView. The Turkish is a draft the owner has not approved (docs/83 section 2). run, climb = sefer; Resume itself is prototype.resume_label
 resume.offer	Your climb was kept: floor {floor}	Seferin saklandı: Kat {floor}	Title. {floor} the floor the climb goes on from; it stands last, so no Turkish suffix follows the number. 700 px wide, 50 bold.
 resume.offer_detail	{hero} on {tier}	{hero}, {tier} zorluğunda	Under the pictures. {hero} the hero, {tier} the difficulty tier (tier.*).

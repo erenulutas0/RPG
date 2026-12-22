@@ -133,6 +133,10 @@ namespace Cryptforge.Monetisation
         public static StorePurchaseResult? LastPurchase { get; private set; }
         public static bool IsPurchasing => Entitlements.IsPurchasing;
 
+        // Whether the store sells the skip at all: false in a release build until the store's SDK comes, whose fake sells
+        // nothing, so no screen offers a purchase that can only fail (docs/61).
+        public static bool SkipOnSale => !Store.SellsNothing;
+
         // The folder this launch's runtime keeps its files in.
         public static string Directory
         {
@@ -214,7 +218,8 @@ namespace Cryptforge.Monetisation
             Report(ledgerStore.LastLoadProblems, RewardLedgerStore.FileName, directory);
 
             var video = new FakeRewardedVideo();
-            var consent = new FakeAdConsent(true);
+            var consent = new FakeAdConsent();
+            consent.ConfigureForBuild(development);
             var offer = new RewardOfferCoordinator(new RewardOfferContext
             {
                 Video = video,

@@ -15,8 +15,8 @@ namespace Cryptforge.Tests
         private const float Backdrop = .6f;
 
         // Every target's size against the least a finger needs, in its own units (a panel scaled down to a short screen is
-        // judged as it is laid out), and every pair against each other. Returns how many targets it saw.
-        internal static int Check(Transform root, string page, List<string> problems)
+        // judged as it is laid out: least is larger for one), and every pair against each other. Returns how many targets it saw.
+        internal static int Check(Transform root, string page, List<string> problems, float least = HudLayout.TouchFloor)
         {
             var targets = new Dictionary<GameObject, Rect>();
             var sizes = new Dictionary<GameObject, Vector2>();
@@ -46,7 +46,7 @@ namespace Cryptforge.Tests
             for (int i = 0; i < names.Count; i++)
             {
                 Vector2 size = sizes[names[i]];
-                if (Mathf.Min(size.x, size.y) < HudLayout.TouchFloor)
+                if (Mathf.Min(size.x, size.y) < least)
                     problems.Add($"{page}: {names[i].name} takes a touch of {size.x:0} x {size.y:0}");
                 for (int j = i + 1; j < names.Count; j++)
                 {

@@ -60,8 +60,7 @@ namespace Cryptforge.UI
         // next duels keep. UI timing, not a duel rule: ArenaRules.Hash does not hold it.
         public const float InputDelay = .35f;
         public const float SurfaceWidth = 1000f;
-        public const float SurfaceHeight = 1800f;
-        private const float FitMargin = 12f;
+        public const float SurfaceHeight = HudLayout.ArenaSurfaceHeight;
         private const int Cards = ArenaLadder.Offered;
         private const int MaxWeapons = 3;
         private const int MaxLines = 6;
@@ -918,7 +917,8 @@ namespace Cryptforge.UI
             for (int i = 0; i < _lineChips.Length; i++)
             {
                 int index = i;
-                _lineChips[i] = MakeChoice(page, "Arena Line " + i, 20f + (i % 2) * 490f, 806f + (i / 2) * 120f + shift, 470f, 106f, 36,
+                _lineChips[i] = MakeChoice(page, "Arena Line " + i, 20f + (i % 2) * 490f,
+                    806f + (i / 2) * HudLayout.ArenaLineStep + shift, 470f, HudLayout.ArenaLineHeight, 36,
                     () => { if (index < _pool.Count) ToggleLine(_pool[index]); });
             }
 
@@ -1044,7 +1044,7 @@ namespace Cryptforge.UI
             if (_safe == null || _surface == null)
                 return;
             Rect area = _safe.rect;
-            float scale = Mathf.Min(1f, Mathf.Min((area.height - 2f * FitMargin) / SurfaceHeight, area.width / SurfaceWidth));
+            float scale = Mathf.Min(HudLayout.ArenaScale(area.height), area.width / SurfaceWidth);
             if (scale > 0f && !Mathf.Approximately(_surface.localScale.x, scale))
                 _surface.localScale = new Vector3(scale, scale, 1f);
         }

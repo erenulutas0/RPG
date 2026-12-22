@@ -28,8 +28,9 @@ namespace Cryptforge.Tests
             new object[] { "Arena Close", 150f, 76f, HudLayout.ArenaCloseRoom },
             new object[] { "Arena tab", 470f, 104f, HudLayout.ArenaTabRoom },
             new object[] { "Arena Edit build", 266f, 88f, HudLayout.ArenaEditRoom },
-            new object[] { "Arena line chip", 470f, 106f, HudLayout.ArenaChipRoom },
-            new object[] { "Arena weapon chip", 310f, 116f, HudLayout.ArenaChipRoom }
+            new object[] { "Arena line chip", 470f, HudLayout.ArenaLineHeight, HudLayout.ArenaChipRoom },
+            new object[] { "Arena weapon chip", 310f, 116f, HudLayout.ArenaChipRoom },
+            new object[] { "Arena Speed and Skip", 300f, 120f, HudLayout.ArenaPlaybackRoom }
         };
 
         [TestCaseSource(nameof(SmallButtons))]
@@ -45,6 +46,32 @@ namespace Cryptforge.Tests
             Assert.That(right, Is.InRange(0f, room.Right));
             Assert.That(bottom, Is.InRange(0f, room.Bottom));
             Assert.That(top, Is.InRange(0f, room.Top));
+        }
+
+        // The arena's surface is drawn smaller on the shortest screen: its touches still measure the floor there.
+        [Test]
+        public void TheArenasTouchesHoldOnTheShortestScreen()
+        {
+            float scale = HudLayout.ArenaScale(HudLayout.PanelHeight);
+            Assert.That(scale, Is.EqualTo(.9644f).Within(.0001f));
+            Assert.That(HudLayout.ArenaScale(2164f), Is.EqualTo(1f), "a phone's is whole");
+            int seen = 0;
+            foreach (object[] button in SmallButtons)
+            {
+                var name = (string)button[0];
+                if (!name.StartsWith("Arena ") || name.StartsWith("Arena entry"))
+                    continue;
+                var room = (TouchRoom)button[3];
+                HudLayout.Grow((float)button[2], room.Bottom, room.Top, out float bottom, out float top);
+                Assert.That(((float)button[2] + bottom + top) * scale, Is.GreaterThanOrEqualTo(HudLayout.TouchFloor), name);
+                Assert.That((float)button[1] * scale, Is.GreaterThanOrEqualTo(HudLayout.TouchFloor), name);
+                seen++;
+            }
+            Assert.That(seen, Is.EqualTo(6));
+            // Close reaches over the surface's top edge by less than the margin there; the last line chip ends over the policy's
+            // heading.
+            Assert.That((HudLayout.ArenaCloseRoom.Top - 24f) * scale, Is.LessThan(HudLayout.ArenaFitMargin));
+            Assert.That(806f + 2f * HudLayout.ArenaLineStep + HudLayout.ArenaLineHeight + HudLayout.ArenaChipRoom.Bottom, Is.LessThan(1180f));
         }
 
         [TestCase(128f, 40f, 40f, 0f, 0f)]
@@ -67,7 +94,8 @@ namespace Cryptforge.Tests
         {
             Assert.That(HudLayout.OfferButtonRoom.Bottom + HudLayout.OfferLinkRoom.Top, Is.LessThanOrEqualTo(6f), "the offer over its link");
             Assert.That(HudLayout.ArenaCloseRoom.Bottom + HudLayout.ArenaTabRoom.Top, Is.LessThanOrEqualTo(20f), "Close over the tabs");
-            Assert.That(2f * HudLayout.ArenaChipRoom.Top, Is.LessThanOrEqualTo(14f), "the line chips");
+            Assert.That(2f * HudLayout.ArenaChipRoom.Top, 
+                Is.LessThanOrEqualTo(HudLayout.ArenaLineStep - HudLayout.ArenaLineHeight), "the line chips");
             Assert.That(HudLayout.AnvilTabRoom.Left + HudLayout.AnvilTabRoom.Right, Is.LessThanOrEqualTo(14f), "the Anvil's tabs");
             Assert.That(HudLayout.AnvilBoosterRoom.Left + HudLayout.AnvilBoosterRoom.Right, Is.LessThanOrEqualTo(20f), "Seal and Hammer");
             Assert.That(HudLayout.TitleBandRoom.Bottom, Is.LessThanOrEqualTo(44f), "the title band over the hero cards");
