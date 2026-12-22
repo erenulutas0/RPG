@@ -145,16 +145,18 @@ the list, for the scripts Tools/CombatChecks compiles, so a new one is seen:
 |---|---|
 | `Art.FoundryMap.OutworksChannelOpen` | **Never set on a resume** (section 14). The Outworks' phase opens and shuts it, so it is `false` at every gate; a checkpoint that says `true` is refused. Pursuit reads it (`FoundryPursuit`). |
 | `Core.PrivacyPolicy.UrlOverride` | Nothing: a test's stand-in for the policy's address (docs/59 section 7). |
+| `Core.RunStartRequest._floor`, `_heroId`, `_tier`, `_trial` | A resume goes through this hand-off across a scene load (section 6) and must clear it after use, as a fresh start does. |
 | `Localisation.Loc._chosen`, `_override`, `_table`, `Warn` | Nothing: the language is the profile's and the device's, not the run's. |
 | `Save.AchievementStore._unsavedDirectory`, `_unsavedText` | Nothing: the achievements' unsaved copy, their own file's (docs/76 section 5). |
 | `Save.ArenaSaveStore._unsavedDirectory`, `_unsavedText` | Nothing: the arena's unsaved copy, not the run's. |
+| `Save.TrialStore._unsavedDirectory`, `_unsavedText` | Nothing: the trial stamps' unsaved copy, their own file's (docs/89). The run's own part of a trial is in the checkpoint (`ClimbStateData.trial`). |
 | `Save.UnsavedProfile._directory`, `_json`, `_revision` | Nothing: the profile a save could not write, held for the next scene. A kill loses it; section 16 gives the climb's part of it back. |
 
 One readonly set beside them, which the list does not show: `RunCheckpointStore.Refused`, the checkpoints whose restore failed
 in this session (section 16).
 
-The MonoBehaviour scripts the checks do not compile have a static of their own: `RunStartRequest` (a hand-off across a scene
-load). A resume goes through it (section 6) and must clear it after use, as a fresh start does.
+The MonoBehaviour scripts the checks do not compile have one of their own: `TrialService.Clock`, a test's stand-in for the phone's
+clock (docs/89). A resumed trial does not read it: it keeps the day it began on.
 
 The list holds the fields that can be assigned. A read-only field can still hold an array or a list that a run writes, and so can
 the simulation's own statics (`Tests/Support`). `ParallelClimbTests.AClimbWritesNothingItsThreadsShare` (2026-12-22, docs/73 task

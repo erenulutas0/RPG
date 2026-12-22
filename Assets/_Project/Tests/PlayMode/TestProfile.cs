@@ -29,6 +29,7 @@ namespace Cryptforge.Tests
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
             AchievementStore.ForgetUnsaved();
+            TrialStore.ForgetUnsaved();
             if (seed != null)
                 new ProfileStore(Folder).Save(seed);
         }
@@ -54,6 +55,7 @@ namespace Cryptforge.Tests
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
             AchievementStore.ForgetUnsaved();
+            TrialStore.ForgetUnsaved();
             if (Folder != null && Directory.Exists(Folder))
                 Directory.Delete(Folder, true);
             Folder = null;

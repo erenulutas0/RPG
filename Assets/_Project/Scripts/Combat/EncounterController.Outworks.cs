@@ -289,7 +289,7 @@ namespace Cryptforge.Combat
         {
             ReleaseWave(true);
             IsInNonCombatRoom = false;
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float goldPercent = modifier != null ? modifier.GoldPercent : 0f;
@@ -398,7 +398,7 @@ namespace Cryptforge.Combat
                 EntrySides.Place(_waveOrdinal, 1, groundX, groundY, _arena.Geometry, _entryDepth, _formationSpacing,
                     _bodySpacing, _placements);
             _waveOrdinal++;
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float scale = spawn.Difficulty * RunDifficulty;

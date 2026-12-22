@@ -46,6 +46,7 @@ namespace Cryptforge.Tests
             ["ProfileStore.cs"] = new[] { ProfileFiles.Main, ProfileFiles.Temp, ProfileFiles.Backup, ProfileFiles.Unreadable },
             ["ArenaSaveStore.cs"] = new[] { ArenaSaveStore.FileName, ArenaSaveStore.TempFileName, ArenaSaveStore.BackupFileName },
             ["AchievementStore.cs"] = Small(AchievementStore.FileName),
+            ["TrialStore.cs"] = Small(TrialStore.FileName).Append(TrialStore.UnreadableFileName).ToArray(),
             ["FirstRunStore.cs"] = Small(FirstRunStore.FileName),
             ["RunCheckpointStore.cs"] = Small(RunCheckpointStore.FileName),
             ["RewardLedgerStore.cs"] = Small(RewardLedgerStore.FileName),
