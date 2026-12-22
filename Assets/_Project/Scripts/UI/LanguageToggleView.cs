@@ -37,7 +37,22 @@ namespace Cryptforge.UI
         public static LanguageToggleView Create(RectTransform parent, Text labelStyle, int fontSize, Vector2 anchorMin,
             Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 sizeDelta)
         {
-            var root = new GameObject(ObjectName, typeof(RectTransform), typeof(Image), typeof(Button));
+            Button button = PlateButton(parent, ObjectName, labelStyle, fontSize, anchorMin, anchorMax, pivot, anchoredPosition,
+                sizeDelta, out Text label);
+            var view = button.gameObject.AddComponent<LanguageToggleView>();
+            view._button = button;
+            view._label = label;
+            LocalisedLabel.Bind(label, Caption);
+            view._button.onClick.AddListener(view.Toggle);
+            return view;
+        }
+
+        // The settings' button: the toggle's plate under parent, placed by the rect given, with a label the caller binds. The
+        // pause overlay's other entries and the settings page's stand on it too.
+        internal static Button PlateButton(RectTransform parent, string name, Text labelStyle, int fontSize, Vector2 anchorMin,
+            Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 sizeDelta, out Text label)
+        {
+            var root = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             root.layer = parent.gameObject.layer;
             var rect = (RectTransform)root.transform;
             rect.SetParent(parent, false);
@@ -46,12 +61,11 @@ namespace Cryptforge.UI
             rect.pivot = pivot;
             rect.anchoredPosition = anchoredPosition;
             rect.sizeDelta = sizeDelta;
-            var view = root.AddComponent<LanguageToggleView>();
-            view._button = root.GetComponent<Button>();
-            view._button.targetGraphic = root.GetComponent<Image>();
-            PaintPlate(view._button);
+            var button = root.GetComponent<Button>();
+            button.targetGraphic = root.GetComponent<Image>();
+            PaintPlate(button);
 
-            var labelObject = new GameObject(ObjectName + " Label", typeof(RectTransform));
+            var labelObject = new GameObject(name + " Label", typeof(RectTransform));
             labelObject.layer = root.layer;
             var labelRect = (RectTransform)labelObject.transform;
             labelRect.SetParent(rect, false);
@@ -59,7 +73,7 @@ namespace Cryptforge.UI
             labelRect.anchorMax = Vector2.one;
             labelRect.offsetMin = new Vector2(24f, 10f);
             labelRect.offsetMax = new Vector2(-24f, -10f);
-            Text label = labelObject.AddComponent<Text>();
+            label = labelObject.AddComponent<Text>();
             label.font = labelStyle != null && labelStyle.font != null ? labelStyle.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.fontStyle = labelStyle != null ? labelStyle.fontStyle : FontStyle.Normal;
             label.color = labelStyle != null ? labelStyle.color : new Color(.93f, .94f, .96f, 1f);
@@ -71,10 +85,7 @@ namespace Cryptforge.UI
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.raycastTarget = false;
-            view._label = label;
-            LocalisedLabel.Bind(label, Caption);
-            view._button.onClick.AddListener(view.Toggle);
-            return view;
+            return button;
         }
 
         // The other language, stored as the player's choice.
@@ -90,8 +101,7 @@ namespace Cryptforge.UI
         internal static void PaintPlate(Button button)
         {
             var image = (Image)button.targetGraphic;
-            var screens = FindFirstObjectByType<ScreenArtView>(FindObjectsInactive.Include);
-            ScreenArtSet art = screens != null && screens.Art != null && screens.Art.IsValid ? screens.Art : null;
+            ScreenArtSet art = Screens();
             if (art == null)
             {
                 image.sprite = null;
@@ -103,6 +113,13 @@ namespace Cryptforge.UI
             image.color = Color.white;
             button.transition = Selectable.Transition.SpriteSwap;
             button.spriteState = new SpriteState { pressedSprite = art.SecondaryPressed, disabledSprite = art.SecondaryDisabled };
+        }
+
+        // The painted screens' set of the scene; null without one.
+        internal static ScreenArtSet Screens()
+        {
+            var screens = FindFirstObjectByType<ScreenArtView>(FindObjectsInactive.Include);
+            return screens != null && screens.Art != null && screens.Art.IsValid ? screens.Art : null;
         }
 
         private void OnDestroy()

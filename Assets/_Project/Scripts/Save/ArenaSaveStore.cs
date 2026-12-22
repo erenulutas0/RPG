@@ -27,6 +27,7 @@ namespace Cryptforge.Save
         private readonly string _path;
         private readonly string _tempPath;
         private readonly string _backupPath;
+        private readonly int _fence;
         private readonly List<string> _problems = new List<string>();
         private bool _readOnlyNoted;
 
@@ -53,6 +54,7 @@ namespace Cryptforge.Save
             _path = Path.Combine(directory, FileName);
             _tempPath = Path.Combine(directory, TempFileName);
             _backupPath = Path.Combine(directory, BackupFileName);
+            _fence = SaveFence.Of(directory);
         }
 
         // The newest readable save; a new one (ArenaLadder.NewSave with newSeed) when there is none, or when a newer build's
@@ -95,6 +97,9 @@ namespace Cryptforge.Save
         {
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
+            // The player deleted the game's data since this store was made: neither written nor held.
+            if (SaveFence.Passed(Directory, _fence))
+                return;
             save.revision++;
             save.saveVersion = ArenaSaveData.CurrentVersion;
             string text = SaveCheck.Seal(ArenaSaveJson.Write(save));

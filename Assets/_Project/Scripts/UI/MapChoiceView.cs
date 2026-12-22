@@ -125,6 +125,7 @@ namespace Cryptforge.UI
         private readonly List<TierCard> _tierCards = new List<TierCard>(DifficultyTiers.Count);
         private Text _tierDetail;
         private LanguageToggleView _language;
+        private Button _settings;
         private Button _arena;
         private Text _arenaLabel;
         private bool _listening;
@@ -209,6 +210,8 @@ namespace Cryptforge.UI
         public DifficultyTier SelectedTier { get; private set; }
         // The language toggle in the title's band (docs/60), for tests and captures.
         public LanguageToggleView LanguageToggle => _language;
+        // The Settings button in the toggle's place, null without development/settings.txt.
+        public Button SettingsButton => _settings;
         // The arena's entry at the band's left (docs/55 section 11.5) and the word it shows, for tests and captures.
         public Button ArenaButton => _arena;
         public string ArenaLabelText => _arenaLabel != null ? _arenaLabel.text : string.Empty;
@@ -304,10 +307,16 @@ namespace Cryptforge.UI
                 _painter = new ChoiceCardPainter(art, backdrop, surface, title);
                 FitTitlePlate();
             }
-            _language = LanguageToggleView.Create(surfaceRect, descriptionSource, LanguageFontSize, Vector2.one, Vector2.one,
-                Vector2.one, new Vector2(-CardInset, -(TitleTop + (TitleHeight - LanguageHeight) / 2f)),
-                new Vector2(LanguageWidth, LanguageHeight));
-            TouchArea.Grow(_language.Button.targetGraphic, HudLayout.TitleBandRoom);
+            // With development/settings.txt the toggle stands on the settings page and its button here.
+            var place = new Vector2(-CardInset, -(TitleTop + (TitleHeight - LanguageHeight) / 2f));
+            var size = new Vector2(LanguageWidth, LanguageHeight);
+            if (DevelopmentStart.Settings())
+                _settings = SettingsView.AddEntry(_setup, surfaceRect, descriptionSource, LanguageFontSize, Vector2.one, Vector2.one,
+                    Vector2.one, place, size, HoldInput);
+            else
+                _language = LanguageToggleView.Create(surfaceRect, descriptionSource, LanguageFontSize, Vector2.one, Vector2.one,
+                    Vector2.one, place, size);
+            TouchArea.Grow((_settings != null ? _settings : _language.Button).targetGraphic, HudLayout.TitleBandRoom);
             AddArenaButton(surfaceRect, descriptionSource, fallback);
 
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
@@ -404,7 +413,7 @@ namespace Cryptforge.UI
         // band's left, so a second tap on it cannot open the arena again or reach another control.
         private void OnArenaClosed() => HoldInput();
 
-        // Another screen over the panel closed (the arena, the resume offer's notice): the panel's input delay begins again,
+        // Another screen over the panel closed (the arena, the resume offer's notice, the settings page): the panel's input delay begins again,
         // so the second tap of a double tap there chooses nothing here.
         public void HoldInput()
         {
@@ -851,6 +860,8 @@ namespace Cryptforge.UI
                 _tierCards[i].Button.interactable = interactable && _setup.IsTierOpen(_tierCards[i].Tier);
             if (_language != null)
                 _language.Button.interactable = interactable;
+            if (_settings != null)
+                _settings.interactable = interactable;
             if (_arena != null)
                 _arena.interactable = interactable;
         }

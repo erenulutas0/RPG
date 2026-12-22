@@ -20,7 +20,7 @@ namespace Cryptforge.Localisation
     public static class LocalisationRuntime
     {
         public const string TableResource = "Localisation/Strings";
-        public const string LanguageKey = "cryptforge.language";
+        public const string LanguageKey = LanguageCodes.PreferenceKey;
         // A capture's language for a batch run (Tools/ArtReview's -Language): "en" or "tr".
         public const string CaptureLanguageVariable = "CRYPTFORGE_LANGUAGE";
 

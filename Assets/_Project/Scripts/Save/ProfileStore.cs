@@ -16,15 +16,16 @@ namespace Cryptforge.Save
     // holds it, and LoadSession, the scene's load, hands it back after a reload instead of the older file.
     public sealed class ProfileStore
     {
-        public const string FileName = "profile.json";
-        public const string TempFileName = FileName + ".tmp";
-        public const string BackupFileName = FileName + ".bak";
-        public const string UnreadableFileName = FileName + ".unreadable";
+        public const string FileName = ProfileFiles.Main;
+        public const string TempFileName = ProfileFiles.Temp;
+        public const string BackupFileName = ProfileFiles.Backup;
+        public const string UnreadableFileName = ProfileFiles.Unreadable;
 
         private readonly string _path;
         private readonly string _tempPath;
         private readonly string _backupPath;
         private readonly string _unreadablePath;
+        private readonly int _fence;
         private readonly List<string> _problems = new List<string>();
         private int _revision;
         private bool _readOnlyNoted;
@@ -57,6 +58,7 @@ namespace Cryptforge.Save
             _tempPath = Path.Combine(directory, TempFileName);
             _backupPath = Path.Combine(directory, BackupFileName);
             _unreadablePath = Path.Combine(directory, UnreadableFileName);
+            _fence = SaveFence.Of(directory);
         }
 
         // The profile on disk.
@@ -155,6 +157,9 @@ namespace Cryptforge.Save
         {
             if (profile == null)
                 throw new ArgumentNullException(nameof(profile));
+            // The player deleted the game's data since this store was made: the old profile is neither written nor held.
+            if (SaveFence.Passed(Directory, _fence))
+                return;
 
             var data = new ProfileSaveData
             {

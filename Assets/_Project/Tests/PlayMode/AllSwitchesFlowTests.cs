@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 namespace Cryptforge.Tests
 {
     // The development switches of 2026-12-22 on together, as nobody built them (docs/80 section g): resume.txt, first-run.txt,
-    // achievements.txt, hud-clear.txt and arena-six.txt over one new player's climb. Floor 1 is played through its gate, the
+    // achievements.txt, hud-clear.txt, arena-six.txt and settings.txt over one new player's climb. Floor 1 is played through its gate, the
     // hero dies on floor 2, and the result, the Forge and the achievements page stand with every part of theirs clear of the
     // others and nothing logged. Each switch's own tests hold what it does alone.
     public sealed class AllSwitchesFlowTests
@@ -38,7 +38,7 @@ namespace Cryptforge.Tests
             _overlaps.Clear();
             TestProfile.Begin();
             foreach (string path in new[] { DevelopmentStart.ResumePath, DevelopmentStart.FirstRunPath, DevelopmentStart.AchievementsPath,
-                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath })
+                         DevelopmentStart.HudClearPath, DevelopmentStart.ArenaSixHeroesPath, DevelopmentStart.SettingsPath })
                 File.WriteAllText(path, "on");
             File.Delete(DevelopmentStart.MapChoicePath);
             Time.timeScale = 1f;
@@ -196,6 +196,18 @@ namespace Cryptforge.Tests
             TurkishScreensTests.Check(Object.FindFirstObjectByType<PauseView>().transform, "The pause", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             TurkishScreensTests.AssertNoKeyShows();
+            // The settings page over it, and back.
+            yield return new WaitForSecondsRealtime(.6f);
+            Object.FindFirstObjectByType<PauseView>().SettingsButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.6f);
+            var settings = Object.FindFirstObjectByType<SettingsView>();
+            Assert.That(settings.Screen, Is.EqualTo(SettingsScreen.Page));
+            TurkishScreensTests.Check(settings.Panel.transform, "The settings", problems);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            TurkishScreensTests.AssertNoKeyShows();
+            Assert.That(settings.DeleteButton.interactable, Is.False, "A run is in play.");
+            settings.BackButton.onClick.Invoke();
+            Assert.That((settings.IsOpen, _setup.Pause.IsPlayerPaused), Is.EqualTo((false, true)));
             _setup.Pause.TryResume();
             yield return null;
         }

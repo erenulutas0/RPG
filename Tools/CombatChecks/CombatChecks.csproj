@@ -634,5 +634,18 @@
     <Compile Include="SoundClips.cs" />
     <Compile Include="SoundClipTests.cs" />
     <Compile Include="SoundMinuteResearch.cs" />
+    <!-- docs/59 section 9 (development/settings.txt): the settings page's rules, layout and words, and what "Delete my data"
+         deletes. -->
+    <Compile Include="../../Assets/_Project/Scripts/Core/PressDelay.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Core/SettingsFlow.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/PageLayout.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/SettingsLayout.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/SettingsText.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/UI/CreditsText.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/SaveFence.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/ProfileFiles.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Save/SavedData.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/SettingsPageTests.cs" />
+    <Compile Include="SavedDataTests.cs" />
   </ItemGroup>
 </Project>

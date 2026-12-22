@@ -70,6 +70,7 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.AchievementsPath, "on");
                 Write(DevelopmentStart.HudClearPath, "on");
                 Write(DevelopmentStart.SoundPath, "on");
+                Write(DevelopmentStart.SettingsPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -100,6 +101,7 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.Achievements(), Is.True, "docs/76's achievements, earned and shown.");
                 Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
                 Assert.That(DevelopmentStart.Sound(), Is.True, "The sounds.");
+                Assert.That(DevelopmentStart.Settings(), Is.True, "The settings page.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -140,6 +142,7 @@ namespace Cryptforge.Tests
                     Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
                 Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
                 Assert.That(DevelopmentStart.Sound(), Is.False, "A release build is as silent as it shipped.");
+                Assert.That(DevelopmentStart.Settings(), Is.False, "And has the pause overlay it shipped with.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),

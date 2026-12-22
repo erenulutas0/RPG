@@ -310,14 +310,13 @@ namespace Cryptforge.Monetisation
             Debug.LogWarning($"{file} in {directory} had unreadable copies: {string.Join("; ", problems)}");
         }
 
-        // With domain reload disabled in the Editor, statics survive into the next Play session; a new Play session is a
-        // new launch, so it starts without the previous runtime (its forwarder went with the previous Play session).
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForNewLaunch()
+        // The player deletes the game's data (DataEraser): the ledger, the entitlement's cache and the offer are let go of. The
+        // next one who asks builds them from the emptied folder; a skip that was bought comes back from the store, not from a
+        // file. The forwarder stays: it is the launch's.
+        internal static void Forget()
         {
             if (_entitlements != null)
                 _entitlements.Changed -= OnEntitlementsChanged;
-            Changed = null;
             _directory = null;
             _session = null;
             _analytics = null;
@@ -328,8 +327,17 @@ namespace Cryptforge.Monetisation
             _video = null;
             _consent = null;
             _offer = null;
-            _forwarder = null;
             LastPurchase = null;
+        }
+
+        // With domain reload disabled in the Editor, statics survive into the next Play session; a new Play session is a
+        // new launch, so it starts without the previous runtime (its forwarder went with the previous Play session).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForNewLaunch()
+        {
+            Forget();
+            Changed = null;
+            _forwarder = null;
         }
     }
 }
