@@ -15,8 +15,8 @@ using Cryptforge.Mutants;
 //
 // Options come in any order, `--name value` or `--name=value`; --fresh deletes the work copy first. Without it the copy is
 // still checked against the source by hash every run (Copy.Prepare). --skip leaves the folder's files it names out.
-if (args.Length == 4 && args[0] == TestRun.Command)
-    return TestRun.Inside(args[1], args[2], args[3] == "stop");
+if (args.Length == 3 && args[0] == TestRun.Command)
+    return TestRun.Inside(args[1], args[2]);
 
 Dictionary<string, string> options;
 Suite suite;
@@ -66,7 +66,11 @@ Copy.Sync sync = Copy.Prepare(source, work, options.ContainsKey("fresh"), suite.
 Console.WriteLine($"work copy checked by hash: {sync.Files} files, {sync.Copied} copied, {sync.Deleted} deleted");
 // A stopped run puts the mutated file back before it goes (a run killed outright: the next run's hash check does).
 Console.CancelKeyPress += (_, _) => Guard.Restore();
-AppDomain.CurrentDomain.ProcessExit += (_, _) => Guard.Restore();
+AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+{
+    TestRun.Close();
+    Guard.Restore();
+};
 // The machine is shared: the run's builds and tests give way to everything else, on a compiler server of their own and in
 // one process, so that no other build is served by an idle one (four copies with a node a core each starved one another).
 // A mutant may leave code unreachable: a warning, not a broken build, or it would never be measured.
@@ -78,7 +82,9 @@ string build = $"build \"{project}\" -c Release --no-incremental -v:n -m:1 -node
 // The baseline's build is kept while the copy stays the source's: its log stands beside the copy whenever the assemblies in
 // place are the baseline's, and is moved away while a mutant's are.
 string log = Path.Combine(work, Path.GetFileNameWithoutExtension(project) + ".baseline.log"), away = log + ".away";
-if (sync.Copied + sync.Deleted > 0 || !File.Exists(log))
+// A run killed inside a mutant: its one source file is back by now, and the compiler's own lines mend the assemblies.
+bool cut = !File.Exists(log) && File.Exists(away) && sync.Copied <= 1 && sync.Deleted == 0;
+if (!cut && (sync.Copied + sync.Deleted > 0 || !File.Exists(log)))
 {
     foreach (string old in Directory.GetFiles(work, "*.baseline.log*"))
         File.Delete(old);
@@ -92,7 +98,17 @@ if (sync.Copied + sync.Deleted > 0 || !File.Exists(log))
 }
 else
     Console.WriteLine("the baseline's build is the last run's");
-var compiler = new Compiler(project, File.ReadAllText(log), Path.GetDirectoryName(tests)!, pipe);
+var compiler = new Compiler(project, File.ReadAllText(cut ? away : log), Path.GetDirectoryName(tests)!, pipe);
+if (cut)
+{
+    if (!compiler.BuildAll())
+    {
+        File.Delete(away);
+        Console.Error.WriteLine("The copy a killed run left does not build; run again for a whole build.");
+        return 3;
+    }
+    File.Move(away, log);
+}
 var clock = Stopwatch.StartNew();
 // The quick tests first, when named; a filter that selects nothing would pass too, and every mutant read as a survivor.
 // A mutant that loops for ever is stopped at five times the baseline's processor time, never under a minute.
@@ -100,7 +116,7 @@ var limits = new Dictionary<string, (TimeSpan Wall, double Processor)>();
 foreach (string stage in stages)
 {
     clock.Restart();
-    if (TestRun.Start(tests, stage, false, TimeSpan.FromMinutes(120)) != 0)
+    if (TestRun.Start(tests, compiler.Assemblies, stage, false, TimeSpan.FromMinutes(120)) != 0)
     {
         Console.Error.WriteLine($"The baseline's tests fail, or `{stage}` selects none: nothing to measure.");
         Console.Error.WriteLine(Run.Tail);
@@ -149,7 +165,7 @@ foreach (Mutant m in chosen)
             verdict = "SURVIVED";
             foreach (string stage in stages)
             {
-                int code = TestRun.Start(tests, stage, true, limits[stage].Wall, limits[stage].Processor);
+                int code = TestRun.Start(tests, compiler.Assemblies, stage, true, limits[stage].Wall, limits[stage].Processor);
                 if (code == 0)
                     continue;
                 verdict = (code == Run.TimedOut ? "timed out (killed)" : "killed") + (stage == added ? NewTests : "");
@@ -169,6 +185,7 @@ foreach (Mutant m in chosen)
         File.WriteAllText(report, Page());
 }
 Console.WriteLine(Page());
+TestRun.Close();
 return 0;
 
 string Page()
