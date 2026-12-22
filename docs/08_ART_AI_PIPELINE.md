@@ -1787,6 +1787,15 @@ texels, 5.75 MB as ASTC 4x4 (fill 95%) - Ilya's set is 4.20 MB; the sword held o
 resident in every run (CombatSetup serializes both heroes, and each its set), about 10 MB, and the scene still
 references the painted frames and the puppet (100 textures, about 0.85 MB) for the development comparison.
 
+**Iron Resolve** (2026-12-22): docs/57's skill 2 has its own cast, the clip `skill2` (`RenderedMotion.Skill2`, 6 frames at
+13/s, 0.46 s, eight facings): the feet stamped wide, the knight sunk behind the buckler brought square before it, the
+sword upright at the shoulder, the plate and the blade a step paler while it holds. `BuildBlenderVanguard.py --clips skill2`
+renders it alone and `PackVanguardSprites.py --render DIR --append skill2` puts it on a page of its own
+(`CHR_VanguardBlender_6`, 1376x572): the six earlier pages and their .meta files are not written, so the 368 earlier
+frames are the same (`ReviewSkillPoses.py --against REV` compares every one). 416 frames, 6,812,544 texels, 6.50 MB. A full
+repack needs a render of every clip. Skill 3 stays the dash. The arena still shows skill 1's cast for every skill but the
+Shield Rush (DuelPlaybackView).
+
 **Wiring**: `Hero_Vanguard` carries the set (`_renderedArt`), its south idle as the portrait, and
 `_startsWithItsOwnWeaponOnly`. RenderedCharacterAnimator takes the Vanguard over as it does Ilya (HeroLookView.Start):
 the sword and buckler are in the render, the loadout renderers stay dark. The Shield Rush is `RenderedMotion.Dash`, an

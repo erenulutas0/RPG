@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Cryptforge.Art;
+using Cryptforge.Combat;
+using Cryptforge.Content;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -22,8 +24,9 @@ namespace Cryptforge.Tests
         private const float TexelsPerUnit = 64f;
         // 2026-12-06: three pages, 2040x1024, 2028x920 and 868x120, 4,058,880 texels as ASTC 4x4 (8 bits a texel; 3.87 MB),
         // under Ilya's 4.20 MB, 1.4 times Nix's 2.80 for a figure holding 3.4 times Nix's texels at one density (docs/68
-        // "Bastion"). A little headroom, so a repack that grows is noticed.
-        private const long BudgetBytes = 4_300_000L;
+        // "Bastion"). 2026-12-22: a fourth page, 1836x644, holds the poses of Molten Guard and Halo Cast: 5,241,264 texels,
+        // 5.00 MB. A little headroom, so a repack that grows is noticed.
+        private const long BudgetBytes = 5_500_000L;
         // The most texels a standing frame's lowest pixels lie under the floor pivot: the near boot reaching forward in the
         // walk, the bell's front hem and Groundbreak's slam in front of the feet (21 measured).
         private const float FeetBelowPivot = 25f;
@@ -31,7 +34,8 @@ namespace Cryptforge.Tests
         private static readonly Dictionary<RenderedMotion, int> Frames = new Dictionary<RenderedMotion, int>
         {
             { RenderedMotion.Idle, 8 }, { RenderedMotion.Walk, 8 }, { RenderedMotion.WalkStrike, 8 },
-            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 }
+            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 },
+            { RenderedMotion.Skill2, 5 }, { RenderedMotion.Skill3, 6 }
         };
 
         private static RenderedCharacterArtSet Set(string path = SetPath)
@@ -62,8 +66,8 @@ namespace Cryptforge.Tests
                             "The packer's frame for that motion, facing and step.");
                     }
             }
-            Assert.That(seen.Count, Is.EqualTo(336), "42 frames in each of the eight facings, as Nix's and Ilya's.");
-            Assert.That(set.Draws(RenderedMotion.Dash), Is.False, "Groundbreak is the Cast clip; no optional Dash motion.");
+            Assert.That(seen.Count, Is.EqualTo(424), "42 frames and the two new poses' 11 in each of the eight facings.");
+            Assert.That(set.Draws(RenderedMotion.Dash), Is.False, "No optional Dash motion.");
             RenderedClipTiming[] timings = set.Timings();
             Assert.That(timings[(int)RenderedMotion.Idle].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Walk].Loops, Is.True);
@@ -73,7 +77,26 @@ namespace Cryptforge.Tests
                 Assert.That(timings[(int)timed].FramesPerSecond, Is.GreaterThan(0f), timed.ToString());
             RenderedClipTiming cast = timings[(int)RenderedMotion.Cast];
             Assert.That(cast.Loops, Is.False);
-            Assert.That(cast.Seconds, Is.InRange(0.3f, 0.45f), "Groundbreak: the rise, the slam, the shock, the rise again.");
+            Assert.That(cast.Seconds, Is.InRange(0.35f, 0.5f), "Molten Guard: the arms shut, held, opened again.");
+            RenderedClipTiming slam = timings[(int)RenderedMotion.Skill2];
+            Assert.That(slam.Loops, Is.False);
+            Assert.That(slam.Seconds, Is.InRange(0.3f, 0.45f), "Groundbreak: the rise, the slam, the shock, the rise again.");
+            RenderedClipTiming thrown = timings[(int)RenderedMotion.Skill3];
+            Assert.That(thrown.Loops, Is.False);
+            Assert.That(thrown.Seconds, Is.InRange(0.35f, 0.5f), "Halo Cast: the throw, the empty hubs, the halo back.");
+        }
+
+        // The poses follow the hero's slots (docs/69): skill 1 is Molten Guard (Cast), 2 Groundbreak, 3 Halo Cast.
+        [Test]
+        public void TheSkillsAreInTheSlotsThePosesWereDrawnFor()
+        {
+            const string path = "Assets/_Project/Resources/DevelopmentHeroes/Hero_Bastion.asset";
+            var hero = AssetDatabase.LoadAssetAtPath<HeroDefinition>(path);
+            Assert.That(hero, Is.Not.Null, path);
+            Assert.That(hero.RenderedArt, Is.SameAs(Set()));
+            Assert.That(hero.Ability.CreateRuntime().Kind, Is.EqualTo(AbilityKind.Guard));
+            Assert.That(hero.SkillAt(2).CreateRuntime().Kind, Is.EqualTo(AbilityKind.Groundbreak));
+            Assert.That(hero.SkillAt(3).CreateRuntime().Kind, Is.EqualTo(AbilityKind.HaloCast));
         }
 
         [Test]
@@ -144,9 +167,12 @@ namespace Cryptforge.Tests
             Assert.That(bytes, Is.LessThanOrEqualTo(BudgetBytes), "The Bastion's frames as ASTC 4x4.");
         }
 
-        // The packer's names: bastion_<clip>_<facing>_<frame>, as frames.json lists them.
+        // The packer's names: bastion_<clip>_<facing>_<frame>, as frames.json lists them. Groundbreak shipped as the Cast
+        // clip, so its frames keep the name bastion_cast_*; Molten Guard's are bastion_guard_*.
         private static string Clip(RenderedMotion motion) => motion switch
         {
+            RenderedMotion.Cast => "guard",
+            RenderedMotion.Skill2 => "cast",
             RenderedMotion.WalkStrike => "walk-strike",
             _ => motion.ToString().ToLowerInvariant()
         };

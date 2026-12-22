@@ -402,7 +402,7 @@ namespace Cryptforge.Tests
         public void APlayerNeedsATimingForEveryMotionAndAStride()
         {
             Assert.Throws<ArgumentException>(() => new RenderedCharacterPlayer(new RenderedClipTiming[3], Stride));
-            Assert.Throws<ArgumentException>(() => new RenderedCharacterPlayer(new RenderedClipTiming[9], Stride));
+            Assert.Throws<ArgumentException>(() => new RenderedCharacterPlayer(new RenderedClipTiming[RenderedCharacterFrames.MotionCount + 1], Stride));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RenderedCharacterPlayer(Timings(), 0f));
         }
 
@@ -416,11 +416,11 @@ namespace Cryptforge.Tests
         }
 
         [Test]
-        public void TheDashIsOptionalAndOnlyItsLastMotionIsIt()
+        public void TheDashAndTheTwoSkillCastsAreTheOptionalMotions()
         {
             for (int m = 0; m < RenderedCharacterFrames.MotionCount; m++)
-                Assert.That(RenderedCharacterFrames.IsOptional((RenderedMotion)m), Is.EqualTo((RenderedMotion)m == RenderedMotion.Dash),
-                    ((RenderedMotion)m).ToString());
+                Assert.That(RenderedCharacterFrames.IsOptional((RenderedMotion)m), Is.EqualTo((RenderedMotion)m == RenderedMotion.Dash ||
+                    (RenderedMotion)m == RenderedMotion.Skill2 || (RenderedMotion)m == RenderedMotion.Skill3), ((RenderedMotion)m).ToString());
             RenderedCharacterPlayer seven = Player();
             Assert.That(seven.DrawsDash, Is.False, "Seven timings: no dash.");
             Assert.That(seven.Timing(RenderedMotion.Dash).Frames, Is.Zero);
@@ -481,6 +481,103 @@ namespace Cryptforge.Tests
             player.Die();
             Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Death));
             Assert.That(player.Dash(), Is.False, "A fallen hero dashes no more.");
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Death));
+        }
+
+        // Ilya's seven with skill 2's own cast, 5 frames at 10 a second, and none for skill 3.
+        private static RenderedClipTiming[] WithSkill2()
+        {
+            var timings = new RenderedClipTiming[RenderedCharacterFrames.MotionCount];
+            Array.Copy(Timings(), timings, RenderedCharacterFrames.RequiredMotionCount);
+            timings[(int)RenderedMotion.Skill2] = new RenderedClipTiming(5, 10f, false);
+            return timings;
+        }
+
+        [Test]
+        public void ASkillPlaysItsOwnCastOnceOnItsOwnClock()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0, 0);
+            Assert.That(player.Cast(2), Is.True);
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Skill2));
+            Assert.That(player.Frame, Is.Zero);
+            var seen = new HashSet<int> { player.Frame };
+            float played = 0;
+            while (player.IsCasting)
+            {
+                player.Step(Tick, 0.02f, 0);
+                played += Tick;
+                player.Strike(0.25f);
+                player.Hit();
+                if (player.IsCasting)
+                {
+                    Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Skill2), "Neither a stride, a strike nor a hit cuts it short.");
+                    seen.Add(player.Frame);
+                }
+            }
+            Assert.That(seen.Count, Is.EqualTo(5));
+            Assert.That(played, Is.EqualTo(0.5f).Within(2 * Tick), "Its own timing, not skill 1's.");
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.WalkStrike));
+        }
+
+        [Test]
+        public void AThrowIsHeldTowardItsLineWhileTheHeroWalksAnother()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0.02f, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East));
+            player.Cast(2);
+            player.AimCast(2, -1f, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "Toward the throw at the press.");
+            player.AimCast(2, 0, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "A direction of no length changes nothing.");
+            while (player.IsCasting)
+            {
+                Assert.That(player.Facing, Is.EqualTo(RenderedFacing.West), "Held while it walks east.");
+                player.Step(Tick, 0.02f, 0);
+            }
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East), "Then the travel's facing again.");
+            player.Cast(2);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.East), "The last throw's line is forgotten.");
+        }
+
+        [Test]
+        public void AStandingHeroTurnsToItsThrowForGoodAndOnlyTheThrowingCastIsAimed()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0, 0);
+            RenderedFacing before = player.Facing;
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(before), "No cast plays.");
+            player.Cast();
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(before), "Skill 1's cast is not skill 2's throw.");
+            player.Cast(2);
+            player.AimCast(2, 0, 1f);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.North));
+            while (player.IsCasting)
+                player.Step(Tick, 0, 0);
+            Assert.That(player.Facing, Is.EqualTo(RenderedFacing.North), "It stands as it threw.");
+        }
+
+        [Test]
+        public void ASkillTheSetDoesNotDrawChangesNothingAndTheNewerCastShows()
+        {
+            var player = new RenderedCharacterPlayer(WithSkill2(), Stride, true);
+            player.Step(Tick, 0, 0);
+            Assert.That(player.Cast(3), Is.False, "No cast drawn for skill 3.");
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Idle));
+            player.Cast(2);
+            player.Step(Tick, 0, 0);
+            Assert.That(player.Cast(3), Is.False);
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Skill2), "And it does not cut the one that plays.");
+            player.Cast();
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Cast), "The newer press shows.");
+            Assert.That(player.Frame, Is.Zero);
+            player.Cast(2);
+            player.Die();
+            Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Death));
+            Assert.That(player.Cast(2), Is.False, "A fallen hero casts no more.");
             Assert.That(player.Motion, Is.EqualTo(RenderedMotion.Death));
         }
     }

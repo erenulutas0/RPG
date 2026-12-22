@@ -22,8 +22,9 @@ namespace Cryptforge.Tests
         private const string HeroPath = "Assets/_Project/Resources/DevelopmentHeroes/Hero_Riftblade.asset";
         // 2026-12-06: one 1664x1764 page, 2,935,296 texels as ASTC 4x4 (8 bits a texel; 2.80 MB) for the eight facings,
         // under Ilya's 4.20 MB (docs/46 section 5's target: about Ilya's) - no staff, hood or crucible's halo to hold. A
-        // little headroom, so a repack that grows is noticed.
-        private const long BudgetBytes = 3_100_000L;
+        // little headroom, so a repack that grows is noticed. 2026-12-22: a second page, 1664x716, holds the poses of
+        // Quicksilver Flurry and Mirror Riposte: 4,126,720 texels, 3.94 MB.
+        private const long BudgetBytes = 4_350_000L;
         // The most texels a standing frame's lowest pixels lie under the floor pivot: the near boot and its outline, the
         // lunge's front foot reaching toward the camera (16 measured).
         private const float FeetBelowPivot = 20f;
@@ -31,7 +32,8 @@ namespace Cryptforge.Tests
         private static readonly Dictionary<RenderedMotion, int> Frames = new Dictionary<RenderedMotion, int>
         {
             { RenderedMotion.Idle, 8 }, { RenderedMotion.Walk, 8 }, { RenderedMotion.WalkStrike, 8 },
-            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 }
+            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 },
+            { RenderedMotion.Skill2, 6 }, { RenderedMotion.Skill3, 5 }
         };
 
         private static RenderedCharacterArtSet Set()
@@ -69,7 +71,7 @@ namespace Cryptforge.Tests
                             "The packer's frame for that motion, facing and step.");
                     }
             }
-            Assert.That(seen.Count, Is.EqualTo(336), "42 frames in each of the eight facings, as Ilya's.");
+            Assert.That(seen.Count, Is.EqualTo(424), "42 frames and the two skill poses' 11 in each of the eight facings.");
             RenderedClipTiming[] timings = set.Timings();
             Assert.That(timings[(int)RenderedMotion.Idle].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Walk].Loops, Is.True);
@@ -77,6 +79,20 @@ namespace Cryptforge.Tests
             foreach (RenderedMotion timed in new[] { RenderedMotion.Idle, RenderedMotion.Strike, RenderedMotion.Cast,
                          RenderedMotion.Hit, RenderedMotion.Death })
                 Assert.That(timings[(int)timed].FramesPerSecond, Is.GreaterThan(0f), timed.ToString());
+            foreach (RenderedMotion skill in new[] { RenderedMotion.Skill2, RenderedMotion.Skill3 })
+            {
+                Assert.That(timings[(int)skill].Loops, Is.False, skill.ToString());
+                Assert.That(timings[(int)skill].Seconds, Is.InRange(0.35f, 0.5f), skill.ToString());
+            }
+        }
+
+        // The poses follow the hero's slots (docs/46 section 9): skill 2 is Quicksilver Flurry, 3 Mirror Riposte.
+        [Test]
+        public void TheSkillsAreInTheSlotsThePosesWereDrawnFor()
+        {
+            HeroDefinition nix = Hero(HeroPath);
+            Assert.That(nix.SkillAt(2).CreateRuntime().Kind, Is.EqualTo(AbilityKind.QuicksilverFlurry));
+            Assert.That(nix.SkillAt(3).CreateRuntime().Kind, Is.EqualTo(AbilityKind.MirrorRiposte));
         }
 
         [Test]

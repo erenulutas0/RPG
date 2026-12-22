@@ -1,0 +1,1378 @@
+fileFormatVersion: 2
+guid: 1793397ef7224110831b6a25cefc8630
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4803940041342215857
+    second: vanguard_skill2_south_0
+  - first:
+      213: -5271852247924171693
+    second: vanguard_skill2_south_1
+  - first:
+      213: -2841712698588202758
+    second: vanguard_skill2_south_2
+  - first:
+      213: 4476493537891104839
+    second: vanguard_skill2_south_3
+  - first:
+      213: 5796920440619142438
+    second: vanguard_skill2_south_4
+  - first:
+      213: -7513718334085904720
+    second: vanguard_skill2_south_5
+  - first:
+      213: -8948172297287826342
+    second: vanguard_skill2_south-east_0
+  - first:
+      213: 5465248513196618773
+    second: vanguard_skill2_south-east_1
+  - first:
+      213: -8915479583368808409
+    second: vanguard_skill2_south-east_2
+  - first:
+      213: -5989263875020688848
+    second: vanguard_skill2_south-east_3
+  - first:
+      213: 5861010344838096035
+    second: vanguard_skill2_south-east_4
+  - first:
+      213: 2103011463493631419
+    second: vanguard_skill2_south-east_5
+  - first:
+      213: -6113342404981327776
+    second: vanguard_skill2_east_0
+  - first:
+      213: 2660292023688733388
+    second: vanguard_skill2_east_1
+  - first:
+      213: -5617639628103262652
+    second: vanguard_skill2_east_2
+  - first:
+      213: 670690098809832069
+    second: vanguard_skill2_east_3
+  - first:
+      213: 7242828311137696105
+    second: vanguard_skill2_east_4
+  - first:
+      213: -4607196651574901502
+    second: vanguard_skill2_east_5
+  - first:
+      213: 587058309371277567
+    second: vanguard_skill2_north-east_0
+  - first:
+      213: 6295825355234719164
+    second: vanguard_skill2_north-east_1
+  - first:
+      213: 2075323795659583915
+    second: vanguard_skill2_north-east_2
+  - first:
+      213: 8298990402917787847
+    second: vanguard_skill2_north-east_3
+  - first:
+      213: -6424129401285438710
+    second: vanguard_skill2_north-east_4
+  - first:
+      213: 2571328759033730139
+    second: vanguard_skill2_north-east_5
+  - first:
+      213: 5475718818676539246
+    second: vanguard_skill2_north_0
+  - first:
+      213: 1922364342644279098
+    second: vanguard_skill2_north_1
+  - first:
+      213: 2169303304059829959
+    second: vanguard_skill2_north_2
+  - first:
+      213: 6670811531993395022
+    second: vanguard_skill2_north_3
+  - first:
+      213: 1339246301766385282
+    second: vanguard_skill2_north_4
+  - first:
+      213: -8702760416237541797
+    second: vanguard_skill2_north_5
+  - first:
+      213: 7334870120308930463
+    second: vanguard_skill2_north-west_0
+  - first:
+      213: 7910011602598824782
+    second: vanguard_skill2_north-west_1
+  - first:
+      213: 7869638342897992794
+    second: vanguard_skill2_north-west_2
+  - first:
+      213: -3130514846114831731
+    second: vanguard_skill2_north-west_3
+  - first:
+      213: -3896279804779750551
+    second: vanguard_skill2_north-west_4
+  - first:
+      213: 6903029193784172635
+    second: vanguard_skill2_north-west_5
+  - first:
+      213: 3325675321766395557
+    second: vanguard_skill2_west_0
+  - first:
+      213: -7998296639975002170
+    second: vanguard_skill2_west_1
+  - first:
+      213: -4439657700278362392
+    second: vanguard_skill2_west_2
+  - first:
+      213: -1221213613679703356
+    second: vanguard_skill2_west_3
+  - first:
+      213: -3154169650173408066
+    second: vanguard_skill2_west_4
+  - first:
+      213: -6928120656711013892
+    second: vanguard_skill2_west_5
+  - first:
+      213: -5936706920761319031
+    second: vanguard_skill2_south-west_0
+  - first:
+      213: -866978559718778874
+    second: vanguard_skill2_south-west_1
+  - first:
+      213: 1890361837821834714
+    second: vanguard_skill2_south-west_2
+  - first:
+      213: 8653424231495848216
+    second: vanguard_skill2_south-west_3
+  - first:
+      213: 4914847057905766940
+    second: vanguard_skill2_south-west_4
+  - first:
+      213: -7933780853953720565
+    second: vanguard_skill2_south-west_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: vanguard_skill2_south_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 132
+        width: 104
+        height: 133
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.09774436}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca8713ec435dc42e114c8400c9c4a9fc
+      internalID: -4803940041342215857
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south_1
+      rect:
+        serializedVersion: 2
+        x: 1043
+        y: 272
+        width: 99
+        height: 141
+      alignment: 9
+      pivot: {x: 0.44444444, y: 0.09219858}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fce4b3cf502c0ffb9a2336994e5f0e21
+      internalID: -5271852247924171693
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south_2
+      rect:
+        serializedVersion: 2
+        x: 1142
+        y: 272
+        width: 101
+        height: 141
+      alignment: 9
+      pivot: {x: 0.46534653, y: 0.09219858}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c0e9c3c635e48de988a5c9a592b719b
+      internalID: -2841712698588202758
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south_3
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 269
+        width: 101
+        height: 141
+      alignment: 9
+      pivot: {x: 0.47524752, y: 0.09219858}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f6fecb8a073666ecfa2a1a36cded0c0
+      internalID: 4476493537891104839
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south_4
+      rect:
+        serializedVersion: 2
+        x: 1226
+        y: 0
+        width: 118
+        height: 130
+      alignment: 9
+      pivot: {x: 0.59322034, y: 0.09230769}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6297a7f987e08969693d9e56df84907d
+      internalID: 5796920440619142438
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south_5
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 132
+        width: 127
+        height: 134
+      alignment: 9
+      pivot: {x: 0.66141732, y: 0.08208955}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e461b0461a3f8ff7fbf8599b0d41fc
+      internalID: -7513718334085904720
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_0
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 3
+        width: 108
+        height: 131
+      alignment: 9
+      pivot: {x: 0.60185185, y: 0.12213740}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4658782aa71766c68578b888e92cb9a4
+      internalID: -8948172297287826342
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_1
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 3
+        width: 113
+        height: 131
+      alignment: 9
+      pivot: {x: 0.61061947, y: 0.12213740}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c86d98a7a41b46708694a1b26e110b8
+      internalID: 5465248513196618773
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_2
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 4
+        width: 107
+        height: 131
+      alignment: 9
+      pivot: {x: 0.58878505, y: 0.12213740}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa1d111e97a88a042040d8aba31f994e
+      internalID: -8915479583368808409
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_3
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 4
+        width: 104
+        height: 131
+      alignment: 9
+      pivot: {x: 0.57692308, y: 0.12213740}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e4364c23325002a85c69d638187961e
+      internalID: -5989263875020688848
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_4
+      rect:
+        serializedVersion: 2
+        x: 929
+        y: 136
+        width: 98
+        height: 133
+      alignment: 9
+      pivot: {x: 0.57142857, y: 0.12030075}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1a2d0e3250fc63d4e41146649b9031e
+      internalID: 5861010344838096035
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-east_5
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 273
+        width: 93
+        height: 137
+      alignment: 9
+      pivot: {x: 0.56989247, y: 0.10948905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc5ebca980cc162f0dd7eac5e05e1855
+      internalID: 2103011463493631419
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_0
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 135
+        width: 106
+        height: 134
+      alignment: 9
+      pivot: {x: 0.60377358, y: 0.13432836}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dfbc3ead7bac64de59fa5c4304396e4
+      internalID: -6113342404981327776
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1
+        width: 115
+        height: 131
+      alignment: 9
+      pivot: {x: 0.60000000, y: 0.14503817}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 019d6f471d3ef1204f180a54c16f5a14
+      internalID: 2660292023688733388
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_2
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 6
+        width: 102
+        height: 131
+      alignment: 9
+      pivot: {x: 0.54901961, y: 0.14503817}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77311a95a76242108d2215dab837c9c6
+      internalID: -5617639628103262652
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_3
+      rect:
+        serializedVersion: 2
+        x: 1027
+        y: 6
+        width: 97
+        height: 131
+      alignment: 9
+      pivot: {x: 0.52577320, y: 0.14503817}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: beb18344c562265ffa6e09d22dfae6c0
+      internalID: 670690098809832069
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_4
+      rect:
+        serializedVersion: 2
+        x: 735
+        y: 135
+        width: 88
+        height: 134
+      alignment: 9
+      pivot: {x: 0.55681818, y: 0.11940299}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6bfe0c0229cafc9197da5c278216df3
+      internalID: 7242828311137696105
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_east_5
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 267
+        width: 110
+        height: 136
+      alignment: 9
+      pivot: {x: 0.46363636, y: 0.10294118}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd6b9a1908f435259551ba3db66f17b6
+      internalID: -4607196651574901502
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_0
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 130
+        width: 114
+        height: 132
+      alignment: 9
+      pivot: {x: 0.58771930, y: 0.09848485}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3019932c5d3730aba5e49b3158811d70
+      internalID: 587058309371277567
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_1
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 134
+        width: 116
+        height: 135
+      alignment: 9
+      pivot: {x: 0.62068966, y: 0.11111111}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39971b1b6842f3ad07e024c8cda7b96e
+      internalID: 6295825355234719164
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_2
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 134
+        width: 106
+        height: 135
+      alignment: 9
+      pivot: {x: 0.58490566, y: 0.11111111}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d7ff7794cc96d37016ad2489b5067b4
+      internalID: 2075323795659583915
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_3
+      rect:
+        serializedVersion: 2
+        x: 1137
+        y: 137
+        width: 101
+        height: 135
+      alignment: 9
+      pivot: {x: 0.56435644, y: 0.11111111}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ff638a09a1f6b26cc5660884f5fd559
+      internalID: 8298990402917787847
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_4
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 5
+        width: 126
+        height: 132
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c8ae7c5a273217df637dd05502d687d
+      internalID: -6424129401285438710
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-east_5
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 132
+        width: 119
+        height: 134
+      alignment: 9
+      pivot: {x: 0.44537815, y: 0.07462687}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a416c386f66827e91b245bb55d284207
+      internalID: 2571328759033730139
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_0
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 269
+        width: 104
+        height: 141
+      alignment: 9
+      pivot: {x: 0.50000000, y: 0.05673759}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44fd979bb6498bdfd89b6db228194f79
+      internalID: 5475718818676539246
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_1
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 269
+        width: 99
+        height: 144
+      alignment: 9
+      pivot: {x: 0.55555556, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48c78d4e4588ad0116ff9cf6a1ff8808
+      internalID: 1922364342644279098
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_2
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 269
+        width: 101
+        height: 144
+      alignment: 9
+      pivot: {x: 0.53465347, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c5f91a0ccd0f15ccbfe2bd94a825c9f
+      internalID: 2169303304059829959
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_3
+      rect:
+        serializedVersion: 2
+        x: 942
+        y: 269
+        width: 101
+        height: 144
+      alignment: 9
+      pivot: {x: 0.52475248, y: 0.06250000}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a051ed973e36bd00c79eee80d29a958
+      internalID: 6670811531993395022
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_4
+      rect:
+        serializedVersion: 2
+        x: 115
+        y: 1
+        width: 118
+        height: 131
+      alignment: 9
+      pivot: {x: 0.40677966, y: 0.05343511}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 744f0e2935aa0e7625efaf17be33e718
+      internalID: 1339246301766385282
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north_5
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 1
+        width: 127
+        height: 131
+      alignment: 9
+      pivot: {x: 0.33858268, y: 0.04580153}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecb0832b26299a8670135212acb84dd5
+      internalID: -8702760416237541797
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_0
+      rect:
+        serializedVersion: 2
+        x: 951
+        y: 413
+        width: 108
+        height: 159
+      alignment: 9
+      pivot: {x: 0.39814815, y: 0.06918239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cc4174e4f4b9bcf86359c5aee0597b9
+      internalID: 7334870120308930463
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_1
+      rect:
+        serializedVersion: 2
+        x: 1059
+        y: 413
+        width: 112
+        height: 159
+      alignment: 9
+      pivot: {x: 0.38392857, y: 0.06918239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9984319c151c0f725758b8a1541f1b82
+      internalID: 7910011602598824782
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_2
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 413
+        width: 106
+        height: 159
+      alignment: 9
+      pivot: {x: 0.40566038, y: 0.06918239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dff83282ea203585488fac6f696a6bf2
+      internalID: 7869638342897992794
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_3
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 413
+        width: 103
+        height: 159
+      alignment: 9
+      pivot: {x: 0.41747573, y: 0.06918239}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4edc94dce444ea39e115d95de53b7cac
+      internalID: -3130514846114831731
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_4
+      rect:
+        serializedVersion: 2
+        x: 1259
+        y: 262
+        width: 98
+        height: 153
+      alignment: 9
+      pivot: {x: 0.42857143, y: 0.07189542}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0fa8df8d58f30ccaef205e507af052f
+      internalID: -3896279804779750551
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_north-west_5
+      rect:
+        serializedVersion: 2
+        x: 1043
+        y: 137
+        width: 94
+        height: 135
+      alignment: 9
+      pivot: {x: 0.42553191, y: 0.08148148}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9440de46d263881df7dfc572cd7594aa
+      internalID: 6903029193784172635
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_0
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 404
+        width: 106
+        height: 168
+      alignment: 9
+      pivot: {x: 0.39622642, y: 0.10119048}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e7181be2380f71031e66f2f4780bfab
+      internalID: 3325675321766395557
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_1
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 403
+        width: 115
+        height: 169
+      alignment: 9
+      pivot: {x: 0.40000000, y: 0.10650888}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ec874dbd3f1e1ced3f609fab903bfde
+      internalID: -7998296639975002170
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 403
+        width: 102
+        height: 169
+      alignment: 9
+      pivot: {x: 0.45098039, y: 0.10650888}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef37aa345b5054bb09c00f9deb83d12a
+      internalID: -4439657700278362392
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 403
+        width: 96
+        height: 169
+      alignment: 9
+      pivot: {x: 0.47916667, y: 0.10650888}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b390069b6eb4d5363f50d95d37281ce
+      internalID: -1221213613679703356
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_4
+      rect:
+        serializedVersion: 2
+        x: 1171
+        y: 414
+        width: 88
+        height: 158
+      alignment: 9
+      pivot: {x: 0.44318182, y: 0.10126582}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c7e8d600a0cdcf535333ec062a8fbed
+      internalID: -3154169650173408066
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_west_5
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 137
+        width: 111
+        height: 136
+      alignment: 9
+      pivot: {x: 0.54054054, y: 0.09558824}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04e97fc9b714333e2c72a54eddd090a0
+      internalID: -6928120656711013892
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_0
+      rect:
+        serializedVersion: 2
+        x: 1259
+        y: 415
+        width: 115
+        height: 157
+      alignment: 9
+      pivot: {x: 0.41739130, y: 0.11464968}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a0a6be49c7a42011ad9412596fd90ea
+      internalID: -5936706920761319031
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_1
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 410
+        width: 116
+        height: 162
+      alignment: 9
+      pivot: {x: 0.37931034, y: 0.11728395}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8952bfc83aac816cd3d41a784b518fb4
+      internalID: -866978559718778874
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_2
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 410
+        width: 106
+        height: 162
+      alignment: 9
+      pivot: {x: 0.41509434, y: 0.11728395}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4edfbba74ddce06c0c68127c60dcac6c
+      internalID: 1890361837821834714
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_3
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 410
+        width: 101
+        height: 162
+      alignment: 9
+      pivot: {x: 0.43564356, y: 0.11728395}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53b3813ac28be14ec53e7d23ba3f2dad
+      internalID: 8653424231495848216
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 265
+        width: 127
+        height: 138
+      alignment: 9
+      pivot: {x: 0.57480315, y: 0.12318841}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ca1cbdaec7eab8683d782450363f98b
+      internalID: 4914847057905766940
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: vanguard_skill2_south-west_5
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 266
+        width: 137
+        height: 137
+      alignment: 9
+      pivot: {x: 0.61313869, y: 0.10948905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6db3c65041db0476b2bf5eae27608dde
+      internalID: -7933780853953720565
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID:
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      vanguard_skill2_south_0: -4803940041342215857
+      vanguard_skill2_south_1: -5271852247924171693
+      vanguard_skill2_south_2: -2841712698588202758
+      vanguard_skill2_south_3: 4476493537891104839
+      vanguard_skill2_south_4: 5796920440619142438
+      vanguard_skill2_south_5: -7513718334085904720
+      vanguard_skill2_south-east_0: -8948172297287826342
+      vanguard_skill2_south-east_1: 5465248513196618773
+      vanguard_skill2_south-east_2: -8915479583368808409
+      vanguard_skill2_south-east_3: -5989263875020688848
+      vanguard_skill2_south-east_4: 5861010344838096035
+      vanguard_skill2_south-east_5: 2103011463493631419
+      vanguard_skill2_east_0: -6113342404981327776
+      vanguard_skill2_east_1: 2660292023688733388
+      vanguard_skill2_east_2: -5617639628103262652
+      vanguard_skill2_east_3: 670690098809832069
+      vanguard_skill2_east_4: 7242828311137696105
+      vanguard_skill2_east_5: -4607196651574901502
+      vanguard_skill2_north-east_0: 587058309371277567
+      vanguard_skill2_north-east_1: 6295825355234719164
+      vanguard_skill2_north-east_2: 2075323795659583915
+      vanguard_skill2_north-east_3: 8298990402917787847
+      vanguard_skill2_north-east_4: -6424129401285438710
+      vanguard_skill2_north-east_5: 2571328759033730139
+      vanguard_skill2_north_0: 5475718818676539246
+      vanguard_skill2_north_1: 1922364342644279098
+      vanguard_skill2_north_2: 2169303304059829959
+      vanguard_skill2_north_3: 6670811531993395022
+      vanguard_skill2_north_4: 1339246301766385282
+      vanguard_skill2_north_5: -8702760416237541797
+      vanguard_skill2_north-west_0: 7334870120308930463
+      vanguard_skill2_north-west_1: 7910011602598824782
+      vanguard_skill2_north-west_2: 7869638342897992794
+      vanguard_skill2_north-west_3: -3130514846114831731
+      vanguard_skill2_north-west_4: -3896279804779750551
+      vanguard_skill2_north-west_5: 6903029193784172635
+      vanguard_skill2_west_0: 3325675321766395557
+      vanguard_skill2_west_1: -7998296639975002170
+      vanguard_skill2_west_2: -4439657700278362392
+      vanguard_skill2_west_3: -1221213613679703356
+      vanguard_skill2_west_4: -3154169650173408066
+      vanguard_skill2_west_5: -6928120656711013892
+      vanguard_skill2_south-west_0: -5936706920761319031
+      vanguard_skill2_south-west_1: -866978559718778874
+      vanguard_skill2_south-west_2: 1890361837821834714
+      vanguard_skill2_south-west_3: 8653424231495848216
+      vanguard_skill2_south-west_4: 4914847057905766940
+      vanguard_skill2_south-west_5: -7933780853953720565
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

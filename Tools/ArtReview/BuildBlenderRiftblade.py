@@ -9,7 +9,7 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/riftblade-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-12-06/nix-blender-01/nix-vane.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,skill2,skill3
     --samples N      Cycles samples per render pixel (default 10)
     --preview        only the first frame of each clip (--frame N: that frame instead)
     --no-render      build and save the .blend, render nothing
@@ -35,7 +35,7 @@ degrees (the game's 2:1 floor), the rig stretched by 1/cos(30), eight facings by
 key fixed (the light on the screen's upper left, the long dagger in the right hand, nothing mirrored), 100 texels a
 world unit, the floor origin on the same render pixel in every frame. The clips are the game's RenderedMotion with
 docs/46 section 5's counts: the cast is Phase Dash's lunge (the hero's skill 1 raises AbilityController.Used, which
-plays the Cast clip).
+plays the Cast clip); since 2026-12-22 skill2 (Quicksilver Flurry, 6 frames) and skill3 (Mirror Riposte, 5) too.
 """
 import bpy
 import json
@@ -90,6 +90,9 @@ CLIPS = {  # frames, frames a second, loops: RenderedMotion's timings (Ilya's ar
     'cast': (5, 20.0, False),
     'hit': (3, 20.0, False),
     'death': (5, 9.0, False),
+    # The skills' poses (2026-12-22): Quicksilver Flurry and Mirror Riposte.
+    'skill2': (6, 15.0, False),      # 0.4 s, the first of the flurry's 3 s
+    'skill3': (5, 11.0, False),      # 0.45 s, the first of the riposte's 1.2 s
 }
 
 wanted_facings = option('--facings')
@@ -1727,6 +1730,131 @@ def cast(k, n):
     return p
 
 
+# Quicksilver Flurry, skill 2 (docs/46: for 3 s every strike takes the primed crit; the pendant flares, the blades leave
+# silver after-images). The strike crosses the daggers low and narrow; here Nix springs wide open - feet astride, the arms
+# flung to a long diagonal, blades out past the hands - and the diagonal flips: right high, left high, right high, both
+# wide, each flip drawing its crescents, the coat flaring round. Then it gathers back to the guard.
+FLURRY_WINDUP = dict(twist=-22, lean=4, R=(-0.22, 0.02, 0.6), bR=(-0.8, 0.1, -0.6), L=(0.25, -0.08, 1.08),
+                     bL=(0.55, -0.1, 0.8))
+FLURRY_HIGH_R = dict(twist=20, lean=6, R=(-0.3, -0.13, 1.1), bR=(-0.72, -0.12, 0.69), L=(0.3, -0.02, 0.66),
+                     bL=(0.86, 0.12, -0.5))
+FLURRY_HIGH_L = dict(twist=-20, lean=8, R=(-0.31, -0.02, 0.64), bR=(-0.86, 0.12, -0.5), L=(0.29, -0.13, 1.1),
+                     bL=(0.72, -0.12, 0.69))
+FLURRY_OPEN = dict(twist=4, lean=0, R=(-0.35, -0.1, 0.93), bR=(-0.93, -0.12, 0.34), L=(0.35, -0.08, 0.93),
+                   bL=(0.93, -0.12, 0.34))
+FLURRY_GATHER = dict(twist=2, lean=8, R=(-0.24, -0.1, 0.66), bR=(-0.8, 0.0, -0.6), L=(0.24, -0.08, 0.66),
+                     bL=(0.8, 0.0, -0.6))
+FLURRY_KEYS = [  # the key, the one it swept from, the drop, how wide the feet stand, the coat's flare, the pendant
+    (FLURRY_HIGH_R, FLURRY_WINDUP, 0.03, 0.9, 0.8, 1.8),
+    (FLURRY_HIGH_L, FLURRY_HIGH_R, 0.045, 1.0, 1.0, 2.0),
+    (FLURRY_HIGH_R, FLURRY_HIGH_L, 0.05, 1.0, 1.0, 2.0),
+    (FLURRY_OPEN, FLURRY_HIGH_R, 0.03, 1.0, 0.9, 1.8),
+    (FLURRY_GATHER, None, 0.03, 0.7, 0.55, 1.5),
+    (STRIKE_KEYS[4], None, 0.01, 0.25, 0.2, 1.2),
+]
+
+
+def flurry_stance(k):
+    _, _, drop, wide, _, _ = FLURRY_KEYS[k]
+    p = stance()
+    p.offset = V(0, 0, -drop)
+    p.feet['R'] = (V(lerp(-0.07, -0.19, wide), -0.05, ANKLE_Z), 0, lerp(-12, -32, wide))
+    p.feet['L'] = (V(lerp(0.088, 0.19, wide), 0.05, ANKLE_Z), 0, lerp(16, 34, wide))
+    return p
+
+
+def flurry_upper(p, key):
+    """The arms flung wide: strike_upper's, with the elbows out and down and the backs of the hands turned up."""
+    twist, lean = key['twist'], key['lean']
+    p.add('spine', rot(x=lean * 0.45, z=twist * 0.4, y=-twist * 0.25))
+    p.add('chest', rot(x=lean * 0.55, z=twist * 0.6, y=-twist * 0.25))
+    p.add('head', rot(x=-lean * 0.5, z=-twist * 0.8, y=twist * 0.4))
+    p.hands['R'] = (V(*key['R']), held('R', V(*key['bR']), V(-0.3, -0.9, 0.3)), (-0.5, 0.5, -0.6))
+    p.hands['L'] = (V(*key['L']), held('L', V(*key['bL']), V(0.3, -0.9, 0.3)), (0.5, 0.5, -0.6))
+
+
+def flurry_swept(k):
+    """swept() for the flurry's arms: the two crescents from the key before to this frame's."""
+    key, before = FLURRY_KEYS[k][:2]
+    out = {'L': [], 'R': []}
+    for i in range(SMEAR_SAMPLES + 1):
+        t = i / SMEAR_SAMPLES
+        q = flurry_stance(k)
+        at = lerp_key(before, key, t)
+        for s, side in (('L', 1), ('R', -1)):       # the fists swing out round the body, not through it
+            bow = math.sin(math.pi * t)
+            at[s] = (at[s][0] + 0.05 * side * bow, at[s][1] - 0.05 * bow, at[s][2])
+            at['b' + s] = (at['b' + s][0] + 0.5 * side * bow, at['b' + s][1] - 0.2 * bow, at['b' + s][2])
+        flurry_upper(q, at)
+        ends = blade_ends(q)
+        for s in ('L', 'R'):
+            out[s].append(ends[s])
+    return out
+
+
+def skill2(k, n):
+    key, before, _, _, flare, mirror = FLURRY_KEYS[k]
+    p = flurry_stance(k)
+    flurry_upper(p, key)
+    swing = 1 if key['twist'] > 0 else -1
+    for s, sign in (('L', 1), ('R', -1)):
+        p.add('coat_back1.' + s, rot(x=22 * flare, y=-26 * sign * flare, z=-8 * swing * flare))
+        p.add('coat_back2.' + s, rot(x=12 * flare, y=-14 * sign * flare))
+        p.add('coat_front1.' + s, rot(x=-6 * flare, y=-26 * sign * flare, z=-8 * swing * flare))
+        p.add('coat_front2.' + s, rot(y=-14 * sign * flare))
+    cloth(p, cape=10 + 16 * flare, cape_out=30 * flare, scarf=24 + 30 * flare, lift=-20 + 30 * flare, wave=12 * swing * flare,
+          fringe=6 * flare)
+    p.mirror = mirror
+    if before is not None:
+        p.smear = flurry_swept(k)
+    return p
+
+
+# Mirror Riposte, skill 3 (docs/46: for 1.2 s every blow is turned away and cuts its striker). The one pose that stands
+# tall and still, where everything else of Nix's leans in: side-on on straight legs, the weight on the back foot, the long
+# dagger upright beside the brow like the mirror's edge - on the first frames with the half-moon its rise drew - the short
+# one levelled out behind, the scarf and the coat hanging quiet, the pendant blazing. The pane of glass is the effect's.
+RIPOSTE_KEYS = [  # how far into the pose, the rise, the pendant
+    (0.85, 0.9, 1.9), (1.0, 1.0, 2.4), (1.0, 1.0, 2.1), (0.85, 0.8, 1.6), (0.3, 0.25, 1.2)]
+
+
+def riposte(into, rise, sweep=1.0):
+    """The pose, `into` it from the stance; sweep under 1 turns the long dagger back down the half-moon it rose along."""
+    low = stance()
+    p = Pose()
+    p.add('pelvis', rot(x=lerp(2, -3, into), y=lerp(-2.5, 0, into), z=lerp(-5, 34, into)))
+    p.add('spine', rot(x=lerp(5, -5, into), y=lerp(2, 0, into), z=10 * into))
+    p.add('chest', rot(x=lerp(6, -5, into), z=lerp(7, 12, into)))
+    p.add('neck', rot(x=lerp(4, 0, into)))
+    p.add('head', rot(x=lerp(-12, 4, into), y=lerp(-6, 0, into), z=lerp(-3, -50, into)))
+    p.offset = V(0, 0.04 * into, 0.012 * rise)
+    p.feet['R'] = (V(-0.03, lerp(-0.035, -0.15, into), ANKLE_Z), 0, lerp(-12, 0, into))
+    p.feet['L'] = (V(lerp(0.088, 0.05, into), lerp(0.045, 0.12, into), ANKLE_Z), 0, lerp(16, 70, into))
+    fist, turn, pole = low.hands['R']
+    up = V(-0.18, -0.32, 0.95)
+    angle = math.radians(lerp(-75, 86, into * sweep))
+    blade = V(-0.47 * math.cos(angle), -0.88 * math.cos(angle), math.sin(angle))
+    p.hands['R'] = (Vector(fist).lerp(up, into), held('R', blade, V(0.79, -0.56, 0.1)), (-0.8, 0.2, -0.6))
+    fist, turn, pole = low.hands['L']
+    p.hands['L'] = (Vector(fist).lerp(V(0.24, 0.32, 0.88), into),
+                    held('L', V(0.52, 0.3, -0.8).lerp(V(0.6, 0.8, 0.2), into), V(0.3, -0.2, 0.9)), (0.8, 0.5, 0.1))
+    for s, sign in (('L', 1), ('R', -1)):
+        p.add('coat_back1.' + s, rot(x=5 * into))
+    cloth(p, cape=6, cape_out=6 * into, scarf=24 + 16 * into, lift=-34 + 14 * into, wave=4, fringe=0)
+    return p
+
+
+def skill3(k, n):
+    into, rise, mirror = RIPOSTE_KEYS[k]
+    p = riposte(into, rise)
+    p.mirror = mirror
+    if k < 3:       # the half-moon the blade rose along, whole, then fading up toward the blade
+        start = (0.0, 0.15, 0.6)[k]
+        p.smear = {'R': [blade_ends(riposte(into, rise, lerp(start, 1.0, i / SMEAR_SAMPLES)))['R']
+                         for i in range(SMEAR_SAMPLES + 1)]}
+    return p
+
+
 def hit(k, n):
     """A flinch: the chest snaps back and the head turns from the blow, the hips give, the fists fly up and out, the
     coat, the cape and the scarf whip forward a beat late; then back to the stance."""
@@ -1796,7 +1924,7 @@ def death(k, n):
 
 
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death}
+              'death': death, 'skill2': skill2, 'skill3': skill3}
 
 
 # ---------------------------------------------------------------------------------------------------------------------

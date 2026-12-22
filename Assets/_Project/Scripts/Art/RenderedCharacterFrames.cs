@@ -23,7 +23,9 @@ namespace Cryptforge.Art
     // strike is the walk's legs under the strike's arms: a walking hero keeps its stride while it attacks (the owner,
     // 2026-10-26: attacks froze the Vanguard's legs and it glided). The first seven every set draws; the dash is
     // optional (RenderedCharacterFrames.IsOptional): a hero's dash (HeroDash) - the Vanguard's Shield Rush, docs/57 -
-    // played once on its clock while the hero is thrown along; a set without it shows the walk instead, as before.
+    // played once on its clock while the hero is thrown along; a set without it shows the walk instead, as before. The
+    // two skill casts are optional too: the hero's own pose for skill 2 and for skill 3, played once as the cast is for
+    // skill 1; a set without one shows what the hero was doing, as before.
     public enum RenderedMotion
     {
         Idle = 0,
@@ -33,7 +35,9 @@ namespace Cryptforge.Art
         Cast = 4,
         Hit = 5,
         Death = 6,
-        Dash = 7
+        Dash = 7,
+        Skill2 = 8,
+        Skill3 = 9
     }
 
     // One motion's timing: its frame count, frames a second (unused by the distance-driven walks) and whether it loops.
@@ -62,8 +66,8 @@ namespace Cryptforge.Art
         // The facings every set draws (south through north on the east side), and all of them with the west three.
         public const int EastFacingCount = 5;
         public const int FacingCount = 8;
-        // Every motion, and the ones every set must draw (the rest, the dash, are optional).
-        public const int MotionCount = 8;
+        // Every motion, and the ones every set must draw (the rest, the dash and the two skill casts, are optional).
+        public const int MotionCount = 10;
         public const int RequiredMotionCount = 7;
         public const int SectorCount = 8;
         // Sectors count counter-clockwise from east on the floor: 2 is north (up the screen), 6 south (toward the camera).
@@ -81,9 +85,20 @@ namespace Cryptforge.Art
 
         private const float DegreesPerSector = 360f / SectorCount;
 
-        // A motion a set may leave out (the dash): its clips are drawn whole or not at all.
+        // A motion a set may leave out (the dash, a skill's cast): its clips are drawn whole or not at all.
         public static bool IsOptional(RenderedMotion motion) =>
             (int)motion >= RequiredMotionCount && (int)motion < MotionCount;
+
+        // The cast that shows a skill slot's use: slot 1's is the cast every set draws, slots 2 and 3 have their own.
+        public static RenderedMotion CastOf(int slot)
+        {
+            switch (slot)
+            {
+                case 2: return RenderedMotion.Skill2;
+                case 3: return RenderedMotion.Skill3;
+                default: return RenderedMotion.Cast;
+            }
+        }
 
         // The sector a floor direction points in; a zero displacement has none (-1).
         public static int Sector(float floorX, float floorY)
@@ -224,6 +239,10 @@ namespace Cryptforge.Art
         private float _strikeRemaining;
         private float _strikeDuration;
         private float _castTime = -1f;
+        // Which cast is playing: skill 1's, or skill 2's or 3's own.
+        private RenderedMotion _cast = RenderedMotion.Cast;
+        // The sector the playing cast is held toward (AimCast: a throw at its target); -1 shows the hero's own.
+        private int _aim = -1;
         private float _dashTime = -1f;
         private float _hitTime = -1f;
         private float _deathTime = -1f;
@@ -294,7 +313,7 @@ namespace Cryptforge.Art
             if (_castTime >= 0f)
             {
                 _castTime += dt;
-                if (_castTime >= Timing(RenderedMotion.Cast).Seconds)
+                if (_castTime >= Timing(_cast).Seconds)
                     _castTime = -1f;
             }
             if (_dashTime >= 0f)
@@ -337,13 +356,36 @@ namespace Cryptforge.Art
             Show();
         }
 
-        public void Cast()
+        public void Cast() => Cast(1);
+
+        // A skill slot was used: its cast plays once from its first frame, over a dash or an earlier cast. False, and nothing
+        // changes, for a set that does not draw that slot's cast or a fallen hero.
+        public bool Cast(int slot)
         {
-            if (IsDying)
-                return;
+            RenderedMotion cast = RenderedCharacterFrames.CastOf(slot);
+            if (IsDying || Timing(cast).Frames <= 0)
+                return false;
+            _cast = cast;
+            _aim = -1;
             _castTime = 0f;
             _dashTime = -1f;
             _hitTime = -1f;
+            Show();
+            return true;
+        }
+
+        // The slot's cast throws along a floor direction (Halo Cast, Piercing Volley): it is held that way until it ends, even
+        // while the hero walks another, so the body never throws one way and the line goes the other. A standing hero turns
+        // for good, as to what it strikes; a walking one goes on facing its travel after it. Nothing changes for a cast that
+        // is not playing or a direction of no length.
+        public void AimCast(int slot, float floorDx, float floorDy)
+        {
+            int sector = RenderedCharacterFrames.Sector(floorDx, floorDy);
+            if (IsDying || !IsCasting || _cast != RenderedCharacterFrames.CastOf(slot) || sector < 0)
+                return;
+            _aim = sector;
+            if (!IsMoving)
+                _sector = sector;
             Show();
         }
 
@@ -395,7 +437,8 @@ namespace Cryptforge.Art
 
         private void Show()
         {
-            Facing = RenderedCharacterFrames.FacingOf(_sector, _westDrawn, out bool mirrored);
+            int shown = !IsDying && IsCasting && _aim >= 0 ? _aim : _sector;
+            Facing = RenderedCharacterFrames.FacingOf(shown, _westDrawn, out bool mirrored);
             Mirrored = mirrored;
             if (IsDying)
             {
@@ -404,8 +447,8 @@ namespace Cryptforge.Art
             }
             else if (IsCasting)
             {
-                Motion = RenderedMotion.Cast;
-                Frame = Timed(RenderedMotion.Cast, _castTime);
+                Motion = _cast;
+                Frame = Timed(_cast, _castTime);
             }
             else if (IsDashing)
             {

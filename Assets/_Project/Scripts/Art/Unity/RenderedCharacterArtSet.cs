@@ -41,8 +41,8 @@ namespace Cryptforge.Art
         // Every required motion has a timing and a clip in each of the five east facings, all facings of a motion with the
         // same number of frames and no frame missing. The west three are optional but drawn whole or not at all: a set
         // with any of them has every required motion in all three, so a half-packed west never mixes drawn and mirrored
-        // directions. An optional motion (the dash, RenderedCharacterFrames.IsOptional) is left out entirely - Ilya's set
-        // has none - or drawn whole: its timing and a complete clip in every facing the set draws, and none beyond them.
+        // directions. An optional motion (the dash, a skill's cast; RenderedCharacterFrames.IsOptional) is left out
+        // entirely - Ilya's set has no dash - or drawn whole: its timing and a complete clip in every facing the set draws, and none beyond them.
         public bool IsValid
         {
             get

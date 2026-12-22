@@ -122,6 +122,31 @@ pooling in the death, the vest's tails splay into spikes from the north and the 
 passed, none failed (the art is not compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h
 '^guid:' | sort | uniq -d` prints nothing with the new metas staged.
 
+### Skill casts (2026-12-22)
+
+Skills 2 and 3 have their own optional clips (RenderedMotion.Skill2 and Skill3; slots as in `Hero_Voltwright.asset`), 6
+frames in each of the eight facings at 14 a second, 0.43 s; the damage lands at the press, so frame 0 is already the act.
+
+| Clip | Skill | Pose |
+|---|---|---|
+| skill2 | Barrage | down on one knee under the pack, the wrench planted as a prop, a hand over the ear; the barrel nearly upright, a flash on each of the first three frames with one, two and three molten shells above it; the smoke, the rise, the settle |
+| skill3 | Coil Anchor | a wide squat bent over a small coil on three claws ahead of the feet, the free hand on its cap, the wrench on its head with the bar out to the right; lightning along the floor for four frames; the rise with the coil still standing, the settle without it |
+
+- The three shells and the anchor are in the sprite: the game draws the Barrage's impacts and the anchor's ring, not these.
+- `PackVoltwrightSprites.py --add skill2,skill3` packs them alone on `CHR_Voltwright_1.png` (704 x 1716);
+  `CHR_Voltwright_0.png` and its .meta are not written. The set: 432 frames, **3.38 -> 4.53 MB** as ASTC 4x4, two
+  textures; the test pins 4.95 million bytes. The packer's halo for the anchor fades when the body is in front of it.
+- Weak: from the north the anchor is behind the body, only the lightning's ends show; both poses bow the head, so from
+  the south the hair hides much of the face; the anchor goes with the figure while the clip plays if Tess is walking,
+  and the game shows no coil after it, only the ring.
+- Unity has not imported the page or run the tests.
+
+    blender --background --factory-startup --python Tools/ArtReview/BuildBlenderVoltwright.py -- --clips skill2,skill3 --out <render> --blend <file>
+    python Tools/ArtReview/PackVoltwrightSprites.py --render <render> --docs <folder> --add skill2,skill3
+    python Tools/ArtReview/ReviewRangedSkillPoses.py voltwright --out <folder> --art-direction E:/MobileGame/ArtDirection
+
+Review pictures (untracked): `E:/MobileGame/ArtDirection/2026-12-22/skill-poses/voltwright/`.
+
 ## Beaconkeeper
 
 Sable Quill, the Beaconkeeper (new; the brief's section 3), whose weapon is the Forge Bow: a direct hit at 5 units,
@@ -285,6 +310,33 @@ camera (south) is foreshortened, the bow seen edge-on across the face; Sable's p
 **Checked here.** `UnityCompileCheck`: 0 errors, 0 warnings. CombatChecks: 1,476 passed, none failed (the art is not
 compiled into the simulation). `git ls-files -z '*.meta' | xargs -0 grep -h '^guid:' | sort | uniq -d` prints nothing.
 
+### Skill casts (2026-12-22)
+
+Skills 2 and 3 have their own optional clips (RenderedMotion.Skill2 and Skill3; slots as in `Hero_Beaconkeeper.asset`), 6
+frames in each of the eight facings at 14 a second, 0.43 s; the damage lands at the press, so frame 0 is already the act.
+
+| Clip | Skill | Pose |
+|---|---|---|
+| skill2 | Piercing Volley | a long lunge, the bow canted 45 degrees and held at the chest, one heavy burning arrow at full draw; loosed, the draw arm flung straight back and one ember streak ahead; held; the rise, the settle |
+| skill3 | Scatter Shot | a wide low crouch squared to the crowd, the bow laid flat at the waist, three arrows splayed on the string; loosed, a fan of five ember streaks and the free arm flung out; held; the rise, the settle |
+
+- The strike stands tall with the bow upright; these two are lower, one diagonal and one level, and neither carries the
+  bow across the face from the south.
+- `PackBeaconkeeperSprites.py --add skill2,skill3` packs them alone on `CHR_Beaconkeeper_1.png` (888 x 1880);
+  `CHR_Beaconkeeper_0.png` and its .meta are not written. The set: 432 frames, **3.88 -> 5.47 MB** as ASTC 4x4, two
+  textures; the test pins 5.95 million bytes.
+- Weak: the Volley's arrow and streak are foreshortened toward the camera (south) and mostly behind the hood from the
+  north; from the east and the west the flat bow is foreshortened to a short upright one, and the fan carries the Scatter
+  Shot there; from the west the Volley's bow stands upright as the strike's does, and the lunge and the streak tell them
+  apart. The skill strikes all round Sable, the pose shoots a fan ahead (the game's ring shows the reach).
+- Unity has not imported the page or run the tests.
+
+    blender --background --factory-startup --python Tools/ArtReview/BuildBlenderBeaconkeeper.py -- --clips skill2,skill3 --out <render> --blend <file>
+    python Tools/ArtReview/PackBeaconkeeperSprites.py --render <render> --docs <folder> --add skill2,skill3
+    python Tools/ArtReview/ReviewRangedSkillPoses.py beaconkeeper --out <folder> --art-direction E:/MobileGame/ArtDirection
+
+Review pictures (untracked): `E:/MobileGame/ArtDirection/2026-12-22/skill-poses/beaconkeeper/`.
+
 ## Bastion
 
 Orr Bramm, the Bastion: the Cinder Saw's owner (the brief's section 1, the bible docs/44 section 2.4). The owner approved
@@ -367,11 +419,14 @@ rendered at 100, 75 and 64 texels and set side by side on the Foundry's stone at
 | walk | 8 | by distance: 1.35 floor units a cycle of two steps | a heavy walk, never a run: each boot planted flat half the cycle (one lands as the other lifts, no flight) sliding back at the floor's speed, lifted low and put down flat; the hips waddle (turning the stepping side forward, rolling over the planted foot) and sink as the feet spread, the bell turning and rolling less, a beat late; the fists swing heavily, the halo bobs after the body |
 | walk strike | 8 | by distance, while a strike lasts | the walk's legs under the strike's brace: fists raised a little, the halo whirling hot (three teeth a stride) |
 | strike | 5 | 20 a second; the Cinder Saw's 0.2 s interval plays it over 0.13 s | the grind: the body braces, sinks and shudders, the halo does the work - the teeth whirl with ember smears, the edges flare white-hot; its last frame is nearly the stance, so the idle shown between strikes in a crowd does not jump |
-| cast (Groundbreak) | 5 | 14 a second: 0.36 s | the bible's Groundbreak: its arms are too short to reach the floor, so it drops its whole weight - both fists raised before the face, then the bell slammed down onto the floor, the legs folding under it and the fists driven down at its sides, the halo flaring white and whirling; the shock held; the rise |
+| cast (Groundbreak; `Skill2` since 2026-12-22) | 5 | 14 a second: 0.36 s | the bible's Groundbreak: its arms are too short to reach the floor, so it drops its whole weight - both fists raised before the face, then the bell slammed down onto the floor, the legs folding under it and the fists driven down at its sides, the halo flaring white and whirling; the shock held; the rise |
 | hit | 3 | 20 a second, standing idle only | the bell rocks back, the head jolts, the fists fly up and out, the halo jumps, the joints flicker |
 | death | 5 | 9 a second, holds the last frame | "The wall... is tired.": a stagger back, then it sits down - the bell settles onto the floor on its back hem, leaning back so the front lifts and the boots slide out under it, the fists come to rest on the floor at its sides, the head bows, the saw winds down and cools to iron and its lights go out |
 
-42 frames a facing, 336 in all, as Nix's and Ilya's. Root in place throughout (the game moves the hero). The walk's
+| guard (Molten Guard, the `Cast` motion since 2026-12-22) | 5 | 12.5 a second: 0.4 s | the wall closes: the boots planted wide, the pauldrons rolled forward, both gauntlets clashed knuckle to knuckle before the chest, the halo tipped forward over the bowed head, every gold band heated to ember; held; opened again |
+| skill3 (Halo Cast, `Skill3`, 2026-12-22) | 6 | 13 a second: 0.46 s | a discus throw, its only lopsided pose: the right fist flung out along the heading, the left swept back, the bell wrung round. The halo is off its back for the first four frames (0.31 s): the two hubs flare at the ends of their struts with nothing between them (the effect draws the flying halo); on the fifth it snaps back, whirling and hot |
+
+42 frames a facing, 336 in all, as Nix's and Ilya's; 53 and 424 with the two poses of 2026-12-22. Root in place throughout (the game moves the hero). The walk's
 cadence is the roster's slowest (the Vanguard's stride is 1.0, Ilya's 1.2, Nix's 1.25): its short legs reach 1.35 a
 cycle only by sinking and waddling, so the heaviness is carried by the sink, the roll, the flat stomp and the lag of the
 bell, the fists and the halo rather than by a slower step.
@@ -383,6 +438,14 @@ would be 15.5 MB. The excess over Nix's, 1.07 MB, is the giant's size: its frame
 density (9.45 MB at 100 texels a unit), and 64 texels a unit bring that to 1.4 times, inside the range the roster
 already ships for one hero. Three textures load with the set. Unreferenced, it enters no build until a hero names it;
 from then every build carries it (about its compressed size in the APK).
+
+**The skills' poses (2026-12-22).** The hero's slots are Molten Guard (1), Groundbreak (2) and Halo Cast (3). The Cast
+motion now shows Molten Guard's new clip (sprites `bastion_guard_*`); the slam shipped as the Cast clip is `Skill2`, on the
+same sprites (`bastion_cast_*`: names, ids and pixels unchanged); `Skill3` is new (`bastion_skill3_*`). The 88 new frames
+lie on a page of their own, `CHR_Bastion_3.png` 1836 x 644; the first three pages and their metas are byte for byte what
+they were. 5,241,264 texels, **5.00 MB** as ASTC 4x4 (3.87 before), four textures. `BuildBlenderBastion.py --clips
+guard,skill3` renders the new clips alone and `PackBastionSprites.py` adds them to the shipped pages; review pictures by
+`Tools/ArtReview/ReviewBastionNixSkills.py` in `ArtDirection/2026-12-22/skill-poses/bastion/` (untracked).
 
 **Portrait.** As Nix's and Ilya's: the south idle frame itself, `bastion_idle_south_0` (on `CHR_Bastion_0`;
 the packer keeps a referenced frame on its texture when re-packed). `portrait.png` shows it in the chooser's box beside

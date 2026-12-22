@@ -249,6 +249,14 @@ stay for a later painted pass.
     draws them all (`RenderedCharacterArtSet.DrawsWest`) is never mirrored, a set of the five east facings still is,
     and a half-drawn west is invalid. The canvas grew to 2.5 units tall, so the north strikes and the Vent's peak no
     longer lose the crucible's flame off the top.
+  - 2026-12-22: docs/57's skills 2 and 3 have their own casts (`RenderedMotion.Skill2` and `Skill3`; clips `skill2` and
+    `skill3`, 6 frames at 13/s, 0.46 s, eight facings). Flame Sigil: Ilya drops low, turns the staff over and draws with
+    the crucible on the floor before the feet, right to left. Cinder Ward: the staff held level across the body in both
+    fists, the robe standing out. `BuildBlenderArcanist.py --clips skill2,skill3` renders them alone and
+    `PackArcanistSprites.py --render DIR --append skill2,skill3` puts them on a page of their own
+    (`CHR_CinderArcanist_3`, 1216x1352); the three earlier pages and their .meta files are not written, so the 336 earlier
+    frames are the same (`ReviewSkillPoses.py --against REV` compares every one). 432 frames, 5.76 MB. The arena still
+    shows skill 1's cast for all three (DuelPlaybackView).
   - `HeroDefinition._renderedArt` + `RenderedCharacterAnimator.TakeOver` (from `HeroLookView.Start`, after
     `CombatSetup` has chosen the hero) draw a hero with its own art; `RenderedCharacterPlayer` (pure) picks motion,
     facing and frame; `RenderedCharacterFlash.shader` gives the white hit flash.

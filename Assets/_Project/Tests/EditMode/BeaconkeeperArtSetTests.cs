@@ -24,15 +24,19 @@ namespace Cryptforge.Tests
         // Nix's 2.80 MB and 38 % more, under Ilya's 4.20 MB: the frames are as wide as Nix's but about 38 % taller, the
         // lantern's ring at 1.43 units and the bow's tip above it (docs/68 "Atlas budget"). A little headroom, so a repack
         // that grows is noticed.
-        private const long BudgetBytes = 4_200_000L;
+        // 2026-12-22: skills 2 and 3 add 96 frames on a page of their own, 888x1880: 5,732,672 texels in all, 5.47 MB.
+        private const long BudgetBytes = 5_950_000L;
         // The most texels a standing frame's lowest pixels lie under the floor pivot: the near boot and its outline in a
         // stride toward the camera (14 measured).
         private const float FeetBelowPivot = 18f;
+        // Skills 2 and 3 (2026-12-22): the front boot of the Piercing Volley's lunge (21 measured).
+        private const float SkillBelowPivot = 24f;
 
         private static readonly Dictionary<RenderedMotion, int> Frames = new Dictionary<RenderedMotion, int>
         {
             { RenderedMotion.Idle, 8 }, { RenderedMotion.Walk, 8 }, { RenderedMotion.WalkStrike, 8 },
-            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 }
+            { RenderedMotion.Strike, 5 }, { RenderedMotion.Cast, 5 }, { RenderedMotion.Hit, 3 }, { RenderedMotion.Death, 5 },
+            { RenderedMotion.Skill2, 6 }, { RenderedMotion.Skill3, 6 }
         };
 
         private static RenderedCharacterArtSet Set()
@@ -63,13 +67,13 @@ namespace Cryptforge.Tests
                             "The packer's frame for that motion, facing and step.");
                     }
             }
-            Assert.That(seen.Count, Is.EqualTo(336), "42 frames in each of the eight facings, as Ilya's and Nix's.");
+            Assert.That(seen.Count, Is.EqualTo(432), "54 frames in each of the eight facings: the family's 42 and the two skill casts' 12.");
             RenderedClipTiming[] timings = set.Timings();
             Assert.That(timings[(int)RenderedMotion.Idle].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Walk].Loops, Is.True);
             Assert.That(timings[(int)RenderedMotion.Death].Loops, Is.False, "Death holds its last frame.");
             foreach (RenderedMotion timed in new[] { RenderedMotion.Idle, RenderedMotion.Strike, RenderedMotion.Cast,
-                         RenderedMotion.Hit, RenderedMotion.Death })
+                         RenderedMotion.Hit, RenderedMotion.Death, RenderedMotion.Skill2, RenderedMotion.Skill3 })
                 Assert.That(timings[(int)timed].FramesPerSecond, Is.GreaterThan(0f), timed.ToString());
             Assert.That(set.Draws(RenderedMotion.Dash), Is.False, "No optional Dash motion, as Ilya's and Nix's.");
         }
@@ -93,11 +97,11 @@ namespace Cryptforge.Tests
                         // Standing, in every facing the feet stand on the pivot: only the near boot, its outline and the
                         // bow's lower tip reach below it, so the west frames register with the east ones on one floor point.
                         if (clip.Key != RenderedMotion.Death)
-                            Assert.That(sprite.pivot.y, Is.InRange(0.5f, FeetBelowPivot), at);
+                            Assert.That(sprite.pivot.y, Is.InRange(0.5f, IsSkill(clip.Key) ? SkillBelowPivot : FeetBelowPivot), at);
                         // Taller than Nix with the bow (its tip about 1.52 units up standing, 2.25 raised in the cast; the
-                        // frames 2.32 units at most and 0.93 wide): nothing is huge.
+                        // frames 2.32 units at most and 0.93 wide; the Scatter Shot's bow laid flat 1.53): nothing is huge.
                         Assert.That(rect.height / sprite.pixelsPerUnit, Is.InRange(0.5f, 2.4f), at);
-                        Assert.That(rect.width / sprite.pixelsPerUnit, Is.LessThanOrEqualTo(1.0f), at);
+                        Assert.That(rect.width / sprite.pixelsPerUnit, Is.LessThanOrEqualTo(IsSkill(clip.Key) ? 1.6f : 1.0f), at);
                     }
         }
 
@@ -145,6 +149,27 @@ namespace Cryptforge.Tests
             Assert.That(cast.Loops, Is.False);
             Assert.That(cast.Seconds, Is.InRange(0.25f, 0.5f), "As the family's casts (Ilya's and the Vanguard's 0.36 s).");
         }
+
+        // Skills 2 and 3 (docs/68 "Skill casts", 2026-12-22): each plays once over 0.43 s, and its frames lie on pages of their
+        // own: the pages packed before hold what they held.
+        [Test]
+        public void TheSkillCastsPlayOnceFromTheirOwnPages()
+        {
+            RenderedCharacterArtSet set = Set();
+            Texture2D stance = set.Frame(RenderedMotion.Idle, RenderedFacing.South, 0).texture;
+            foreach (RenderedMotion skill in new[] { RenderedMotion.Skill2, RenderedMotion.Skill3 })
+            {
+                Assert.That(set.Draws(skill), Is.True, skill.ToString());
+                RenderedClipTiming timing = set.Timings()[(int)skill];
+                Assert.That(timing.Loops, Is.False, skill.ToString());
+                Assert.That(timing.Seconds, Is.InRange(0.35f, 0.5f), skill.ToString());
+                for (int f = 0; f < RenderedCharacterFrames.FacingCount; f++)
+                    for (int k = 0; k < timing.Frames; k++)
+                        Assert.That(set.Frame(skill, (RenderedFacing)f, k).texture, Is.Not.SameAs(stance), $"{skill} {(RenderedFacing)f} {k}");
+            }
+        }
+
+        private static bool IsSkill(RenderedMotion motion) => motion == RenderedMotion.Skill2 || motion == RenderedMotion.Skill3;
 
         // The packer's names: beaconkeeper_<clip>_<facing>_<frame>, as frames.json lists them.
         private static string Clip(RenderedMotion motion) => motion switch

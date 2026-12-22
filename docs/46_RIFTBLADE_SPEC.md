@@ -1177,7 +1177,11 @@ toward silver, as at first it went nearly white beside Ilya's ash robe.
 | hit | 3 | 20 a second, standing idle only | the flinch, the cloth whipping a beat late |
 | death | 5 | 9 a second, holds the last frame | a stagger, then the knees go and Nix folds onto its hands, the daggers laid on the floor, the scarf falling |
 
-42 frames a facing, 336 in all, as Ilya's; the set draws no optional Dash motion (that is the Shield Rush's).
+| skill2 (Quicksilver Flurry, 2026-12-22) | 6 | 15 a second: 0.4 s | feet astride, the arms flung to a long diagonal that flips three times and opens wide, silver crescents behind both blades, the coat flaring; gathered back to the guard |
+| skill3 (Mirror Riposte, 2026-12-22) | 5 | 11 a second: 0.45 s | tall and still where all else leans in: turned side-on, the weight on the back foot, the long dagger upright before the face at the end of the half-moon it drew, the short one levelled behind; held; lowered |
+
+42 frames a facing, 336 in all, as Ilya's; 53 and 424 with the two skill poses; the set draws no optional Dash motion (that
+is the Shield Rush's).
 
 **Atlases and memory.** `CHR_Riftblade_0.png`: one page, 1664 x 1764, 2,935,296 texels at 95 % fill. As ASTC 4x4
 (the Android override, size limit 2048): **2.80 MB** - Ilya's 336 frames take 4.20 MB (its staff, hood tip and the
@@ -1186,6 +1190,12 @@ crucible's halo make its frames taller), the Vanguard's 368 take 5.75 MB. One te
 Ilya (145 with its hood and staff). The hero lives in `Resources/DevelopmentHeroes`, so every build carries the page
 (about its compressed size in the APK); it loads only when `nix.txt` loads the hero. Before this the placeholder
 borrowed Ilya's atlases and added none.
+
+2026-12-22: the skill poses' 88 frames lie on a page of their own, `CHR_Riftblade_1.png` 1664 x 716; the first page and
+its meta are byte for byte what they were. 4,126,720 texels, **3.94 MB** as ASTC 4x4, two textures.
+`BuildBlenderRiftblade.py --clips skill2,skill3` renders them alone, `PackRiftbladeSprites.py` adds them to the shipped
+page; review pictures by `Tools/ArtReview/ReviewBastionNixSkills.py` in `ArtDirection/2026-12-22/skill-poses/riftblade/`
+(untracked).
 
 **Wired.** `Resources/DevelopmentHeroes/Hero_Riftblade.asset`: `_renderedArt` is `RiftbladeArtSet`, `_portrait` its
 `riftblade_idle_south_0` (the portrait was made as Ilya's and the Vanguard's are: the south idle frame itself), the
