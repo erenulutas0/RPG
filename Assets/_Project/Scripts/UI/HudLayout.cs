@@ -26,8 +26,9 @@ namespace Cryptforge.UI
     // the reference phone). No engine here, so Tools/CombatChecks holds the numbers to their rules (HudLayoutTests).
     //
     // Two layers (ArtDirection/2026-12-17/hud-audit):
-    //   - always: what no player sees - how far the small buttons' touch reaches past their picture (TouchArea), and the
-    //     canvas a screen shorter than a panel gets (ShortScreenFit);
+    //   - always: how far the small buttons' touch reaches past their picture (TouchArea, nothing drawn), the arena's line
+    //     chips 2 units further apart to give theirs its room (ArenaLineStep, 120 before it), and the canvas a screen shorter
+    //     than a panel gets (ShortScreenFit: the panels there are drawn smaller);
     //   - Clear: the visible fixes, behind development/hud-clear.txt until the owner has seen them.
     public static class HudLayout
     {
