@@ -53,8 +53,9 @@ namespace Cryptforge.Art
         // own bodies of glass, silver and quicksilver (Tools/ArtReview/BuildBlenderIceHorde.py), or the Forge Warden's
         // drawings re-coloured (GenerateIceEnemyArt.py). Visual only; the ice set has none of its own.
         [SerializeField] private EnemyArtSet _frost;
-        // Optional: the same enemy for the garden floor (FloorTheme.Gloam, docs/51) - charred bark with an orchid bloom
-        // where the lava burned (Tools/ArtReview/GenerateGloamEnemyArt.py), pose for pose with this set. Visual only.
+        // Optional: the same enemy for the garden floor (FloorTheme.Gloam, docs/51), pose for pose with this set: a
+        // body the garden grew, with flashes of its own (Tools/ArtReview/BuildBlenderGardenHorde.py), or for the Warden
+        // its drawings re-coloured to bark and orchid (GenerateGloamEnemyArt.py). Visual only.
         [SerializeField] private EnemyArtSet _gloam;
         // The fall as frames FallStep apart, built once for each facing.
         [NonSerialized] private Sprite[] _fallTimelineFront;

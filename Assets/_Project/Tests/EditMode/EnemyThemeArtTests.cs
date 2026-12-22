@@ -6,10 +6,11 @@ using UnityEngine;
 
 namespace Cryptforge.Tests
 {
-    // Each painted foundry enemy has a set per themed floor (EnemyArtSet.ForTheme), pose for pose with the painted one:
-    // on floor 2 (docs/49) the horde's own bodies with their own white flashes (Tools/ArtReview/BuildBlenderIceHorde.py)
-    // and a frosted Forge Warden sharing his; on floor 3 bloomed copies (docs/51, GenerateGloamEnemyArt.py), the flashes
-    // shared. A copy has no copies of its own, and the foundry has none. Floor 3's own enemies (the Cinder
+    // Each painted foundry enemy has a set per themed floor (EnemyArtSet.ForTheme), pose for pose with the painted one. On
+    // floor 2 (docs/49) and floor 3 (docs/51) the horde's five have bodies of their own (Tools/ArtReview:
+    // BuildBlenderIceHorde.py, BuildBlenderGardenHorde.py), so they flash in their own silhouettes; the Forge Warden is
+    // re-coloured on both and shares his white flashes.
+    // A copy has no copies of its own, and the foundry has none. Floor 3's own enemies (the Cinder
     // Bloom, the Pollen Wraith, the Thornling, and its gate boss Rootmother Myrr, docs/64) are born in the garden's
     // palette and have no copies at all.
     public sealed class EnemyThemeArtTests
@@ -20,6 +21,8 @@ namespace Cryptforge.Tests
             "SlagBrute/SlagBruteArtSet", "Runner/RunnerArtSet", "Tank/TankArtSet", "GruntCaptain/GruntCaptainArtSet",
             "CinderMite/CinderMiteArtSet", "ForgeWarden/ForgeWardenArtSet",
         };
+        // The one bloomed set that is still a recolour of the painted one (Tools/ArtReview/GenerateGloamEnemyArt.py).
+        const string Recoloured = "ForgeWarden/ForgeWardenArtSet";
         // Floor 3's own enemies (docs/52 section 2 rule 6): drawn in the garden's palette from the start, so they have
         // no themed copies at all - the set is its own look on every floor, and no Ice/ or Gloam/ folder holds copies.
         static readonly string[] BornOnFloorThree =
@@ -75,20 +78,39 @@ namespace Cryptforge.Tests
                         EnemyArtSet.Frame own = painted.GetFrame(i, rear), copy = bloomed.GetFrame(i, rear);
                         Assert.That(copy.Body, Is.Not.SameAs(own.Body), name + " frame " + i);
                         Assert.That(copy.Body, Is.Not.SameAs(frosted.GetFrame(i, rear).Body), name + " frame " + i);
-                        Assert.That(copy.Flash, Is.SameAs(own.Flash), name + " frame " + i + ": the flash is shared.");
+                        if (name == Recoloured)
+                            Assert.That(copy.Flash, Is.SameAs(own.Flash), name + " frame " + i + ": the flash is shared.");
+                        else
+                            AssertOwnFlash(copy.Body, copy.Flash, name + " frame " + i, "/Gloam/");
                         Assert.That(copy.Body.name, Is.EqualTo(own.Body.name), name + " frame " + i);
                         EnemyArtSet.Frame ice = frosted.GetFrame(i, rear);
                         Assert.That(ice.Body.name, Is.EqualTo(own.Body.name), name + " frame " + i);
                         Assert.That(ice.Body.rect.size, Is.EqualTo(own.Body.rect.size), name + " frame " + i);
                         Assert.That(ice.Body.pivot, Is.EqualTo(own.Body.pivot), name + " frame " + i);
-                        if (name.StartsWith("ForgeWarden"))
+                        if (name == Recoloured)
                             Assert.That(ice.Flash, Is.SameAs(own.Flash), name + " frame " + i + ": the flash is shared.");
                         else
-                            Assert.That(AssetDatabase.GetAssetPath(ice.Flash), Is.EqualTo(
-                                AssetDatabase.GetAssetPath(ice.Body).Replace(".png", "_Flash.png")), name + " frame " + i + ": its own silhouette.");
+                            AssertOwnFlash(ice.Body, ice.Flash, name + " frame " + i, "/Ice/");
                         Assert.That(AssetDatabase.GetAssetPath(copy.Body), Does.Contain("/Gloam/"), name + " frame " + i);
                     }
+                if (name == Recoloured || !bloomed.HasStrikeWindup) continue;
+                foreach (bool rear in new[] { false, true })
+                {
+                    AssertOwnFlash(bloomed.GetStrikeWindup(rear).Body, bloomed.GetStrikeWindup(rear).Flash, name + " windup", "/Gloam/");
+                    AssertOwnFlash(frosted.GetStrikeWindup(rear).Body, frosted.GetStrikeWindup(rear).Flash, name + " windup", "/Ice/");
+                }
             }
+        }
+
+        // The body's own white silhouette: its name, its folder, its size and its pivot.
+        private static void AssertOwnFlash(Sprite body, Sprite flash, string what, string folder)
+        {
+            Assert.That(flash, Is.Not.Null, what);
+            Assert.That(flash.name, Is.EqualTo(body.name + "_Flash"), what);
+            Assert.That(AssetDatabase.GetAssetPath(flash), Does.Contain(folder), what);
+            Assert.That(flash.rect.size, Is.EqualTo(body.rect.size), what);
+            Assert.That(flash.pivot, Is.EqualTo(body.pivot), what);
+            Assert.That(flash.pixelsPerUnit, Is.EqualTo(body.pixelsPerUnit), what);
         }
     }
 }

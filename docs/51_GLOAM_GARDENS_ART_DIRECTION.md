@@ -228,6 +228,10 @@ In Assets, not yet run in Unity. No geometry: floor 3's region has floor 1's ren
   EnemyArtSet.ForTheme, EnemyLookView.UseTheme, EncounterController passes the floor's theme. Bark value 1.3 for the golems,
   1.1 for the Warden (its core boosted), 1.0 for the Runner: its body mean lands at 0.315, among the golems' 0.28-0.34,
   instead of near Ilya's robe.
+  Since 2026-12-22 only the Warden is this recolour. The Grunt (a sawn stump), the Runner (a bramble hart), the Mite (a
+  seed-pod beetle), the Tank (a mossy walking bole) and the Captain (the old gardener-king; not placed on floor 3 today)
+  have bodies of their own in the same `Gloam/` sets, pose for pose on the same canvases and pivots, with 66 flashes of
+  their own: `BuildBlenderGardenHorde.py` renders them, `PackGardenHordeSprites.py` packs and measures them (`--check`).
 - **Budget.** As ASTC (the twins' import settings): about 7.7 MB for Resources/Gloam (6x6, mipmapped), 1.3 MB for the two
   environment textures, 5.3 MB for the enemy copies (4x4), about 14 MB in all before the APK's own compression.
 - **Check.** `Tools/ArtReview/Run-GloamMapProof.ps1` writes floors 1, 2 and 3 side by side to
