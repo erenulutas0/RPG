@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
@@ -99,6 +100,8 @@ namespace Cryptforge.Tests
             yield return Watch(6f);
             yield return FoundryRunDriver.Until(_setup, hero, () => _setup.Pause.CanPause, 5f);
             yield return AssertThePause();
+            // On a phone's screen, where the result's card shows its badges.
+            AchievementFlowTests.OnAPhone("Result Panel", HudLayout.PanelHeight);
             hero.ApplyDamage(new DamageContext(1000000f));
             yield return null;
             Assert.That(_setup.Run.Outcome, Is.EqualTo(RunOutcome.Defeat));
@@ -147,6 +150,7 @@ namespace Cryptforge.Tests
                 Assert.That(Object.FindFirstObjectByType<AchievementToastView>().IsShowing, Is.False, "Nothing is told under the offer.");
                 yield return null;
             }
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Climb\] the climb goes on at floor 2 "));
             offer.PrimaryButton.onClick.Invoke();
             Assert.That((_setup.IsOfferingResume, _setup.Encounters.FloorNumber), Is.EqualTo((false, 2)));
             FoundryRunDriver.HoldHero();
@@ -220,6 +224,7 @@ namespace Cryptforge.Tests
             TurkishScreensTests.Check(GameObject.Find("Result Panel").transform, "The result", problems);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             Assert.That(result.AchievementsCard, Is.Not.Null, "The run earned some.");
+            Assert.That(result.AchievementsCardIsLine, Is.False, "With their badges.");
             Assert.That(result.ShowsPointer, Is.True, "The first result points on.");
             AchievementFlowTests.AssertCardStandsClear(result);
             Assert.That(Box((RectTransform)result.AchievementsCard.transform).Overlaps(Box(result.PointerReason.rectTransform)), Is.False);

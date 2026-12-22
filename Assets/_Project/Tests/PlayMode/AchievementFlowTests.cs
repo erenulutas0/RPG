@@ -69,6 +69,30 @@ namespace Cryptforge.Tests
             _setup = Object.FindFirstObjectByType<CombatSetup>();
         }
 
+        // The shortest and the tallest portrait safe areas, and one too short for the result's badges (its card is one line).
+        private const float Shortest = 1760f;
+        private const float Tallest = 2232f;
+        private const float TooShortForBadges = 1700f;
+
+        // A panel's safe area at a phone's height, whatever window the tests run in: a batch run's is landscape, where the
+        // shares of the height are half a phone's and the result's card never shows its badges. The fitter goes: a panel not
+        // opened yet runs its Awake as it opens, enabled or not, and that would fit the window again.
+        internal static void OnAPhone(string panel, float height)
+        {
+            RectTransform safe = null;
+            foreach (RectTransform rect in Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (rect.name == "Safe Area" && rect.parent != null && rect.parent.name == panel)
+                    safe = rect;
+            }
+            Assert.That(safe, Is.Not.Null, panel);
+            if (safe.TryGetComponent(out SafeAreaFitter fitter))
+                Object.DestroyImmediate(fitter);
+            safe.anchorMin = safe.anchorMax = new Vector2(.5f, .5f);
+            safe.sizeDelta = new Vector2(1080f, height);
+            Canvas.ForceUpdateCanvases();
+        }
+
         private static IEnumerator EndRun()
         {
             GameObject.Find("Vanguard").GetComponent<Health>().ApplyDamage(new DamageContext(100000f));
@@ -111,6 +135,8 @@ namespace Cryptforge.Tests
         {
             Begin();
             yield return Load();
+            // No kill brings a level-up, whose cards would hold the notice as the pause does.
+            GameObject.Find("Vanguard").GetComponent<AttackController>().enabled = false;
             var toast = Object.FindFirstObjectByType<AchievementToastView>();
             yield return Until(() => toast.IsShowing, 10f);
             Assert.That(toast.IsShowing, Is.True, "Entering the Foundry is the first of them.");
@@ -135,13 +161,15 @@ namespace Cryptforge.Tests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator TheResultsCardOpensThePage()
+        public IEnumerator TheResultsCardOpensThePage([Values(Shortest, TooShortForBadges)] float height)
         {
             Begin();
             yield return Load();
+            OnAPhone("Result Panel", height);
             yield return EndRun();
             var result = Object.FindFirstObjectByType<RunResultView>();
             Assert.That(result.AchievementsCard, Is.Not.Null);
+            Assert.That(result.AchievementsCardIsLine, Is.EqualTo(height < Shortest));
             Assert.That(result.AchievementsCardText, Does.StartWith("Achievements: First Footstep"));
             AssertCardStandsClear(result);
             Assert.That(File.Exists(SavedPath), Is.True, "Written as the run ended.");
@@ -188,9 +216,13 @@ namespace Cryptforge.Tests
             int total = _setup.Achievements.OpenPage().Total;
             Assert.That(forge.AchievementsEntryText, Is.EqualTo($"Achievements 1/{total}"));
             Assert.That(forge.AchievementsUnseenText, Is.EqualTo("1"));
-            Rect plate = Box((RectTransform)forge.AchievementsEntry.transform);
-            foreach (string name in new[] { "Forge Status Label", "Weapon Card 1" })
-                Assert.That(plate.Overlaps(Box(GameObject.Find(name).GetComponent<RectTransform>())), Is.False, name);
+            foreach (float height in new[] { Shortest, Tallest })
+            {
+                OnAPhone("Forge Panel", height);
+                Rect plate = Box((RectTransform)forge.AchievementsEntry.transform);
+                foreach (string name in new[] { "Forge Status Label", "Weapon Card 1" })
+                    Assert.That(plate.Overlaps(Box(GameObject.Find(name).GetComponent<RectTransform>())), Is.False, name + " at " + height);
+            }
 
             forge.Anvil.Open(AnvilView.Tab.Anvil);
             Assert.That(_setup.Achievements.Engine.IsGranted(Furnace), Is.True, "The Anvil opened after a defeat.");
@@ -225,7 +257,8 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Every told name at the notice's one size, and every filter's rows at their smallest.
+        // Every told name at the notice's one size, the result's card in both its forms, and every filter's rows at their
+        // smallest.
         [UnityTest, Timeout(120000)]
         public IEnumerator TheWordsFitInBothLanguages()
         {
@@ -243,8 +276,10 @@ namespace Cryptforge.Tests
                     if (width > AchievementToastView.MaxWidth)
                         problems.Add($"{language}: the notice \"{line}\" is {width:0} wide");
                 }
+                OnAPhone("Result Panel", Shortest);
                 yield return EndRun();
                 var result = Object.FindFirstObjectByType<RunResultView>();
+                Assert.That(result.AchievementsCardIsLine, Is.False);
                 TurkishScreensTests.Check(result.AchievementsCard.transform, language + " card", problems);
                 var forge = Object.FindFirstObjectByType<RelicForgeView>();
                 forge.Open();
@@ -257,6 +292,15 @@ namespace Cryptforge.Tests
                     TurkishScreensTests.Check(GameObject.Find(AchievementsView.CanvasName).transform, language + " page " + chip, problems);
                 }
                 TurkishScreensTests.AssertNoKeyShows();
+                yield return Leave();
+
+                Begin();
+                yield return Load();
+                OnAPhone("Result Panel", TooShortForBadges);
+                yield return EndRun();
+                result = Object.FindFirstObjectByType<RunResultView>();
+                Assert.That(result.AchievementsCardIsLine, Is.True);
+                TurkishScreensTests.Check(result.AchievementsCard.transform, language + " line", problems);
                 yield return Leave();
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
