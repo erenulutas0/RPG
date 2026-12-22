@@ -28,6 +28,8 @@ namespace Cryptforge.Save
             var files = new List<string>();
             Add(files, RunCheckpointStore.FileName);
             Add(files, AchievementStore.FileName);
+            files.Add(TrialStore.UnreadableFileName);
+            Add(files, TrialStore.FileName);
             Add(files, FirstRunStore.FileName);
             Add(files, ArenaSaveStore.FileName);
             Add(files, RewardLedgerStore.FileName);
@@ -63,6 +65,7 @@ namespace Cryptforge.Save
             SaveFence.Raise(Path.Combine(directory, FileTelemetryStore.FolderName));
             ArenaSaveStore.ForgetUnsaved();
             AchievementStore.ForgetUnsaved();
+            TrialStore.ForgetUnsaved();
 
             var left = new List<string>();
             foreach (string name in Files)

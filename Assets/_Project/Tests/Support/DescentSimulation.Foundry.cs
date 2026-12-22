@@ -5,6 +5,7 @@ using Cryptforge.Combat;
 using Cryptforge.Core;
 using Cryptforge.Economy;
 using Cryptforge.Progression;
+using Cryptforge.Progression.Trials;
 
 namespace Cryptforge.Tests
 {
@@ -101,6 +102,8 @@ namespace Cryptforge.Tests
             // in place of its own (DifficultyTiers.EnemyHealth and EnemyDamage) through the same body; NaN for the tier's.
             public float TierHealthOverride = float.NaN;
             public float TierDamageOverride = float.NaN;
+            // docs/89's trial of the day (TrialRun), through the scene's own body (TrialTwist.Apply); null for every other run.
+            public TrialKind Trial;
         }
 
         // Data/Heroes/Hero_Vanguard.asset: 100 health, the Sword, the Forge Burst.
@@ -1654,6 +1657,8 @@ namespace Cryptforge.Tests
                 // CombatSetup's gear, at the same moment - the drops made - and through the same body (docs/54 section
                 // 20): nothing for None. Its burn line is read where a burn is lit (Ignite).
                 GearStats.Apply(hero.Gear, _heroStats, _loadout, weapon, _heroHealth, _ability, _drops);
+                // docs/89's trial of the day, right after the gear as CombatSetup has it; nothing for null.
+                TrialTwist.Apply(hero.Trial, _heroStats, _loadout, weapon);
                 _burnFactor = GearStats.BurnFactor(hero.Gear);
                 // The tier EncounterController.Initialize is given (CombatSetup.Tier), and its multipliers.
                 _tier = hero.Tier;

@@ -107,6 +107,9 @@ namespace Cryptforge.Core
         public FeatsData feats = new FeatsData();
         public CountersData counters = new CountersData();
 
+        // The trial of the day the climb is (docs/89); `held` false for a run of the player's own.
+        public TrialData trial = new TrialData();
+
         // ModifiableStat's three sums (ModifiableStat.CaptureClimb).
         [Serializable]
         public sealed class StatData
@@ -403,6 +406,20 @@ namespace Cryptforge.Core
             public int mineCaught;
 
             public int riposteTurned;
+        }
+
+        // The run's DailyTrial as it began - never read again from the calendar, so a climb resumed after midnight, or by a
+        // build whose calendar moved, goes on with the trial it is - and how far its goal had come (TrialProgress).
+        [Serializable]
+        public sealed class TrialData
+        {
+            public bool held;
+            public int day;
+            public string kindId = "";
+            public int goal;
+            public int target;
+            public int value;
+            public bool met;
         }
 
         // One gate's deposit: its floor, what the run secured there, and whether the profile took it (false for a gate banked

@@ -309,6 +309,10 @@ namespace Cryptforge.Tests
             {
                 "Cryptforge.Art.FoundryMap.OutworksChannelOpen (property)",
                 "Cryptforge.Core.PrivacyPolicy.UrlOverride",
+                "Cryptforge.Core.RunStartRequest._floor",
+                "Cryptforge.Core.RunStartRequest._heroId",
+                "Cryptforge.Core.RunStartRequest._tier",
+                "Cryptforge.Core.RunStartRequest._trial",
                 "Cryptforge.Localisation.Loc.Warn (property)",
                 "Cryptforge.Localisation.Loc._chosen",
                 "Cryptforge.Localisation.Loc._override",
@@ -317,6 +321,8 @@ namespace Cryptforge.Tests
                 "Cryptforge.Save.AchievementStore._unsavedText",
                 "Cryptforge.Save.ArenaSaveStore._unsavedDirectory",
                 "Cryptforge.Save.ArenaSaveStore._unsavedText",
+                "Cryptforge.Save.TrialStore._unsavedDirectory",
+                "Cryptforge.Save.TrialStore._unsavedText",
                 "Cryptforge.Save.UnsavedProfile._directory",
                 "Cryptforge.Save.UnsavedProfile._json",
                 "Cryptforge.Save.UnsavedProfile._revision"

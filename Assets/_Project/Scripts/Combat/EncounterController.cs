@@ -616,6 +616,26 @@ namespace Cryptforge.Combat
         // The experience an enemy of the floor pays: its authored reward, or the horde's share of it.
         public int ExperienceRewardOf(IDamageable enemy) => Find(enemy)?.Experience ?? 0;
 
+        // docs/89: the first map under a deeper map's own modifier, for a trial that curses it (TrialKind.CursesFirstFloor); null
+        // on every other run. Set before Initialize.
+        internal FloorModifierDefinition FirstFloorModifier { get; set; }
+
+        // The modifier of the floor in play: its own, or the trial's on a first map that has none.
+        internal FloorModifierDefinition ModifierInPlay => _currentFloor == null ? null
+            : _currentFloor.Modifier != null || FloorNumber != 1 ? _currentFloor.Modifier : FirstFloorModifier;
+
+        // The first modifier of this id down the floors the scene's Descent has, or null.
+        internal FloorModifierDefinition FindModifier(string id)
+        {
+            FloorDefinition floor = _floor;
+            for (int i = 0; i < 16 && floor != null; i++, floor = floor.NextFloor)
+            {
+                if (floor.Modifier != null && floor.Modifier.Id == id)
+                    return floor.Modifier;
+            }
+            return null;
+        }
+
         // Fail at startup with the offending floor, room and wave rather than mid-run when it is first reached.
         private static void ValidateFloor(FloorDefinition floor)
         {
@@ -1064,7 +1084,7 @@ namespace Cryptforge.Combat
             EntrySides.Place(_waveOrdinal, 1, HeroFloorX, HeroFloorY, _arena.Geometry, _entryDepth, _formationSpacing,
                 _bodySpacing, _placements);
             _waveOrdinal++;
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float goldPercent = modifier != null ? modifier.GoldPercent : 0f;
@@ -1619,7 +1639,7 @@ namespace Cryptforge.Combat
         {
             ReleaseWave(true);
             IsInNonCombatRoom = false;
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float goldPercent = modifier != null ? modifier.GoldPercent : 0f;
@@ -2077,7 +2097,7 @@ namespace Cryptforge.Combat
             // docs/72: now and then the Choir's next Grunt walks in as the Husher.
             bool husher = HusherWalksIn(spawn.Role);
             EnemyDefinition definition = husher ? _currentFloor.HordeHusher : _currentFloor.HordeRoleAt(spawn.Role);
-            FloorModifierDefinition modifier = _currentFloor.Modifier;
+            FloorModifierDefinition modifier = ModifierInPlay;
             float healthPercent = modifier != null ? modifier.EnemyHealthPercent : 0f;
             float damagePercent = modifier != null ? modifier.EnemyDamagePercent : 0f;
             float scale = RunDifficulty;

@@ -60,7 +60,12 @@ namespace Cryptforge.UI
 
         internal Sprite Icon(string achievementId, out float share)
         {
-            string id = AchievementIcons.IconOf(achievementId);
+            return CardIcon(AchievementIcons.IconOf(achievementId), out share);
+        }
+
+        // The same by the icon's own id (a skill, a weapon, a card or a relic).
+        internal Sprite CardIcon(string id, out float share)
+        {
             Sprite icon = IconFor(id, out bool painted);
             share = icon == null ? StudShare : painted ? PaintedShare : CutOutShare;
             return icon != null ? icon : _stud;
@@ -126,16 +131,34 @@ namespace Cryptforge.UI
 
         internal void Show(AchievementBadgeArt art, string id, AchievementTier tier, bool earned, bool hidden = false)
         {
+            Dress(art, art.Icon(id, out float share), share, tier, earned, hidden);
+            Lock.sprite = art.Lock;
+            Lock.enabled = !earned && Lock.sprite != null;
+        }
+
+        // A badge about something else than an achievement (the trial stamps, docs/89): the icon by its own id, no padlock.
+        internal void ShowIcon(AchievementBadgeArt art, string iconId, AchievementTier tier, bool earned = true)
+        {
+            Dress(art, art.CardIcon(iconId, out float share), share, tier, earned, false);
+            Lock.enabled = false;
+        }
+
+        // The frame and its well alone, for words of the caller's own in them.
+        internal void ShowEmpty(AchievementBadgeArt art, AchievementTier tier, bool earned)
+        {
+            Dress(art, null, 0f, tier, earned, true);
+            Lock.enabled = false;
+        }
+
+        private void Dress(AchievementBadgeArt art, Sprite icon, float share, AchievementTier tier, bool earned, bool hidden)
+        {
             Well.sprite = art.Well;
             Frame.sprite = art.Frame(earned ? tier : AchievementTier.Easy);
             Frame.color = earned ? Color.white : LockedFrame;
-            Sprite icon = art.Icon(id, out float share);
             Icon.sprite = hidden ? null : earned ? icon : art.Grey(icon);
             Square(Icon.rectTransform, .5f, share);
             Icon.enabled = Icon.sprite != null;
             Icon.color = earned ? Color.white : LockedIcon;
-            Lock.sprite = art.Lock;
-            Lock.enabled = !earned && Lock.sprite != null;
         }
 
         private static void Square(RectTransform rect, float centre, float share)

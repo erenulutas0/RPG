@@ -339,6 +339,14 @@ namespace Cryptforge.Core
         public static string SettingsPath => PathOf(SettingsFileName);
         public static bool Settings() => SwitchOn(SettingsFileName);
 
+        // The trial of the day (docs/89): any text in it but "off" puts today's trial on the map choice (MapChoiceView.Trial) with
+        // its stamp page, its line on the HUD and on the result, and keeps the stamps in a file of their own (TrialStore).
+        // Without the file nothing of it exists: no component, no view, no file, and every run is what it was. This is the one
+        // place to turn it on for everybody: `=> true`.
+        public const string DailyFileName = "daily.txt";
+        public static string DailyPath => PathOf(DailyFileName);
+        public static bool Daily() => SwitchOn(DailyFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

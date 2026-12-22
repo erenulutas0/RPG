@@ -114,6 +114,7 @@ namespace Cryptforge.Analytics
         private readonly string _openMap;
         // docs/66 M1's new floor, its key; null on the court, whose run_start keeps its keys exactly.
         private readonly string _newFloor;
+        private readonly string _trialId;
         // docs/71 M3's placed new floors (development/floors-4-5.txt): the id of the floor in play, for run_end's floor_id;
         // null on every other run, whose run_start and run_end keep their keys exactly.
         private readonly Func<string> _floorId;
@@ -279,6 +280,9 @@ namespace Cryptforge.Analytics
             if (context.NewFloor != null && context.NewFloor.Length == 0)
                 throw new ArgumentException("RunTelemetryContext.NewFloor is either null or not empty.", nameof(context));
             _newFloor = context.NewFloor;
+            if (context.TrialId != null && context.TrialId.Length == 0)
+                throw new ArgumentException("RunTelemetryContext.TrialId is either null or not empty.", nameof(context));
+            _trialId = context.TrialId;
             _floorId = context.FloorId;
             if (context.Gear != null && !context.Gear.IsEmpty)
             {
@@ -340,6 +344,9 @@ namespace Cryptforge.Analytics
             // A run whose floor 1 plays docs/66's new floor (development/new-floor.txt) names it the same way.
             if (_newFloor != null)
                 start.Add("new_floor", _newFloor);
+            // A trial of the day (docs/89) lends its hero and bends the run: it is set apart from the player's own runs.
+            if (_trialId != null)
+                start.Add("trial", _trialId);
             // A run that climbs docs/71 M3's six stages (the new floors placed as floors 4 and 5) says so, so a device pull can
             // set it apart from the shipped climb's runs; every other run keeps its line as it was.
             if (_floorId != null)

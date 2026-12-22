@@ -38,7 +38,7 @@ namespace Cryptforge.UI
     // panel's words again at once, and the run then starts in a scene loaded in that language (CombatSetup.StartOnMap).
     // The arena's entry (docs/55 section 11.5) mirrors the toggle at the band's left, the title centred between them: a tap
     // opens P0's arena (ArenaScreen, its canvas above this one), and closing it leaves the panel open as it was.
-    public sealed class MapChoiceView : MonoBehaviour
+    public sealed partial class MapChoiceView : MonoBehaviour
     {
         public const string CanvasName = "Map Choice";
         public const int SortingOrder = 100;
@@ -275,7 +275,8 @@ namespace Cryptforge.UI
             Stretch(_safe, Vector2.zero, Vector2.zero);
             safe.AddComponent<SafeAreaFitter>();
 
-            float tierTop = heroRow ? HeroRowTop + HeroCardHeight + TierRowGapAfterHeroes : CardsTopWithoutHeroes;
+            // Everything under the title stands down for the trial of the day's card, where there is one (MapChoiceView.Trial).
+            float tierTop = TrialShift + (heroRow ? HeroRowTop + HeroCardHeight + TierRowGapAfterHeroes : CardsTopWithoutHeroes);
             float cardsTop = tierTop + TierCardHeight + TierDetailGap + TierDetailHeight + TierRowGapBeforeMaps;
             // Three maps, or five with docs/71 M3's new floors placed (the panel scales down to the safe area, FitToSafeArea).
             int maps = DescentStart.DeepestStartOf(_setup.PlacesNewFloors);
@@ -319,6 +320,7 @@ namespace Cryptforge.UI
             TouchArea.Grow((_settings != null ? _settings : _language.Button).targetGraphic, HudLayout.TitleBandRoom);
             AddArenaButton(surfaceRect, descriptionSource, fallback);
 
+            AddTrialCard(surface.transform, descriptionSource != null ? descriptionSource.font : fallback);
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
             for (int number = DescentStart.FirstFloor; number <= maps && floor != null; number++)
             {
@@ -360,6 +362,7 @@ namespace Cryptforge.UI
             RefreshHeroCards();
             RefreshTierCards();
             RefreshMapCards();
+            RefreshTrialCard();
         }
 
         // The arena's entry (docs/55 section 11.5): the language toggle's mirror at the title band's left - its size, its
@@ -550,7 +553,7 @@ namespace Cryptforge.UI
             rect.SetParent(surface, false);
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(CardInset + slot * (width + HeroCardGap), -HeroRowTop);
+            rect.anchoredPosition = new Vector2(CardInset + slot * (width + HeroCardGap), -(HeroRowTop + TrialShift));
             rect.sizeDelta = new Vector2(width, HeroCardHeight);
             var frame = cardObject.GetComponent<Image>();
             var button = cardObject.GetComponent<Button>();
@@ -864,6 +867,7 @@ namespace Cryptforge.UI
                 _settings.interactable = interactable;
             if (_arena != null)
                 _arena.interactable = interactable;
+            SetTrialInteractable(interactable);
         }
 
         // A hero card tapped, after the input delay: a playable hero becomes the run's, and the profile remembers it as the
@@ -937,6 +941,7 @@ namespace Cryptforge.UI
                 if (_made[i] != null)
                     Destroy(_made[i]);
             _made.Clear();
+            _trialArt?.Dispose();
         }
 
         private static Image Part(Transform parent, string name)
