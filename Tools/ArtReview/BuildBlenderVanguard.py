@@ -17,7 +17,7 @@ Options after the "--":
     --out DIR        raw frames and frames.json (default TestResults/vanguard-render, git-ignored)
     --blend PATH     the saved scene (default ArtDirection/2026-11-22/vanguard-blender-02/vanguard.blend)
     --facings LIST   a comma-separated subset of south,south-east,east,north-east,north,north-west,west,south-west
-    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,shield-rush
+    --clips LIST     a comma-separated subset of idle,walk,walk-strike,strike,cast,hit,death,shield-rush,skill2
     --samples N      Cycles samples per render pixel (default 10)
     --preview        only the first frame of each clip (--frame N: that frame instead)
     --no-render      build and save the .blend, render nothing
@@ -92,6 +92,8 @@ CLIPS = {  # frames, frames a second, loops: RenderedMotion's timings (Ilya's ar
     'death': (5, 9.0, False),
     # Not a RenderedMotion: docs/57's Shield Rush, 4 units in 0.3 s, shown while the dash lasts.
     'shield-rush': (4, 13.3, False),
+    # docs/57 3.1's Iron Resolve, skill 2's own cast (RenderedMotion.Skill2; 2026-12-22).
+    'skill2': (6, 13.0, False),
 }
 
 wanted_facings = option('--facings')
@@ -591,6 +593,10 @@ def build_materials():
 
 
 build_materials()
+# What Iron Resolve tempers: the blue plate's and the blade's shading, with its band shift at rest (apply lifts it by the
+# pose's temper).
+TEMPERED = [(node, node.inputs['Band Shift'].default_value) for key in ('plate', 'tasset', 'blade')
+            for node in MATERIALS[key].node_tree.nodes if node.type == 'GROUP']
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1396,7 +1402,7 @@ class Pose:
         self.offset = Vector()
         self.feet = {}            # 'L'/'R' -> (ankle target, foot pitch degrees, foot yaw degrees)
         self.hands = {}           # 'L'/'R' -> (fist target, 3x3 world rotation of the hand, elbow pole)
-        self.glow = {'eye': 1.0, 'blade': 0.0}
+        self.glow = {'eye': 1.0, 'blade': 0.0, 'temper': 0.0}
         self.smear = None         # [(base, tip)] in the rig's space, oldest first, or None
         self.smear_colour = '#F4F8FF'
         self.smear_tail = '#7FA6F0'
@@ -1581,6 +1587,8 @@ def apply(pose):
         RIG.pose.bones[b].matrix_basis = m
     MATERIALS['eye'].node_tree.nodes['Ember strength'].outputs[0].default_value = pose.glow['eye']
     MATERIALS['blade'].node_tree.nodes['Forge glow'].outputs[0].default_value = min(1.0, pose.glow['blade'])
+    for node, shift in TEMPERED:
+        node.inputs['Band Shift'].default_value = shift + 0.34 * pose.glow['temper']
     at = forge_world(solver)
     light = TOON.nodes['Forge position']
     for i in range(3):
@@ -1968,8 +1976,48 @@ def shield_rush(k, n):
     return p
 
 
+def skill2(k, n):
+    """docs/57's Iron Resolve: the Vanguard stamps its feet wide, sinks behind the buckler brought square before it and
+    stands the sword up straight at its shoulder, a wall with a post; the plate takes a pale sheen as it tempers, holds,
+    and eases. Square and still: the strike sweeps, the Burst chops and the Rush runs."""
+    c = [  # wall (how far into the guard), crouch, temper, back (the cape's kick from the stamp)
+        dict(wall=0.82, crouch=0.07, temper=0.5, back=16),
+        dict(wall=1.0, crouch=0.135, temper=1.0, back=22),
+        dict(wall=1.0, crouch=0.12, temper=0.85, back=10),
+        dict(wall=1.0, crouch=0.12, temper=0.6, back=5),
+        dict(wall=0.62, crouch=0.055, temper=0.25, back=3),
+        dict(wall=0.2, crouch=0.015, temper=0.0, back=3),
+    ][k]
+    p = stance()
+    wall, crouch = c['wall'], c['crouch']
+    p.offset = V(0, 0.01 * wall, -crouch - 0.012)
+    p.feet['L'] = (V(lerp(0.105, 0.195, wall), lerp(0.018, -0.05, wall), ANKLE_Z), 0, lerp(12, 28, wall))
+    p.feet['R'] = (V(lerp(-0.102, -0.195, wall), lerp(-0.028, 0.05, wall), ANKLE_Z), 0, lerp(-14, -34, wall))
+    lean = 9 * wall
+    p.add('spine', rot(x=lean * 0.5))
+    p.add('chest', rot(x=lean * 0.5, z=-6 * wall))
+    p.add('head', rot(x=-lean * 0.4, z=4 * wall))
+    fist, blade = sword_rest()
+    fist = fist.lerp(V(-0.3, -0.1, 0.62), wall)
+    up = V(-0.16, 0.06, 1.0).normalized()
+    # From the hip the blade comes up by the front; lerped whole, it would pass through the knight.
+    d = blade_direction(az=lerp(-80, -60, wall), el=lerp(-28, 40, wall / 0.6)) if wall < 0.6 else \
+        blade_direction(az=-60, el=40).lerp(up, min(1.0, (wall - 0.6) / 0.3))
+    if wall < 0.3:
+        d = blade.lerp(d, wall)
+    p.hands['R'] = (fist, held(d, SHOULDER_R - fist, flat=True), (-0.9, 0.5, -0.4))
+    fist = SHIELD_REST.lerp(V(0.02, -0.29, 0.72), wall)
+    p.hands['L'] = (fist, braced(SHIELD_N_REST.lerp(V(0.06, -0.99, 0.1), wall), V(0.85, 0.35, -0.1).lerp(V(0.05, 0.3, 1), 1 - wall)),
+                    (0.95, 0.2, -0.4))
+    cape(p, back=c['back'], flutter=0.8 * (c['back'] - 5) / 17, spread=10 * wall, torso=lean)
+    p.add('tabard1', rot(x=-10 * crouch / 0.1))
+    p.glow['temper'] = c['temper']
+    p.glow['eye'] = 1.0 + 0.8 * c['temper']
+    return p
+
+
 CLIP_POSES = {'idle': idle, 'walk': walk, 'walk-strike': walk_strike, 'strike': strike, 'cast': cast, 'hit': hit,
-              'death': death, 'shield-rush': shield_rush}
+              'death': death, 'shield-rush': shield_rush, 'skill2': skill2}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
