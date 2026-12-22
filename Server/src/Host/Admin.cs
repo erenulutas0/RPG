@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Cryptforge.Arena;
 using Cryptforge.Server.Host.Storage;
 using Cryptforge.Server.Rules;
@@ -12,7 +13,10 @@ namespace Cryptforge.Server.Host;
 public static class Admin
 {
     public const string Usage =
-        "admin backup <file> | restore <file> [--create] [--delete-again] | retention | replay <fightId> | delete-player <playerId> | abuse-report [days] | season | stats";
+        "admin backup <file> | restore <file> [--create] [--delete-again] | retention | replay <fightId> | find-player <name or part of it> | " +
+        "show-player <playerId> | delete-player <playerId> | abuse-report [days] | season | stats";
+
+    private const int MostFound = 20;
 
     public static int Run(string[] args, TextWriter output, string databasePath, TimeProvider? clock = null)
     {
@@ -45,6 +49,12 @@ public static class Admin
                 }
                 case "replay" when args.Length == 2:
                     return Replay(Open(databasePath), args[1], output);
+                // An option in the name's place is a mistyped command, and a blank name would list everyone.
+                case "find-player" when args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal) &&
+                                        DisplayNames.Folded(args[1]).Trim().Length > 0:
+                    return FindPlayer(OpenToRead(databasePath), args[1].Trim(), output);
+                case "show-player" when args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal):
+                    return ShowPlayer(OpenToRead(databasePath), args[1], output);
                 case "delete-player" when args.Length == 2:
                 {
                     bool deleted = Open(databasePath).Write(s => s.DeletePlayer(args[1]));
@@ -91,6 +101,61 @@ public static class Admin
         }
     }
 
+    // The support path (PRIVACY.md section 3; README, "A player asks for deletion and cannot sign in").
+    private static int FindPlayer(SqliteStore store, string part, TextWriter output)
+    {
+        IReadOnlyList<PlayerFacts> found = store.Read(s => s.FindPlayersByName(part, MostFound + 1));
+        if (found.Count == 0)
+        {
+            output.WriteLine("no such player");
+            return 1;
+        }
+        output.WriteLine("player id\tname\tcreated\tlast sign-in\tPlay Games\tsaves\tfights (times are UTC)");
+        foreach (PlayerFacts p in found.Take(MostFound))
+            output.WriteLine($"{Printable(p.PlayerId)}\t{Printable(p.DisplayName)}\t{Minute(p.CreatedAt)}\t{Minute(p.LastSignIn)}\t" +
+                             $"{(p.PlayGamesLinked ? "yes" : "no")}\t{p.Saves}\t{p.Fights}");
+        if (found.Count > MostFound)
+            output.WriteLine($"there are more than {MostFound}: give more of the name");
+        return 0;
+    }
+
+    private static int ShowPlayer(SqliteStore store, string playerId, TextWriter output)
+    {
+        if (store.Read(s => s.FactsOf(playerId)) is not { } p)
+        {
+            output.WriteLine("no such player");
+            return 1;
+        }
+        output.WriteLine("player             " + Printable(p.PlayerId));
+        output.WriteLine("name               " + Printable(p.DisplayName));
+        output.WriteLine("created            " + Minute(p.CreatedAt));
+        output.WriteLine("last sign-in       " + Minute(p.LastSignIn));
+        output.WriteLine("Play Games linked  " + (p.PlayGamesLinked ? "yes" : "no"));
+        output.WriteLine($"saves              {p.Saves}, the last uploaded {Minute(p.LastUpload)}");
+        output.WriteLine($"fights             {p.Fights}, the last it began {Minute(p.LastFightBegun)}");
+        output.WriteLine("times are UTC");
+        return 0;
+    }
+
+    private static string Minute(DateTimeOffset? time) =>
+        time is { } t ? t.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "never";
+
+    // Stored text for the terminal: what could begin a line, move the cursor, turn the text around or not be seen is
+    // written as its code.
+    private static string Printable(string text)
+    {
+        var printable = new StringBuilder();
+        foreach (Rune rune in text.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator
+                or UnicodeCategory.ParagraphSeparator or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned)
+                printable.Append("\\u{").Append(rune.Value.ToString("X", CultureInfo.InvariantCulture)).Append('}');
+            else
+                printable.Append(rune.ToString());
+        }
+        return printable.ToString();
+    }
+
     // A consistent copy while the server runs (SQLite's online backup), checked before it is called done.
     private static int Backup(string databasePath, string file, TextWriter output)
     {
@@ -99,7 +164,7 @@ public static class Admin
             output.WriteLine($"failed: {file} is the database itself");
             return 1;
         }
-        // As it is, at whatever schema (never migrated here: Open says why).
+        // As it is, at whatever schema (never migrated here: CheckSchema says why).
         string? refused = SqliteStore.Understands(databasePath);
         if (refused is not null)
         {
@@ -292,9 +357,21 @@ public static class Admin
     private static bool SameFile(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b),
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-    // The store an admin command works on: a database at this build's own schema. An older one is not migrated here - the
-    // running server may be the older build, and the runbook's backup before an update must be one it can go back to.
     private static SqliteStore Open(string databasePath)
+    {
+        CheckSchema(databasePath);
+        return new SqliteStore(databasePath);
+    }
+
+    private static SqliteStore OpenToRead(string databasePath)
+    {
+        CheckSchema(databasePath);
+        return SqliteStore.OpenReadOnly(databasePath);
+    }
+
+    // An admin command works on a database at this build's own schema. An older one is not migrated here - the running
+    // server may be the older build, and the runbook's backup before an update must be one it can go back to.
+    private static void CheckSchema(string databasePath)
     {
         string? refused = SqliteStore.Understands(databasePath);
         if (refused is not null)
@@ -305,7 +382,6 @@ public static class Admin
             throw new DatabaseNotUnderstoodException($"the database is at schema {version}, this build's is {Migrations.Latest}: run the command with the " +
                                                      "build the server runs, or start this build's server once (it migrates)");
         }
-        return new SqliteStore(databasePath);
     }
 
     // SQLite's online backup of one database into a new file: consistent, and with whatever the -wal file holds.

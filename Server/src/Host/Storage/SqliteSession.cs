@@ -48,6 +48,40 @@ internal sealed class SqliteSession : IStoreSession
     public void SetPlayGames(string playerId, string playGamesIdHash) =>
         Execute("UPDATE players SET play_games_hash = $h WHERE player_id = $id;", ("$id", playerId), ("$h", playGamesIdHash));
 
+    private const string Facts =
+        "SELECT p.player_id, p.display_name, p.created_at, (SELECT MAX(x.created_at) FROM sessions x WHERE x.player_id = p.player_id), " +
+        "p.play_games_hash IS NOT NULL, (SELECT COUNT(*) FROM saves s WHERE s.player_id = p.player_id), " +
+        "(SELECT MAX(s.uploaded_at) FROM saves s WHERE s.player_id = p.player_id), " +
+        "(SELECT COUNT(*) FROM fights f WHERE f.attacker_id = p.player_id OR f.defender_id = p.player_id), " +
+        "(SELECT MAX(f.fought_at) FROM fights f WHERE f.attacker_id = p.player_id) FROM players p ";
+
+    // Not LIKE: SQLite's folds ASCII letters only, and has wildcards.
+    public IReadOnlyList<PlayerFacts> FindPlayersByName(string part, int limit)
+    {
+        _connection.CreateFunction("folded", (string name) => DisplayNames.Folded(name), isDeterministic: true);
+        // The players first and the facts of those few after: not the facts of everyone.
+        return ReadFacts("WHERE p.player_id IN (SELECT player_id FROM players WHERE instr(folded(display_name), $part) > 0 " +
+                         "ORDER BY folded(display_name) <> $part, display_name, player_id LIMIT $limit) " +
+                         "ORDER BY folded(p.display_name) <> $part, p.display_name, p.player_id;",
+            ("$part", DisplayNames.Folded(part)), ("$limit", limit));
+    }
+
+    public PlayerFacts? FactsOf(string playerId) => ReadFacts("WHERE p.player_id = $id;", ("$id", playerId)).SingleOrDefault();
+
+    private List<PlayerFacts> ReadFacts(string which, params (string name, object? value)[] parameters)
+    {
+        using SqliteCommand command = Command(Facts + which, parameters);
+        using SqliteDataReader reader = command.ExecuteReader();
+        DateTimeOffset? At(int column) => reader.IsDBNull(column) ? null : ParseTime(reader.GetString(column));
+        var players = new List<PlayerFacts>();
+        while (reader.Read())
+        {
+            players.Add(new PlayerFacts(reader.GetString(0), reader.GetString(1), ParseTime(reader.GetString(2)), At(3), reader.GetInt64(4) != 0,
+                reader.GetInt64(5), At(6), reader.GetInt64(7), At(8)));
+        }
+        return players;
+    }
+
     public void InsertSession(SessionRecord session) =>
         Execute("INSERT INTO sessions (token_hash, player_id, created_at, expires_at, revoked_at) VALUES ($t, $p, $c, $e, $r);",
             ("$t", session.TokenHash), ("$p", session.PlayerId), ("$c", Time(session.CreatedAt)), ("$e", Time(session.ExpiresAt)),

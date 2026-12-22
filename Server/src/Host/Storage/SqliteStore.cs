@@ -34,7 +34,14 @@ public sealed class SqliteStore : IStore
 
     public string Path { get; }
 
-    public SqliteStore(string path, TimeSpan? patience = null)
+    public SqliteStore(string path, TimeSpan? patience = null) : this(path, patience, readOnly: false)
+    {
+    }
+
+    // For looking only: any write fails, and the file keeps its journal mode (a backup is not in WAL mode).
+    public static SqliteStore OpenReadOnly(string path) => new(path, null, readOnly: true);
+
+    private SqliteStore(string path, TimeSpan? patience, bool readOnly)
     {
         Path = path;
         _patience = patience ?? TimeSpan.FromSeconds(10);
@@ -44,13 +51,15 @@ public sealed class SqliteStore : IStore
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Mode = SqliteOpenMode.ReadWriteCreate,
+            Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Private,
             Pooling = true,
             // Microsoft.Data.Sqlite retries a busy statement itself until this many seconds pass, then throws
             // SQLITE_BUSY; the store's patience is that wait, rounded up to whole seconds.
             DefaultTimeout = Math.Max(1, (int)Math.Ceiling(_patience.TotalSeconds)),
         }.ToString();
+        if (readOnly)
+            return;
         using SqliteConnection connection = Open();
         Execute(connection, "PRAGMA journal_mode=WAL;");
     }
