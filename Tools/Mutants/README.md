@@ -1,12 +1,14 @@
-# Mutants (docs/73 tasks 39, 45 and 55, and their loose ends)
+# Mutants (docs/73 tasks 39, 45, 55, 67 and 70)
 
 A mutation tool of our own, no package. On a copy of the repository (never the worktree) it changes one operator, constant
-or boolean in a pure rule's file, builds `Tools/CombatChecks`, runs the tests that cover the folder, and reports what still
+or boolean in a pure rule's file, builds `Tools/CombatChecks` (or another test project), runs the tests that cover the folder, and reports what still
 passes: the mutants no test kills.
 
     dotnet run --project Tools/Mutants -c Release -- --source E:/Cryptforge-server --work E:/server-tmp/mutants
         --folder Assets/_Project/Scripts/Arena --filter "FullyQualifiedName~Arena|FullyQualifiedName~Duel"
         [--max 60] [--seed 39] [--out E:/server-tmp/mutants-arena.md] [--skip "FootworkRule.cs;*Pilot.cs"] [--fresh]
+        [--project Server/tests/Cryptforge.Server.Tests.csproj] [--first "<quick tests>"] [--shard 1/4] [--again report.md]
+        [--new "<tests written since>"]
     dotnet test Tools/Mutants/Tests -c Release
 
 **Options** come in any order, as `--name value` or `--name=value`; `--fresh` is a switch and takes nothing after it. An
@@ -22,6 +24,29 @@ in place its file's original bytes are held: they go back after the mutant's tes
 patterns with `*`, `?` and `**`, less their `Exclude` and the `<Compile Remove>` items, in the project's order. `--skip`
 leaves out the files it names (file names, `;`-separated, with `*` and `?`): task 55 left out `Core/`'s development
 autopilot, which only the long simulations measure.
+
+**The project** (docs/73 task 67) is `Tools/CombatChecks` by default, the server's tests or `Tools/TelemetryReport`'s; each has its own parts in the
+work copy (`Suite.Of`). The files it may mutate are those the test project and the projects it references compile, so a
+server run also reaches the arena's core.
+
+**Going faster.** The baseline is built by `dotnet build`, whose log gives each project's compiler line; a mutant then runs
+that line for its own project, and for the projects after it only when the compiler's reference assembly changed (a public
+constant is copied into its callers). The tests are run by NUnit itself in a process that stays for the next mutant (the
+tool's DLL copied beside the test DLL, `Fast.cs`): only the projects' own assemblies are read again. A server mutant's quick
+tests cost 1-2 processor-seconds in place of the 12 of a `dotnet build` and a `dotnet test`.
+
+`--first` names quick tests: a mutant they kill is never put to the slower `--filter`. `--new` names the tests written since: they are put to what the filter leaves, so
+one run says how many survived before them and how many still do. A mutant's tests stop at their first failure. `--shard
+2/4` with its own `--work` is one of four runs side by side: all draw the same sample and deal it out. `--again report.md`
+tries only the survivors of an earlier report. Everything the tool starts runs at idle priority, in one build process and
+on a compiler server of its own, so other builds go first. The baseline's build is used again by the next run on the same
+copy while no source file has changed. Mutants are tried in the order drawn and `--out` is written after each, so a run
+stopped early has still measured a sample. When the whole filter is dear, run the quick tests and `--new` alone first, then
+`--again` that report with the whole filter: only what both leave pays for it.
+
+**A baseline** must run at least one test (a filter that selects nothing passes too). A mutant's tests are stopped at five
+times the baseline's processor time, never under a minute, or at ten times its time on the clock (ten minutes at least). The
+first is what tells a loop without an end from a slow turn: an idle process on a full machine may wait minutes for a second.
 
 **The filter** matters: a mutant survives every test the filter leaves out. Task 39's run read `UpgradeService.cs:514` as a
 survivor with a Progression filter, while `DescentSeedTests` (compiled, not in the filter) would have killed it. Task 55
@@ -173,3 +198,46 @@ loose ends killed all five with tests in `MutantsArenaTests`, each run on its mu
 | `ArenaDefinitions.cs:98:49` | `0` -> `1` | Killed: AWeaponThatStrikesEveryTickIsAWeapon (`intervalTicks <= 1`: the mutant refused an interval of 1) |
 | `ArenaKinds.cs:118:19` | `11` -> `12` | Killed: TheArenasStatsAreTheGearsByNameAndNumber. `ArenaBuildTests.TheGearTablesAreTheGamesOwn` compares the tables index by index and passes on the mutant. With the mutant, `TryParse("healing")` gives a value that is not `ArenaStat.Healing` |
 | `ArenaRules.cs:194:48` | `>` -> `>=` | Killed: TheRankedLevelMayBeTheGearTablesTop (`WithRanked(9, ...)`) |
+
+## Task 67: Server/src/Rules (2026-12-22)
+
+A random 51 of the folder's 611 mutants (seed 67), 48 built. The machine was full all night and the tool only takes what is
+left, so the other 560 are **not measured**. `--filter` was the server's quick pure tests (36, two processor-seconds),
+`--new` the tests written for this task: `Server/tests/MutantsLadderTests.cs` and `MutantsWireTests.cs` (27).
+
+| File | Built | Killed by the quick tests | Killed only by the new tests | Survive |
+|---|---|---|---|---|
+| `AbuseSignals.cs` | 2 | 0 | 2 | 0 |
+| `Accounts.cs` | 8 | 0 | 8 | 0 |
+| `CoreIdentity.cs` | 3 | 3 | 0 | 0 |
+| `EventLogCodec.cs` | 10 | 6 | 3 | 1 |
+| `Glicko2.cs` | 12 | 8 | 3 | 1 |
+| `Leagues.cs` | 10 | 3 | 6 | 1 |
+| `RankedBuilds.cs` | 1 | 0 | 0 | 1 |
+| `VersionGate.cs` | 2 | 1 | 1 | 0 |
+| **All** | **48** | **21** | **23** | **4** |
+
+The quick tests are not all the older ones: the host's tests may hold some of the 23. Eleven of them were
+put to 95 older tests, the host's among them: three were killed and eight survived. Not tried on them: the season played end
+to end and the runs of 1,000 and 2,000 fights, too dear for an idle process; so eight is the most, not the least.
+
+The four that survive change nothing (read, not run):
+
+| Survivor | Change | Why |
+|---|---|---|
+| `EventLogCodec.cs:93:22` | `1` -> `2` | The round before the first is -2 in place of -1: every round of a duel is above both |
+| `Glicko2.cs:66:36` | `-` -> `+` | The Illinois loop no longer stops early and runs its 100 steps to the same volatility |
+| `Leagues.cs:76:42` | `1000` -> `1001` | A week's share past the whole gives a rival 0.1 % more of a target under 1,000: the same whole number |
+| `RankedBuilds.cs:26:35` | `\|\|` -> `&&` | A weapon that is missing or unknown is not one the hero carries, which the last check refuses with the same words |
+
+## Task 70: what was measured and what was only written (2026-12-22)
+
+**Tools/TelemetryReport**, a random 83 of 183 mutants (seed 67), 72 built: 30 killed by `ClosedTestReportTests`, 28 more by
+the new `MutantsReportTests`, 14 left. Tests were then added for ten of the 14 and
+kill all ten (run again). Left: `Program.cs` (three; the command line's output file, no test starts the program) and `TelemetryReader.cs:57:163`
+(`>` -> `>=` between two equal days, the same day).
+
+**Written without a mutant run**, from reading the rules and their edges: `Tools/CombatChecks/MutantsAchievementTests.cs`
+(37 cases: docs/76's table number by number, the engine's edges) and `MutantsResumeTests.cs` (11: a damaged checkpoint is refused at
+each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** Core's sample up to 60, Analytics'
+last 3, the arena's v4, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.
