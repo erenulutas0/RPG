@@ -53,10 +53,9 @@ namespace Cryptforge.Core
     public sealed class ResumeOffer
     {
         // Seconds the buttons take no press after a screen shows, as the map choice's (MapChoiceView.InputDelay).
-        public const float InputDelay = .35f;
+        public const float InputDelay = PressDelay.Seconds;
 
-        private float _enabledAt = float.PositiveInfinity;
-        private int _heldFrame;
+        private readonly PressDelay _delay = new PressDelay();
 
         public ResumeScreen Screen { get; private set; }
         public ResumeReason Reason { get; private set; }
@@ -66,16 +65,17 @@ namespace Cryptforge.Core
 
         // The offer for a start. asks: this start asks the player anything at all (where the map choice would open); without
         // it a climb goes on at once and a refusal is only logged. resumable: this build and profile take the climb back.
-        // climbEnded: the profile's ledger says the climb's run ended, so its checkpoint is a leftover whose deletion failed.
-        // The player ended that climb and is told nothing.
-        public static ResumeOffer For(bool asks, CheckpointRead read, bool resumable, bool climbEnded)
+        // climbOver: the profile's ledger says the climb's run ended or another began since, so its checkpoint is a leftover
+        // (its deletion failed, or waits for a save to land). The player left that climb and is told nothing.
+        public static ResumeOffer For(bool asks, CheckpointRead read, bool resumable, bool climbOver)
         {
             var offer = new ResumeOffer();
-            if (!asks || read == CheckpointRead.None)
+            // Refused: its restore failed earlier in this session and was told then; only the file is still there.
+            if (!asks || read == CheckpointRead.None || read == CheckpointRead.Refused)
                 return offer;
             if (read == CheckpointRead.Resumed && resumable)
                 offer.Screen = ResumeScreen.Offer;
-            else if (!climbEnded)
+            else if (!climbOver)
             {
                 offer.Screen = ResumeScreen.Notice;
                 offer.Reason = ReasonFor(read);
@@ -93,22 +93,11 @@ namespace Cryptforge.Core
             _ => ResumeReason.Changed
         };
 
-        // No press from now on until the delay has run from the first frame after this one. This frame's clock may not be the
-        // player's yet: the loading frame that builds the screen outlasts the delay, and the clock jumps on a return to the app.
-        public void Hold(int frame)
-        {
-            _enabledAt = float.PositiveInfinity;
-            _heldFrame = frame;
-        }
+        public void Hold(int frame) => _delay.Hold(frame);
 
-        // Every frame while a screen shows, on unscaled time.
-        public void Tick(float now, int frame)
-        {
-            if (float.IsPositiveInfinity(_enabledAt) && frame > _heldFrame)
-                _enabledAt = now + InputDelay;
-        }
+        public void Tick(float now, int frame) => _delay.Tick(now, frame);
 
-        public bool TakesPresses(float now) => IsOpen && !IsAnswered && now >= _enabledAt;
+        public bool TakesPresses(float now) => IsOpen && !IsAnswered && _delay.IsOver(now);
 
         public ResumeStep Press(ResumeButton button, float now, int frame)
         {

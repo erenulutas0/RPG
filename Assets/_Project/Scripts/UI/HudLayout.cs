@@ -49,12 +49,22 @@ namespace Cryptforge.UI
         // The result's offer button and the link 6 units under it: the button takes the room above, the link the room below.
         public static readonly TouchRoom OfferButtonRoom = TouchRoom.Vertical(3f, 25f);
         public static readonly TouchRoom OfferLinkRoom = TouchRoom.Vertical(66f, 2f);
-        // The arena: Close over the ladder's tabs (20 units between them, all Close's), Edit build in its card, and the
-        // build page's line chips, 14 apart.
-        public static readonly TouchRoom ArenaCloseRoom = TouchRoom.Vertical(20f, 24f);
+        // The arena: Close over the ladder's tabs (20 units between them, all Close's; above it, a little of the margin over
+        // the surface), Edit build in its card, the build page's line chips, 16 apart, and the playback's two buttons. The
+        // whole surface is drawn smaller on a short screen (ArenaScale), so each reaches TouchFloor / ArenaScale(PanelHeight).
+        public static readonly TouchRoom ArenaCloseRoom = TouchRoom.Vertical(20f, 28f);
         public static readonly TouchRoom ArenaTabRoom = TouchRoom.Vertical(24f, 0f);
         public static readonly TouchRoom ArenaEditRoom = TouchRoom.Vertical(20f, 20f);
-        public static readonly TouchRoom ArenaChipRoom = TouchRoom.Vertical(7f, 7f);
+        public static readonly TouchRoom ArenaChipRoom = TouchRoom.Vertical(8f, 8f);
+        public static readonly TouchRoom ArenaPlaybackRoom = TouchRoom.Vertical(4f, 4f);
+        public const float ArenaLineHeight = 106f;
+        public const float ArenaLineStep = 122f;
+        public const float ArenaSurfaceHeight = 1800f;
+        public const float ArenaFitMargin = 12f;
+
+        // The arena surface's share of its size on a safe area this tall.
+        public static float ArenaScale(float safeHeight) =>
+            Math.Min(1f, (safeHeight - 2f * ArenaFitMargin) / ArenaSurfaceHeight);
 
         // How far one axis of a button moves out at its low and its high edge so that it measures the wanted size: evenly,
         // or what one side lacks on the other, and never past either side's room.

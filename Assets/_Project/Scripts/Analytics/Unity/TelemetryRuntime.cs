@@ -87,6 +87,16 @@ namespace Cryptforge.Analytics
                 _store?.Release();
         }
 
+        // The player deletes the game's data (DataEraser): the file is closed, so it can go, and the session is let go of with
+        // its unwritten lines. The next SessionFor begins a first launch's. The scenes' holds stay: each still releases its own.
+        internal static void Forget()
+        {
+            _store?.Release();
+            _store = null;
+            _session = null;
+            _directory = null;
+        }
+
         // The file store with every write to disk timed for the perf probe (PerformanceMarkers.TelemetryWrite): the store
         // itself is pure and holds no Unity marker.
         private sealed class TimedStore : ITelemetryStore
@@ -118,11 +128,8 @@ namespace Cryptforge.Analytics
         {
             Application.quitting -= FlushOnQuit;
             _quitHooked = false;
-            _store?.Release();
-            _store = null;
+            Forget();
             _holds = 0;
-            _session = null;
-            _directory = null;
         }
     }
 }

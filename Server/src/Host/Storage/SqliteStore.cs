@@ -226,33 +226,28 @@ public sealed class SqliteStore : IStore
         }
     }
 
+    // How long the writer's thread stays for the next write once the queue is empty: starting one a write is dear on a busy
+    // machine.
+    internal TimeSpan WriterStays { get; init; } = TimeSpan.FromSeconds(5);
+
     // The host's requests wait here, not in Write: a few hundred blocked in Write held every thread of the pool, and while
-    // another process kept the lock not even /healthz was answered. A write that finds the gate open runs at once; the others
-    // queue, and one thread runs the queue, so a write follows the last without waiting for a free thread (README, "Each
-    // endpoint on its own", has the measure against a semaphore's WaitAsync).
+    // another process kept the lock not even /healthz was answered. They queue, and one thread runs the queue. It is not the
+    // pool's: on a machine of one or two cores one blocked thread is most of the pool (README, "Each endpoint on its own",
+    // has the measures). It goes before the others: pushed off its core while it holds the lock, it stops every writer. Not
+    // on a single core, which it would take from the requests themselves.
     public Task<T> WriteAsync<T>(Func<IStoreSession, T> work, CancellationToken cancellation)
     {
         if (cancellation.IsCancellationRequested)
             return Task.FromCanceled<T>(cancellation);
-        if (_queue.IsEmpty && _writeGate.Wait(0))
-        {
-            try
-            {
-                return Task.FromResult(Run(work, write: true));
-            }
-            catch (Exception e)
-            {
-                return Task.FromException<T>(e);
-            }
-            finally
-            {
-                _writeGate.Release();
-            }
-        }
         var queued = new Queued<T>(work, cancellation);
         _queue.Enqueue(queued);
+        _ready.Release();
         if (Interlocked.CompareExchange(ref _draining, 1, 0) == 0)
-            ThreadPool.UnsafeQueueUserWorkItem(static store => store.Drain(), this, preferLocal: false);
+            new Thread(Drain)
+            {
+                IsBackground = true, Name = "Store writer",
+                Priority = Environment.ProcessorCount > 1 ? ThreadPriority.AboveNormal : ThreadPriority.Normal,
+            }.UnsafeStart();
         return queued.Task;
     }
 
@@ -260,7 +255,7 @@ public sealed class SqliteStore : IStore
     {
         do
         {
-            while (_queue.TryDequeue(out IQueued? next))
+            while (_ready.Wait(WriterStays) && _queue.TryDequeue(out IQueued? next))
             {
                 TimeSpan left = _patience - next.Waited;
                 if (left <= TimeSpan.Zero || !_writeGate.Wait(left))
@@ -283,6 +278,7 @@ public sealed class SqliteStore : IStore
     }
 
     private readonly ConcurrentQueue<IQueued> _queue = new();
+    private readonly SemaphoreSlim _ready = new(0); // one for each write in _queue
     private int _draining;
 
     private interface IQueued

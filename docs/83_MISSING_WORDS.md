@@ -6,6 +6,8 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 
 ## Sahip için özet
 
+- **Kısa yol (2026-12-22):** tabloda onay bekleyen 204 satırın hepsi, resimleriyle ve "Doğru" / "Düzelt" düğmeleriyle tek sayfada:
+  `python -B Tools/TurkishReview/make_page.py ÇIKTI.html ArtDirection/2026-12-22`. Sayfa her seferinde `Strings.txt`'den yapılır.
 - **Bu sayfa ne:** oyunun gösterdiği ya da göstereceği, ama `Strings.txt`'de henüz anahtarı olmayan her satır. Her satırda önerilen
   anahtar, İngilizcesi, Türkçe taslağı, ekranda nerede çıktığı ve sığması gereken uzunluk var.
 - **Kaç satır:** **176 satır**, beş grupta. **33'ü artık `Strings.txt`'de** (grup 3'ün 30'u görev 51'de, f204fd29; grup 1'in 3
@@ -19,6 +21,9 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 - **Sonradan eklendi (2026-12-22): grup 7, 15 satır.** Yeni oyuncunun ilk sefer ipuçları. 176'nın dışında; `Strings.txt`'de taslak
   olarak duruyorlar ve yalnız `development/first-run.txt` açıkken görünüyorlar. Resimleri:
   `ArtDirection/2026-12-22/first-run-built/`.
+- **Sonradan eklendi (2026-12-22): grup 9, 3 satır.** Duraklatma ekranının ses düğmeleri; taslak, yalnız `development/sound.txt`
+  açıkken görünür.
+- **Sonradan eklendi (2026-12-22): grup 10, 15 satır.** Ayarlar sayfası; taslak, yalnız `development/settings.txt` açıkken görünür.
 - **Bugün yayımlanan oyunda anahtarsız görünen satır: yok (0).** Kod tarandı; oyuncunun bugün gördüğü her metin zaten tablodan
   geliyor. Yani bu sayfadaki hiçbir satır sürümü bugün durdurmuyor. Hepsi bir geliştirme anahtarının arkasındaki ya da henüz
   ekranı olmayan şeyler için.
@@ -34,6 +39,12 @@ artık `Strings.txt`'de (30'u görev 51'de, f204fd29; 3 ölüm satırı 1e0b4e26
 
 Uzunluk sütunu karakter sayısıdır. "~" tahmin demek. Etiketin kodda ya da sahnede bulunan boyutundan ve Arial'ın ortalama harf
 genişliğinden (yazı boyutunun yarısı) hesaplandı. docs/60 kural 7'ye göre Türkçe, İngilizcenin üçte biri kadar uzun olabilir.
+
+## Tabloda, onay bekleyen taslak (2026-12-22)
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `settings.privacy_policy` | Privacy policy | Gizlilik politikası | Duraklatma ekranı, "Devam et"in altındaki bağlantı. Politika sayfasının adresi koda yazılana kadar (`PrivacyPolicy.PublishedUrl`, docs/59 bölüm 7) hiç görünmez | ~24 |
 
 ## Bugün sürümü durduranlar (anahtarsız görünen): yok
 
@@ -348,6 +359,45 @@ satırlarıyla aynı dil. İlk ve üçüncü satırda {0} altın renkle yazılı
 
 Soru: "Riskte" kelimesi duraklatma ekranındaki altın satırından geliyor. Durakta da aynı kelime kalsın mı? (Önerim: evet, oyuncu
 iki yerde aynı şeyi okusun.)
+
+## 9. Ses satırı (`development/sound.txt`, docs/85)
+
+Bu 3 satır `Strings.txt`'de, hepsi **taslak**: anahtar kapalıyken ya da projede ses modülü yokken görünmez.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `settings.sound_on` | Sound: on (P) | Ses: açık | Duraklatma ekranı, Devam düğmesinin altında sol düğme (464, 44 → 22) | ~18 |
+| `settings.sound_off` | Sound: off (P) | Ses: kapalı | Aynı düğme, kapalıyken | ~18 |
+| `settings.volume` | Volume: {percent}% (P) | Ses düzeyi: %{percent} | Sağ düğme; dokundukça 100, 75, 50, 25 | ~18 |
+
+---
+
+## 10. Ayarlar sayfası (`development/settings.txt`, docs/59 bölüm 9)
+
+Bu 15 satır `Strings.txt`'de, hepsi **taslak**: anahtar kapalıyken görünmez. Resimleri: `ArtDirection/2026-12-22/settings-built/`.
+
+| Anahtar | EN | TR taslak | Nerede | Uzunluk |
+|---|---|---|---|---|
+| `settings.title` | Settings (P) | Ayarlar | Duraklatma ekranındaki ve harita ekranındaki düğme (dar olanı 260, 30 → 15); sayfanın başlığı | ~12 |
+| `settings.credits` | Credits and licences (P) | Emeği geçenler ve lisanslar | Sayfada sağ alt düğme, iki satır olabilir (462, 34 → 17); açtığı sayfanın başlığı (430, 50 → 30) | ~28 |
+| `settings.credits_intro` | Made with Unity. The game carries the parts below; each one's notice and licence is as its owner wrote it. (P) | Unity ile yapıldı. Oyun aşağıdaki parçaları taşır; her birinin bildirimi ve lisansı sahibinin yazdığı gibidir. | Lisans listesinin ilk satırı; altındaki metinler İngilizce kalır | serbest |
+| `settings.version` | Version {version} (P) | Sürüm {version} | Sayfanın en altında küçük satır | ~40 |
+| `settings.delete` | Delete my data (P) | Verilerimi sil | Sayfanın altında, uyarı renginde (620, 40 → 20) | ~28 |
+| `settings.delete_closed` | Closed during a run. Open Settings on the map screen. (P) | Sefer sırasında kapalı. Ayarlar'ı harita ekranında aç. | Sefer sırasında o düğmenin üstünde (952, 30 → 24), iki satır olabilir | ~120 |
+| `settings.delete_title` | Delete all your data? (P) | Bütün verilerin silinsin mi? | Sorunun başlığı (800, 46 → 32) | ~34 |
+| `settings.delete_detail` | All your progress and your settings go from this phone, and the game starts as on its first day. This cannot be undone. (P) | Bütün ilerlemen ve ayarların bu telefondan silinir, oyun ilk günkü gibi başlar. Bu geri alınamaz. | Sorunun metni (800×210, 36 → 28) | ~230 |
+| `settings.delete_bought` | What you bought comes back from the store. (P) | Satın aldıkların mağazadan geri gelir. | Sorunun altında, yalnız mağaza bir şey satıyorsa (800, 30 → 24) | ~55 |
+| `settings.delete_confirm` | Delete everything (P) | Her şeyi sil | Sorunun evet düğmesi, ekranın ortasında (620, 40 → 20) | ~28 |
+| `settings.delete_keep` | Keep my data (P) | Verilerim kalsın | Sorunun hayır düğmesi, "Verilerimi sil"in durduğu yerde (620, 42 → 20) | ~28 |
+| `settings.failed_title` | Not everything was deleted (P) | Her şey silinemedi | Bir dosya silinemezse sorunun yerine | ~34 |
+| `settings.failed_detail` | The phone kept a file. Try again, or close the game, open it and try once more. (P) | Telefon bir dosyayı bırakmadı. Tekrar dene ya da oyunu kapatıp aç ve bir kez daha dene. | Onun metni | ~230 |
+| `settings.failed_again` | Try again (P) | Tekrar dene | Onun düğmesi | ~28 |
+| `settings.failed_back` | Go back (P) | Geri dön | Oradan çıkış: oyun yeniden yüklenir | ~28 |
+
+Sorular:
+
+1. "Verilerimi sil" mi, "Her şeyi sıfırla" mı? Önerim: "Verilerimi sil"; Google Play'in kullandığı söz bu.
+2. "Emeği geçenler ve lisanslar" iki satıra iniyor. "Lisanslar" yeter mi? Önerim: kalsın; adını yazmak istersen yeri hazır.
 
 ---
 

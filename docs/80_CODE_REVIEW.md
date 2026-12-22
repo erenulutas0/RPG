@@ -415,10 +415,11 @@ Unity was down: the pure tests ran, the scene's tests were only compiled.
 | g5 | `CombatSetup.BeginRun` | A resume whose telemetry section fails to restore still began the achievements on the scene about to be loaded again; the floor's entry was counted | Sure; harmless today | **Fixed:** not begun. No test |
 
 **Left as it is, for the lead or the owner:**
-- **The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
-  They do not overlap, but it is two things to read at once.
-- **A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
-  gone in three seconds.
+- ~~**The first run's first second** shows the "First Footstep" notice at the top while the hint at the bottom asks the player to walk.
+  They do not overlap, but it is two things to read at once.~~ Done later that night: the notice waits for the hint (15 s at the
+  most) and a hint for the notice. `AchievementLiveTests.ANoticeGivesWayToANewPlayersHint`
+- ~~**A boss's last words** (`BossBarkView`, over the HUD) can cover the notice of its fall when it dies high on the screen. Both are
+  gone in three seconds.~~ Done: the notice waits while a boss speaks (1.8 s)
 - **`FirstRunRecord` writes its file as a hint is shown or learned**, in the fight and flushed: a handful of writes once in a
   profile's life, meant so by its author. Worth a look in the frame probe.
 - **A refused checkpoint is told only over the map choice.** With `first-run.txt` "new 1" on a played phone the choice is skipped,
@@ -445,3 +446,104 @@ Unity was down: the pure tests ran, the scene's tests were only compiled.
 **The new test:** `AllSwitchesFlowTests` turns the five switches on for one new player: floor 1 through its gate, a death on floor 2, the
 result, the Forge and the page, once straight through and once killed at the gate and resumed. Compiled, not run: run it first
 when Unity is back.
+
+## (h) The faster simulation, the rule clock and the arena under attack (docs/73 task 63 b and d, 2026-12-22)
+
+The lead's own work of 2026-12-16/17 that nobody else had read: task 48's broad phase, task 49's rule clock, the arena's
+rules v4, the log codec's version 3 and the local ladder. Fixes here move no pin and no default. A defect whose fix would
+move one is left open, with an `[Explicit]` test that fails until it is taken.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| h1 | The simulation's rule clock (the bell, the ash) loses a frame at every level-up: the horde's clock has moved when the choice opens, and the rule skips that frame. The scene's bell reads the clock and does not. | Seeds 1-12, careful and clumsy, floor 4: about 7 frames behind on average, 8 at most (0.13 s of the bell's 16 s); floor 5 none. What it does to the climb's clears was not measured. `CodeReviewSpeedTests.TheRuleClockStepsOnTheFrameAChoiceOpens` | **Fixed behind a lever**, `RuleClockToTheFrame`, off: it moves the six-stage climb's readings (docs/71 section 18, docs/82), the lead's to take. With it off nothing moves: the default batch (10 seeds, 4 floors) and the six-stage climb (144 climbs) match the base byte for byte but for the date and the timings. |
+| h2 | A changed arena save could break the arena. A fight count or a rating near an int's end threw in the ladder; wins and the revision counted on into the negatives; a text of open brackets overflowed the stack, which no catch holds. | `CodeReviewArenaTests.AnExtremeNumberInTheSaveStillPlays`, `ADeepTextIsRefused`: four and one failed first. Low: the file's own check already refuses a changed copy (task 33), so this needs a file without one. | **Fixed** in `ArenaSaveJson`: ratings within a million, counts within 500 million, 64 deep. An honest save reads to the letter. |
+| h3 | A rival whose stored build is the other arena's was offered, and its fight threw. | `ARivalOfTheOtherArenaHoldsNoPlace`, failed first | **Fixed**: it holds no place, as a rival with no build. |
+| h4 | **The lane's Bleed is not the game's.** Docs/74 section 2 says "the same", and in the game a pooled bleed keeps its clock (`BleedState.Wound`). `DuelCore.Wound` sets it back at every wound, so quick crits put the payments off: 921 of 1,082 came late. | `APooledBleedKeepsItsClock` (explicit). With the clock kept, a careful or bold Nix with Daggers wins 56.4 % for 41.8 % (v3, 1,680 matches) and 56.5 % for 41.0 % (v4, 5,280). | **Open**: moves v3's and v4's pins and Nix's calibration. |
+| h5 | A strike turned away (Phase Dash, Mirror Riposte) still lights Ember Memory's stack: it is lit as the strike is queued. Since task 41 a turned blow neither pins, nor dazes, nor slows in v4. | `ATurnedStrikeLightsNoEmber` (explicit): 101 of 114 ticks. Worth 0.4 points to Ilya in v4. | **Open**: moves v4's pin. |
+| h6 | **The open offers' cards miss three lines.** The power index is damage times health; the lane also reads burn damage, ability cooldown and move speed. | `TheOffersCardCountsEveryLineTheLaneReads` (explicit): a Vanguard whose +0 gear holds only those three lines wins 66.8 % where the cards say 44.1 % (1,200 fights); Ilya 84.0 %. The table is version 2, the one the phone plays. | **Open**: the index and the fitted chance are version 2's. |
+| h7 | The "why" gives shorter cooldowns too little for the six heroes: `DuelCredits` takes their share of the two shipped heroes' skills only. | Read; words only, never in a fingerprint | **Open**, low |
+
+**Attacked and held.**
+- **The broad phase is exact.** `TheBroadPhaseIsExactUnderAttack` puts fifteen million queries to it and to the full test, and
+  none differs: ends on every edge of every box, moved by the margin, by the offsets it decides at and by a few ulps; points;
+  lines along an edge; corners; the channel open and shut; ends far out; NaN, infinities and denormals; every margin. It
+  runs in seconds.
+  - The test can see: with `BroadRelief` set wrong by 1e-5 past the edge it finds 14,000 differences a part, and the older
+    `FoundryMapTests.TheBroadPhaseNeverChangesAnAnswer` finds none.
+  - Outside the tests, twenty million more gave the same answers against the code from before task 48, and against a copy in
+    doubles, which stands in for the Editor's wide arithmetic.
+- **The bell under slow frames and holds.** `TheBellTollsAndReadsAlikeHoweverTheFramesFall`: 300 cuttings of the time, frames up
+  to the engine's 0.3333 s. The tolls fall within a frame of their time and each walker is read once a toll.
+- **The codec.** `Server/tests/ReviewEventLogTests` cuts a log at every byte, flips every bit and gives it every version byte: a
+  refusal, or the same events, never another duel or another exception. A log is far under the 20,000 events (3,586 at most).
+- **Replays.** Every match of a wide batch in v2, v3 and v4, ranked and open, replayed from its log to the same winner, health
+  and places. The arena holds no float at all, so Mono and .NET cannot round apart. The side a fighter stands on gives
+  nothing (v2: 7,974 to 8,008; v3: 15,911 to 16,062; v4 was not counted).
+- **The queue of blows** holds 16 and takes 12 at most. **A save across the six-hero switch** holds (docs/74 section 12).
+
+**Notes, no defect.** The save's comment says a fight kept in the history can be re-run; the player's own build is not kept, so
+only its record can be read. A player can keep a weak past hero at their own rating and beat it for rating: the ladder is
+local and pays nothing.
+
+**What was read.** In full: FoundryMap, BellService, all of Scripts/Arena, ArenaSaveStore, EventLogCodec, BleedRule and the
+simulation's new floors. In part: AshTideService, EncounterController's update, ArenaScreen. Nothing here was run in Unity.
+
+## (i) The saved progress and the resumed climb under attack (docs/73 task 63 a, 2026-12-22)
+
+**Sahibe özet:** Oyunun ilerlemeyi kaydetme biçimi ve yarıda kalan tırmanışa dönüş, başka bir gözle kırılmaya çalışıldı. Altı hata
+bulundu, altısı da düzeltildi. Bugünkü oyuncuyu ilgilendiren tek bir tanesiydi: kayıt dosyası bozulmuş ve son kayıt yarıda kesilmişken,
+oyun açılışta sağlam yedeği de siliyordu; bir hasar daha olsa bütün ilerleme giderdi. Ötekiler `resume.txt` anahtarının arkasında:
+en önemlisi, eski bir kayıtla devam edilip bitirilen bir tırmanışın kazancı ikinci kez ödenebiliyordu. Hiçbiri Unity'de
+çalıştırılmadı (lisans kapalı); kurallar ve dosyalar saf testlerle denendi.
+
+The code of `bdc4097a..2b7a002e`, read in full. Unity was down: the pure tests ran, the scene's were compiled. The tests are
+`ResumeUnderFireTests` unless said otherwise, and each fails without its fix.
+
+| # | Finding | Evidence | State |
+|---|---|---|---|
+| i1 | **A kill inside the resume lost heroes for good.** Over a profile older than its checkpoint, the bank's deposits were saved first and the heroes and the depth given last, only to a profile with a lower revision. Those saves had raised it: killed between, the next launch gave nothing. | `AKillAsTheResumeBanksWhatTheFileLostLosesNothing`: 77 of 98 kills ended without `hero_of_floor_2` or `_3` | **Fixed**: given on every resume, before the bank's saves. A profile that has them takes nothing. |
+| i2 | **A climb paid twice.** After a resume the profile still counted from its old, low revision. Once another climb had begun, the first one's checkpoint read as newer than the profile again and was taken back. Three ways in: every copy of the profile damaged on a phone where no save lands; a newer build's profile (read only, revision 0; in memory alone); an old profile put back by hand, and the checkpoint after its climb ended. | `AClimbEndedOverAProfileFarBehindItIsNotOfferedAgain` (two cases: 161 gold for 101), `ACheckpointPutBackAfterItsClimbEndedOverAnOldProfileIsRefused` (206 for 106, every material and item twice) | **Fixed**: `ProfileStore.RaiseRevision`, from the checkpoint, before anything is saved; a read-only store keeps it over a reload. |
+| i3 | **An older profile's climb was refused for what it began with.** The tier and the hero were checked before the checkpoint gave them back. A hero or a tier unlocked in saves that never landed, then a climb with it: "hero is not playable", the checkpoint dropped, its gates lost. | `AnOlderProfileIsGivenTheHeroAndTheTierTheClimbBeganWith`; the scene's order in `ClimbCheckpointFlowTests.AClimbOfAHeroAndATierTheProfileLostGoesOn`, **compiled, not run** | **Fixed**: `ResumeProblem` restores the profile first. A climb on a tier proves the ones below it completed. |
+| i4 | **A failed restore deleted the only copy.** No save lands, the bank is restored in memory, then the restore throws (a relic or a skill bought in the same lost saves). `Refuse` deleted the checkpoint, which section 16's fault 5 keeps everywhere else. | `ARestoreThatFailsKeepsTheOnlyCopyOfWhatTheGatesBanked` | **Fixed**: refused for the session, its files kept while a profile waits in memory. The backup may then be tried once too, with its own notice. |
+| i5 | **Live, no switch. A load threw a good backup away.** Main damaged, the temporary whole, the backup good: the load put the damaged file over the backup. One more damaged copy, or a kill in the next write on a file that cannot be moved, and nothing was left. The code before kept the backup. | `ALoadThatFinishesAMoveKeepsTheGoodBackup` (0 gold for 20); side by side below | **Fixed**: the damaged file goes to `profile.json.unreadable`. Also, where that copy cannot be written for lack of permission, the load no longer throws. |
+| i6 | A replayed floor whose kills come in another order can show an item the killed part never had. The bank rightly keeps the first part's, but the result screen listed the new one as melted, with gold nobody got. | `AnItemOfAReplayedFloorIsNotToldAsMeltedWhileTheBagHasRoom` | **Fixed** while the bag has room. With a full bag it can still be told so: words only. |
+
+**`ProfileStore.Load`, the old code and the new side by side.** Both ran on the same folders, and what each left was read back. The
+harness is not kept in the repo.
+
+- **Folders:** main, temporary and backup each missing, empty, cut, valid (three revisions), with a wrong check, a newer build's, or an
+  older build's without a check. **Faults:** none, or one file locked against moving, locked against reading, or read-only.
+- **Then:** a second load; a kill; a save under the fault; the next save killed at each step.
+- **6,129 folders on `2b7a002e`: none worse.** 2,493 readings were better, nearly all the next save killed as it writes over the
+  temporary: the reason for the change.
+- **847 of them (the faults on the main file only) with a further damaged copy, and a kill in a write under the fault, added:** 80 readings worse. That is i5. After the
+  fix none is worse, and 332 are better.
+- **A newer build's file:** nothing is moved, as before. **The older build** reads what the new load left no worse than the folder
+  as it stood.
+- **The load's own move, killed at each step,** reads the same profile.
+- **A full disk** was not filled. A move that fails stands for it, and the copy to `.unreadable` failing is caught.
+
+**Attacked and held.**
+- **The bank over any faults.** `AnyClimbOverAnyFaultsEndsAsTheUncutOne`: 30 climbs with floors of different kills and a bag with room
+  for 4 items at most, so that some melt; runs of saves and single checkpoints fail; up to three kills a climb, at any step. Each
+  ends with the uncut climb's gold, depth, heroes, materials, boosters and bag. A first run of 60 climbs with 951 resumes was
+  clean too.
+- **Telemetry's `run_bank` lines without a resume:** in the same test the bank's own counts equal the run's gold and the satchel's
+  secured and kept loot, the numbers the lines had before.
+- **The scene against the author's copy of it,** line by line: the load, the bank, `Ended` (the deposit, the result's save, the clear),
+  the gate and its checkpoint stand in the same order. The copy had no walk out of the finale; the kill test plays one now (the
+  walk-out's loot and the completed tier). Telemetry's `run_end` and `achievements.json` are written after the clear, so a kill
+  there loses them, as it does without the switch.
+- **The offer's screen** (read, with `ResumeOfferTests`): New run twice opens the question and stops there; End climb and the restart
+  answer once; the back button and a return from the background only restart the delay; another build's climb is told once.
+- **Without `resume.txt`** (read): no checkpoint object, no clear, no restore. What changed for every player is
+  `ProfileStore.Load`, and the bank keeping a list nobody reads.
+
+**Left as it is.**
+- **A profile file the app may not open** (permission denied, not locked) still throws out of `ProfileStore.Load`, as before this work.
+  Catching it would start a new profile over a file that may be good. No case is known.
+- **A checkpoint refused for its build or its chain** over a profile that lacks its gates loses those gates: only the resume banks
+  them. It needs saves that fail and an update between.
+- **`SmallSaveFile.FinishWrite`** still puts a damaged checkpoint over its backup (i5's shape, behind the switch). It costs a climb
+  only after two damaged copies.
+- **An item at a moment the killed part banked** is the first part's, also when the replay's is better: section 8's rule.

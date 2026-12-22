@@ -451,9 +451,10 @@ namespace Cryptforge.Progression.Achievements
         // whatever the wall clock says: the phone's clock may have gone back before the resume. A later session's line
         // under the id with no run_resume before it (reward_result "left", docs/58 7.3) is not the run's.
         //
-        // At each run_resume (it goes on at floor F), the part before keeps its lines up to its checkpoint below F (the gate's
-        // Descend: extract_choice "descend" at floor F-1) - or, a resumed part killed again before that gate, up to its own
-        // run_resume; failing both, every line of floor F or deeper is dropped. The rest was played again from the checkpoint.
+        // At each run_resume (it goes on at floor F), the run so far keeps its lines up to the checkpoint below F (the gate's
+        // Descend: extract_choice "descend" at floor F-1) - or, resumed there before and killed again before the next gate, up
+        // to that run_resume; failing both, every line of floor F or deeper is dropped. The rest was played again from the
+        // checkpoint, which may be an older gate's than the last resume's (a damaged one's backup, docs/75 section 16).
         public static List<List<Line>> Runs(IEnumerable<Line> lines)
         {
             // Each session's lines by seq, a line read twice once; the sessions in the order they began (their first line's
@@ -536,35 +537,30 @@ namespace Cryptforge.Progression.Achievements
             var result = new List<List<Line>>(runs.Count);
             foreach (string run in runs)
             {
-                List<List<Line>> list = parts[run];
                 var joined = new List<Line>();
-                for (int p = 0; p < list.Count; p++)
+                foreach (List<Line> part in parts[run])
                 {
-                    List<Line> part = list[p];
-                    Line next = p + 1 < list.Count && list[p + 1].Count > 0 && list[p + 1][0].Event == RunResume ? list[p + 1][0] : null;
-                    joined.AddRange(next == null ? part : BeforeCheckpoint(part, (int)next.Integer("floor_index", 0)));
+                    if (part[0].Event == RunResume)
+                        joined = BeforeCheckpoint(joined, (int)part[0].Integer("floor_index", 0));
+                    joined.AddRange(part);
                 }
                 result.Add(joined);
             }
             return result;
         }
 
-        // A part's lines that stand once the climb goes on at floor resumedAt (Runs).
-        private static List<Line> BeforeCheckpoint(List<Line> part, int resumedAt)
+        // The run's lines so far that stand once the climb goes on at floor resumedAt (Runs).
+        private static List<Line> BeforeCheckpoint(List<Line> run, int resumedAt)
         {
-            int cut = -1;
-            for (int i = part.Count - 1; i >= 0 && cut < 0; i--)
+            for (int i = run.Count - 1; i >= 0; i--)
             {
-                Line line = part[i];
-                if (line.Event == ExtractChoice && line.Text("choice") == "descend" && line.Integer("floor_index", 0) == resumedAt - 1)
-                    cut = i;
+                Line line = run[i];
+                if ((line.Event == ExtractChoice && line.Text("choice") == "descend" && line.Integer("floor_index", 0) == resumedAt - 1) ||
+                    (line.Event == RunResume && line.Integer("floor_index", 0) == resumedAt))
+                    return run.GetRange(0, i + 1);
             }
-            if (cut < 0 && part.Count > 0 && part[0].Event == RunResume)
-                cut = 0;
-            if (cut >= 0)
-                return part.GetRange(0, cut + 1);
-            var kept = new List<Line>(part.Count);
-            foreach (Line line in part)
+            var kept = new List<Line>(run.Count);
+            foreach (Line line in run)
             {
                 if (line.Integer("floor_index", 0) < resumedAt)
                     kept.Add(line);

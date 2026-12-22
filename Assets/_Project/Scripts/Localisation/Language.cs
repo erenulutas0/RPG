@@ -14,6 +14,8 @@ namespace Cryptforge.Localisation
     {
         public const string English = "en";
         public const string Turkish = "tr";
+        // The PlayerPrefs key the choice is stored under (LocalisationRuntime).
+        public const string PreferenceKey = "cryptforge.language";
 
         public static string Code(Language language) => language == Language.Turkish ? Turkish : English;
 

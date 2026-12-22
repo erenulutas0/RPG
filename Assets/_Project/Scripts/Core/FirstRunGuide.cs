@@ -8,7 +8,7 @@ namespace Cryptforge.Core
         // The run's own scaled seconds since the last moment.
         public float Delta;
         // Something else has the player's eyes: the map choice, any choice, the pause, the boss's reveal, a forged skill's
-        // toast.
+        // toast, an achievement's notice.
         public bool Blocked;
         public bool Ended;
         // Floor units the player has walked by the stick this run.
@@ -53,6 +53,8 @@ namespace Cryptforge.Core
         // The current hint's seconds on the screen, and the most it gets.
         public float Elapsed { get; private set; }
         public float Lasts { get; private set; }
+        // Whether the guidance has the floor: a hint's turn, or the first one's still to come. An achievement's notice waits.
+        public bool Speaks => Current != null || _record.IsOwed(FirstRunRecord.Move);
 
         public FirstRunGuide(FirstRunRecord record, string abilityId)
         {

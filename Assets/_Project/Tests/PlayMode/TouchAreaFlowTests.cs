@@ -164,20 +164,22 @@ namespace Cryptforge.Tests
             TouchAreas.AssertAnswersAtItsEdges(map.ArenaButton.GetComponent<Image>());
 
             ArenaScreen arena = ArenaScreen.Open(_setup);
+            // As large as the shortest screen needs, where the whole surface is drawn smaller.
+            float least = HudLayout.TouchFloor / HudLayout.ArenaScale(HudLayout.PanelHeight);
             yield return null;
             Assert.That(arena.Shown, Is.EqualTo(ArenaScreen.Page.Build));
-            TouchAreas.Check(arena.Panel.transform, "Arena build", problems);
+            TouchAreas.Check(arena.Panel.transform, "Arena build", problems, least);
             arena.ConfirmBuild();
             yield return null;
             Assert.That(arena.Shown, Is.EqualTo(ArenaScreen.Page.Ladder));
-            TouchAreas.Check(arena.Panel.transform, "Arena ladder", problems);
+            TouchAreas.Check(arena.Panel.transform, "Arena ladder", problems, least);
             arena.FightSelected();
             yield return null;
-            TouchAreas.Check(arena.Panel.transform, "Arena playback", problems);
+            TouchAreas.Check(arena.Panel.transform, "Arena playback", problems, least);
             arena.SkipPlayback();
             yield return null;
             Assert.That(arena.Shown, Is.EqualTo(ArenaScreen.Page.Result));
-            TouchAreas.Check(arena.Panel.transform, "Arena result", problems);
+            TouchAreas.Check(arena.Panel.transform, "Arena result", problems, least);
             AssertClean(problems);
         }
     }

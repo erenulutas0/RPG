@@ -92,6 +92,22 @@ namespace Cryptforge.Tests
             Assert.That((sable.Kit.SignatureBossShare, sable.Kit.SkillsBossShare), Is.EqualTo((.75f, 1f)), "the signature's alone");
         }
 
+        // The new floors' gates apart (docs/82 section 9's fit): a word after g3h replaces that boss's frame and leaves the
+        // other's and floors 1-3's.
+        [Test]
+        public void ANewFloorsGateIsSetAlone()
+        {
+            DescentSimulation.FoundryLevers levers = WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), "g3h+nine=4.8:0.5");
+            Assert.That((levers.NineHealthShare, levers.NineBlowScale), Is.EqualTo((4.8f, .5f)));
+            Assert.That(levers.NineWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale * .5f));
+            Assert.That((levers.AstronomerHealthShare, levers.AstronomerBlowScale, levers.AstronomerWeaponScale), Is.EqualTo((5.3f, .45f, .45f)));
+            Assert.That(levers.WardenHealthShare, Is.EqualTo(15f));
+            levers = WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), "g3h+astro=4:0.6");
+            Assert.That((levers.AstronomerHealthShare, levers.AstronomerBlowScale, levers.AstronomerWeaponScale), Is.EqualTo((4f, .6f, .6f)));
+            Assert.That(levers.NineHealthShare, Is.EqualTo(5.3f));
+            Assert.That(() => WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), "g3h+nine=4.8"), Throws.ArgumentException);
+        }
+
         private static float Signature(DescentSimulation.FoundryResult floor) =>
             floor.WeaponWork.Where(w => w.Id == WeaponRoster.CinderSawId).Sum(w => w.DealtWarden);
 

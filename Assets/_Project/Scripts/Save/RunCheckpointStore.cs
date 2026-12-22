@@ -14,6 +14,11 @@ namespace Cryptforge.Save
     {
         public const string FileName = "climb-checkpoint.txt";
 
+        // The checkpoints whose restore failed in this session (Refuse), by folder and text. Dropping one may fail - the file
+        // held or read only - and the scene loads again for a fresh run, which would read it, fail and load again for ever
+        // (docs/75 section 16). Held for the session alone: another launch may try again.
+        private static readonly HashSet<string> Refused = new HashSet<string>(StringComparer.Ordinal);
+
         private readonly SmallSaveFile _file;
         private readonly string _path;
 
@@ -42,6 +47,8 @@ namespace Cryptforge.Save
             foreach (KeyValuePair<string, string> copy in _file.ReadCopies(opened))
             {
                 CheckpointRead read = RunCheckpointText.TryRead(copy.Value, gameVersion, out RunCheckpoint found);
+                if (read == CheckpointRead.Resumed && Refused.Contains(KeyOf(found)))
+                    read = CheckpointRead.Refused;
                 if (read == CheckpointRead.Resumed)
                 {
                     good[copy.Key] = found;
@@ -68,13 +75,26 @@ namespace Cryptforge.Save
                     if (found.Seed == newest.Seed && (checkpoint == null || found.Floor > checkpoint.Floor))
                         checkpoint = found;
                 }
+                if (good.TryGetValue(FileName + ".tmp", out RunCheckpoint temporary) && ReferenceEquals(checkpoint, temporary))
+                    _file.FinishWrite();
                 return CheckpointRead.Resumed;
             }
-            // A copy that could not be opened this time may be the good one: nothing is removed (task 38).
-            if (opened.Count == 0)
+            // A copy that could not be opened this time may be the good one: nothing is removed (task 38). Nor a refused one:
+            // whoever refused it dropped it, or keeps it for a later launch (ClimbCheckpoints.Refuse).
+            if (opened.Count == 0 && worst != CheckpointRead.Refused)
                 Clear();
             return worst;
         }
+
+        // A checkpoint this build or profile could not take back: never read again this session, though its files stay. The
+        // caller drops them (Clear) where they are no longer needed.
+        public void Refuse(RunCheckpoint checkpoint) =>
+            Refused.Add(KeyOf(checkpoint ?? throw new ArgumentNullException(nameof(checkpoint))));
+
+        // A new launch in the same process (the Editor without a domain reload; tests).
+        public static void ForgetRefused() => Refused.Clear();
+
+        private string KeyOf(RunCheckpoint checkpoint) => _path + "\n" + RunCheckpointText.Write(checkpoint);
 
         // The run's end - a death, the finale's walk-out, an extract at a gate - or a checkpoint that could not be read.
         public void Clear()

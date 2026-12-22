@@ -200,12 +200,12 @@ public sealed class AttackTests
         SessionReply session = await AccountTests.SignIn(host.Client, account);
         var mine = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner" };
         var thief = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "thief" };
-        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, mine))).StatusCode,
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, AccountTests.Link(account, mine)))).StatusCode,
             Is.EqualTo(HttpStatusCode.OK));
         // Linking the same one again is fine; another one is refused.
-        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, mine))).StatusCode,
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, AccountTests.Link(account, mine)))).StatusCode,
             Is.EqualTo(HttpStatusCode.OK));
-        HttpResponseMessage relink = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, thief));
+        HttpResponseMessage relink = await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", session.token, AccountTests.Link(account, thief)));
         Assert.That(relink.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         HttpResponseMessage signIn = await host.Client.PostAsync("/v1/sessions/play-games",
             JsonContent.Create(thief, options: new System.Text.Json.JsonSerializerOptions { IncludeFields = true }));
@@ -317,7 +317,7 @@ public sealed class AttackTests
         CreateAccountReply account = await AccountTests.CreateAccount(host.Client);
         SessionReply stolen = await AccountTests.SignIn(host.Client, account);
         var thief = new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "thief" };
-        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", stolen.token, thief))).StatusCode,
+        Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", stolen.token, AccountTests.Link(account, thief)))).StatusCode,
             Is.EqualTo(HttpStatusCode.OK));
 
         SessionReply mine = await AccountTests.SignIn(host.Client, account);
@@ -329,7 +329,7 @@ public sealed class AttackTests
         // The owner can link its own now.
         SessionReply again = await AccountTests.SignIn(host.Client, new CreateAccountReply { playerId = account.playerId, secret = new string('c', 64) });
         Assert.That((await host.Client.SendAsync(AccountTests.Authorized(HttpMethod.Post, "/v1/account/play-games", again.token,
-            new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner" }))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            new LinkPlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "owner", secret = new string('c', 64) }))).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     // Review 2, finding 4: past the day's bound a refresh kept the current offer even when no one left in it could be

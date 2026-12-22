@@ -256,9 +256,9 @@ then: a run the simulation stops at its floor's limit mid-fight writes `run_inte
 - `run_resume` goes on with the run: not a new run, not a second `run_start`, no second `RunStarted`.
 - The resumed floor is entered again at its next `room_start`, as it is played again from its start.
 - Read from a whole log (`Runs`), the play between the checkpoint and the kill is dropped, because that play was lost and
-  played again. The part before keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
-  floor F-1). A resumed part killed again before that gate keeps only its `run_resume`. Failing both, every line of floor F or
-  deeper is dropped. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
+  played again. The run so far keeps its lines up to its checkpoint below the resumed floor (`extract_choice` "descend" at
+  floor F-1), or, resumed there before and killed again before the next gate, up to that `run_resume`. Failing both, every line
+  of floor F or deeper is dropped. The checkpoint may be an older gate's than the last resume's. A later launch's line under the run's id before that launch's `run_resume` (`reward_result` "left") is not
   the run's, as `DevicePull` reads it.
 - The run's own session is its first part whatever the wall clock says (a phone's clock can go back before the resume); the
   resumed parts follow in the order their sessions began.
@@ -350,10 +350,13 @@ totals show them (`AchievementLive.Untold`). The page shows only the heroes the 
 **What the player sees** (`ArtDirection/2026-12-17/achievements-ui`, as built: `ArtDirection/2026-12-22/achievements-built`):
 - **The notice** (`AchievementToastView`, `AchievementToastQueue`): under the floor clock, 3.15 s, at most one every 5 s of the run's own
   time; three or more waiting go as one ("+2"). It waits for the map choice and the boss's reveal; a card or a pause holds it.
+  It gives way to a new player's hint and a boss's words, 15 s at the most, and a hint waits for it.
 - **The result's card** (`RunResultView.Achievements.cs`): up to three badges and "+N", under the gold and the video offer. Where the
   screen is too short for it, one line of names. A tap opens the page.
 - **The Relic Forge's plate** (`RelicForgeView.Achievements.cs`): the count, and a dot with how many are not looked at yet.
-- **The page** (`AchievementsView`, `AchievementPage`): filters, bars ("Best run 26 / 40", from a threshold of 3 up), new ones first.
+- **The page** (`AchievementsView`, `AchievementPage`): filters, bars ("Best run 26 / 40", from a threshold of 3 up), new ones first. An
+  icon not earned yet is grey: a small copy made once over the GPU (`AchievementGreyIcons`), as the interface's own material can only
+  darken and a shader for it would be one more variant.
 - **The badge** is the reward, and the only one.
 
 Eight general ones have no icon of their own yet and show the forge's stud (`AchievementIcons`).

@@ -318,6 +318,27 @@ namespace Cryptforge.Core
         public static string HudClearPath => PathOf(HudClearFileName);
         public static bool HudClear() => SwitchOn(HudClearFileName);
 
+        // The arena opened over the map choice as the scene loads (ArenaDevelopmentEntry, docs/55 section 11.5): the file's first
+        // line, or null for none. Read here since 2026-12-22, so it stands behind the one gate like every other switch.
+        public const string ArenaEntryFileName = "arena.txt";
+        public static string ArenaEntryPath => PathOf(ArenaEntryFileName);
+        public static string ArenaEntry() => ReadFirstLine(ArenaEntryFileName);
+
+        // The first sound layer (docs/85): any text in it but "off" gives the scene its ear and its voices (SoundStage) and the
+        // pause screen a sound row. Read as the run is composed. Only the Editor and a development build look; without the file
+        // there is no listener, no source and no clip in memory, and the game is as silent as it shipped.
+        public const string SoundFileName = "sound.txt";
+        public static string SoundPath => PathOf(SoundFileName);
+        public static bool Sound() => SwitchOn(SoundFileName);
+
+        // The settings page (docs/59 section 9): any text in it but "off" puts one Settings button where the language toggle
+        // stands on the pause overlay and in the map choice's title band, and the toggle, the sound row, the skip and the
+        // privacy policy's link move onto its page, with the credits, the version and "Delete my data". Read as each screen is
+        // built. Only the Editor and a development build look; without the file every screen stays as it shipped.
+        public const string SettingsFileName = "settings.txt";
+        public static string SettingsPath => PathOf(SettingsFileName);
+        public static bool Settings() => SwitchOn(SettingsFileName);
+
         // A hero's switch: any text in its file but "off" - an empty file, "off" or no file leaves it off.
         private static bool SwitchOn(string fileName)
         {

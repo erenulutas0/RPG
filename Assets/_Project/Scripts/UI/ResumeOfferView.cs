@@ -249,6 +249,8 @@ namespace Cryptforge.UI
             BuildNotice();
             _primary = AddButton(_stage, "Resume Offer Primary", ResumeButton.Primary, true, ResumeOfferLayout.PrimarySize, Ivory,
                 out _primaryLabel);
+            if (_offerPlate != null)
+                PrewarmNotice();
             FitNow();
         }
 
@@ -323,6 +325,16 @@ namespace Cryptforge.UI
             AddRule(_noticePlate, ResumeOfferLayout.NoticeRule);
             Label(_noticePlate, "Resume Offer Notice Banked", ResumeOfferLayout.NoticeBanked, ResumeOfferLayout.BankedSize,
                 FontStyle.Normal, Muted, () => ResumeOfferText.BankedKept);
+        }
+
+        // The notice a tap on Resume can open, its restore having thrown (ResumeOffer.Fail): its letters are in the font
+        // before, as the question's.
+        private void PrewarmNotice()
+        {
+            TextPrewarm prewarm = TextPrewarm.On(gameObject);
+            foreach (Text label in _noticePlate.GetComponentsInChildren<Text>(true))
+                prewarm.Add(label, label == _reasonLabel ? ResumeOfferText.Reason(ResumeReason.Changed) : label.text);
+            prewarm.Add(_primaryLabel, ResumeOfferText.NewRun);
         }
 
         // A plate with the flame standing on its top edge: alight for a kept climb, gone out for one that ends or cannot go on.

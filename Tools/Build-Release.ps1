@@ -460,8 +460,8 @@ $report.Add('')
 $report.Add('Base module')
 foreach ($row in $moduleRows) { $report.Add($row) }
 $report.Add('')
-$report.Add('Not run: bundletool get-size total (Play''s download size per device) and bundletool build-apks (an install from the')
-$report.Add('bundle). bundletool is not installed; downloading it is the owner''s call (docs/61 section 6).')
+$report.Add('Before an upload: Tools/Check-Release.ps1 -Aab <this file> (Play''s download size, permissions, name, icon, store texts;')
+$report.Add('docs/61 section 5).')
 $report.Add('')
 $report.Add("Result      $(if ($allPass) { 'PASS' } else { 'FAIL' })$(if ($warnings -gt 0) { " with $warnings warning(s)" })$(if ($stamp) { " - $stamp" })")
 

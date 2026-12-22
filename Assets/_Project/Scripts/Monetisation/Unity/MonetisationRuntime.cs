@@ -133,6 +133,10 @@ namespace Cryptforge.Monetisation
         public static StorePurchaseResult? LastPurchase { get; private set; }
         public static bool IsPurchasing => Entitlements.IsPurchasing;
 
+        // Whether the store sells the skip at all: false in a release build until the store's SDK comes, whose fake sells
+        // nothing, so no screen offers a purchase that can only fail (docs/61).
+        public static bool SkipOnSale => !Store.SellsNothing;
+
         // The folder this launch's runtime keeps its files in.
         public static string Directory
         {
@@ -214,7 +218,8 @@ namespace Cryptforge.Monetisation
             Report(ledgerStore.LastLoadProblems, RewardLedgerStore.FileName, directory);
 
             var video = new FakeRewardedVideo();
-            var consent = new FakeAdConsent(true);
+            var consent = new FakeAdConsent();
+            consent.ConfigureForBuild(development);
             var offer = new RewardOfferCoordinator(new RewardOfferContext
             {
                 Video = video,
@@ -305,14 +310,13 @@ namespace Cryptforge.Monetisation
             Debug.LogWarning($"{file} in {directory} had unreadable copies: {string.Join("; ", problems)}");
         }
 
-        // With domain reload disabled in the Editor, statics survive into the next Play session; a new Play session is a
-        // new launch, so it starts without the previous runtime (its forwarder went with the previous Play session).
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForNewLaunch()
+        // The player deletes the game's data (DataEraser): the ledger, the entitlement's cache and the offer are let go of. The
+        // next one who asks builds them from the emptied folder; a skip that was bought comes back from the store, not from a
+        // file. The forwarder stays: it is the launch's.
+        internal static void Forget()
         {
             if (_entitlements != null)
                 _entitlements.Changed -= OnEntitlementsChanged;
-            Changed = null;
             _directory = null;
             _session = null;
             _analytics = null;
@@ -323,8 +327,17 @@ namespace Cryptforge.Monetisation
             _video = null;
             _consent = null;
             _offer = null;
-            _forwarder = null;
             LastPurchase = null;
+        }
+
+        // With domain reload disabled in the Editor, statics survive into the next Play session; a new Play session is a
+        // new launch, so it starts without the previous runtime (its forwarder went with the previous Play session).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForNewLaunch()
+        {
+            Forget();
+            Changed = null;
+            _forwarder = null;
         }
     }
 }

@@ -10,7 +10,8 @@ namespace Cryptforge.UI
     // The new player's hints on the HUD (development/first-run.txt): how to walk, what the stamina bar is, what skill 1 is
     // for. FirstRunGuide says which and when; this view tells it what the run is doing and draws its one line on a plate that
     // looks and stands as the forged skills' toast does (SkillToastView, whose measures it takes), so the game speaks to the
-    // player from one place. The two never stand together: a toast on screen holds the guide, a hint holds the toast.
+    // player from one place. The two never stand together: a toast on screen holds the guide, a hint holds the toast; and so
+    // with an achievement's notice (AchievementToastView).
     // Nothing of it catches a tap. The plate is built with the first hint; a returning player's run builds nothing and
     // switches the view off.
     public sealed class FirstRunGuideView : MonoBehaviour
@@ -79,7 +80,8 @@ namespace Cryptforge.UI
             {
                 Delta = Time.deltaTime,
                 Blocked = _setup.IsChoosingMap || _setup.Pause == null || _setup.Pause.IsFrozen ||
-                          (_controller != null && _controller.IsHeld) || (_toast != null && _toast.IsShowing),
+                          (_controller != null && _controller.IsHeld) || (_toast != null && _toast.IsShowing) ||
+                          (_setup.Achievements != null && _setup.Achievements.Toasts.Id != null),
                 Ended = _setup.Run.HasEnded,
                 Walked = _walked,
                 StaminaOn = stamina != null && stamina.Enabled,

@@ -69,6 +69,8 @@ namespace Cryptforge.Tests
                 Write(DevelopmentStart.ArenaSixHeroesPath, "on");
                 Write(DevelopmentStart.AchievementsPath, "on");
                 Write(DevelopmentStart.HudClearPath, "on");
+                Write(DevelopmentStart.SoundPath, "on");
+                Write(DevelopmentStart.SettingsPath, "on");
                 Write(DevelopmentStart.PaintedFramesPath, string.Empty);
                 Write(DevelopmentStart.PuppetPath, string.Empty);
                 Write(DevelopmentStart.StartWeaponPath, "weapon_staff");
@@ -98,6 +100,8 @@ namespace Cryptforge.Tests
                 Assert.That(DevelopmentStart.ArenaSixHeroes(), Is.True, "The local arena under the six heroes' table.");
                 Assert.That(DevelopmentStart.Achievements(), Is.True, "docs/76's achievements, earned and shown.");
                 Assert.That(DevelopmentStart.HudClear(), Is.True, "The HUD's readability fixes.");
+                Assert.That(DevelopmentStart.Sound(), Is.True, "The sounds.");
+                Assert.That(DevelopmentStart.Settings(), Is.True, "The settings page.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(("hero_ilya", "weapon_staff", "skipped")));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -137,6 +141,8 @@ namespace Cryptforge.Tests
                 Assert.That(Cryptforge.Arena.ArenaTables.Local(DevelopmentStart.ArenaSixHeroes()),
                     Is.SameAs(Cryptforge.Arena.ArenaRules.Current));
                 Assert.That(DevelopmentStart.HudClear(), Is.False, "The screens as shipped in a release build.");
+                Assert.That(DevelopmentStart.Sound(), Is.False, "A release build is as silent as it shipped.");
+                Assert.That(DevelopmentStart.Settings(), Is.False, "And has the pause overlay it shipped with.");
                 Assert.That((DevelopmentStart.HeroId(), DevelopmentStart.StartWeaponId(), DevelopmentStart.AdsOutcome()),
                     Is.EqualTo(((string)null, (string)null, (string)null)));
                 Assert.That((DevelopmentStart.MapChoiceOff(), DevelopmentStart.NamesStartFloor(), DevelopmentStart.AllHeroesOpen()),
@@ -378,6 +384,24 @@ namespace Cryptforge.Tests
             Assert.That(DevelopmentStart.HudClear(), Is.EqualTo(on));
             DevelopmentStart.DevelopmentBuildOverride = false;
             Assert.That(DevelopmentStart.HudClear(), Is.False, "A release build ignores it.");
+        }
+
+        // docs/55 section 11.5's arena.txt, behind the one gate since 2026-12-22, and docs/75's resume.txt: a release build
+        // answers as if neither were there.
+        [Test]
+        public void TheArenasEntryAndTheResumeFileAreIgnoredByAReleaseBuild()
+        {
+            DevelopmentStart.DevelopmentBuildOverride = true;
+            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.Resume()), Is.EqualTo((false, false)), "No files.");
+            Write(DevelopmentStart.ArenaEntryPath, "Open now");
+            Write(DevelopmentStart.ResumePath, "on");
+            Assert.That(Path.GetFileName(DevelopmentStart.ArenaEntryPath), Is.EqualTo("arena.txt"));
+            Assert.That(UI.ArenaDevelopmentEntry.Requested(out Cryptforge.Arena.ArenaMode mode), Is.True);
+            Assert.That(mode, Is.EqualTo(Cryptforge.Arena.ArenaMode.Open));
+            Assert.That(DevelopmentStart.Resume(), Is.True);
+            DevelopmentStart.DevelopmentBuildOverride = false;
+            Assert.That((UI.ArenaDevelopmentEntry.Requested(out _), DevelopmentStart.ArenaEntry(), DevelopmentStart.Resume()),
+                Is.EqualTo((false, (string)null, false)));
         }
 
         private static void Write(string path, string text) => File.WriteAllText(path, text);

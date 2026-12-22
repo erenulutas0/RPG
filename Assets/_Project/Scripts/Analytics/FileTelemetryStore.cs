@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Cryptforge.Save;
 
 namespace Cryptforge.Analytics
 {
@@ -21,6 +22,9 @@ namespace Cryptforge.Analytics
     public sealed class FileTelemetryStore : ITelemetryStore
     {
         public const string FileName = "events.jsonl";
+        // The folder's name inside the profile folder (TelemetryLocation).
+        public const string FolderName = "telemetry";
+        public const int DefaultMaxFiles = 3;
         private const string RotatedPrefix = "events.";
         private const string RotatedExtension = ".jsonl";
 
@@ -30,6 +34,7 @@ namespace Cryptforge.Analytics
         private readonly string _path;
         private readonly long _maxFileBytes;
         private readonly int _maxFiles;
+        private readonly int _fence;
         private bool _holding;
         private FileStream _held;
 
@@ -39,6 +44,8 @@ namespace Cryptforge.Analytics
         public bool IsHolding => _holding;
         // Whether a file is open now, for tests.
         public bool HoldsAFile => _held != null;
+        // The player deleted the game's data since this store was made: nothing is opened or written any more.
+        private bool IsErased => SaveFence.Passed(Location, _fence);
 
         // From the next append on, the current file stays open between appends.
         public void Hold()
@@ -60,7 +67,7 @@ namespace Cryptforge.Analytics
         // tries again and fails, if it still must, where it always did.
         public bool TryOpen()
         {
-            if (!_holding)
+            if (!_holding || IsErased)
                 return false;
             try
             {
@@ -77,7 +84,7 @@ namespace Cryptforge.Analytics
             }
         }
 
-        public FileTelemetryStore(string directory, long maxFileBytes = 256 * 1024, int maxFiles = 3)
+        public FileTelemetryStore(string directory, long maxFileBytes = 256 * 1024, int maxFiles = DefaultMaxFiles)
         {
             if (string.IsNullOrEmpty(directory))
                 throw new ArgumentException("A telemetry directory is required.", nameof(directory));
@@ -90,6 +97,7 @@ namespace Cryptforge.Analytics
             _path = Path.Combine(directory, FileName);
             _maxFileBytes = maxFileBytes;
             _maxFiles = maxFiles;
+            _fence = SaveFence.Of(directory);
         }
 
         // The file name of a slot: 0 is the current file, 1 the most recently rotated one.
@@ -137,6 +145,11 @@ namespace Cryptforge.Analytics
                 return;
             if (text[text.Length - 1] != '\n')
                 throw new ArgumentException("Telemetry text must end with a complete line.", nameof(text));
+            if (IsErased)
+            {
+                CloseHeld();
+                return;
+            }
 
             byte[] bytes = Utf8.GetBytes(text);
             // A last line torn by a power loss or a killed write (no newline at the file's end) is closed before anything

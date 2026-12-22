@@ -9,8 +9,9 @@ namespace Cryptforge.UI
 {
     // The achievements' pictures (ArtDirection 2026-12-17 achievements-ui): a frame a tier and the well under it from
     // Resources/Achievements, the game's own icon in the well (AchievementIcons), the forge's stud where an achievement has
-    // none, and a padlock on one not earned yet. One of these a view; the sprites are the game's, nothing is made.
-    internal sealed class AchievementBadgeArt
+    // none, and a padlock on one not earned yet. One of these a view; the sprites are the game's, and only the grey twins of
+    // the locked ones' icons are made (AchievementGreyIcons), for the view that shows such to dispose of.
+    internal sealed class AchievementBadgeArt : System.IDisposable
     {
         internal const string Folder = "Achievements/";
         // How much of the badge an icon's square takes. The skills' and relics' are painted on a navy square with a margin of
@@ -23,6 +24,7 @@ namespace Cryptforge.UI
         private readonly UpgradeIconSet _icons;
         private readonly RelicForgeView _forge;
         private readonly Sprite _stud;
+        private readonly AchievementGreyIcons _greys = new AchievementGreyIcons();
         private readonly Sprite[] _frames = new Sprite[(int)AchievementTier.Secret + 1];
 
         // The painted screens' plates and cards, for the views round the badges; null without them.
@@ -51,6 +53,10 @@ namespace Cryptforge.UI
         }
 
         internal Sprite Frame(AchievementTier tier) => _frames[(int)tier];
+
+        internal Sprite Grey(Sprite icon) => _greys.Of(icon);
+
+        public void Dispose() => _greys.Dispose();
 
         internal Sprite Icon(string achievementId, out float share)
         {
@@ -95,9 +101,9 @@ namespace Cryptforge.UI
         // The padlock's square and its centre's height, as shares of the badge.
         internal const float LockShare = .19f;
         internal const float LockCentre = .235f;
-        // Not earned: the iron frame gone dark, its icon a shadow.
+        // Not earned: the iron frame gone dark, its icon grey and dimmed.
         internal static readonly Color LockedFrame = new Color(.55f, .56f, .62f, 1f);
-        internal static readonly Color LockedIcon = new Color(.42f, .42f, .46f, .8f);
+        internal static readonly Color LockedIcon = new Color(.59f, .6f, .635f, .85f);
 
         internal RectTransform Root { get; }
         internal Image Well { get; }
@@ -123,9 +129,8 @@ namespace Cryptforge.UI
             Well.sprite = art.Well;
             Frame.sprite = art.Frame(earned ? tier : AchievementTier.Easy);
             Frame.color = earned ? Color.white : LockedFrame;
-            Icon.sprite = art.Icon(id, out float share);
-            if (hidden)
-                Icon.sprite = null;
+            Sprite icon = art.Icon(id, out float share);
+            Icon.sprite = hidden ? null : earned ? icon : art.Grey(icon);
             Square(Icon.rectTransform, .5f, share);
             Icon.enabled = Icon.sprite != null;
             Icon.color = earned ? Color.white : LockedIcon;

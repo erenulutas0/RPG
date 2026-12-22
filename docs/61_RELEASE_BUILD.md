@@ -9,6 +9,7 @@ Signing uses it, how versions are numbered, what the report checks, and what the
 | The build (Unity Editor, batch) | `Assets/_Project/Scripts/Editor/AndroidReleaseBuild.cs`, menu *Cryptforge > Build Android Release (AAB)* |
 | Its pure rules (version file, signing environment, settings plan, AAB manifest, JAR signature) | `Assets/_Project/Scripts/Editor/Release/` |
 | The wrapper and the report | `Tools/Build-Release.ps1` |
+| The checklist before an upload | `Tools/Check-Release.ps1` (section 5) |
 | The version | `Tools/Release/version.txt` (committed) |
 | The tests | `ReleaseBuildTests` (EditMode and `Tools/CombatChecks`), `ReleaseBuildSettingsTests` (EditMode only) |
 | Outputs | `Builds/Release/` (ignored by Git, as are `*.aab`, `*.keystore` and `*.jks`) |
@@ -43,8 +44,9 @@ Signing uses it, how versions are numbered, what the report checks, and what the
   A development build with an application id of its own would let both stay installed: the owner's decision (section 7);
   the id is not changed.
 - **No reward over the offline fakes** (2026-12-04, docs/58 7.9): until the SDKs come (docs/59 item 5) the release build
-  runs the monetisation's fakes as no network at all. Outside the Editor and a development build the rewarded video never
-  fills (the result screen says "No video right now") and the store sells and owns nothing (every purchase fails, and the
+  runs the monetisation's fakes as no network at all. Outside the Editor and a development build the consent stand-in
+  refuses, so the result screen shows no offer, and the pause overlay has no "Skip reward videos" entry (2026-12-22: both
+  were shown and could only fail); the rewarded video never fills and the store sells and owns nothing (every purchase fails, and the
   boot's query takes back a skip a development build cached), so no free +50 % and no free skip enter a release build or
   its data. The Editor and a development build keep `development/ads.txt` and the cached purchase as before.
 - **No development file is read** (2026-12-04): outside the Editor and a development build every switch under
@@ -57,7 +59,7 @@ Signing uses it, how versions are numbered, what the report checks, and what the
   build finds its own counters again.
 
 **ProjectSettings/ is unchanged on disk after a build.** Every PlayerSettings and EditorUserBuildSettings value the build
-changes is in one table (`AndroidReleaseBuild.Settings`, 14 entries, the same names as `ReleaseSettings.Names`). The
+changes is in one table (`AndroidReleaseBuild.Settings`, 16 entries, the same names as `ReleaseSettings.Names`). The
 build saves the whole table, applies the plan only through it, and restores it in a `finally` block; nothing calls
 `AssetDatabase.SaveAssets`. The EditMode suite holds the table to the plan's list and round-trips every entry. The
 wrapper also hashes every file under `ProjectSettings/` before and after the Unity run; should one differ all the same, it
@@ -205,11 +207,15 @@ are not counted), both taken by the wrapper before Unity starts and kept in `las
 prints the build's own record and not the checkout of the moment (2026-12-05: the report read HEAD when it was written,
 and counted every untracked file - 1203 on the first run).
 
-**Not run yet, optional later checks** (bundletool is a download, and downloads are the owner's call):
+**Before an upload, `pwsh -File Tools/Check-Release.ps1 -Aab <path>`** (2026-12-22). It runs the report above on that AAB, then
+checks what the report does not: `bundletool validate`, Play's own download size (`get-size total`), `zipalign -P 16` on the
+split APKs, the permissions against `docs/store/closed-test-forms.md`, the name and icon a phone shows, the native symbols,
+the privacy policy's address, and the store texts and graphics against Play's limits. Offline; `-TextsOnly` needs no AAB.
+FAIL is wrong, OPEN is not done yet; exit code 0 only without either. bundletool needs no download: Unity's Android module
+ships it (`AndroidPlayer/Tools/bundletool-all-1.17.2.jar`), which this section and the first run's notes used to deny.
 
-- `bundletool get-size total --apks=...` gives Play's own download size per device configuration;
-- `bundletool build-apks --connected-device` then `install-apks` installs the bundle on the S23 exactly as Play would split
-  it (the closest local test of the AAB).
+Still not run: `bundletool build-apks --connected-device`, then `install-apks`, installs the bundle on a phone exactly as Play
+would split it. It replaces the development build on that phone (section 1), so it waits for the owner.
 
 `-ReportOnly` writes the report again without Unity; `-ReportOnly -Aab <path>` inspects any AAB. For an AAB that is not
 the last build's, its versionName and versionCode are printed as its manifest gives them and not checked against
@@ -263,7 +269,9 @@ From docs/59 sections 3 and 4, in the order they block the first upload:
    the 16 KB rows and the size.
 6. **Native debug symbols:** Play Console warns when a bundle with native code has none, and a crash in the closed test is
    then hard to read. Unity 6 can produce them (`UnityEditor.Android.UserBuildSettings.DebugSymbols`, a `symbols.zip`
-   to upload or symbols inside the bundle); decide before the first upload. The pipeline does not change it yet.
+   to upload or symbols inside the bundle). **Since 2026-12-22** the plan asks for symbol tables inside the bundle, which Play
+   strips from the download. It compiles against Unity's own assemblies but **no build has run with it yet**: the first one must
+   show PASS on Check-Release's *native debug symbols* row, or the two `DebugSymbol*` entries come out again.
 7. **The closed track:** at least 12 testers opted in for 14 continuous days (docs/59 section 4); Play's pre-launch report
    runs on every upload and is worth reading.
 
@@ -289,5 +297,6 @@ The command was `pwsh -File Tools/Build-Release.ps1`, run with no CRYPTFORGE_* v
 - **Signature:** `jarsigner -verify` reports "jar verified" (debug key).
 - **Settings:** 14 changed and restored. ProjectSettings/ was unchanged on disk afterwards; `git status` was clean.
 - **Time:** 975 s in Unity, the first IL2CPP release build.
-- **Not run:** bundletool's size and APK checks. They need a download, which is the owner's call.
+- **Not run then:** bundletool's size and APK checks. Run on 2026-12-22 over the AAB of 2026-12-05 (section 5): valid, at most
+  56.9 MB to download, 16 KB aligned in the split APKs.
 

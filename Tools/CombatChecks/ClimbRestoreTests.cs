@@ -128,6 +128,61 @@ namespace Cryptforge.Tests
             return results;
         }
 
+        // docs/73 task 62: one climb cut at every gate it reaches, twice over. Each gate alone: its state restored into a fresh
+        // run and played to the climb's end. And every gate in one climb: killed at the first, restored, played to the second,
+        // killed again there, and so on (what one restore loses, the next captures lost, so the climb killed at every gate
+        // shows whatever any gate alone would). Both against the uncut climb, floor by floor, bit for bit. The uncut climb is
+        // played once and handed over at each gate; `each` false leaves the gates alone out, less than half the time.
+        internal static (int cuts, int chained, string first) CutAtEveryGate(DescentSimulation.FoundryHero hero,
+            DescentSimulation.FoundryLevers levers, int seed, bool each = true)
+        {
+            string first = null;
+            int gates = 0;
+            var alone = new List<(int gate, object restored)>();
+            object chain = null;
+            DescentSimulation.FoundryResult whole = DescentSimulation.PlayThroughGates(hero, seed, levers, cut =>
+            {
+                gates++;
+                ClimbStateData state = RoundTrip(DescentSimulation.CaptureState(cut));
+                if (each)
+                    alone.Add((cut.Gate, DescentSimulation.RestoreBelowGate(hero, seed, levers, cut.Gate, state, cut)));
+                if (cut.Gate == 1)
+                    chain = DescentSimulation.RestoreBelowGate(hero, seed, levers, 1, RoundTrip(state), cut);
+            });
+            string[] floors = ClimbCheckpointTests.Floors(whole).Split(new[] { "--\n" }, StringSplitOptions.RemoveEmptyEntries);
+            foreach ((int gate, object restored) in alone)
+            {
+                string[] below = ClimbCheckpointTests.Floors(DescentSimulation.PlayOn(restored))
+                    .Split(new[] { "--\n" }, StringSplitOptions.RemoveEmptyEntries);
+                if (!below.SequenceEqual(floors.Skip(gate)))
+                    first = first ?? $"{hero.Id} seed {seed}: the floors below gate {gate} differ after the restore";
+            }
+            int chained = 0;
+            for (int gate = 1; chain != null; gate++)
+            {
+                (DescentSimulation.FoundryResult floor, DescentSimulation.ClimbCut next) = DescentSimulation.PlayToNextGate(chain, gate);
+                chained++;
+                if (floors.Length <= gate || ClimbCheckpointTests.Floors(floor) != floors[gate] + "--\n")
+                    first = first ?? $"{hero.Id} seed {seed}: killed at every gate, floor {gate + 1} differs";
+                chain = next == null ? null : DescentSimulation.RestoreBelowGate(hero, seed, levers, gate + 1,
+                    RoundTrip(DescentSimulation.CaptureState(next)), next);
+            }
+            if (chained != gates)
+                first = first ?? $"{hero.Id} seed {seed}: {gates} gates uncut, {chained} when killed at each";
+            return (alone.Count, chained, first);
+        }
+
+        [Test]
+        public void AClimbKilledAtEveryGateEndsAsTheUncutOne()
+        {
+            DescentSimulation.FoundryLevers levers = ClimbCheckpointTests.SixStageLevers("careful");
+            DescentSimulation.FoundryHero[] heroes = ClimbCheckpointTests.SixHeroes();
+            var results = new (int cuts, int chained, string first)[heroes.Length];
+            Parallel.For(0, heroes.Length, h => results[h] = CutAtEveryGate(heroes[h], levers, 3));
+            Assert.That(results.Select(r => r.first).Where(f => f != null), Is.Empty);
+            Assert.That(results.Sum(r => r.chained), Is.GreaterThan(20), "most of these climbs reach every gate");
+        }
+
         [Test]
         public void AClimbRestoredAtAnyGateEndsAsTheUncutOne()
         {
@@ -282,11 +337,11 @@ namespace Cryptforge.Tests
             state = RoundTrip(state);
 
             var fresh = Start(true);
-            fresh.bank.RestoreClimb(state);
             fresh.loot.RestoreClimb(state);
+            fresh.bank.RestoreClimb(state);
             fresh.run.RestoreClimb(state);
-            // The profiles are apart by design; the result screen's item deposits are not restored (docs/75 section 10); the
-            // bank's gate decision is made again at the next gate's first deposit, and its one-item list is a deposit's scratch.
+            // The profiles are apart by design; the result screen's item deposits hold the other profile's pieces (LootLedgerTests
+            // reads what they tell); the bank's gate decision is made again at the next gate's first deposit, and its one-item list is a deposit's scratch.
             static bool Profile(string path) => path.Contains("._profile") || path.Contains(".ItemDeposits") ||
                                                 path.EndsWith("._gateFloor") || path.EndsWith("._gateBanks") || path.EndsWith("._oneItem");
             Assert.That(GraphDiff.Compare(cut.loot, fresh.loot, 20, Profile), Is.Empty);
@@ -309,6 +364,28 @@ namespace Cryptforge.Tests
             for (int i = 0; i < GearCurrency.BoosterCount; i++)
                 Assert.That(fresh.bank.BoosterDeposited((BoosterKind)i), Is.EqualTo(cut.bank.BoosterDeposited((BoosterKind)i)));
             Assert.That(fresh.loot.Items.Select(x => x.ItemId + x.Rarity), Is.EqualTo(cut.loot.Items.Select(x => x.ItemId + x.Rarity)));
+        }
+
+        // docs/73 task 60 (a): a hero's unlock feat is the run's - four of the five strikes above the gate and the fifth below
+        // it, after a kill, still unlock at the floor's clear.
+        [Test]
+        public void TheUnlocksFeatsAreRestored()
+        {
+            var cut = new UnlockFeats();
+            cut.TookSlam();
+            for (int i = 1; i < HeroUnlock.ThreeKillStrikesNeeded; i++)
+                cut.Struck(HeroUnlock.StrikeKills);
+            cut.Struck(HeroUnlock.StrikeKills - 1);
+            cut.FelledElite(HeroUnlock.SwiftEliteSeconds);
+            cut.FelledElite(HeroUnlock.SwiftEliteSeconds + 1f);
+            var resumed = new UnlockFeats();
+            resumed.RestoreClimb(RoundTrip(new ClimbStateData { feats = cut.CaptureClimb() }).feats);
+            Assert.That((resumed.SlamsTaken, resumed.ThreeKillStrikes, resumed.SwiftElites), Is.EqualTo((1, HeroUnlock.ThreeKillStrikesNeeded - 1, 1)));
+            Assert.That(resumed.Done(HeroUnlockFeat.WardenSlamTaken), Is.True, "the slam was taken on the floor above");
+            Assert.That(resumed.Done(HeroUnlockFeat.ThreeKillStrikes), Is.False);
+            resumed.Struck(HeroUnlock.StrikeKills + 2);
+            Assert.That(resumed.Done(HeroUnlockFeat.ThreeKillStrikes), Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => resumed.RestoreClimb(new ClimbStateData.FeatsData { swiftElites = -1 }));
         }
 
         // A live movement budget (off as shipped, HeroStamina.CurrentRulesEnabled), the magnet's serials and a ward, which the
@@ -440,6 +517,36 @@ namespace Cryptforge.Tests
             }
             TestContext.Progress.WriteLine(string.Join("\n", lines));
             Assert.That(lines.Where(l => !l.Contains("\t0 differing")), Is.Empty);
+        }
+
+        // docs/73 task 62's proof, in parts to run side by side: CLIMB_FROM to CLIMB_TO by CLIMB_STEP (seeds), CLIMB_COHORT
+        // (careful or clumsy), CLIMB_EACH=0 for the climb killed at every gate alone; one line a hero and seed into CLIMB_OUT.
+        // One thread; a part run again goes on after the lines it wrote.
+        [Test]
+        public void EveryGateOfOneClimbInParts()
+        {
+            int from = int.Parse(Environment.GetEnvironmentVariable("CLIMB_FROM") ?? "1");
+            int to = int.Parse(Environment.GetEnvironmentVariable("CLIMB_TO") ?? "10");
+            int step = int.Parse(Environment.GetEnvironmentVariable("CLIMB_STEP") ?? "1");
+            bool each = Environment.GetEnvironmentVariable("CLIMB_EACH") != "0";
+            string cohort = Environment.GetEnvironmentVariable("CLIMB_COHORT") ?? "careful";
+            string path = Environment.GetEnvironmentVariable("CLIMB_OUT") ??
+                          System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"climb-{cohort}-{from}-{to}.tsv");
+            var done = new HashSet<string>(System.IO.File.Exists(path)
+                ? System.IO.File.ReadAllLines(path).Select(l => l.Split('\t')).Where(l => l.Length == 6).Select(l => l[1] + " " + l[2])
+                : Enumerable.Empty<string>());
+            DescentSimulation.FoundryLevers levers = ClimbCheckpointTests.SixStageLevers(cohort);
+            int differing = 0;
+            for (int seed = from; seed <= to; seed += step)
+                foreach (DescentSimulation.FoundryHero hero in ClimbCheckpointTests.SixHeroes())
+                {
+                    if (done.Contains(hero.Id + " " + seed))
+                        continue;
+                    (int cuts, int chained, string first) = ClimbRestoreTests.CutAtEveryGate(hero, levers, seed, each);
+                    differing += first != null ? 1 : 0;
+                    System.IO.File.AppendAllText(path, $"{cohort}\t{hero.Id}\t{seed}\t{cuts}\t{chained}\t{first ?? "same"}\n");
+                }
+            Assert.That(differing, Is.Zero, path);
         }
 
         // Each restore left out, one at a time, and each piece of the state spoilt to what a fresh run below the gate holds:

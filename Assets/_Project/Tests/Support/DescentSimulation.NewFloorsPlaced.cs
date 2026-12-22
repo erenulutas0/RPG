@@ -62,6 +62,11 @@ namespace Cryptforge.Tests
             // reveal, as every new-floor reading before 2026-12-17 was taken. Read only on a floor that plays a new floor's
             // rule, so the default batch never meets it.
             public bool RuleClockFollowsHorde = true;
+            // docs/80 h1: with the lever above, the rule steps on every frame the horde's clock stepped, the frame that opens
+            // a choice or the Forge, or starts the reveal, included, as the scene's services do (they read the clock, which
+            // had moved before the choice opened). Off, that frame is lost to the rule for good, one a level-up, as every
+            // reading since task 49 was taken; the lead's to turn on, because it moves the six-stage climb's readings.
+            public bool RuleClockToTheFrame;
             // The finale re-read at floor 6 (ClimbScaling.Raised, x1.96 on its authored health and damage); off, it keeps
             // its authored 1 / 0.92. Read only with the placement.
             public bool NewFloorsFinaleRaised;

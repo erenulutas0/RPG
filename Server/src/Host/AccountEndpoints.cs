@@ -142,13 +142,14 @@ public static class AccountEndpoints
             return player is null ? Auth.Refused() : Results.Json(View(player));
         });
 
-        // Links the signed-in account to a Play Games account. One Play Games account links one player.
+        // Links the signed-in account to a Play Games account. One Play Games account links one player. A link is a sign-in
+        // for good and a way to delete the account, so a token alone, which may be stolen, makes none (THREATS.md T58).
         app.MapPost("/v1/account/play-games", async (HttpContext context, IStore store, TimeProvider clock, IPlayGamesVerifier verifier) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            (PlayGamesRequest? request, IResult? bodyError) = await JsonBody.Read<PlayGamesRequest>(context);
+            (LinkPlayGamesRequest? request, IResult? bodyError) = await JsonBody.Read<LinkPlayGamesRequest>(context);
             if (bodyError is not null)
                 return bodyError;
             string? playGamesId = verifier.Verify(request!.authCode ?? "");
@@ -160,10 +161,12 @@ public static class AccountEndpoints
                 string? owner = s.FindPlayerByPlayGames(hash);
                 if (owner is not null && owner != caller!.PlayerId)
                     return ((PlayerRecord?)null, true);
-                // A link is never replaced: a token held for a while must not become a sign-in of its own (task 16).
-                string? linked = s.FindPlayer(caller!.PlayerId)?.PlayGamesIdHash;
-                if (linked is not null && linked != hash)
-                    return ((PlayerRecord?)null, true);
+                // A link is never replaced (task 16). The same one again needs no secret: a phone signed in by it has none.
+                PlayerRecord me = s.FindPlayer(caller!.PlayerId)!;
+                if (me.PlayGamesIdHash is not null)
+                    return me.PlayGamesIdHash == hash ? (me, false) : (null, true);
+                if (!Credentials.Matches(request.secret ?? "", me.SecretHash))
+                    return (null, false);
                 s.SetPlayGames(caller!.PlayerId, hash);
                 return (s.FindPlayer(caller.PlayerId), false);
             }, context.RequestAborted);
@@ -172,21 +175,33 @@ public static class AccountEndpoints
             if (taken)
                 return ApiErrors.Reply(ErrorCodes.PlayGamesTaken, "This Play Games account is linked to another player, or this player to another Play Games account.");
             return player is null ? Auth.Refused() : Results.Json(View(player));
-        });
+        }).RequireRateLimiting(Limits.Sessions);
     }
 
     // Deleting and exporting (docs/73 task 05).
     public static void MapAccountData(this WebApplication app)
     {
-        // Everything of the player goes, in one transaction; the token dies with the account.
-        app.MapDelete("/v1/account", async (HttpContext context, IStore store, TimeProvider clock) =>
+        // Everything of the player goes, in one transaction; the token dies with the account. It cannot be undone, so it asks
+        // for what a sign-in asks for (the secret, or a code of the linked Play Games account) beside the token, and is
+        // limited as sign-ins are. A dead token, a wrong secret and a wrong code are one refusal (THREATS.md T58).
+        app.MapDelete("/v1/account", async (HttpContext context, IStore store, TimeProvider clock, IPlayGamesVerifier verifier) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            bool deleted = await store.WriteAsync(s => s.DeletePlayer(caller!.PlayerId), context.RequestAborted);
+            (DeleteAccountRequest? request, IResult? bodyError) = await JsonBody.Read<DeleteAccountRequest>(context);
+            if (bodyError is not null)
+                return bodyError;
+            string? playGamesId = string.IsNullOrEmpty(request!.authCode) ? null : verifier.Verify(request.authCode);
+            string? hash = playGamesId is null ? null : Credentials.Hash(playGamesId);
+            (bool deleted, _) = await Auth.Write(store, clock, caller!, s =>
+            {
+                PlayerRecord player = s.FindPlayer(caller!.PlayerId)!;
+                bool owner = Credentials.Matches(request.secret ?? "", player.SecretHash) || hash is not null && hash == player.PlayGamesIdHash;
+                return owner && s.DeletePlayer(caller.PlayerId);
+            }, context.RequestAborted);
             return deleted ? Results.NoContent() : Auth.Refused();
-        });
+        }).RequireRateLimiting(Limits.Sessions);
 
         // Everything the server holds about the player, in one document.
         app.MapGet("/v1/account/export", (HttpContext context, IStore store, TimeProvider clock) =>

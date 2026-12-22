@@ -119,7 +119,8 @@ risk line and the first launch's skipped choice write nothing: `extract_choice` 
 - `meta_upgrade`
 
 ### Economy
-- `currency_earned`
+- `currency_earned` (source `run_bank`: what the profile really took from the run. A gate or an item banked before a kill and
+  played again after a resume is counted once, docs/75 section 16; `run_end`'s `gold_banked` is the run's own sum)
 - `currency_spent`
   - source/sink
   - amount

@@ -412,7 +412,7 @@ namespace Cryptforge.Tests
                 Dummies(1f, 2f, 2.4f, 2.8f);
                 yield return Strike(attack);
                 Assert.That(attack.LastStrikeFelled, Is.GreaterThanOrEqualTo(HeroUnlock.StrikeKills), "the shell and its blast felled three");
-                Assert.That(setup.ThreeKillStrikes, Is.EqualTo(strike + 1));
+                Assert.That(setup.Feats.ThreeKillStrikes, Is.EqualTo(strike + 1));
             }
             setup.UnlockHeroesForFloor(1);
             Assert.That(setup.Profile.HasUnlockedHero(VoltwrightRule.HeroId), Is.False, "The Foundry is not its floor");

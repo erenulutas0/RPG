@@ -54,6 +54,7 @@ namespace Cryptforge.Tests
             RunStartRequest.Clear();
             UnsavedProfile.Clear();
             ArenaSaveStore.ForgetUnsaved();
+            RunCheckpointStore.ForgetRefused();
             FoundryMap.OutworksChannelOpen = false;
         }
 
@@ -187,6 +188,23 @@ namespace Cryptforge.Tests
             Assert.That(CombatSetup.KeepsScreenOn, Is.False, "The offer keeps the phone's own screen timeout.");
             Assert.That(File.Exists(CheckpointPath), Is.True, "A kill here keeps the climb.");
 
+            // The letters of a failed restore's notice are in the font before a tap can open it.
+            string[] words = { ResumeOfferText.NotKeptTitle, ResumeOfferText.Reason(ResumeReason.Changed), ResumeOfferText.NewRunStarts,
+                ResumeOfferText.BankedKept };
+            string[] labels = { "Resume Offer Notice Title", "Resume Offer Reason", "Resume Offer Next", "Resume Offer Notice Banked" };
+            float scale = View.Panel.GetComponent<Canvas>().scaleFactor;
+            foreach (Text label in View.Panel.GetComponentsInChildren<Text>(true))
+            {
+                int at = System.Array.IndexOf(labels, label.name);
+                if (at < 0)
+                    continue;
+                labels[at] = null;
+                foreach (char c in words[at])
+                    Assert.That(label.font.GetCharacterInfo(c, out _, Mathf.Max(1, (int)(label.resizeTextMaxSize * scale)), label.fontStyle),
+                        Is.True, $"{label.name}: '{c}'");
+            }
+            Assert.That(labels, Is.All.Null, "All four were looked at.");
+
             // The question, and the back button out of it.
             yield return UntilItTakesPresses();
             View.PressBack();
@@ -243,9 +261,10 @@ namespace Cryptforge.Tests
         }
 
         // A restore that throws (here a relic this run does not hold) is told as the game having changed; the half-restored
-        // scene is never played: its button loads a fresh one.
+        // scene is never played: its button loads a fresh one. Its file may be one that cannot be deleted: the fresh start
+        // finds it, and neither tries it nor tells it again (docs/75 section 16).
         [UnityTest, Timeout(240000)]
-        public IEnumerator ARestoreThatFailsIsToldAndAFreshRunStarts()
+        public IEnumerator ARestoreThatFailsIsToldAndAFreshRunStarts([Values(false, true)] bool undeletable)
         {
             yield return PlayToTheFirstDescendAndKillTheApp();
             var checkpoints = new ClimbCheckpoints(TestProfile.Folder);
@@ -255,15 +274,23 @@ namespace Cryptforge.Tests
             checkpoint.State = ClimbCheckpoints.StateBytes(state);
             Assert.That(checkpoints.Write(checkpoint), Is.True);
             LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint for floor 2 could not be restored"));
-            yield return Launch();
+            if (undeletable)
+                LogAssert.Expect(LogType.Warning, new Regex(@"^\[Climb\] the checkpoint was not resumed \(Refused\)"));
+            using (undeletable ? new FileStream(CheckpointPath, FileMode.Open, FileAccess.Read, FileShare.Read) : null)
+            {
+                yield return Launch();
 
-            Assert.That((View.Offer.Screen, View.Offer.Reason), Is.EqualTo((ResumeScreen.Notice, ResumeReason.Changed)));
-            Assert.That(_setup.Pause.IsFrozen, Is.True);
-            yield return UntilItTakesPresses();
-            CombatSetup previous = _setup;
-            View.PrimaryButton.onClick.Invoke();
-            yield return UntilTheNextScene(previous);
-            Assert.That(View == null, Is.True);
+                Assert.That((View.Offer.Screen, View.Offer.Reason), Is.EqualTo((ResumeScreen.Notice, ResumeReason.Changed)));
+                Assert.That(_setup.Pause.IsFrozen, Is.True);
+                yield return UntilItTakesPresses();
+                CombatSetup previous = _setup;
+                View.PrimaryButton.onClick.Invoke();
+                yield return UntilTheNextScene(previous);
+                Assert.That(View == null, Is.True);
+                Assert.That(File.Exists(CheckpointPath), Is.EqualTo(undeletable));
+            }
+            if (undeletable)
+                checkpoints.Clear();
             AssertAFreshStartOnTheMapChoice();
         }
 

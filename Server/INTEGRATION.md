@@ -86,6 +86,8 @@ account that signed in by Play Games is not kept: Play Games finds it again.
 
 **The Play Games link:** `LinkPlayGames(code)`.
 - Linking the same one again is the same link.
+- The client sends the account's secret with the code; a token alone makes no link (THREATS T58). The game does nothing for
+  it.
 - Not retried: the code works once. `Offline` means: ask the plugin for a new code and link again.
 - `Refused` `play_games_taken` means that Play Games is another player's, or this account already has another. Show "linked
   to another arena account".
@@ -190,6 +192,23 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
 
 - `Export()` returns the account, the save headers (the bytes come from `DownloadSave`), the defence, the fights, the
   league weeks and the claims, as one document. PRIVACY.md section 3 says what it leaves out. Offer it before deleting.
+- `DeleteAccount()` proves whose account it is: the client sends the stored secret or, on a phone signed in by Play Games
+  (`StoredAccount.playGames`), a fresh code it asks `ClientOptions.PlayGamesCode` for. That may show the plugin's sign-in,
+  so ask "are you sure?" first.
+- The body travels with a `DELETE`. `UnityWebRequest.Delete` sends none: the game's `ITransport` builds a
+  `UnityWebRequest(url, "DELETE")` with its own upload handler.
+
+  | Answer | What the game shows |
+  |---|---|
+  | `Refused` `play_games_needed` | "Sign in to Play Games to delete this account", then again. Nothing was sent. |
+  | `Refused` `unauthorized` | The server did not take the proof, and never says why. Run `CheckAccount`, then again. |
+  | `Refused` `rate_limited` | "Try again in a minute" (`RetryAfter`): it shares the sign-ins' limit. |
+  | `SignedOut` | No account here, or this phone can no longer sign in: see below. |
+  | `Offline` | It may be gone or not. `CheckAccount` tells. |
+
+- **A player who lost the secret** (a new phone, a wiped save) reaches the account by Play Games, when it was linked, and
+  deletes it there. **One who has neither** cannot: show the privacy policy's contact address and this phone's player id, if
+  it still has one. PRIVACY.md section 3 says what happens then.
 - `DeleteAccount()` is not retried. On `Ok`, clear the stored account and the pending fight in the game's save; the client
   keeps them, and a later `CheckAccount` reads `Lost`.
 - Everything with the player's id is removed. Fights against other players keep the other side's half.
