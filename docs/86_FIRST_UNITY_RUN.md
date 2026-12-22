@@ -94,10 +94,8 @@ Nothing new loads a resource, subscribes, or runs at launch before its guard, ex
 Total about **1.4 MB on 90.5 (1.5 %)**. Also unknown until a build: the audio module is not in `Packages/manifest.json`, so what Unity does with
 a WAV there, and whether `sound.txt` can play anything at all, is open (`docs/85` section 6 says the same).
 
-To leave them out until the owner decides: move `Assets/_Project/Resources/Sound` and `.../Achievements` with their `.meta` aside before the player
-build and back after it, the step `docs/84` row 11 already asks for `Resources/DevelopmentHeroes` (8.9 MB, shipped since before tonight). Safe
-with the switches off: nothing asks for them. With a switch on, `SoundPlayer` skips a missing clip. **Recommendation:** one such step for all three
-folders in the release build only; it is DevelopmentHeroes that pays for it.
+**Decided on 2026-12-22 (docs/95):** none of the three folders is left out. The achievements and the four heroes go to players, the sounds follow
+once the owner has listened to them on a phone.
 
 ## 6. The skill poses (branch `lead-n-char`, 2026-12-22 noon)
 

@@ -107,7 +107,7 @@ The report puts this at **4-7 weeks** from a playable release candidate, plus a 
 
 **Nothing in the code stops a closed test. What is left is a fresh build and the owner's own steps.**
 
-**Recommendation: run the first closed test without the ad, purchase and analytics SDKs.** The game is complete without them, the
+**Decided by the owner on 2026-12-22 (docs/95): the first closed test runs without the ad, purchase and analytics SDKs.** The game is complete without them, the
 forms shrink to "nothing collected", and none of the open legal questions (consent, transfers abroad, tax) has to be answered to start
 the 14-day clock. The SDKs then go in on the same track, before production, with the second set of forms (docs/store/README.md).
 The cost: this test gives no retention numbers, only what testers write and Play's own install and crash figures.
@@ -152,8 +152,8 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 
 | # | Step | State | Who | What is needed |
 |---|---|---|---|---|
-| 1 | Closed test without SDKs first | recommended | owner | a yes or no |
-| 2 | Unity licence | down | owner | sign in to Unity; blocks 9, 10 and 11 |
+| 1 | Closed test without SDKs first | **decided: yes** (docs/95) | - | nothing |
+| 2 | Unity licence | **renewed 2026-12-23**, valid to 2027-01-21 | - | the Hub renews it; docs/86 section 1 |
 | 3 | Permanent package name | open | owner | one name; it can never change. Then the lead sets it (docs/61 section 7 item 1) |
 | 4 | Name under the icon, and the icon | drafts ready | owner, then lead | "Cryptforge"? and the icon in `StoreListing/graphics/`? Both are ProjectSettings changes |
 | 5 | Play Console account | not open | owner | $25, ID, address, an Android 10+ phone to verify |
@@ -172,8 +172,8 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 
 ### Sahibin yapacakları, sırayla
 
-1. **Karar ver:** ilk kapalı test reklamsız, satın almasız ve ölçümsüz çıksın mı? (Önerim: evet.)
-2. **Unity'ye giriş yap** ve lisansı yenile. O olmadan yeni sürüm derlenemiyor.
+1. ~~Karar ver: ilk kapalı test reklamsız, satın almasız ve ölçümsüz çıksın mı?~~ **Karar: evet** (22 Aralık).
+2. ~~Unity'ye giriş yap ve lisansı yenile.~~ **Yapıldı** (23 Aralık); 21 Ocak 2027'ye kadar geçerli.
 3. **Paket adını seç.** İlk yüklemeden sonra bir daha değişmez.
 4. **Oyunun adını ve ikonunu onayla:** simgenin altında "Cryptforge" yazsın mı, `StoreListing/graphics/icon-512.png` olsun mu?
 5. **Play Console'da kişisel hesap aç:** 25 dolar, kimlik, adres, telefonla doğrulama. Onay birkaç gün sürebilir, erken başla.

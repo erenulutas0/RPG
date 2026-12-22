@@ -49,16 +49,14 @@ namespace Cryptforge.UI
         // On the 1080-wide canvas (CanvasScaler 1080x1920, width matched): a 992-wide surface as the choice panel's; under
         // the title a row of 420-tall hero cards side by side, then the tier row, then three 300-tall map cards (thumb-sized
         // on a 1080x2340 phone; 1900 units in all, inside a 16:9 phone's 1920), the preview in each map card's well on its
-        // left. A screen shorter than the panel scales it down whole (FitToSafeArea).
-        private const float SurfaceWidth = 992f;
-        private const float CardInset = 40f;
-        private const float CardHeight = 300f;
-        private const float CardGap = 30f;
+        // left. More than three heroes stand in two rows, and more than three maps on lower cards (ChoicePageLayout). A screen
+        // shorter than the panel scales it down whole (FitToSafeArea).
+        private const float SurfaceWidth = ChoicePageLayout.SurfaceWidth;
+        private const float CardInset = ChoicePageLayout.CardInset;
         private const float TitleTop = 44f;
         private const float TitleHeight = 100f;
         private const float HeroRowTop = 180f;
-        public const float HeroCardHeight = 420f;
-        private const float HeroCardGap = 28f;
+        public const float HeroCardHeight = ChoicePageLayout.HeroCardHeight;
         private const float CardsTopWithoutHeroes = 190f;
         // The tier row (docs/54 section 21): four 190-tall cards across the surface's inner width under the hero row (or the
         // title) - room for a locked tier's three lines of hint at 22 - the chosen tier's two lines under them, then the
@@ -72,7 +70,6 @@ namespace Cryptforge.UI
         private const float TierRowGapBeforeMaps = 24f;
         private const float BottomMargin = 40f;
         private const float PreviewWidth = 280f;
-        private const float PreviewHeight = 236f;
         private const float TextLeft = 350f;
         private const float FitMargin = 16f;
         // The language toggle (docs/60 pass 2; the pause overlay has the other): in the title's band at its right, so the
@@ -94,6 +91,8 @@ namespace Cryptforge.UI
         private static readonly Color SelectedColour = new Color32(238, 191, 108, 255);
         private static readonly Color IdleColour = new Color32(190, 194, 208, 255);
         private static readonly Color LockedColour = new Color32(163, 167, 183, 255);
+        // A locked hero's bust stands in shadow, as on the arena's cards.
+        private static readonly Color LockedBust = new Color(.35f, .35f, .4f, 1f);
 
         // A line about each map, by floor number.
         private static string Flavour(int floorNumber) => floorNumber switch
@@ -164,6 +163,8 @@ namespace Cryptforge.UI
             public Text Role;
             public Text Weapon;
             public Text State;
+            // The roster's cards, by which its rows and lines are laid.
+            public int Count;
         }
 
         public bool IsOpen => _canvas != null && _canvas.activeSelf;
@@ -276,11 +277,11 @@ namespace Cryptforge.UI
             safe.AddComponent<SafeAreaFitter>();
 
             // Everything under the title stands down for the trial of the day's card, where there is one (MapChoiceView.Trial).
-            float tierTop = TrialShift + (heroRow ? HeroRowTop + HeroCardHeight + TierRowGapAfterHeroes : CardsTopWithoutHeroes);
+            float tierTop = TrialShift + (heroRow ? HeroRowTop + ChoicePageLayout.HeroesHeight(roster.Count) + TierRowGapAfterHeroes : CardsTopWithoutHeroes);
             float cardsTop = tierTop + TierCardHeight + TierDetailGap + TierDetailHeight + TierRowGapBeforeMaps;
             // Three maps, or five with docs/71 M3's new floors placed (the panel scales down to the safe area, FitToSafeArea).
             int maps = DescentStart.DeepestStartOf(_setup.PlacesNewFloors);
-            float height = cardsTop + maps * CardHeight + (maps - 1) * CardGap + BottomMargin;
+            float height = cardsTop + ChoicePageLayout.FloorsHeight(maps) + BottomMargin;
             _height = height;
             Image surface = Part(safe.transform, "Map Choice Surface");
             RectTransform surfaceRect = surface.rectTransform;
@@ -324,7 +325,7 @@ namespace Cryptforge.UI
             FloorDefinition floor = _setup.Encounters != null ? _setup.Encounters.Floor : null;
             for (int number = DescentStart.FirstFloor; number <= maps && floor != null; number++)
             {
-                AddCard(surface.transform, cardsTop, number, floor, arena, nameSource, descriptionSource, fallback);
+                AddCard(surface.transform, cardsTop, number, maps, floor, arena, nameSource, descriptionSource, fallback);
                 floor = _setup.Encounters.NextFloorOf(floor);
             }
             if (heroRow)
@@ -492,14 +493,19 @@ namespace Cryptforge.UI
                     ChoiceCardArtSet.Treatment look = selected ? _art.Tier(TierLook(card.Tier)) ?? _art.Climb : _art.Neutral;
                     // After the map cards' and the hero cards' slots, so each card breathes in its own phase.
                     _painter.Paint(_cards.Count + _heroCards.Count + i, card.Button, card.Name, card.Reward, null, look);
-                    // No crest on these cards: the gold clasp would stand above the card's top edge, into the hero row.
-                    Transform crest = card.Button.transform.Find(ChoiceCardPainter.CrestName);
-                    if (crest != null && crest.TryGetComponent(out Image crestImage))
-                        crestImage.enabled = false;
+                    HideCrest(card.Button);
                 }
             }
             if (_tierDetail != null)
                 _tierDetail.text = DescribeTier(SelectedTier, _setup.GearPowerFor(SelectedHero));
+        }
+
+        // No crest on a card with a row of heroes above it: the gold clasp would stand above the card's top edge, into that row.
+        private static void HideCrest(Button card)
+        {
+            Transform crest = card.transform.Find(ChoiceCardPainter.CrestName);
+            if (crest != null && crest.TryGetComponent(out Image image))
+                image.enabled = false;
         }
 
         // The run's choice cards' ladder for the tiers: Forged green, Tempered orange, Inferno red, Abyssal gold.
@@ -540,48 +546,45 @@ namespace Cryptforge.UI
         };
 
         // A hero's card in the row: the portrait in the card's well at the top, then its name (and the character's own
-        // name), its role, its weapon and its state. The row's cards share the surface's width.
+        // name), its role, its weapon and its state. A row's cards share the surface's width (ChoicePageLayout).
         private void AddHeroCard(Transform surface, HeroDefinition hero, int count, Text nameSource, Text descriptionSource,
             Font fallback)
         {
             int slot = _heroCards.Count;
-            float inner = SurfaceWidth - 2 * CardInset;
-            float width = (inner - (count - 1) * HeroCardGap) / count;
             var cardObject = new GameObject("Hero Card " + hero.Id, typeof(RectTransform), typeof(Image), typeof(Button));
             cardObject.layer = surface.gameObject.layer;
             var rect = (RectTransform)cardObject.transform;
             rect.SetParent(surface, false);
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(CardInset + slot * (width + HeroCardGap), -(HeroRowTop + TrialShift));
-            rect.sizeDelta = new Vector2(width, HeroCardHeight);
+            rect.anchoredPosition = new Vector2(CardInset + ChoicePageLayout.HeroLeft(slot, count),
+                -(HeroRowTop + TrialShift + ChoicePageLayout.HeroTop(slot, count)));
+            rect.sizeDelta = new Vector2(ChoicePageLayout.HeroWidth(count), HeroCardHeight);
             var frame = cardObject.GetComponent<Image>();
             var button = cardObject.GetComponent<Button>();
             button.targetGraphic = frame;
             button.onClick.AddListener(() => ChooseHero(slot));
 
             Image portrait = Part(rect, "Hero Portrait");
-            Place(portrait.rectTransform, 18f, 168f, 64f);
-            BustWell.Show(portrait, hero.Portrait, BustArt.Light(hero.Id), Color.white);
+            Place(portrait.rectTransform, ChoicePageLayout.Portrait);
 
-            // The name, role, weapon and state are written by RefreshHeroCards, in the language the game speaks.
+            // The bust, the name, role, weapon and state are set by RefreshHeroCards, the words in the language the game speaks.
             Text name = Label(rect, "Hero Name", nameSource, fallback, 38, TextAnchor.MiddleCenter);
-            Place(name.rectTransform, 196f, 66f, 20f);
+            Place(name.rectTransform, ChoicePageLayout.Name);
             name.supportRichText = true;
 
             Text role = Label(rect, "Hero Role", descriptionSource, fallback, 26, TextAnchor.MiddleCenter);
-            Place(role.rectTransform, 270f, 64f, 24f);
+            Place(role.rectTransform, ChoicePageLayout.Role(count));
 
             Text weapon = Label(rect, "Hero Weapon", descriptionSource, fallback, 26, TextAnchor.MiddleCenter);
-            Place(weapon.rectTransform, 336f, 32f, 20f);
+            Place(weapon.rectTransform, ChoicePageLayout.Weapon(count));
 
             Text state = Label(rect, "Hero State", descriptionSource, fallback, 26, TextAnchor.MiddleCenter);
-            Place(state.rectTransform, 370f, 36f, 16f);
 
             _heroCards.Add(new HeroCard
             {
                 Hero = hero, Button = button, Frame = frame, Portrait = portrait, Name = name, Role = role, Weapon = weapon,
-                State = state
+                State = state, Count = count
             });
         }
 
@@ -597,6 +600,9 @@ namespace Cryptforge.UI
                 HeroCard card = _heroCards[i];
                 bool playable = _isPlayable(card.Hero);
                 bool selected = card.Hero == SelectedHero;
+                BustWell.Show(card.Portrait, card.Hero.Portrait, BustArt.Light(card.Hero.Id), playable ? Color.white : LockedBust);
+                Place(card.State.rectTransform, ChoicePageLayout.State(card.Count, !playable));
+                card.Weapon.enabled = playable || ChoicePageLayout.HeroRows(card.Count) == 1;
                 string subtitle = HeroText.Subtitle(card.Hero);
                 card.Name.text = subtitle.Length > 0
                     ? Loc.Format("map.hero_name", "{0}\n<size=26>{1}</size>", HeroText.Name(card.Hero), subtitle)
@@ -625,6 +631,8 @@ namespace Cryptforge.UI
                     ChoiceCardArtSet.Treatment look = selected ? _art.Tier(UpgradeRarity.Gold) ?? _art.Climb : _art.Neutral;
                     // After the map cards' slots, so each card breathes in its own phase.
                     _painter.Paint(_cards.Count + i, card.Button, card.Name, card.Role, card.Portrait, look);
+                    if (ChoicePageLayout.HeroRow(i, card.Count) > 0)
+                        HideCrest(card.Button);
                 }
             }
         }
@@ -636,6 +644,8 @@ namespace Cryptforge.UI
             RefreshHeroCards();
         }
 
+        private static void Place(RectTransform rect, ChoicePageLayout.Band band) => Place(rect, band.Top, band.Height, band.Inset);
+
         // A rect across the card (inset on both sides) from top, this tall.
         private static void Place(RectTransform rect, float top, float height, float inset)
         {
@@ -646,10 +656,12 @@ namespace Cryptforge.UI
             rect.offsetMax = new Vector2(-inset, -top);
         }
 
-        private void AddCard(Transform surface, float cardsTop, int number, FloorDefinition floor, ArenaView arena,
+        private void AddCard(Transform surface, float cardsTop, int number, int maps, FloorDefinition floor, ArenaView arena,
             Text nameSource, Text descriptionSource, Font fallback)
         {
             int slot = _cards.Count;
+            float height = ChoicePageLayout.FloorCardHeight(maps);
+            float pictureHeight = ChoicePageLayout.FloorPictureHeight(maps);
             var cardObject = new GameObject("Map Card " + number.ToString(CultureInfo.InvariantCulture),
                 typeof(RectTransform), typeof(Image), typeof(Button));
             cardObject.layer = surface.gameObject.layer;
@@ -658,8 +670,8 @@ namespace Cryptforge.UI
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(.5f, 1f);
-            float top = cardsTop + slot * (CardHeight + CardGap);
-            rect.offsetMin = new Vector2(CardInset, -(top + CardHeight));
+            float top = cardsTop + slot * (height + ChoicePageLayout.FloorGap(maps));
+            rect.offsetMin = new Vector2(CardInset, -(top + height));
             rect.offsetMax = new Vector2(-CardInset, -top);
             // A map not yet reached on the chosen tier is shaded like a locked hero card and says how to open it (MapUnlock;
             // RefreshMapCards draws it as the tier stands).
@@ -673,8 +685,8 @@ namespace Cryptforge.UI
             previewRect.anchorMin = previewRect.anchorMax = new Vector2(0f, .5f);
             previewRect.pivot = new Vector2(0f, .5f);
             previewRect.anchoredPosition = new Vector2(CardInset, 0f);
-            previewRect.sizeDelta = new Vector2(PreviewWidth, PreviewHeight);
-            preview.sprite = Crop(PlateOf(floor, arena), PreviewWidth / PreviewHeight);
+            previewRect.sizeDelta = new Vector2(PreviewWidth, pictureHeight);
+            preview.sprite = Crop(PlateOf(floor, arena), PreviewWidth / pictureHeight);
             preview.color = preview.sprite != null ? Color.white : Swatch(floor.Theme);
             preview.enabled = true;
 
@@ -683,15 +695,15 @@ namespace Cryptforge.UI
             nameRect.anchorMin = new Vector2(0f, 1f);
             nameRect.anchorMax = new Vector2(1f, 1f);
             nameRect.pivot = new Vector2(.5f, 1f);
-            nameRect.offsetMin = new Vector2(TextLeft, -100f);
-            nameRect.offsetMax = new Vector2(-CardInset, -28f);
+            nameRect.offsetMin = new Vector2(TextLeft, -ChoicePageLayout.FloorNameFoot(maps));
+            nameRect.offsetMax = new Vector2(-CardInset, -ChoicePageLayout.FloorNameTop(maps));
 
             // The name and the description are written by RefreshMapCard, in the language the game speaks.
             Text description = Label(rect, "Map Description", descriptionSource, fallback, 30, TextAnchor.UpperLeft);
             RectTransform descriptionRect = description.rectTransform;
             descriptionRect.anchorMin = Vector2.zero;
             descriptionRect.anchorMax = Vector2.one;
-            descriptionRect.offsetMax = new Vector2(-CardInset, -112f);
+            descriptionRect.offsetMax = new Vector2(-CardInset, -ChoicePageLayout.FloorWordsTop(maps));
 
             // The locked line, worded as a locked hero's (PrototypeTextDefinition.HeroLockedFormat); empty while open.
             Text state = Label(rect, "Map State", descriptionSource, fallback, 28, TextAnchor.MiddleLeft);
@@ -699,8 +711,8 @@ namespace Cryptforge.UI
             stateRect.anchorMin = Vector2.zero;
             stateRect.anchorMax = new Vector2(1f, 0f);
             stateRect.pivot = new Vector2(.5f, 0f);
-            stateRect.offsetMin = new Vector2(TextLeft, 24f);
-            stateRect.offsetMax = new Vector2(-CardInset, 64f);
+            stateRect.offsetMin = new Vector2(TextLeft, ChoicePageLayout.FloorStateFoot(maps));
+            stateRect.offsetMax = new Vector2(-CardInset, ChoicePageLayout.FloorStateTop(maps));
             state.color = LockedColour;
 
             _cards.Add(button);
@@ -721,7 +733,7 @@ namespace Cryptforge.UI
         }
 
         // A map card as the chosen tier stands: its name and description, open, or shaded with its hint (the description
-        // giving up its bottom 44 units to that line), interactable only while open and the panel takes taps.
+        // giving up its foot to that line), interactable only while open and the panel takes taps.
         private void RefreshMapCard(int slot)
         {
             int number = _floors[slot];
@@ -731,7 +743,8 @@ namespace Cryptforge.UI
             _descriptions[slot].text = Describe(number, _setup.PlacesNewFloors);
             _cards[slot].GetComponent<Image>().color = open ? new Color(.2f, .17f, .22f, 1f) : new Color(.12f, .11f, .13f, 1f);
             RectTransform descriptionRect = _descriptions[slot].rectTransform;
-            descriptionRect.offsetMin = new Vector2(TextLeft, open ? 26f : 70f);
+            descriptionRect.offsetMin = new Vector2(TextLeft,
+                ChoicePageLayout.FloorWordsFoot(DescentStart.DeepestStartOf(_setup.PlacesNewFloors), open));
             PrototypeTextDefinition text = _setup.Text;
             string hint = MapUnlock.Hint(number);
             _mapStates[slot].text = open ? string.Empty

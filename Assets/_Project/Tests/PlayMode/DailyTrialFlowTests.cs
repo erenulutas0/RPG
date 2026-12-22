@@ -27,6 +27,8 @@ namespace Cryptforge.Tests
     public sealed class DailyTrialFlowTests
     {
         private const string ScenePath = "Assets/_Project/Scenes/Gameplay/Gameplay.unity";
+        // Floor 1's gate waits for its own time; its clock starts past it (AllSwitchesFlowTests).
+        private const string PastFloorOnesGate = "215";
 
         private CombatSetup _setup;
         private Language? _language;
@@ -243,6 +245,7 @@ namespace Cryptforge.Tests
         public IEnumerator AKilledTrialGoesOnAsTheTrialItWas()
         {
             File.WriteAllText(DevelopmentStart.ResumePath, "on");
+            File.WriteAllText(DevelopmentStart.FloorClockPath, PastFloorOnesGate);
             DayOf(TrialCatalogue.BorrowedBlades, TrialGoal.FellFoes);
             yield return Load();
             yield return StartTrial();
@@ -269,21 +272,11 @@ namespace Cryptforge.Tests
             Assert.That(_setup.Trials.Progress.Value, Is.EqualTo(value));
         }
 
+        // Floor 1 played through and walked out of, up to its checkpoint (FoundryRunDriver).
         private IEnumerator ClearTheFloor()
         {
-            float deadline = Time.realtimeSinceStartup + 60f;
-            while (Time.realtimeSinceStartup < deadline)
-            {
-                ChoicePrompt prompt = _setup.Choices.Current;
-                if (prompt != null && prompt.Kind == ChoiceKind.Checkpoint)
-                    yield break;
-                if (prompt != null)
-                    _setup.Choices.TrySelect(prompt, 0);
-                else if (!_setup.Encounters.IsInNonCombatRoom && PackTestUtility.AnyAlive(_setup.Encounters))
-                    PackTestUtility.KillWave(_setup.Encounters);
-                yield return null;
-            }
-            Assert.Fail($"Floor 1's gate was not reached; stopped in room {_setup.Encounters.RoomNumber}.");
+            FoundryRunDriver.HoldHero();
+            yield return FoundryRunDriver.ClearThroughTheGate(_setup, FoundryRunDriver.Hero);
         }
 
         // A trial's run is a run: its achievements are earned and its cleared floors unlock, the lent hero hers.
@@ -291,6 +284,7 @@ namespace Cryptforge.Tests
         public IEnumerator ATrialsRunCountsForWhatEveryRunCountsFor()
         {
             File.WriteAllText(DevelopmentStart.AchievementsPath, "on");
+            File.WriteAllText(DevelopmentStart.FloorClockPath, PastFloorOnesGate);
             DayOf(TrialCatalogue.EmberGuest);
             yield return Load();
             Assert.That(_setup.Profile.HasUnlockedHero(TrialCatalogue.Ilya), Is.False);

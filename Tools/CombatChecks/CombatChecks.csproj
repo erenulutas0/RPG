@@ -533,6 +533,9 @@
     <Compile Include="../../Assets/_Project/Tests/EditMode/BossBarkRuleTests.cs" />
     <Compile Include="../../Assets/_Project/Scripts/UI/BustLayout.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/BustLayoutTests.cs" />
+    <!-- The map choice with six heroes and five floors: where its cards stand and what their lines have room for. -->
+    <Compile Include="../../Assets/_Project/Scripts/UI/ChoicePageLayout.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/ChoicePageLayoutTests.cs" />
     <!-- Pure telemetry only: the Unity subfolder is compiled by Unity and UnityCompileCheck. -->
     <Compile Include="../../Assets/_Project/Scripts/Analytics/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/TelemetryJsonTests.cs" />

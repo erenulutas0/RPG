@@ -195,7 +195,7 @@ APK savings are against the 90.5 MB development APK. They do not add up exactly 
 | # | Change | Saving | Note |
 |---|---|---|---|
 | 10 | The release player itself | about -5.5 APK | Already so in `AndroidReleaseBuild`: `libunity` 4.98 MB against 9.38 in the AAB of 12-05; the rest is `libil2cpp`, an estimate |
-| 11 | Leave out `Resources/DevelopmentHeroes` while the heroes are switched off | -8.9 | Needs a build step that moves the folder aside and restores it. `ArenaScreen` loads the looks too, only with `arena-six.txt` |
+| 11 | ~~Leave out `Resources/DevelopmentHeroes` while the heroes are switched off~~ | - | Void since 2026-12-23: the four heroes ship (docs/95, decision 24) and the arena shows them |
 | 12 | Leave out floors 4-5 while `_placedNextFloor` is switched off | -11.7, memory -28.2 | Needs a build step that clears the reference and `PlatformMaterials`' two halls. No use if the floors ship |
 
 **Larger work, not now:** load each floor's enemies by itself (section 4; no APK gain); recolour enemies in a shader
@@ -212,6 +212,10 @@ LZ4 78.2, LZ4HC 71.1. LZ4HC costs no size and reads faster.
    install is about 121 MB too: **-17 MB on the phone, +30 MB to copy over**. It takes a Gradle/manifest
    post-process script; check that Swappy and the 16 KB alignment still pass (docs/61). For the full test phone this is
    the largest single gain that changes no pixel.
+   **Done after the owner's yes (docs/95, decision 26):** `AndroidLibraryPackaging` changes the two words in the generated
+   Gradle project; Run-UnityTests.ps1 and Check-Release.ps1 fail a build whose libraries are squeezed or not aligned to
+   16 KB. Unity's own loader finds them in the APK (read in libmain.so: the unpacked folder first, the bare name second).
+   Not yet started on a phone.
 2. `managedStrippingLevel` Android is 1 (Low). Medium may cut `libil2cpp` and the metadata; not measurable without a build,
    and it can strip types reached by reflection. Try after the art steps, with the whole PlayMode suite and a phone run.
 3. IL2CPP code generation is at its default (speed). "Smaller builds" may cut `libil2cpp`, at some frame time. Not measured.

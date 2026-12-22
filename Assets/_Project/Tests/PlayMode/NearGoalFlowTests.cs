@@ -54,9 +54,12 @@ namespace Cryptforge.Tests
             TestProfile.End();
         }
 
-        private IEnumerator Load(PlayerProfile seed = null, bool on = true, bool achievements = false, int completedRuns = 0)
+        private IEnumerator Load(PlayerProfile seed = null, bool on = true, bool achievements = false, int completedRuns = 0,
+            bool foundry = false)
         {
             TestProfile.Begin(seed);
+            if (foundry)
+                File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             if (on)
                 File.WriteAllText(DevelopmentStart.GoalsPath, "on");
             if (achievements)
@@ -138,7 +141,8 @@ namespace Cryptforge.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator AnUnlockTheRunWonLeadsAndIsCelebrated()
         {
-            yield return Load();
+            // The map players play: the clear alone opens Ilya there, the legacy hall asks for her Staff too.
+            yield return Load(foundry: true);
             _setup.Profile.RecordFloorCleared(1);
             _setup.UnlockHeroesForTheFoundry();
             yield return End(Shortest, 25);

@@ -1257,9 +1257,11 @@ namespace Cryptforge.Core
         {
             if (string.IsNullOrEmpty(itemId))
                 return string.Empty;
-            for (int i = 0; _weapons != null && i < _weapons.Length; i++)
-                if (_weapons[i] != null && _weapons[i].Id == itemId)
-                    return _weapons[i].DisplayName;
+            // Every hero's own weapon: the scene's three and the roster's (the Saw, the Mortar, the Bow).
+            WeaponDefinition[] weapons = _weapons != null ? ShippedWeapons() : Array.Empty<WeaponDefinition>();
+            for (int i = 0; i < weapons.Length; i++)
+                if (weapons[i] != null && weapons[i].Id == itemId)
+                    return weapons[i].DisplayName;
             for (int i = 0; _economy != null && i < _economy.ItemCount; i++)
             {
                 ItemDefinition item = _economy.ItemAt(i);
