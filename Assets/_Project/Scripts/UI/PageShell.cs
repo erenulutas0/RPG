@@ -82,6 +82,9 @@ namespace Cryptforge.UI
             content.anchorMin = new Vector2(0f, 1f);
             content.anchorMax = Vector2.one;
             content.pivot = new Vector2(.5f, 1f);
+            // A new RectTransform is 100 wider and taller than its anchors: a label measured before the list has its length would
+            // wrap later than it is drawn.
+            content.sizeDelta = Vector2.zero;
             var scroll = viewport.GetComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.viewport = (RectTransform)viewport.transform;

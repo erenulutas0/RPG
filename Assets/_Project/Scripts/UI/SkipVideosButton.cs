@@ -122,11 +122,14 @@ namespace Cryptforge.UI
             Loc.Changed -= Refresh;
         }
 
-        // The owning view's input gate: its delay after opening.
+        // The owning view's input gate: its delay after opening. Hidden, the button asks the store nothing (OnEnable reads it as it
+        // is shown): under the settings page's question the player's data has just been deleted, and to ask the store who owns
+        // what builds it and the telemetry anew, which write their files back.
         public void SetInputEnabled(bool enabled)
         {
             _inputEnabled = enabled;
-            Refresh();
+            if (isActiveAndEnabled)
+                Refresh();
         }
 
         public void Refresh()

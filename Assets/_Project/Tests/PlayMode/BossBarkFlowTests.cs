@@ -11,6 +11,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Cryptforge.Tests
@@ -152,6 +153,7 @@ namespace Cryptforge.Tests
         public IEnumerator TheWardenBarksAsItWalksOutAtEachPhasesFirstMarkAndAsItFalls()
         {
             yield return Load("floor_gate_boss_proof");
+            StandAPhonesHeight();
             yield return Until(() => _bark.SpawnsSaid > 0, 30f);
             Assert.That(_bark.SpawnsSaid, Is.EqualTo(1), "It speaks as it walks out of the gate.");
             Assert.That(_bark.LastMoment, Is.EqualTo(BarkMoment.Spawn));
@@ -204,6 +206,14 @@ namespace Cryptforge.Tests
             Assert.That(_bark.ShownAlpha, Is.GreaterThan(.9f), "Where it fell.");
             Assert.That(_overMark, Is.Empty, string.Join("\n", _overMark));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every canvas as high as a phone's, whatever window the tests run in: a batch run's is landscape, where canvases scaled by
+        // width are half a phone's height, the HUD's top and bottom panels lie over one another and no band is free between them.
+        private static void StandAPhonesHeight()
+        {
+            foreach (CanvasScaler scaler in Object.FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                scaler.matchWidthOrHeight = 1f;
         }
 
         // docs/90: the bust and its words stand whole on the screen in one of its corners, off the HUD's panels, the boss's bar
