@@ -18,6 +18,12 @@ does (`LootRule`), and the model reads them so.
 **A fix found on the way.** Today's floor-3 boss is Rootmother Myrr, and `GearEconomyResearch` did not count it as a boss (`bosses_f3` was 0
 since Myrr shipped). It does now. So today's income, re-measured here, pays floor 3's boss drops; the 2026-11-16 file predates Myrr.
 
+> **Read again on 2026-12-23**, with docs/82's softer gate bosses and floor 1's pit at half its harm (`income-five-floors-2026-12-23.csv`,
+> beside the same read on the game before them, seeds 1-100). **The pace holds: gold an hour moves by 2-3 %** (careful 1,896 to 1,841, first-card
+> 1,907 to 1,855, clumsy 1,874 to 1,837). The clumsy win more often and stay longer: 542 gold a run (425) in 17.7 minutes (13.6), so set +9
+> takes them 124 runs in place of 160 and the same 36 days. The auto-farmer, who presses nothing, now earns 1,571 an hour (1,301), still 15 %
+> under a player. The tables below are the first read.
+
 ## Income a run and an hour (mean, Forged)
 
 | Cohort | Climb | Completed | Minutes a run | Gold a run | Gold an hour | Ember | Quicksilver | Spore | Deep | Forge Seal | Hammer | Items |
