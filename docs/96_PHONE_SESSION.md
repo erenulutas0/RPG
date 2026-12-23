@@ -11,6 +11,7 @@ Sırayla gidiyoruz; her adımdan önce ne yapacağımı söyleyip onayını alı
 1. **Açılıyor mu?** Yeni sürüm telefonda daha az yer kaplasın diye paketleme değişti. Bir kez açılması yeter.
 2. **Bir tırmanış oyna: en az bir kapıdan aşağı in, sonraki katta uygulamayı kapat, yeniden aç.** "Kaldığın yerden devam" sorusu geliyor mu, son kapıdan sonraki katın başından sürüyor mu?
 3. **Yeni kahramanlardan biriyle oyna.** Yetenekleri ekranda anlaşılıyor mu? Kahraman seçimindeki iki sıra rahat mı?
+   Kapı patronları artık daha uzun dayanıyor ama daha hafif vuruyor: dövüş sıkıyor mu, fazla mı kolay?
 4. **Yeni oyuncu ipuçları.** Profilini bozmadan bir kez "yeni oyuncu" gibi açacağım. İpuçları yolunda mı, fazla mı?
 5. **Savaş ekranının okunaklı hali.** Önce şimdiki, sonra yenisi. Hangisi?
 6. **Sesler.** Beş dakika dinle: hoparlörle, sonra kulaklıkla. Rahatsız eden ya da duyulmayan var mı?
@@ -24,10 +25,11 @@ Sırayla gidiyoruz; her adımdan önce ne yapacağımı söyleyip onayını alı
 | 1 | docs/84 6.1, docs/95 (26) | install, one cold start | the start's seconds (`am start -W`), the app's size in the phone's settings (116 MB for the build it has now; about 139 for this one with all the new art, 156 without the change) | `AndroidLibraryPackaging` goes back to `useLegacyPackaging true`; nothing else hangs on it |
 | 2 | docs/75 section 15, docs/95 (10) | as shipped, no file | the offer's words fit; gold and cards as they were at the last gate, the floor after it from its start (closed before the first gate, no offer comes) | `resume.txt` "off" on the phone, the telemetry pulled |
 | 3 | docs/69 11.3, 12, 14; docs/90 | no file: a development build opens every hero | the Bastion's 64-texel body beside the others' 100; the Barrage's three impacts read as three; whether the throw should follow the stick | notes for the art and for `HeroKitView` |
+| 3 | docs/82 section 9.8, docs/95 (20) | as shipped | the gate fights' seconds from the telemetry (45-61 are meant for a careful player); whether the owner finds one long or toothless | the gates' numbers are the five floors' assets; floor 1's pit is one line |
 | 4 | docs/95 (12) | `first-run.txt` with `new 1` (another text, `new 2`, plays it again); the owner's profile stays as it is | a hint over a finger, a hint too late | - |
 | 5 | docs/95 (11), the audit of 2026-12-17 | `hud-clear.txt` with `on`, the scene opened again | the owner's pick | on: `HudClear()` becomes `Shipped`; its texts are in the approval lists |
 | 6 | docs/85, docs/95 (19) | `sound.txt` with `on` | each sound by its name in `SoundBook`; levels are one number each | on: `Sound()` becomes `Shipped` |
-| 7 | docs/84 section 5 row 1, docs/95 (25) | a second build with the enemies in ASTC 5x5, installed over the first with `-r`: `Cryptforge-Prototype-8f168b05-astc5.apk`, 133,142,834 bytes, SHA-256 `2EF6EDA5...2CEDBF`, the same code as `-8f168b05.apk` | the same crowd and each boss, both builds; 5.7 MB of APK (measured) and 17 MB of memory (counted) are the gain | stay with 4x4 |
+| 7 | docs/84 section 5 row 1, docs/95 (25) | a second build with the enemies in ASTC 5x5, installed over the first with `-r`: `Cryptforge-Prototype-8f168b05-astc5.apk`, 133,142,834 bytes, SHA-256 `2EF6EDA5...2CEDBF`, the same code as `-8f168b05.apk` (from before the softer bosses; the pictures are today's) | the same crowd and each boss, both builds; 5.7 MB of APK (measured) and 17 MB of memory (counted) are the gain | stay with 4x4 |
 | 8 | docs/23, "Floors 4-5 and their gate bosses" | as shipped now; that checklist's steps 3 and 4 | its rows | - |
 | all | docs/86 section 3 | rows 5, 1, 3, 9 and 6 on the way, five minutes | each verdict | - |
 
