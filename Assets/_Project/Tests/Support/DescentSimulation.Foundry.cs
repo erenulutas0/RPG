@@ -232,15 +232,14 @@ namespace Cryptforge.Tests
             Next = FoundryFloorTwo()
         };
 
-        // Floor_EmberHalls' _foundryGateHealthShare, _foundryGateBlowScale and _foundryGateWeaponScale since the weapon
-        // roster shipped with its companions (docs/63 section 18.6): the Forge Warden at share 10, its slam and its hammer
-        // by the share the open catalogue measured over this one, 8.5 / 10 (0.85 as a float, WeaponRosterResearch's own) -
-        // docs/63 section 17.8's C4, the cost-neutral gate fight (the fight longer, its harm the same), confirmed on
-        // 19201-22400. WardenRule.GateHealthShare keeps the measured 8.5: the rule's share where a floor sets none, the
-        // research's `legacy` and `roster-pre-c4` (GatesBeforeC4), and the numerator of its scales.
-        public const float FloorOneGateShare = 10f;
-        public const float FloorOneGateBlowScale = WardenRule.GateHealthShare / FloorOneGateShare;
-        public const float FloorOneGateWeaponScale = WardenRule.GateHealthShare / FloorOneGateShare;
+        // Floor_EmberHalls' _foundryGateHealthShare, _foundryGateBlowScale and _foundryGateWeaponScale since docs/82 section 9
+        // (its g3h, first docs/70 section 7's): the Forge Warden at share 15, its slam and its hammer at 0.4, so that every
+        // hero's careful fight stands in 45-65 s and the longer fight does not cost more. The gate before it, docs/63 section
+        // 18.6's 10 with both at 0.85, is GatesBeforeSoftBosses'. WardenRule.GateHealthShare keeps the measured 8.5: the
+        // rule's share where a floor sets none, and the research's `legacy` and `roster-pre-c4` (GatesBeforeC4).
+        public const float FloorOneGateShare = 15f;
+        public const float FloorOneGateBlowScale = .4f;
+        public const float FloorOneGateWeaponScale = .4f;
 
         // Data/Floors/Floor_QuicksilverVaults.asset, the climb's floor 2, as the foundry plays it: the Descent's floor 2
         // (QuicksilverVaults) - three halls, the Deep Forge, the Sentry Hall and the Warden's Vault, whose Glass Regent walks
@@ -248,8 +247,9 @@ namespace Cryptforge.Tests
         // enemy damage, +50% gold), none of V0.1's surges or extra elite, and floor 1's gate time: the gate holds for the
         // floor's clock to read 210 s (docs/47, built 2026-11-11; before it the gate opened as its room cleared).
         // Its gate boss's share and scales are its own (FloorTwoGateShare, FloorTwoGateBlowScale and FloorTwoGateWeaponScale,
-        // the asset's): the Regent at 11 with its lane and its rod x 7 / 11 since docs/63 section 18.6, at 7.0
-        // (FloorTwoRegentShare) unscaled from 2026-11-12, the Forge Warden's 8.5 / 1.4 (FloorTwoWardenShare) before.
+        // the asset's): the Regent at 13.5 with its lane and its rod at 0.36 since docs/82 section 9, at 11 and 7 / 11 since
+        // docs/63 section 18.6, at 7.0 (FloorTwoRegentShare) unscaled from 2026-11-12, the Forge Warden's 8.5 / 1.4
+        // (FloorTwoWardenShare) before.
         public static FoundryFloor FoundryFloorTwo() => new FoundryFloor
         {
             Id = "floor_quicksilver_vaults",
@@ -273,7 +273,8 @@ namespace Cryptforge.Tests
         // horde roles with the Pollen Wraith in the Mite's (since 2026-11-17: the Mite reskinned, PollenWraith), no modifier,
         // none of V0.1's surges or extra elite, the gate held for the floor's clock to read 180 s (FloorThreeGateSeconds),
         // and the finale below it. Its gate boss, Rootmother Myrr since 2026-11-25 (docs/64), walks out at the floor's own
-        // share (FloorThreeGateShare), set to keep her fight in docs/40 section 9.6's 45-65 s.
+        // share and scales (FloorThreeGateShare, FloorThreeGateBlowScale, FloorThreeGateWeaponScale), set to keep her fight in
+        // docs/40 section 9.6's 45-65 s.
         public static FoundryFloor FoundryFloorThree() => new FoundryFloor
         {
             Id = "floor_gloam_gardens",
@@ -283,24 +284,24 @@ namespace Cryptforge.Tests
             FloorNumber = 3,
             GateNotBeforeSeconds = FloorThreeGateSeconds,
             GateHealthShare = FloorThreeGateShare,
+            GateBlowScale = FloorThreeGateBlowScale,
+            GateWeaponScale = FloorThreeGateWeaponScale,
             Next = FoundryFinale()
         };
 
         // Floor_QuicksilverVaults' _foundryGateHealthShare: the Glass Regent walks out with this share of its authored 300
-        // (times the climb's x1.4 and the run's difficulty), WardenRule.GateHealthShareOn - 11 since the weapon roster
-        // shipped with its companions (docs/63 section 18.6), with its _foundryGateBlowScale and _foundryGateWeaponScale at
-        // the share the open catalogue measured over this one, 7 / 11 (0.6363636 as a float, WeaponRosterResearch's own):
-        // docs/63 section 18's C5a on top of C4, the careful Regent fight back in docs/41's 45-65 s at the same harm,
-        // confirmed on 25601-28800.
-        public const float FloorTwoGateShare = 11f;
-        public const float FloorTwoGateBlowScale = FloorTwoRegentShare / FloorTwoGateShare;
-        public const float FloorTwoGateWeaponScale = FloorTwoRegentShare / FloorTwoGateShare;
+        // (times the climb's x1.4 and the run's difficulty), WardenRule.GateHealthShareOn - 13.5 since docs/82 section 9, with
+        // its _foundryGateBlowScale and _foundryGateWeaponScale at 0.36. Before it docs/63 section 18.6's C5a: 11 with both at
+        // 7 / 11 (GatesBeforeSoftBosses).
+        public const float FloorTwoGateShare = 13.5f;
+        public const float FloorTwoGateBlowScale = .36f;
+        public const float FloorTwoGateWeaponScale = .36f;
 
         // The Glass Regent's share as docs/50 round 2 measured it on the open catalogue, unscaled - the floor's own from
         // 2026-11-12 until docs/63 section 18.6. Seeds 201-400 (VaultsEnemiesResearch, typical hands): careful P50 49 / 46 s,
         // 69 % / 60 % of the fights in 45-65 s, against the Forge Warden's 50 / 46 at its 8.5 / 1.4 (FloorTwoWardenShare):
-        // the lead's decision 2026-11-12. The research's `legacy` and `roster-pre-c4` play it (GatesBeforeC4), and floor 2's
-        // scales are taken against it, as floor 1's against WardenRule.GateHealthShare.
+        // the lead's decision 2026-11-12. The research's `legacy` and `roster-pre-c4` play it (GatesBeforeC4), and the
+        // research's gate words take floor 2's scales against it, as floor 1's against WardenRule.GateHealthShare.
         public const float FloorTwoRegentShare = 7f;
 
         // The Forge Warden's share on floor 2 before the Regent (docs/41, status 2026-11-10 later): 8.5 / 1.4, the climb's
@@ -308,10 +309,16 @@ namespace Cryptforge.Tests
         public const float FloorTwoWardenShare = 6.071429f;
 
         // Floor_GloamGardens' _foundryGateHealthShare: Rootmother Myrr at floor 3's tier walks out with this share of her
-        // authored 300 (times ClimbScaling's x1.96 and x1.15 and the run's difficulty), WardenRule.GateHealthShareOn. docs/64
-        // section 10's candidate `mr:share=4.7:sap=0`, confirmed on seeds 18001-19200 against the Forge Warden (section 15):
-        // the careful pilot's gate fight P50 61.9 / 59.2 s, about 2 s over the Warden's at its own share.
-        public const float FloorThreeGateShare = 4.7f;
+        // authored 300 (times ClimbScaling's x1.96 and x1.15 and the run's difficulty), WardenRule.GateHealthShareOn - 7.2
+        // since docs/82 section 9, with her roots and her hook at 0.46 (_foundryGateBlowScale, _foundryGateWeaponScale).
+        public const float FloorThreeGateShare = 7.2f;
+        public const float FloorThreeGateBlowScale = .46f;
+        public const float FloorThreeGateWeaponScale = .46f;
+
+        // Her share before it, unscaled: docs/64 section 10's candidate `mr:share=4.7:sap=0`, confirmed on seeds 18001-19200
+        // against the Forge Warden (section 15): the careful pilot's gate fight P50 61.9 / 59.2 s, about 2 s over the Warden's
+        // at its own share. GatesBeforeSoftBosses plays it, and the research's gate words take floor 3's scales against it.
+        public const float FloorThreeMyrrShare = 4.7f;
 
         // The Forge Warden's share on floor 3 before Myrr (FoundryLevers.GloamWarden puts it back): 11.5 times its authored
         // 300 against floor 1's and floor 2's 8.5 (11.5 / (1.96 x 1.15)). docs/48's status 2026-11-12 (ThirdFloorResearch,
@@ -339,18 +346,18 @@ namespace Cryptforge.Tests
             // More combat halls after the floor's last, copies of its second and third halls in turn.
             public int ExtraHalls;
             // The gate boss's health against its authored on floor 1 (WardenRule.GateHealthShareOn of Floor_EmberHalls' own,
-            // FloorOneGateShare: 10 since docs/63 section 18.6, WardenRule.GateHealthShare's 8.5 before). A floor after the
-            // first plays its own (FoundryFloor.GateHealthShare), or LaterWardenHealthShare below.
+            // FloorOneGateShare). A floor after the first plays its own (FoundryFloor.GateHealthShare), or
+            // LaterWardenHealthShare below.
             public float WardenHealthShare = FloorOneGateShare;
             // The gate boss's blow against its rule's on floor 1 (WardenRule.GateBlowScaleOn of Floor_EmberHalls' own,
-            // FloorOneGateBlowScale: the slam at 0.85 of WardenRule.HeroShare since docs/63 section 18.6, 1 before);
+            // FloorOneGateBlowScale: the slam at 0.4 of WardenRule.HeroShare since docs/82 section 9);
             // WardenSlamService and the slam below take the blow through WardenRule.BlowShare. A floor after the first plays
             // its own (FoundryFloor.GateBlowScale, LaterFloorLevers). docs/63 section 17's cost-neutral fight: the share up,
             // the blow down by the old share over the new.
             public float WardenBlowScale = FloorOneGateBlowScale;
             // The gate boss's own weapon on floor 1 - the Warden's hammer - against its authored damage, hardened by the floor
             // and the run as every enemy's (WardenRule.GateWeaponMultiplier, as EncounterController.SpawnWave hardens it;
-            // Floor_EmberHalls' own, FloorOneGateWeaponScale: 0.85 since docs/63 section 18.6, 1 before). docs/63 section
+            // Floor_EmberHalls' own, FloorOneGateWeaponScale: 0.4 since docs/82 section 9). docs/63 section
             // 17.3: with the blow, the boss's harm a second scaled as a whole. A floor after the first plays its own
             // (FoundryFloor.GateWeaponScale, LaterFloorLevers; the research's RegentWeaponScale and MyrrWeaponScale set
             // floors 2 and 3).
@@ -563,8 +570,8 @@ namespace Cryptforge.Tests
             // PitEruptionService does. True (research, for a comparison on the same seeds) is the clock before: the warning
             // kept its progress through the stop and came back part-spent (StepPit).
             public bool PitWarningHeldThroughStop;
-            // docs/77 section 4 (docs/73 task 58), research: floor 1's spill - its warning and what it takes from the hero -
-            // through the clock the scene steps (PitEruptionClock.Tuning). As built by default.
+            // docs/77 section 4 (docs/73 task 58): floor 1's spill - its warning and what it takes from the hero - through the
+            // clock the scene steps (PitEruptionClock.Tuning). The game's own by default; research sets another.
             public PitEruptionTuning PitFloorOne = PitEruptionRule.FloorOne;
             // docs/77 section 4, research: the weapon the pilot passes over whenever a card offers it (null, none): it takes
             // the best of the other cards, by its cohort's own order.
@@ -3039,10 +3046,13 @@ namespace Cryptforge.Tests
                     (GateMarked || !GateHoldsWeaponFor(_levers.WardenGuardOpenSeconds)))
                     context = new DamageContext(context.Amount * _levers.WardenGuardShare, context.Source, context.IsCritical);
                 DamageSource source = _source;
-                // docs/82 (research): a docs/69 hero's skills on a gate boss at its kit's share; 1 as built, untouched.
+                // docs/82: a docs/69 hero's skills on a gate boss at its kit's share (the Beaconkeeper's 0.75; 1, untouched, for
+                // the others), through the body the scene's AbilityController takes it through - but where a research lever
+                // named this skill's own (KitSkillHit).
                 if (foe.GateBoss && _kit != null && _kit.SkillsBossShare != 1f &&
-                    (source == DamageSource.Ability || source == DamageSource.Skill))
-                    context = new DamageContext(ScaleOf(context.Amount, _kit.SkillsBossShare), context.Source, context.IsCritical);
+                    (source == DamageSource.Ability || (source == DamageSource.Skill && !_kitSkillShareTaken)))
+                    context = new DamageContext(BeaconkeeperRule.OnGateBoss(context.Amount, true, _kit.SkillsBossShare), context.Source,
+                        context.IsCritical);
                 FoundryWeaponWork striking = source == DamageSource.Weapon ? _striking : null;
                 if (striking != null && striking.Id == DaggersId && foe.GateBoss && _levers.DaggersWardenDamage != 1f)
                     context = new DamageContext(ScaleOf(context.Amount, _levers.DaggersWardenDamage), context.Source, context.IsCritical);

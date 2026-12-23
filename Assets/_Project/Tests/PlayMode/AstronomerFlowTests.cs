@@ -386,8 +386,8 @@ namespace Cryptforge.Tests
                     "Not before the light has rested its dwell.");
                 Assert.That(strikes[strikes.Count - 1],
                     Is.EqualTo(AstronomerRule.BeamDamage(hero.Maximum, AstronomerRule.BeamShare, warden.BlowScale)).Within(1e-3f),
-                    "12 % of its maximum.");
-                Assert.That(warden.BlowScale, Is.EqualTo(1f));
+                    "12 % of its maximum, at the floor's blow scale.");
+                Assert.That(warden.BlowScale, Is.EqualTo(setup.Encounters.Floor.FoundryGateBlowScale).And.GreaterThan(0f));
             }
             Assert.That(struck, Is.True, "Standing in the light, the hero is struck.");
             yield return HoldAt(setup, hero, NorthX, NorthY, () => passes > 0 && lastPass == LensPassOutcome.Struck, 5f);

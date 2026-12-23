@@ -197,8 +197,8 @@ namespace Cryptforge.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
-        // Scatter Shot: every enemy within 3 struck for 25 (scaled) and slowed 50 % for 2 s - the gate boss 25 % - one outside
-        // untouched; the ochre ring shown.
+        // Scatter Shot: every enemy within 3 struck for 25 (scaled; the gate boss its share, SkillsBossShare) and slowed 50 % for
+        // 2 s - the gate boss 25 % - one outside untouched; the ochre ring shown.
         [UnityTest, Timeout(90000)]
         public IEnumerator ScatterShotStrikesAndSlowsTheRingTheGateBossHalf()
         {
@@ -210,7 +210,8 @@ namespace Cryptforge.Tests
             Assert.That(_ability.TryUse(3), Is.True);
             float damage = Scaled(BeaconkeeperRule.ScatterDamage);
             for (int i = 0; i < 3; i++)
-                Assert.That(1000f - dummies[i].Current, Is.EqualTo(damage).Within(1e-3f), "within 3: " + dummies[i].name);
+                Assert.That(1000f - dummies[i].Current, Is.EqualTo(i == 2 ? damage * BeaconkeeperRule.SkillsBossShare : damage).Within(1e-3f),
+                    "within 3: " + dummies[i].name);
             Assert.That(dummies[3].Current, Is.EqualTo(1000f), "3.5 is outside");
             Assert.That(dummies[0].GetComponent<SlowStatus>().Current, Is.EqualTo(BeaconkeeperRule.ScatterSlow));
             Assert.That(dummies[1].GetComponent<SlowStatus>().Current, Is.EqualTo(BeaconkeeperRule.ScatterSlow));

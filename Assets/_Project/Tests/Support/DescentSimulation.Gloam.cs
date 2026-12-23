@@ -94,7 +94,12 @@ namespace Cryptforge.Tests
             // Floor 2 is VaultsChain's own copy (Reshaped), so its next floor can be set without touching another chain.
             FoundryFloor shaped = three.Reshaped(rooms, three.Kinds);
             if (levers.GloamWarden)
+            {
+                // With its own slam and hammer, as it stood here before Myrr.
                 shaped.GateHealthShare = FloorThreeWardenShare;
+                shaped.GateBlowScale = 0f;
+                shaped.GateWeaponScale = 0f;
+            }
             else if (levers.MyrrHealthShare > 0f)
                 shaped.GateHealthShare = levers.MyrrHealthShare;
             if (levers.MyrrBlowScale > 0f)

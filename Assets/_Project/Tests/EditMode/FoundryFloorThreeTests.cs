@@ -93,7 +93,8 @@ namespace Cryptforge.Tests
 
         // Floor 3's gate boss is the first the climb's boss growth reaches (ClimbScaling.Boss(3), x1.15): her authored 300
         // times x1.96, x1.15, the floor's own share and the run's difficulty, through the scene's WardenRule.GateHealthShareOn.
-        // Rootmother Myrr since 2026-11-25 (docs/64) at 4.7; the Forge Warden's 5.102041 before (FloorThreeWardenShare).
+        // Rootmother Myrr since 2026-11-25 (docs/64), at 4.7 until docs/82's softer gates; the Forge Warden's 5.102041 before
+        // (FloorThreeWardenShare).
         [Test]
         public void FloorThreesGateBossTakesTheBossGrowthAndItsOwnShare()
         {
@@ -101,8 +102,8 @@ namespace Cryptforge.Tests
             float share = DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), three).WardenHealthShare;
             Assert.That(share, Is.EqualTo(WardenRule.GateHealthShareOn(three.GateHealthShare)));
             Assert.That(share, Is.EqualTo(DescentSimulation.FloorThreeGateShare));
-            Assert.That(share, Is.EqualTo(4.7f), "docs/64 section 15's confirmed share");
-            Assert.That(share, Is.LessThan(DescentSimulation.FloorThreeWardenShare), "her fight's seconds taken back (docs/64 section 10)");
+            Assert.That(DescentSimulation.FloorThreeMyrrShare, Is.LessThan(DescentSimulation.FloorThreeWardenShare).And.LessThan(share),
+                "her fight's seconds taken back (docs/64 section 10), then given a longer, softer one (docs/82)");
             Assert.That(ClimbScaling.Boss(3), Is.EqualTo(ClimbScaling.BossGrowth));
             Assert.That(ClimbScaling.Boss(2), Is.EqualTo(1f), "floor 2's gate boss has none");
         }

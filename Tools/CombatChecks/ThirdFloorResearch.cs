@@ -56,6 +56,12 @@ namespace Cryptforge.Tests
             DescentSimulation.FoundryFloor one = DescentSimulation.FoundryFloorOne();
             DescentSimulation.FoundryFloor three = one.Next.Next;
             three.GateHealthShare = option.Share;
+            // A share of its own is read with the rule's own blow and weapon, as docs/48 read them.
+            if (option.Share != DescentSimulation.FloorThreeGateShare)
+            {
+                three.GateBlowScale = 0f;
+                three.GateWeaponScale = 0f;
+            }
             three.GateNotBeforeSeconds = option.Gate;
             return one;
         }

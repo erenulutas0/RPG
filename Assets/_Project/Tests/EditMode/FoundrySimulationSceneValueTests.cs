@@ -575,17 +575,16 @@ namespace Cryptforge.Tests
             Assert.That(asset.FoundryHallSurges, Is.EqualTo(FoundryBatch.Shipped().HallSurges));
             Assert.That(asset.FoundryExtraElites, Is.EqualTo(FoundryBatch.Shipped().ExtraElites));
             Assert.That(asset.FoundryGateNotBeforeSeconds, Is.EqualTo(FoundryBatch.Shipped().GateNotBeforeSeconds));
-            // docs/63 section 18.6: the Forge Warden at share 10 with its slam and its hammer x 8.5 / 10 - section 17.8's C4,
-            // shipped with the roster - as the simulation's floor-1 levers play it, through the scene's own readings.
+            // docs/82 section 9.7: the Forge Warden's share with its slam's and its hammer's scales, as the simulation's floor-1
+            // levers play them, through the scene's own readings.
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.FloorOneGateShare));
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(10f), "docs/63 section 17.8's confirmed share");
             Assert.That(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare), Is.EqualTo(FoundryBatch.Shipped().WardenHealthShare));
             // docs/63 section 17: its gate boss's blow scale is the simulation's floor-1 lever, as WardenSlamService reads it
-            // through WardenRule.GateBlowScaleOn - the float the research's "~f1=10:blow" took, 8.5 / 10, bit for bit.
-            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(WardenRule.GateHealthShare / 10f), "the slam at 0.85 of WardenRule.HeroShare");
+            // through WardenRule.GateBlowScaleOn.
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(DescentSimulation.FloorOneGateBlowScale), "the slam");
             Assert.That(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale), Is.EqualTo(FoundryBatch.Shipped().WardenBlowScale));
             // ...and its own weapon's (section 17.3), as EncounterController.SpawnWave reads it through WardenRule.GateWeaponScaleOn.
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(WardenRule.GateHealthShare / 10f), "the hammer at 0.85");
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.FloorOneGateWeaponScale), "the hammer");
             Assert.That(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale), Is.EqualTo(FoundryBatch.Shipped().WardenWeaponScale));
         }
 
@@ -623,22 +622,17 @@ namespace Cryptforge.Tests
             int firstElite = System.Array.IndexOf(DescentSimulation.FoundryFloorOne().Kinds, RoomKind.Elite);
             Assert.That(first.RoomAt(firstElite).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_grunt_captain"));
 
-            // Its gate boss's share is the floor's own - 11 since docs/63 section 18.6 (C5a, shipped with the roster on top of
-            // C4; the Regent's 7.0 from the lead's decisions 2026-11-12, the Warden's 8.5 / 1.4 before) - and the
-            // simulation's floor 2 plays the asset's (LaterFloorLevers, through the scene's WardenRule.GateHealthShareOn).
+            // Its gate boss's share is the floor's own (docs/82 section 9.7), and the simulation's floor 2 plays the asset's
+            // (LaterFloorLevers, through the scene's WardenRule.GateHealthShareOn).
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.FloorTwoGateShare));
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(11f), "docs/63 section 18's confirmed share");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
-            // docs/63 section 17: the Regent's blow scale is the floor's own - its lane and its rod x 7 / 11, the float the
-            // research's "~f2=11:blow:weapon" took, bit for bit - and the simulation's floor 2 plays the asset's through the
-            // scene's WardenRule.GateBlowScaleOn and GateWeaponScaleOn.
+            // docs/63 section 17: the Regent's blow scale is the floor's own - its lane and its rod - and the simulation's floor
+            // 2 plays the asset's through the scene's WardenRule.GateBlowScaleOn and GateWeaponScaleOn.
             Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(DescentSimulation.FloorTwoGateBlowScale));
-            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(7f / 11f), "the lane at 7 / 11 of RegentRule.LaneShare");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
                 Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
             Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.FloorTwoGateWeaponScale));
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(7f / 11f), "the Glass Rod at 7 / 11");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenWeaponScale,
                 Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), DescentSimulation.GloamChain(FoundryBatch.Shipped()).Next).WardenBlowScale,
@@ -684,7 +678,7 @@ namespace Cryptforge.Tests
             Assert.That(asset.EnemyDamageMultiplier, Is.EqualTo(ClimbScaling.Damage(3)).Within(1e-5f));
 
             // Its gate boss: Rootmother Myrr since 2026-11-25 (docs/64 sections 15-16) - floor 1's is the Forge Warden, floor
-            // 2's the Glass Regent - two Cinder Mites beside her, at the floor's own share, 4.7.
+            // 2's the Glass Regent - two Cinder Mites beside her, at the floor's own share.
             int boss = System.Array.IndexOf(floor.Kinds, RoomKind.Boss);
             Assert.That(first.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_forge_warden"), "floor 1's gate boss, the Forge Warden");
             Assert.That(asset.RoomAt(boss).WaveAt(0).EnemyAt(0).Id, Is.EqualTo("enemy_rootmother_myrr"));
@@ -692,14 +686,13 @@ namespace Cryptforge.Tests
             Assert.That(floor.Rooms[boss][0][0], Is.SameAs(DescentSimulation.RootmotherMyrr));
             Assert.That(floor.Rooms[boss][0].Length, Is.EqualTo(3), "two Cinder Mites beside her");
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.FloorThreeGateShare));
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(4.7f), "docs/64 section 15's confirmed share");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
-            // docs/63 section 17: her blow scale is the floor's own (none: her roots' tenth), the simulation's floor 3's.
-            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "Myrr keeps MyrrRule.SnareShare");
+            // docs/63 section 17: her blow scale is the floor's own, the simulation's floor 3's.
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(DescentSimulation.FloorThreeGateBlowScale), "her roots");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenBlowScale,
                 Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
-            Assert.That(asset.FoundryGateWeaponScale, Is.Zero, "Myrr keeps her Grafting Hook");
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.FloorThreeGateWeaponScale), "her Grafting Hook");
             Assert.That(DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), floor).WardenWeaponScale,
                 Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
             Assert.That(ClimbScaling.Boss(floor.FloorNumber), Is.EqualTo(ClimbScaling.BossGrowth), "floor 3's gate is the first the boss growth reaches");

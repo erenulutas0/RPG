@@ -31,18 +31,18 @@ namespace Cryptforge.Content
         // owner 2026-11-02). The hall arena and the Descent play the authored rooms only.
         [SerializeField, Min(0)] private int _foundryExtraElites;
         // On the foundry, the gate boss's health against its authored on this floor (WardenRule.GateHealthShareOn): zero
-        // takes WardenRule.GateHealthShare. Floor 1 sets 10 and floor 2 11 since docs/63 section 18.6 (the weapon roster's
-        // gate fights back in docs/41 step 4's 45-65 s), floor 3 its own 4.7 (docs/64). The hall arena never reads it.
+        // takes WardenRule.GateHealthShare. Floors 1-5 set 15, 13.5, 7.2, 4.4 and 3.7 since docs/82 section 9 (every
+        // hero's gate fights in docs/41 step 4's 45-65 s). The hall arena never reads it.
         [SerializeField, Min(0f)] private float _foundryGateHealthShare;
         // On the foundry, the gate boss's blow against its rule's on this floor (WardenRule.GateBlowScaleOn): zero keeps
         // the rule's own - the Warden's slam, the Regent's lane, Myrr's roots. docs/63 section 17: a share raised for a
-        // longer fight takes the blow down by the old share over the new - floor 1 0.85 (8.5 / 10) and floor 2 7 / 11 since
-        // section 18.6, floor 3 none. The hall arena never reads it.
+        // longer fight takes the blow down - floors 1-5 0.4, 0.36, 0.46, 0.56 and 0.64 since docs/82 section 9, softer than the
+        // share's ratio alone. The hall arena never reads it.
         [SerializeField, Min(0f)] private float _foundryGateBlowScale;
         // On the foundry, the gate boss's own weapon (the Warden's hammer, the Regent's rod, Myrr's hook) against its
         // authored damage on this floor, before the floor's hardening (WardenRule.GateWeaponScaleOn): zero keeps it.
-        // docs/63 section 17.3: with the blow scale, the boss's harm a second scaled as a whole - floors 1 and 2 as their
-        // blow since section 18.6, floor 3 none.
+        // docs/63 section 17.3: with the blow scale, the boss's harm a second scaled as a whole - each floor's as its blow,
+        // but the Choir's 1.4: 0.56 of the 2.5 Nine's rare baton was fitted at (docs/71 N1b).
         [SerializeField, Min(0f)] private float _foundryGateWeaponScale;
         // On the foundry, the roles of the floor's continuous horde (HordeDirector), lightest first: the director weights
         // the early roles in the floor's opening and the later ones as it presses. None, no horde.

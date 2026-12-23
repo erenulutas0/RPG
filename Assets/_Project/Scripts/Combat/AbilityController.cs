@@ -573,8 +573,8 @@ namespace Cryptforge.Combat
         }
 
         // Scatter Shot: every living enemy within its reach struck for the scaled damage - the gate boss its share of it
-        // (BeaconkeeperRule.OnGateBoss, ScatterBossShare: all of it as built) - then slowed by its share for its seconds,
-        // half of it on the gate boss (SkillRule.SlowOn). Returns how many it struck.
+        // (BeaconkeeperRule.OnGateBoss, SkillsBossShare) - then slowed by its share for its seconds, half of it on the gate
+        // boss (SkillRule.SlowOn). Returns how many it struck.
         private int Scatter(AbilityRuntime skill)
         {
             float damage = SkillDamage(skill);
@@ -586,7 +586,7 @@ namespace Cryptforge.Combat
                     continue;
                 struck++;
                 bool boss = IsGateBoss != null && IsGateBoss(enemy);
-                SkillStrike(enemy, BeaconkeeperRule.OnGateBoss(damage, boss, BeaconkeeperRule.ScatterBossShare));
+                SkillStrike(enemy, OnGateBoss(enemy, damage));
                 if (enemy.IsAlive)
                     SlowStatus.On(enemy, FightHold)?.State.ApplySlow(SkillRule.SlowOn(skill.Amount, boss), skill.Duration);
             }
@@ -634,10 +634,8 @@ namespace Cryptforge.Combat
                 if (!SkillRule.OnPath(at.x, ArenaFloor.FloorY(at.y), x, y, toX, toY, skill.Radius))
                     continue;
                 struck++;
-                // Piercing Volley: the gate boss its share (BeaconkeeperRule.VolleyBossShare: all of it as built).
-                SkillStrike(enemy, volley
-                    ? BeaconkeeperRule.OnGateBoss(damage, IsGateBoss != null && IsGateBoss(enemy), BeaconkeeperRule.VolleyBossShare)
-                    : damage);
+                // Piercing Volley: the gate boss its share (BeaconkeeperRule.SkillsBossShare).
+                SkillStrike(enemy, volley ? OnGateBoss(enemy, damage) : damage);
             }
             _targets.Clear();
             _threw = true;
@@ -683,8 +681,9 @@ namespace Cryptforge.Combat
         // docs/69's Signal Flare (the Beaconkeeper's skill 1): the heaviest enemy within its reach (Targeting.Heaviest: the
         // most maximum health, the nearest on a tie) takes its damage and every other enemy within BeaconkeeperRule.FlareSplash
         // of it the splash's, both scaled by the first weapon's build (SkillRule.Scaled; the splash through its one body,
-        // BeaconkeeperRule.Splash), all the ability's work; then it is marked for the flare's seconds (Mark). Returns how many
-        // it struck: none, and the flare is wasted, with no enemy in reach.
+        // BeaconkeeperRule.Splash), a gate boss its share of either (BeaconkeeperRule.OnGateBoss, SkillsBossShare), all the
+        // ability's work; then it is marked for the flare's seconds (Mark). Returns how many it struck: none, and the flare is
+        // wasted, with no enemy in reach.
         private int Flare(AbilityRuntime skill)
         {
             Health target = _targeting.Heaviest(skill.Radius);
@@ -696,7 +695,7 @@ namespace Cryptforge.Combat
             _targeting.CollectNear(target, BeaconkeeperRule.FlareSplash, _splash);
             int struck = 1;
             float before = target.Current;
-            target.ApplyDamage(new DamageContext(damage, _owner));
+            target.ApplyDamage(new DamageContext(OnGateBoss(target, damage), _owner));
             FlareDealt += before - target.Current;
             float splash = BeaconkeeperRule.Splash(BeaconkeeperRule.FlareSplashDamage, scale);
             for (int i = 0; i < _splash.Count; i++)
@@ -705,7 +704,7 @@ namespace Cryptforge.Combat
                     continue;
                 struck++;
                 float was = near.Current;
-                near.ApplyDamage(new DamageContext(splash, _owner));
+                near.ApplyDamage(new DamageContext(OnGateBoss(near, splash), _owner));
                 FlareDealt += was - near.Current;
             }
             _splash.Clear();
@@ -714,6 +713,10 @@ namespace Cryptforge.Combat
             _flaredAt = target;
             return struck;
         }
+
+        // What the Beaconkeeper's skill lands on an enemy: a gate boss its share (BeaconkeeperRule.SkillsBossShare), anyone else all of it.
+        private float OnGateBoss(Health enemy, float damage) =>
+            BeaconkeeperRule.OnGateBoss(damage, IsGateBoss != null && IsGateBoss(enemy), BeaconkeeperRule.SkillsBossShare);
 
         // The flare's target of this press, for Flared after Used.
         private Health _flaredAt;

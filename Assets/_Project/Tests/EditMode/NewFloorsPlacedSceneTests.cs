@@ -126,8 +126,8 @@ namespace Cryptforge.Tests
             Assert.That(NewFloorStart.Hazard(key), Is.EqualTo(key == NewFloorStart.Choir ? FloorHazard.Bell : FloorHazard.AshTide));
 
             // Its gate: the floor's boss out of G with two small ones - Nine on the Choir at his fitted share and baton
-            // (docs/71 11, 11.11), the Starved Astronomer on the Observatory at his fitted share (docs/71 12.5) with the rule's
-            // own blow and sextant.
+            // (docs/71 11, 11.11), the Starved Astronomer on the Observatory at his (docs/71 12.5), both refitted with softer
+            // blows and weapons in docs/82 section 9.
             int boss = Array.IndexOf(floor.Kinds, RoomKind.Boss);
             Assert.That(asset.RoomAt(boss).DisplayName, Is.EqualTo(gate));
             bool nine = number == 4;
@@ -137,9 +137,9 @@ namespace Cryptforge.Tests
             Assert.That(floor.Rooms[boss][0][0], Is.SameAs(nine ? DescentSimulation.ChoirmasterNine : DescentSimulation.StarvedAstronomer));
             float share = nine ? DescentSimulation.NineGateShare : DescentSimulation.AstronomerGateShare;
             Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(share));
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(nine ? 3.5f : 3.4f), "docs/71 sections 11.4 and 12.5's shares");
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(nine ? 2.5f : 1.5f),
-                "his baton's scale (docs/71 11.11), his sextant's (docs/72 8.11)");
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(nine ? DescentSimulation.NineGateBlowScale : DescentSimulation.AstronomerGateBlowScale));
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(nine ? DescentSimulation.NineGateWeaponScale : DescentSimulation.AstronomerGateWeaponScale),
+                "his baton's scale, his sextant's");
             Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenHealthShare,
                 Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
             Assert.That(DescentSimulation.LaterFloorLevers(levers, floor).WardenBlowScale,

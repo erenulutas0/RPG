@@ -72,13 +72,16 @@ namespace Cryptforge.Combat
         public const float ScatterSeconds = 2f;
         public const float ScatterCooldown = 16f;
 
-        // What a gate boss takes of Piercing Volley's and of Scatter Shot's damage (OnGateBoss): all of it as built. docs/70
-        // section 17 (2026-12-10) measured these as research levers (the simulation's FoundryLevers.VolleyBossShare and
-        // ScatterBossShare; NewHeroesResearch's volleyboss, scatterboss and skillboss words): with skills 2 and 3 her careful
-        // gate fights fall under the 45-65 s band. The scene's AbilityController reads these two (Scatter, Throw). Proposed
-        // there, not applied: a default changes only with the owner's yes.
-        public const float VolleyBossShare = 1f;
-        public const float ScatterBossShare = 1f;
+        // What a gate boss takes of the Forge Bow and of her skills 1-3 (docs/82 section 9, its candidate C): her gate fights
+        // were the shortest of the six heroes', under the 45-65 s band on every floor even with the bosses' longer health.
+        // - SignatureBossShare is the Bow's own share on a gate boss, on top of the gear's (WeaponLoadout.ShareOf, as the
+        //   Sword's 1.5 is handed), so each shot carries it and so does what the Beacon and the mark read from a landing. The
+        //   scene's BeaconkeeperKit.TakeUp and the simulation's BuildKit hand it over.
+        // - SkillsBossShare is Signal Flare's, its splash's, Piercing Volley's and Scatter Shot's, through OnGateBoss: the
+        //   scene's AbilityController (Flare, Throw, Scatter) and the simulation's one damage path.
+        // Her other weapons, burns and the pit deal a gate boss what they always did.
+        public const float SignatureBossShare = .75f;
+        public const float SkillsBossShare = .75f;
 
         // What a kindled shot deals on top of its landing: the landing times stacks x share, landed on the shot's own target
         // after the strike (the Bow's work, no landing of its own). One body, never inlined.
@@ -95,8 +98,8 @@ namespace Cryptforge.Combat
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float MarkedDamage(float landing, float share) => landing * (1f + share);
 
-        // The kindling's extra or the mark's share on what it lands on: all of it, or share of it on a gate boss. One body,
-        // never inlined.
+        // The kindling's extra, the mark's share or a skill's damage on what it lands on: all of it, or share of it on a gate
+        // boss. One body, never inlined, for the scene and the simulation.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static float OnGateBoss(float amount, bool gateBoss, float share) => gateBoss ? amount * share : amount;
 

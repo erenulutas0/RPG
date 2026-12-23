@@ -31,13 +31,15 @@ namespace Cryptforge.Tests
         // What a restored run may still hold apart from the cut: the floor above's enemies, packs, exit, floor rules and
         // scratch lists (the scene builds the floor below anew), the kill reward's guard over dead enemies, the autopilot's
         // route (the pilot's), a strike's scratch, a weapon's stride handed at each strike, a card's cached answer, the
-        // last offer answered (telemetry's, read as it is answered), the empty mines' slots, the kindling's dead target, and
-        // the simulation's own bookkeeping.
+        // last offer answered (telemetry's, read as it is answered), the empty mines' slots, the kindling's dead target, the
+        // burn of floor 1's spill (its own since docs/82 section 9.7; StepPit and PitEruptionService hand the clock the floor's
+        // before each step), and the simulation's own bookkeeping.
         private static readonly Regex Leftover = new Regex(
             @"^\._(abilityTargets|arcStruck|arcX|arcY|burning|burst|distances|hordeSpawns|nearby|pulse|spread|crit|ventSplash|fan|" +
             @"wave|waveEnemies|waveMotion|placements|lastAttacker|exitDwell|gloamFloor|route|routeMap|pollen|regentLanes|snare|" +
             @"ashExposure|checkpointLast|rewards\._rewarded)(\.|\[|$)" +
-            @"|^\._mines\._(x|y|age)\[\]$|^\._kindles\[\]\._target$|\._felled$|\.Momentum$|\._holdsACrowd$|\.LastSelected$|^\.Carried$",
+            @"|^\._mines\._(x|y|age)\[\]$|^\._kindles\[\]\._target$|\._felled$|\.Momentum$|\._holdsACrowd$|\.LastSelected$|^\.Carried$|" +
+            @"^\._pit\.Tuning\.HeroShare$",
             RegexOptions.Compiled);
 
         internal static List<string> Unexplained(object cut, object restored) =>

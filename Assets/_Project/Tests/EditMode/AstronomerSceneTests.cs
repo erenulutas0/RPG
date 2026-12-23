@@ -11,7 +11,7 @@ namespace Cryptforge.Tests
     // docs/71 step A2 (2026-12-10): the Starved Astronomer in the scene, held to the simulation that fitted him (docs/71
     // sections 12 and 12.11; DescentSimulation.Astronomer.cs behind FoundryLevers.NewFloorAstronomer). The placed
     // Observatory's gate (Floor_AshenObservatory, "The Dome") holds his definition in the Warden stand-in's place with its two
-    // Cinder Mites, at the simulation's share (AstronomerGateShare 3.4) with the rule's own blow and sextant; his definition
+    // Cinder Mites, at the simulation's share and scales (AstronomerGateShare and its two); his definition
     // is the simulation's body (StarvedAstronomer: 300, the Glass Rod's 5 every 1.8 s at reach 1.7, a walk of 0.9); his
     // prefab is a variant of the Warden's carrying StarvedAstronomer, the greybox look (EnemyLook.Astronomer) and the
     // Warden's 50 % enrage; the scene's numbers are the rule's, which the simulation plays at its default levers, the beam's
@@ -67,22 +67,22 @@ namespace Cryptforge.Tests
             Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_void_moth"), "his escort the Void Moths (docs/72 section 8)");
             Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_void_moth"));
 
-            // His share and the rule's own blow and sextant, as the simulation's floor carries them and its levers read them.
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.AstronomerGateShare).And.EqualTo(3.4f));
-            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "his spot and beam at the rule's own blow (today's frame)");
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.MothHordeSextantScale).And.EqualTo(1.5f),
-                "his sextant gives back what the floor's moths ease (docs/72 section 8.11)");
+            // His share, his blow's scale and his sextant's (docs/82 section 9.7), as the simulation's floor carries them and its
+            // levers read them.
+            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.AstronomerGateShare));
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(DescentSimulation.AstronomerGateBlowScale), "his spot and beam");
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.AstronomerGateWeaponScale), "his sextant");
             Assert.That((levers.AstronomerHealthShare, levers.AstronomerBlowScale, levers.AstronomerWeaponScale), Is.EqualTo((0f, 0f, 0f)),
-                "the simulation's defaults: his fitted share, his blow at 1, the sextant the moths'");
+                "the simulation's defaults: the floor's own");
             DescentSimulation.FoundryLevers played = DescentSimulation.LaterFloorLevers(levers, floor);
             Assert.That(played.WardenHealthShare, Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
-            Assert.That(played.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)).And.EqualTo(1f));
-            Assert.That(played.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)).And.EqualTo(1.5f));
-            // His spot's and beam's pay through the one body each the simulation's fight calls (the floor's blow scale 1).
+            Assert.That(played.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(played.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
+            // His spot's and beam's pay through the one body each the simulation's fight calls, at the floor's blow scale.
             Assert.That(AstronomerRule.SpotDamage(400f, AstronomerRule.SpotShare, played.WardenBlowScale),
-                Is.EqualTo(MyrrRule.SnareDamage(400f, WardenRule.BlowShare(.1f, 1f))));
+                Is.EqualTo(MyrrRule.SnareDamage(400f, WardenRule.BlowShare(.1f, asset.FoundryGateBlowScale))));
             Assert.That(AstronomerRule.BeamDamage(400f, AstronomerRule.BeamShare, played.WardenBlowScale),
-                Is.EqualTo(MyrrRule.SnareDamage(400f, WardenRule.BlowShare(.12f, 1f))));
+                Is.EqualTo(MyrrRule.SnareDamage(400f, WardenRule.BlowShare(.12f, asset.FoundryGateBlowScale))));
         }
 
         [Test]

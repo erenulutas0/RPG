@@ -8,16 +8,58 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/82 (docs/73 task 47): the boss band by hero - the research levers its candidates are read with. A docs/69 hero's
-    // share on a gate boss (the simulation kit's SignatureBossShare and SkillsBossShare, 1 as built) and the whole climb's
-    // g3h words (WholeClimbResearch.ApplyLever). Research only: the defaults are as built, so nothing a default run reads
-    // moves; the shares reach the gate boss alone and the docs/69 heroes alone.
+    // share on a gate boss (the simulation kit's SignatureBossShare and SkillsBossShare) and the whole climb's words
+    // (WholeClimbResearch.ApplyLever). Section 9's candidate C is the game's own since section 9.7: the Beaconkeeper's two
+    // shares, the five gates and floor 1's pit; "gates-before" is the game it was read on. The shares reach the gate boss
+    // alone and the docs/69 heroes alone.
     public sealed class BossBandTests
     {
         [Test]
-        public void TheSharesAreOneAsBuilt()
+        public void TheBeaconkeepersSharesAreTheGamesAndTheOthersAreOne()
         {
-            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Bastion(), DescentSimulation.Voltwright(), DescentSimulation.Beaconkeeper() })
+            foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Bastion(), DescentSimulation.Voltwright() })
                 Assert.That((hero.Kit.SignatureBossShare, hero.Kit.SkillsBossShare), Is.EqualTo((1f, 1f)), hero.Name);
+            DescentSimulation.FoundryHero sable = DescentSimulation.Beaconkeeper();
+            Assert.That((sable.Kit.SignatureBossShare, sable.Kit.SkillsBossShare),
+                Is.EqualTo((BeaconkeeperRule.SignatureBossShare, BeaconkeeperRule.SkillsBossShare)).And.EqualTo((.75f, .75f)));
+        }
+
+        // docs/82 section 9.7: the shipped game is the confirmed lever's words, number for number and bit for bit - each gate as
+        // its floor plays it, floor 1's pit and every hero's shares - and "gates-before" is the game before it.
+        [Test]
+        public void TheGamePlaysTheConfirmedLeversNumbers()
+        {
+            const string confirmed = "g3h+nine=4.4:0.56+astro=3.7:0.64+own=sable:0.75+pit1=harm:0.05";
+            DescentSimulation.FoundryLevers Read(string words) => WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), words);
+            DescentSimulation.FoundryLevers game = Read("none"), lever = Read(confirmed), before = Read("gates-before");
+            Assert.That(game.PitFloorOne, Is.EqualTo(lever.PitFloorOne));
+            Assert.That(before.PitFloorOne, Is.EqualTo(PitEruptionRule.AsBuilt));
+            (float, float, float) One(DescentSimulation.FoundryLevers l) => (l.WardenHealthShare, l.WardenBlowScale, l.WardenWeaponScale);
+            Assert.That(One(game), Is.EqualTo(One(lever)).And.EqualTo((15f, .4f, .4f)));
+            Assert.That(One(before), Is.EqualTo((10f, .85f, .85f)));
+            (float, float, float)[] Later(DescentSimulation.FoundryLevers l)
+            {
+                var gates = new List<(float, float, float)>();
+                for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(l).Next; floor != null; floor = floor.Next)
+                    gates.Add(One(DescentSimulation.LaterFloorLevers(l, floor)));
+                return gates.ToArray();
+            }
+            Assert.That(Later(game).Take(2), Is.EqualTo(Later(lever).Take(2)).And.EqualTo(new[] { (13.5f, .36f, .36f), (7.2f, .46f, .46f) }));
+            Assert.That(Later(before).Take(2), Is.EqualTo(new[] { (11f, 7f / 11f, 7f / 11f), (4.7f, 1f, 1f) }));
+            Assert.That((lever.NineHealthShare, lever.NineBlowScale, lever.NineWeaponScale),
+                Is.EqualTo((DescentSimulation.NineGateShare, DescentSimulation.NineGateBlowScale, DescentSimulation.NineGateWeaponScale)));
+            Assert.That((lever.AstronomerHealthShare, lever.AstronomerBlowScale, lever.AstronomerWeaponScale),
+                Is.EqualTo((DescentSimulation.AstronomerGateShare, DescentSimulation.AstronomerGateBlowScale, DescentSimulation.AstronomerGateWeaponScale)));
+            Assert.That((before.NineHealthShare, before.NineBlowScale, before.NineWeaponScale), Is.EqualTo((3.5f, 1f, 2.5f)));
+            Assert.That((before.AstronomerHealthShare, before.AstronomerBlowScale, before.AstronomerWeaponScale), Is.EqualTo((3.4f, 1f, 1.5f)));
+            foreach (DescentSimulation.FoundryHero hero in WholeClimbResearch.Heroes().Where(h => h.Kit != null))
+            {
+                (float, float) own = (hero.Kit.SignatureBossShare, hero.Kit.SkillsBossShare);
+                WholeClimbResearch.HeroLever(hero, confirmed);
+                Assert.That((hero.Kit.SignatureBossShare, hero.Kit.SkillsBossShare), Is.EqualTo(own), hero.Name);
+                WholeClimbResearch.HeroLever(hero, "gates-before");
+                Assert.That((hero.Kit.SignatureBossShare, hero.Kit.SkillsBossShare), Is.EqualTo((1f, 1f)), hero.Name + " before");
+            }
         }
 
         // The signature's share is the gate boss's alone: at half, the Bastion's Saw deals less a second of each gate fight,
@@ -61,7 +103,7 @@ namespace Cryptforge.Tests
             }
             Assert.That(onBoss, Is.EqualTo(0f), "nothing of skills 2 and 3 on a gate boss");
             Assert.That(dealt, Is.GreaterThan(0f), "the skills still strike the rest");
-            Assert.That(fullOnBoss, Is.GreaterThan(0f), "as built the gate boss takes them");
+            Assert.That(fullOnBoss, Is.GreaterThan(0f), "at her own share the gate boss takes them");
         }
 
         // The research words: g3h sets docs/70's shares and scales on floors 1-3 and docs/71's g3h frame on Nine and the
@@ -74,10 +116,11 @@ namespace Cryptforge.Tests
             Assert.That((levers.RegentHealthShare, levers.RegentBlowScale, levers.RegentWeaponScale), Is.EqualTo((13.5f, .36f, .36f)));
             Assert.That((levers.MyrrHealthShare, levers.MyrrBlowScale, levers.MyrrWeaponScale), Is.EqualTo((7.2f, .46f, .46f)));
             Assert.That((levers.NineHealthShare, levers.NineBlowScale), Is.EqualTo((5.3f, .45f)));
-            Assert.That(levers.NineWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale * .45f));
+            Assert.That(levers.NineWeaponScale, Is.EqualTo(DescentSimulation.NineFittedWeaponScale * .45f));
             Assert.That((levers.AstronomerHealthShare, levers.AstronomerBlowScale, levers.AstronomerWeaponScale), Is.EqualTo((5.3f, .45f, .45f)));
             Assert.That(WholeClimbResearch.ClimbsGloamChain("g3h+sig=orr:0.8"), Is.True);
             Assert.That(WholeClimbResearch.ClimbsGloamChain("none"), Is.False);
+            Assert.That(WholeClimbResearch.ClimbsGloamChain("gates-before"), Is.True);
 
             var heroes = WholeClimbResearch.Heroes();
             foreach (DescentSimulation.FoundryHero hero in heroes)
@@ -88,8 +131,10 @@ namespace Cryptforge.Tests
             Assert.That(kits[BeaconkeeperRule.HeroId], Is.EqualTo((.6f, .6f)));
             Assert.That(heroes.Count(h => h.Kit == null), Is.EqualTo(3), "the Vanguard, Ilya and Nix carry no kit to move");
             var sable = DescentSimulation.Beaconkeeper();
-            WholeClimbResearch.HeroLever(sable, "sig=sable:0.75");
-            Assert.That((sable.Kit.SignatureBossShare, sable.Kit.SkillsBossShare), Is.EqualTo((.75f, 1f)), "the signature's alone");
+            WholeClimbResearch.HeroLever(sable, "sig=sable:0.6");
+            Assert.That((sable.Kit.SignatureBossShare, sable.Kit.SkillsBossShare), Is.EqualTo((.6f, BeaconkeeperRule.SkillsBossShare)), "the signature's alone");
+            WholeClimbResearch.HeroLever(sable, "gates-before+sig=sable:0.75");
+            Assert.That((sable.Kit.SignatureBossShare, sable.Kit.SkillsBossShare), Is.EqualTo((.75f, 1f)), "on the game before");
         }
 
         // The new floors' gates apart (docs/82 section 9's fit): a word after g3h replaces that boss's frame and leaves the
@@ -99,7 +144,7 @@ namespace Cryptforge.Tests
         {
             DescentSimulation.FoundryLevers levers = WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), "g3h+nine=4.8:0.5");
             Assert.That((levers.NineHealthShare, levers.NineBlowScale), Is.EqualTo((4.8f, .5f)));
-            Assert.That(levers.NineWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale * .5f));
+            Assert.That(levers.NineWeaponScale, Is.EqualTo(DescentSimulation.NineFittedWeaponScale * .5f));
             Assert.That((levers.AstronomerHealthShare, levers.AstronomerBlowScale, levers.AstronomerWeaponScale), Is.EqualTo((5.3f, .45f, .45f)));
             Assert.That(levers.WardenHealthShare, Is.EqualTo(15f));
             levers = WholeClimbResearch.Levers(AutopilotCohort.Careful, PilotRealism.Typical(), "g3h+astro=4:0.6");

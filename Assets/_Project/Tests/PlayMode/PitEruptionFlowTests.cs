@@ -61,7 +61,7 @@ namespace Cryptforge.Tests
             yield return Until(()=>erupted,5);
             Assert.That(erupted,Is.True);
             Assert.That(encounter.PackHeld(bx,by),Is.False,"The spill lets the pack go.");
-            Assert.That(hero.Current,Is.EqualTo(full-hero.Maximum*PitEruptionRule.HeroShare).Within(.01f),"The hero in the band is burnt.");
+            Assert.That(hero.Current,Is.EqualTo(full-hero.Maximum*PitEruptionRule.FloorOne.HeroShare).Within(.01f),"The hero in the band is burnt.");
             // Out of the band the next spill passes it by.
             heroInput.transform.position=new Vector3(0,0,0);
             float after=hero.Current;erupted=false;

@@ -42,11 +42,17 @@ namespace Cryptforge.Tests
         public const string CalledAshHarm = "called ash";
 
         // His share of his authored 300 at B0b's floor 5 (FoundryLevers.NewFloorsTiered: x2.1609 health, the gate boss's
-        // x1.520875) in today's frame (his blow and sextant at scale 1): fitted on seeds 1-200 so the careful pilot's fight
-        // with human hands sits in 45-65 s, at its middle (docs/71 section 12: 56.4 s pooled, the stand-in's 3.6 reading 56.1 s;
-        // swept 3.0-3.8, about +16 s a unit): 300 x 3.4 x 2.1609 x 1.520875 = 3,352 health against the stand-in's 3,549.
-        public const float AstronomerGateShare = 3.4f;
-        // ...and on M2's floor 1 (new-floor.txt's greybox placement: floor 1's tier, its blow and weapon at floor 1's 0.85):
+        // x1.520875) with his blow and his sextant at the two scales below: docs/82 section 9.2's fit, every hero's careful
+        // fight with human hands in 45-65 s.
+        public const float AstronomerGateShare = 3.7f;
+        public const float AstronomerGateBlowScale = .64f;
+        public const float AstronomerGateWeaponScale = .64f;
+        // Before it: fitted on seeds 1-200 so the careful pilot's fight sits at the band's middle with his blow and sextant at
+        // 1 (docs/71 section 12: 56.4 s pooled, the stand-in's 3.6 reading 56.1 s; swept 3.0-3.8, about +16 s a unit): 300 x
+        // 3.4 x 2.1609 x 1.520875 = 3,352 health against the stand-in's 3,549. The sextant then went to MothHordeSextantScale
+        // with docs/72's horde of moths.
+        public const float AstronomerFittedShare = 3.4f;
+        // ...and on M2's floor 1 (new-floor.txt's greybox placement: floor 1's tier, its blow and weapon at floor 1's own):
         // Nine's floor-1 share as a start, not fitted for him (docs/71 12.8: A2 fits it if the greybox places him on floor 1).
         public const float AstronomerFloorOneShare = 9f;
 
@@ -90,7 +96,7 @@ namespace Cryptforge.Tests
             // plays the Observatory.
             public bool NewFloorAstronomer;
             // Research only: his numbers (null: AstronomerRule's), his share on B0's floor 5 (0: AstronomerGateShare) and his
-            // blow and sextant against the rule's (0: 1, today's frame; docs/63 17's cost-neutral fight).
+            // blow and sextant against the rule's (0: AstronomerGateBlowScale, AstronomerGateWeaponScale; 1 is the rule's own).
             public AstronomerLevers AstronomerLevers;
             public float AstronomerHealthShare;
             public float AstronomerBlowScale;
@@ -106,8 +112,8 @@ namespace Cryptforge.Tests
                 return;
             SwapGateBossFor(floor, StarvedAstronomer);
             floor.GateHealthShare = levers.AstronomerHealthShare > 0f ? levers.AstronomerHealthShare : AstronomerGateShare;
-            floor.GateBlowScale = levers.AstronomerBlowScale;
-            floor.GateWeaponScale = levers.AstronomerWeaponScale;
+            floor.GateBlowScale = levers.AstronomerBlowScale > 0f ? levers.AstronomerBlowScale : AstronomerGateBlowScale;
+            floor.GateWeaponScale = levers.AstronomerWeaponScale > 0f ? levers.AstronomerWeaponScale : AstronomerGateWeaponScale;
         }
 
         // M2's floor 1 on the Observatory with the Astronomer at its gate (NewFloorOf): only his body; floor 1's share and

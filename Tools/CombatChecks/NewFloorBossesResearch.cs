@@ -179,8 +179,8 @@ namespace Cryptforge.Tests
                         levers.NewFloorsPlaced = true;
                         levers.NewFloorsTiered = true;
                         levers.NineHealthShare = v.Share;
-                        levers.NineBlowScale = v.Blow;
-                        levers.NineWeaponScale = v.Weapon;
+                        levers.NineBlowScale = v.Blow > 0f || v.Share <= 0f ? v.Blow : 1f; // a share named alone: the rule's own blow, as docs/71 read it
+                        levers.NineWeaponScale = v.Weapon > 0f || v.Share <= 0f ? v.Weapon : DescentSimulation.NineFittedWeaponScale;
                     }
                     levers.NewFloorBoss = v.Nine ? DescentSimulation.NewFloorBoss.Own : DescentSimulation.NewFloorBoss.None;
                     levers.NineLevers = v.Levers;
@@ -247,8 +247,8 @@ namespace Cryptforge.Tests
                 levers.NewFloorsTiered = true;
             }
             levers.NineHealthShare = v.Share;
-            levers.NineBlowScale = v.Blow;
-            levers.NineWeaponScale = v.Weapon;
+            levers.NineBlowScale = v.Blow > 0f || v.Share <= 0f ? v.Blow : 1f; // a share named alone: the rule's own blow, as docs/71 read it
+            levers.NineWeaponScale = v.Weapon > 0f || v.Share <= 0f ? v.Weapon : DescentSimulation.NineFittedWeaponScale;
             levers.NineWalk = v.Walk;
             levers.NewFloorBoss = v.Nine ? DescentSimulation.NewFloorBoss.Own : DescentSimulation.NewFloorBoss.None;
             levers.NineLevers = v.Levers;

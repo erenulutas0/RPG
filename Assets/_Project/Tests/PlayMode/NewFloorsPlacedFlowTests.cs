@@ -293,7 +293,7 @@ namespace Cryptforge.Tests
             Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(choir.ClimbHealthAt(4) * ClimbScaling.Boss(4), encounter.Tier), difficulty,
-                WardenRule.GateHealthShareOn(choir.FoundryGateHealthShare), "the Choir's Nine at 3.5");
+                WardenRule.GateHealthShareOn(choir.FoundryGateHealthShare), "the Choir's Nine at its floor's share");
             Assert.That(bell.IsConducted, Is.True, "He takes the bell as he walks out.");
             encounter.NewFloorSites.GateExitSpot(out float gx, out float gy);
             Assert.That(encounter.TryFloorPositionOf(encounter.GateBoss, out float bx, out float by), Is.True);
@@ -341,7 +341,7 @@ namespace Cryptforge.Tests
             Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");
             AssertTier(encounter.GateBoss, encounter.GateBossDefinition,
                 FloorScaling.TierHealth(observatory.ClimbHealthAt(5) * ClimbScaling.Boss(5), encounter.Tier), difficulty,
-                WardenRule.GateHealthShareOn(observatory.FoundryGateHealthShare), "the Observatory's Astronomer at 3.4");
+                WardenRule.GateHealthShareOn(observatory.FoundryGateHealthShare), "the Observatory's Astronomer at its floor's share");
             yield return null;
             Assert.That(setup.Warden.TurnsLens, Is.True, "His lens turns.");
             yield return OutOfTheGateAndDown(setup, hero);

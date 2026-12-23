@@ -939,7 +939,7 @@ namespace Cryptforge.Tests
 
         // GATE_SHARES: "f1=S[:blow[=B]][:weapon[=W]]", "f2=..." and "f3=..." separated by semicolons - a gate boss's health
         // share, and with ":blow" and ":weapon" its blow and its own weapon scaled by the share the open catalogue measured over
-        // the new one (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeGateShare 4.7), as WeaponRosterResearch's
+        // the new one (WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7, FloorThreeMyrrShare 4.7), as WeaponRosterResearch's
         // options read them (docs/63 section 17's cost-neutral fight), or by a scale named. Null for none: the runs climb the
         // default chain.
         internal static Action<DescentSimulation.FoundryLevers> GateShares(string words)
@@ -957,7 +957,7 @@ namespace Cryptforge.Tests
                 float share = Float(head[1]);
                 float measured = floor == "f1" ? WardenRule.GateHealthShare
                     : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
-                    : DescentSimulation.FloorThreeGateShare;
+                    : DescentSimulation.FloorThreeMyrrShare;
                 // ":blow" and ":weapon" scale by the measured share over the new one; ":blow=<scale>" and ":weapon=<scale>"
                 // name a scale (docs/63 section 18's C5c: the boss's harm held over the whole fight).
                 float ratio = measured / share, blowScale = 0f, weaponScale = 0f;
@@ -990,10 +990,8 @@ namespace Cryptforge.Tests
                     else
                     {
                         l.MyrrHealthShare = share;
-                        if (blow)
-                            l.MyrrBlowScale = blowScale;
-                        if (weapon)
-                            l.MyrrWeaponScale = weaponScale;
+                        l.MyrrBlowScale = blow ? blowScale : 1f;
+                        l.MyrrWeaponScale = weapon ? weaponScale : 1f;
                     }
                 };
             }

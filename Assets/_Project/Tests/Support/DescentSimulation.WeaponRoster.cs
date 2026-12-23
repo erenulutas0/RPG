@@ -273,9 +273,11 @@ namespace Cryptforge.Tests
         // own lane and rod. Floor 1's through the run's Warden levers; floor 2's through the Regent's (RegentHealthShare,
         // RegentBlowScale, RegentWeaponScale), which VaultsChain reads - so a run past floor 1 plays them through VaultsChain
         // or GloamChain, as every research does. A scale of 1 is the rule's own blow and the authored weapon, bit for bit
-        // (WardenRule.BlowShare, GateWeaponMultiplier): the runs are those read before section 18.6.
+        // (WardenRule.BlowShare, GateWeaponMultiplier): the runs are those read before section 18.6, floor 3's gate, the new
+        // floors' and floor 1's pit as they stood then too (GatesBeforeSoftBosses).
         internal static FoundryLevers GatesBeforeC4(FoundryLevers levers)
         {
+            GatesBeforeSoftBosses(levers);
             levers.WardenHealthShare = WardenRule.GateHealthShare;
             levers.WardenBlowScale = 1f;
             levers.WardenWeaponScale = 1f;
@@ -283,6 +285,42 @@ namespace Cryptforge.Tests
             levers.RegentBlowScale = 1f;
             levers.RegentWeaponScale = 1f;
             return levers;
+        }
+
+        // The five gates and floor 1's pit as the game played them before docs/82's softer bosses: docs/63 section 18.6's C4
+        // and C5a on floors 1 and 2, docs/64's Myrr, docs/71's fitted Nine and Astronomer (his sextant docs/72's), and a spill
+        // of PitEruptionRule.HeroShare on floor 1 as on the others. Floors 2 and 3's are read through VaultsChain or
+        // GloamChain, as GatesBeforeC4's. The Beaconkeeper's shares are her kit's: SharesBeforeSoftBosses.
+        internal static FoundryLevers GatesBeforeSoftBosses(FoundryLevers levers)
+        {
+            levers.WardenHealthShare = 10f;
+            levers.WardenBlowScale = WardenRule.GateHealthShare / 10f;
+            levers.WardenWeaponScale = WardenRule.GateHealthShare / 10f;
+            levers.RegentHealthShare = 11f;
+            levers.RegentBlowScale = FloorTwoRegentShare / 11f;
+            levers.RegentWeaponScale = FloorTwoRegentShare / 11f;
+            levers.MyrrHealthShare = FloorThreeMyrrShare;
+            levers.MyrrBlowScale = 1f;
+            levers.MyrrWeaponScale = 1f;
+            levers.NineHealthShare = NineFittedShare;
+            levers.NineBlowScale = 1f;
+            levers.NineWeaponScale = NineFittedWeaponScale;
+            levers.AstronomerHealthShare = AstronomerFittedShare;
+            levers.AstronomerBlowScale = 1f;
+            levers.AstronomerWeaponScale = MothHordeSextantScale;
+            levers.PitFloorOne = PitEruptionRule.AsBuilt;
+            return levers;
+        }
+
+        // ...and the Beaconkeeper's Bow and skills at all of their damage on a gate boss; nothing on any other hero.
+        internal static FoundryHero SharesBeforeSoftBosses(FoundryHero hero)
+        {
+            if (hero.Kit != null && hero.Id == BeaconkeeperRule.HeroId)
+            {
+                hero.Kit.SignatureBossShare = 1f;
+                hero.Kit.SkillsBossShare = 1f;
+            }
+            return hero;
         }
     }
 }

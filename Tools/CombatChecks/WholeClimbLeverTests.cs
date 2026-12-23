@@ -6,14 +6,17 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/77 section 4 (docs/73 task 58): the levers the whole climb's other findings are read with - floor 1's spill, the
-    // Bastion's body and a weapon passed over. Research only: as built, none of them is there to read.
+    // Bastion's body and a weapon passed over. Research only, but for floor 1's softer spill, the game's own since docs/82
+    // section 9.7.
     public sealed class WholeClimbLeverTests
     {
         [Test]
-        public void FloorOnesSpillIsAsBuilt()
+        public void FloorOnesSpillTakesHalfOfTheOthers()
         {
-            Assert.That(PitEruptionRule.FloorOne, Is.EqualTo(new PitEruptionTuning(1.5f, .1f)));
-            foreach (int floor in new[] { 1, 2, 3 })
+            Assert.That(PitEruptionRule.AsBuilt, Is.EqualTo(new PitEruptionTuning(1.5f, .1f)));
+            Assert.That(PitEruptionRule.FloorOne, Is.EqualTo(new PitEruptionTuning(1.5f, .05f)), "the same glow, half the harm");
+            Assert.That(PitEruptionRule.On(1, PitEruptionRule.FloorOne), Is.EqualTo(PitEruptionRule.FloorOne));
+            foreach (int floor in new[] { 2, 3 })
                 Assert.That(PitEruptionRule.On(floor, PitEruptionRule.FloorOne), Is.EqualTo(PitEruptionRule.AsBuilt), $"floor {floor}");
             Assert.That(new PitEruptionClock().Tuning, Is.EqualTo(PitEruptionRule.AsBuilt));
         }
@@ -22,7 +25,8 @@ namespace Cryptforge.Tests
         public void TheWordsSetWhatTheySay()
         {
             DescentSimulation.FoundryLevers today = Levers("none");
-            Assert.That(today.PitFloorOne, Is.EqualTo(PitEruptionRule.AsBuilt));
+            Assert.That(today.PitFloorOne, Is.EqualTo(PitEruptionRule.FloorOne));
+            Assert.That(Levers("gates-before").PitFloorOne, Is.EqualTo(PitEruptionRule.AsBuilt));
             Assert.That(today.DeclinesWeapon, Is.Null);
             Assert.That(Levers("pit1=warning:2.5").PitFloorOne, Is.EqualTo(new PitEruptionTuning(2.5f, .1f)));
             Assert.That(Levers("clock-ahead+pit1=harm:0.05").PitFloorOne, Is.EqualTo(new PitEruptionTuning(1.5f, .05f)));

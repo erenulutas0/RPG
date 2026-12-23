@@ -196,6 +196,33 @@ namespace Cryptforge.Tests
             Assert.That(kit.KindledShots, Is.EqualTo(before), "the Saw kindles nothing");
         }
 
+        // The Bow the run hands the Beaconkeeper's kit takes her share of a gate boss (BeaconkeeperRule.SignatureBossShare, docs/82
+        // section 9) over the share the gear gave it, through the loadout's one body: its landings on the gate boss carry it, those
+        // on anyone else are whole. Another kit's signature is left as the loadout has it.
+        [Test]
+        public void TheBeaconkeepersBowTakesItsShareOnAGateBossAlone()
+        {
+            (Health hero, Targeting targeting) = Hero(BeaconkeeperRule.MaximumHealth);
+            foreach (float gear in new[] { 1f, 1.06f })
+            {
+                var kit = new BeaconkeeperKit(hero, targeting);
+                var bow = new WeaponRuntime(25f, 1.2f, 5f) { GateBossShare = gear };
+                kit.TakeUp(bow);
+                Assert.That(kit.Signature, Is.SameAs(bow));
+                Assert.That(bow.GateBossShare, Is.EqualTo(WeaponLoadout.ShareOf(gear, BeaconkeeperRule.SignatureBossShare)));
+                var boss = new HealthState(1000f);
+                var other = new HealthState(1000f);
+                Assert.That(bow.TryAttack(boss, hero, gateBoss: boss), Is.True);
+                Assert.That(1000f - boss.Current, Is.EqualTo(25f * gear * BeaconkeeperRule.SignatureBossShare).Within(1e-3f), "the gate boss");
+                bow.Tick(10f);
+                Assert.That(bow.TryAttack(other, hero, gateBoss: boss), Is.True);
+                Assert.That(1000f - other.Current, Is.EqualTo(25f), "anyone else all of it");
+            }
+            var saw = new WeaponRuntime(8f, .2f, 2f);
+            new BastionKit(hero, targeting).TakeUp(saw);
+            Assert.That(saw.GateBossShare, Is.EqualTo(1f));
+        }
+
         // Signal Flare's mark (BeaconkeeperKit.Mark, IStrikeMark.On): one enemy at a time, every landing of the hero's weapons on
         // it FlareMarkShare more for its seconds (a gate boss BossShare of the share), nothing on any other; a weapon that
         // carries it reads it on every landing, after LastLanding is taken.

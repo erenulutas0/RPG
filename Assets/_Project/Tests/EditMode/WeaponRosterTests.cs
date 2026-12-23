@@ -199,7 +199,7 @@ namespace Cryptforge.Tests
             Assert.That((legacy.WardenHealthShare, legacy.WardenBlowScale, legacy.WardenWeaponScale), Is.EqualTo((WardenRule.GateHealthShare, 1f, 1f)));
             Assert.That((legacy.RegentHealthShare, legacy.RegentBlowScale, legacy.RegentWeaponScale), Is.EqualTo((7f, 1f, 1f)));
             Assert.That((shipped.WeaponRoster, shipped.CrowdWeaponGuarantee), Is.EqualTo((true, true)), "A copy, the shipped levers untouched.");
-            Assert.That((shipped.WardenHealthShare, shipped.RegentHealthShare), Is.EqualTo((10f, 0f)), "C4 on floor 1, floor 2 its own (C5a)");
+            Assert.That((shipped.WardenHealthShare, shipped.RegentHealthShare), Is.EqualTo((DescentSimulation.FloorOneGateShare, 0f)), "floor 1's own, floor 2 its own");
             DescentSimulation.FoundryLevers back = DescentSimulation.RosterLevers(legacy);
             Assert.That((back.WeaponRoster, back.CrowdWeaponGuarantee), Is.EqualTo((true, false)), "Phase 1's roster: no guarantee.");
         }
@@ -210,8 +210,7 @@ namespace Cryptforge.Tests
         // every floor's outcome, length, health and kills, and each weapon's work. So the switch ships what was confirmed.
         // A sample of the block, both heroes, the careful and clumsy cohorts with typical hands as the read played them, the
         // whole climb through GloamChain; the whole block is read by WeaponRosterResearch (docs/63 section 15). Both sides
-        // play the shipped gates (C4 and C5a since section 18.6, TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun): this
-        // holds the roster's own part.
+        // play the shipped gates (docs/82's; docs/63's C4 and C5a before them): this holds the roster's own part.
         [Test]
         public void TheShippedLeversPlayTheConfirmedP3Saw8RunForRun()
         {
@@ -249,12 +248,12 @@ namespace Cryptforge.Tests
         // 19201-22400: floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10) and C5a (section 18,
         // 25601-28800: floor 2's Glass Regent at share 11, its lane and its rod x 7 / 11). WeaponRosterResearch read C5a as
         // `c4~f2=11:blow:weapon`: the roster with the gates before them (GatesBeforeC4), then each boss's share and its scales
-        // by the measured share over the new one, as its parse divides them. The shipped levers - floor 1's from
-        // FoundryFloorOne's values, floor 2's from the floor's own (FoundryFloorTwo, Floor_QuicksilverVaults' values) - carry
-        // those floats bit for bit and play the very same climb, run for run, on seeds of the C5a block: both heroes, the
-        // careful and clumsy cohorts with typical hands, the whole climb through GloamChain.
+        // by the measured share over the new one, as its parse divides them. They were the shipped gates until docs/82's softer
+        // ones; the game before those (GatesBeforeSoftBosses, the whole climb's `gates-before`) carries those floats bit for
+        // bit and plays the very same climb, run for run, on seeds of the C5a block: both heroes, the careful and clumsy
+        // cohorts with typical hands, the whole climb through GloamChain.
         [Test]
-        public void TheShippedLeversPlayTheConfirmedC4AndC5aRunForRun()
+        public void TheGatesBeforePlayTheConfirmedC4AndC5aRunForRun()
         {
             float wardenShare = 10f, regentShare = 11f;
             float wardenScale = WardenRule.GateHealthShare / wardenShare;
@@ -264,24 +263,25 @@ namespace Cryptforge.Tests
             foreach (AutopilotCohort cohort in new[] { AutopilotCohort.Careful, AutopilotCohort.Clumsy })
             {
                 DescentSimulation.FoundryLevers shipped = FoundryCohorts.Levers(cohort, DescentSimulation.FinaleFloor, typical);
+                Assert.That((shipped.RegentHealthShare, shipped.RegentBlowScale, shipped.RegentWeaponScale), Is.EqualTo((0f, 0f, 0f)),
+                    "The shipped levers leave floor 2 its own.");
                 DescentSimulation.FoundryLevers candidate = DescentSimulation.GatesBeforeC4(shipped.Copy("c4~f2=11:blow:weapon"));
+                DescentSimulation.FoundryLevers before = DescentSimulation.GatesBeforeSoftBosses(shipped.Copy("gates-before"));
                 candidate.WardenHealthShare = wardenShare;
                 candidate.WardenBlowScale = wardenScale;
                 candidate.WardenWeaponScale = wardenScale;
                 candidate.RegentHealthShare = regentShare;
                 candidate.RegentBlowScale = regentScale;
                 candidate.RegentWeaponScale = regentScale;
-                Assert.That((shipped.RegentHealthShare, shipped.RegentBlowScale, shipped.RegentWeaponScale), Is.EqualTo((0f, 0f, 0f)),
-                    "The shipped levers leave floor 2 its own.");
-                Assert.That((Bits(shipped.WardenHealthShare), Bits(shipped.WardenBlowScale), Bits(shipped.WardenWeaponScale)),
+                Assert.That((Bits(before.WardenHealthShare), Bits(before.WardenBlowScale), Bits(before.WardenWeaponScale)),
                     Is.EqualTo((Bits(wardenShare), Bits(wardenScale), Bits(wardenScale))), "C4's floats.");
-                DescentSimulation.FoundryFloor two = DescentSimulation.GloamChain(shipped).Next, read = DescentSimulation.GloamChain(candidate).Next;
+                DescentSimulation.FoundryFloor two = DescentSimulation.GloamChain(before).Next, read = DescentSimulation.GloamChain(candidate).Next;
                 Assert.That((Bits(two.GateHealthShare), Bits(two.GateBlowScale), Bits(two.GateWeaponScale)),
                     Is.EqualTo((Bits(read.GateHealthShare), Bits(read.GateBlowScale), Bits(read.GateWeaponScale))), "C5a's floats.");
                 foreach (DescentSimulation.FoundryHero hero in new[] { DescentSimulation.Vanguard(), DescentSimulation.CinderArcanist() })
                 foreach (int seed in new[] { 25601, 27207 })
                 {
-                    DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(hero, seed, shipped, DescentSimulation.GloamChain(shipped));
+                    DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(hero, seed, before, DescentSimulation.GloamChain(before));
                     DescentSimulation.FoundryResult b = DescentSimulation.RunFoundry(hero, seed, candidate, DescentSimulation.GloamChain(candidate));
                     int floors = 0;
                     for (int floor = 1; a != null; floor++, a = a.NextFloor, b = b.NextFloor)

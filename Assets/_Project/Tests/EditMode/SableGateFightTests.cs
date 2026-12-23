@@ -8,25 +8,27 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/70 section 17 (2026-12-10): the Beaconkeeper's careful gate fights with skills 2 and 3 fall under the 45-65 s band,
-    // and the levers measured to bring them back - what a gate boss takes of Piercing Volley and of Scatter Shot
-    // (BeaconkeeperRule.VolleyBossShare, ScatterBossShare; the simulation's FoundryLevers.VolleyBossShare, ScatterBossShare)
-    // and of the Beacon's kindling and Signal Flare's mark apart (the simulation kit's BossShare, MarkBossShare). Research
-    // only: every default is as built, so a run at the defaults is the run before the levers, line for line; the levers
-    // reach the Beaconkeeper's skills alone, never another hero's run.
+    // and the levers measured to bring them back - what a gate boss takes of Piercing Volley and of Scatter Shot (the
+    // simulation's FoundryLevers.VolleyBossShare, ScatterBossShare) and of the Beacon's kindling and Signal Flare's mark apart
+    // (the simulation kit's BossShare, MarkBossShare). What shipped is docs/82 section 9's: one share of her Bow and one of
+    // her skills 1-3 (BeaconkeeperRule.SignatureBossShare, SkillsBossShare); a lever left alone plays them, a lever named is
+    // absolute. The levers reach the Beaconkeeper's skills alone, never another hero's run.
     public sealed class SableGateFightTests
     {
         [Test]
-        public void TheDefaultsAreAsBuilt()
+        public void TheDefaultsAreTheGames()
         {
-            Assert.That((BeaconkeeperRule.VolleyBossShare, BeaconkeeperRule.ScatterBossShare), Is.EqualTo((1f, 1f)),
-                "a gate boss takes all of both skills as built (docs/69 section 12)");
+            Assert.That((BeaconkeeperRule.SignatureBossShare, BeaconkeeperRule.SkillsBossShare), Is.EqualTo((.75f, .75f)),
+                "a gate boss takes three quarters of her Bow and of her skills (docs/82 section 9)");
             Assert.That((BeaconkeeperRule.KindleBossShare, BeaconkeeperRule.MarkBossShare),
                 Is.EqualTo((BeaconkeeperRule.BossShare, BeaconkeeperRule.BossShare)), "the kindling and the mark at half, as built (docs/69 4.1)");
             Assert.That(BeaconkeeperRule.BossShare, Is.EqualTo(.5f));
             var levers = new DescentSimulation.FoundryLevers();
-            Assert.That((levers.VolleyBossShare, levers.ScatterBossShare),
-                Is.EqualTo((BeaconkeeperRule.VolleyBossShare, BeaconkeeperRule.ScatterBossShare)));
+            Assert.That(levers.VolleyBossShare, Is.Null, "the kit's share");
+            Assert.That(levers.ScatterBossShare, Is.Null);
             DescentSimulation.NewHeroKit kit = DescentSimulation.Beaconkeeper().Kit;
+            Assert.That((kit.SignatureBossShare, kit.SkillsBossShare),
+                Is.EqualTo((BeaconkeeperRule.SignatureBossShare, BeaconkeeperRule.SkillsBossShare)), "the scene's own numbers");
             Assert.That((kit.BossShare, kit.MarkBossShare), Is.EqualTo((BeaconkeeperRule.KindleBossShare, BeaconkeeperRule.MarkBossShare)),
                 "the kindling and the mark at the rule's one share, as the scene's BeaconkeeperKit reads it");
         }
@@ -54,8 +56,8 @@ namespace Cryptforge.Tests
             {
                 DescentSimulation.FoundryLevers plain = Levers(cohort, 3);
                 DescentSimulation.FoundryLevers written = plain.Copy("written");
-                written.VolleyBossShare = 1f;
-                written.ScatterBossShare = 1f;
+                written.VolleyBossShare = BeaconkeeperRule.SkillsBossShare;
+                written.ScatterBossShare = BeaconkeeperRule.SkillsBossShare;
                 DescentSimulation.FoundryHero sable = DescentSimulation.Beaconkeeper();
                 DescentSimulation.FoundryHero split = DescentSimulation.Beaconkeeper();
                 split.Kit = split.Kit.Copy();
@@ -71,7 +73,8 @@ namespace Cryptforge.Tests
             }
         }
 
-        // At share 0 the gate boss takes nothing from either skill, which still strike the rest; at 0.5 it takes some.
+        // At share 0 the gate boss takes nothing from either skill, which still strike the rest; at 0.5 it takes some, and at
+        // the game's own.
         [Test]
         public void AtShareZeroTheGateBossTakesNothingFromTheSkills()
         {

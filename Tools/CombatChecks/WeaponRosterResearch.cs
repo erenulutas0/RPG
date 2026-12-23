@@ -477,7 +477,7 @@ namespace Cryptforge.Tests
         // (WardenWeaponScale, RegentWeaponScale, MyrrWeaponScale: the hammer, the rod, the hook; the scene's
         // FloorDefinition.FoundryGateWeaponScale). The measured share is the one the open catalogue's fight was measured at
         // and the roster first shipped (`shipped` of sections 16-18): WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7,
-        // FloorThreeGateShare 4.7 - so "~f1=10:blow:weapon" is C4's 0.85 and "~f2=11:blow:weapon" C5a's 7 / 11 on any base.
+        // FloorThreeMyrrShare 4.7 - so "~f1=10:blow:weapon" is C4's 0.85 and "~f2=11:blow:weapon" C5a's 7 / 11 on any base.
         // False for any other part.
         private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
         {
@@ -490,7 +490,7 @@ namespace Cryptforge.Tests
                 throw new ArgumentException($"Option {key}: {part} names no share above 0.");
             float measured = floor == "f1" ? WardenRule.GateHealthShare
                 : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
-                : DescentSimulation.FloorThreeGateShare;
+                : DescentSimulation.FloorThreeMyrrShare;
             float blow = 0f, weapon = 0f;
             for (int s = 1; s < segments.Length; s++)
             {

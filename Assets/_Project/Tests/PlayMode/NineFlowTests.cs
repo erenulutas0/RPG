@@ -195,7 +195,7 @@ namespace Cryptforge.Tests
 
         // ---- The ninth beat -------------------------------------------------------------------------------------------------
 
-        // His tolls: in the open lane the front strikes the hero for TollShare of its maximum at the floor's blow (1); in a
+        // His tolls: in the open lane the front strikes the hero for TollShare of its maximum at the floor's blow scale; in a
         // pillar's shadow it passes it by; in the east chapel - out of the hall - it strikes it as it passes the octagon's
         // corner. Struck in the open he pays 0.03 of his maximum. In phase two the wave's end hushes the pillar nearest the
         // hero (shown hollow with a mute at once), and the next toll strikes the hero in that shadow. Each toll logged.
@@ -239,7 +239,8 @@ namespace Cryptforge.Tests
                 bossStruck++;
                 bossPaid.Add(bell.BossPaid);
             };
-            float tollPay = ChoirmasterRule.TollDamage(hero.Maximum, ChoirmasterRule.TollShare, 1f);
+            float tollPay = ChoirmasterRule.TollDamage(hero.Maximum, ChoirmasterRule.TollShare, warden.BlowScale);
+            Assert.That(warden.BlowScale, Is.EqualTo(encounter.Floor.FoundryGateBlowScale).And.GreaterThan(0f));
 
             // In the open lane, toll after toll until one has struck him in the open too (he walks to the hero there).
             for (int round = 0; round < 4 && (round == 0 || bossStruck == 0); round++)
@@ -248,7 +249,7 @@ namespace Cryptforge.Tests
                 paid.Clear();
                 yield return HoldAt(setup, hero, ox, oy, () => tolled > before, 60f);
                 Assert.That(tolled, Is.EqualTo(before + 1), "His wave ran to the walls.");
-                Assert.That(paid, Is.EqualTo(new[] { tollPay }).Within(1e-3f), "Struck in the open lane, once, for 14 %.");
+                Assert.That(paid, Is.EqualTo(new[] { tollPay }).Within(1e-3f), "Struck in the open lane, once, for his toll's share.");
                 Assert.That(bell.HeroStruckAt, Is.EqualTo(BellReach.Struck));
             }
             Assert.That(bossStruck, Is.GreaterThanOrEqualTo(1), "Struck in the open, the bell takes 3 % of him.");

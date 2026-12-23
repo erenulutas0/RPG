@@ -181,10 +181,11 @@ namespace Cryptforge.Tests
             // Beaconkeeper's BossShare as built; apart since docs/70 section 17's research: the "boss" word sets both).
             public float BossShare = .5f;
             public float MarkBossShare = .5f;
-            // docs/82 (docs/73 task 47), research: what a gate boss takes of the hero's signature - handed to it as the
-            // loadout hands every weapon its own share (the Sword's 1.5, WardenRule.GateBossShareOf), so each of its
-            // landings and what the passive reads from a landing (the kindling, the mark) carry it - and of the damage of its
-            // skills 1-3 (skill 1's and skills 2-3's own strikes, in the run's one damage path). 1 as built: nothing read.
+            // docs/82: what a gate boss takes of the hero's signature - handed to it as the loadout hands every weapon its own
+            // share (the Sword's 1.5, WardenRule.GateBossShareOf), so each of its landings and what the passive reads from a
+            // landing (the kindling, the mark) carry it - and of the damage of its skills 1-3 (skill 1's and skills 2-3's own
+            // strikes, in the run's one damage path). At 1 nothing is read: every hero's but the Beaconkeeper's, whose two are
+            // BeaconkeeperRule's.
             public float SignatureBossShare = 1f;
             public float SkillsBossShare = 1f;
             // The Voltwright: Conductive's jumps, reach and share, and the jumps Overclock adds.
@@ -215,7 +216,8 @@ namespace Cryptforge.Tests
 
             public static NewHeroKit ForBeaconkeeper() => new NewHeroKit
             {
-                Hero = NewHero.Beaconkeeper, BossShare = BeaconkeeperRule.KindleBossShare, MarkBossShare = BeaconkeeperRule.MarkBossShare
+                Hero = NewHero.Beaconkeeper, BossShare = BeaconkeeperRule.KindleBossShare, MarkBossShare = BeaconkeeperRule.MarkBossShare,
+                SignatureBossShare = BeaconkeeperRule.SignatureBossShare, SkillsBossShare = BeaconkeeperRule.SkillsBossShare
             };
 
             // The hero's walk: the foundry's pace, or its share of it through BastionRule.Walk's one body.
@@ -244,10 +246,10 @@ namespace Cryptforge.Tests
             public string[] NewHeroesOnRoster;
 
             // docs/70 section 17's research (2026-12-10): what a gate boss takes of the Beaconkeeper's Piercing Volley and
-            // Scatter Shot (BeaconkeeperRule.VolleyBossShare, ScatterBossShare: all of it, as built), through
-            // BeaconkeeperRule.OnGateBoss's one body. Read only by a run carrying her skills 2 and 3.
-            public float VolleyBossShare = BeaconkeeperRule.VolleyBossShare;
-            public float ScatterBossShare = BeaconkeeperRule.ScatterBossShare;
+            // Scatter Shot, each in place of her kit's one share of her skills (NewHeroKit.SkillsBossShare; null keeps it),
+            // through BeaconkeeperRule.OnGateBoss's one body. Read only by a run carrying her skills 2 and 3.
+            public float? VolleyBossShare;
+            public float? ScatterBossShare;
         }
 
         // The roster heroes the research names, in the scene's order: the shipped two, the Riftblade, then the new heroes it
@@ -330,8 +332,9 @@ namespace Cryptforge.Tests
                     _retort = new RetortState(_kit.RetortThreshold);
                 if (_kit.Hero == NewHero.Beaconkeeper)
                     _kindles = new KindleState[WeaponLoadout.MaxSlots];
-                // docs/82's research share of the signature on a gate boss, after the gear handed every weapon its shares
-                // (GearStats.Apply), through the loadout's one body; at 1, as built, nothing is touched.
+                // docs/82's share of the signature on a gate boss, after the gear handed every weapon its shares
+                // (GearStats.Apply), through the loadout's one body, as the scene's BeaconkeeperKit.TakeUp; at 1 nothing is
+                // touched.
                 if (_kit.SignatureBossShare != 1f)
                     _loadout.Primary.GateBossShare = WeaponLoadout.ShareOf(_loadout.Primary.GateBossShare, _kit.SignatureBossShare);
                 if (_kit.Skill2 == null && _kit.Skill3 == null)
@@ -874,8 +877,8 @@ namespace Cryptforge.Tests
                 _kitTargets.Clear();
             }
 
-            // Scatter Shot: every enemy within its reach struck for the scaled damage (a gate boss its share of it,
-            // FoundryLevers.ScatterBossShare: all as built), then slowed by its share for its seconds (half on a gate boss,
+            // Scatter Shot: every enemy within its reach struck for the scaled damage (a gate boss its share of it, FoeDamaged,
+            // or FoundryLevers.ScatterBossShare's), then slowed by its share for its seconds (half on a gate boss,
             // SkillRule.SlowOn).
             private void Scatter(int index, AbilityRuntime skill)
             {
@@ -884,7 +887,7 @@ namespace Cryptforge.Tests
                 for (int i = 0; i < _kitTargets.Count; i++)
                 {
                     var foe = (Foe)_kitTargets[i];
-                    KitSkillHit(index, foe, BeaconkeeperRule.OnGateBoss(damage, foe.GateBoss, _runLevers.ScatterBossShare));
+                    KitSkillHit(index, foe, damage, _runLevers.ScatterBossShare);
                     if (IsValid(foe))
                     {
                         Touch(foe).ApplySlow(SkillRule.SlowOn(skill.Amount, foe.GateBoss), skill.Duration);
@@ -896,7 +899,7 @@ namespace Cryptforge.Tests
 
             // Halo Cast, Piercing Volley: one capsule at the press along the heading (SkillRule.Heading, LineEnd, OnPath), its
             // length the skill's amount, its half-width its radius; every enemy on it struck for the scaled damage - a gate
-            // boss, of Piercing Volley's, its share (FoundryLevers.VolleyBossShare: all as built).
+            // boss, of Piercing Volley's, its share (FoeDamaged, or FoundryLevers.VolleyBossShare's).
             private void Throw(int index, AbilityRuntime skill, float hx, float hy)
             {
                 float damage = SkillDamage(skill);
@@ -914,21 +917,27 @@ namespace Cryptforge.Tests
                 for (int i = 0; i < _kitTargets.Count; i++)
                 {
                     var foe = (Foe)_kitTargets[i];
-                    KitSkillHit(index, foe,
-                        volley ? BeaconkeeperRule.OnGateBoss(damage, foe.GateBoss, _runLevers.VolleyBossShare) : damage);
+                    KitSkillHit(index, foe, damage, volley ? _runLevers.VolleyBossShare : null);
                 }
                 _kitTargets.Clear();
             }
 
-            // A skill's damage on an enemy: the skill's work (FoeDamaged's Skill, its slot).
-            private void KitSkillHit(int index, Foe foe, float damage)
+            // A skill's damage on an enemy: the skill's work (FoeDamaged's Skill, its slot). ownShare: what a gate boss takes of
+            // it in place of the kit's share (research), null for the kit's.
+            private void KitSkillHit(int index, Foe foe, float damage, float? ownShare = null)
             {
+                if (ownShare.HasValue)
+                    damage = BeaconkeeperRule.OnGateBoss(damage, foe.GateBoss, ownShare.Value);
                 if (!IsValid(foe) || damage <= 0f)
                     return;
                 _source = DamageSource.Skill;
                 _skillSlot = index;
+                _kitSkillShareTaken = ownShare.HasValue;
                 foe.ApplyDamage(new DamageContext(damage, _hero));
             }
+
+            // Whether the strike landing now has already taken a share of its own for the gate boss (KitSkillHit).
+            private bool _kitSkillShareTaken;
         }
     }
 }

@@ -43,6 +43,8 @@ namespace Cryptforge.Combat
         // (development/start-weapon.txt). Null while the run carries none: then the passive rides on nothing, as in the
         // simulation (its PassiveOn reads the signature's id).
         public WeaponRuntime Signature { get; set; }
+        // The run hands the kit its signature, once, as the loadout has it with its shares (CombatSetup.StartHeroKit).
+        public virtual void TakeUp(WeaponRuntime signature) => Signature = signature;
         // Whether an enemy is the gate boss standing (EncounterController.GateBoss): it takes the passive's share.
         public Func<IDamageable, bool> IsGateBoss { get; set; }
         // Enemies the passive's extra landings felled over the run.
@@ -271,6 +273,14 @@ namespace Cryptforge.Combat
         public int Marks { get; private set; }
         public float MarkDealt { get; private set; }
         public int MarkedKills { get; private set; }
+
+        // The Bow's own share on a gate boss, over the one the loadout and the gear handed it - the simulation's BuildKit,
+        // through the same body (WeaponLoadout.ShareOf). A resumed climb's restore sets the share as it stood at the gate.
+        public override void TakeUp(WeaponRuntime signature)
+        {
+            base.TakeUp(signature);
+            signature.GateBossShare = WeaponLoadout.ShareOf(signature.GateBossShare, BeaconkeeperRule.SignatureBossShare);
+        }
 
         public override Health Aim(WeaponRuntime weapon, float reach)
         {

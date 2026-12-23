@@ -19,15 +19,18 @@ namespace Cryptforge.Combat
         // autopilot's lured fights burnt nothing after floor 1's first rooms (2026-10-25).
         public const float Reach = 3f;
         public const float HeroShare = .1f;
+        // Floor 1's spill takes half of it: most of the pit's deaths were floor 1's, and a first spill should sting and be
+        // survived (docs/77 section 4, read with the softer gate bosses in docs/82 section 9.6).
+        public const float FloorOneHeroShare = .05f;
         public const float EnemyShare = .4f;
         // The gate boss is chipped, not felled: at EnemyShare two spills lured to the rim took 80% of the Warden and the
         // autopilot's fights ended a frame after 38% (docs/41, 2026-10-26).
         public const float BossShare = .05f;
 
+        // Every floor's after the first.
         public static readonly PitEruptionTuning AsBuilt = new PitEruptionTuning(Warning, HeroShare);
-        // Floor 1's spill, where most of the pit's deaths fall (docs/77 section 4): as built, like every floor's, until the
-        // lead takes one of that section's candidates. The scene and the simulation both read it through On.
-        public static readonly PitEruptionTuning FloorOne = AsBuilt;
+        // Floor 1's: the same glow, half the harm. The scene and the simulation both read it through On.
+        public static readonly PitEruptionTuning FloorOne = new PitEruptionTuning(Warning, FloorOneHeroShare);
 
         public static PitEruptionTuning On(int floor, PitEruptionTuning floorOne) => floor == 1 ? floorOne : AsBuilt;
 

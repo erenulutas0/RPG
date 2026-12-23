@@ -106,7 +106,8 @@ namespace Cryptforge.Tests
             Assert.That(five.HordeRoles[0], Is.SameAs(DescentSimulation.VoidMoth), "the horde's small ones are moths");
             Assert.That(five.HordeRoles.Skip(1), Is.EqualTo(plain[4].HordeRoles.Skip(1)));
             Assert.That((plain[4].GateWeaponScale, four.GateWeaponScale, five.GateWeaponScale),
-                Is.EqualTo((0f, plain[3].GateWeaponScale, DescentSimulation.MothHordeSextantScale)), "and the Astronomer gives it back");
+                Is.EqualTo((plain[4].GateWeaponScale, plain[3].GateWeaponScale, DescentSimulation.AstronomerGateWeaponScale)),
+                "the gates keep their own weapons' scales (docs/82 section 9.7: the moths no longer sharpen his sextant)");
             Assert.That(Bodies(five, RoomKind.Combat), Has.No.Member(DescentSimulation.PollenWraith));
             Assert.That(Bodies(five, RoomKind.Combat).Count(b => b == DescentSimulation.VoidMoth),
                 Is.EqualTo(Bodies(plain[4], RoomKind.Combat).Count(b => b == DescentSimulation.PollenWraith)).And.GreaterThan(0));
@@ -118,7 +119,7 @@ namespace Cryptforge.Tests
             walked.NewFloorMothEscorts = false;
             DescentSimulation.FoundryFloor flown = Chain(walked)[4];
             Assert.That(flown.HordeRoles, Is.EqualTo(plain[4].HordeRoles));
-            Assert.That(flown.GateWeaponScale, Is.Zero, "his sextant as without the moths");
+            Assert.That(flown.GateWeaponScale, Is.EqualTo(five.GateWeaponScale), "his sextant with the moths or without");
             walked.MothEvery = 1;
             walked.AstronomerWeaponScale = .5f;
             Assert.That(Chain(walked)[4].GateWeaponScale, Is.EqualTo(.5f), "the research's own scale stands");

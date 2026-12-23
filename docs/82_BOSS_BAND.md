@@ -9,12 +9,14 @@ not bring the docs/69 heroes into the band, at most two per-hero gate-boss share
 > gate-boss share of 0.75 on Sable alone) puts all six heroes' careful fights at 45-61 s on all five floors and passes docs/56 on
 > every cohort. Candidate B passes too, at a higher cost to Tess and Sable. **The candidate to confirm is C** (section 9.5: the
 > commands, the cost, and a paragraph for the owner) **together with floor 1's softer pit: section 9.6.**
+> **C and the softer pit are built into the game on branch `lead-n-softboss` (section 9.7, 2026-12-23), waiting for that confirmation.
+> They are not in `main`.**
 > The first round (2026-12-17) is sections 1-8. Its candidate A failed the clumsy cohort. Section 8's advice is replaced by 9.5.
 
 ## 1. What is built
 
-**In the simulation (`Tests/Support`, research only, nothing shipped changes):**
-- Each docs/69 hero's kit has two new shares, 1 as built:
+**In the simulation (`Tests/Support`; research only when this was written, since section 9.7 Sable's two are the game's):**
+- Each docs/69 hero's kit has two new shares, 1 as built (Sable's 0.75 since section 9.7):
   - `NewHeroKit.SignatureBossShare`: what a gate boss takes of the signature. It is handed to the signature as the loadout hands
     every weapon its own share (the Sword's 1.5, `WardenRule.GateBossShareOf`), after the gear, through `WeaponLoadout.ShareOf`. So
     each landing carries it, and so does what the passive reads from a landing (the kindling, the mark).
@@ -44,7 +46,7 @@ not bring the docs/69 heroes into the band, at most two per-hero gate-boss share
 - Not fitted. The lead may prefer a fit before the read.
 
 **Tests** (`Tools/CombatChecks/BossBandTests.cs`, 4, passing):
-- `TheSharesAreOneAsBuilt`.
+- `TheSharesAreOneAsBuilt` (since section 9.7 `TheBeaconkeepersSharesAreTheGamesAndTheOthersAreOne`).
 - `TheSignaturesShareTakesTheGateBossAlone`: at half, Orr's Saw deals under three quarters a second of the gate fight, the fights run
   longer, and the floor up to its gate is the same run.
 - `TheSkillsShareSparesTheGateBossAlone`: at 0, no skill 2-3 damage on a gate boss; the skills still strike the rest.
@@ -552,3 +554,59 @@ blocks and two nights, so the pair was read together first, on the research seed
       "g3h+nine=4.4:0.56+astro=3.7:0.64+own=sable:0.75+pit1=harm:0.05" --first 32001 --last 35200 --part 400 --confirm
 
 Pass as in 9.5. If the owner wants only one of the two, confirm that one instead: the block is read once.
+
+### 9.7 In the game, waiting for the confirmation (2026-12-23)
+
+The owner said yes to both (docs/95, decision 20), if the confirmation passes. The change is built and committed on `lead-n-softboss`, so
+a pass needs only a merge. **Nothing of it is in `main`, and 32001-35200 was not read here.**
+
+**What changed, and where**
+
+| What | Before | Now | Where |
+|---|---|---|---|
+| Floor 1's Forge Warden: health share, blow, hammer | 10, 0.85, 0.85 | 15, 0.4, 0.4 | `Floor_EmberHalls.asset` |
+| Floor 2's Glass Regent | 11, 7/11, 7/11 | 13.5, 0.36, 0.36 | `Floor_QuicksilverVaults.asset` |
+| Floor 3's Myrr | 4.7, 1, 1 | 7.2, 0.46, 0.46 | `Floor_GloamGardens.asset` |
+| Floor 4's Nine | 3.5, 1, baton 2.5 | 4.4, 0.56, baton 1.4 | `Floor_ChoirOfGears.asset` |
+| Floor 5's Astronomer | 3.4, 1, sextant 1.5 | 3.7, 0.64, sextant 0.64 | `Floor_AshenObservatory.asset` |
+| Floor 1's pit, of the hero's maximum | 0.1 | 0.05 (floors 2 and 3 keep 0.1, the glow stays 1.5 s) | `PitEruptionRule.FloorOne` |
+| Sable's Bow on a gate boss | 1 | 0.75 | `BeaconkeeperRule.SignatureBossShare`, handed over in `BeaconkeeperKit.TakeUp` |
+| Signal Flare, its splash, Piercing Volley, Scatter Shot on a gate boss | 1 | 0.75 | `BeaconkeeperRule.SkillsBossShare`, through `OnGateBoss` in `AbilityController` |
+
+- The simulation carries the same floor numbers (`DescentSimulation`'s `FloorOneGateShare` and its neighbours), and the tests hold them to
+  the assets. Sable's two shares are written once, in `BeaconkeeperRule`: the scene and the simulation both read them there.
+- **The Astronomer's sextant is 0.64, not 0.64 of 1.5.** The lever sets the number itself, and that is what sections 9.2-9.6 read. The 1.5
+  gave back what the moths ease (docs/72 section 8.11); it is gone from the game with this change.
+- **The scene did not know the gate boss for skill 1** in a run without skills 2 and 3, so Signal Flare would have dealt all of its damage
+  there. `CombatSetup.StartHeroKit` hands it over now.
+- The arena and its server keep their own sealed tables. Nothing there moves.
+
+**The words of `WHOLE_LEVER` now**
+- `none` is this game. It used to be the game before it.
+- `gates-before` is the game before: the five gates, the pit at 0.1 and Sable's shares at 1. Every read of docs/77 and of sections 1-9.6
+  stood on it. It comes first, and the old word follows: the old `g3h` is `gates-before+g3h`, the old `own=tess:0.8` is
+  `gates-before+own=tess:0.8`. The rule clock is still `clock-ahead`'s.
+- A word that names a number still sets that number, whatever the game's own is (`nine=S:H` scales the 2.5 baton, as before).
+
+**The same game, shown.** Rows of `whole-climb.csv`, byte for byte:
+- `none` on this code against 9.6's words on main's code (`9d199f8a`), six heroes, careful, first-card, clumsy and standing, seeds 1-40:
+  **960 of 960 climbs the same** (one MD5 for both files).
+- `gates-before` on this code against `none` on main's code, seeds 1-10, on the Vanguard and Sable (four cohorts) and Ilya (careful,
+  standing): 100 of 100 the same. The other parts were not read.
+- 9.6's words after `gates-before` on this code against the same words on main's, seeds 1-10, on the Vanguard (careful, first-card,
+  standing) and Sable (careful, clumsy): 50 of 50 the same.
+- The comparison can fail: on seeds 1-10 all 240 climbs of the new game differ from the game before.
+
+This is the simulation. In the scene the same numbers are held by tests that need Unity: `SableGateShareFlowTests` (new: the Bow, Signal
+Flare and its splash, Piercing Volley, Scatter Shot, each on a gate boss and on a common enemy) and the ones that read the floors'
+assets. **They compile and have not been run.**
+
+**To merge** after a pass: merge `lead-n-softboss`. From then on `none` is the confirmed game, so 9.5's and 9.6's commands no longer read
+"today" with `none`: on this code "today" is `gates-before`. The confirmation itself runs on main's code, where the old words hold.
+**To drop** it after a fail: delete the branch. **To take one half**: the pit is the one line `PitEruptionRule.FloorOneHeroShare`
+(0.1 is as before); the rest is the bosses.
+
+**Known and open**
+- A climb saved before the update and resumed after it keeps the Bow's old share until it ends: the save carries each weapon's own share.
+- The skill texts of Signal Flare, Piercing Volley and Scatter Shot give their damage without saying that a gate boss takes three quarters
+  of it. No text was changed.

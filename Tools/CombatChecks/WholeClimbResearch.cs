@@ -19,7 +19,8 @@ namespace Cryptforge.Tests
     //   WHOLE_SEEDS (2000), WHOLE_FIRST (1), WHOLE_CONFIRM (a fresh block past 2000, "<first>-<last>"), FOUNDRY_PARALLEL (9),
     //   FOUNDRY_REALISM (typical), FOUNDRY_OUT; WHOLE_COHORTS;
     //   WHOLE_LEVER (none, or words of ApplyLever's list below joined by '+': the worst five's trials, docs/82's g3h and
-    //   its per-hero candidates, docs/77 section 4's pit1=, orr= and decline=); WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
+    //   its per-hero candidates, docs/77 section 4's pit1=, orr= and decline=, and gates-before, the game those were read on);
+    //   WHOLE_HEROES (the six; or hero ids, comma-separated: a lever that touches only some heroes
     //   is read on those alone, the others' runs being today's line for line); WHOLE_TAG (the files' prefix; the lever's
     //   words by default).
     // `dotnet test` prints none of the test's own lines at its usual verbosity, and the tables are written at the end, so a
@@ -66,7 +67,13 @@ namespace Cryptforge.Tests
 
         // Whether the lever's words climb GloamChain (the shipped gates' shares are read through it, as NewHeroesResearch
         // and NewFloorsPlacedResearch read GATE_SHARES); today's climb is the run's own chain, as docs/77 read it.
-        internal static bool ClimbsGloamChain(string lever) => Words(lever).Contains("g3h");
+        internal static bool ClimbsGloamChain(string lever) => Words(lever).Any(w => w == "g3h" || w == GatesBefore);
+
+        // The game before docs/82's softer gate bosses and floor 1's softer pit (docs/82 section 9.7), whole: the five gates, the
+        // pit and Sable's Bow and skills on a gate boss. Every read of docs/77 and docs/82 up to 9.6 stood on it, so each of their
+        // words is read again after this one: "gates-before" is their "none", "gates-before+g3h" their "g3h". It comes first:
+        // a later word replaces its part.
+        internal const string GatesBefore = "gates-before";
 
         private static string[] Words(string lever) =>
             (lever ?? "none").Split('+').Select(w => w.Trim()).Where(w => w.Length > 0).ToArray();
@@ -85,8 +92,8 @@ namespace Cryptforge.Tests
             }
         }
 
-        // The trial levers, each a word, joined by '+' ("none" is today's): docs/77's worst five, docs/82's g3h and its
-        // per-hero gate-boss shares (HeroLever).
+        // The trial levers, each a word, joined by '+' ("none" is the shipped game): docs/77's worst five, docs/82's g3h and its
+        // per-hero gate-boss shares (HeroLever), and the game before docs/82's softer bosses (GatesBefore).
         internal static void ApplyLever(DescentSimulation.FoundryLevers levers, string lever)
         {
             foreach (string word in Words(lever))
@@ -99,7 +106,7 @@ namespace Cryptforge.Tests
                 lever.StartsWith("orr=", StringComparison.Ordinal))
                 return; // the hero's own: HeroLever
             // docs/77 section 4: floor 1's spill, "pit1=warning:S" (seconds of glow) and "pit1=harm:H" (the share of the hero's
-            // maximum), a part not named staying as built.
+            // maximum), a part not named the other floors' (0.1, as docs/77 read the word), not floor 1's own.
             if (lever.StartsWith("pit1=", StringComparison.Ordinal))
             {
                 float warning = PitEruptionRule.AsBuilt.Warning, harm = PitEruptionRule.AsBuilt.HeroShare;
@@ -129,6 +136,9 @@ namespace Cryptforge.Tests
             {
                 case "none":
                     return;
+                case GatesBefore:
+                    DescentSimulation.GatesBeforeSoftBosses(levers);
+                    return;
                 // docs/82: the new floors' rule clock as docs/77 read the climb (ahead of the horde's, docs/71 section 18), so
                 // a read pairs with docs/77's own runs.
                 case "clock-ahead":
@@ -145,14 +155,14 @@ namespace Cryptforge.Tests
                     NewHeroesResearch.GateShares(G3hGates)(levers);
                     levers.NineHealthShare = G3hNineShare;
                     levers.NineBlowScale = G3hNewFloorScale;
-                    levers.NineWeaponScale = DescentSimulation.NineGateWeaponScale * G3hNewFloorScale;
+                    levers.NineWeaponScale = DescentSimulation.NineFittedWeaponScale * G3hNewFloorScale;
                     levers.AstronomerHealthShare = G3hAstronomerShare;
                     levers.AstronomerBlowScale = G3hNewFloorScale;
                     levers.AstronomerWeaponScale = G3hNewFloorScale;
                     return;
-                // The floor-1 Warden's fight is short of its 45-65 s band (P50 38 s): its health share x1.3.
+                // The floor-1 Warden's fight was short of its 45-65 s band (P50 38 s): its health share, 10 then, x1.3.
                 case "warden-health":
-                    levers.WardenHealthShare = DescentSimulation.FloorOneGateShare * 1.3f;
+                    levers.WardenHealthShare = 10f * 1.3f;
                     return;
                 // The Bastion forgives the clumsy far more than the Vanguard does (92 % against 36 %): Retort's share x0.7.
                 case "retort":
@@ -167,8 +177,8 @@ namespace Cryptforge.Tests
         }
 
         // docs/82 section 9, the fit of the new floors' g3h frame: "nine=S:H" and "astro=S:H" set a boss's health share S and
-        // hold its harm at H of today's (its blow, and its own weapon: Nine's baton from NineGateWeaponScale, the Astronomer's
-        // sextant from 1). They follow the word whose frame they replace ("g3h+nine=4.8:0.51").
+        // hold its harm at H of the rule's (its blow, and its own weapon: Nine's baton from NineFittedWeaponScale, the
+        // Astronomer's sextant from 1). They follow the word whose frame they replace ("g3h+nine=4.8:0.51").
         private static bool NewFloorGate(DescentSimulation.FoundryLevers levers, string word)
         {
             bool nine = word.StartsWith("nine=", StringComparison.Ordinal);
@@ -183,7 +193,7 @@ namespace Cryptforge.Tests
             {
                 levers.NineHealthShare = share;
                 levers.NineBlowScale = harm;
-                levers.NineWeaponScale = DescentSimulation.NineGateWeaponScale * harm;
+                levers.NineWeaponScale = DescentSimulation.NineFittedWeaponScale * harm;
             }
             else
             {
@@ -197,11 +207,13 @@ namespace Cryptforge.Tests
         // A trial lever that lives on the hero rather than the run: Retort's share is the Bastion's kit's, and docs/82's
         // per-hero gate-boss shares are each new hero's kit's - "sig=orr:S,tess:S,sable:S" the signature's alone (the kit's
         // SignatureBossShare), "own=..." the signature's and the skills' together (SkillsBossShare too); a hero not named
-        // keeps 1.
+        // keeps its own (Sable's 0.75 since docs/82 section 9.7, 1 for the others and, after "gates-before", for her too).
         internal static void HeroLever(DescentSimulation.FoundryHero hero, string lever)
         {
             foreach (string word in Words(lever))
             {
+                if (word == GatesBefore)
+                    DescentSimulation.SharesBeforeSoftBosses(hero);
                 if (word == "retort" && hero.Kit != null && hero.Id == BastionRule.HeroId)
                     hero.Kit.RetortShare = BastionRule.RetortShare * 0.7f;
                 // docs/77 section 4: the Bastion's body, "orr=health:H" and "orr=plate:P", each the number itself.

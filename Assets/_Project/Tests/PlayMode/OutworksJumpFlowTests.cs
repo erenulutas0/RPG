@@ -289,7 +289,7 @@ namespace Cryptforge.Tests
             Assert.That(airborneAtSpill,Is.False);
             Assert.That((movement.Motion.X,movement.Motion.Y),Is.EqualTo((landedX,landedY)),"It stood where it landed.");
             Assert.That(pit.LastHeroBurnt,Is.True,"The spill finds the hero in its mark...");
-            Assert.That(burnt,Is.EqualTo(health.Maximum*PitEruptionRule.HeroShare*(1f-health.State.DamageReduction)).Within(.01f),
+            Assert.That(burnt,Is.EqualTo(health.Maximum*PitEruptionRule.FloorOne.HeroShare*(1f-health.State.DamageReduction)).Within(.01f),
                 "...and burns it as it burns any hero standing there: its share, through the hero's own armour and nothing more.");
             LogAssert.NoUnexpectedReceived();
         }

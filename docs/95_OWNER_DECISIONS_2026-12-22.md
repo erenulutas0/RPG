@@ -31,7 +31,7 @@ and a development build. `ShippedGameFlowTests` plays the game as a player's pho
 
 | Decision | Answer | Next |
 |---|---|---|
-| Gate bosses and floor 1's pit (20) | both, after the confirmation | docs/82 section 9.6: one read on seeds 32001-35200, then the numbers into the game |
+| Gate bosses and floor 1's pit (20) | both, after the confirmation | docs/82 section 9.6: one read on seeds 32001-35200. The numbers are built on `lead-n-softboss` (section 9.7), merged only if it passes |
 | Shared weapons in the arena (21) | a second coefficient for each hero, and no Ember Mines until they have a rule there | **on** (docs/74 section 15): table version 6. Two decisions of the lead with it: Orr's Groundbreak cashes no banked damage with a shared weapon (he won every close fight), and every weapon of the table is open to every player in the arena |
 | The arena's hero choice (17) | layout B | built: B is the only layout, and the six heroes' arena is on for players (docs/74 section 15) |
 | Installed size (26) | do it | **built** (`AndroidLibraryPackaging`, docs/84 section 6 point 1): the libraries run from the APK, 138 to about 121 MB; one start on a phone is still to prove it |

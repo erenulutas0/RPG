@@ -122,8 +122,9 @@ namespace Cryptforge.Tests
                 levers.NewFloorsPlaced = true;
                 levers.NewFloorsTiered = true;
                 levers.AstronomerHealthShare = v.Share;
-                levers.AstronomerBlowScale = v.Blow;
-                levers.AstronomerWeaponScale = v.Weapon;
+                // A share named alone: the rule's own blow and sextant, as docs/71 read it.
+                levers.AstronomerBlowScale = v.Blow > 0f || v.Share <= 0f ? v.Blow : 1f;
+                levers.AstronomerWeaponScale = v.Weapon > 0f || v.Share <= 0f ? v.Weapon : 1f;
                 if (nine)
                     levers.NewFloorBoss = DescentSimulation.NewFloorBoss.Own;
             }

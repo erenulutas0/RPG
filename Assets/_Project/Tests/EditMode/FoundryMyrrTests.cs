@@ -35,7 +35,7 @@ namespace Cryptforge.Tests
             int boss = Array.IndexOf(shipped.Next.Next.Kinds, RoomKind.Boss);
             Assert.That(shipped.Next.Next.Rooms[boss][0][0], Is.SameAs(DescentSimulation.RootmotherMyrr));
             Assert.That(shipped.Next.Next.GateHealthShare, Is.EqualTo(DescentSimulation.FloorThreeGateShare));
-            Assert.That(DescentSimulation.FloorThreeGateShare, Is.EqualTo(4.7f), "docs/64 section 15's confirmed share");
+            Assert.That(DescentSimulation.FloorThreeMyrrShare, Is.EqualTo(4.7f), "docs/64 section 15's confirmed share, her gate's until docs/82");
             Assert.That(DescentSimulation.GloamChain(shippedLevers).Next.Next.Rooms[boss][0][0], Is.SameAs(DescentSimulation.RootmotherMyrr));
 
             DescentSimulation.FoundryLevers warden = shippedLevers.Copy("warden-f3");
@@ -49,6 +49,7 @@ namespace Cryptforge.Tests
                 if (room != boss)
                     Assert.That(three.Rooms[room], Is.EqualTo(shipped.Next.Next.Rooms[room]), $"room {room + 1}");
             Assert.That(three.GateHealthShare, Is.EqualTo(DescentSimulation.FloorThreeWardenShare), "the Warden's share then");
+            Assert.That((three.GateBlowScale, three.GateWeaponScale), Is.EqualTo((0f, 0f)), "...with its own slam and hammer");
             Assert.That(DescentSimulation.FloorThreeWardenShare, Is.EqualTo(5.102041f));
             Assert.That(chain.Next.Rooms[Array.IndexOf(chain.Next.Kinds, RoomKind.Boss)][0][0], Is.SameAs(DescentSimulation.GlassRegent),
                 "floor 2's gate is the Regent's");
@@ -65,11 +66,13 @@ namespace Cryptforge.Tests
             Assert.That(other.Rooms[boss][0][0].Name, Is.EqualTo(DescentSimulation.RootmotherMyrr.Name), "her rules read her name");
             Assert.That(other.Rooms[boss][0][0].Damage, Is.EqualTo(7f));
 
-            // The shipped levers through GloamChain are the shipped chain, run for run, and so is the candidate the
-            // confirmation read (docs/64 section 15, `mr:share=4.7:sap=0`: her share and no saplings given as levers); the
+            // The shipped levers through GloamChain are the shipped chain, run for run, and so is the floor's gate given as
+            // levers (her share, her roots' and her hook's scales, no saplings: docs/82's g3h on docs/64 section 15's body); the
             // Warden back plays floors 1 and 2 as they were.
-            DescentSimulation.FoundryLevers candidate = shippedLevers.Copy("mr:share=4.7:sap=0");
-            candidate.MyrrHealthShare = 4.7f;
+            DescentSimulation.FoundryLevers candidate = shippedLevers.Copy("her gate as levers");
+            candidate.MyrrHealthShare = DescentSimulation.FloorThreeGateShare;
+            candidate.MyrrBlowScale = DescentSimulation.FloorThreeGateBlowScale;
+            candidate.MyrrWeaponScale = DescentSimulation.FloorThreeGateWeaponScale;
             candidate.MyrrSaplings = 0;
             DescentSimulation.FoundryHero hero = DescentSimulation.Vanguard();
             foreach (int seed in Seeds.Take(2))
@@ -86,7 +89,7 @@ namespace Cryptforge.Tests
                         $"seed {seed} floor {floor}: the shipped levers, the shipped run");
                     Assert.That((c.Outcome, c.Cleared, c.FloorSeconds, c.HeroHealth, c.WardenSeconds, c.MyrrBeats, c.MyrrSnareHits),
                         Is.EqualTo((a.Outcome, a.Cleared, a.FloorSeconds, a.HeroHealth, a.WardenSeconds, a.MyrrBeats, a.MyrrSnareHits)),
-                        $"seed {seed} floor {floor}: the confirmed candidate is the shipped run");
+                        $"seed {seed} floor {floor}: her gate as levers is the shipped run");
                     if (floor <= 2)
                     {
                         Assert.That(b.MyrrBeats, Is.Zero);

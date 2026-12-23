@@ -9,8 +9,7 @@ namespace Cryptforge.Tests
     // the placed floors only (FoundryLevers.NewFloorsPlaced, NewFloorsPlacedOf) - the Bell Thrall at the Choir's elite post and
     // the Lens Stalker at the Observatory's, each in the Cinder Bloom's place; the Husher, now and then the Choir's horde's next
     // Grunt; the Void Moth in the Pollen Wraith's place in the Observatory's halls, as the elite post's two small ones and as the
-    // gate boss's escort (NewFloorMothEscorts) - and in its horde (FoundryLevers.MothEvery), with the Astronomer's sextant at
-    // MothHordeSextantScale: a horde of moths alone eases the standing cohort past docs/72's bar (sections 8.5 and 8.11).
+    // gate boss's escort (NewFloorMothEscorts) - and in its horde (FoundryLevers.MothEvery).
     //
     // Their rules are the pure ones the scene plays (BellThrallRule, HusherRule, VoidMothRule, LensStalkerRule, PackMotion.
     // SetFlying and Place), their clocks stepped where the Bloom's is (StepGloam, GloamService's point of the frame), never on
@@ -29,8 +28,8 @@ namespace Cryptforge.Tests
         public const float BellThrallHealth = 370f;
         public const float LensStalkerHealth = 360f;
 
-        // The Starved Astronomer's sextant where the horde's small ones are all moths (docs/72 section 8.11): what their wings
-        // ease on the floor is given back at its gate. Not where the research sets his scale itself.
+        // The Starved Astronomer's sextant from docs/72 section 8.11 until docs/82 section 9 (AstronomerGateWeaponScale since):
+        // what the moths' wings ease on the floor was given back at its gate. GatesBeforeSoftBosses plays it.
         public const float MothHordeSextantScale = 1.5f;
 
         public static readonly Enemy BellThrall = new Enemy
@@ -148,8 +147,6 @@ namespace Cryptforge.Tests
                 if (roles[i] == PollenWraith)
                     roles[i] = moth;
             floor.HordeRoles = roles;
-            if (levers.NewFloorAstronomer && !(levers.AstronomerWeaponScale > 0f))
-                floor.GateWeaponScale = MothHordeSextantScale;
         }
 
         internal sealed partial class FoundryFloor

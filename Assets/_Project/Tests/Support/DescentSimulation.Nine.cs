@@ -38,17 +38,21 @@ namespace Cryptforge.Tests
         public const string WardenSlamHarm = "Warden slam";
 
         // His share of his authored 300 at B0b's floor 4 (FoundryLevers.NewFloorsTiered: x2.058 health, the gate boss's
-        // x1.3225) in today's frame (his toll and downbeat at scale 1): fitted on seeds 1-200 so the careful pilot's fight
-        // with human hands sits in 45-65 s (docs/71 section 11).
-        public const float NineGateShare = 3.5f;
-        // ...and on M2's floor 1 (new-floor.txt's greybox placement: floor 1's tier, its blow and weapon at floor 1's 0.85).
+        // x1.3225) with his toll and downbeat at NineGateBlowScale: docs/82 section 9.2's fit, every hero's careful fight
+        // with human hands in 45-65 s. Before it docs/71 section 11's 3.5 with both at 1 (NineFittedShare).
+        public const float NineGateShare = 4.4f;
+        public const float NineGateBlowScale = .56f;
+        public const float NineFittedShare = 3.5f;
+        // ...and on M2's floor 1 (new-floor.txt's greybox placement: floor 1's tier, its blow and weapon at floor 1's own).
         public const float NineFloorOneShare = 9f;
         // His baton's scale at B0b's floor 4 (the floor's _foundryGateWeaponScale; FoundryLevers.NineWeaponScale 0 reads
-        // it): docs/71 N1b's fit with ChoirmasterRule.FeetReach 1.8, so his baton takes from each cohort about what the
+        // it): NineGateBlowScale of the 2.5 it was fitted at (NineFittedWeaponScale).
+        public const float NineGateWeaponScale = 1.4f;
+        // docs/71 N1b's fit with ChoirmasterRule.FeetReach 1.8, so his baton takes from each cohort about what the
         // stand-in's hammer took (seeds 1-200: careful 4.3 / 5.1 %, standing 15.2 / 15.9 %, first-card 4.6 / 6.0 %, clumsy
         // 5.6 / 5.1 % of the hero's maximum a fight). He swings rarely - held through most of his count, out of reach while
         // the hero shelters - so each swing weighs more than the hammer's.
-        public const float NineGateWeaponScale = 2.5f;
+        public const float NineFittedWeaponScale = 2.5f;
 
         // Which boss a new floor's gate holds (docs/71 section 4).
         internal enum NewFloorBoss
@@ -87,7 +91,7 @@ namespace Cryptforge.Tests
             // docs/71: the new floors' own gate bosses (off: the Warden stand-in). Read only on a floor that plays the Choir.
             public NewFloorBoss NewFloorBoss;
             // Research only: Nine's numbers (null: ChoirmasterRule's), his share on B0's floor 4 (0: NineGateShare), his blow
-            // against the rule's (0: 1, today's frame; docs/63 17's cost-neutral fight) and his baton's (0: NineGateWeaponScale).
+            // against the rule's (0: NineGateBlowScale; 1 is the rule's own) and his baton's (0: NineGateWeaponScale).
             public ChoirmasterLevers NineLevers;
             public float NineHealthShare;
             public float NineBlowScale;
@@ -104,7 +108,7 @@ namespace Cryptforge.Tests
                 return;
             SwapGateBoss(floor, levers);
             floor.GateHealthShare = levers.NineHealthShare > 0f ? levers.NineHealthShare : NineGateShare;
-            floor.GateBlowScale = levers.NineBlowScale;
+            floor.GateBlowScale = levers.NineBlowScale > 0f ? levers.NineBlowScale : NineGateBlowScale;
             floor.GateWeaponScale = levers.NineWeaponScale > 0f ? levers.NineWeaponScale : NineGateWeaponScale;
         }
 

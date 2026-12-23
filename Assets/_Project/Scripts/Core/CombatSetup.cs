@@ -1482,15 +1482,16 @@ namespace Cryptforge.Core
             kit.IsGateBoss = enemy => enemy != null && ReferenceEquals(_encounters.GateBoss, enemy);
             string own = Hero.StartingWeapon.Id;
             if (HeroWeapon.Id == own)
-                kit.Signature = Weapon;
+                kit.TakeUp(Weapon);
             Upgrades.WeaponAcquired += (card, runtime) =>
             {
                 if (card.Id == own && kit.Signature == null)
-                    kit.Signature = runtime;
+                    kit.TakeUp(runtime);
             };
             _attack.Kit = kit;
-            // Skill 1's reach: Molten Guard's armour onto the sheet, Signal Flare's damage scaled by the first weapon - as
-            // StartSkills hands skills 2 and 3 theirs.
+            // Skill 1's reach: Molten Guard's armour onto the sheet, Signal Flare's damage scaled by the first weapon and its
+            // share on a gate boss - as StartSkills hands skills 2 and 3 theirs, which a run without them never reaches.
+            _ability.IsGateBoss ??= enemy => enemy != null && ReferenceEquals(_encounters.GateBoss, enemy);
             if (Ability.Kind == AbilityKind.Guard)
                 _ability.GuardArmor = armour => HeroStats.SetGuardArmor(armour);
             if (_ability.FirstWeapon == null)

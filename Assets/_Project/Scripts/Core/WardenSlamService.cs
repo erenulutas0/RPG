@@ -34,9 +34,8 @@ namespace Cryptforge.Core
     //
     // Every gate boss's blow - the Warden's slam, the Regent's lane, Myrr's roots - takes its rule's share of the hero's
     // maximum times the floor's blow scale (FloorDefinition.FoundryGateBlowScale, read through WardenRule.GateBlowScaleOn as
-    // the blow lands; 0.85 on floor 1 and 7 / 11 on floor 2 since docs/63 section 18.6, 1 on floor 3), through
-    // WardenRule.BlowShare, the one body the simulation's slam takes it through too (docs/63 section 17: a share raised
-    // for a longer fight takes the blow down in proportion).
+    // the blow lands; 0.4, 0.36 and 0.46 on floors 1-3 since docs/82 section 9), through WardenRule.BlowShare, the one body
+    // the simulation's slam takes it through too (docs/63 section 17: a share raised for a longer fight takes the blow down).
     //
     // A gate boss that carries a ChoirmasterNine - the Choir of Gears' on a run with the new floors placed (docs/71 step N2,
     // development/floors-4-5.txt) - keeps his count instead of the clock (NineCount, ChoirmasterRule): on beats 2 and 4 his
@@ -154,8 +153,8 @@ namespace Cryptforge.Core
         // How far from the mark's centre the hero stood when the last blow landed, on the floor.
         public float LastSlamDistance { get; private set; }
         // The gate boss's blow against its rule's on the floor being played (WardenRule.GateBlowScaleOn,
-        // FloorDefinition.FoundryGateBlowScale; docs/63 section 17): 0.85 on floor 1 and 7 / 11 on floor 2 since section
-        // 18.6, 1 where a floor sets none. Read as each blow lands, as the simulation's slam reads its floor's
+        // FloorDefinition.FoundryGateBlowScale; docs/63 section 17): 0.4 on floor 1, 0.36 on floor 2 and 0.46 on floor 3
+        // since docs/82 section 9, 1 where a floor sets none. Read as each blow lands, as the simulation's slam reads its floor's
         // (FoundryLevers.WardenBlowScale).
         public float BlowScale
         {

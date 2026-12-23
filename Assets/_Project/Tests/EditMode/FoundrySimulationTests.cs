@@ -236,8 +236,8 @@ namespace Cryptforge.Tests
         // cancelled the climb's x1.4 on its Warden - 8.5 / 1.4, 4080 at a difficulty of 1.6 instead of 5712 - and from
         // 2026-11-12 its gate boss was the Glass Regent at 7.0 (docs/50, the lead's decisions: the Warden's band on the
         // holdout seeds), 4704 at that difficulty. Since the weapon roster shipped with its companions (docs/63 section 18.6)
-        // floor 1's Forge Warden walks out at 10 (C4; WardenRule.GateHealthShare's 8.5 before, 4080), 4800, and the Regent at
-        // 11 (C5a), 7392. The simulation's floor 1 plays its own as the run's lever, floor 2 its own (LaterFloorLevers), as
+        // floor 1's Forge Warden walked out at 10 (C4; WardenRule.GateHealthShare's 8.5 before, 4080), 4800, and the Regent at
+        // 11 (C5a), 7392; since docs/82 section 9.7 at 15, 7200, and 13.5, 9072. The simulation's floor 1 plays its own as the run's lever, floor 2 its own (LaterFloorLevers), as
         // EncounterController.SpawnWave does.
         [Test]
         public void EachFloorsGateBossHasItsOwnShare()
@@ -253,17 +253,18 @@ namespace Cryptforge.Tests
             float first = FoundryBatch.Shipped().WardenHealthShare;
             Assert.That(first, Is.EqualTo(WardenRule.GateHealthShareOn(one.GateHealthShare)), "floor 1's own share, the run's lever");
             Assert.That(first, Is.EqualTo(DescentSimulation.FloorOneGateShare));
-            Assert.That(Warden(one, first), Is.EqualTo(300f * 10f * difficulty).Within(.01f), "the Forge Warden at 10 (C4)");
-            Assert.That(Warden(one, WardenRule.GateHealthShare), Is.EqualTo(4080f).Within(.01f), "at 8.5 before it");
+            Assert.That(Warden(one, first), Is.EqualTo(7200f).Within(.01f), "the Forge Warden at 15 (docs/82 section 9.7)");
+            Assert.That(Warden(one, 10f), Is.EqualTo(4800f).Within(.01f), "at 10 before it (docs/63's C4)");
+            Assert.That(Warden(one, WardenRule.GateHealthShare), Is.EqualTo(4080f).Within(.01f), "at 8.5 before that");
 
             float second = DescentSimulation.LaterFloorLevers(FoundryBatch.Shipped(), two).WardenHealthShare;
             Assert.That(second, Is.EqualTo(WardenRule.GateHealthShareOn(two.GateHealthShare)));
             Assert.That(second, Is.EqualTo(DescentSimulation.FloorTwoGateShare));
             Assert.That(two.Rooms[two.Rooms.Length - 1][0][0], Is.SameAs(DescentSimulation.GlassRegent));
             Assert.That(DescentSimulation.GlassRegent.Health, Is.EqualTo(DescentSimulation.Warden.Health), "the Warden's authored 300");
-            Assert.That(Warden(two, second), Is.EqualTo(300f * 11f * 1.4f * difficulty).Within(.01f));
-            Assert.That(Warden(two, second), Is.EqualTo(7392f).Within(.01f), "the Regent at 11 (C5a)");
-            Assert.That(Warden(two, DescentSimulation.FloorTwoRegentShare), Is.EqualTo(4704f).Within(.01f), "the Regent at 7.0 before it");
+            Assert.That(Warden(two, second), Is.EqualTo(9072f).Within(.01f), "the Regent at 13.5 (docs/82 section 9.7)");
+            Assert.That(Warden(two, 11f), Is.EqualTo(7392f).Within(.01f), "at 11 before it (docs/63's C5a)");
+            Assert.That(Warden(two, DescentSimulation.FloorTwoRegentShare), Is.EqualTo(4704f).Within(.01f), "at 7.0 before that");
             Assert.That(Warden(two, DescentSimulation.FloorTwoWardenShare), Is.EqualTo(4080f).Within(.01f),
                 "the Warden at 8.5 / 1.4 before the Regent: floor 1's Warden's then at the same difficulty");
             Assert.That(DescentSimulation.FloorTwoWardenShare, Is.EqualTo(8.5f / 1.4f));
@@ -274,26 +275,24 @@ namespace Cryptforge.Tests
         // floor's blow scale, through WardenRule.BlowShare as WardenSlamService takes it - floor 1's from the run's
         // WardenBlowScale, a later floor's from its own (FoundryFloor.GateBlowScale through LaterFloorLevers, as the scene
         // reads FloorDefinition.FoundryGateBlowScale), which the research's RegentBlowScale and MyrrBlowScale set. The shipped
-        // floors play their assets' (section 18.6: floor 1's slam at 8.5 / 10, floor 2's lane at 7 / 11, floor 3's roots as
-        // their rule), floor 1's scale never reaches a later floor, and a scale of 1 is the rule's own blow, run for run.
+        // floors play their assets' (docs/82 section 9.7), floor 1's scale never reaches a later floor, and a scale of 1 is the rule's own blow, run for run.
         [Test]
         public void EveryGateBossesBlowTakesItsFloorsScale()
         {
             DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
             Assert.That(shipped.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(DescentSimulation.FoundryFloorOne().GateBlowScale)));
-            Assert.That(shipped.WardenBlowScale, Is.EqualTo(WardenRule.GateHealthShare / 10f), "floor 1's own: the slam at 0.85 (C4)");
+            Assert.That(shipped.WardenBlowScale, Is.EqualTo(DescentSimulation.FloorOneGateBlowScale), "floor 1's own: the slam");
             Assert.That(shipped.RegentBlowScale, Is.Zero, "floor 2 keeps its own");
             Assert.That(shipped.MyrrBlowScale, Is.Zero, "floor 3 keeps its own");
             int floors = 0;
             for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next, floors++)
             {
-                // Floor 2 sets 7 / 11 (C5a); floor 3 and the finale set none.
-                float own = floor.FloorNumber == 2 ? DescentSimulation.FloorTwoGateBlowScale : 0f;
+                // Floors 2 and 3 set their own; the finale, with no gate, none.
+                float own = floor.FloorNumber == 2 ? DescentSimulation.FloorTwoGateBlowScale : floor.FloorNumber == 3 ? DescentSimulation.FloorThreeGateBlowScale : 0f;
                 Assert.That(floor.GateBlowScale, Is.EqualTo(own), floor.Id);
                 Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(own)), floor.Id);
             }
             Assert.That(floors, Is.EqualTo(3), "floors 2 and 3 and the finale");
-            Assert.That(DescentSimulation.FloorTwoGateBlowScale, Is.EqualTo(7f / 11f));
 
             DescentSimulation.FoundryLevers Scaled(float one, float two, float three)
             {
@@ -346,9 +345,9 @@ namespace Cryptforge.Tests
             Assert.That(checkedOn[1], Is.GreaterThan(0), "the Regent's lanes were read");
             TestContext.Out.WriteLine($"blows read: floor 1 {checkedOn[0]}, floor 2 {checkedOn[1]}, floor 3 {checkedOn[2]}");
 
-            // A scale of 1 is the rule's own blow, run for run: floor 3, which sets none, plays at 1 as at its own (floor 2
-            // sets 7 / 11 since docs/63 section 18.6, so both runs name it 1).
-            DescentSimulation.FoundryLevers ones = Scaled(1f, 1f, 1f), none = Scaled(1f, 1f, 0f);
+            // Floor 3's own scale is the floor's, run for run: named as a lever it plays as left to the floor (floors 1 and 2
+            // at the rule's own blow in both).
+            DescentSimulation.FoundryLevers ones = Scaled(1f, 1f, DescentSimulation.FloorThreeGateBlowScale), none = Scaled(1f, 1f, 0f);
             foreach (int seed in new[] { 1, 2 })
             {
                 DescentSimulation.FoundryResult a = DescentSimulation.RunFoundry(DescentSimulation.Vanguard(), seed, ones, DescentSimulation.GloamChain(ones));
@@ -368,24 +367,22 @@ namespace Cryptforge.Tests
         // later floor's from its own (FoundryFloor.GateWeaponScale through LaterFloorLevers, as EncounterController.SpawnWave
         // reads FloorDefinition.FoundryGateWeaponScale; the research's RegentWeaponScale and MyrrWeaponScale) - hardened
         // through WardenRule.GateWeaponMultiplier as the floor hardens every enemy, so it strikes for that share of what it
-        // strikes now; the shipped floors play their assets' (section 18.6: floor 1's hammer at 8.5 / 10, floor 2's rod at
-        // 7 / 11, floor 3's hook as authored), and floor 1's scale stays on floor 1.
+        // strikes now; the shipped floors play their assets' (docs/82 section 9.7), and floor 1's scale stays on floor 1.
         [Test]
         public void TheGateBossesOwnWeaponTakesItsFloorsScale()
         {
             DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
             Assert.That(shipped.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(DescentSimulation.FoundryFloorOne().GateWeaponScale)));
-            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(WardenRule.GateHealthShare / 10f), "floor 1's own: the hammer at 0.85 (C4)");
+            Assert.That(shipped.WardenWeaponScale, Is.EqualTo(DescentSimulation.FloorOneGateWeaponScale), "floor 1's own: the hammer");
             Assert.That(shipped.RegentWeaponScale, Is.Zero);
             Assert.That(shipped.MyrrWeaponScale, Is.Zero);
             for (DescentSimulation.FoundryFloor floor = DescentSimulation.GloamChain(shipped).Next; floor != null; floor = floor.Next)
             {
-                // Floor 2 sets 7 / 11 (C5a); floor 3 and the finale set none.
-                float own = floor.FloorNumber == 2 ? DescentSimulation.FloorTwoGateWeaponScale : 0f;
+                // Floors 2 and 3 set their own; the finale, with no gate, none.
+                float own = floor.FloorNumber == 2 ? DescentSimulation.FloorTwoGateWeaponScale : floor.FloorNumber == 3 ? DescentSimulation.FloorThreeGateWeaponScale : 0f;
                 Assert.That(floor.GateWeaponScale, Is.EqualTo(own), floor.Id);
                 Assert.That(DescentSimulation.LaterFloorLevers(shipped, floor).WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(own)), floor.Id);
             }
-            Assert.That(DescentSimulation.FloorTwoGateWeaponScale, Is.EqualTo(7f / 11f));
             DescentSimulation.FoundryLevers chained = shipped.Copy("weapon scaled");
             chained.WardenWeaponScale = .5f;
             chained.RegentWeaponScale = .75f;
@@ -812,7 +809,7 @@ namespace Cryptforge.Tests
             Assert.That(thin.Outcome, Is.Not.EqualTo(DescentSimulation.FoundryOutcome.Timeout));
         }
 
-        // The shipped floor's Warden is the game's - Floor_EmberHalls' health share (C4's 10 since docs/63 section 18.6, read
+        // The shipped floor's Warden is the game's - Floor_EmberHalls' health share (15 since docs/82 section 9.7, read
         // through WardenRule.GateHealthShareOn; WardenRule.GateHealthShare before) and WardenRule's recovery, no other
         // candidate on - and every candidate of the Warden's batch (FOUNDRY_LEVERS=3) is another Warden.
         [Test]
@@ -820,7 +817,7 @@ namespace Cryptforge.Tests
         {
             DescentSimulation.FoundryLevers shipped = FoundryBatch.Shipped();
             Assert.That(shipped.WardenHealthShare, Is.EqualTo(WardenRule.GateHealthShareOn(DescentSimulation.FoundryFloorOne().GateHealthShare)));
-            Assert.That(shipped.WardenHealthShare, Is.EqualTo(10f));
+            Assert.That(shipped.WardenHealthShare, Is.EqualTo(DescentSimulation.FloorOneGateShare));
             Assert.That(shipped.WardenRecoverySeconds, Is.EqualTo(WardenRule.RecoverySeconds));
             Assert.That(shipped.WardenClockFrom, Is.Zero);
             Assert.That(shipped.WardenGuardShare, Is.EqualTo(1f));

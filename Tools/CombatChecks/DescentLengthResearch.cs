@@ -94,6 +94,8 @@ namespace Cryptforge.Tests
                 if (option.ThirdFloorTier == 3)
                 {
                     three.GateHealthShare = FloorThreeGateShare;
+                    three.GateBlowScale = 0f;
+                    three.GateWeaponScale = 0f;
                     three.ModifierDamagePercent = 0f;
                     three.ModifierGoldPercent = 0f;
                 }

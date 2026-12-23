@@ -11,7 +11,7 @@ namespace Cryptforge.Tests
     // docs/71 step N2 (2026-12-10): Choirmaster Nine in the scene, held to the simulation that fitted him (docs/71 sections 11
     // and 11.11; DescentSimulation.Nine.cs behind FoundryLevers.NewFloorBoss). The placed Choir's gate (Floor_ChoirOfGears,
     // "The Belfry") holds his definition in the Warden stand-in's place with its two Cinder Mites, at the simulation's share
-    // (NineGateShare 3.5) with his baton's scale (NineGateWeaponScale 2.5) and the rule's own blow; his definition is the
+    // (NineGateShare) with his blow's scale (NineGateBlowScale) and his baton's (NineGateWeaponScale); his definition is the
     // simulation's body (ChoirmasterNine: 300, the Grafting Hook's 5.5 every 1.8 s at reach 1.7, a walk of 0.8); his prefab is
     // a variant of the Warden's carrying ChoirmasterNine, the greybox look (EnemyLook.Choirmaster) and the Warden's 50 %
     // enrage; the scene's numbers are the rule's, which the simulation plays at its default levers; and no other floor names
@@ -66,18 +66,18 @@ namespace Cryptforge.Tests
             Assert.That(gate.WaveAt(0).EnemyAt(1).Id, Is.EqualTo("enemy_tin_chorister"), "his escort two of his choir (docs/72 10)");
             Assert.That(gate.WaveAt(0).EnemyAt(2).Id, Is.EqualTo("enemy_tin_chorister"));
 
-            // His share, his baton and the rule's own blow, as the simulation's floor carries them and its levers read them.
-            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.NineGateShare).And.EqualTo(3.5f));
-            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale).And.EqualTo(2.5f));
-            Assert.That(asset.FoundryGateBlowScale, Is.Zero, "his toll and downbeat at the rule's own blow (today's frame)");
+            // His share, his baton's scale and his blow's (docs/82 section 9.7), as the simulation's floor carries them and its levers read them.
+            Assert.That(asset.FoundryGateHealthShare, Is.EqualTo(DescentSimulation.NineGateShare));
+            Assert.That(asset.FoundryGateWeaponScale, Is.EqualTo(DescentSimulation.NineGateWeaponScale));
+            Assert.That(asset.FoundryGateBlowScale, Is.EqualTo(DescentSimulation.NineGateBlowScale), "his toll and downbeat");
             DescentSimulation.FoundryLevers played = DescentSimulation.LaterFloorLevers(levers, floor);
             Assert.That(played.WardenHealthShare, Is.EqualTo(WardenRule.GateHealthShareOn(asset.FoundryGateHealthShare)));
-            Assert.That(played.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)).And.EqualTo(1f));
-            Assert.That(played.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)).And.EqualTo(2.5f));
-            // His baton's hardening through the one body both sides call: the floor's multiplier times 2.5, a float.
+            Assert.That(played.WardenBlowScale, Is.EqualTo(WardenRule.GateBlowScaleOn(asset.FoundryGateBlowScale)));
+            Assert.That(played.WardenWeaponScale, Is.EqualTo(WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)));
+            // His baton's hardening through the one body both sides call: the floor's multiplier times the scale, a float.
             float floorDamage = asset.ClimbDamageAt(DescentSimulation.PlacedChoirFloor);
             Assert.That(WardenRule.GateWeaponMultiplier(floorDamage, WardenRule.GateWeaponScaleOn(asset.FoundryGateWeaponScale)),
-                Is.EqualTo((float)(floorDamage * 2.5f)));
+                Is.EqualTo((float)(floorDamage * DescentSimulation.NineGateWeaponScale)));
         }
 
         [Test]
