@@ -2,6 +2,7 @@ using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Cryptforge.UI
 {
@@ -30,6 +31,8 @@ namespace Cryptforge.UI
         public const float RingSeconds = .3f;
         public const float StreakSeconds = .15f;
         private const float DropHeight = 1.4f;
+        // How far before its target's feet an anvil stands: a hair, so that only what is nearer the camera covers it.
+        private const float AnvilStep = .01f;
         private const float DazeLift = .14f;
         private const float StreakLift = .35f;
 
@@ -49,6 +52,8 @@ namespace Cryptforge.UI
             public Vector3 At;
             public Vector3 To;
             public Health Follow;
+            // An anvil's alone: it sorts with the actors by where it stands, not by how high it hangs.
+            public SortingGroup Group;
         }
 
         private sealed class Burst
@@ -83,6 +88,16 @@ namespace Cryptforge.UI
         internal int ShownStuds => Count(_studs);
         internal int ShownArmedStuds { get; private set; }
         internal int ShownAnvils => Count(_anvils);
+        internal SortingGroup ShownAnvil
+        {
+            get
+            {
+                for (int i = 0; i < _anvils.Length; i++)
+                    if (_anvils[i] != null && _anvils[i].Renderer.enabled)
+                        return _anvils[i].Group;
+                return null;
+            }
+        }
         internal int ShownRings
         {
             get
@@ -121,7 +136,14 @@ namespace Cryptforge.UI
             var root = new GameObject("Shared Weapon Effects").transform;
             root.SetParent(transform, false);
             for (int i = 0; i < _anvils.Length; i++)
-                _anvils[i] = Make(root, "Anvil " + i, material, _anvilSprites[0], _groundOrder + 2);
+            {
+                var stand = new GameObject("Anvil stand " + i).transform;
+                stand.SetParent(root, false);
+                _anvils[i] = Make(stand, "Anvil " + i, material, _anvilSprites[0], 0);
+                _anvils[i].Group = stand.gameObject.AddComponent<SortingGroup>();
+                _anvils[i].Group.sortingOrder = GroundedSorting.ActorOrder;
+                _anvils[i].Group.sortAtRoot = true;
+            }
             for (int i = 0; i < _rings.Length; i++)
                 _rings[i] = new Burst { Ring = new HalvedRing(root, "Ring " + i, material, _steelRing[0], _groundOrder + 1) };
             for (int i = 0; i < _streaks.Length; i++)
@@ -169,9 +191,11 @@ namespace Cryptforge.UI
                 anvil.At = feet + Vector3.up * DropHeight;
                 anvil.To = feet;
                 anvil.Follow = target;
-                // Over the body it lands on: under it, an enemy as wide as the anvil hid it.
-                anvil.Renderer.sortingOrder = _groundOrder + 2;
-                SortOver(anvil.Renderer, target, 7);
+                // It stands before the body it lands on - under it, an enemy as wide as the anvil hid it - and behind whoever is
+                // nearer the camera, the hero too.
+                SpriteRenderer body = BodyOf(target);
+                if (body != null && anvil.Group.sortingLayerID != body.sortingLayerID)
+                    anvil.Group.sortingLayerID = body.sortingLayerID;
                 PlaceAnvil(anvil);
                 StartRing(feet, weapon.SplashRadius, _steelRing[0]);
             }
@@ -301,6 +325,7 @@ namespace Cryptforge.UI
             float t = Mathf.Clamp01(elapsed / DropSeconds);
             Vector3 to = anvil.Follow != null && anvil.Follow.gameObject.activeInHierarchy ? anvil.Follow.transform.position : anvil.To;
             Vector3 from = to + (anvil.At - anvil.To);
+            anvil.Group.transform.position = to + Vector3.down * AnvilStep;
             anvil.Transform.position = Vector3.LerpUnclamped(from, to, t * t);
             anvil.Renderer.color =
                 new Color(1f, 1f, 1f, elapsed <= DropSeconds ? 1f : Mathf.Clamp01(anvil.Left / AnvilLingerSeconds));
