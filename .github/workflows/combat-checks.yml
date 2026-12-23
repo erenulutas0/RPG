@@ -12,7 +12,10 @@ on:
       - "Assets/_Project/Data/**"
       - "Assets/_Project/Resources/Localisation/**"
       - "Assets/_Project/Resources/DevelopmentHeroes/**"
+      - "Assets/_Project/Resources/Sound/**"
+      - "Packages/**"
       - "Tools/BalanceRule/**"
+      - "Tools/Device/**"
       - "Tools/Economy/**"
       - "Tools/Release/**"
       - "docs/research/**"
@@ -25,7 +28,11 @@ on:
       - "Assets/_Project/Data/**"
       - "Assets/_Project/Resources/Localisation/**"
       - "Assets/_Project/Resources/DevelopmentHeroes/**"
+      - "Assets/_Project/Resources/Sound/**"
+      - "Packages/**"
       - "Tools/BalanceRule/**"
+      - "Tools/Device/**"
+      - "Tools/Economy/**"
       - "Tools/Release/**"
       - "docs/research/**"
       - ".github/workflows/combat-checks.yml"
@@ -46,17 +53,22 @@ jobs:
         with:
           fetch-depth: 1
           filter: blob:none
-          # What the project compiles and what its tests read: the scripts, the tests, the data, two resource folders
-          # (strings and the development heroes' switches), the balance rule's tables, the release's version file
-          # (ReleaseBuildTests) and the research pages a layout test reads verbatim (OpenMapLayoutTests).
+          # What the project compiles and what its tests read: the scripts, the tests, the data, three resource folders
+          # (strings, the development heroes' switches, the sounds), the package list (ReleaseSurfaceTests), the balance
+          # rule's tables, the script that pulls a phone's evidence, the release's version file (ReleaseBuildTests) and the
+          # research pages a layout test reads verbatim (OpenMapLayoutTests). A test that reads another folder fails here
+          # alone: add the folder.
           sparse-checkout: |
             Assets/_Project/Scripts
             Assets/_Project/Tests
             Assets/_Project/Data
             Assets/_Project/Resources/Localisation
             Assets/_Project/Resources/DevelopmentHeroes
+            Assets/_Project/Resources/Sound
+            Packages
             Tools/CombatChecks
             Tools/BalanceRule
+            Tools/Device
             Tools/Economy
             Tools/Release
             docs/research
