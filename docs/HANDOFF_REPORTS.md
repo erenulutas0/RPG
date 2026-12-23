@@ -551,3 +551,38 @@ anahtarların arkasında kapalı duruyor. Karar sayfası: `ArtDirection/2026-12-
 - **Tests of the tests:** `Tools/Mutants` now covers the server, the report tool, `DuelCore`'s v4 lines and all of `ArenaRules` and
   `ArenaResolver`; docs/73 section 9.1 says what is left.
 - **Waiting for the owner:** the license; the push of `lead-main-safe`; 21 decisions and 204 lines of Turkish on the two pages above.
+
+---
+
+## 2026-12-23 03:23 - lead (Claude Opus 5.6), li72 on main: the owner's 26 decisions, and the first whole Unity gate since 17 December
+
+**Özet:** Unity yeniden çalışıyor ve bütün testler geçti; bir haftadır bu bilgisayarda bekleyen oyun kodu ana dala gönderildi. Onayladığın her
+şey artık oyunun kendisinde: dört yeni kahraman, 4. ve 5. kat, altı kahramanlı arena, 2. ve 3. katın kendi sürüleri, yarım kalan tırmanışa
+dönüş, yeni oyuncu ipuçları, başarımlar, ayarlar sayfası. Telefona hiçbir şey kurulmadı. Türkçe metinlerin onayı ve seslerin dinlenmesi sende.
+
+- **On main:** everything the report of 2026-12-22 lists, and since then: the owner's 26 decisions (docs/95) carried out; the skill poses,
+  the busts and the five floors' decor; floors 2 and 3 with their own hordes and yard things; near goals and the trial of the day behind
+  `goals.txt` and `daily.txt`; the Audio module; the native libraries uncompressed in the APK.
+- **What ships without a switch now** (`DevelopmentStart.Shipped`): the resume offer, the first-run hints, the achievements, the settings page,
+  Nix, Orr, Tess and Sable, the three shared weapons, floors 4 and 5, and the arena of six heroes. "off" in the switch's file still turns
+  each off in a development build.
+- **The arena** (docs/74 section 15) is table version 6: layout B, a second damage coefficient for each hero with a shared weapon, no Ember
+  Mines. No build of 460 wins more than 59.6 %. Two decisions of the lead with it: every weapon the table gives a hero is open to every
+  player, and Orr's bank does not fill with a shared weapon in hand. Ten of 190 pairs are still decided before they start, nine of them
+  Orr with his Saw. A server for this build has to run `Server:Rules=release`; its default is still `current`.
+- **Found by running the scenes for the first time, and fixed:** a long frame swallowed Sable's light; the hero choice did not
+  hold six cards in one row (two rows now); the Anvil showed the new heroes' weapons by their ids; Sable could not be opened on a run whose
+  floor 3 had no elite in reach (now floor 3's own elite); the result did not say that a hero had opened; floor 3's card called itself the
+  last; the frost and the melt between floors made one object again after each collection. The rest were the tests' own: a clock's plate
+  read before it was drawn, a portrait from before the busts.
+- **The gate itself:** `Tools/Run-UnityGate.ps1` named the by-hand measurements too, which play for hours. It leaves them out now and says so.
+- **Memory:** only the hero a run draws is loaded (docs/84): about 27 MB less with six heroes.
+- **Checks on 4a57458d:** CombatChecks 2364/2364 (2448 listed, 84 run by hand only); Unity EditMode 2615/2615; PlayMode 793/794. The one that
+  failed counted memory at the wrong moment; its class and two more were played again on ad64ef1e, which changes tests and two comments, and
+  all pass. Server 414/414 (on the arena's branch). APK of ad64ef1e
+  (`Cryptforge-Prototype-ad64ef1e.apk`): 138,820,566 bytes, SHA-256 `F4ABA949759801755075E2C558F17989116CFCDACCBE7CE232882A6C2D5E4211`,
+  its 5 native libraries stored as they are and 16 KB aligned; not installed.
+- **Not proven:** the uncompressed native libraries have never been started on a phone (one start is enough); nobody has listened to the sounds,
+  so they stay behind `sound.txt`; `hud-clear.txt` and the compressed enemy sprites wait for a look on a phone.
+- **Not on main:** the two new maps with their bosses (`lead-n-harbour`), and the softer gate bosses (their confirming read is running).
+- **Waiting for the owner:** the 204 and 74 lines of Turkish and tonight's new ones; a phone; the sounds.

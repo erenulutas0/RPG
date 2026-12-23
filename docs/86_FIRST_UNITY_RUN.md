@@ -1,5 +1,10 @@
 # The first Unity run after 2026-12-22
 
+**Done on 2026-12-23** on 4a57458d and ad64ef1e: sections 1 and 2 are history, every class of the table ran and passes (docs/HANDOFF_REPORTS.md has the
+counts and what the first runs found). None of the doubts of section 2 came true: the grey icons, `willRenderCanvases` and the glyph checks all
+work under `-nographics`. What section 3 asks of a phone is still to do, and most of section 4's switches are what players have now (docs/95,
+`DevelopmentStart.Shipped`): "off" in the file takes each away again in a development build.
+
 Unity's license lapsed on 2026-12-18, so nothing written on the night of 2026-12-22 (docs/73 section 9) has run in Unity or on a phone.
 Two readers followed the code by hand instead: one the scene tests, one every change a player gets with no development switch. This
 is what they found, in the order to use it. Paths in section 3 are under `Assets/_Project/Scripts/`.
