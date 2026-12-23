@@ -16,11 +16,13 @@ namespace Cryptforge.Tests
     // hero stood in it: its length, her beats and snares and the hero's planted seconds, her feet, her saplings and
     // Thornlings, what each part took, the hero's health at the gate and leaving floor 3, and where each run ended.
     //
-    // Since she ships (2026-11-25, docs/64 sections 15-16) `shipped` is Myrr as shipped - share 4.7, no saplings - and
+    // Since she ships (2026-11-25, docs/64 sections 15-16) `shipped` is Myrr as the game has her - share 7.2, her roots and her
+    // hook at 0.46 since docs/82 section 9.7 (share 4.7, unscaled, before it), no saplings - and
     // `warden-f3` the Forge Warden back at floor 3's gate at its share then (FoundryLevers.GloamWarden): read the options
     // against `warden-f3` for what `shipped` meant in sections 9-15. `myrr`, the `myrr-*` parts and the "mr:" strings start
-    // from docs/64 section 3's Myrr as before (the Warden's share 5.102041, two saplings), so `mr:share=4.7:sap=0` is
-    // `shipped` run for run.
+    // from docs/64 section 3's Myrr as before (the Warden's share 5.102041, two saplings, her roots and her hook unscaled), so
+    // `mr:share=4.7:sap=0` is Myrr as she was from 2026-11-25 until docs/82, not `shipped`. Floors 1 and 2 are the game's own
+    // in every option.
     //
     // Explicit, so a plain `dotnet test` skips it:
     //
@@ -42,7 +44,7 @@ namespace Cryptforge.Tests
 
         private static IEnumerable<Option> Options()
         {
-            yield return new Option { Key = "shipped", What = "the shipped game: Rootmother Myrr at floor 3's gate (share 4.7, no saplings; since 2026-11-25)" };
+            yield return new Option { Key = "shipped", What = "the shipped game: Rootmother Myrr at floor 3's gate (share 7.2, her roots and her hook x0.46, no saplings; since docs/82 section 9.7)" };
             yield return new Option { Key = "warden-f3", What = "the Forge Warden back at floor 3's gate at its share then, 5.102041 (FoundryLevers.GloamWarden; `shipped` before 2026-11-25)", Set = l => l.GloamWarden = true };
             yield return new Option { Key = "myrr", What = "Rootmother Myrr at floor 3's gate at docs/64 section 3's starting values (the Warden's share, two saplings)", Set = Docs64Start };
             yield return new Option { Key = "aa-f3", What = "A/A: the shipped game, one unread draw of the pilot's dice on entering floor 3", Set = l => l.NudgeFloor = 3 };
@@ -54,18 +56,21 @@ namespace Cryptforge.Tests
         }
 
         // docs/64 section 3's starting Myrr, which every research option and "mr:" string starts from: the Forge Warden's
-        // share on floor 3 and her two saplings at phase two (the rest of her shipped values are section 3's).
+        // share on floor 3, her roots and her hook unscaled (the floor's own scales are docs/82's, for its own share) and her two
+        // saplings at phase two (the rest of her values are section 3's).
         private static void Docs64Start(DescentSimulation.FoundryLevers levers)
         {
             levers.MyrrHealthShare = DescentSimulation.FloorThreeWardenShare;
+            levers.MyrrBlowScale = 1f;
+            levers.MyrrWeaponScale = 1f;
             levers.MyrrSaplings = Cryptforge.Combat.MyrrRule.Saplings;
         }
 
         // A variant named by its levers, for exploration without a build: "mr:" then colon-separated name=value pairs off
-        // docs/64's starting Myrr (Docs64Start) - share (MyrrHealthShare), hook (MyrrHookDamage), speed (MyrrSpeed), every,
+        // docs/64's starting Myrr (Docs64Start) - share (MyrrHealthShare, with her roots and her hook unscaled), hook (MyrrHookDamage), speed (MyrrSpeed), every,
         // every2, t (MyrrTelegraph), r (MyrrSnareRadius), creep, s (MyrrSnareShare), plant, free (MyrrPlantedFreesHook 0/1),
         // feet, sap (MyrrSaplings), sapevery, grow, sapshare, sapdist, sapmost, thmost - e.g. "mr:share=4.6:sap=0".
-        // "mr:share=4.7:sap=0" is Myrr as she ships.
+        // "mr:share=4.7:sap=0" is Myrr as she was before docs/82's softer gates (FloorThreeMyrrShare).
         private static Option Variant(string key)
         {
             var sets = new List<Action<DescentSimulation.FoundryLevers>> { Docs64Start };

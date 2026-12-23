@@ -42,10 +42,11 @@ namespace Cryptforge.Tests
     // the options against `legacy` for what `shipped` meant in sections 9-14; every phase-1 and phase-2 option turns the
     // guarantee off unless it names it, so each still reads the runs it read.
     //
-    // Since the roster's companions shipped with it (docs/63 section 18.6) `shipped` is the roster with C4 and C5a - floor
+    // Since the roster's companions shipped with it (docs/63 section 18.6) `shipped` was the roster with C4 and C5a - floor
     // 1's Forge Warden at share 10 with its slam and its hammer x 8.5 / 10, floor 2's Glass Regent at share 11 with its lane
-    // and its rod x 7 / 11, as the floor assets carry them (`c4~f2=11:blow:weapon` run for run) - and `roster-pre-c4` the
-    // roster before them (`shipped` of sections 15-18: the gates as the open catalogue measured them, DescentSimulation's
+    // and its rod x 7 / 11 (`c4~f2=11:blow:weapon` run for run) - and since docs/82 section 9.7 it is the roster with that
+    // section's softer gates and floor 1's softer pit, as the floor assets carry them; `roster-pre-c4` is the
+    // roster before both (`shipped` of sections 15-18: the gates as the open catalogue measured them, DescentSimulation's
     // GatesBeforeC4), `aa-f1-pre-c4` its A/A. `c4` is still C4 alone (`roster-pre-c4~f1=10:blow:weapon`, the Regent at 7
     // unscaled), `legacy` the open catalogue with its own gates (8.5 and 7, unscaled), and every option written before
     // section 18.6 plays those gates too (Before), so sections 9-18's reads replay by their names but `shipped`'s and
@@ -114,7 +115,7 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "shipped",
-                What = "the shipped game since the roster's companions shipped with it (docs/63 section 18.6): the roster (section 15: the crowd-weapon guarantee, the Magma Mortar as built (34 / 1.8 s, blast 2.5) and the Cinder Saw striking 8 every 0.2 s within 2.0, `p3-saw8`) with C4 - floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10 - and C5a - floor 2's Glass Regent at share 11, its lane and its rod x 7 / 11 - as the floor assets carry them: `c4~f2=11:blow:weapon`, run for run"
+                What = "the shipped game: the roster (section 15: the crowd-weapon guarantee, the Magma Mortar as built (34 / 1.8 s, blast 2.5) and the Cinder Saw striking 8 every 0.2 s within 2.0, `p3-saw8`) with docs/82 section 9.7's gates - floor 1's Forge Warden at share 15, its slam and its hammer x 0.4; floor 2's Glass Regent at 13.5, its lane and its rod x 0.36; floor 3's Rootmother Myrr at 7.2, her roots and her hook x 0.46 - and floor 1's pit at half its harm (`c4~f2=11:blow:weapon` was `shipped` from docs/63 section 18.6 until then)"
             };
             yield return new Option
             {
@@ -145,7 +146,7 @@ namespace Cryptforge.Tests
             yield return new Option
             {
                 Key = "c4",
-                What = "C4 (docs/63 17.8, confirmed on 19201-22400, shipped with the roster): floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10, the Glass Regent at 7 unscaled - `" + C4Key + "` (`shipped~f1=10:blow:weapon` as sections 17-18 read it), run for run",
+                What = "C4 (docs/63 17.8, confirmed on 19201-22400, shipped with the roster until docs/82): floor 1's Forge Warden at share 10, its slam and its hammer x 8.5 / 10, the Glass Regent at 7 unscaled - `" + C4Key + "` (`shipped~f1=10:blow:weapon` as sections 17-18 read it), run for run",
                 Set = l => Named(C4Key).Set(l)
             };
             // Phase 1's readings (docs/63 section 9) keep their pool - the five weapons, the Mortar at 2.5 every 1.8 s, no Cinder
@@ -478,6 +479,8 @@ namespace Cryptforge.Tests
         // FloorDefinition.FoundryGateWeaponScale). The measured share is the one the open catalogue's fight was measured at
         // and the roster first shipped (`shipped` of sections 16-18): WardenRule.GateHealthShare 8.5, FloorTwoRegentShare 7,
         // FloorThreeMyrrShare 4.7 - so "~f1=10:blow:weapon" is C4's 0.85 and "~f2=11:blow:weapon" C5a's 7 / 11 on any base.
+        // A scale not named is 1 on any base, the boss docs/63's reads named: the floors' own scales are docs/82's, for their own
+        // shares.
         // False for any other part.
         private static bool GateShare(string key, string part, List<Action<DescentSimulation.FoundryLevers>> changes, StringBuilder what)
         {
@@ -491,7 +494,7 @@ namespace Cryptforge.Tests
             float measured = floor == "f1" ? WardenRule.GateHealthShare
                 : floor == "f2" ? DescentSimulation.FloorTwoRegentShare
                 : DescentSimulation.FloorThreeMyrrShare;
-            float blow = 0f, weapon = 0f;
+            float blow = 1f, weapon = 1f;
             for (int s = 1; s < segments.Length; s++)
             {
                 string[] pair = segments[s].Split('=');
@@ -515,32 +518,26 @@ namespace Cryptforge.Tests
                 if (floor == "f1")
                 {
                     l.WardenHealthShare = share;
-                    if (blow > 0f)
-                        l.WardenBlowScale = blow;
-                    if (weapon > 0f)
-                        l.WardenWeaponScale = weapon;
+                    l.WardenBlowScale = blow;
+                    l.WardenWeaponScale = weapon;
                 }
                 else if (floor == "f2")
                 {
                     l.RegentHealthShare = share;
-                    if (blow > 0f)
-                        l.RegentBlowScale = blow;
-                    if (weapon > 0f)
-                        l.RegentWeaponScale = weapon;
+                    l.RegentBlowScale = blow;
+                    l.RegentWeaponScale = weapon;
                 }
                 else
                 {
                     l.MyrrHealthShare = share;
-                    if (blow > 0f)
-                        l.MyrrBlowScale = blow;
-                    if (weapon > 0f)
-                        l.MyrrWeaponScale = weapon;
+                    l.MyrrBlowScale = blow;
+                    l.MyrrWeaponScale = weapon;
                 }
             });
             what.Append(string.Format(CultureInfo.InvariantCulture, "; floor {0}'s gate boss at share {1}", floor.Substring(1), share));
-            if (blow > 0f)
+            if (blow != 1f)
                 what.Append(string.Format(CultureInfo.InvariantCulture, ", its blow x{0:0.000}", blow));
-            if (weapon > 0f)
+            if (weapon != 1f)
                 what.Append(string.Format(CultureInfo.InvariantCulture, ", its own weapon x{0:0.000}", weapon));
             return true;
         }
@@ -835,7 +832,7 @@ namespace Cryptforge.Tests
             text.AppendLine("## docs/63: the weapon roster in the simulation");
             text.AppendLine();
             text.AppendLine($"Seeds {first}-{first + count - 1} (exploration; docs/56 rule 1), both heroes, {hands} hands, the whole climb (floors 1-3 and the finale). " +
-                            "Every option plays the same seeds as `shipped` (the roster since docs/63 section 15, with C4 and C5a since section 18.6; `roster-pre-c4` the roster before them, `legacy` the open catalogue before it). Completion: the finale walked out of.");
+                            "Every option plays the same seeds as `shipped` (the roster since docs/63 section 15, with docs/82 section 9.7's gates; `roster-pre-c4` the roster before them, `legacy` the open catalogue before it). Completion: the finale walked out of.");
             text.AppendLine();
             text.AppendLine("| Option | What |");
             text.AppendLine("|---|---|");

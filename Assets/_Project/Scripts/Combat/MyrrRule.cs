@@ -21,7 +21,8 @@ namespace Cryptforge.Combat
     //   joins her fight; at most ThornlingsMost stand. When she falls, her garden withers.
     //
     // Floor 3's gate boss since 2026-11-25 (docs/64 section 15, the confirmation read of `mr:share=4.7:sap=0`; section 16,
-    // the scene build): Floor_GloamGardens' gate at share 4.7, without her saplings (ShippedSaplings; the lead's answer 2),
+    // the scene build): Floor_GloamGardens' gate at share 4.7 - 7.2 since docs/82 section 9.7, with her roots and her hook at
+    // 0.46 - without her saplings (ShippedSaplings; the lead's answer 2),
     // the creeping snare, the 1.0 s plant with her hook free through it and the 1.2 s telegraph. The scene's
     // WardenSlamService steps a RootSnare and the foundry simulation (DescentSimulation.Myrr.cs) steps the same one at the
     // same point of its frame. Pure, and every product the scene and the simulation share is one body that is never

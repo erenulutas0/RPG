@@ -57,9 +57,9 @@ namespace Cryptforge.Tests
         internal const string G3hGates = "f1=15:blow=0.4:weapon=0.4;f2=13.5:blow=0.36:weapon=0.36;f3=7.2:blow=0.46:weapon=0.46";
 
         // ...and docs/71's g3h frame on the new floors' bosses as built at B0b's tier: section 0's ratio of the g3h share to
-        // today's (Nine 4.7 / 3.1, the Astronomer 3.1 / 2.0, both about x1.5, as g3h raised the shipped gates) on the
-        // fitted shares (NineGateShare 3.5, AstronomerGateShare 3.4), and section 0's 0.45 on each one's blow and own
-        // weapon against today's (Nine's baton 2.5, NineGateWeaponScale, the Astronomer's sextant 1). Not fitted: docs/71
+        // the starting one (Nine 4.7 / 3.1, the Astronomer 3.1 / 2.0, both about x1.5, as g3h raised the shipped gates) on the
+        // fitted shares (NineFittedShare 3.5, AstronomerFittedShare 3.4), and section 0's 0.45 on each one's blow and own
+        // weapon against its fitted one (Nine's baton 2.5, NineFittedWeaponScale, the Astronomer's sextant 1). Not fitted: docs/71
         // 11.10 left g3h's frame unread.
         internal const float G3hNineShare = 5.3f;
         internal const float G3hAstronomerShare = 5.3f;

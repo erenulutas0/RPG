@@ -609,4 +609,5 @@ assets. **They compile and have not been run.**
 **Known and open**
 - A climb saved before the update and resumed after it keeps the Bow's old share until it ends: the save carries each weapon's own share.
 - The skill texts of Signal Flare, Piercing Volley and Scatter Shot give their damage without saying that a gate boss takes three quarters
-  of it. No text was changed.
+  of it. Neither do Sable's role line ("The Bow hunts elites and bosses") and the Forge Bow's card. No text was changed: new wording
+  waits for the owner's yes.

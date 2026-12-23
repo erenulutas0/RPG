@@ -5,7 +5,8 @@ using Cryptforge.Combat;
 
 namespace Cryptforge.Tests
 {
-    // Rootmother Myrr, floor 3's own gate boss (docs/64; shipped 2026-11-25 at share 4.7 without saplings, section 15): she
+    // Rootmother Myrr, floor 3's own gate boss (docs/64; shipped 2026-11-25 at share 4.7 without saplings, section 15;
+    // at FloorThreeGateShare and its two scales since docs/82 section 9.7): she
     // holds the Warden's Grove (GloamGardens, FoundryFloorThree; DescentSimulation.RootmotherMyrr), its two Cinder Mites
     // beside her, on the Warden's clock with her own mark (MyrrRule): the root snare that creeps after the hero and plants
     // it, her hook free for a hero at her feet or caught by the roots - and, for the research only (MyrrSaplings above 0,

@@ -97,8 +97,8 @@ namespace Cryptforge.Tests
         // Each new floor against the simulation's placed floor: the Gardens' rooms, kinds, waves and horde (the floor's gate
         // boss in Myrr's place with her two Mites: Choirmaster Nine on the Choir since docs/71 N2, the simulation's
         // FoundryLevers.NewFloorBoss; the Starved Astronomer on the Observatory since docs/71 A2, FoundryLevers.
-        // NewFloorAstronomer), the 3:00 hold, the gate's share and scales (Nine's 3.5 with his baton at 2.5, NineSceneTests;
-        // the Astronomer's 3.4 at the rule's own blow and sextant, AstronomerSceneTests), its map, sites and rule, and its
+        // NewFloorAstronomer), the 3:00 hold, the gate's share and scales (Nine's, NineSceneTests; the Astronomer's,
+        // AstronomerSceneTests), its map, sites and rule, and its
         // tier - B0b's x1.05 above floor 3 - through ClimbScaling's one body each,
         // to the bit; the boss's own growth ClimbScaling.Boss's at the floor's number.
         [TestCase(4, Choir, "Choir of Gears", NewFloorStart.Choir, "The Belfry")]

@@ -10,6 +10,8 @@ To turn it on for everybody: `DevelopmentStart.Daily()` returns `true`. No Unity
 blocks of eight: each once a block, none two days running, its two goals in turn. A change of any date's trial needs a new
 `TrialCalendar.Version`. Every try of a day plays the same seed, on map 1, tier Forged; going on past the gate is a normal climb.
 
+> 2026-12-23: read with floor 1's pit at 0.1 and the gate bosses before docs/82 section 9.7. To be read again once that is merged.
+
 | Kind | What it does | Goals | Met in one try, % (careful / first card / clumsy) |
 |---|---|---|---|
 | Glass Hammer | damage +50 %, health -30 % | clear; 15 foes by skill | 98/92/64; 82/88/81 |

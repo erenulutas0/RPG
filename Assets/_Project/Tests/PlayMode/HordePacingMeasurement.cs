@@ -170,8 +170,9 @@ namespace Cryptforge.Tests
                 // simulation's (FoundryBatchReport's parity), so a file measured on another floor is not read as this one.
                 // "roster" is docs/63's weapon roster as this run played it (on since section 15; a file without it was
                 // measured with the open catalogue); "gate_share", "gate_blow" and "gate_weapon" its gate boss's share and
-                // scales as the floor gives them (C4's 10, 0.85 and 0.85 on floor 1 since section 18.6; a file without them
-                // was measured with WardenRule.GateHealthShare, unscaled).
+                // scales as the floor gives them (15, 0.4 and 0.4 on floor 1 since docs/82 section 9.7, C4's 10, 0.85 and
+                // 0.85 from docs/63 section 18.6 until then; a file without them was measured with WardenRule.GateHealthShare,
+                // unscaled).
                 if (!headed)
                 {
                     headed = true;

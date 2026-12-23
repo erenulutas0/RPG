@@ -676,6 +676,8 @@ what the simulation read, and the simulation's default plays her too.
 - In `MyrrRoundResearch`, `shipped` is now Myrr as she ships, and `warden-f3` is the Forge Warden at floor 3. `myrr`, the
   `myrr-*` parts and every `mr:` string still start from section 3's Myrr (the Warden's share, two saplings;
   `Docs64Start`), so sections 9-15's strings mean what they meant, and `mr:share=4.7:sap=0` is `shipped` run for run.
+  (2026-12-23: with docs/82 section 9.7's softer gates `shipped` is share 7.2 with her roots and hook at 0.46, and
+  `mr:share=4.7:sap=0` means Myrr as she was, not as shipped. On that code floors 1 and 2 are the softer ones too.)
 - `paired_bootstrap.py` reads Myrr against the Warden as `warden-f3` (flipped: Myrr minus the Warden), and each research
   option against `warden-f3` and against `shipped`. A comparison whose base was not run is skipped, so an older
   `myrr-round.csv`, where `shipped` was the Warden, reads as before.

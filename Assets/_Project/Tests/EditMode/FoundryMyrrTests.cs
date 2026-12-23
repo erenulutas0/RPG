@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Cryptforge.Tests
 {
     // docs/64's Rootmother Myrr in the foundry simulation, floor 3's gate boss since 2026-11-25 (sections 15-16): the shipped
-    // chain holds her at the Warden's Grove (its two Cinder Mites beside her) at the floor's share 4.7 and without saplings,
+    // chain holds her at the Warden's Grove (its two Cinder Mites beside her) at the floor's share and without saplings,
     // and GloamChain at the shipped levers is that chain, run for run. FoundryLevers.GloamWarden puts the Forge Warden back
     // at its share then (floor 3 before her), alone - floors 1 and 2 and every other room untouched - and her levers tune
     // her under her own name. Her fight plays her rules - snares that creep and plant, her feet, no saplings as she ships -

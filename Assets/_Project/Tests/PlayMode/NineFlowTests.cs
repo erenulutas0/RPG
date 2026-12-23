@@ -140,7 +140,7 @@ namespace Cryptforge.Tests
             float expected = FloorScaling.Health(encounter.GateBossDefinition.MaximumHealth,
                 FloorScaling.TierHealth(encounter.Floor.ClimbHealthAt(4) * ClimbScaling.Boss(4), encounter.Tier) *
                 encounter.RunDifficulty * WardenRule.GateHealthShareOn(encounter.Floor.FoundryGateHealthShare), 0f);
-            Assert.That(nine.Maximum, Is.EqualTo(expected).Within(.5f).Percent, "At his share, 3.5.");
+            Assert.That(nine.Maximum, Is.EqualTo(expected).Within(.5f).Percent, "At his floor's share.");
             yield return null;
             Assert.That(warden.KeepsCount, Is.True, "He keeps his count, not the slam clock.");
             Assert.That(bell.IsConducted, Is.True, "He takes the bell as he walks out.");

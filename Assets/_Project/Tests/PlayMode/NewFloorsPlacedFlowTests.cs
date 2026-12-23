@@ -286,7 +286,7 @@ namespace Cryptforge.Tests
             Assert.That(bell.Clock.Tolls, Is.EqualTo(tolls + 1), "The bell tolled.");
             Assert.That(paid.Count, Is.EqualTo(1), "Its front struck the hero in the open once.");
 
-            // Through the Choir to its gate: Choirmaster Nine out of G (docs/71 N2), two Mites beside him, at his 3.5.
+            // Through the Choir to its gate: Choirmaster Nine out of G (docs/71 N2), two Mites beside him, at his floor's share.
             yield return ToTheGate(setup, hero);
             Assert.That((encounter.FloorNumber, encounter.CurrentRoom.Kind), Is.EqualTo((4, RoomKind.Boss)));
             Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_choirmaster_nine"), "Nine at the Choir's gate.");
@@ -335,7 +335,7 @@ namespace Cryptforge.Tests
             Assert.That(ash.HeroInAsh, Is.True);
             Assert.That(ash.Exposure.Ticks, Is.GreaterThan(ticks), "The drain's ticks paid in the ash.");
 
-            // Through the Observatory to its gate: the Starved Astronomer (docs/71 A2) at his 3.4, two Mites beside him.
+            // Through the Observatory to its gate: the Starved Astronomer (docs/71 A2) at his floor's share, two Mites beside him.
             yield return ToTheGate(setup, hero);
             Assert.That(encounter.GateBossDefinition.Id, Is.EqualTo("enemy_starved_astronomer"), "The Astronomer at the Observatory's gate.");
             Assert.That(encounter.WaveEnemyCount, Is.EqualTo(3), "Two small ones beside him.");

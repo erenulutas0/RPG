@@ -392,6 +392,9 @@ them (`todayb`, `shipb`), each read on this binary; `todayb` is docs/69's main r
 
 ## 7. The gate bosses with the full pool, and the proposed shares (not applied)
 
+> 2026-12-23: g3h's shares are built into the game with docs/82 section 9.7. "Today's" gate numbers below (10, 11, 4.7 and their
+> scales) are the ones before it.
+
 **The fights** (section 5.2): with all six on the roster and the new pool the careful fights (human hands, P50) run 37-51 s
 on the Forge Warden, 41-58 s on the Glass Regent and 36-51 s on Rootmother Myrr - the Vanguard, Ilya and Nix in the band on
 some bosses, the Bastion, the Voltwright and the Beaconkeeper under it on all three. The spread between the heroes is the
@@ -877,6 +880,10 @@ Skills are played from the run's start as if forged (the unlocks are not modelle
 
 ## 17. Sable's gate fights with skills (2026-12-10)
 
+> 2026-12-23: docs/82 section 9.7 took another way. The game has one share for all three of her skills,
+> `BeaconkeeperRule.SkillsBossShare` (0.75), and one for the Bow, `SignatureBossShare` (0.75). `VolleyBossShare` and
+> `ScatterBossShare` are gone from the rule; as research levers they stay, and replace that share where named.
+
 Section 16 left the Beaconkeeper's careful gate fights under the band with her skills 2 and 3 (42.8-44.0 s on seeds 1-1000)
 and asked whether to lower her skills' share on a gate boss first. (A correction to section 16: as built her skills strike a
 gate boss in full - only the Beacon's kindling and Signal Flare's mark take half.) Measured here: that lever, the kindling
@@ -893,7 +900,8 @@ short of her skill-1 fights: the skills also clear the boss's company, so the Bo
 on one target - stays on the boss longer. The kindling on a gate boss (half of +15 % a stack, up to 4) takes about 7 % of the
 boss's health: the larger lever.
 
-**The levers** (research, each at today's value; one body for the scene and the simulation, `BeaconkeeperRule.OnGateBoss`):
+**The levers** (2026-12-23: the first two constants are the one `SkillsBossShare` now, docs/82 section 9.7; research, each at that
+day's value; one body for the scene and the simulation, `BeaconkeeperRule.OnGateBoss`):
 
 | Constant (today) | Simulation lever, research word | Read by the scene in |
 |---|---|---|
@@ -961,7 +969,7 @@ to +27.3), first-card **+16.1** (+14.4 to +17.8), clumsy **+17.1** (+15.3 to +18
 - **The other five heroes are untouched**: the levers sit in the Beaconkeeper's skills and kit alone
   (`SableGateFightTests.TheOtherHeroesAreUntouched`: every other hero carrying its skills 2 and 3 plays the same run line for
   line with both skill shares at 0); section 16's rows for them stand.
-- **To apply** (the owner's yes; then a confirmation block when the six ship, docs/56): `BeaconkeeperRule.KindleBossShare`
+- **To apply** (2026-12-23: not applied, docs/82 section 9.7's `SkillsBossShare` came instead; the owner's yes; then a confirmation block when the six ship, docs/56): `BeaconkeeperRule.KindleBossShare`
   0.5 -> 0, `VolleyBossShare` and `ScatterBossShare` 1 -> 0.5; the scene and the simulation read the same constants. The
   kindling's share is the Beacon's own, so it also lengthens her fights without skills 2-3 (not read here; section 15's
   kindling and mark at 0 on skill 1 alone: 51.0 / 49.7 / 50.9 s, first-card -4.0, clumsy -3.2): it belongs with the decision
