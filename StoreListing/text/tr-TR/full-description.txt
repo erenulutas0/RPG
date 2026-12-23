@@ -2,9 +2,9 @@ Cryptforge, dikey ekranda oynanan, tek oyunculu bir aksiyon roguelite. Kat kat y
 
 Sefer
 - Kahramanın kendi saldırır. Sol başparmağınla yön verir, sağ başparmağınla yeteneğini kullanırsın.
-- Dökümhane'den başla, Cıva Mahzenleri'nden ve Loş Bahçeler'den geç, Son Sürü'yle yüzleş.
+- Dökümhane'den başla; Cıva Mahzenleri'nden, Loş Bahçeler'den, Çarklar Korosu'ndan ve Kül Gözlemevi'nden geç, Son Sürü'yle yüzleş.
 - Her seviye atlayışında kartlardan birini seç: yeni silahlar, kitaplar, evrimler.
-- Kapıları Ocak Bekçisi, Cam Naibi ve Kök Ana Myrr tutar.
+- Kapıları Ocak Bekçisi, Cam Naibi, Kök Ana Myrr, Koro Şefi Dokuz ve Aç Gökbilimci tutar.
 - Durakta karar ver: altınını alıp çık ya da tırman. Düşersen o katın altınının bir kısmı gider; bulduğun eşyalar seninle kalır.
 
 Örs, basma ve efsun
@@ -16,6 +16,7 @@ Sefer
 Kahramanlar
 - Vanguard ön safı tutar. Ocak Patlaması yakındaki her düşmanı savurur.
 - Ilya Kest, Cinder Arcanist: her vuruşu bir düşmanı tutuşturur, Pota Ağzı yananları patlatır.
+- Dört kahraman daha oynadıkça açılır: Nix Vane, Orr Bramm, Tess Coil ve Sable Quill.
 
 Arena
 - Kahramanını, kendi eski kahramanlarına ve oyunun ürettiği rakiplere karşı otomatik düellolarda dene. Arena telefonunda oynanır, çevrimiçi değildir.

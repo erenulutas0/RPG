@@ -125,7 +125,7 @@ The cost: this test gives no retention numbers, only what testers write and Play
 | Nothing leaves the phone | **true**: no network code, no SDK package | `ReleaseSurfaceTests`, and the missing permission |
 | Development switches | **off in a release build**: every `development/*.txt` is read behind `DevelopmentStart`'s one gate; the render probe has its own | `ReleaseSurfaceTests`; `DevelopmentSwitchTests` (Unity) |
 | Dead buttons | **fixed**: a release build showed a video offer and a purchase that could only fail | `RewardOfferTests`; `RewardOfferFlowTests` (Unity) |
-| Privacy policy inside the app ([source](https://support.google.com/googleplay/android-developer/answer/10144311)) | **built, hidden** until the page exists: `PrivacyPolicy.PublishedUrl` is one line in `Scripts/Core/PrivacyPolicy.cs`; the link then shows under Resume on the pause overlay | `ReleaseSurfaceTests`; `RewardOfferFlowTests` (Unity) |
+| Privacy policy inside the app ([source](https://support.google.com/googleplay/android-developer/answer/10144311)) | **built, hidden** until the page exists: `PrivacyPolicy.PublishedUrl` is one line in `Scripts/Core/PrivacyPolicy.cs`; the link then shows on the Settings page, from the pause overlay and from the map screen | `ReleaseSurfaceTests`; `RewardOfferFlowTests` (Unity) |
 | Crash reports | Play's Android vitals only. C# exceptions reach the phone's log, not us; native crashes get names from the symbol tables the build now asks for | docs/61 section 7 item 6 |
 | First launch offline | nothing in the game needs a connection | the missing permission |
 | Debug screens, log noise | none a player can open; the log gets warnings and errors on real faults | code read |
@@ -155,13 +155,13 @@ day from 81c22841, with the debug key: no check of the two scripts fails.
 | 1 | Closed test without SDKs first | **decided: yes** (docs/95) | - | nothing |
 | 2 | Unity licence | **renewed 2026-12-23**, valid to 2027-01-21 | - | the Hub renews it; docs/86 section 1 |
 | 3 | Permanent package name | open | owner | one name; it can never change. Then the lead sets it (docs/61 section 7 item 1) |
-| 4 | Name under the icon, and the icon | drafts ready | owner, then lead | "Cryptforge"? and the icon in `StoreListing/graphics/`? Both are ProjectSettings changes |
+| 4 | Name under the icon, and the icon | drafts ready | owner, then lead | "Cryptforge"? and the icon in `StoreListing/graphics/`? After the yes one command sets both, tried on a build (`Tools/Set-AppIdentity.ps1`, docs/61 section 7) |
 | 5 | Play Console account | not open | owner | $25, ID, address, an Android 10+ phone to verify |
 | 6 | Upload key and its backup | not made | owner | docs/61 section 2, about ten minutes |
-| 7 | Privacy policy page | text ready | owner | a public page, the developer name and a contact e-mail (`docs/store/closed-test-privacy-policy.md`) |
+| 7 | Privacy policy page | text ready; one command makes the page | owner | the developer name and a contact e-mail (both become public), then a web address for the page `Tools/Build-PrivacyPage.ps1` writes from `docs/store/closed-test-privacy-policy.md` |
 | 8 | The policy's address in the game | one line | lead | step 7's address |
 | 9 | Unity tests, then a signed AAB | pipeline ready, tried again on 2026-12-23 with the debug key (docs/61) | lead; the owner types the password | steps 2, 3, 4, 6, 8; then `Tools/Check-Release.ps1` |
-| 10 | Screenshots, TR and EN | none | lead, then owner's approval | a release build |
+| 10 | Screenshots, TR and EN | eight each, all from the real game since 2026-12-23; their order and words are approved (docs/95) | owner's look at the new pictures, then the lead copies them to `StoreListing/screenshots/` | - |
 | 11 | Icon, feature graphic, store texts, `settings.privacy_policy` | drafts | owner | approval |
 | 12 | Play Console forms | answers ready | owner | `docs/store/closed-test-forms.md` |
 | 13 | 18-24 testers | not recruited | owner | their Gmail addresses; `docs/store/closed-test-testers.md` |
@@ -178,7 +178,7 @@ day from 81c22841, with the debug key: no check of the two scripts fails.
 4. **Oyunun adını ve ikonunu onayla:** simgenin altında "Cryptforge" yazsın mı, `StoreListing/graphics/icon-512.png` olsun mu?
 5. **Play Console'da kişisel hesap aç:** 25 dolar, kimlik, adres, telefonla doğrulama. Onay birkaç gün sürebilir, erken başla.
 6. **Yükleme anahtarını oluştur ve iki yere yedekle** (docs/61 bölüm 2). Parolayı kimseye, bana da yazma.
-7. **Gizlilik politikası sayfasını yayımla** (metin: `docs/store/closed-test-privacy-policy.md`) ve adresini bana ver.
+7. **Gizlilik politikası sayfasını yayımla:** görünecek geliştirici adını ve iletişim e-postanı söyle, sayfayı hazır dosya olarak veririm (`Tools/Build-PrivacyPage.ps1`); sen internete koyar, adresini bana verirsin.
 8. **18-24 test kullanıcısı bul,** Gmail adreslerini topla (davet metni: `docs/store/closed-test-testers.md`).
 9. Ben sürümü derleyince **parolayı sen gir;** ekran görüntülerini, mağaza metinlerini ve özellik görselini onayla.
 10. **Play Console formlarını doldur** (`docs/store/closed-test-forms.md`) ve AAB'yi yükle.

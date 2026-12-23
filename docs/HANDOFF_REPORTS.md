@@ -603,3 +603,44 @@ duruyordu. Bütün testler yeniden geçti. Telefona hiçbir şey kurulmadı.
 - **New page:** docs/96, everything that waits for a phone in one session of about 45 minutes, with the owner's part in Turkish.
 - **Checks on 8f168b05:** CombatChecks 2365/2365 (2449 listed, 84 run by hand only); Unity EditMode 2616/2616; PlayMode 804/804; APK `Cryptforge-Prototype-8f168b05.apk`, 138,820,202 bytes, SHA-256 `C824F3173071FD4D7638E93E0E7681C3657C35A3543158A1172E1956F53F3DDF`, its 5 native libraries stored as they are and 16 KB aligned; not installed.
 - **Still as in the report above:** not proven on a phone, not on main, and waiting for the owner.
+
+---
+
+## 2026-12-23 06:37 - lead (Claude Opus 5.6), floor 5's ash, the release texts, the name-and-icon tool
+
+**Özet:** 5. katta düşmanlar artık külün içinden çıkmıyor. Kapalı testin yazıları (mağaza açıklaması, yaş formu, gizlilik metni, test
+talimatı) oyunun bugünkü haline göre düzeltildi; hâlâ taslaklar, onayını bekliyorlar. Seçtiğin adı ve simgeyi oyuna takan tek komut hazır
+ve bir deneme sürümünde sınandı. Bütün testler geçti. Telefona hiçbir şey kurulmadı.
+
+- **On main since 81c22841:** `AshTideService` names its ash to the encounter, so on floor 5 no enemy steps out of it (the simulation always
+  refused such spots; a small, deliberate change of play, tested in `NewFloorsFlowTests`); `Licences.txt` names Enlighten and smol-v; the
+  multi-run soak can play the game as players get it (`soak-shipped.txt`); `Tools/Set-AppIdentity.ps1` puts the name under the icon, and
+  the icon, into the Player settings (tried in a spare checkout and on an APK; nothing is set, both wait for the owner).
+- **Texts (docs only):** an independent check of `StoreListing/`, `docs/store/` and docs/96 against the code. Right: nothing is sent, no
+  permission, no ads, no purchases. Corrected: heroes, floors and bosses; "no blood" (the Riftblade's bleed marks); the steps for Google's
+  reviewer; where "Delete my data" is; a kept run does not open in another version. All are drafts for the owner.
+- **Checks on 40a8463c:** CombatChecks 2365/2365 (on ecd787ef: what came after it is an Editor script, a tool and docs); Unity EditMode
+  2616/2616; PlayMode 804/804; APK `Builds/Android/Cryptforge-Prototype-40a8463c.apk`, 138,820,538 bytes, SHA-256 8DB26CF31367D6A731DB9F9F49F51D3066F83AE8C4CB61D845A73264388328F1. The phone session keeps docs/96's pair (8f168b05).
+- **Waiting for the owner's yes, on local branches:** the painted effects of three weapons and three heroes (whole gate passed on
+  e3730e72; since then the falling anvil sorts with the actors); the two new maps' first floors (`HeldContent` leaves their files out of a
+  release until `DevelopmentStart.MapsShipped`); the softer gate bosses with floor 1's pit (their confirming read is still running).
+
+---
+
+## 2026-12-23 08:25 - lead (Claude Opus 5.6), the build with everything, films of the new maps
+
+**Özet:** Onay bekleyen her şeyi (iki yeni harita, boyalı efektler) bugünkü oyunla birleştiren bir sürüm hazır ve bütün testlerden geçti;
+telefona kurulmadı. Yeni haritaların kısa filmleri karar sayfasında. Haritalar indirmeyi 94 MB'tan 120 MB'a çıkarıyor ve kareleri kuleden
+hafif. Ana dalda oyunun kodu değişmedi.
+
+- **On main since 40a8463c:** no game file. GitHub's own check runs green again (63991092): its folder list had missed what the tests read
+  since 2026-12-17. `Tools/Build-PrivacyPage.ps1` makes the privacy page of both languages once the owner gives a name and an address.
+- **The build with everything** (`lead-n-all`, c8cf9f11): today's game, `lead-n-fx` and `lead-n-harbour`. Unity EditMode 2900/2900; PlayMode 836/836;
+  APK `Builds/Android/Cryptforge-Prototype-c8cf9f11.apk`, 167,970,678 bytes, SHA-256 `1230CDED8A0668319D31AA8F4EAB369111F861CFB216A6ED201AF528758979D1`; not installed. docs/96 on that branch
+  has the three steps more for it.
+- **The new maps, measured** (docs/94 on `lead-n-harbour`): the download is 93.5 MB at most without sounds and maps, 94.4 with the sounds, 120.1
+  with both maps; a frame on either map sets fewer draw calls than the Tower's first floor with nearly twice the crowd; five runs in a row, the
+  maps by turns, leave the same memory each time. `Run-PhoneCapture.ps1 -Capture MapClips` films them.
+- **The Tower, eight climbs in a row as players get it** (docs/84 section 4): eight wins with the six heroes by turns, and the memory at the end is the same within what a hero's art takes.
+- **Waiting for the next whole gate, on `lead-n-cards`:** a locked tier card's words keep clear of their frame (its 23 screen tests pass).
+- **The softer gate bosses:** their half of the confirming read is done, today's half and the check of the read itself are still running.

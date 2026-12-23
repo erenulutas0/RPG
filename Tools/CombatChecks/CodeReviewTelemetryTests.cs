@@ -115,17 +115,19 @@ namespace Cryptforge.Tests
             Assert.That(lines[lines.Length - 1], Is.EqualTo("{\"a\":1}"));
         }
 
-        // (b2, the append that fails) The first append, refused before it closed the torn line (another process holds the
-        // file), leaves the torn line for the next append to close: its first line still starts a line of its own.
+        // (b2, the append that fails) The first append, refused before it closed the torn line, leaves the torn line for the
+        // next append to close: its first line still starts a line of its own.
         [Test]
         public void AFailedFirstAppendStillLeavesTheTornLineToBeClosed()
         {
             string path = Path.Combine(_folder, "events.jsonl");
             File.WriteAllBytes(path, Encoding.UTF8.GetBytes("{\"v\":2,\"seq\":1"));
             var store = new FileTelemetryStore(_folder);
-            // Read shared, write refused: the tail can be read, the file cannot be opened for writing.
-            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                Assert.Throws<IOException>(() => store.Append("{\"a\":1}\n"));
+            // The tail can be read, the file cannot be opened for writing. Read-only, because another handle's share refuses a
+            // writer on Windows alone, and these tests run on Linux too (combat-checks.yml).
+            File.SetAttributes(path, FileAttributes.ReadOnly);
+            Assert.Throws<UnauthorizedAccessException>(() => store.Append("{\"a\":1}\n"));
+            File.SetAttributes(path, FileAttributes.Normal);
             store.Append("{\"a\":1}\n");
             string[] lines = File.ReadAllLines(path);
             Assert.That(lines, Is.EqualTo(new[] { "{\"v\":2,\"seq\":1", "{\"a\":1}" }));

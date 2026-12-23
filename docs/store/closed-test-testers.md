@@ -24,7 +24,7 @@ Senden istediğim: 14 gün testte kalman, birkaç sefer oynaman ve kısa bir for
 7. Bir sorun olursa ekran görüntüsüyle yaz: {{CONTACT_EMAIL}}. Telefonunun modelini, ne yaptığını ve ne olduğunu söylemen yeter.
 8. Birkaç sefer sonra formu doldur: {{FEEDBACK_FORM_URL}}
 
-Bilmen gerekenler: Sefer sırasında oyunu tamamen kapatırsan, geçtiğin son kapıdan devam edebilirsin; ilk kapıdan önce kapatırsan sefer biter. Oyunu kaldırırsan kaydın silinebilir. Play Store'a herkese açık yorum yazamazsın; görüşün yalnızca bana gelir.
+Bilmen gerekenler: Sefer sırasında oyunu tamamen kapatırsan, geçtiğin son kapıdan devam edebilirsin; ilk kapıdan önce kapatırsan sefer biter. Oyunu güncellemeden önce seferini bitir; yarım kalan sefer yeni sürümde açılmayabilir. Oyunu kaldırırsan kaydın silinebilir. Play Store'a herkese açık yorum yazamazsın; görüşün yalnızca bana gelir.
 ```
 
 ## 3. Invitation (EN)
@@ -47,7 +47,7 @@ What I ask: stay in the test for 14 days, play a few runs and fill in a short fo
 7. If something goes wrong, send a screenshot to {{CONTACT_EMAIL}} with your phone's model, what you did and what happened.
 8. After a few runs, fill in the form: {{FEEDBACK_FORM_URL}}
 
-Good to know: if you close the game completely during a run, you can go on from the last gate you went down; before the first gate, the run ends. Uninstalling may delete your save. You cannot write a public review; your feedback reaches only me.
+Good to know: if you close the game completely during a run, you can go on from the last gate you went down; before the first gate, the run ends. Finish your run before you update; a run left open may not open in a new version. Uninstalling may delete your save. You cannot write a public review; your feedback reaches only me.
 ```
 
 ## 5. Feedback form

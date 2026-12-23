@@ -14,12 +14,13 @@ Bu politika, {{DEVELOPER_NAME}} tarafından yapılan Android oyunu **Cryptforge*
 **Kısaca:** Oyun hiçbir kişisel verini toplamaz, kimseyle paylaşmaz ve internete bağlanmaz. Hesap, reklam ve satın alma yoktur.
 
 **Telefonunda kalanlar.** Oyun şunları yalnızca telefonundaki kendi klasöründe tutar: kaydın (altın, eşyalar, kahramanlar,
-ilerleme, başarımlar, gördüğün ipuçları, yarım kalan seferin), arena kaydın, dil ve ses ayarların ve son seferlerinin kısa bir
-oyun günlüğü (en fazla yaklaşık 768 KB; eskiler silinir).
+ilerleme, başarımlar, gördüğün ipuçları, yarım kalan seferin), arena kaydın, dil ve ses ayarların, son seferlerinin kısa bir
+oyun günlüğü (en fazla yaklaşık 768 KB; eskiler silinir) ve oyunu kaç kez açtığını, kaç sefer oynadığını tutan sayaçlar.
 Oyun bunları bize göndermez.
 
-**Silme.** Oyunun Ayarlar sayfasındaki "Verilerimi sil" hepsini siler. Oyunu kaldırman ya da telefonunun Ayarlar > Uygulamalar >
-Cryptforge > Depolama sayfasından verileri temizlemen de aynı işi görür. Bizde kopyası olmadığı için silinen kaydı geri getiremeyiz.
+**Silme.** Harita ekranındaki Ayarlar sayfasında "Verilerimi sil" hepsini telefonundan siler (sefer sırasında kapalıdır). Oyunu
+kaldırman ya da telefonunun Ayarlar > Uygulamalar > Cryptforge > Depolama sayfasından verileri temizlemen de telefondaki kaydı siler;
+Android yedeğin açıksa oyunu yeniden kurduğunda kaydın geri gelebilir. Bizde kopyası olmadığı için silinen kaydı geri getiremeyiz.
 
 **Android yedeği.** Telefonunda yedekleme açıksa Android, oyunun dosyalarını Google hesabına yedekleyebilir. Bu Google'ın
 hizmetidir; biz göremeyiz. Yedeği Google hesabının ayarlarından silebilirsin.
@@ -49,11 +50,13 @@ This policy covers **Cryptforge**, an Android game made by {{DEVELOPER_NAME}}.
 purchases.
 
 **What stays on your phone.** The game keeps these only in its own folder on your phone: your save (gold, items, heroes,
-progress, achievements, the hints you have seen, a run you left unfinished), your arena save, your language and sound settings and
-a short play log of recent runs (about 768 KB at most; the oldest part is deleted). The game does not send them to us.
+progress, achievements, the hints you have seen, a run you left unfinished), your arena save, your language and sound settings, a
+short play log of recent runs (about 768 KB at most; the oldest part is deleted) and counters of how often you opened the game and how
+many runs you played. The game does not send them to us.
 
-**Deleting it.** "Delete my data" on the game's Settings page deletes all of it. Uninstalling the game, or clearing its data in your
-phone's Settings > Apps > Cryptforge > Storage, does the same. We have no copy, so we cannot restore a deleted save.
+**Deleting it.** "Delete my data" on the Settings page of the map screen deletes all of it from your phone (it is closed during a run).
+Uninstalling the game, or clearing its data in your phone's Settings > Apps > Cryptforge > Storage, deletes the save on the phone too;
+if Android's backup is on, it may come back when you install the game again. We have no copy, so we cannot restore a deleted save.
 
 **Android's backup.** If backup is on in your phone, Android may back the game's files up to your Google account. That is
 Google's service; we cannot see it. You can delete the backup in your Google account's settings.

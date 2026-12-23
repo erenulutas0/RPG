@@ -1,6 +1,6 @@
 The first closed test of Cryptforge.
-- Three floors, three gate bosses and the Final Swarm
-- Two heroes: the Vanguard and Ilya Kest
+- Five floors, five gate bosses and the Final Swarm
+- Six heroes: start as the Vanguard, open the others by playing
 - Strike gear to +9 at the Anvil, with efsun and relics
 - An arena played on your phone
 - English and Turkish, offline; no ads, no purchases

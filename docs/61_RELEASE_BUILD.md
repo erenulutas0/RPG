@@ -271,9 +271,13 @@ From docs/59 sections 3 and 4, in the order they block the first upload:
 6. **Native debug symbols:** Play Console warns when a bundle with native code has none, and a crash in the closed test is
    then hard to read. Unity 6 can produce them (`UnityEditor.Android.UserBuildSettings.DebugSymbols`, a `symbols.zip`
    to upload or symbols inside the bundle). **Since 2026-12-22** the plan asks for symbol tables inside the bundle, which Play
-   strips from the download. It compiles against Unity's own assemblies but **no build has run with it yet**: the first one must
-   show PASS on Check-Release's *native debug symbols* row, or the two `DebugSymbol*` entries come out again.
-7. **The closed track:** at least 12 testers opted in for 14 continuous days (docs/59 section 4); Play's pre-launch report
+   strips from the download. The first build with it (2026-12-23) shows PASS on Check-Release's *native debug symbols* row: the
+   tables of all five libraries are in.
+7. **The name under the icon, and the icon,** once the owner has chosen them: `pwsh -File Tools/Set-AppIdentity.ps1 -Name Cryptforge
+   -Icon` in the closed project, then `git diff`, a commit and a build. Tried on 2026-12-23 in a spare checkout: it changed the
+   product name and the 18 Android icon entries of `ProjectSettings.asset` alone (the adaptive pair, the round and the plain one)
+   and added `Assets/_Project/AppIcon/`; the APK built after it carries the label and all six densities of each icon.
+8. **The closed track:** at least 12 testers opted in for 14 continuous days (docs/59 section 4); Play's pre-launch report
    runs on every upload and is worth reading.
 
 **The owner's decision, not blocking the upload: a development build with an application id of its own** (2026-12-05).

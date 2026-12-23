@@ -2,9 +2,9 @@ Cryptforge is a single-player action roguelite played in portrait. Climb floor b
 
 The run
 - Your hero attacks on their own. Your left thumb steers, your right thumb fires your skill.
-- Start in the Foundry, cross the Quicksilver Vaults and the Gloam Gardens, then face the Final Swarm.
+- Start in the Foundry, cross the Quicksilver Vaults, the Gloam Gardens, the Choir of Gears and the Ashen Observatory, then face the Final Swarm.
 - At every level-up, pick a card: new weapons, tomes, evolutions.
-- The Forge Warden, the Glass Regent and Rootmother Myrr hold the gates.
+- The Forge Warden, the Glass Regent, Rootmother Myrr, Choirmaster Nine and the Starved Astronomer hold the gates.
 - At the checkpoint, choose: bank your gold and extract, or climb on. Fall, and part of that floor's gold is lost; the items you found stay with you.
 
 The Anvil, basma and efsun
@@ -16,6 +16,7 @@ The Anvil, basma and efsun
 The heroes
 - The Vanguard holds the front line. Forge Burst blasts every foe close by.
 - Ilya Kest, the Cinder Arcanist: every hit sets a foe alight, and Crucible Vent erupts the burning.
+- Four more heroes open as you play: Nix Vane, Orr Bramm, Tess Coil and Sable Quill.
 
 The arena
 - Test your hero in automatic duels against your own past heroes and rivals the game makes up. The arena runs on your phone; it is not online.
