@@ -122,9 +122,8 @@ namespace Cryptforge.Tests
         [Test]
         public void ThePhaseDashLeavesTheWardensMarkLateAndItsGuardTurnsWhatItMeets()
         {
-            int dashes = 0, turned = 0;
+            int dashes = 0;
             float held = 0f;
-            // Seeds 1 and 3 (2 and 3 before the reach: kiting in reach, the Warden's blows meet the guard on fewer floors).
             foreach (int seed in new[] { 1, 3 })
             {
                 string where = $"seed {seed}";
@@ -133,7 +132,6 @@ namespace Cryptforge.Tests
                 Assert.That(run.LevelAtGate, Is.GreaterThanOrEqualTo(0), where + ": the Warden reached");
                 Assert.That(run.AbilityUses, Is.InRange(run.Dashes, run.Dashes + 1), where + ": a press is a dash at the next walk step");
                 dashes += run.Dashes;
-                turned += run.DashTurned;
                 held += run.DashHoldSeconds;
                 Assert.That(LongestDash(trace), Is.InRange(2.9f, 3.05f), where + ": 3 units in 0.2 s, where no wall stands");
 
@@ -153,6 +151,11 @@ namespace Cryptforge.Tests
             // docs/70 section 15: at 2.2 the Riftblade's Daggers are no short weapon (FootworkRule.ShortReach, 2.0) - they
             // reach the Warden from the pilot's kite, so the pilot never steps in to hold at its feet for the dash.
             Assert.That(held, Is.EqualTo(0f), "no hold at the Warden's feet: the kite is in reach");
+            // Kiting in reach, a strike meets the guard on about every second floor (45 hits on 29 of the seeds 1-60), so they are read over
+            // seeds 1-20 together, as the late press below and for its reason.
+            int turned = 0;
+            for (int seed = 1; seed <= 20; seed++)
+                turned += DescentSimulation.RunFoundry(DescentSimulation.Riftblade(), seed).DashTurned;
             Assert.That(turned, Is.GreaterThan(0), "the guard turns a hit");
 
             DescentSimulation.FoundryLevers human = FoundryBatch.Shipped().Copy("human hands");
