@@ -58,7 +58,7 @@ namespace Cryptforge.Tests
 
         // The Anvil's geared profile that walked out of the Descent on Forged and on Tempered: Forged, Tempered and Inferno
         // open, Abyssal locked; Inferno has reached no deeper start yet.
-        private static PlayerProfile TwoTiersDone()
+        internal static PlayerProfile TwoTiersDone()
         {
             PlayerProfile profile = AnvilFixtures.Profile();
             profile.RecordFloorCleared(DescentStart.FinaleFloor);
@@ -95,7 +95,7 @@ namespace Cryptforge.Tests
         }
 
         // The safe area under root (its SafeAreaFitter off) at a phone's width and each height, every label checked.
-        private static void CheckAtEachHeight(RectTransform safe, Transform root, string where, List<string> problems,
+        internal static void CheckAtEachHeight(RectTransform safe, Transform root, string where, List<string> problems,
             MapChoiceView fit = null)
         {
             safe.GetComponent<SafeAreaFitter>().enabled = false;

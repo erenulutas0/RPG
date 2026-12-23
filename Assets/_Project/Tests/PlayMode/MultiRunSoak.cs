@@ -41,7 +41,10 @@ namespace Cryptforge.Tests
     // the x-ray registry are reported, not asserted.
     //
     // Knobs: TestResults/soak-runs.txt, the number of runs (3 when absent); TestResults/soak-seeds.txt, one seed a line,
-    // used in turn (11 for every run when absent).
+    // used in turn (11 for every run when absent), a hero's id after it if another than the profile's is to play it (runs
+    // are compared with run 2 only when the same hero played both); TestResults/soak-shipped.txt, "on": the game as players
+    // get it - five floors, the shared weapons, the achievements, the climb kept to come back to - but for the start page
+    // and the first run's hints, which wait for a finger.
     [Explicit("Soak: run it by name.")]
     public sealed class MultiRunSoak
     {
@@ -52,6 +55,7 @@ namespace Cryptforge.Tests
         private const float Step = 1f / 60f;
         // HordePacingMeasurement's whole-Descent limit and its stuck guard (a choice nobody answers).
         private const float DescentLimitSeconds = 840f;
+        private const float ShippedLimitSeconds = 1500f; // five floors in place of three
         private const int StuckFrames = 36000;
         private const int DefaultRuns = 3;
         private const int DefaultSeed = 11;
@@ -70,7 +74,7 @@ namespace Cryptforge.Tests
         private sealed class Row
         {
             public int Run, Seed, Floors;
-            public string Result = "-";
+            public string Hero, Result = "-";
             public float DescentSeconds, WallSeconds;
             public int StartGameObjects, StartHealth, StartBurn, StartBurnDead, StartSorting, StartSortingRaw, StartShelved;
             public long GcBytes, MonoUsed, Allocated, Reserved;
@@ -102,17 +106,26 @@ namespace Cryptforge.Tests
             return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int runs) ? runs : -1;
         }
 
-        private static int[] Seeds()
+        private static (int seed, string hero)[] Seeds()
         {
             string path = ResultsPath("soak-seeds.txt");
-            var seeds = new List<int>();
+            var seeds = new List<(int, string)>();
             if (File.Exists(path))
                 foreach (string line in File.ReadAllLines(path))
-                    if (int.TryParse(line.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed))
-                        seeds.Add(seed);
+                {
+                    string[] words = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (words.Length > 0 && int.TryParse(words[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed))
+                        seeds.Add((seed, words.Length > 1 ? words[1] : null));
+                }
             if (seeds.Count == 0)
-                seeds.Add(DefaultSeed);
+                seeds.Add((DefaultSeed, null));
             return seeds.ToArray();
+        }
+
+        private static bool IsShipped()
+        {
+            string path = ResultsPath("soak-shipped.txt");
+            return File.Exists(path) && File.ReadAllText(path).Trim() == "on";
         }
 
         // Four hours: a whole Descent takes the Editor about 12 to 13 minutes at the fixed step, so the default three runs
@@ -121,10 +134,19 @@ namespace Cryptforge.Tests
         {
             int runs = Runs();
             Assert.That(runs, Is.GreaterThanOrEqualTo(1), "soak-runs.txt holds a number of runs, 1 or more");
-            int[] seeds = Seeds();
+            (int seed, string hero)[] seeds = Seeds();
+            bool shipped = IsShipped();
+            float limit = shipped ? ShippedLimitSeconds : DescentLimitSeconds;
             TestProfile.Begin();
             Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.AutopilotPath));
-            File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
+            if (shipped)
+            {
+                TestProfile.AsShipped();
+                File.WriteAllText(DevelopmentStart.MapChoicePath, "off");
+                File.WriteAllText(DevelopmentStart.FirstRunPath, "off");
+            }
+            else
+                File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             File.WriteAllText(DevelopmentStart.AutopilotPath, "on");
             string reportPath = ResultsPath("soak.txt");
             Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
@@ -133,8 +155,12 @@ namespace Cryptforge.Tests
             CombatSetup previous = null;
             for (int run = 1; run <= runs; run++)
             {
-                var row = new Row { Run = run, Seed = seeds[(run - 1) % seeds.Length] };
+                var row = new Row { Run = run, Seed = seeds[(run - 1) % seeds.Length].seed, Hero = seeds[(run - 1) % seeds.Length].hero };
                 File.WriteAllText(DevelopmentStart.RunSeedPath, row.Seed.ToString(CultureInfo.InvariantCulture));
+                if (row.Hero != null)
+                    File.WriteAllText(DevelopmentStart.HeroPath, row.Hero);
+                else
+                    File.Delete(DevelopmentStart.HeroPath);
                 LogAssert.Expect(LogType.Log, AutopilotLine);
                 if (run == 1)
                     yield return SceneManager.LoadSceneAsync(GameplayScene);
@@ -154,7 +180,7 @@ namespace Cryptforge.Tests
                 encounters.FloorCleared += () => floors++;
                 float start = Time.time, wallStart = Time.realtimeSinceStartup;
                 int still = 0;
-                while (!setup.Run.HasEnded && Time.time - start < DescentLimitSeconds && still < StuckFrames)
+                while (!setup.Run.HasEnded && Time.time - start < limit && still < StuckFrames)
                 {
                     yield return null;
                     still = Time.deltaTime <= 0f ? still + 1 : 0;
@@ -185,7 +211,7 @@ namespace Cryptforge.Tests
                 GC.Collect();
                 MeasureEnd(row, encounters);
                 rows.Add(row);
-                File.WriteAllText(reportPath, Report(rows, runs, seeds));
+                File.WriteAllText(reportPath, Report(rows, runs, limit));
                 Assert.That(row.ResultShown, Is.True, $"Run {run}: the result screen opened ({row.Result})");
                 previous = setup;
             }
@@ -210,6 +236,8 @@ namespace Cryptforge.Tests
                 for (int i = 2; i < rows.Count; i++)
                 {
                     Row row = rows[i];
+                    if (row.Hero != second.Hero)
+                        continue;
                     Grew(failures, row, "start GameObjects", row.StartGameObjects, second.StartGameObjects, StartGameObjectMargin);
                     Grew(failures, row, "start Health", row.StartHealth, second.StartHealth, StartHealthMargin);
                     Grew(failures, row, "start GroundedSorting roots", row.StartSorting, second.StartSorting, StartSortingMargin);
@@ -385,22 +413,19 @@ namespace Cryptforge.Tests
             return string.Join(",", parts);
         }
 
-        private static string Report(List<Row> rows, int runs, int[] seeds)
+        private static string Report(List<Row> rows, int runs, float limit)
         {
             var report = new StringBuilder();
-            var seedText = new List<string>();
-            foreach (int seed in seeds)
-                seedText.Add(seed.ToString(CultureInfo.InvariantCulture));
-            report.AppendLine("soak runs " + runs.ToString(CultureInfo.InvariantCulture) + " seeds " + string.Join(",", seedText) +
-                " step 1/60 descent_limit_s " + DescentLimitSeconds.ToString("0", CultureInfo.InvariantCulture) +
+            report.AppendLine("soak runs " + runs.ToString(CultureInfo.InvariantCulture) + (IsShipped() ? " as shipped" : string.Empty) +
+                " step 1/60 descent_limit_s " + limit.ToString("0", CultureInfo.InvariantCulture) +
                 " (start_ columns two frames after the scene loads; the rest at the result screen after GC.Collect and Resources.UnloadUnusedAssets)");
-            report.AppendLine("run\tseed\tresult\tfloors\tdescent_s\twall_s\tstart_go\tstart_health\tstart_burn\tstart_burn_dead\t" +
+            report.AppendLine("run\tseed\thero\tresult\tfloors\tdescent_s\twall_s\tstart_go\tstart_health\tstart_burn\tstart_burn_dead\t" +
                 "start_sorting\tstart_sorting_raw\tstart_shelved\tgc_mb\tmono_mb\talloc_mb\treserved_mb\tgo\tddol_go\thealth\tburn\t" +
                 "burn_dead\tsorting\tsorting_raw\txray\tshelved\tleaving\ttel_holds\ttel_open\ttextures\tmaterials\tmeshes\tfont_tex\tresult_shown");
             foreach (Row r in rows)
             {
                 report.AppendLine(string.Join("\t",
-                    I(r.Run), I(r.Seed), r.Result, I(r.Floors), F(r.DescentSeconds), F(r.WallSeconds),
+                    I(r.Run), I(r.Seed), r.Hero ?? "-", r.Result, I(r.Floors), F(r.DescentSeconds), F(r.WallSeconds),
                     I(r.StartGameObjects), I(r.StartHealth), I(r.StartBurn), I(r.StartBurnDead), I(r.StartSorting),
                     I(r.StartSortingRaw), I(r.StartShelved), Mb(r.GcBytes), Mb(r.MonoUsed), Mb(r.Allocated), Mb(r.Reserved),
                     I(r.GameObjects), I(r.DontDestroy), I(r.Health), I(r.Burn), I(r.BurnDead), I(r.Sorting), I(r.SortingRaw),

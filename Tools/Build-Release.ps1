@@ -125,7 +125,9 @@ if ($ReportOnly) {
   if ($BumpVersion -or $Clean -or $AskPasswords) { throw '-ReportOnly builds nothing: drop -BumpVersion, -Clean and -AskPasswords.' }
 } else {
   if ($Aab) { throw '-Aab is for -ReportOnly; a build writes its own AAB.' }
-  if (Get-Process -Name Unity -ErrorAction SilentlyContinue) { throw 'A Unity process is already running; close it (or wait for it) first.' }
+  # A Unity with another checkout open (the light ones of Run-UnityGate.ps1) is no hindrance: only one with this project is.
+  $mine = '(?i)-projectPath\s+"?' + [regex]::Escape($root) + '/?("|\s|$)'
+  if (Get-CimInstance Win32_Process -Filter "Name = 'Unity.exe'" | Where-Object { "$($_.CommandLine)".Replace('\', '/') -match $mine }) { throw 'Unity has this project open; close it (or wait for it) first.' }
   if (Test-Path "$root/Temp/UnityLockfile") { throw 'Temp/UnityLockfile exists: an Editor has the project open, or a run was killed. Remove it only when no Unity process is running.' }
   if ($AskPasswords -and (-not $env:CRYPTFORGE_KEYSTORE_PATH -or -not $env:CRYPTFORGE_KEY_ALIAS)) {
     throw '-AskPasswords asks for the two passwords only: set CRYPTFORGE_KEYSTORE_PATH and CRYPTFORGE_KEY_ALIAS first (docs/61 section 2).'

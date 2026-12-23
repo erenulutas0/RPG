@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Cryptforge.Combat;
 using Cryptforge.Core;
+using Cryptforge.Localisation;
 using Cryptforge.Progression;
 using Cryptforge.UI;
 using NUnit.Framework;
@@ -17,10 +19,12 @@ namespace Cryptforge.Tests
     // exactly where it put them.
     public sealed class ChoiceCardsFlowTests
     {
-        [UnitySetUp] public IEnumerator Begin(){TestProfile.Begin();Time.timeScale=1;yield return null;}
+        private Language? _language;
+
+        [UnitySetUp] public IEnumerator Begin(){_language=Loc.Override;TestProfile.Begin();Time.timeScale=1;yield return null;}
         [UnityTearDown] public IEnumerator End()
         {
-            Time.timeScale=1;var old=SceneManager.GetActiveScene();
+            Loc.Override=_language;Time.timeScale=1;var old=SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Choice cards cleanup"));
             yield return SceneManager.UnloadSceneAsync(old);TestProfile.End();
         }
@@ -125,6 +129,67 @@ namespace Cryptforge.Tests
             Assert.That(upgrades.LastSelected,Is.SameAs(offer));
             for(int i=0;i<4&&setup.Choices.IsOpen;i++)setup.Choices.TrySelect(setup.Choices.Current,0);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        // Every card an offer can draw in the game as players get it, at every tier, shows all its words among three cards. The
+        // Ember Mines' lost their last line in Turkish, the damage itself (2026-12-23): the label went no smaller than 26, where
+        // the words take three lines, and a stacked card holds two. At 22, the forge cards' smallest, they take two.
+        [UnityTest, Timeout(180000)] public IEnumerator EveryCardShowsAllItsWordsAmongThree(
+            [Values(Language.English, Language.Turkish)] Language language,
+            [Values("hero_vanguard", "hero_cinder_arcanist", "hero_beaconkeeper")] string hero)
+        {
+            Loc.Override = language;
+            TestProfile.AsShipped();
+            File.WriteAllText(DevelopmentStart.MapChoicePath, "off");
+            File.WriteAllText(DevelopmentStart.FirstRunPath, "off");
+            File.WriteAllText(DevelopmentStart.HeroPath, hero);
+            yield return Load("foundry");
+            var setup = Object.FindFirstObjectByType<CombatSetup>();
+            var choices = Object.FindFirstObjectByType<RunChoiceView>();
+            UpgradeService upgrades = setup.Upgrades;
+            for (int i = 0; i < 40 && (upgrades.CurrentOffer == null || upgrades.CurrentOffer.Choices.Count < 3); i++)
+            {
+                if (upgrades.CurrentOffer == null)
+                    setup.Run.GrantBonusUpgrade();
+                else
+                    setup.Choices.TrySelect(setup.Choices.Current, 0);
+                yield return null;
+            }
+            Assert.That(upgrades.CurrentOffer?.Choices.Count, Is.EqualTo(3), "A three-card offer came within forty.");
+
+            var cards = new List<UpgradeOption>(upgrades.Pool);
+            foreach (WeaponCard weapon in upgrades.WeaponCards)
+            {
+                cards.Add(weapon.Acquire);
+                cards.AddRange(weapon.Lines);
+                cards.Add(weapon.Evolution);
+            }
+            cards.AddRange(upgrades.Tomes);
+            cards.RemoveAll(card => card == null);
+            Assert.That(cards.Exists(card => card.Id == "acquire_ember_mines" || card.DisplayName == Loc.Text("weapon_ember_mines.name", "Ember Mines")),
+                Is.True, "The shared weapons are among them.");
+
+            var problems = new List<string>();
+            Transform slot = choices.CardButton(1).transform;
+            Text name = slot.Find("Name Label").GetComponent<Text>(), words = slot.Find("Description Label").GetComponent<Text>();
+            foreach (UpgradeOption card in cards)
+                foreach (UpgradeRarity tier in new[] { UpgradeRarity.Common, UpgradeRarity.Rare, UpgradeRarity.Epic, UpgradeRarity.Gold })
+                {
+                    Cut(name, card.DisplayName, card.Id, problems);
+                    Cut(words, string.Format(Loc.Numbers, card.DescriptionFormat, card.DescriptionValueFor(tier)), card.Id, problems);
+                }
+            Assert.That(problems, Is.Empty, cards.Count + " cards read:\n" + string.Join("\n", problems));
+        }
+
+        // Writes the words into the label and notes it when it does not draw them all in its own rect and sizes.
+        private static void Cut(Text label, string words, string of, List<string> problems)
+        {
+            label.text = words;
+            TextGenerator drawn = label.cachedTextGenerator;
+            drawn.PopulateWithErrors(words, label.GetGenerationSettings(label.rectTransform.rect.size), label.gameObject);
+            string problem = $"{of} {label.name} shows {drawn.characterCountVisible} of {words.Length} characters: {words}";
+            if (drawn.characterCountVisible < words.Length && !problems.Contains(problem))
+                problems.Add(problem);
         }
 
         [UnityTest, Timeout(90000)] public IEnumerator TheHallKeepsItsTwoCards()

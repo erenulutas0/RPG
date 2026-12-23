@@ -44,6 +44,7 @@ namespace Cryptforge.Core
         private ArenaView _arena;
         private HeroMovementInput _movement;
         private Func<float, float> _pace;
+        private Func<float, float, bool> _refuses;
         private AshTide _tide;
         private AshExposure _exposure;
         // The map the tide was bound on (the floor in play's as it bound).
@@ -148,6 +149,7 @@ namespace Cryptforge.Core
             _movement = _hero != null ? _hero.GetComponent<HeroMovementInput>() : null;
             if (_movement != null)
                 _movement.FloorPace = _pace = Pace;
+            _refuses = Refuses;
             Bound?.Invoke();
         }
 
@@ -164,6 +166,10 @@ namespace Cryptforge.Core
             float x = _hero.transform.position.x, y = ArenaFloor.FloorY(_hero.transform.position.y);
             return _tide.HeroPace(step, IsRunning ? InAshAt(_setup.Encounters.FloorClockSeconds, x, y) : InEbb(y));
         }
+
+        // Nobody of the horde is sent in where the ash lies as the clock was last read (EncounterController.SpotRefused; the
+        // simulation's NewFloorRefusesSpot).
+        private bool Refuses(float x, float y) => _clockRead && InAshAt(_floorSeconds, x, y);
 
         // docs/71 A2: whether the floor point is in the ash at the floor's clock - the called tide's while he stands
         // (CalledTide.InAsh, the one body), the floor's own and the ebbing called front after his fall, the floor's own
@@ -257,6 +263,10 @@ namespace Cryptforge.Core
                 return;
             EncounterController encounter = _setup.Encounters;
             IsRunning = !_setup.Run.HasEnded && _hero.IsAlive && Floods(_arena.Geometry) && encounter.IsHordeActive;
+            if (IsRunning)
+                encounter.SpotRefused = _refuses;
+            else if (encounter.SpotRefused == _refuses)
+                encounter.SpotRefused = null;
             if (!IsRunning)
             {
                 _clockRead = false;

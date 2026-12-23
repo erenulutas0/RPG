@@ -22,10 +22,12 @@ and a development build. `ShippedGameFlowTests` plays the game as a player's pho
 
 ## Tried on a phone first
 
+The plan of that session, with everything else that waits for a phone: docs/96.
+
 | Decision | Answer | Next |
 |---|---|---|
 | The battle screen's legibility (11) | try it on the phone, then switch it on | `hud-clear.txt` in the next development build |
-| Enemy pictures compressed further (25) | decide by eye on the phone | docs/84: a build with it beside one without |
+| Enemy pictures compressed further (25) | decide by eye on the phone | both builds are ready (docs/96, step 7): 138.8 MB without, 133.1 MB with it |
 
 ## Changes to make
 

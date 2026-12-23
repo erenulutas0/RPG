@@ -118,7 +118,7 @@ The cost: this test gives no retention numbers, only what testers write and Play
 |---|---|---|
 | Target API 36 for new apps since 31 Aug 2026 ([source](https://support.google.com/googleplay/android-developer/answer/11926878)) | **met**: target 36, min 26 | the AAB's manifest |
 | 64-bit, 16 KB pages ([source](https://developer.android.com/guide/practices/page-sizes)) | **met**: arm64-v8a only, five libraries aligned | `llvm-readelf`, `zipalign -P 16`, the bundle's config |
-| App bundle, not debuggable, valid | **met** | `bundletool validate`; at most 56.9 MB to download |
+| App bundle, not debuggable, valid | **met** | `bundletool validate`; at most 93.8 MB to download of the 200 allowed (56.9 on 2026-12-05, before the four heroes and the floors' new art) |
 | Signing without secrets in the repository | **met**; the key itself is the owner's | docs/61 sections 1-2 |
 | versionCode scheme | **met**: a counter, tagged | docs/61 section 4 |
 | Permissions | **none**, not even INTERNET | the AAB's manifest |
@@ -131,8 +131,8 @@ The cost: this test gives no retention numbers, only what testers write and Play
 | Debug screens, log noise | none a player can open; the log gets warnings and errors on real faults | code read |
 | Store texts | within limits, TR and EN | `Tools/Check-Release.ps1` |
 
-Tests marked (Unity) are written and compile but **have not run**: Unity's licence is down. The AAB measured is the one of
-2026-12-05 (commit 530b0e80), 17 days older than this check. Both need Unity once.
+Tests marked (Unity) have run since: the whole gate passed on 2026-12-23 (docs/HANDOFF_REPORTS.md). The AAB was built and measured again that
+day from 81c22841, with the debug key: no check of the two scripts fails.
 
 **In the way of an upload today** (`Tools/Check-Release.ps1` lists them as OPEN): the debug key and the placeholder package, the name
 "Project Cryptforge" under the icon, Unity's default icon, no policy address, no screenshots.
@@ -160,7 +160,7 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 | 6 | Upload key and its backup | not made | owner | docs/61 section 2, about ten minutes |
 | 7 | Privacy policy page | text ready | owner | a public page, the developer name and a contact e-mail (`docs/store/closed-test-privacy-policy.md`) |
 | 8 | The policy's address in the game | one line | lead | step 7's address |
-| 9 | Unity tests, then a signed AAB | pipeline ready | lead; the owner types the password | steps 2, 3, 4, 6, 8; then `Tools/Check-Release.ps1` |
+| 9 | Unity tests, then a signed AAB | pipeline ready, tried again on 2026-12-23 with the debug key (docs/61) | lead; the owner types the password | steps 2, 3, 4, 6, 8; then `Tools/Check-Release.ps1` |
 | 10 | Screenshots, TR and EN | none | lead, then owner's approval | a release build |
 | 11 | Icon, feature graphic, store texts, `settings.privacy_policy` | drafts | owner | approval |
 | 12 | Play Console forms | answers ready | owner | `docs/store/closed-test-forms.md` |
@@ -185,15 +185,16 @@ Tests marked (Unity) are written and compile but **have not run**: Unity's licen
 11. **14 gün boyunca en az 12 kişinin testte kaldığını izle,** gelen sorunları bana ilet.
 12. Bu sırada reklam, satın alma ve ölçüm için **hukukçuya ve mali müşavire sor** (docs/store/README.md'deki sorular).
 
-## 9. The settings page (built 2026-12-22 behind `development/settings.txt`, off by default)
+## 9. The settings page (built 2026-12-22; on for players since docs/95 decision 15)
 
-Any text in the file but "off" turns it on; without it the pause overlay and the map choice are as they were. With it one "Settings"
-button stands where the language toggle did on both, and the toggle, the sound row, the skip and the policy's link are on its page alone.
+Every player has it. The word "off" in `development/settings.txt` takes it away in the Editor and a development build, and the pause
+overlay and the map choice are then as they were before it. One "Settings" button stands where the language toggle did on both, and the
+toggle, the sound row, the skip and the policy's link are on its page alone.
 Pictures, both languages: `ArtDirection/2026-12-22/settings-built/` (drawn from the code's numbers; Unity had no licence that night).
 
 | Entry | On the page | Still open |
 |---|---|---|
-| Sound | the row of docs/85, only when the run has a `SoundStage` (`development/sound.txt` and the Audio module) | the owner's yes to both |
+| Sound | the row of docs/85, only when the run has a `SoundStage` (`development/sound.txt`; the Audio module is in since docs/95 decision 19) | the owner hears the sounds on a phone, then `sound.txt` goes on for players |
 | Language | one wide button, the same toggle | nothing |
 | Skip reward videos | only where the store sells it, so not in a release build yet | the store's SDK |
 | Privacy policy | only once `PrivacyPolicy.PublishedUrl` is filled | the published page (section 8 steps 7 and 8) |
@@ -221,16 +222,17 @@ counts for nothing. The phone's back button never deletes.
   development build a "bought" skip goes with the rest.
 
 **Credits: what is listed, and why.** A library is listed when the editor's own notices (`Editor/Data/Resources/legal.txt`, 6000.0.65f1)
-name it and the `libunity.so` built on 2026-12-12 holds its code: FMOD, PhysX, FreeType, libvorbis, ogg, LZ4, rapidjson, Recast/Detour,
-crunch, TinyXML2, zlib, libpng. The texts are copied from that file. The font is Liberation Sans under the SIL Open Font License 1.1, as
+name it and the built `libunity.so` holds its code: FMOD, PhysX, Enlighten, FreeType, libvorbis, ogg, LZ4, rapidjson, Recast/Detour,
+crunch, smol-v, TinyXML2, zlib, libpng. Read again on 2026-12-23 on the first build with the Audio module (`ad64ef1e`): the module brought
+no new library with it, and Enlighten and smol-v, which the list of 2026-12-12 had missed, were added. The texts are copied from that file. The font is Liberation Sans under the SIL Open Font License 1.1, as
 the font's own name table in the Android player's `unity default resources` says. The sounds are the game's own (docs/85), and `Assets/`
 holds no font, plugin or third-party package.
 
 **To be checked before release (no licence was found on this machine, so none is claimed in the game):**
 
 1. The frame pacing library (`androidx.games:games-frame-pacing` 1.10.0): its package carries no licence text here.
-2. In the player but not named by `legal.txt`: ICU, SpookyHash, xxHash, and the IL2CPP runtime's bdwgc and libatomic_ops
-   (`il2cpp/external`). Also `libc++_shared.so` from the NDK.
+2. In the player but not named by `legal.txt`: HarfBuzz, Mbed TLS (inside `unitytls`), ICU, SpookyHash, xxHash, and the IL2CPP
+   runtime's bdwgc and libatomic_ops (`il2cpp/external`). Also `libc++_shared.so` from the NDK.
 3. The PhysX and FMOD notices name terms of their own; whether Unity's licence covers them for a shipped game is Unity's to answer.
-4. Whether Unity asks for more than this list in the game (its terms, a logo), and the names of the people to credit: the page names none.
-5. The list again after an editor upgrade, the Audio module or an SDK: each changes what the player carries.
+4. Whether Unity asks for more than this list in the game (its terms, a logo). The page names no people: the owner's decision (docs/95, 16).
+5. The list again after an editor upgrade or an SDK: each changes what the player carries.
