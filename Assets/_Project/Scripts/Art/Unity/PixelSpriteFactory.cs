@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Cryptforge.Art
 {
     // Turns canvases into sprites: point filtering, no mipmaps, a fixed pixel density, so every generated placeholder
-    // shares one pixel grid. The caller owns what it creates and must destroy both sprite and texture. Most views
+    // shares one pixel grid (the contact shadow alone is finer and smooth). The caller owns what it creates and must destroy both sprite and texture. Most views
     // own their art; EnemySpriteCache and ArenaSpriteCache own shared art for a session. Borrowers never destroy it.
     public static class PixelSpriteFactory
     {
@@ -14,7 +14,7 @@ namespace Cryptforge.Art
         public static readonly Vector2 BottomCentre = new Vector2(0.5f, 0f);
         public static readonly Vector2 Centre = new Vector2(0.5f, 0.5f);
 
-        public static Texture2D CreateTexture(PixelCanvas canvas, string name)
+        public static Texture2D CreateTexture(PixelCanvas canvas, string name, FilterMode filter = FilterMode.Point)
         {
             if (canvas == null)
                 throw new ArgumentNullException(nameof(canvas));
@@ -22,7 +22,7 @@ namespace Cryptforge.Art
             var texture = new Texture2D(canvas.Width, canvas.Height, TextureFormat.RGBA32, false)
             {
                 name = name,
-                filterMode = FilterMode.Point,
+                filterMode = filter,
                 wrapMode = TextureWrapMode.Clamp
             };
             var pixels = new Color32[canvas.Width * canvas.Height];
@@ -48,8 +48,9 @@ namespace Cryptforge.Art
             return sprite;
         }
 
-        public static Sprite CreateSprite(PixelCanvas canvas, string name, Vector2 pivot, float pixelsPerUnit = PixelsPerUnit) =>
-            CreateSprite(CreateTexture(canvas, name), pivot, pixelsPerUnit);
+        public static Sprite CreateSprite(PixelCanvas canvas, string name, Vector2 pivot, float pixelsPerUnit = PixelsPerUnit,
+            FilterMode filter = FilterMode.Point) =>
+            CreateSprite(CreateTexture(canvas, name, filter), pivot, pixelsPerUnit);
 
         // Frees a sprite and its texture; safe on null and on already destroyed objects.
         public static void Destroy(Sprite sprite)

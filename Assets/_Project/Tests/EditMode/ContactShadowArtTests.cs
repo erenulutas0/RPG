@@ -17,13 +17,32 @@ namespace Cryptforge.Tests
                     Rgba pixel = canvas.Get(x, y);
                     Assert.That(pixel, Is.EqualTo(canvas.Get(canvas.Width - x - 1, y)));
                     Assert.That(pixel, Is.EqualTo(canvas.Get(x, canvas.Height - y - 1)));
-                    Assert.That(pixel.A, Is.LessThanOrEqualTo(132), "Never obscure floor information with opaque black.");
+                    Assert.That(pixel.A, Is.LessThanOrEqualTo(ContactShadowArt.Darkest), "Never obscure floor information with opaque black.");
                     if (x == 0 || y == 0 || x == canvas.Width - 1 || y == canvas.Height - 1)
                         Assert.That(pixel.IsTransparent, Is.True);
                 }
             }
-            Assert.That(canvas.Get(16, 8).A, Is.GreaterThan(canvas.Get(28, 8).A));
-            Assert.That(canvas.Get(28, 8).A, Is.GreaterThan(0));
+            Assert.That(canvas.Width / ContactShadowArt.TexelsPerUnit, Is.EqualTo(1f), "One unit wide.");
+            Assert.That((int)ContactShadowArt.Darkest, Is.EqualTo(132));
+            Assert.That(canvas.Get(canvas.Width / 2, canvas.Height / 2).A, Is.GreaterThanOrEqualTo(131));
+        }
+
+        // From its middle to its rim it only fades, and by no visible step; over the whole patch as dark as it was.
+        [Test]
+        public void ItFadesWithoutAStepAndIsAsDarkAsTheFourStepsWere()
+        {
+            PixelCanvas canvas = ContactShadowArt.Draw();
+            int middle = canvas.Height / 2;
+            for (int x = canvas.Width / 2 + 1; x < canvas.Width; x++)
+                Assert.That(canvas.Get(x - 1, middle).A - canvas.Get(x, middle).A, Is.InRange(0, 8), "At " + x);
+            double sum = 0;
+            int covered = 0;
+            foreach (Rgba pixel in canvas.Pixels)
+            {
+                sum += pixel.A;
+                covered += pixel.IsTransparent ? 0 : 1;
+            }
+            Assert.That(sum / covered, Is.EqualTo(70).Within(2));
         }
 
         [Test]

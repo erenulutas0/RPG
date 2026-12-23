@@ -37,7 +37,8 @@ namespace Cryptforge.Art
             return shared ? _paintedMeshes : new PlatformMaterialMeshes(geometry);
         }
         internal static Sprite ContactShadow => _contactShadow != null ? _contactShadow :
-            (_contactShadow = PixelSpriteFactory.CreateSprite(ContactShadowArt.Draw(), "Contact Shadow", PixelSpriteFactory.Centre));
+            (_contactShadow = PixelSpriteFactory.CreateSprite(ContactShadowArt.Draw(), "Contact Shadow", PixelSpriteFactory.Centre,
+                ContactShadowArt.TexelsPerUnit, FilterMode.Bilinear));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetSession()

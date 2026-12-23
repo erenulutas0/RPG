@@ -56,6 +56,32 @@ namespace Cryptforge.Tests
             Loc.Override = CaptureLanguage;
         }
 
+        // The fixture's extra pieces are all one ring; a player's bag holds every kind, most of them low and common.
+        private static PlayerProfile OfEveryKind(PlayerProfile profile)
+        {
+            var kinds = new[]
+            {
+                ("item_quicksilver_locket", GearSlot.Amulet), ("item_bark_mail", GearSlot.Armour), ("item_mirror_ring", GearSlot.Ring),
+                ("item_ember_locket", GearSlot.Amulet), ("item_foundry_mail", GearSlot.Armour), ("item_gloam_signet", GearSlot.Ring),
+                ("item_spore_locket", GearSlot.Amulet), ("item_quicksilver_hauberk", GearSlot.Armour), ("item_cinder_ring", GearSlot.Ring)
+            };
+            var rarities = new[]
+            {
+                UpgradeRarity.Epic, UpgradeRarity.Rare, UpgradeRarity.Common, UpgradeRarity.Rare, UpgradeRarity.Common, UpgradeRarity.Rare, UpgradeRarity.Common
+            };
+            var levels = new[] { 4, 1, 0, 3, 0, 2, 0 };
+            GearSnapshot snapshot = profile.Gear.Snapshot();
+            foreach (GearRecord item in snapshot.Items)
+            {
+                int i = item.Uid - 9;
+                if (i < 0)
+                    continue;
+                (item.ItemId, item.Slot, item.Rarity, item.Level) =
+                    (kinds[i % kinds.Length].Item1, (int)kinds[i % kinds.Length].Item2, (int)rarities[i % rarities.Length], levels[i % levels.Length]);
+            }
+            return new PlayerProfile(profile.Gold, null, null, profile.DeepestFloorCleared, null, null, null, null, ProfileGear.Restore(snapshot));
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator CaptureTheAnvilsTabs()
         {
@@ -65,7 +91,7 @@ namespace Cryptforge.Tests
             int seed = 1;
             while (!(AnvilRule.Roll(seed, 0) < 30 && AnvilRule.Roll(seed, 1) >= 30))
                 seed++;
-            TestProfile.Begin(AnvilFixtures.Profile(seed, extraItems: 14, ringLevel: 8));
+            TestProfile.Begin(OfEveryKind(AnvilFixtures.Profile(seed, extraItems: 14, ringLevel: 8)));
             Directory.CreateDirectory(Path.GetDirectoryName(DevelopmentStart.RegionPreviewPath));
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             Time.timeScale = 1;
