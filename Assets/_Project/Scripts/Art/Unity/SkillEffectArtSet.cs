@@ -113,6 +113,31 @@ namespace Cryptforge.Art
         // one, two and three wounds or more, standing on its pivot, and the droplet a tick sheds, hanging from its own.
         [SerializeField] private Strip _bleedMarks;
         [SerializeField] private Strip _bleedDrop;
+        // The three shared weapons' (docs/70) and the three kits' (docs/69) effects, optional likewise and all on one sheet
+        // (Tools/ArtReview/build_shared_weapon_vfx.py). The burst rings are unit-radius floor rings too, each the RIGHT HALF
+        // of one, pinned on the ring's middle line: the view draws it twice, once mirrored (HalvedRing).
+        [SerializeField] private Strip _steelRing;
+        [SerializeField] private Strip _moltenRing;
+        [SerializeField] private Strip _emberRing;
+        [SerializeField] private Strip _cyanRing;
+        [SerializeField] private Strip _ochreRing;
+        // Whole unit-radius floor rings: the halo's bank, Molten Guard, Overclock, the beacon's mark.
+        [SerializeField] private Strip _haloRing;
+        [SerializeField] private Strip _guardRing;
+        [SerializeField] private Strip _overclockRing;
+        [SerializeField] private Strip _markRing;
+        // The Gravity Anvil on its foot; an Ember Mine arming, then armed from its dimmest glow to its brightest; the stars
+        // round a pinned head and a kindled stack's flame, a loop each.
+        [SerializeField] private Strip _anvil;
+        [SerializeField] private Strip _mine;
+        [SerializeField] private Strip _daze;
+        [SerializeField] private Strip _kindle;
+        // Lines along +x from the pivot at their left end, which the view stretches to the length they span.
+        [SerializeField] private Strip _lance;
+        [SerializeField] private Strip _boltLong;
+        [SerializeField] private Strip _boltShort;
+        [SerializeField] private Strip _haloWake;
+        [SerializeField] private Strip _volley;
 
         public Strip Flames(int stacks) => _flames[stacks - 1];
         public int FlameStackCount => _flames != null ? _flames.Length : 0;
@@ -145,6 +170,24 @@ namespace Cryptforge.Art
         public Strip WardFlare => _wardFlare;
         public Strip BleedMarks => _bleedMarks;
         public Strip BleedDrop => _bleedDrop;
+        public Strip SteelRing => _steelRing;
+        public Strip MoltenRing => _moltenRing;
+        public Strip EmberRing => _emberRing;
+        public Strip CyanRing => _cyanRing;
+        public Strip OchreRing => _ochreRing;
+        public Strip HaloRing => _haloRing;
+        public Strip GuardRing => _guardRing;
+        public Strip OverclockRing => _overclockRing;
+        public Strip MarkRing => _markRing;
+        public Strip Anvil => _anvil;
+        public Strip Mine => _mine;
+        public Strip Daze => _daze;
+        public Strip Kindle => _kindle;
+        public Strip Lance => _lance;
+        public Strip BoltLong => _boltLong;
+        public Strip BoltShort => _boltShort;
+        public Strip HaloWake => _haloWake;
+        public Strip Volley => _volley;
         // Each family whole, or the skill draws nothing of its own (IsValid never asks).
         public bool HasIronResolve =>
             Valid(_resolveClose) && Valid(_resolveHold) && Valid(_resolveEnd) && Valid(_resolveRivets);
@@ -153,6 +196,12 @@ namespace Cryptforge.Art
         public bool HasCinderWard =>
             Valid(_wardRaise) && Valid(_wardShell) && Valid(_wardBreak) && Valid(_wardFlare);
         public bool HasBleed => Valid(_bleedMarks) && Valid(_bleedDrop);
+        public bool HasSharedWeapons =>
+            Valid(_steelRing) && Valid(_moltenRing) && Valid(_anvil) && Valid(_mine) && _mine.Length > 1 && Valid(_daze) && Valid(_lance);
+        public bool HasHeroKits =>
+            Valid(_moltenRing) && Valid(_emberRing) && Valid(_cyanRing) && Valid(_ochreRing) && Valid(_haloRing) &&
+            Valid(_guardRing) && Valid(_overclockRing) && Valid(_markRing) && Valid(_kindle) && Valid(_boltLong) &&
+            Valid(_boltShort) && Valid(_haloWake) && Valid(_volley);
 
         public bool IsValid
         {

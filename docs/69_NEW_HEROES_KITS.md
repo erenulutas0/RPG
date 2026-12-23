@@ -759,6 +759,11 @@ holds its ground, as the simulation's pilot does.
 
 ### 11.3 The looks (greybox) and docs/68's checks
 
+Painted since 2026-12-23, at the same times and radii: `Tools/ArtReview/build_shared_weapon_vfx.py` paints every ring, bolt,
+throw and flame of `HeroKitView` (and docs/70's shared weapons) onto one 1024 sheet, `VFX_Skill_Kits.png`, which `SkillEffectArtSet`
+hands over (`HasHeroKits`). A burst ring is stored as its right half and drawn twice, once mirrored (`HalvedRing`);
+`PaintedKitEffectTests` measures that its bright edge stands at the rule's radius. What follows is the greybox it replaced.
+
 `HeroKitView` (added by `CombatSetup` for a kit's hero alone; code-drawn sprites - a floor ring, a jagged line, a pip -
 tinted from the approved P1 palettes; pooled, placed after every Update, nothing allocated a frame):
 

@@ -212,6 +212,9 @@ namespace Cryptforge.Tests
             Assert.That(target.GetComponent<SlowStatus>().IsDazed, Is.True, "no walk, no swing");
             yield return null;
             Assert.That(setup.SharedView.ShownAnvils, Is.GreaterThan(0), "the anvil drops");
+            UnityEngine.Rendering.SortingGroup anvil = setup.SharedView.ShownAnvil;
+            Assert.That(anvil.sortingOrder, Is.EqualTo(GroundedSorting.ActorOrder), "it sorts with the actors");
+            Assert.That(target.transform.position.y - anvil.transform.position.y, Is.InRange(.001f, .05f), "just before its target");
             Assert.That(setup.SharedView.ShownRings, Is.GreaterThan(0), "its ring");
             Assert.That(setup.SharedView.ShownDazeMarks, Is.EqualTo(3), "a daze mark over each pinned enemy");
             for (int i = 0; i < 60; i++)

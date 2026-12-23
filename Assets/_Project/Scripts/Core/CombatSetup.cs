@@ -138,7 +138,7 @@ namespace Cryptforge.Core
         public int RiposteTurned { get; private set; }
         // docs/69's new heroes (behind development/bastion.txt, voltwright.txt and beaconkeeper.txt): this run's kit - the
         // Bastion's Retort, the Voltwright's Conductive and Overclock, the Beaconkeeper's Beacon and Signal Flare's mark
-        // (HeroKits) - and its greybox look (HeroKitView); null on every other run.
+        // (HeroKits) - and its look (HeroKitView); null on every other run.
         public HeroKit Kit { get; private set; }
         public HeroKitView KitView { get; private set; }
 
@@ -1441,7 +1441,7 @@ namespace Cryptforge.Core
         // reaches: the Bastion's armour kept off (Health.ArmourKept) and Molten Guard's armour on the sheet (a Guard in skill
         // 1's slot); the Voltwright's Overclock (skill 1's runtime); the Beaconkeeper's aim at the elites and the gate boss
         // (EncounterController.IsHeavy), its mark on every weapon it carries (WeaponRuntime.Mark) and Signal Flare's (skill
-        // 1's reach and mark). Its greybox look is HeroKitView. Nothing at all for a hero without one of the three passives,
+        // 1's reach and mark). Its look is HeroKitView. Nothing at all for a hero without one of the three passives,
         // as Quicksilver Stride is the Riftblade's alone.
         private void StartHeroKit()
         {
@@ -1497,7 +1497,8 @@ namespace Cryptforge.Core
             if (_ability.FirstWeapon == null)
                 _ability.FirstWeapon = () => Weapon;
             KitView = gameObject.AddComponent<HeroKitView>();
-            KitView.Initialize(this, _hero, _ability, SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()));
+            KitView.Initialize(this, _hero, _ability, SharedSpriteMaterial.For(FindFirstObjectByType<ArenaView>()),
+                FindFirstObjectByType<CombatEffectsView>()?.SkillArt);
         }
 
         // docs/70's three shared weapons (behind development/shared-weapons.txt; docs/70 "Built in the scene"): where they join
@@ -1521,7 +1522,8 @@ namespace Cryptforge.Core
             };
             _attack.Shared = Shared;
             SharedView = gameObject.AddComponent<SharedWeaponsView>();
-            SharedView.Initialize(this, _hero, _attack, SharedSpriteMaterial.For(arena));
+            SharedView.Initialize(this, _hero, _attack, SharedSpriteMaterial.For(arena),
+                FindFirstObjectByType<CombatEffectsView>()?.SkillArt);
         }
 
         // docs/70's shared weapons' kit and look, with development/shared-weapons.txt; null on every other run.

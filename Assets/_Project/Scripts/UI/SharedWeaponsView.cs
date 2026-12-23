@@ -2,22 +2,23 @@ using Cryptforge.Art;
 using Cryptforge.Combat;
 using Cryptforge.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Cryptforge.UI
 {
-    // GREYBOX LOOK (docs/70 "Built in the scene", 2026-12-07: readable on the phone, on HeroKitView's pattern - code-drawn
-    // sprites made once, pooled renderers placed after every Update, nothing allocated a frame): docs/70's three shared weapons.
-    // - The Gravity Anvil: a dark iron anvil dropping onto its target over DropSeconds and a pale steel-blue ring bursting out
-    //   to the strike's ring (the weapon's SplashRadius); each enemy it pinned carries a steel-blue daze mark over its head
-    //   while the daze holds.
+    // docs/70's three shared weapons, painted (SkillEffectArtSet.HasSharedWeapons, Tools/ArtReview/build_shared_weapon_vfx.py) -
+    // sprites cut once, pooled renderers placed after every Update, nothing allocated a frame:
+    // - The Gravity Anvil: a dark iron anvil dropping onto its target over DropSeconds and a steel-blue ring bursting out to the
+    //   strike's ring (the weapon's SplashRadius); each enemy it pinned carries steel stars circling its head while the daze
+    //   holds. Steel blue, #7FA7D9 to #CFE0F5 (docs/70 section 9).
     // - The Searing Lance: a white-hot streak from the hero through its target out to the line's end (SearingLanceRule.LineEnd
-    //   at the weapon's reach), fading to straw over StreakSeconds.
-    // - Ember Mines: every mine on the field as a small iron stud on the floor, dim while it arms and glowing straw-amber once
-    //   armed; a burst as a straw-amber ring out to the burst's radius.
+    //   at the weapon's reach), fading to straw over StreakSeconds. #FFFBEC to #FFD95A.
+    // - Ember Mines: every mine on the field as a squat iron dome on the floor, its vent dull while it arms and glowing
+    //   straw-amber once armed; a burst as a molten ring out to the burst's radius. #FFB347 to #FFE9A8.
     // Every colour keeps out of the telegraphs' red-orange (#FF5A3C, docs/52 2.1 rule 3). Presentation only: it reads the
-    // attacker's field and the kit's events and changes neither. Added by CombatSetup with development/shared-weapons.txt
-    // alone (StartSharedWeapons), so every other run draws nothing new; CombatEffectsView draws nothing at these weapons'
-    // targets but a crit's star (EffectArt's StrikeEffect.SharedWeapon).
+    // attacker's field and the kit's events and changes neither. Added by CombatSetup where the three weapons join the pool
+    // (StartSharedWeapons), so every other run draws nothing new; without the painted strips it draws nothing.
+    // CombatEffectsView draws nothing at these weapons' targets but a crit's star (EffectArt's StrikeEffect.SharedWeapon).
     [AddComponentMenu("")]
     public sealed class SharedWeaponsView : MonoBehaviour
     {
@@ -29,23 +30,16 @@ namespace Cryptforge.UI
         public const float AnvilLingerSeconds = .12f;
         public const float RingSeconds = .3f;
         public const float StreakSeconds = .15f;
-        // The floor ring's radius at scale 1, world units: RingRadius texels at the factory's 32 a unit.
-        private const int RingWidth = 80;
-        private const int RingHeight = 40;
-        private const int RingRadius = 38;
-        private static readonly float RingUnits = RingRadius / PixelSpriteFactory.PixelsPerUnit;
-        private const int StreakLength = 32;
-        private const int StreakHeight = 5;
         private const float DropHeight = 1.4f;
+        // How far before its target's feet an anvil stands: a hair, so that only what is nearer the camera covers it.
+        private const float AnvilStep = .01f;
         private const float DazeLift = .14f;
         private const float StreakLift = .35f;
 
-        // Steel blue for the Anvil (docs/70 section 9's #7FA7D9 to #CFE0F5), straw-amber for the mines (#FFB347 to #FFE9A8),
-        // white-hot to straw for the Lance (#FFFBEC to #FFD95A).
-        internal static readonly Color Steel = new Color(.5f, .655f, .85f, 1f);
-        internal static readonly Color SteelPale = new Color(.81f, .88f, .96f, 1f);
-        internal static readonly Color Amber = new Color(1f, .7f, .28f, 1f);
-        internal static readonly Color AmberDim = new Color(.45f, .36f, .26f, .85f);
+        // The stars' and the vents' loops: drawings a second round a head, and the glow's own pace (radians a second).
+        private const float DazeFramesASecond = 14f;
+        private const float GlowPace = 6f;
+        // The streak is painted white-hot; its tint carries it to straw.
         internal static readonly Color WhiteHot = new Color(1f, .98f, .92f, 1f);
         internal static readonly Color Straw = new Color(1f, .85f, .35f, 1f);
 
@@ -57,23 +51,33 @@ namespace Cryptforge.UI
             public float Seconds;
             public Vector3 At;
             public Vector3 To;
-            public float Radius;
-            public Color Colour;
             public Health Follow;
+            // An anvil's alone: it sorts with the actors by where it stands, not by how high it hangs.
+            public SortingGroup Group;
+        }
+
+        private sealed class Burst
+        {
+            public HalvedRing Ring;
+            public float Left;
+            public Vector3 At;
+            public float Radius;
         }
 
         private CombatSetup _setup;
         private Health _hero;
         private AttackController _attack;
         private SharedWeaponsKit _kit;
-        private Texture2D[] _textures;
-        private Sprite _ringSprite;
-        private Sprite _anvilSprite;
-        private Sprite _streakSprite;
-        private Sprite _studSprite;
-        private Sprite _markSprite;
+        private Sprite[] _steelRing;
+        private Sprite[] _moltenRing;
+        private Sprite[] _anvilSprites;
+        private Sprite[] _streakSprites;
+        private Sprite[] _mineSprites;
+        private Sprite[] _dazeSprites;
+        // The streak's length at scale 1, world units.
+        private float _streakUnits;
         private readonly Timed[] _anvils = new Timed[AnvilCapacity];
-        private readonly Timed[] _rings = new Timed[RingCapacity];
+        private readonly Burst[] _rings = new Burst[RingCapacity];
         private readonly Timed[] _streaks = new Timed[StreakCapacity];
         private readonly Timed[] _marks = new Timed[DazeCapacity];
         private readonly SpriteRenderer[] _studs = new SpriteRenderer[EmberMineRule.Cap];
@@ -84,40 +88,71 @@ namespace Cryptforge.UI
         internal int ShownStuds => Count(_studs);
         internal int ShownArmedStuds { get; private set; }
         internal int ShownAnvils => Count(_anvils);
-        internal int ShownRings => Count(_rings);
+        internal SortingGroup ShownAnvil
+        {
+            get
+            {
+                for (int i = 0; i < _anvils.Length; i++)
+                    if (_anvils[i] != null && _anvils[i].Renderer.enabled)
+                        return _anvils[i].Group;
+                return null;
+            }
+        }
+        internal int ShownRings
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _rings.Length; i++)
+                    if (_rings[i] != null && _rings[i].Ring.Shown)
+                        count++;
+                return count;
+            }
+        }
+
         internal int ShownStreaks => Count(_streaks);
         internal int ShownDazeMarks => Count(_marks);
 
-        internal void Initialize(CombatSetup setup, Health hero, AttackController attack, Material material)
+        // art: the scene's skill set; without the shared weapons' strips the view stays empty.
+        internal void Initialize(CombatSetup setup, Health hero, AttackController attack, Material material, SkillEffectArtSet art)
         {
-            if (_ringSprite != null || setup == null || hero == null || attack == null || setup.Shared == null)
+            if (_subscribed || setup == null || hero == null || attack == null || setup.Shared == null || art == null ||
+                !art.HasSharedWeapons)
                 return;
             _setup = setup;
             _hero = hero;
             _attack = attack;
             _kit = setup.Shared;
-            _textures = new Texture2D[5];
-            _ringSprite = MakeSprite(0, DrawRing(), "VFX Shared Ring (greybox)", PixelSpriteFactory.Centre);
-            _anvilSprite = MakeSprite(1, DrawAnvil(), "VFX Gravity Anvil (greybox)", PixelSpriteFactory.BottomCentre);
-            _streakSprite = MakeSprite(2, DrawStreak(), "VFX Lance Streak (greybox)", new Vector2(0f, .5f));
-            _studSprite = MakeSprite(3, DrawStud(), "VFX Ember Mine (greybox)", PixelSpriteFactory.Centre);
-            _markSprite = MakeSprite(4, DrawMark(), "VFX Daze Mark (greybox)", PixelSpriteFactory.Centre);
+            _steelRing = art.SteelRing.Cut("VFX Anvil Ring ");
+            _moltenRing = art.MoltenRing.Cut("VFX Mine Ring ");
+            _anvilSprites = art.Anvil.Cut("VFX Gravity Anvil ");
+            _streakSprites = art.Lance.Cut("VFX Lance Streak ");
+            _mineSprites = art.Mine.Cut("VFX Ember Mine ");
+            _dazeSprites = art.Daze.Cut("VFX Daze Stars ");
+            _streakUnits = art.Lance.Frames[0].Width / art.Lance.TexelsPerUnit;
             var arena = FindFirstObjectByType<ArenaView>();
             _groundOrder = arena != null && arena.IsFoundryRegion ? arena.GroundEffectSortingOrder : 0;
 
             var root = new GameObject("Shared Weapon Effects").transform;
             root.SetParent(transform, false);
             for (int i = 0; i < _anvils.Length; i++)
-                _anvils[i] = Make(root, "Anvil " + i, material, _anvilSprite, _groundOrder + 2);
+            {
+                var stand = new GameObject("Anvil stand " + i).transform;
+                stand.SetParent(root, false);
+                _anvils[i] = Make(stand, "Anvil " + i, material, _anvilSprites[0], 0);
+                _anvils[i].Group = stand.gameObject.AddComponent<SortingGroup>();
+                _anvils[i].Group.sortingOrder = GroundedSorting.ActorOrder;
+                _anvils[i].Group.sortAtRoot = true;
+            }
             for (int i = 0; i < _rings.Length; i++)
-                _rings[i] = Make(root, "Ring " + i, material, _ringSprite, _groundOrder + 1);
+                _rings[i] = new Burst { Ring = new HalvedRing(root, "Ring " + i, material, _steelRing[0], _groundOrder + 1) };
             for (int i = 0; i < _streaks.Length; i++)
-                _streaks[i] = Make(root, "Streak " + i, material, _streakSprite, _groundOrder + 2);
+                _streaks[i] = Make(root, "Streak " + i, material, _streakSprites[0], _groundOrder + 2);
             for (int i = 0; i < _marks.Length; i++)
-                _marks[i] = Make(root, "Daze " + i, material, _markSprite, _groundOrder + 2);
+                _marks[i] = Make(root, "Daze " + i, material, _dazeSprites[0], _groundOrder + 2);
             for (int i = 0; i < _studs.Length; i++)
             {
-                _studs[i] = Make(root, "Mine " + i, material, _studSprite, _groundOrder + 1).Renderer;
+                _studs[i] = Make(root, "Mine " + i, material, _mineSprites[0], _groundOrder + 1).Renderer;
                 GroundedSorting.AttachFloor(_studs[i].transform, _studs[i], _studs[i].sortingLayerID, _groundOrder + 1);
             }
 
@@ -125,14 +160,6 @@ namespace Cryptforge.UI
             _kit.Pinned += OnPinned;
             _kit.MineBurst += OnMineBurst;
             _subscribed = true;
-        }
-
-        private Sprite MakeSprite(int index, PixelCanvas canvas, string name, Vector2 pivot)
-        {
-            _textures[index] = PixelSpriteFactory.CreateTexture(canvas, name);
-            Sprite sprite = PixelSpriteFactory.CreateSprite(_textures[index], pivot);
-            sprite.name = name;
-            return sprite;
         }
 
         private static Timed Make(Transform root, string name, Material material, Sprite sprite, int order)
@@ -146,133 +173,6 @@ namespace Cryptforge.UI
             renderer.sortingOrder = order;
             renderer.enabled = false;
             return new Timed { Transform = child.transform, Renderer = renderer };
-        }
-
-        // A floor ring: an isometric ellipse two texels thick, white (tinted per use), a dark rim outside it so it reads on lava.
-        private static PixelCanvas DrawRing()
-        {
-            var canvas = new PixelCanvas(RingWidth, RingHeight);
-            var white = new Rgba(255, 255, 255);
-            var rim = new Rgba(24, 28, 40, 160);
-            float cx = (RingWidth - 1) * .5f, cy = (RingHeight - 1) * .5f;
-            for (int y = 0; y < RingHeight; y++)
-                for (int x = 0; x < RingWidth; x++)
-                {
-                    float dx = (x - cx) / RingRadius, dy = (y - cy) / (RingRadius * .5f);
-                    float d = Mathf.Sqrt(dx * dx + dy * dy) * RingRadius;
-                    if (d >= RingRadius - 2f && d <= RingRadius)
-                        canvas.Set(x, y, white);
-                    else if (d > RingRadius && d <= RingRadius + 1f)
-                        canvas.Set(x, y, rim);
-                }
-            return canvas;
-        }
-
-        // An anvil, base at the bottom row: a dark iron foot, a narrow waist, a wide face with a horn to the left, and a thin
-        // brass edge along its face's top; outlined near-black.
-        private static PixelCanvas DrawAnvil()
-        {
-            var canvas = new PixelCanvas(22, 14);
-            var iron = new Rgba(58, 63, 76);
-            var ironLight = new Rgba(118, 128, 148);
-            var brass = new Rgba(214, 178, 96);
-            var outline = new Rgba(12, 14, 20);
-            // Rows from the bottom: (first x, last x) of the iron.
-            int[,] rows =
-            {
-                { 5, 16 }, { 5, 16 }, { 6, 15 }, { 8, 13 }, { 8, 13 }, { 8, 13 }, { 7, 14 },
-                { 3, 19 }, { 1, 19 }, { 0, 19 }, { 2, 19 }, { 4, 19 }
-            };
-            for (int y = 0; y < rows.GetLength(0); y++)
-                for (int x = rows[y, 0]; x <= rows[y, 1]; x++)
-                    canvas.Set(x + 1, y + 1, y >= rows.GetLength(0) - 1 ? brass : y >= 9 ? ironLight : iron);
-            for (int y = 0; y < canvas.Height; y++)
-                for (int x = 0; x < canvas.Width; x++)
-                {
-                    if (canvas.Get(x, y).A != 0)
-                        continue;
-                    if (canvas.Get(x - 1, y).A == 255 && !IsOutline(canvas.Get(x - 1, y), outline) ||
-                        canvas.Get(x + 1, y).A == 255 && !IsOutline(canvas.Get(x + 1, y), outline) ||
-                        canvas.Get(x, y - 1).A == 255 && !IsOutline(canvas.Get(x, y - 1), outline) ||
-                        canvas.Get(x, y + 1).A == 255 && !IsOutline(canvas.Get(x, y + 1), outline))
-                        canvas.Set(x, y, outline);
-                }
-            return canvas;
-        }
-
-        private static bool IsOutline(Rgba colour, Rgba outline) => colour.Equals(outline);
-
-        // The lance's streak: one unit long along +x, a white core between two straw edges (tinted per use).
-        private static PixelCanvas DrawStreak()
-        {
-            var canvas = new PixelCanvas(StreakLength, StreakHeight);
-            var core = new Rgba(255, 255, 255);
-            var edge = new Rgba(255, 214, 110, 200);
-            var outline = new Rgba(40, 30, 16, 140);
-            for (int x = 0; x < StreakLength; x++)
-            {
-                canvas.Set(x, 0, outline);
-                canvas.Set(x, 1, edge);
-                canvas.Set(x, 2, core);
-                canvas.Set(x, 3, edge);
-                canvas.Set(x, 4, outline);
-            }
-            return canvas;
-        }
-
-        // A mine: a squat iron dome with a glowing vent on top, white (tinted dim or amber per use), outlined dark.
-        private static PixelCanvas DrawStud()
-        {
-            var canvas = new PixelCanvas(9, 6);
-            var body = new Rgba(150, 150, 150);
-            var vent = new Rgba(255, 255, 255);
-            var outline = new Rgba(16, 14, 12);
-            string[] rows =
-            {
-                ".ooooooo.",
-                "oBBBBBBBo",
-                "oBBBVBBBo",
-                "oBBVVVBBo",
-                ".oBBVBBo.",
-                "..ooooo.."
-            };
-            for (int row = 0; row < rows.Length; row++)
-            {
-                int y = rows.Length - 1 - row;
-                for (int x = 0; x < rows[row].Length; x++)
-                {
-                    char c = rows[row][x];
-                    if (c == 'o')
-                        canvas.Set(x, y, outline);
-                    else if (c == 'B')
-                        canvas.Set(x, y, body);
-                    else if (c == 'V')
-                        canvas.Set(x, y, vent);
-                }
-            }
-            return canvas;
-        }
-
-        // A daze mark: three small white pips in a row (tinted steel blue), outlined dark - the stars of a dazed head.
-        private static PixelCanvas DrawMark()
-        {
-            var canvas = new PixelCanvas(13, 5);
-            var white = new Rgba(255, 255, 255);
-            var outline = new Rgba(14, 18, 30);
-            for (int pip = 0; pip < 3; pip++)
-            {
-                int cx = 2 + pip * 4, cy = pip == 1 ? 3 : 2;
-                for (int y = cy - 2; y <= cy + 2; y++)
-                    for (int x = cx - 2; x <= cx + 2; x++)
-                    {
-                        int d = Mathf.Abs(x - cx) + Mathf.Abs(y - cy);
-                        if (d <= 1)
-                            canvas.Set(x, y, white);
-                        else if (d == 2 && canvas.Get(x, y).A == 0)
-                            canvas.Set(x, y, outline);
-                    }
-            }
-            return canvas;
         }
 
         // A strike of one of the three: the Anvil's drop and ring at its target, the Lance's streak along its line. The Mines'
@@ -291,9 +191,13 @@ namespace Cryptforge.UI
                 anvil.At = feet + Vector3.up * DropHeight;
                 anvil.To = feet;
                 anvil.Follow = target;
-                anvil.Colour = Color.white;
+                // It stands before the body it lands on - under it, an enemy as wide as the anvil hid it - and behind whoever is
+                // nearer the camera, the hero too.
+                SpriteRenderer body = BodyOf(target);
+                if (body != null && anvil.Group.sortingLayerID != body.sortingLayerID)
+                    anvil.Group.sortingLayerID = body.sortingLayerID;
                 PlaceAnvil(anvil);
-                StartRing(feet, weapon.SplashRadius, Steel);
+                StartRing(feet, weapon.SplashRadius, _steelRing[0]);
             }
             else if (id == SearingLanceRule.WeaponId && _hero != null)
             {
@@ -329,17 +233,20 @@ namespace Cryptforge.UI
         private void OnMineBurst(float x, float y, float radius)
         {
             float z = _hero != null ? _hero.transform.position.z : 0f;
-            StartRing(new Vector3(x, ArenaFloor.WorldY(y), z), radius, Amber);
+            StartRing(new Vector3(x, ArenaFloor.WorldY(y), z), radius, _moltenRing[0]);
         }
 
-        private void StartRing(Vector3 at, float radius, Color colour)
+        private void StartRing(Vector3 at, float radius, Sprite half)
         {
-            Timed ring = Oldest(_rings);
-            ring.Seconds = RingSeconds;
+            // A free ring, or the one nearest its end.
+            Burst ring = _rings[0];
+            for (int i = 1; i < _rings.Length && ring.Left > 0f; i++)
+                if (_rings[i].Left < ring.Left)
+                    ring = _rings[i];
             ring.Left = RingSeconds;
             ring.At = at;
             ring.Radius = radius;
-            ring.Colour = colour;
+            ring.Ring.Sprite = half;
             PlaceRing(ring);
         }
 
@@ -363,24 +270,35 @@ namespace Cryptforge.UI
         // work.
         internal void Refresh(float deltaTime)
         {
-            if (_ringSprite == null)
+            if (!_subscribed)
                 return;
             bool alive = _hero != null && _hero.IsAlive && (_setup.Run == null || !_setup.Run.HasEnded);
             for (int i = 0; i < _anvils.Length; i++)
                 if (Tick(_anvils[i], deltaTime, alive))
                     PlaceAnvil(_anvils[i]);
             for (int i = 0; i < _rings.Length; i++)
-                if (Tick(_rings[i], deltaTime, alive))
-                    PlaceRing(_rings[i]);
+            {
+                Burst ring = _rings[i];
+                if (ring.Left <= 0f)
+                    continue;
+                ring.Left = alive ? ring.Left - deltaTime : 0f;
+                if (ring.Left > 0f)
+                    PlaceRing(ring);
+                else
+                    ring.Ring.Hide();
+            }
             for (int i = 0; i < _streaks.Length; i++)
                 if (Tick(_streaks[i], deltaTime, alive))
                     PlaceStreak(_streaks[i]);
+            Sprite stars = _dazeSprites[(int)(Time.time * DazeFramesASecond) % _dazeSprites.Length];
             for (int i = 0; i < _marks.Length; i++)
             {
                 Timed mark = _marks[i];
                 bool following = mark.Follow != null && mark.Follow.IsAlive && mark.Follow.gameObject.activeInHierarchy;
-                if (Tick(mark, deltaTime, alive && following))
-                    PlaceMark(mark);
+                if (!Tick(mark, deltaTime, alive && following))
+                    continue;
+                mark.Renderer.sprite = stars;
+                PlaceMark(mark);
             }
             RefreshMines(alive);
         }
@@ -407,30 +325,23 @@ namespace Cryptforge.UI
             float t = Mathf.Clamp01(elapsed / DropSeconds);
             Vector3 to = anvil.Follow != null && anvil.Follow.gameObject.activeInHierarchy ? anvil.Follow.transform.position : anvil.To;
             Vector3 from = to + (anvil.At - anvil.To);
+            anvil.Group.transform.position = to + Vector3.down * AnvilStep;
             anvil.Transform.position = Vector3.LerpUnclamped(from, to, t * t);
-            Color colour = anvil.Colour;
-            colour.a = elapsed <= DropSeconds ? 1f : Mathf.Clamp01(anvil.Left / AnvilLingerSeconds);
-            anvil.Renderer.color = colour;
+            anvil.Renderer.color =
+                new Color(1f, 1f, 1f, elapsed <= DropSeconds ? 1f : Mathf.Clamp01(anvil.Left / AnvilLingerSeconds));
             if (!anvil.Renderer.enabled)
                 anvil.Renderer.enabled = true;
         }
 
         // A ring grows from a third of its radius to all of it and fades.
-        private static void PlaceRing(Timed ring)
+        private static void PlaceRing(Burst ring)
         {
-            float t = 1f - Mathf.Clamp01(ring.Left / ring.Seconds);
-            float scale = Mathf.Lerp(ring.Radius * .33f, ring.Radius, t) / RingUnits;
-            ring.Transform.position = ring.At;
-            ring.Transform.localScale = new Vector3(scale, scale, 1f);
-            Color colour = ring.Colour;
-            colour.a = 1f - t * .8f;
-            ring.Renderer.color = colour;
-            if (!ring.Renderer.enabled)
-                ring.Renderer.enabled = true;
+            float t = 1f - Mathf.Clamp01(ring.Left / RingSeconds);
+            ring.Ring.Place(ring.At, Mathf.Lerp(ring.Radius * .33f, ring.Radius, t), 1f - t * .8f);
         }
 
         // The streak from the hero's chest to the line's end, white-hot fading to straw.
-        private static void PlaceStreak(Timed streak)
+        private void PlaceStreak(Timed streak)
         {
             Vector3 along = streak.To - streak.At;
             float length = along.magnitude;
@@ -441,8 +352,7 @@ namespace Cryptforge.UI
             }
             streak.Transform.position = streak.At;
             streak.Transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
-            float units = StreakLength / PixelSpriteFactory.PixelsPerUnit;
-            streak.Transform.localScale = new Vector3(length / units, 1f, 1f);
+            streak.Transform.localScale = new Vector3(length / _streakUnits, 1f, 1f);
             float t = 1f - Mathf.Clamp01(streak.Left / streak.Seconds);
             Color colour = Color.Lerp(WhiteHot, Straw, t);
             colour.a = 1f - t * .6f;
@@ -459,22 +369,22 @@ namespace Cryptforge.UI
             Vector3 at = mark.Follow.transform.position;
             float top = TopOf(mark.Follow);
             mark.Transform.position = new Vector3(at.x, at.y + top + DazeLift + .03f * Mathf.Sin(Time.time * 14f), at.z);
-            Color colour = SteelPale;
-            colour.a = .6f + .4f * Mathf.Clamp01(mark.Left / Mathf.Max(mark.Seconds, .01f));
-            mark.Renderer.color = colour;
+            mark.Renderer.color = new Color(1f, 1f, 1f, .6f + .4f * Mathf.Clamp01(mark.Left / Mathf.Max(mark.Seconds, .01f)));
             SortOver(mark.Renderer, mark.Follow, 6);
             if (!mark.Renderer.enabled)
                 mark.Renderer.enabled = true;
         }
 
-        // Every mine on the attacker's field at its floor point: dim while it arms, amber (a slow glow) once armed.
+        // Every mine on the attacker's field at its floor point: its vent dull while it arms, glowing slowly up and down once armed.
         private void RefreshMines(bool alive)
         {
             EmberMineField field = _attack != null ? _attack.Mines : null;
             int count = alive && field != null ? field.Count : 0;
             int armed = 0;
             float z = _hero != null ? _hero.transform.position.z : 0f;
-            float glow = .8f + .2f * Mathf.Sin(Time.time * 6f);
+            // The first drawing is the arming mine's; the rest climb from the dimmest glow to the brightest.
+            float glow = .5f + .5f * Mathf.Sin(Time.time * GlowPace);
+            Sprite glowing = _mineSprites[1 + Mathf.RoundToInt(glow * (_mineSprites.Length - 2))];
             for (int i = 0; i < _studs.Length; i++)
             {
                 SpriteRenderer stud = _studs[i];
@@ -484,19 +394,12 @@ namespace Cryptforge.UI
                 if (!shown)
                     continue;
                 stud.transform.position = new Vector3(field.X(i), ArenaFloor.WorldY(field.Y(i)), z);
-                Color colour;
-                if (field.IsArmed(i))
-                {
+                bool live = field.IsArmed(i);
+                if (live)
                     armed++;
-                    colour = Amber;
-                    colour.a = glow;
-                }
-                else
-                {
-                    colour = AmberDim;
-                }
-                if (stud.color != colour)
-                    stud.color = colour;
+                Sprite sprite = live ? glowing : _mineSprites[0];
+                if (stud.sprite != sprite)
+                    stud.sprite = sprite;
             }
             ShownArmedStuds = armed;
         }
@@ -552,13 +455,11 @@ namespace Cryptforge.UI
                 _kit.MineBurst -= OnMineBurst;
                 _subscribed = false;
             }
-            foreach (Sprite sprite in new[] { _ringSprite, _anvilSprite, _streakSprite, _studSprite, _markSprite })
-                if (sprite != null)
-                    Destroy(sprite);
-            if (_textures != null)
-                foreach (Texture2D texture in _textures)
-                    if (texture != null)
-                        Destroy(texture);
+            foreach (Sprite[] sprites in new[] { _steelRing, _moltenRing, _anvilSprites, _streakSprites, _mineSprites, _dazeSprites })
+                if (sprites != null)
+                    foreach (Sprite sprite in sprites)
+                        if (sprite != null)
+                            Destroy(sprite);
         }
     }
 }
