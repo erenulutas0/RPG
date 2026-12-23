@@ -23,7 +23,7 @@ namespace Cryptforge.UI
         private const float Reach=.16f,Spike=.09f,FrostGone=.45f;
         private static readonly Color EdgeFrost=new Color(.75f,.9f,.97f),BodyFrost=new Color(.5f,.85f,1f);
         private static readonly Color Ash=new Color(167/255f,169/255f,156/255f),Gloamlight=new Color(198/255f,238/255f,106/255f);
-        // Held: nothing else holds the managed one, so after a collection the next use of the property would make it again.
+        // Held beside the camera: the property asks the engine for it, four times a frame.
         private Transform _transform;
         private Camera _camera;
         private Mesh _mesh;

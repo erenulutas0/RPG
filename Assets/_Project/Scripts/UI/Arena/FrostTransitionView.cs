@@ -18,7 +18,7 @@ namespace Cryptforge.UI
         // The frost's reach in from the edge at its peak, as a share of the screen's shorter side, and the spikes' extra.
         private const float Reach=.16f,Spike=.09f;
         private static readonly Color EdgeFrost=new Color(.75f,.9f,.97f),BodyFrost=new Color(.5f,.85f,1f);
-        // Held: nothing else holds the managed one, so after a collection the next use of the property would make it again.
+        // Held beside the camera: the property asks the engine for it, four times a frame.
         private Transform _transform;
         private Camera _camera;
         private Mesh _mesh;
