@@ -3533,7 +3533,7 @@ MonoBehaviour:
     m_FontSize: 30
     m_FontStyle: 0
     m_BestFit: 1
-    m_MinSize: 26
+    m_MinSize: 22
     m_MaxSize: 30
     m_Alignment: 3
     m_AlignByGeometry: 0
@@ -5520,7 +5520,7 @@ MonoBehaviour:
     m_FontSize: 30
     m_FontStyle: 0
     m_BestFit: 1
-    m_MinSize: 26
+    m_MinSize: 22
     m_MaxSize: 30
     m_Alignment: 3
     m_AlignByGeometry: 0
