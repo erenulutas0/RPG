@@ -174,6 +174,12 @@ and Gloam dress comes and goes. Reckoned from the raw sizes; render targets, gen
 The enemies a single floor's own list names (with their recolours, which load together) take 18.7, 22.1, 21.9, 25.6 and
 23.9 MB on floors 1-5. Loading only the current floor's would free about 27-34 MB.
 
+**Eight climbs in a row (2026-12-23, `MultiRunSoak` with `soak-shipped.txt`: 8f168b05 as players get it, the six heroes by turns, three hours).**
+Every climb walked all five floors and the finale and was won. At each result screen, after a collection: 245.6, 245.8, 245.8, 246.0, 243.9,
+246.6, 247.4 and 248.2 MB in use, the managed heap 20 to 23 MB, 1,280 to 1,299 objects in the scene, no object kept across scenes but the one
+that belongs there, 1,986 to 2,002 textures. What moves is the hero's own art; the three climbs of one hero end the same. The numbers are the
+Editor's, so they show that nothing gathers, not what a phone uses.
+
 ## 5. Reductions, ranked
 
 APK savings are against the 90.5 MB development APK. They do not add up exactly where two touch the same texture.
@@ -222,7 +228,7 @@ LZ4 78.2, LZ4HC 71.1. LZ4HC costs no size and reads faster.
 3. IL2CPP code generation is at its default (speed). "Smaller builds" may cut `libil2cpp`, at some frame time. Not measured.
 4. `stripEngineCode` is on, the only ABI is arm64: nothing to gain.
 5. `Assets/InitTestScene3955dda7-....unity` and its `.meta` are committed by accident (011328e2, a test runner leftover).
-   Not in the build; delete them in passing.
+   Not in the build. **Removed** (d176250b).
 
 ## 7. What was applied
 
