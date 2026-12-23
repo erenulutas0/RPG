@@ -27,7 +27,7 @@ Sırayla gidiyoruz; her adımdan önce ne yapacağımı söyleyip onayını alı
 | 4 | docs/95 (12) | `first-run.txt` with `new 1` (another text, `new 2`, plays it again); the owner's profile stays as it is | a hint over a finger, a hint too late | - |
 | 5 | docs/95 (11), the audit of 2026-12-17 | `hud-clear.txt` with `on`, the scene opened again | the owner's pick | on: `HudClear()` becomes `Shipped`; its texts are in the approval lists |
 | 6 | docs/85, docs/95 (19) | `sound.txt` with `on` | each sound by its name in `SoundBook`; levels are one number each | on: `Sound()` becomes `Shipped` |
-| 7 | docs/84 section 5 row 1, docs/95 (25) | a second build with the enemies in ASTC 5x5, installed over the first with `-r` (not built yet) | the same crowd and each boss, both builds; 6.5 MB of APK and 17 MB of memory are the gain | stay with 4x4 |
+| 7 | docs/84 section 5 row 1, docs/95 (25) | a second build with the enemies in ASTC 5x5, installed over the first with `-r`: `Cryptforge-Prototype-8f168b05-astc5.apk`, 133,142,834 bytes, SHA-256 `2EF6EDA5...2CEDBF`, the same code as `-8f168b05.apk` | the same crowd and each boss, both builds; 5.7 MB of APK (measured) and 17 MB of memory (counted) are the gain | stay with 4x4 |
 | 8 | docs/23, "Floors 4-5 and their gate bosses" | as shipped now; that checklist's steps 3 and 4 | its rows | - |
 | all | docs/86 section 3 | rows 5, 1, 3, 9 and 6 on the way, five minutes | each verdict | - |
 
