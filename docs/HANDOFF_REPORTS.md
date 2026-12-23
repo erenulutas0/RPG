@@ -603,3 +603,24 @@ duruyordu. Bütün testler yeniden geçti. Telefona hiçbir şey kurulmadı.
 - **New page:** docs/96, everything that waits for a phone in one session of about 45 minutes, with the owner's part in Turkish.
 - **Checks on 8f168b05:** CombatChecks 2365/2365 (2449 listed, 84 run by hand only); Unity EditMode 2616/2616; PlayMode 804/804; APK `Cryptforge-Prototype-8f168b05.apk`, 138,820,202 bytes, SHA-256 `C824F3173071FD4D7638E93E0E7681C3657C35A3543158A1172E1956F53F3DDF`, its 5 native libraries stored as they are and 16 KB aligned; not installed.
 - **Still as in the report above:** not proven on a phone, not on main, and waiting for the owner.
+
+---
+
+## 2026-12-23 06:37 - lead (Claude Opus 5.6), floor 5's ash, the release texts, the name-and-icon tool
+
+**Özet:** 5. katta düşmanlar artık külün içinden çıkmıyor. Kapalı testin yazıları (mağaza açıklaması, yaş formu, gizlilik metni, test
+talimatı) oyunun bugünkü haline göre düzeltildi; hâlâ taslaklar, onayını bekliyorlar. Seçtiğin adı ve simgeyi oyuna takan tek komut hazır
+ve bir deneme sürümünde sınandı. Bütün testler geçti. Telefona hiçbir şey kurulmadı.
+
+- **On main since 81c22841:** `AshTideService` names its ash to the encounter, so on floor 5 no enemy steps out of it (the simulation always
+  refused such spots; a small, deliberate change of play, tested in `NewFloorsFlowTests`); `Licences.txt` names Enlighten and smol-v; the
+  multi-run soak can play the game as players get it (`soak-shipped.txt`); `Tools/Set-AppIdentity.ps1` puts the name under the icon, and
+  the icon, into the Player settings (tried in a spare checkout and on an APK; nothing is set, both wait for the owner).
+- **Texts (docs only):** an independent check of `StoreListing/`, `docs/store/` and docs/96 against the code. Right: nothing is sent, no
+  permission, no ads, no purchases. Corrected: heroes, floors and bosses; "no blood" (the Riftblade's bleed marks); the steps for Google's
+  reviewer; where "Delete my data" is; a kept run does not open in another version. All are drafts for the owner.
+- **Checks on 40a8463c:** CombatChecks 2365/2365 (on ecd787ef: what came after it is an Editor script, a tool and docs); Unity EditMode
+  2616/2616; PlayMode 804/804; APK `Builds/Android/Cryptforge-Prototype-40a8463c.apk`, 138,820,538 bytes, SHA-256 8DB26CF31367D6A731DB9F9F49F51D3066F83AE8C4CB61D845A73264388328F1. The phone session keeps docs/96's pair (8f168b05).
+- **Waiting for the owner's yes, on local branches:** the painted effects of three weapons and three heroes (whole gate passed on
+  e3730e72; since then the falling anvil sorts with the actors); the two new maps' first floors (`HeldContent` leaves their files out of a
+  release until `DevelopmentStart.MapsShipped`); the softer gate bosses with floor 1's pit (their confirming read is still running).
