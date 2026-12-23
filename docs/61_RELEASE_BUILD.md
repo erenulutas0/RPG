@@ -301,3 +301,12 @@ The command was `pwsh -File Tools/Build-Release.ps1`, run with no CRYPTFORGE_* v
 - **Not run then:** bundletool's size and APK checks. Run on 2026-12-22 over the AAB of 2026-12-05 (section 5): valid, at most
   56.9 MB to download, 16 KB aligned in the split APKs.
 
+## The run of 2026-12-23 (the lead, in the main checkout at 81c22841, no CRYPTFORGE_* variable)
+
+- **Size:** 105,873,465 bytes; the base module 98,433,895 compressed; **at most 93.8 MB to download** (56.9 on 2026-12-05). The new megabytes are
+  art: the four heroes, floors 4 and 5, the hordes of floors 2 and 3, the decor, the busts.
+- **Every check passes** but the six that wait for a decision or a file: the key and the package, the name under the icon, the icon, the privacy
+  policy's address, and the screenshots of both languages (docs/59 section 8).
+- **New since the last run and fine:** the native libraries lie in the APKs as they are (docs/84 6.1), the Audio module, the symbol tables of all
+  five libraries, no permission still.
+- **Settings:** 16 changed and restored, ProjectSettings/ unchanged. **Time:** 247 s in Unity.
