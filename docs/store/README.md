@@ -18,7 +18,7 @@ them before that build is uploaded.
 | File | What it is | Where it goes |
 |---|---|---|
 | `closed-test-forms.md` | **Stage 1.** Every App content answer for the build without SDKs: Data safety ("No"), ads, rating, access | Play Console > App content |
-| `closed-test-privacy-policy.md` | **Stage 1.** The short policy, TR and EN: nothing collected | An HTML page at {{POLICY_URL}}, then `PrivacyPolicy.PublishedUrl` |
+| `closed-test-privacy-policy.md` | **Stage 1.** The short policy, TR and EN: nothing collected | An HTML page at {{POLICY_URL}} (`Tools/Build-PrivacyPage.ps1` writes it), then `PrivacyPolicy.PublishedUrl` |
 | `closed-test-testers.md` | **Stage 1.** The invitation, the testers' instructions and the feedback form, TR and EN | Sent by the owner; the form in a form tool |
 | `privacy-policy-tr.md` | The privacy policy in Turkish: AdMob, UMP, GameAnalytics, Google Play and Unity IAP, what each processes; the local save; retention; rights and contact | An HTML page at {{POLICY_URL}} (Turkish version); linked from Play Console and from inside the game |
 | `privacy-policy-en.md` | The same policy in English | The same page's English version |
