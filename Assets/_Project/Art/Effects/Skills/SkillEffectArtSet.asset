@@ -709,9 +709,9 @@ MonoBehaviour:
     Pivot: {x: 0, y: 0.5}
     Frames:
     - X: 3
-      Y: 660
-      Width: 364
-      Height: 364
+      Y: 658
+      Width: 365
+      Height: 366
   _moltenRing:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
     SheetWidth: 1024
@@ -719,9 +719,9 @@ MonoBehaviour:
     TexelsPerUnit: 320
     Pivot: {x: 0, y: 0.5}
     Frames:
-    - X: 675
-      Y: 294
-      Width: 331
+    - X: 677
+      Y: 292
+      Width: 332
       Height: 332
   _emberRing:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
@@ -731,8 +731,8 @@ MonoBehaviour:
     Pivot: {x: 0, y: 0.5}
     Frames:
     - X: 3
-      Y: 326
-      Width: 331
+      Y: 324
+      Width: 332
       Height: 332
   _cyanRing:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
@@ -741,9 +741,9 @@ MonoBehaviour:
     TexelsPerUnit: 320
     Pivot: {x: 0, y: 0.5}
     Frames:
-    - X: 339
-      Y: 294
-      Width: 331
+    - X: 340
+      Y: 292
+      Width: 332
       Height: 332
   _ochreRing:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
@@ -752,10 +752,10 @@ MonoBehaviour:
     TexelsPerUnit: 384
     Pivot: {x: 0, y: 0.5}
     Frames:
-    - X: 372
-      Y: 628
-      Width: 396
-      Height: 396
+    - X: 373
+      Y: 626
+      Width: 398
+      Height: 398
   _haloRing:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
     SheetWidth: 1024
@@ -763,8 +763,8 @@ MonoBehaviour:
     TexelsPerUnit: 96
     Pivot: {x: 0.5, y: 0.5}
     Frames:
-    - X: 770
-      Y: 639
+    - X: 773
+      Y: 767
       Width: 226
       Height: 114
   _guardRing:
@@ -775,7 +775,7 @@ MonoBehaviour:
     Pivot: {x: 0.5, y: 0.5}
     Frames:
     - X: 0
-      Y: 102
+      Y: 100
       Width: 286
       Height: 144
   _overclockRing:
@@ -785,8 +785,8 @@ MonoBehaviour:
     TexelsPerUnit: 111.36
     Pivot: {x: 0.5, y: 0.5}
     Frames:
-    - X: 770
-      Y: 898
+    - X: 288
+      Y: 58
       Width: 252
       Height: 126
   _markRing:
@@ -796,8 +796,8 @@ MonoBehaviour:
     TexelsPerUnit: 97.28
     Pivot: {x: 0.5, y: 0.5}
     Frames:
-    - X: 802
-      Y: 82
+    - X: 773
+      Y: 661
       Width: 208
       Height: 104
   _anvil:
@@ -805,62 +805,62 @@ MonoBehaviour:
     SheetWidth: 1024
     SheetHeight: 1024
     TexelsPerUnit: 160
-    Pivot: {x: 0.5454545, y: 0.1829787}
+    Pivot: {x: 0.5569061, y: 0.1829787}
     Frames:
-    - X: 770
-      Y: 755
-      Width: 176
+    - X: 773
+      Y: 883
+      Width: 181
       Height: 141
   _mine:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
     SheetWidth: 1024
     SheetHeight: 1024
     TexelsPerUnit: 160
-    Pivot: {x: 0.5, y: 0.3855072}
+    Pivot: {x: 0.4989247, y: 0.3942857}
     Frames:
-    - X: 162
-      Y: 31
-      Width: 80
-      Height: 69
-    - X: 244
-      Y: 31
-      Width: 80
-      Height: 69
-    - X: 326
-      Y: 31
-      Width: 80
-      Height: 69
     - X: 930
-      Y: 223
-      Width: 80
-      Height: 69
-    - X: 408
-      Y: 31
-      Width: 80
-      Height: 69
+      Y: 148
+      Width: 93
+      Height: 70
+    - X: 928
+      Y: 76
+      Width: 93
+      Height: 70
+    - X: 542
+      Y: 18
+      Width: 93
+      Height: 70
+    - X: 930
+      Y: 220
+      Width: 93
+      Height: 70
+    - X: 912
+      Y: 4
+      Width: 93
+      Height: 70
   _daze:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
     SheetWidth: 1024
     SheetHeight: 1024
     TexelsPerUnit: 160
-    Pivot: {x: 0.5023256, y: 0.5}
+    Pivot: {x: 0.5019608, y: 0.5096774}
     Frames:
-    - X: 754
-      Y: 32
-      Width: 86
-      Height: 48
-    - X: 490
-      Y: 52
-      Width: 86
-      Height: 48
-    - X: 666
-      Y: 52
-      Width: 86
-      Height: 48
-    - X: 578
-      Y: 52
-      Width: 86
-      Height: 48
+    - X: 704
+      Y: 74
+      Width: 102
+      Height: 62
+    - X: 741
+      Y: 10
+      Width: 102
+      Height: 62
+    - X: 808
+      Y: 74
+      Width: 102
+      Height: 62
+    - X: 637
+      Y: 10
+      Width: 102
+      Height: 62
   _kindle:
     Sheet: {fileID: 2800000, guid: 6141a5aa0ee24ac39a7d20e88a7e42ed, type: 3}
     SheetWidth: 1024
@@ -868,20 +868,20 @@ MonoBehaviour:
     TexelsPerUnit: 160
     Pivot: {x: 0.4941176, y: 0.4666667}
     Frames:
-    - X: 984
-      Y: 804
+    - X: 983
+      Y: 720
       Width: 34
       Height: 45
-    - X: 948
-      Y: 851
+    - X: 956
+      Y: 979
       Width: 34
       Height: 45
-    - X: 984
-      Y: 851
+    - X: 956
+      Y: 932
       Width: 34
       Height: 45
-    - X: 948
-      Y: 804
+    - X: 956
+      Y: 885
       Width: 34
       Height: 45
   _lance:
@@ -891,8 +891,8 @@ MonoBehaviour:
     TexelsPerUnit: 128
     Pivot: {x: 0, y: 0.5022222}
     Frames:
-    - X: 288
-      Y: 102
+    - X: 0
+      Y: 20
       Width: 512
       Height: 36
   _boltLong:
@@ -902,8 +902,8 @@ MonoBehaviour:
     TexelsPerUnit: 128
     Pivot: {x: 0, y: 0.4991304}
     Frames:
-    - X: 288
-      Y: 140
+    - X: 542
+      Y: 138
       Width: 384
       Height: 46
   _boltShort:
@@ -913,8 +913,8 @@ MonoBehaviour:
     TexelsPerUnit: 128
     Pivot: {x: 0, y: 0.4991304}
     Frames:
-    - X: 0
-      Y: 54
+    - X: 542
+      Y: 90
       Width: 160
       Height: 46
   _haloWake:
@@ -925,7 +925,7 @@ MonoBehaviour:
     Pivot: {x: 0, y: 0.5034483}
     Frames:
     - X: 288
-      Y: 188
+      Y: 186
       Width: 640
       Height: 58
   _volley:
@@ -936,6 +936,6 @@ MonoBehaviour:
     Pivot: {x: 0, y: 0.5054545}
     Frames:
     - X: 0
-      Y: 248
+      Y: 246
       Width: 896
       Height: 44

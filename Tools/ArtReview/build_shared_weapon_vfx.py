@@ -69,7 +69,7 @@ def segment(X, Y, x0, y0, x1, y1):
 # ----------------------------------------------------------------------------------------------------------------------
 # Rings.
 
-RIM = 0.026  # the dark rim outside the bright edge
+RIM = 0.031  # the dark rim outside the bright edge
 
 
 def ring_frame(radius, margin, half):
@@ -87,12 +87,19 @@ def ring_frame(radius, margin, half):
 def paint_edge(f, t, lead=0.02, band=0.08, strength=1.0, rim=RIM, fill=1.0):
     """The body every ring shares: the dark rim outside, a coloured band falling off inward, the hot line at the unit."""
     d = f.depth
-    f.paint(t.rim, smoothstep(-rim, -rim * 0.35, d) * (d < 0.004) * 0.72 * strength)
+    f.paint(t.rim, smoothstep(-rim, -rim * 0.45, d) * (d < 0.004) * 0.85 * strength)
     inside = edge(d, f.px * 2)
-    f.paint(t.deep, inside * smoothstep(band * 1.9, band * 0.5, d) * 0.55 * strength * fill)
-    f.paint(t.mid, inside * smoothstep(band, band * 0.3, d) * 0.92 * strength * fill)
-    f.paint(t.light, inside * smoothstep(lead * 2.1, lead * 1.1, d) * strength)
-    f.paint(t.hot, inside * smoothstep(lead * 1.25, lead * 0.75, d) * strength)
+    f.paint(t.deep, inside * smoothstep(band * 1.9, band * 0.5, d) * 0.6 * strength * fill)
+    f.paint(t.mid, inside * smoothstep(band * 1.1, band * 0.45, d) * 0.96 * strength * fill)
+    f.paint(t.light, inside * smoothstep(lead * 1.8, lead * 1.1, d) * strength)
+    f.paint(t.hot, inside * smoothstep(lead * 1.0, lead * 0.6, d) * strength)
+
+
+def sliver(f, y0, x0, x1, width):
+    """A thin lens of light along +x between two points: the finer sparks beside a streak."""
+    run = np.clip((f.X - x0) / (x1 - x0), 0.0, 1.0)
+    swell = np.clip(np.sin(run * math.pi), 0.0, 1.0)
+    return edge(width * swell - np.abs(f.Y - y0), f.px * 3) * np.sqrt(swell)
 
 
 def spread(count, seed, low=-0.5, high=0.5):
@@ -110,7 +117,7 @@ def rays(f, angle, inner, outer, width, taper=1.0):
 
 def steel_ring():
     """The anvil's blow: a white front on a broad steel band, the shock's streaks dragged behind it and an echo ring."""
-    f = ring_frame(2.75, 1.034, True)
+    f = ring_frame(2.75, 1.036, True)
     f.paint(STEEL.mid, smoothstep(0.42, 0.0, f.depth) * (f.depth > 0) * 0.16)
     for k, (a, rng) in enumerate(spread(23, 4)):
         reach = rng.uniform(0.13, 0.3)
@@ -123,7 +130,7 @@ def steel_ring():
 
 def molten_ring():
     """A mine's burst and Groundbreak's: a white-gold front, the fire behind it in uneven tongues dragged inward, embers."""
-    f = ring_frame(2.5, 1.034, True)
+    f = ring_frame(2.5, 1.036, True)
     f.paint(MOLTEN.mid, smoothstep(0.4, 0.0, f.depth) * (f.depth > 0) * 0.2)
     lick = np.zeros_like(f.X)
     core = np.zeros_like(f.X)
@@ -134,22 +141,24 @@ def molten_ring():
         body = width * 0.62 * (1.0 - t) ** 0.8
         lick = np.maximum(lick, edge((body - gap) * f.d, f.px * 2) * (f.depth < reach) * (f.depth > -0.004))
         core = np.maximum(core, edge((body * 0.45 - gap) * f.d, f.px * 2) * (f.depth < reach * 0.62) * (f.depth > 0))
-    f.paint(MOLTEN.rim, blur(grow(lick, 1.0), 0.6) * (f.depth > 0) * 0.5)
-    f.paint(mix(MOLTEN.mid, MOLTEN.deep, smoothstep(0.05, 0.24, f.depth)), lick)
-    f.paint(MOLTEN.light, core)
-    for a, rng in spread(15, 23):
-        r, size = rng.uniform(0.62, 0.86), rng.uniform(0.007, 0.013)
+    thin = smoothstep(0.27, 0.07, f.depth)
+    f.paint(MOLTEN.rim, blur(grow(lick, 1.0), 0.6) * (f.depth > 0) * 0.45 * thin)
+    f.paint(mix(MOLTEN.mid, MOLTEN.deep, smoothstep(0.08, 0.26, f.depth)), lick * thin)
+    f.paint(MOLTEN.light, core * smoothstep(0.17, 0.04, f.depth))
+    for a, rng in spread(17, 23):
+        # Embers flung after the front, each a drop with its tail toward the middle.
+        r, size, tail = rng.uniform(0.66, 0.88), rng.uniform(0.005, 0.0095), rng.uniform(0.04, 0.075)
         x, y = math.cos(a) * r, math.sin(a) * r * 0.5
-        dist, _ = segment(f.X, f.Y, x, y, x * 1.035, y * 1.035)
-        f.paint(MOLTEN.rim, edge(size * 1.9 - dist, f.px * 4) * 0.5)
-        f.paint(MOLTEN.light, edge(size - dist, f.px * 2))
-    paint_edge(f, MOLTEN, lead=0.022, band=0.07)
+        dist, t = segment(f.X, f.Y, x * (1 - tail / r), y * (1 - tail / r), x, y)
+        f.paint(MOLTEN.rim, edge(size * (0.4 + t) + 0.004 - dist, f.px * 5) * 0.4 * t)
+        f.paint(MOLTEN.light, edge(size * (0.15 + 0.85 * t) - dist, f.px * 2) * (0.25 + 0.75 * t))
+    paint_edge(f, MOLTEN, lead=0.021, band=0.075)
     return f
 
 
 def ember_ring():
     """The halo's flare: the Saw's teeth driven out to its circle, ember between a white-gold front and a dark root."""
-    f = ring_frame(2.5, 1.034, True)
+    f = ring_frame(2.5, 1.036, True)
     f.paint(EMBER.mid, smoothstep(0.38, 0.0, f.depth) * (f.depth > 0) * 0.18)
     # Whole teeth from the seam, so the mirrored half meets it on a tooth's middle.
     step = math.pi / 15
@@ -157,10 +166,11 @@ def ember_ring():
     saw = np.abs((turn + 0.5) % 1.0 - 0.5) * 2.0
     tooth = 0.19 * (1.0 - saw) ** 0.85 + 0.045
     body = edge(tooth - f.depth, f.px * 3) * (f.depth > 0)
-    f.paint(EMBER.rim, blur(grow(body, 1.3), 0.6) * (f.depth > 0) * 0.55)
-    f.paint(mix(EMBER.mid, EMBER.deep, smoothstep(0.06, 0.2, f.depth)), body)
-    f.paint(EMBER.light, edge(tooth * 0.55 - f.depth, f.px * 3) * (f.depth > 0) * 0.9)
-    paint_edge(f, EMBER, lead=0.021, band=0.045)
+    thin = smoothstep(0.25, 0.06, f.depth)
+    f.paint(EMBER.rim, blur(grow(body, 1.3), 0.6) * (f.depth > 0) * 0.5 * thin)
+    f.paint(mix(EMBER.mid, EMBER.deep, smoothstep(0.08, 0.24, f.depth)), body * thin)
+    f.paint(EMBER.light, edge(tooth * 0.6 - f.depth, f.px * 3) * (f.depth > 0) * 0.9 * smoothstep(0.15, 0.04, f.depth))
+    paint_edge(f, EMBER, lead=0.020, band=0.06)
     return f
 
 
@@ -182,7 +192,7 @@ def jagged(f, base, swing, count, seed, start=-0.5, end=0.5):
 
 def cyan_ring():
     """The coil's reach and the Barrage's middle shell: a thin bright line with lightning crawling round inside it."""
-    f = ring_frame(2.5, 1.034, True)
+    f = ring_frame(2.5, 1.036, True)
     f.paint(CYAN.mid, smoothstep(0.3, 0.0, f.depth) * (f.depth > 0) * 0.17)
     dist, points = jagged(f, 0.092, 0.036, 26, 5)
     forks = np.full_like(f.X, 9.0)
@@ -197,16 +207,16 @@ def cyan_ring():
                      ((math.cos(a1) * r1, math.sin(a1) * r1), (math.cos(a2) * r2, math.sin(a2) * r2))):
             forks = np.minimum(forks, segment(f.X, f.Y * 2.0, *p, *q)[0])
     both = np.minimum(dist, forks + 0.003)
-    f.paint(CYAN.rim, smoothstep(0.026, 0.010, both) * 0.6)
-    f.paint(CYAN.mid, smoothstep(0.016, 0.007, both))
-    f.paint(CYAN.hot, smoothstep(0.0085, 0.004, both))
-    paint_edge(f, CYAN, lead=0.018, band=0.04)
+    f.paint(CYAN.rim, smoothstep(0.030, 0.016, both) * 0.72)
+    f.paint(CYAN.mid, smoothstep(0.018, 0.012, both))
+    f.paint(CYAN.hot, smoothstep(0.0078, 0.004, both))
+    paint_edge(f, CYAN, lead=0.018, band=0.055)
     return f
 
 
 def ochre_ring():
     """Scatter Shot's ring and the flare's burst: arrows of light flying outward, their heads at the ring."""
-    f = ring_frame(3.0, 1.03, True)
+    f = ring_frame(3.0, 1.036, True)
     f.paint(OCHRE.mid, smoothstep(0.42, 0.0, f.depth) * (f.depth > 0) * 0.15)
     count = 13
     shaft = np.zeros_like(f.X)
@@ -220,13 +230,13 @@ def ochre_ring():
         grown = np.clip((f.depth - 0.018) / 0.1, 0.0, 1.0)
         # A barbed head: its back edge swept toward the tail.
         back = 0.118 + gap * 0.55
-        head = np.maximum(head, edge(0.043 * grown - gap, f.px * 1.5) * edge(back - f.depth, f.px * 2) * (f.depth > 0.014))
+        head = np.maximum(head, edge(0.05 * grown - gap, f.px * 1.5) * edge(back - f.depth, f.px * 2) * (f.depth > 0.014))
     both = np.maximum(shaft, head)
-    f.paint(OCHRE.rim, blur(grow(both, 1.6), 0.6) * 0.6)
+    f.paint(OCHRE.rim, blur(grow(both, 1.8), 0.5) * 0.8)
     f.paint(OCHRE.mid, both)
     f.paint(OCHRE.light, shaft)
     f.paint(OCHRE.hot, skill.shrink(head, 1.6) * smoothstep(0.13, 0.05, f.depth))
-    paint_edge(f, OCHRE, lead=0.017, band=0.05)
+    paint_edge(f, OCHRE, lead=0.017, band=0.055)
     return f
 
 
@@ -298,7 +308,7 @@ def mark_ring():
     f.paint(OCHRE.mid, smoothstep(0.24, 0.0, f.depth) * (f.depth > 0) * 0.35)
     step = math.pi / 2
     gap = np.abs(f.a % step - step / 2) * f.d
-    point = edge(0.15 * np.clip((0.36 - f.depth) / 0.3, 0, 1) - gap, f.px * 2) * (f.depth > 0.03)
+    point = edge(0.15 * np.clip((0.36 - f.depth) / 0.3, 0, 1) - gap, f.px * 2) * (f.depth > 0.03) * (f.depth < 0.35)
     f.paint(OCHRE.rim, blur(grow(point, 1.4), 0.5) * 0.75)
     f.paint(OCHRE.light, point)
     f.paint(OCHRE.hot, skill.shrink(point, 1.6) * smoothstep(0.26, 0.1, f.depth))
@@ -317,17 +327,16 @@ def lance_streak():
     length = 4.0
     f = Frame(0.0, -0.14, length, 0.14, TPU)
     x, y = f.X, np.abs(f.Y)
-    body = smoothstep(0.0, 0.5, x) ** 0.6 * np.clip((length - 0.03 - x) / 1.5, 0.0, 1.0) ** 0.55
+    body = smoothstep(0.0, 0.5, x) ** 0.6 * np.clip((length - 0.03 - x) / 1.6, 0.0, 1.0) ** 0.6
     fade = smoothstep(0.02, 0.35, x) * smoothstep(length - 0.03, length - 0.7, x)
-    f.paint(STRAW.mid, smoothstep(0.132, 0.02, y) * 0.42 * fade)
-    f.paint(STRAW.rim, smoothstep(0.024, 0.0, y - 0.066 * body) * 0.55 * fade)
-    f.paint(STRAW.mid, edge(0.062 * body - y, f.px * 4) * fade)
-    f.paint(STRAW.light, edge(0.045 * body - y, f.px * 4) * fade)
-    f.paint(WHITE, edge(0.032 * body - y, f.px * 5) * fade)
+    f.paint(STRAW.mid, smoothstep(0.135, 0.02, y) * 0.42 * fade)
+    f.paint(STRAW.rim, smoothstep(0.028, 0.006, y - 0.076 * body) * 0.8 * fade)
+    f.paint(STRAW.mid, edge(0.076 * body - y, f.px * 4) * fade)
+    f.paint(STRAW.light, edge(0.054 * body - y, f.px * 4) * fade)
+    f.paint(WHITE, edge(0.036 * body - y, f.px * 5) * fade)
     # Two finer sparks of the thrust beside it.
-    for y0, x0, x1 in ((0.092, 1.1, 2.9), (-0.088, 1.7, 3.4)):
-        run = np.clip((x - x0) / (x1 - x0), 0, 1)
-        f.paint(STRAW.light, edge(0.008 * np.sin(run * math.pi) - np.abs(f.Y - y0), f.px * 3) * 0.9)
+    for y0, x0, x1 in ((0.118, 1.1, 2.9), (-0.116, 1.7, 3.4)):
+        f.paint(STRAW.light, sliver(f, y0, x0, x1, 0.009) * 0.9)
     return f
 
 
@@ -353,10 +362,10 @@ def bolt(length, seed, vertices, forks):
     both = np.minimum(main, side)
     clear = smoothstep(0.18, 0.15, np.abs(f.Y))
     f.paint(CYAN.mid, smoothstep(0.1, 0.0, both) ** 1.5 * 0.5 * clear)
-    f.paint(CYAN.rim, smoothstep(0.044, 0.03, both) * 0.62)
-    f.paint(CYAN.mid, edge(0.029 - both, f.px * 4))
-    f.paint(CYAN.light, edge(0.0215 - both, f.px * 3))
-    f.paint(CYAN.hot, edge(0.0145 - both, f.px * 3))
+    f.paint(CYAN.rim, smoothstep(0.05, 0.036, both) * 0.75)
+    f.paint(CYAN.mid, edge(0.035 - both, f.px * 4))
+    f.paint(CYAN.light, edge(0.023 - both, f.px * 3))
+    f.paint(CYAN.hot, edge(0.0135 - both, f.px * 3))
     return f
 
 
@@ -367,7 +376,7 @@ def halo_wake():
     x, y = f.X, f.Y
     cx, rx, ry = length - 0.40, 0.33, 0.165
     along = np.clip(x / cx, 0.0, 1.0)
-    trail = (x < cx).astype(np.float32)
+    trail = ((x < cx) & (np.hypot((x - cx) / rx, y / ry) > 0.8)).astype(np.float32)
     spread_y = 0.03 + 0.115 * smoothstep(0.0, 1.0, along)
     fade = smoothstep(0.05, 0.75, along)
     f.paint(EMBER.mid, edge(spread_y - np.abs(y), 0.05) * 0.42 * fade * trail)
@@ -378,8 +387,7 @@ def halo_wake():
         f.paint(EMBER.mid, edge(w - off, f.px * 3) * fade * trail)
         f.paint(EMBER.hot, edge(w * 0.42 - off, f.px * 3) * fade * trail)
     for y0, x0, x1 in ((0.03, 2.0, 4.3), (-0.045, 2.7, 4.2), (0.075, 3.1, 4.4)):
-        run = np.clip((x - x0) / (x1 - x0), 0, 1)
-        f.paint(EMBER.light, edge(0.011 * np.sin(run * math.pi) - np.abs(y - y0), f.px * 3) * run)
+        f.paint(EMBER.light, sliver(f, y0, x0, x1, 0.012))
     # The halo: hooked iron teeth round a molten ring, lying on the floor's plane.
     d = np.hypot((x - cx) / rx, y / ry)
     a = np.arctan2(y / ry, (x - cx) / rx)
@@ -403,19 +411,16 @@ def volley_arrow():
     along = np.clip(x / tip, 0.0, 1.0)
     fade = smoothstep(0.02, 0.55, along)
     f.paint(OCHRE.mid, smoothstep(0.13, 0.0, y) * 0.42 * fade * (x < tip - 0.2) )
-    w = 0.010 + 0.024 * along
+    w = 0.012 + 0.030 * along
     shaft = (x < tip - 0.3)
-    f.paint(OCHRE.rim, edge(w + 0.02 - y, f.px * 5) * 0.6 * fade * shaft)
+    f.paint(OCHRE.rim, edge(w + 0.022 - y, f.px * 5) * 0.75 * fade * shaft)
     f.paint(OCHRE.mid, edge(w - y, f.px * 3) * fade * shaft)
     f.paint(OCHRE.hot, edge(w * 0.5 - y, f.px * 3) * fade * shaft)
-    for y0, x0, x1 in ((0.085, 2.6, 5.9), (-0.085, 3.4, 6.3)):
-        run = np.clip((x - x0) / (x1 - x0), 0, 1)
-        f.paint(OCHRE.light, edge(0.011 * np.sin(run * math.pi) - np.abs(f.Y - y0), f.px * 3) * 0.95)
+    for y0, x0, x1 in ((0.1, 2.6, 5.9), (-0.1, 3.4, 6.3)):
+        f.paint(OCHRE.light, sliver(f, y0, x0, x1, 0.012) * 0.95)
     # The head: long, barbed, its back swept in to the shaft.
     back = tip - x
-    head = np.minimum(back * 0.30, (0.50 - back) + (y - 0.03) * 0.95) - np.where(back * 0.30 < 0.5, y, 0.0) * 1.0
-    shape = np.minimum(back * 0.30 - y, (0.36 + y * 0.95 - back) * 0.7)
-    del head
+    shape = np.minimum((back * 0.36 - y) * 0.94, (0.36 + y * 0.95 - back) * 0.7)
     f.paint(OCHRE.rim, edge(shape + 0.018, f.px * 3) * 0.9)
     f.paint(OCHRE.mid, edge(shape, f.px * 2))
     f.paint(OCHRE.light, edge(shape - 0.012, f.px * 2))
@@ -438,19 +443,20 @@ def star(f, cx, cy, size, t, alpha):
 
 def daze_stars(index, count):
     """Three steel stars circling over a pinned head, a third of a turn over the loop."""
-    f = Frame(-0.27, -0.15, 0.27, 0.15, FINE)
+    f = Frame(-0.32, -0.2, 0.32, 0.19, FINE)
     turn = 2 * math.pi / 3 * index / count
     d = np.hypot(f.X / 0.185, f.Y / 0.06)
-    ring = smoothstep(0.02, 0.008, np.abs(d - 1.0) * 0.06)
-    f.paint(STEEL.rim, smoothstep(0.03, 0.014, np.abs(d - 1.0) * 0.06) * 0.35)
-    f.paint(STEEL.mid, ring * 0.6)
+    off = np.abs(d - 1.0) * d / np.hypot(f.X / 0.185 ** 2, f.Y / 0.06 ** 2)  # near enough the distance to the orbit
+    ring = smoothstep(0.009, 0.004, off)
+    f.paint(STEEL.rim, smoothstep(0.018, 0.008, off) * 0.35)
+    f.paint(STEEL.light, ring * 0.55)
     placed = []
     for k in range(3):
         a = turn + 2 * math.pi * k / 3 + 0.35
         placed.append((math.sin(a), math.cos(a) * 0.185, math.sin(a) * 0.06))
     for depth, x, y in sorted(placed, reverse=True):
         near = 0.5 - 0.5 * depth
-        star(f, x, y, 0.058 + 0.022 * near, STEEL, 0.75 + 0.25 * near)
+        star(f, x, y, 0.062 + 0.024 * near, STEEL, 0.75 + 0.25 * near)
     return f
 
 
@@ -501,9 +507,8 @@ def anvil_field(p):
     turn = math.radians(-20)
     x, y, z = p[0] * math.cos(turn) + p[1] * math.sin(turn), -p[0] * math.sin(turn) + p[1] * math.cos(turn), p[2]
     q = (x, y, z)
-    foot = box(q, (0.02, 0, 0.055), (0.27, 0.17, 0.055), 0.02)
-    slope = np.clip((z - 0.09) / 0.2, 0, 1)
-    waist = box((x / (1 - 0.0 * slope), y, z), (0.02, 0, 0.2), (0.13, 0.09, 0.16), 0.03)
+    foot = box(q, (0.02, 0, 0.045), (0.27, 0.165, 0.045), 0.02)
+    waist = box(q, (0.02, 0, 0.2), (0.13, 0.09, 0.16), 0.03)
     iron = smooth_min(foot, waist, 0.09)
     block = box(q, (0.08, 0, 0.41), (0.29, 0.135, 0.095), 0.018)
     iron = smooth_min(iron, block, 0.07)
@@ -524,15 +529,17 @@ def mine_field(p):
     x, y, z = p
     r = length(x, y)
     flange = np.maximum(r - 0.185, np.abs(z - 0.022) - 0.022) - 0.006
-    dome = np.maximum((length(x / 0.155, y / 0.155, z / 0.15) - 1.0) * 0.15, -z)
-    collar = np.maximum(np.abs(r - 0.075) - 0.017, np.abs(z - 0.135) - 0.024) - 0.004
-    vent = np.maximum(r - 0.066, np.abs(z - 0.13) - 0.016)
+    dome = np.maximum((length(x / 0.168, y / 0.168, z / 0.125) - 1.0) * 0.125, -z)
+    collar = np.maximum(np.abs(r - 0.108) - 0.012, np.abs(z - 0.108) - 0.022) - 0.004
+    vent = np.maximum(r - 0.1, np.abs(z - 0.112) - 0.012)
+    # Two iron bars across it.
+    bars = np.maximum(np.maximum(np.minimum(np.abs(x - 0.6 * y), np.abs(y + 0.6 * x)) - 0.011, r - 0.105), np.abs(z - 0.118) - 0.014)
     a = np.arctan2(y, x)
-    slots = np.maximum(np.abs((a + math.pi / 2 + math.pi / 6) % (math.pi / 3) - math.pi / 6) * r - 0.021, np.abs(z - 0.075) - 0.02)
+    slots = np.maximum(np.abs((a + math.pi / 2 + math.pi / 6) % (math.pi / 3) - math.pi / 6) * r - 0.03, np.abs(z - 0.064) - 0.017)
     slots = np.maximum(slots, dome - 0.004)
     lug_a = (a + math.pi / 6 + math.pi / 2 + math.pi / 6) % (math.pi / 3) - math.pi / 6
     lugs = length(r * np.cos(lug_a) - 0.165, r * np.sin(lug_a), z - 0.046) - 0.017
-    iron = np.minimum(np.minimum(flange, dome), collar)
+    iron = np.minimum(np.minimum(flange, dome), np.minimum(collar, bars))
     d = np.minimum(np.minimum(iron, lugs), np.minimum(vent, slots))
     return d, np.where((vent <= d + 1e-5) | (slots <= d + 1e-5), 3, np.where(lugs <= d + 1e-5, 1, 0))
 
@@ -562,6 +569,7 @@ def trace(f, field, reach=2.0):
 
 KEY = np.array([-0.55, -0.45, 0.75]) / np.linalg.norm([-0.55, -0.45, 0.75])
 IRON = [hex_rgb(v) for v in ("#171B27", "#2C3347", "#4B566F", "#8593AE")]
+DARK_IRON = [hex_rgb(v) for v in ("#10131D", "#222839", "#394259", "#76849F")]
 BRASS = [hex_rgb(v) for v in ("#4A3316", "#8A6426", "#CFA047", "#FFE39A")]
 FACE = [hex_rgb(v) for v in ("#4B566F", "#7C8AA6", "#AFBDD6", "#E4EDFA")]
 
@@ -585,13 +593,13 @@ def creases(n, t, hit):
 
 
 def anvil():
-    f = Frame(-0.6, -0.16, 0.5, 0.72, FINE)
+    f = Frame(-0.63, -0.16, 0.5, 0.72, FINE)
     hit, n, material, p, t = trace(f, anvil_field)
     cover = hit.astype(np.float32)
     outline(f, cover, hex_rgb("#0B0D14"), 2.6)
     light = np.clip((n * KEY[:, None, None]).sum(0), 0, 1)
     light = light * (0.72 + 0.28 * smoothstep(0.0, 0.35, p[2]))  # darker toward the foot
-    colour = planes(IRON, light)
+    colour = planes(DARK_IRON, light)
     colour = np.where((material == 1)[..., None], planes(BRASS, light * 1.1), colour)
     colour = np.where((material == 2)[..., None], planes(FACE, light * 0.95 + 0.12 * smoothstep(0.3, -0.4, p[0])), colour)
     f.paint(colour, cover)
@@ -607,12 +615,12 @@ def anvil():
 
 def mine(glow):
     """glow: none while it arms, else the vent's heat, 0 to 1."""
-    f = Frame(-0.25, -0.165, 0.25, 0.265, FINE)
+    f = Frame(-0.29, -0.175, 0.29, 0.265, FINE)
     hit, n, material, p, t = trace(f, mine_field)
     cover = hit.astype(np.float32)
     if glow is not None:
         # Its light on the floor round it: straw-amber, never a disc of its own.
-        f.paint(MOLTEN.mid, smoothstep(0.25, 0.12, np.hypot(f.X, (f.Y - 0.0) * 1.75)) * (0.26 + 0.3 * glow))
+        f.paint(MOLTEN.mid, smoothstep(0.29, 0.15, np.hypot(f.X, f.Y * 1.75)) * (0.3 + 0.4 * glow))
     outline(f, cover, hex_rgb("#120E0C"), 2.0)
     light = np.clip((n * KEY[:, None, None]).sum(0), 0, 1)
     colour = planes(IRON, light)
@@ -627,9 +635,9 @@ def mine(glow):
         f.paint(hex_rgb("#2A1D12"), vent)
         f.paint(hex_rgb("#735027"), skill.shrink(vent, 0.8))
     else:
-        f.paint(MOLTEN.mid, blur(vent, 3.2) * (0.55 + 0.5 * glow) * (1 - vent))
-        f.paint(mix(MOLTEN.mid, MOLTEN.light, 0.4 + 0.6 * glow), vent)
-        f.paint(MOLTEN.hot, blur(skill.shrink(vent, 0.9), 0.4) * (0.55 + 0.45 * glow))
+        f.paint(MOLTEN.mid, np.clip(blur(vent, 4.0) * (0.8 + 0.8 * glow), 0, 0.85) * (1 - vent) * cover)
+        f.paint(mix(MOLTEN.mid, MOLTEN.light, glow), vent)
+        f.paint(mix(MOLTEN.light, MOLTEN.hot, glow), blur(skill.shrink(vent, 0.9), 0.4) * (0.35 + 0.65 * glow))
     return f
 
 

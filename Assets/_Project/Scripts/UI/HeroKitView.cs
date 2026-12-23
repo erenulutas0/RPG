@@ -34,9 +34,9 @@ namespace Cryptforge.UI
         public const float BurstSeconds = .3f;
         public const float ThrowSeconds = .25f;
         // The hero's own ring sits just outside the hero's feet; the mark's under the enemy's.
-        private const float HeroRingRadius = .75f;
-        private const float GuardRingRadius = 1.05f;
-        private const float MarkRingRadius = .7f;
+        internal const float HeroRingRadius = .75f;
+        internal const float GuardRingRadius = 1.05f;
+        internal const float MarkRingRadius = .7f;
         private const float PipLift = .12f;
         private const float PipGap = .16f;
         private const float ArcLift = .35f;
