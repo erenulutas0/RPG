@@ -109,7 +109,11 @@ namespace Cryptforge.Tests
             TestProfile.Begin(new PlayerProfile(20000, null, null, 3));
             File.WriteAllText(DevelopmentStart.RegionPreviewPath, "foundry");
             if (startFloor != null)
+            {
                 File.WriteAllText(DevelopmentStart.StartFloorPath, startFloor);
+                // A proof floor's rooms have no Turkish names, and the first to ask for one in a session logs it.
+                Loc.Override = Language.English;
+            }
             if (newFloor != null)
                 File.WriteAllText(DevelopmentStart.NewFloorPath, newFloor);
             if (sound != null)

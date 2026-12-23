@@ -59,7 +59,7 @@ namespace Cryptforge.Tests
 
         private void Fits(Transform root, string safeArea, string where, MapChoiceView fit = null)
         {
-            Assert.That(root.GetComponentsInChildren<Text>().Length, Is.GreaterThan(2), where + " shows its words.");
+            Assert.That(root.GetComponentsInChildren<Text>().Length, Is.GreaterThan(3), where + " shows its words.");
             TurkishTierScreensTests.CheckAtEachHeight((RectTransform)root.Find(safeArea), root, where, _problems, fit);
         }
 
@@ -80,18 +80,23 @@ namespace Cryptforge.Tests
                 Fits(view.Panel.transform, "Map Choice Safe Area", "Start page, " + view.HeroAt(hero).Id, view);
             }
             view.SettingsButton.onClick.Invoke();
-            yield return null;
             var page = _setup.GetComponent<SettingsView>();
-            Assert.That(page.IsOpen, Is.True);
-            Fits(page.Panel.transform, "Settings Safe Area", "Settings");
-            page.CreditsButton.onClick.Invoke();
-            yield return null;
-            Fits(page.Panel.transform, "Settings Safe Area", "Credits");
-            page.PressBack();
-            yield return null;
-            page.DeleteButton.onClick.Invoke();
-            yield return null;
-            Fits(page.Panel.transform, "Settings Safe Area", "The question before deleting");
+            foreach ((Button press, SettingsScreen screen) in new[]
+            {
+                (null, SettingsScreen.Page), (page.CreditsButton, SettingsScreen.Credits), (page.DeleteButton, SettingsScreen.Question)
+            })
+            {
+                // Each screen takes a press only after its delay; back from the credits is the page again.
+                yield return new WaitForSecondsRealtime(PressDelay.Seconds + .25f);
+                if (page.Screen == SettingsScreen.Credits)
+                    page.PressBack();
+                yield return new WaitForSecondsRealtime(PressDelay.Seconds + .25f);
+                if (press != null)
+                    press.onClick.Invoke();
+                yield return null;
+                Assert.That(page.Screen, Is.EqualTo(screen));
+                Fits(page.Panel.transform, "Settings Safe Area", "Settings, " + screen);
+            }
             AssertNoProblems();
         }
 
