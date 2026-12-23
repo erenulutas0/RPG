@@ -667,3 +667,21 @@ geçti. Telefona hiçbir şey kurulmadı.
 - **Not in the game yet:** Sable's texts do not say that a boss takes three quarters; the four lines wait on the owner's third text page.
 - **On `lead-n-all`:** the same bosses beside the painted effects and the two maps. The maps' own bosses keep their numbers; Sable's fights with them
   are in the band now, and her clumsy players pay 3 to 4 points for it (docs/93 section 12, open for the maps' next round).
+
+---
+
+## 2026-12-23 12:19 - lead (Claude Opus 5.6), the painted effects are in the game; the owner's sixteen decisions
+
+**Özet:** Yeni silahların ve dört yeni kahramanın boyalı efektleri artık oyunda; bütün testler geçti. Kararların docs/97'de. Oyunun adı,
+simgesi ve panelleri değişiyor; mağazada tek bir karakter öne çıkmayacak. Telefona hiçbir şey kurulmadı.
+
+- **On main since 8d7c5f4c:** the painted effects of the new weapons and of the four new heroes (`lead-n-fx`, docs/97 decisions 3 and 4); no rule and
+  no number changes. docs/97 holds the sixteen decisions of 2026-12-23 and what follows from each.
+- **Checks on 5c19a998:** Unity EditMode 2622/2622; PlayMode 811/811; APK `Builds/Android/Cryptforge-Prototype-5c19a998.apk`, 139,192,746 bytes,
+  SHA-256 `A2991353D7CF59CAC4166D60C34A8F9D33037425DAF2E078C41546EAE8A79B67`; not installed. Since then docs and tools only.
+- **`Tools/Build-Playtest.ps1`:** a build to play in a window on a computer, with the mouse as the finger and the keyboard for walking and the skills.
+  Its two sources go into a disposable checkout for the build and out again, so no release can carry them.
+- **Being drawn for the owner to choose from:** three looks for the battle's panels, a livelier Vanguard (run, strike on the run, turning, the flash
+  when hit), a wallpaper with all six heroes and icons without a single hero.
+- **Still open:** the owner's answers on the sounds and on the Turkish texts, the package name, whether the two new maps go into the first closed
+  test (no answer: they stay out).
