@@ -224,7 +224,8 @@ recorded; its package is still checked, against `-PackageName` or the default. `
 
 ## 6. The command the lead runs (main checkout)
 
-No Editor may have `E:\MobileGame` open and no other Unity batch run may be in flight (the wrapper refuses otherwise).
+No Unity may have `E:\MobileGame` open, an Editor or a batch run (the wrapper refuses otherwise). One with another checkout open, as
+`Run-UnityGate.ps1`'s light ones, is no hindrance since 2026-12-23.
 First the new EditMode tests, then the build:
 
 ```powershell

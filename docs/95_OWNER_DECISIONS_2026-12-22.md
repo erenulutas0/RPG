@@ -22,6 +22,8 @@ and a development build. `ShippedGameFlowTests` plays the game as a player's pho
 
 ## Tried on a phone first
 
+The plan of that session, with everything else that waits for a phone: docs/96.
+
 | Decision | Answer | Next |
 |---|---|---|
 | The battle screen's legibility (11) | try it on the phone, then switch it on | `hud-clear.txt` in the next development build |

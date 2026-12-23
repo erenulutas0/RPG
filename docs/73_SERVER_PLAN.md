@@ -411,13 +411,14 @@ Everything below a player can see sits behind a development switch, and what shi
 | Six bust portraits as a proposal (`ArtDirection/`, not committed) | 8.7 | - |
 | Second wave: 63a and 63d (attack the lead's work), 59, 58, 66 | as numbered | - |
 
-**Unity's license lapsed on 2026-12-18.** Until the owner renews it, nothing that touches `Assets/` reaches `main`: it waits on a
-local integration branch for the full gate. `Server/`, `Tools/` and `docs/` are pushed as their own tests pass.
+Unity's license had lapsed on 2026-12-18, so what touches `Assets/` waited on a local branch. The owner renewed it on 2026-12-22, the whole
+gate passed, and all of it is on `main` since 2026-12-23 (9d199f8a). The switch column is as it was that night; the owner's answers
+(docs/95) have since shipped `resume.txt`, `achievements.txt`, `first-run.txt`, `arena-six.txt` and the settings page.
 
 ### 9.1 What came of it
 
-On local `lead-integrate-72` unless a row says otherwise. **No Unity test has run on any of it.** "Done" means built, read by a
-second agent or tested by rules that run without Unity, and merged there.
+"Done" means built, read by a second agent or tested by rules that run without Unity, and merged; the Unity gate of 2026-12-23 passed
+on all of it.
 
 | Task | State |
 |---|---|
@@ -435,5 +436,5 @@ second agent or tested by rules that run without Unity, and merged there.
 | 68, 69 | Done: the rivals' art (behind `arena-six.txt`), and the four services' order with the chest spawner's (not behind a switch) |
 
 New on the way: the resume offer, the settings page with "Delete my data", the first ten minutes' hints, the HUD's touch areas, a
-sound layer without the Audio module, `Tools/Run-UnityGate.ps1` (never yet run to its end), docs/86 (the order of the first Unity run), docs/84 (the APK's size), docs/59 and
+sound layer (the Audio module came with the owner's answer), `Tools/Run-UnityGate.ps1`, docs/86 (the order of the first Unity run), docs/84 (the APK's size), docs/59 and
 `docs/store` (how far the closed test is).
