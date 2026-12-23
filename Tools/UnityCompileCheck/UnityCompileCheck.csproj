@@ -44,6 +44,7 @@
          the .NET 4.8 profile; this checks the same sources against netstandard2.1. -->
     <Compile Include="../../Assets/_Project/Scripts/Editor/AndroidReleaseBuild.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Editor/AndroidLibraryPackaging.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Editor/AppIdentity.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Editor/Release/**/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/Support/**/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" />

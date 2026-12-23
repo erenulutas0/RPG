@@ -361,6 +361,8 @@ namespace Cryptforge.Tests
             Assert.That(ash.Reading.FrontY,Is.EqualTo(ash.Tide.NormalStopY));
             Assert.That(view.IsAshShown,Is.True,"The ash lies over the basin...");
             Assert.That(view.ShownFront,Is.EqualTo(ash.Tide.NormalStopY),"...to the line.");
+            Assert.That((encounter.SpotRefused(NewFloorSpots.InAshX,NewFloorSpots.InAshY),encounter.SpotRefused(NewFloorSpots.DryX,NewFloorSpots.DryY)),
+                Is.EqualTo((true,false)),"Nobody of the horde is sent in out of the ash.");
 
             // The walk: twenty frames east in the ash, then on the dry terrace, the bar full each time.
             var walked=new float[1];
