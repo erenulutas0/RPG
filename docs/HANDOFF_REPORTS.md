@@ -586,3 +586,20 @@ dönüş, yeni oyuncu ipuçları, başarımlar, ayarlar sayfası. Telefona hiçb
   so they stay behind `sound.txt`; `hud-clear.txt` and the compressed enemy sprites wait for a look on a phone.
 - **Not on main:** the two new maps with their bosses (`lead-n-harbour`), and the softer gate bosses (their confirming read is running).
 - **Waiting for the owner:** the 204 and 74 lines of Turkish and tonight's new ones; a phone; the sounds.
+
+---
+
+## 2026-12-23 04:50 - lead (Claude Opus 5.6), the screens as players get them
+
+**Özet:** Oyuncunun gördüğü bütün ekranları iki dilde taradım. Tek hata çıktı: seviye kartlarında uzun açıklamaların sonu kesiliyordu,
+düzeldi. Karakterlerin altındaki gölge de artık yumuşak; dört sert basamaklı eski hali boyalı karakterlerin altında iri piksel gibi
+duruyordu. Bütün testler yeniden geçti. Telefona hiçbir şey kurulmadı.
+
+- **On main since 9d199f8a:** the level-up cards' text may go down to 22, as the forge's does, so the shared weapons' long lines show whole
+  (`ChoiceCardsFlowTests.EveryCardShowsAllItsWordsAmongThree`); `ShippedScreensTests` opens every screen a player can, in both languages,
+  with every shipped feature on, and finds no other cut word; the contact shadow under every body is 128 x 64 and smooth in place of
+  32 x 16 in four steps, as wide and as dark as before; two of the sound tests no longer lean on an earlier test's warning.
+- **Tools:** the Anvil's capture shows a bag of all nine items; `Build-Release.ps1` runs beside a Unity that has another checkout open.
+- **New page:** docs/96, everything that waits for a phone in one session of about 45 minutes, with the owner's part in Turkish.
+- **Checks on 8f168b05:** CombatChecks 2365/2365 (2449 listed, 84 run by hand only); Unity EditMode 2616/2616; PlayMode 804/804; APK `Cryptforge-Prototype-8f168b05.apk`, 138,820,202 bytes, SHA-256 `C824F3173071FD4D7638E93E0E7681C3657C35A3543158A1172E1956F53F3DDF`, its 5 native libraries stored as they are and 16 KB aligned; not installed.
+- **Still as in the report above:** not proven on a phone, not on main, and waiting for the owner.

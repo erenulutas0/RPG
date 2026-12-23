@@ -1,13 +1,16 @@
 # What the Android player carries, for Settings > Credits and licences (CreditsText). A block is "== name" and its text, shown
 # as written in both languages. Copied from the installed editor's Third Party Notices (6000.0.65f1, Data/Resources/legal.txt);
-# the font's from its own name table. A library is here when that file names it and the built libunity.so of 2026-12-12 holds
-# it. What is not settled yet: docs/59 section 9.
+# the font's from its own name table. A library is here when that file names it and the built libunity.so of 2026-12-23 (the
+# first with the Audio module) holds it. What is not settled yet: docs/59 section 9.
 
 == FMOD
 Copyright (c), Firelight Technologies Pty, Ltd. 2004-2014.
 
 == PhysX SDK
 Copyright (c) 2002-2016 NVIDIA Corporation.  All rights reserved.
+
+== Enlighten
+Copyright (c) 2014 Geomerics Ltd.
 
 == FreeType
 The FreeType License
@@ -36,6 +39,10 @@ Copyright (c) 2009-2010 Mikko Mononen memon@inside.org
 == crunch
 zlib/libpng License
 Copyright (c) 2010-2012 Rich Geldreich and Tenacious Software LLC
+
+== smol-v
+Public Domain
+Copyright (c) 2016 Aras Pranckevicius.
 
 == TinyXML2
 zlib license
