@@ -624,3 +624,23 @@ ve bir deneme sürümünde sınandı. Bütün testler geçti. Telefona hiçbir �
 - **Waiting for the owner's yes, on local branches:** the painted effects of three weapons and three heroes (whole gate passed on
   e3730e72; since then the falling anvil sorts with the actors); the two new maps' first floors (`HeldContent` leaves their files out of a
   release until `DevelopmentStart.MapsShipped`); the softer gate bosses with floor 1's pit (their confirming read is still running).
+
+---
+
+## 2026-12-23 08:25 - lead (Claude Opus 5.6), the build with everything, films of the new maps
+
+**Özet:** Onay bekleyen her şeyi (iki yeni harita, boyalı efektler) bugünkü oyunla birleştiren bir sürüm hazır ve bütün testlerden geçti;
+telefona kurulmadı. Yeni haritaların kısa filmleri karar sayfasında. Haritalar indirmeyi 94 MB'tan 120 MB'a çıkarıyor ve kareleri kuleden
+hafif. Ana dalda oyunun kodu değişmedi.
+
+- **On main since 40a8463c:** no game file. GitHub's own check runs green again (63991092): its folder list had missed what the tests read
+  since 2026-12-17. `Tools/Build-PrivacyPage.ps1` makes the privacy page of both languages once the owner gives a name and an address.
+- **The build with everything** (`lead-n-all`, c8cf9f11): today's game, `lead-n-fx` and `lead-n-harbour`. Unity EditMode 2900/2900; PlayMode 836/836;
+  APK `Builds/Android/Cryptforge-Prototype-c8cf9f11.apk`, 167,970,678 bytes, SHA-256 `1230CDED8A0668319D31AA8F4EAB369111F861CFB216A6ED201AF528758979D1`; not installed. docs/96 on that branch
+  has the three steps more for it.
+- **The new maps, measured** (docs/94 on `lead-n-harbour`): the download is 93.5 MB at most without sounds and maps, 94.4 with the sounds, 120.1
+  with both maps; a frame on either map sets fewer draw calls than the Tower's first floor with nearly twice the crowd; five runs in a row, the
+  maps by turns, leave the same memory each time. `Run-PhoneCapture.ps1 -Capture MapClips` films them.
+- **The Tower, eight climbs in a row as players get it** (docs/84 section 4): eight wins with the six heroes by turns, and the memory at the end is the same within what a hero's art takes.
+- **Waiting for the next whole gate, on `lead-n-cards`:** a locked tier card's words keep clear of their frame (its 23 screen tests pass).
+- **The softer gate bosses:** their half of the confirming read is done, today's half and the check of the read itself are still running.
