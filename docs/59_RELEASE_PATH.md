@@ -155,13 +155,13 @@ day from 81c22841, with the debug key: no check of the two scripts fails.
 | 1 | Closed test without SDKs first | **decided: yes** (docs/95) | - | nothing |
 | 2 | Unity licence | **renewed 2026-12-23**, valid to 2027-01-21 | - | the Hub renews it; docs/86 section 1 |
 | 3 | Permanent package name | open | owner | one name; it can never change. Then the lead sets it (docs/61 section 7 item 1) |
-| 4 | Name under the icon, and the icon | drafts ready | owner, then lead | "Cryptforge"? and the icon in `StoreListing/graphics/`? Both are ProjectSettings changes |
+| 4 | Name under the icon, and the icon | drafts ready | owner, then lead | "Cryptforge"? and the icon in `StoreListing/graphics/`? After the yes one command sets both, tried on a build (`Tools/Set-AppIdentity.ps1`, docs/61 section 7) |
 | 5 | Play Console account | not open | owner | $25, ID, address, an Android 10+ phone to verify |
 | 6 | Upload key and its backup | not made | owner | docs/61 section 2, about ten minutes |
 | 7 | Privacy policy page | text ready | owner | a public page, the developer name and a contact e-mail (`docs/store/closed-test-privacy-policy.md`) |
 | 8 | The policy's address in the game | one line | lead | step 7's address |
 | 9 | Unity tests, then a signed AAB | pipeline ready, tried again on 2026-12-23 with the debug key (docs/61) | lead; the owner types the password | steps 2, 3, 4, 6, 8; then `Tools/Check-Release.ps1` |
-| 10 | Screenshots, TR and EN | none | lead, then owner's approval | a release build |
+| 10 | Screenshots, TR and EN | eight each, all from the real game since 2026-12-23; their order and words are approved (docs/95) | owner's look at the new pictures, then the lead copies them to `StoreListing/screenshots/` | - |
 | 11 | Icon, feature graphic, store texts, `settings.privacy_policy` | drafts | owner | approval |
 | 12 | Play Console forms | answers ready | owner | `docs/store/closed-test-forms.md` |
 | 13 | 18-24 testers | not recruited | owner | their Gmail addresses; `docs/store/closed-test-testers.md` |
