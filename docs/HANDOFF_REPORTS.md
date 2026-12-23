@@ -644,3 +644,26 @@ hafif. Ana dalda oyunun kodu değişmedi.
 - **The Tower, eight climbs in a row as players get it** (docs/84 section 4): eight wins with the six heroes by turns, and the memory at the end is the same within what a hero's art takes.
 - **Waiting for the next whole gate, on `lead-n-cards`:** a locked tier card's words keep clear of their frame (its 23 screen tests pass).
 - **The softer gate bosses:** their half of the confirming read is done, today's half and the check of the read itself are still running.
+
+---
+
+## 2026-12-23 11:10 - lead (Claude Opus 5.6), the softer gate bosses are confirmed and in the game
+
+**Özet:** Kapı patronları artık daha uzun dayanıyor ama daha hafif vuruyor; birinci katın lav çukuru da yarı yarıya zarar veriyor. Taze 57.600
+tırmanışlık ölçüm bunu doğruladı: acemi oyuncu 100 seferde 59 yerine 73 kez bitiriyor, dikkatli oyuncuda 97'den 98'e çıkıyor. Bütün testler
+geçti. Telefona hiçbir şey kurulmadı.
+
+- **On main since 40a8463c** (docs/95, decision 20: both, if confirmed): the five gates' health and blows, Sable's Bow and skills at three
+  quarters on a gate boss, floor 1's pit at .05 (docs/82 section 9.7). A locked tier card's words keep clear of their frame.
+- **The confirmation** (docs/82 section 9.8, seeds 32001-35200, read once): careful +0.54 points, first-card +1.90, clumsy +13.94, all inside
+  docs/56's bar; the careful P50 of all 30 gate fights is 45.3 to 60.6 s (10 of 30 were in the band before). The merged code plays the confirmed
+  game row for row. docs/57's 60 % limit for the clumsy cohort gives way to the owner's yes. The next fresh block starts at 35201.
+- **What hangs on it, read again:** the economy keeps its pace (gold an hour within 3 %, docs/79); every one of the next 400 daily trials is met
+  by at least one of three pilots (docs/89).
+- **Checks on a7d94d40:** CombatChecks 2366/2366 (2450 listed, 84 run by hand only; on 261b035c, since then docs and one test's sample); Unity
+  EditMode 2617/2617; PlayMode 811/811; APK `Builds/Android/Cryptforge-Prototype-a7d94d40.apk`, 138,820,822 bytes, SHA-256
+  `9FB8ADA84C2E0EBDFAC87A8BF7E7463FB714C8C6986668954AC506B32CE2FC96`; not installed. The first gate had failed one test, whose sample was two seeds: on the Editor's
+  Mono the dash's guard met no strike in either. It reads twenty now.
+- **Not in the game yet:** Sable's texts do not say that a boss takes three quarters; the four lines wait on the owner's third text page.
+- **On `lead-n-all`:** the same bosses beside the painted effects and the two maps. The maps' own bosses keep their numbers; Sable's fights with them
+  are in the band now, and her clumsy players pay 3 to 4 points for it (docs/93 section 12, open for the maps' next round).
