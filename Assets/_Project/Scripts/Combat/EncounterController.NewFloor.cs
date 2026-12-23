@@ -243,6 +243,10 @@ namespace Cryptforge.Combat
             return false;
         }
 
+        // Where nobody of the horde is sent in: a floor's rule names the spots it holds just now (AshTideService's ash); null for
+        // none.
+        internal Func<float, float, bool> SpotRefused { get; set; }
+
         // For tests and captures: the floor's clock (the horde's) moved on by seconds in one step, as a development
         // floor-clock.txt starts it on - the gate's hold, the ash tide's cycle. Nothing where no horde runs.
         internal void SkipFloorClock(float seconds)

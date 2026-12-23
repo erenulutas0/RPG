@@ -2160,6 +2160,8 @@ namespace Cryptforge.Combat
             {
                 if (!map.HordeSpot(ordinal, attempt, HeroFloorX, HeroFloorY, out x, out y))
                     continue;
+                if (SpotRefused != null && SpotRefused(x, y))
+                    continue;
                 bool clear = true;
                 for (int i = 0; clear && i < _hordeEnemies.Count; i++)
                 {
