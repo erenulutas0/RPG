@@ -456,7 +456,7 @@ namespace Cryptforge.UI
 
             Text state = Label(rect, "Tier State", descriptionSource, fallback, 22, TextAnchor.MiddleCenter);
             // Clear of the frame's bolts: a locked card's words are long in Turkish.
-            Place(state.rectTransform, 94f, 84f, 20f);
+            Place(state.rectTransform, 92f, 78f, 22f);
 
             _tierCards.Add(new TierCard { Tier = tier, Button = button, Frame = frame, Name = name, Reward = reward, State = state });
         }
