@@ -10,24 +10,25 @@ To turn it on for everybody: `DevelopmentStart.Daily()` returns `true`. No Unity
 blocks of eight: each once a block, none two days running, its two goals in turn. A change of any date's trial needs a new
 `TrialCalendar.Version`. Every try of a day plays the same seed, on map 1, tier Forged; going on past the gate is a normal climb.
 
-> 2026-12-23: read with floor 1's pit at 0.1 and the gate bosses before docs/82 section 9.7. To be read again once that is merged.
+> Read on 2026-12-23 in the game with docs/82's softer gate bosses and floor 1's pit at half its harm (261b035c). The clumsy meet the goals more
+> often than in the first read (Glass Hammer's clear 64 to 85 %, level 28 80 to 93 %); the careful and first-card stay within 7 points.
 
 | Kind | What it does | Goals | Met in one try, % (careful / first card / clumsy) |
 |---|---|---|---|
-| Glass Hammer | damage +50 %, health -30 % | clear; 15 foes by skill | 98/92/64; 82/88/81 |
-| Ember Guest | Ilya; area +25 % | clear; 600 foes | 100/100/90; 100/100/100 |
-| Iron Shell | armour +50, walk -15 % | clear with 50 % health; 20 by skill | 94/84/67; 80/92/95 |
-| Early Curse | map 2's Cursed Gold on map 1, health +10 % | 200 gold; clear | 94/85/51; 93/83/47 |
-| Wide Fire | Ilya; area +40 %, attack speed -15 % | 700 foes; clear with 50 % | 97/98/97; 98/97/62 |
-| Swift Feet | walk +30 %, health -10 % | 2 foes by the pit; level 25 | 76/90/88; 100/94/65 |
-| Borrowed Blades | Daggers for the Sword; crit +20 %, armour +25 | 2 elites; 600 foes | 100/97/89; 100/97/87 |
-| Lucky Day | Ilya; luck +40, foes 10 % tougher | a chest; level 28 | 76/83/69; 100/99/80 |
+| Glass Hammer | damage +50 %, health -30 % | clear; 15 foes by skill | 99/90/85; 83/89/89 |
+| Ember Guest | Ilya; area +25 % | clear; 600 foes | 100/100/100; 100/100/100 |
+| Iron Shell | armour +50, walk -15 % | clear with 50 % health; 20 by skill | 97/87/77; 79/92/95 |
+| Early Curse | map 2's Cursed Gold on map 1, health +10 % | 200 gold; clear | 96/89/70; 92/86/68 |
+| Wide Fire | Ilya; area +40 %, attack speed -15 % | 700 foes; clear with 50 % | 100/100/100; 99/98/87 |
+| Swift Feet | walk +30 %, health -10 % | 2 foes by the pit; level 25 | 80/91/88; 100/94/87 |
+| Borrowed Blades | Daggers for the Sword; crit +20 %, armour +25 | 2 elites; 600 foes | 100/97/97; 100/96/94 |
+| Lucky Day | Ilya; luck +40, foes 10 % tougher | a chest; level 28 | 83/85/84; 100/99/93 |
 
 Hero and weapon are lent for the run; the player's own choice, gear, skills and relic stay. 100 runs a cell (seeds 101-200), no gear,
-no relic, a typical human's hands (docs/82); a plain Vanguard clears map 1 in 93/87/52, a plain Ilya in 99/100/78. The pilots do not
-play for the goal, so a person should do better. **The next 400 days on their own seeds:** 399 are met by at least one of the three
-pilots in one try; on 2026-12-29 the best made 13 of 15 skill kills. Whole climb, 60 runs, careful / first card: plain Vanguard 55/45
-completed, the Vanguard's trials 53-60 / 40-58; plain Ilya 60/56, hers 59-60 / 53-59. Iron Shell is the one clearly easier than a
+no relic, a typical human's hands (docs/82); a plain Vanguard clears map 1 in 95/86/73, a plain Ilya in 100/100/97. The pilots do not
+play for the goal, so a person should do better. **The next 400 days on their own seeds:** every one is met by at least one of the three
+pilots in one try, 300 by all three. The climb as `TRIAL_FLOORS=4` plays it, 60 runs, careful / first card: plain Vanguard 58/49
+completed, the Vanguard's trials 53-59 / 41-59; plain Ilya 60/58, hers 59-60 / 57-59. Iron Shell is the one clearly easier than a
 plain climb. Measure again: `DailyTrialResearch` (explicit, `Tools/CombatChecks`).
 
 The twist is stat lines put on once after the gear (`TrialTwist.Apply`), one body the scene and the simulation both call; the curse

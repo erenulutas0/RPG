@@ -4,13 +4,13 @@ docs/73 task 47. docs/77's lead note: the Vanguard, Ilya and Nix fight the gate 
 docs/69 heroes fight every gate boss in 34-43 s. The task: read docs/70's g3h on the whole climb against today, and if g3h alone does
 not bring the docs/69 heroes into the band, at most two per-hero gate-boss shares.
 
-> **Status: second round read on the exploration seeds 1-2000 (2026-12-22, section 9). Nothing applied, nothing confirmed.**
+> **Status: confirmed on the fresh seeds 32001-35200 and in the game (2026-12-23, section 9.8).** All six heroes' careful fights with all
+> five gate bosses last 45-61 s, and no cohort pays for it. What follows is how it was found (2026-12-22, section 9).
 > Floors 4-5's g3h frame is fitted: Nine's health share 4.4, the Astronomer's 3.7. On it, **candidate C** (g3h for everyone, and a
 > gate-boss share of 0.75 on Sable alone) puts all six heroes' careful fights at 45-61 s on all five floors and passes docs/56 on
 > every cohort. Candidate B passes too, at a higher cost to Tess and Sable. **The candidate to confirm is C** (section 9.5: the
 > commands, the cost, and a paragraph for the owner) **together with floor 1's softer pit: section 9.6.**
-> **C and the softer pit are built into the game on branch `lead-n-softboss` (section 9.7, 2026-12-23), waiting for that confirmation.
-> They are not in `main`.**
+> **C and the softer pit are what the game plays since section 9.7.**
 > The first round (2026-12-17) is sections 1-8. Its candidate A failed the clumsy cohort. Section 8's advice is replaced by 9.5.
 
 ## 1. What is built
@@ -555,10 +555,10 @@ blocks and two nights, so the pair was read together first, on the research seed
 
 Pass as in 9.5. If the owner wants only one of the two, confirm that one instead: the block is read once.
 
-### 9.7 In the game, waiting for the confirmation (2026-12-23)
+### 9.7 In the game (2026-12-23)
 
-The owner said yes to both (docs/95, decision 20), if the confirmation passes. The change is built and committed on `lead-n-softboss`, so
-a pass needs only a merge. **Nothing of it is in `main`, and 32001-35200 was not read here.**
+The owner said yes to both (docs/95, decision 20), if the confirmation passes. The change was built beside the read and merged when it had
+passed (section 9.8).
 
 **What changed, and where**
 
@@ -599,15 +599,48 @@ a pass needs only a merge. **Nothing of it is in `main`, and 32001-35200 was not
 
 This is the simulation. In the scene the same numbers are held by tests that need Unity: `SableGateShareFlowTests` (new: the Bow, Signal
 Flare and its splash, Piercing Volley, Scatter Shot, each on a gate boss and on a common enemy) and the ones that read the floors'
-assets. **They compile and have not been run.**
+assets.
 
-**To merge** after a pass: merge `lead-n-softboss`. From then on `none` is the confirmed game, so 9.5's and 9.6's commands no longer read
-"today" with `none`: on this code "today" is `gates-before`. The confirmation itself runs on main's code, where the old words hold.
-**To drop** it after a fail: delete the branch. **To take one half**: the pit is the one line `PitEruptionRule.FloorOneHeroShare`
-(0.1 is as before); the rest is the bosses.
+**From here on `none` is the confirmed game**, so 9.5's and 9.6's commands no longer read "today" with `none`: on this code "today" is
+`gates-before`. The confirmation itself ran on the code before the change, where the old words hold. **To take one half back**: the pit is
+the one line `PitEruptionRule.FloorOneHeroShare` (0.1 is as before); the rest is the bosses.
 
 **Known and open**
-- A climb saved before the update and resumed after it keeps the Bow's old share until it ends: the save carries each weapon's own share.
+- A kept climb opens only in a build of the same version name (`Application.version`; another build's checkpoint is dropped). Between two
+  builds of one name it keeps the Bow's old share until it ends: the save carries each weapon's own share.
 - The skill texts of Signal Flare, Piercing Volley and Scatter Shot give their damage without saying that a gate boss takes three quarters
   of it. Neither do Sable's role line ("The Bow hunts elites and bosses") and the Forge Bow's card. No text was changed: new wording
   waits for the owner's yes.
+
+### 9.8 Confirmed on 32001-35200 (2026-12-23)
+
+Three reads of 57,600 climbs each (six heroes; careful, first-card and clumsy; 3,200 seeds; typical hands) on 829f5209, the main line before
+the change: `none`, the A/A `aa-f1` and 9.6's words. One candidate, read once. **It passes.**
+
+| Cohort | Before | Now | Change, points (90 % CI) | The A/A | 9.6 expected |
+|---|---|---|---|---|---|
+| careful | 97.3 % | 97.8 % | **+0.54** (+0.38 to +0.71) | +0.10 (-0.10 to +0.31) | +0.58 |
+| first-card | 84.8 % | 86.7 % | **+1.90** (+1.64 to +2.16) | -0.20 (-0.54 to +0.13) | +2.54 |
+| clumsy | 58.8 % | 72.8 % | **+13.94** (+13.42 to +14.45) | -0.67 (-1.22 to -0.14) | +13.51 |
+
+- **The bar:** the point at least -1.0 and the lower bound at least -1.5. All three are easings, which pass and are reported (docs/56 rule 3).
+- **No hero pays.** Alone against before, careful -0.0 (Ilya) to +1.4 (Nix), first-card +0.1 (Orr) to +3.9 (Nix), clumsy +5.1 (Orr) to
+  +17.9 (the Vanguard). Sable's clumsy players, C's one cost, finish 50.9 % of their climbs, 35.6 % before.
+- **The band holds:** the careful P50s of all 30 gate fights are 45.3-60.6 s. Before, 10 of the 30 were in 45-65 s (34.4-54.8 s).
+- **A beginner's first floor:** 13.5 % of clumsy climbs end on floor 1, 28.8 % before. The pit ends 1,674 of the 19,200 clumsy climbs, 3,046
+  before.
+- **A won climb** takes the careful 22.4 minutes, 21.7 before.
+- **The easing is the size the owner was asked about** (decision 20: "58 to 72 of a hundred"), so docs/57's 60 % limit for the clumsy cohort
+  gives way to it (docs/57 section 13.8).
+
+**Outside the band, not gated** (section 9's goal names the careful cohort):
+- first-card, seven of the 30 P50s, 43.0-44.6 s: Orr on floors 3-5, Tess and Sable on floors 3 and 4 (32.2-40.7 before);
+- clumsy, six of the 30: Nine against Nix, Orr, Tess and Sable, 37.8-44.3 s (32.5-36.5 before), the Astronomer against Orr, 43.7 (40.7), and
+  Myrr against Ilya, 65.3 (53.6).
+
+**Left out:** the standing cohort, which 9.6's command had. docs/56 does not gate it. On seeds 1-2000 C alone gives it +3.85 points and the
+pit alone +0.75; the pair was not read for it.
+
+**The merged code is the confirmed game.** Seeds 32001-32040 again on 261b035c (six heroes, the three cohorts, 720 climbs), rows of
+`whole-climb.csv` compared: `none` against this read's third file, 720 of 720 the same; `gates-before` against its first, 720 of 720; the two
+games against each other, 7 of 720.

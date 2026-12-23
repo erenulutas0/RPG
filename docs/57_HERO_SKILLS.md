@@ -907,6 +907,9 @@ are read against.
    a reward the player has earned. When phases 3-4 make the skills live, the confirmation is read again with the
    unlock as built. If the clumsy cohort's pooled completion with all three skills goes above **60 %**, the ward is
    trimmed first (its size, then its window), then the glyph's slow, each as a candidate on a fresh block.
+   *2026-12-23: this limit no longer stands.* With docs/82's softer gate bosses and floor 1's softer pit the clumsy cohort finishes 72.8 % of
+   its climbs (58.8 % before; six heroes, five floors, all skills). The owner was asked with those numbers and said yes (docs/95, decision
+   20; docs/82 section 9.8).
 2. **The Rush stays as built.** It is an escape and an opening against the lone Captain. The careful pilot's rare use
    is the pilot's habit, not the skill's fault. Phase 5's device session reads whether people find it.
 3. **Skill dependence is read on the device**, where hands are slower than the typical model. With slow hands it is

@@ -159,8 +159,8 @@ Seeds 1-2000, 48,000 climbs, against today's reading in section 1:
 docs/73 task 58: rows 2-4 of section 3's table, read again under docs/56's bar. Nothing here changes the game: each switch is a word of
 `WHOLE_LEVER`, as built by default.
 
-> 2026-12-23: `pit1=harm:0.05` is built into the game on `lead-n-softboss` with docs/82's softer gate bosses, waiting for the
-> confirmation (docs/82 section 9.7). There `none` is that game, and the one read here is `gates-before`.
+> 2026-12-23: `pit1=harm:0.05` is in the game with docs/82's softer gate bosses, confirmed (docs/82 sections 9.7 and 9.8). Since then `none`
+> is that game, and the one read here is `gates-before`.
 
 ### 4.1 The levers, and why (written before any of them was read)
 
