@@ -17,12 +17,17 @@ automatically. So "the player never attacks a human" below holds for the climb o
 (section 3's alternative). Floor 3's boss, Rootmother Myrr (a plant creature), joined the enemies. For the first closed test, which
 has no SDKs, use `closed-test-forms.md` section 3: no purchases, nothing shared.
 
+**Correction, 2026-12-23.** Six heroes and five floors ship. One of the heroes, the Riftblade, makes enemies bleed: small red cut marks
+and drops, so "blood" below is no longer "none". The arena's duels are between six human-looking heroes, and floor 5's boss is
+human-like in shape. The rows below say so now; section 3's expected rating was thought through again in `closed-test-forms.md`.
+
 ## 1. The game in one paragraph (for the "describe your app" field, if asked)
 
-A single-player, portrait, isometric action roguelite. A human hero (a knight or a mage) walks through fantasy floors
+A single-player, portrait, isometric action roguelite. A human hero (six of them, a knight and a mage first) walks through fantasy floors
 while a crowd of creatures closes in; the hero attacks automatically, the player steers with one thumb and fires
 skills with the other. The enemies are golems of stone, lava and bark, a lava mite, a mirror sentry, a pale floating
-wraith and the Glass Regent (a faceless, robed figure of glass). Between runs the player upgrades gear at an anvil with
+wraith, clockwork singers, ash moths and the bosses: an armoured golem, a faceless, robed figure of glass, a plant creature, a machine
+with nine masks and a starved stargazer with a telescope for a head. Between runs the player upgrades gear at an anvil with
 a shown chance of success, paid with gold earned in play. No chat, no accounts, no online play; one optional rewarded
 video and one paid item, "Skip reward videos".
 
@@ -36,9 +41,10 @@ consumer store or streaming, utility or productivity - do not fit.)
 | Fact asked about | Answer | Evidence |
 |---|---|---|
 | Does the game contain violence? | **Yes** | Combat is the game: Sword, Staff (fire) and Daggers; enemies strike the hero |
-| Against whom | **Fantasy creatures, none of them human.** The player's heroes are human-looking (an armoured knight, a robed mage) and are struck by the enemies; the player never attacks a human | Enemies: Grunt / Grunt Captain / Tank / Runner (stone-and-lava golems), Cinder Mite (a lump of lava rock), Cinder Bloom (a bark golem), Forge Warden (an armoured golem with a hammer), Mirror Sentry (a mirror on legs), Pollen Wraith (a pale drifting mote), Glass Regent (a faceless figure of glass in a robe, humanoid in outline). Sprites: `Art/Characters/*` |
+| Against whom | **Fantasy creatures and machines in the climb**, one of them human-like in shape (floor 5's boss, the Starved Astronomer: a robe, hands, a telescope for a head); **human-looking heroes in the arena**, where two of the six duel automatically. The heroes are struck by the enemies | Enemies: Grunt / Grunt Captain / Tank / Runner (stone-and-lava golems), Cinder Mite (a lump of lava rock), Cinder Bloom (a bark golem), Forge Warden (an armoured golem with a hammer), Mirror Sentry (a mirror on legs), Pollen Wraith (a pale drifting mote), Glass Regent (a faceless figure of glass in a robe, humanoid in outline). Sprites: `Art/Characters/*` |
 | Realism | **Not realistic.** Small stylised figures seen from above, painted look, numbers float over hits | `Art/Effects`: sparks, slash arcs, smoke puffs, damage digits, rings |
-| Blood, gore, dismemberment | **None** | No blood sprite or particle exists; a defeated enemy topples or crumbles and fades in a smoke puff (`death-collapse`, `fall-topple` frames) |
+| Blood | **Little, unrealistic** | The Riftblade's bleed: one to three small red cut marks over the enemy and a red drop falling from them (`VFX_Skill_Bleed.png`, `BleedMarksView`); the words "bleed", "kanama" on her cards |
+| Gore, dismemberment | **None** | No wound on a body, no pool; a defeated enemy topples or crumbles and fades in a smoke puff (`death-collapse`, `fall-topple` frames) |
 | Burning | **Yes, stylised:** the mage's hits set enemies alight (flames on the creature, a burn number); a lava pit can erupt under the hero ("burnt by the pit's eruption") | `hero_cinder_arcanist.role`, `prototype.result_pit_cause_format` |
 | The hero's defeat | **Text only:** the run ends with "Defeated - Vanguard fell to a Grunt in Ember Hall"; the heroes have no death frames in the current build, and no body is shown | `prototype.result_defeat_*`; `Art/Characters/Vanguard`, `CinderArcanist` |
 | Violence against animals | **No** (no animals) | |

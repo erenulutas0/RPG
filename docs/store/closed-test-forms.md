@@ -35,24 +35,27 @@ What keeps these answers true: `ReleaseSurfaceTests` (no script sends data, no p
 
 ## 3. Content rating (IARC)
 
-`iarc-answers.md` holds the evidence. Three of its answers were wrong for today's build and are corrected here and there:
+`iarc-answers.md` holds the evidence. Several of its answers were wrong for today's build and are corrected here and there (the last
+two on 2026-12-23, when the four new heroes and floors 4 and 5 were on for players):
 
 | Fact asked about | Answer | Why it differs |
 |---|---|---|
-| Violence against human-like characters | **Yes, not realistic, no blood** | The arena is in the release build: two heroes, human-looking, duel automatically. In the climb the enemies are creatures |
+| Violence against human-like characters | **Yes, not realistic** | The arena is in the release build: six human-looking heroes duel automatically. In the climb most enemies are creatures or machines; floor 5's boss, the Starved Astronomer, is human-like in shape, and floor 4's, a machine, wears nine masks of faces |
+| Blood | **Yes, little and unrealistic** | The Riftblade's crits make an enemy "bleed" (kanama): one to three small red cut marks over it and a falling red drop each half second, stylised, no wound on the body, no pool, no gore, nothing cut off (`BleedMarksView`, `VFX_Skill_Bleed.png`) |
 | Digital purchases | **No** | No store in this build |
 | Shares personal information with third parties | **No** | Nothing leaves the phone |
-| Violence / realistic / blood | Yes / No / None | Unchanged |
+| Violence / realistic / gore, dismemberment | Yes / No / None | Unchanged |
 | Fear, sexuality, language, drugs, crude humour, gambling, paid random items | No | Unchanged. The anvil's chance is paid with gold earned in play |
 | Users interact, share location, unrestricted internet | No | Unchanged; the arena's rivals are made on the phone |
 
-Expected: **PEGI 12** (non-realistic violence towards human-like characters), PEGI 7 possible; ESRB Everyone 10+. A new
-questionnaire is due when the SDKs come (purchases and sharing change).
+Expected (our reading, only the questionnaire says it): **PEGI 12** (non-realistic violence towards human-like characters); ESRB
+Everyone 10+ with "Mild Blood", Teen possible. Were a lower rating ever wanted, the bleed's marks and drops can be drawn in another
+colour. A new questionnaire is due when the SDKs come (purchases and sharing change).
 
 ## 4. App access, instructions field (English)
 
 ```text
-No login, account or code is needed; every feature is open and the game plays offline. This version has no ads and no purchases. Tap Start run to play; the hero attacks automatically, drag to move, the round button fires the skill. The Anvil and the arena open from the first screen. To change the language, pause and tap Language.
+No login, account, code or payment is needed; the game plays offline, and further heroes and floors open by playing. This version has no ads and no purchases. The first launch starts a run at once: the hero attacks automatically, drag to move, the round button fires the skill. When the run ends, Relic Forge on the result screen leads to the Anvil; Try again opens the map screen, where tapping a map starts a run and Arena and Settings stand at the top. To change the language, open Settings there or while paused.
 ```
 
 ## 5. Release notes, store texts, graphics

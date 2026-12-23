@@ -9,7 +9,7 @@ switch file, each pull.** The commands are docs/23's morning runbook (2026-11-12
 Sırayla gidiyoruz; her adımdan önce ne yapacağımı söyleyip onayını alıyorum. Oyun telefonda kapalı olsun, kablo takılı olsun.
 
 1. **Açılıyor mu?** Yeni sürüm telefonda daha az yer kaplasın diye paketleme değişti. Bir kez açılması yeter.
-2. **Bir tırmanış oyna, yarısında uygulamayı kapat, yeniden aç.** "Kaldığın yerden devam" sorusu geliyor mu, doğru yerden sürüyor mu?
+2. **Bir tırmanış oyna: en az bir kapıdan aşağı in, sonraki katta uygulamayı kapat, yeniden aç.** "Kaldığın yerden devam" sorusu geliyor mu, son kapıdan sonraki katın başından sürüyor mu?
 3. **Yeni kahramanlardan biriyle oyna.** Yetenekleri ekranda anlaşılıyor mu? Kahraman seçimindeki iki sıra rahat mı?
 4. **Yeni oyuncu ipuçları.** Profilini bozmadan bir kez "yeni oyuncu" gibi açacağım. İpuçları yolunda mı, fazla mı?
 5. **Savaş ekranının okunaklı hali.** Önce şimdiki, sonra yenisi. Hangisi?
@@ -22,7 +22,7 @@ Sırayla gidiyoruz; her adımdan önce ne yapacağımı söyleyip onayını alı
 | # | Waiting since | How | Write down | If it fails |
 |---|---|---|---|---|
 | 1 | docs/84 6.1, docs/95 (26) | install, one cold start | the start's seconds (`am start -W`), the app's size in the phone's settings (116 MB for the build it has now; about 139 for this one with all the new art, 156 without the change) | `AndroidLibraryPackaging` goes back to `useLegacyPackaging true`; nothing else hangs on it |
-| 2 | docs/75 section 15, docs/95 (10) | as shipped, no file | the offer's words fit; gold, cards and floor as they were left | `resume.txt` "off" on the phone, the telemetry pulled |
+| 2 | docs/75 section 15, docs/95 (10) | as shipped, no file | the offer's words fit; gold and cards as they were at the last gate, the floor after it from its start (closed before the first gate, no offer comes) | `resume.txt` "off" on the phone, the telemetry pulled |
 | 3 | docs/69 11.3, 12, 14; docs/90 | no file: a development build opens every hero | the Bastion's 64-texel body beside the others' 100; the Barrage's three impacts read as three; whether the throw should follow the stick | notes for the art and for `HeroKitView` |
 | 4 | docs/95 (12) | `first-run.txt` with `new 1` (another text, `new 2`, plays it again); the owner's profile stays as it is | a hint over a finger, a hint too late | - |
 | 5 | docs/95 (11), the audit of 2026-12-17 | `hud-clear.txt` with `on`, the scene opened again | the owner's pick | on: `HudClear()` becomes `Shipped`; its texts are in the approval lists |

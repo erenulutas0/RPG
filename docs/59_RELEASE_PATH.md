@@ -125,7 +125,7 @@ The cost: this test gives no retention numbers, only what testers write and Play
 | Nothing leaves the phone | **true**: no network code, no SDK package | `ReleaseSurfaceTests`, and the missing permission |
 | Development switches | **off in a release build**: every `development/*.txt` is read behind `DevelopmentStart`'s one gate; the render probe has its own | `ReleaseSurfaceTests`; `DevelopmentSwitchTests` (Unity) |
 | Dead buttons | **fixed**: a release build showed a video offer and a purchase that could only fail | `RewardOfferTests`; `RewardOfferFlowTests` (Unity) |
-| Privacy policy inside the app ([source](https://support.google.com/googleplay/android-developer/answer/10144311)) | **built, hidden** until the page exists: `PrivacyPolicy.PublishedUrl` is one line in `Scripts/Core/PrivacyPolicy.cs`; the link then shows under Resume on the pause overlay | `ReleaseSurfaceTests`; `RewardOfferFlowTests` (Unity) |
+| Privacy policy inside the app ([source](https://support.google.com/googleplay/android-developer/answer/10144311)) | **built, hidden** until the page exists: `PrivacyPolicy.PublishedUrl` is one line in `Scripts/Core/PrivacyPolicy.cs`; the link then shows on the Settings page, from the pause overlay and from the map screen | `ReleaseSurfaceTests`; `RewardOfferFlowTests` (Unity) |
 | Crash reports | Play's Android vitals only. C# exceptions reach the phone's log, not us; native crashes get names from the symbol tables the build now asks for | docs/61 section 7 item 6 |
 | First launch offline | nothing in the game needs a connection | the missing permission |
 | Debug screens, log noise | none a player can open; the log gets warnings and errors on real faults | code read |

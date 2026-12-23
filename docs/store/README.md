@@ -81,7 +81,7 @@ These appear as `{{NAME}}` in the files. Fill them in every file at once; never 
 
 - **Inside the game:** a "Privacy options" entry (UMP requires one where its message applies), a link to the privacy
   policy (Play's User Data policy wants it "within the app") and to the KVKK text, e.g. on the pause overlay beside the
-  language toggle. **The policy's link is built (2026-12-22):** under Resume, shown once `PrivacyPolicy.PublishedUrl` is set.
+  language toggle. **The policy's link is built (2026-12-22):** on the Settings page, shown once `PrivacyPolicy.PublishedUrl` is set.
 - **When the ad SDK starts:** at launch, or only when an offer is about to show; and whether it starts at all for owners
   of "Skip reward videos". The policy's section 3.1 says which.
 - **The offer's details** for reviewer-notes.md: what counts as a "completed run" (a fall, an extract and a full clear?),
@@ -114,7 +114,7 @@ SMMM.
   - The backup rules are **not built yet** (checked 2026-12-22): they come with the store SDK. Until then a release build can own
     nothing, so nothing wrong can be restored. The privacy policy already names Android's backup.
 - **A player ID in the settings:** yes. A random install ID, shown in the settings, lets a player ask for deletion, so
-  the Play form can answer "Yes" to deletion requests. Built in the settings pass.
+  the Play form can answer "Yes" to deletion requests. Not built yet: it comes with the analytics SDK.
 - **Unity's hardware statistics** are turned off in the release build if the licence allows it. If not, they are
   declared honestly in the Data safety form. The release pipeline checks this.
 - **Until a lawyer answers the consent questions**, the engineering default is the conservative one, behind a switch
