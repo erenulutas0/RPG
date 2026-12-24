@@ -4,9 +4,9 @@
   - every .meta has one valid GUID, and no GUID is used twice;
   - the Gameplay scene's object ids are unique and every reference to one resolves;
   - every field a scene, prefab or asset gives a project script is a name that script still has;
+  - every GUID a scene, prefab or asset names is the project's, a built-in resource's, or a package's listed in
+    Tools/Hygiene/package-guids.txt (Verify-Project.ps1 reads the package cache, which a runner has not);
   - every .asmdef is JSON; the Gameplay scene is in the build settings.
-Not here: a GUID that points outside the project. Verify-Project.ps1 resolves those against Unity's package cache or
-the Editor's built-in packages, which a runner has not; they are counted, not judged.
 
     python3 Tools/Hygiene/verify_static.py [COMMIT]     # HEAD by default
 """
@@ -92,6 +92,10 @@ def main(argv):
             if m:
                 project[m.group(1)] = p[:-5]
 
+    packages = set()
+    for line in (read("Tools/Hygiene/package-guids.txt") or "").splitlines():
+        if line and not line.startswith("#"):
+            packages.add(line.split()[0])
     outside = set()
     for p in assets:
         if not p.endswith((".unity", ".prefab", ".asset")):
@@ -100,6 +104,8 @@ def main(argv):
         for m in re.finditer(r"guid: ([0-9a-f]{32})", text):
             if m.group(1) not in project and m.group(1) not in BUILT_IN:
                 outside.add(m.group(1))
+                if m.group(1) not in packages:
+                    problems.append(f"unresolved GUID {m.group(1)} in {p}: no file of the project, no built-in, not in package-guids.txt")
         for component in re.split(r"(?m)^--- !u!", text):
             script = re.search(r"m_Script: \{fileID: 11500000, guid: ([0-9a-f]{32}), type: 3\}", component)
             if not script or script.group(1) not in project:
@@ -117,7 +123,8 @@ def main(argv):
     for p in assets:
         if p.endswith(".asmdef"):
             try:
-                json.loads(read(p))
+                # Visual Studio may save it with a byte order mark, which Unity and PowerShell read past.
+                json.loads((read(p) or "").lstrip(chr(0xFEFF)))
             except ValueError as e:
                 problems.append(f"not JSON: {p}: {e}")
     settings = read("ProjectSettings/EditorBuildSettings.asset") or ""
@@ -135,8 +142,8 @@ def main(argv):
         print("known: " + p)
     for p in new:
         print(p)
-    print(f"{len(assets)} files under Assets, {len(project)} GUIDs, {len(outside)} GUIDs outside the project (packages; not "
-          f"judged here), {len(new)} problems, {len(set(problems) & known)} known")
+    print(f"{len(assets)} files under Assets, {len(project)} GUIDs, {len(outside)} GUIDs outside the project ({len(packages)} "
+          f"packages' listed), {len(new)} problems, {len(set(problems) & known)} known")
     return 1 if new else 0
 
 

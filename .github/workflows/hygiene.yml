@@ -12,9 +12,11 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer run replaces its older one (it reads the whole request again). A push's run is never cancelled:
+# the next push's run reads only from its own start, so a cancelled one would leave what it was reading unread.
 concurrency:
-  group: hygiene-${{ github.ref }}
-  cancel-in-progress: true
+  group: hygiene-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -46,13 +48,20 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             HEAD=$PR_HEAD
             BASE=$(git merge-base "$PR_BASE" "$PR_HEAD")
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            HEAD=$GITHUB_SHA
-            BASE=$BEFORE
           else
-            # A new branch, or a push that rewrote history: everything since it left main.
             HEAD=$GITHUB_SHA
+            # A branch: everything since it left main, every push (what an earlier push's run missed is read again).
             BASE=$(git merge-base origin/main "$HEAD")
+            if [ "$BASE" = "$HEAD" ]; then
+              # Main itself (or a branch standing on it): the push, or when its start is gone (history rewritten), the last
+              # commit as its first parent sees it - a merged pull request whole.
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+                BASE=$BEFORE
+              else
+                BASE=$(git rev-parse "$HEAD^1")
+                echo "::warning::the push's start is not in the history; reading the last commit alone"
+              fi
+            fi
           fi
           echo "from $BASE to $HEAD"
           python3 Tools/Hygiene/hygiene.py "$BASE" "$HEAD"
