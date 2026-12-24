@@ -488,6 +488,25 @@ What the first measure found:
 passes 1,000 pages. Not tried, so not claimed: turn the automatic checkpoint off during retention and run a passive
 checkpoint between batches.
 
+## The server against a model of itself (task 85, 2026-12-24)
+
+`ModelCheckTests` plays random sequences of real HTTP calls by thirty players (a deleted one is replaced), each with two phones:
+creating an account, signing in (now and then with a wrong secret), the account's view, a new name, signing out here and
+everywhere, a new secret (retried after a lost answer), the save backup (uploads from either phone on the revision it knows,
+retries, conflicts, the 20 a day of `Limits:UploadsPerDay`), downloads of the newest and of a revision, the history, and
+deletion. Now and then the clock moves on up to eight hours (sessions expire after 24, days turn) and the host restarts on the
+same database. One answer in twenty is lost: the phone goes on from what it knew. A small model predicts every answer's
+status and what it holds; the first difference is reported with its seed and step, and the seed plays the same calls again.
+
+- With the tests: seeds 1-3, 1,500 steps each (about 25 s).
+- By name: `MODEL_SEED=1 MODEL_STEPS=1000000 dotnet test Server/tests --filter AMillionSteps` (`MODEL_OUT` for its log).
+- 2026-12-24, seed 1: **1,000,000 steps, no difference**, 14.4 minutes on one thread: 2,240 accounts, 8,829 deleted, 2,015 restarts,
+  31,851 clock moves, 89,199 uploads, 35,867 downloads, 69,655 histories, 158,643 sign-ins, 26,168 new secrets.
+- A "busy" answer (503: the write lock not had within `StorePatienceMs`, 300 ms in the tests) did nothing, as it says; the phone
+  tries again. Two came in the million steps, on a machine loaded by other runs. A first run without the retry stopped at step
+  6,287 on one; the same seed replayed found none there.
+- Not in the model yet: the arena (defence, tickets, opponents, fights, the league and its claims) and Play Games.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
