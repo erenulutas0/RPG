@@ -81,6 +81,28 @@ public sealed class WorkspaceTests
     }
 
     [Test]
+    public void APartMayBeOneFile()
+    {
+        // The telemetry report embeds two pages of docs/, not the folder.
+        string source = Path.Combine(_root, "source"), work = Path.Combine(_root, "work");
+        string[] parts = { "docs/76.md" };
+        Write("source/docs/76.md", "table");
+        Write("source/docs/77.md", "not asked for");
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(1, 1, 0)));
+        Assert.That(File.ReadAllText(Path.Combine(work, "docs", "76.md")), Is.EqualTo("table"));
+        Assert.That(File.Exists(Path.Combine(work, "docs", "77.md")), Is.False);
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(1, 0, 0)), "nothing moved: nothing copied");
+
+        Write("work/docs/76.md", "tablx");
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(1, 1, 0)), "a changed copy is put back");
+        Assert.That(File.ReadAllText(Path.Combine(work, "docs", "76.md")), Is.EqualTo("table"));
+
+        File.Delete(Path.Combine(source, "docs", "76.md"));
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(0, 0, 1)), "gone from the source, gone from the copy");
+        Assert.That(File.Exists(Path.Combine(work, "docs", "76.md")), Is.False);
+    }
+
+    [Test]
     public void TheGuardPutsTheFileBackOnce()
     {
         string file = Write("A.cs", "mutated");

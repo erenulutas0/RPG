@@ -201,7 +201,7 @@ public sealed record Suite(string Project, IReadOnlyList<string> Parts)
         {
             CombatChecks => new Suite(name, Copy.Parts),
             Server => new Suite(name, Copy.ServerParts),
-            TelemetryReport => new Suite(name, new[] { "Tools/TelemetryReport" }),
+            TelemetryReport => new Suite(name, Copy.ReportParts),
             _ => throw new ArgumentException($"--project {project}: the tool knows {CombatChecks}, {Server} and {TelemetryReport}.")
         };
     }
@@ -368,6 +368,15 @@ public static class Copy
     // What the server's tests build and read: the server, its documents with it, and the arena's core it references.
     public static readonly string[] ServerParts = { "Server", "Tools/UnityCompileCheck/Arena", "Assets/_Project/Scripts/Arena" };
 
+    // What the telemetry report's tests build and read: the report, the game's achievement rules it compiles
+    // (AchievementRules.csproj), and the pages and strings it embeds. With its own folder alone the baseline did not build.
+    // A part may be one file.
+    public static readonly string[] ReportParts =
+    {
+        "Tools/TelemetryReport", "Assets/_Project/Scripts/Progression/Achievements", "Assets/_Project/Resources/Localisation",
+        "docs/76_ACHIEVEMENTS.md", "docs/83_MISSING_WORDS.md"
+    };
+
     private static readonly string[] Skipped = { "bin", "obj", "TestResults" };
 
     public readonly record struct Sync(int Files, int Copied, int Deleted);
@@ -380,6 +389,24 @@ public static class Copy
         foreach (string part in parts ?? Parts)
         {
             string from = Path.Combine(source, part), to = Path.Combine(work, part);
+            if (File.Exists(from))
+            {
+                files++;
+                if (!Same(from, to))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                    File.Copy(from, to, true);
+                    copied++;
+                }
+                continue;
+            }
+            if (File.Exists(to))
+            {
+                // A one-file part the source no longer has.
+                File.Delete(to);
+                deleted++;
+                continue;
+            }
             var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Directory.Exists(from))
             {
