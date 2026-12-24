@@ -323,7 +323,7 @@ Every mutant, not a sample: 611 (seed 67), the rules' own test classes as the fi
 | `Accounts.cs` | 37 | 0 | 7 | - |
 | `CoreIdentity.cs` | 24 | 7 | 0 | 0 (the identity's sample duels and the development duel) |
 | `EventLogCodec.cs` | 155 | 13 | 5 | 5 (the count, the third side, the first wide event, inflating one byte) |
-| `Glicko2.cs` | 106 | 22 | 0 | 1 (a new player is the paper's); the solver's 21 reach the same root |
+| `Glicko2.cs` | 106 | 22 | 0 | 1 (a new player is the paper's); the solver's 20 reach the same root, `Expected` has no caller |
 | `Leagues.cs` | 103 | 8 | 12 | 2 (one league up, not below the lowest) |
 | `Matchmaking.cs` | 10 | 3 | 1 | 0 (the count of tries) |
 | `RankedBuilds.cs` | 8 | 7 | 0 | 4 (another hero's skill or weapon, an unknown line) |
