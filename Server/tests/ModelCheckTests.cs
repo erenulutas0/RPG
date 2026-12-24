@@ -68,6 +68,8 @@ public sealed class ModelCheckTests
                 b.Configuration["Server:StorePatienceMs"] = "300";
                 b.Configuration["Server:RetentionJob"] = "false";
                 ServerSettings.LiftCallerLimits(b.Configuration);
+                // The day's uploads as a phone meets them (the lift above raises them for every other test).
+                b.Configuration["Server:Limits:UploadsPerDay"] = "20";
                 b.WebHost.UseUrls("http://127.0.0.1:0");
                 b.Services.AddSingleton<TimeProvider>(Clock);
             });
@@ -148,7 +150,9 @@ public sealed class ModelCheckTests
             outcome.Steps = step;
             DateTimeOffset now = w.Clock.GetUtcNow();
             int roll = dice.Next(1000);
-            if (players.Count < 30 && (players.Count == 0 || roll < 30))
+            int live = players.Count(x => !x.Deleted);
+            // Thirty living players: a deleted one is replaced, and a deleted account is still called now and then.
+            if (live < 30 && (live == 0 || roll < 30))
             {
                 Count(outcome, "create");
                 var (status, body) = await Call(w, HttpMethod.Post, "/v1/accounts", null, new CreateAccountRequest { appVersion = "0.9.1" });
@@ -171,7 +175,8 @@ public sealed class ModelCheckTests
                 await w.Start();
                 continue;
             }
-            Player p = players[dice.Next(players.Count)];
+            List<Player> living = players.Where(x => !x.Deleted).ToList();
+            Player p = living.Count > 0 && dice.Next(20) != 0 ? living[dice.Next(living.Count)] : players[dice.Next(players.Count)];
             Phone phone = p.Phones[dice.Next(2)];
             bool lost = dice.Next(20) == 0;
             int kind = dice.Next(100);
