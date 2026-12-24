@@ -1,0 +1,61 @@
+# What a change may not bring into this public repository (LIST-6 task 97; Tools/Hygiene/README.md): a key, a password or a
+# token, a person's home folder, a file over 10 MB; and Tools/Verify-Project.ps1's checks that need no Unity (the .meta files,
+# the GUIDs, the Gameplay scene's ids, serialized fields, asmdef JSON, the build settings). On every pull request and push,
+# whatever it touches. Read-only token, no secrets; the history without its files, then Assets and ProjectSettings checked
+# out (about 340 MB).
+name: hygiene
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hygiene-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Every commit (for the change's base), no file until it is read.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            Tools/Hygiene
+            Assets
+            ProjectSettings
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - name: The check's own tests
+        run: python3 Tools/Hygiene/test_hygiene.py
+
+      - name: Keys, home folders and files over 10 MB in what the change adds
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            HEAD=$PR_HEAD
+            BASE=$(git merge-base "$PR_BASE" "$PR_HEAD")
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            HEAD=$GITHUB_SHA
+            BASE=$BEFORE
+          else
+            # A new branch, or a push that rewrote history: everything since it left main.
+            HEAD=$GITHUB_SHA
+            BASE=$(git merge-base origin/main "$HEAD")
+          fi
+          echo "from $BASE to $HEAD"
+          python3 Tools/Hygiene/hygiene.py "$BASE" "$HEAD"
+
+      - name: Verify-Project's checks that need no Unity
+        run: python3 Tools/Hygiene/verify_static.py HEAD
