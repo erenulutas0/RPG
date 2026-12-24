@@ -27,7 +27,10 @@ autopilot, which only the long simulations measure.
 
 **The project** (docs/73 task 67) is `Tools/CombatChecks` by default, the server's tests or `Tools/TelemetryReport`'s; each has its own parts in the
 work copy (`Suite.Of`). The files it may mutate are those the test project and the projects it references compile, so a
-server run also reaches the arena's core.
+server run also reaches the arena's core. A part may be one file: the report's copy holds `docs/76` and `docs/83`, which it
+embeds, beside the game's achievement rules it compiles and the phones' sample pulls (`Tools/CombatChecks/DeviceSamples`)
+two of its tests read (task 90: with its own folder alone the baseline no longer built). `SuiteTests` checks that every
+suite's copy holds what its projects compile and embed; what a test reads at run time shows in the baseline.
 
 **Going faster.** The baseline is built by `dotnet build`, whose log gives each project's compiler line; a mutant then runs
 that line for its own project, and for the projects after it only when the compiler's reference assembly changed (a public
@@ -335,3 +338,18 @@ Every mutant, not a sample: 611 (seed 67), the rules' own test classes as the fi
 Each mutant a test is said to kill was applied by hand and the test failed on it. The equivalent survivors, with why, are
 in the head of `Server/tests/MutantsRules90Tests.cs`. A later run should add `HandshakeTests`, `DefenceTicketTests`,
 `OfferTests`, `LeagueTests`, `HostTests`, `StoreTests` and `SupportTests` to the filter.
+
+## Task 90: Tools/TelemetryReport (2026-12-24)
+
+The report had grown to 657 mutants (task 70 sampled 83 of 183). First the tool could not run it at all: the report's copy
+held its own folder, the report now compiles the game's achievement rules and embeds docs/76, docs/83 and the strings, and
+two tests read the phones' sample pulls (`Copy.ReportParts`). Then 200 of 657 (seed 90, main fb3e1c234): 185 built, 87
+killed, **98 survived**, 74 of them in `Dashboard.cs`'s drawing. `Tools/TelemetryReport/Tests/MutantsReport90Tests.cs`
+(16 tests) kills the 30 that matter, each applied by hand: the tiles' shares as count over whole (and one of one, none of
+one), runs started counted from their own lines, the typical run as the middle one, the length chart drawn, every session
+counted once, a run left open before the next counted never closed (one interrupted is not), the funnel's start, first
+death and first climb, a run of no active time, a phone with no line read no phone and its torn line a warning, a dropped
+lines notice without a count, the usage line and exit code, the seventh day known on the day of the pull, a run's play
+time, the simulated column's minutes, and the Wilson interval on both sides of the simulated range. A read-only review
+found two "equivalents" that were not; both are killed. The rest are named in the file's head: the page's look and script,
+equivalents (two only for today's files). **Not begun:** the report's other 457.

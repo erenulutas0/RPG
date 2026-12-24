@@ -37,11 +37,52 @@ public sealed class SuiteTests
             Suite suite = Suite.Of(project);
             Assert.That(File.Exists(Path.Combine(repo, suite.Project)), project);
             // A sparse checkout (the CI workflow's) may leave the server out; the project's own part is there.
-            Assert.That(suite.Parts.Where(p => !Directory.Exists(Path.Combine(repo, p))), Is.Empty, project);
+            Assert.That(suite.Parts.Where(p => !Directory.Exists(Path.Combine(repo, p)) && !File.Exists(Path.Combine(repo, p))), Is.Empty, project);
         }
         Assert.That(Path.GetFileName(Suite.TestDll(Path.Combine(repo, Suite.Server))), Is.EqualTo("Cryptforge.Server.Tests.dll"));
         Assert.That(Path.GetFileName(Suite.TestDll(Path.Combine(repo, Suite.CombatChecks))), Is.EqualTo("CombatChecks.dll"));
         Assert.Throws<ArgumentException>(() => Suite.Of("Tools/Other/Other.csproj"));
+    }
+
+    [Test]
+    public void EverySuitesCopyHoldsWhatItsProjectsCompileAndEmbed()
+    {
+        // The telemetry report's copy once held its own folder alone, and the report now compiles the game's achievement
+        // rules and embeds docs/76, docs/83 and the strings: the baseline did not build.
+        string repo = Repo();
+        foreach (string project in new[] { Suite.CombatChecks, Suite.Server, Suite.TelemetryReport })
+        {
+            string[] parts = Suite.Of(project).Parts.Select(p => Path.GetFullPath(Path.Combine(repo, p))).ToArray();
+            bool Held(string file) =>
+                parts.Any(p => string.Equals(file, p, StringComparison.OrdinalIgnoreCase) ||
+                               file.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+            var read = new List<string>(Compiled.Files(Path.Combine(repo, project)));
+            read.AddRange(Embedded(Path.Combine(repo, project), new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
+            Assert.That(read, Is.Not.Empty, project);
+            Assert.That(read.Select(Path.GetFullPath).Where(f => !Held(f)), Is.Empty, project);
+        }
+    }
+
+    // What a project and the projects it references embed (<EmbeddedResource Include>), as full paths.
+    private static IEnumerable<string> Embedded(string project, HashSet<string> seen)
+    {
+        if (!seen.Add(Path.GetFullPath(project)))
+            yield break;
+        string folder = Path.GetDirectoryName(project)!;
+        foreach (System.Xml.Linq.XElement item in System.Xml.Linq.XDocument.Load(project).Descendants())
+        {
+            string? include = (string?)item.Attribute("Include");
+            if (include == null)
+                continue;
+            string path = Path.GetFullPath(Path.Combine(folder, include.Replace('\\', '/')));
+            if (item.Name.LocalName == "EmbeddedResource")
+                yield return path;
+            else if (item.Name.LocalName == "ProjectReference")
+            {
+                foreach (string file in Embedded(path, seen))
+                    yield return file;
+            }
+        }
     }
 
     [Test]
