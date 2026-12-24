@@ -583,9 +583,18 @@ What was compared, and what was built:
 | A packed save (gzip) | A profile packs to a third and less, so most saves need a third of the time and the data | **Yes**: `SaveUploadRequest.packed` and `size`, sent where it is smaller; unpacked to `size` + 1 bytes and never past 512 KB. The save stored, its hash and its size are the unpacked bytes' |
 | The save in parts | A lost connection costs a part, not the save | **No**: the server would keep half-sent saves (a table, their age, their deletion, one more list of a player's data) for the few links where a whole save fails four times |
 
-- **Many slow senders.** Each save on its way holds a connection and up to 0.7 MB, so they are counted (`SaveSlots`): 256 in all,
-  32 an address, two a player (a lost connection's and its resend's). Past that the answer is 503 `busy` with `Retry-After: 5`,
-  which the client waits out. Kestrel still drops a body under 240 bytes a second.
+- **Many slow senders.** Each save on its way holds a connection and up to 2 MB (the body, its base64 and its bytes), so they are
+  counted (`SaveSlots`): 256 in all, 32 an address, two a player. Kestrel still drops a body under 240 bytes a second. Nobody
+  can shut the others out:
+  - A player's third takes the place of that player's oldest, so connections that died without a word cost the player nothing.
+  - When all 256 are held, the network that holds the most (an IPv6 /48, an IPv4 /24) gives up its oldest to a newcomer from a
+    network that holds at least two fewer. The phone that was cut sends again.
+  - Past an address's 32, or when no network has more than its share, the answer is 503 `busy` with `Retry-After: 5`, which the
+    client waits out.
+- **A stop** waits for the requests in flight, but not for a save that has been on its way for ten seconds: it is cut, and the
+  phone sends it again.
+- **A download** asks for the headers first, a small call: they give the save's size, so its time limit is this save's and not the
+  largest's. On a link that stalls the player hears it in about a minute for a usual save, not in fifteen.
 - **The phone's limit goes by the size** (`TransportRequest.TimeoutSeconds`): 10 s and the bytes sent at 3,000 a second, at most
   230 s, below the server's own.
 - **Old and new together.** A phone from before the field sends `data` as ever. A new phone at an older server gets 400 for the
@@ -615,7 +624,7 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
 | The phone's call limit (HttpClient, the test's) | 10 s | Above the server's 99th percentile under load (README "Load") and an 800 ms round trip, below a player's patience; the save is the exception above |
 | The server's request limit (`RequestSeconds`) | 15 s | Above the phone's 10 s, so the phone gives up first and resends with the same key; the save has its own |
 | The save's limit (`SaveSeconds`; the phone's 10 s + size / 3,000 B/s, at most 230 s) | 240 s | The largest save (512 KB, 700 KB in base64) needs 175 s at 32 kbit/s; the phone gives up before the server |
-| The saves on their way at once (`SavesAtOnce`, `SavesAtOncePerAddress`) | 256, 32 | 256 of the largest hold about 180 MB; an address is a household, or a carrier's many players, whose saves mostly take seconds |
+| The saves on their way at once (`SavesAtOnce`, `SavesAtOncePerAddress`) | 256, 32 | 256 of the largest hold about 500 MB; an address is a household, or a carrier's many players, whose saves mostly take seconds |
 | The store's patience (`StorePatienceMs`) | 10 s (300 ms in tests) | A write waiting longer is answered 503 `busy` with `Retry-After`, which the client backs off from. At 10 s it equals the phone's limit, so a phone gives up as the answer comes; harmless (the resend carries the same key) but a patience of 8 s would let the phone hear `busy` |
 
 ## Decisions log

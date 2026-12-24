@@ -269,6 +269,8 @@ public sealed class SaveSlowNetTests
             Sent.Add((request.Path, save, request.TimeoutSeconds));
             return Task.FromResult(save != null ? OnSave(save) : request.Path == "/v1/sessions"
                 ? new TransportResponse { Status = 200, Body = "{\"token\":\"t\",\"expiresInSeconds\":86400,\"expiresAt\":\"2027-01-01T00:00:00Z\"}" }
+                : request.Path == "/v1/save/history"
+                ? new TransportResponse { Status = 200, Body = "{\"revisions\":[{\"revision\":3,\"size\":204800},{\"revision\":2,\"size\":10}]}" }
                 : new TransportResponse { Status = 200, Body = "{}" });
         }
     }
@@ -291,8 +293,9 @@ public sealed class SaveSlowNetTests
         Assert.That(seconds[0], Is.InRange(200 * 1024 * 4 / 3 / 4000 + 10, 120));
         Assert.That(seconds[1], Is.EqualTo(230), "never past the most");
         Assert.That(seconds[2], Is.LessThan(seconds[0] / 2), "a packed save's time is its packed size's");
-        Assert.That(seconds[3], Is.EqualTo(230));
-        Assert.That(seconds[4], Is.Zero, "every other call has the transport's own limit");
+        Assert.That(seconds[3], Is.Zero, "the headers first, as every other call");
+        Assert.That(seconds[4], Is.EqualTo(seconds[0]), "a download's time is the time of the save it brings");
+        Assert.That(seconds[5], Is.Zero, "every other call has the transport's own limit");
         Assert.That(Limits.Settings.From(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).SaveSeconds,
             Is.GreaterThan(seconds.Max()), "the phone gives up before the server does");
     }
@@ -360,47 +363,141 @@ public sealed class SaveSlowNetTests
 
     // ---- Many at once ----
 
+    private static IPAddress Ip(string text) => IPAddress.Parse(text);
+
     [Test]
     public void TheSlotsAreCountedOverallByAddressAndByPlayer()
     {
         var slots = new SaveSlots(3, 2);
-        IDisposable a = slots.TryTake("a", "here")!, again = slots.TryTake("a", "there")!;
-        Assert.That((a, again), Is.Not.EqualTo(((IDisposable?)null, (IDisposable?)null)));
-        Assert.That(slots.TryTake("a", "elsewhere"), Is.Null, "two a player");
-        IDisposable b = slots.TryTake("b", "here")!;
-        Assert.That(slots.TryTake("c", "far"), Is.Null, "three in all");
+        var cut = new List<string>();
+        IDisposable? Take(string player, string address, string name) => slots.TryTake(player, Ip(address), () => cut.Add(name));
+        IDisposable a = Take("a", "10.0.0.1", "a1")!, again = Take("a", "10.0.1.1", "a2")!;
+        Assert.That(a, Is.Not.Null);
+        Assert.That(again, Is.Not.Null);
+        IDisposable b = Take("b", "10.0.0.1", "b")!;
+        Assert.That(b, Is.Not.Null);
+        Assert.That(Take("c", "10.0.0.1", "c"), Is.Null, "two an address");
+        Assert.That(Take("c", "10.0.2.1", "c"), Is.Not.Null, "three in all: the network with two gives its oldest up");
+        Assert.That(cut, Is.EqualTo(new[] { "a1" }));
+        Assert.That(slots.InUse, Is.EqualTo(3));
+        a.Dispose();
+        Assert.That(slots.InUse, Is.EqualTo(3), "its slot was given already");
+        Assert.That(Take("d", "10.0.3.1", "d"), Is.Null, "one each: nobody gives way");
         again.Dispose();
         again.Dispose();
         Assert.That(slots.InUse, Is.EqualTo(2), "given back once");
-        Assert.That(slots.TryTake("c", "here"), Is.Null, "two an address");
-        Assert.That(slots.TryTake("c", "far"), Is.Not.Null);
-        a.Dispose();
         b.Dispose();
-        Assert.That(slots.InUse, Is.EqualTo(1));
+        slots.DropOlderThan(TimeSpan.Zero);
+        Assert.That((slots.InUse, string.Join(",", cut)), Is.EqualTo((0, "a1,c")), "the stop cuts what is still on its way, and only that");
     }
 
+    // A review's find (LIST-7 task 125): two connections that died without a word kept a player out for four minutes.
     [Test]
-    public async Task ThePlayersThirdSaveAtOnceWaitsAndAHangUpGivesItsSlotBack()
+    public void ThePlayersThirdSaveTakesTheOldestsPlace()
+    {
+        var slots = new SaveSlots(10, 2);
+        var cut = new List<int>();
+        for (int i = 1; i <= 4; i++)
+        {
+            int n = i;
+            Assert.That(slots.TryTake("a", Ip("10.0.0." + i), () => cut.Add(n)), Is.Not.Null, "try " + i);
+        }
+        Assert.That(cut, Is.EqualTo(new[] { 1, 2 }), "the oldest first");
+        Assert.That(slots.InUse, Is.EqualTo(2));
+        Assert.That(slots.TryTake("b", Ip("10.0.0.4"), () => { }), Is.Not.Null);
+        Assert.That(slots.TryTake("a", Ip("10.0.0.4"), () => { }), Is.Null, "his place at another address does not make room at a full one");
+        Assert.That(cut, Has.Count.EqualTo(2), "and is not lost for nothing");
+    }
+
+    // A review's find (LIST-7 task 125): one machine with an IPv6 /48 filled every place with uploads at 250 bytes a second, and no
+    // other player's save went through. At the shipped numbers: 300 slow senders of one /48, each in a /64 of its own, and then a
+    // hundred players of a hundred other networks.
+    [Test]
+    public void OneNetworkCannotShutTheOthersOut()
+    {
+        Limits.Settings shipped = Limits.Settings.From(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        var slots = new SaveSlots(shipped.SavesAtOnce, shipped.SavesAtOncePerAddress);
+        int cut = 0;
+        int held = Enumerable.Range(0, 300).Count(i => slots.TryTake("slow" + i, Ip($"2001:db8:1:{i:x}::1"), () => cut++) is not null);
+        Assert.That((held, cut), Is.EqualTo((shipped.SavesAtOnce, 0)), "alone, one network may use what there is");
+        for (int i = 0; i < 100; i++)
+            Assert.That(slots.TryTake("player" + i, Ip($"2001:db8:{i + 2:x}::1"), () => Assert.Fail("a player was cut")), Is.Not.Null, "player " + i);
+        Assert.That(cut, Is.EqualTo(100));
+        for (int i = 0; i < 300; i++)
+            slots.TryTake("again" + i, Ip($"2001:db8:1:{i:x}::2"), () => cut++);
+        Assert.That(slots.InUse, Is.EqualTo(shipped.SavesAtOnce));
+    }
+
+    // Over HTTP: two slow uploads of one player, then a third call of the same player. The oldest is cut and the call answered.
+    [Test]
+    public async Task AThirdCallOfThePlayerIsAnsweredAndAHangUpGivesItsSlotBack()
     {
         await using TestHost host = await TestHost.Start();
         var slots = host.App.Services.GetRequiredService<SaveSlots>();
         (HttpClient http, _) = await Player(host);
         using var hangUp = new CancellationTokenSource();
         var body = new SaveUploadRequest { data = Convert.ToBase64String(Noise(100_000)) };
-        Task[] slow = Enumerable.Range(0, 2).Select(_ => (Task)http.PutAsync("/v1/save", new SlowJson(body, 5000), hangUp.Token)).ToArray();
+        Task first = http.PutAsync("/v1/save", new SlowJson(body, 5000), hangUp.Token);
+        await Until(() => slots.InUse == 1);
+        Task second = http.PutAsync("/v1/save", new SlowJson(body, 5000), hangUp.Token);
         await Until(() => slots.InUse == 2);
         using HttpResponseMessage third = await Put(http, new SaveUploadRequest { data = Convert.ToBase64String(Noise(100)) });
-        Assert.That(((int)third.StatusCode, await Code(third), third.Headers.RetryAfter!.Delta), Is.EqualTo((503, ErrorCodes.Busy, (TimeSpan?)TimeSpan.FromSeconds(5))));
-        using HttpResponseMessage download = await http.GetAsync("/v1/save");
-        Assert.That((int)download.StatusCode, Is.EqualTo(503), "a download holds a slot too");
+        Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.CatchAsync(() => first, "the oldest was cut");
+        Assert.That(second.IsCompleted, Is.False, "the other goes on");
+        Assert.That((await Stored(http)).Length, Is.EqualTo(100), "a download has its place too");
+        hangUp.Cancel();
+        Assert.CatchAsync(() => second);
+        await Until(() => slots.InUse == 0);
+    }
+
+    // The endpoint counts the caller's own address as the proxy tells it, against the two numbers of the settings.
+    [Test]
+    public async Task AnAddressPastItsNumberIsToldToWait()
+    {
+        await using TestHost host = await TestHost.Start("Production", b =>
+        {
+            b.Configuration["Server:TrustedProxies"] = "127.0.0.1,::1";
+            b.Configuration["Server:Limits:SavesAtOnce"] = "50";
+            b.Configuration["Server:Limits:SavesAtOncePerAddress"] = "2";
+        });
+        var slots = host.App.Services.GetRequiredService<SaveSlots>();
+        async Task<HttpClient> From(string address)
+        {
+            HttpClient http = (await Player(host)).http;
+            http.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+            return http;
+        }
+        using var hangUp = new CancellationTokenSource();
+        var body = new SaveUploadRequest { data = Convert.ToBase64String(Noise(100_000)) };
+        Task[] slow = { (await From("203.0.113.5")).PutAsync("/v1/save", new SlowJson(body, 5000), hangUp.Token),
+            (await From("203.0.113.5")).PutAsync("/v1/save", new SlowJson(body, 5000), hangUp.Token) };
+        await Until(() => slots.InUse == 2);
+        var small = new SaveUploadRequest { data = Convert.ToBase64String(Noise(100)) };
+        using HttpResponseMessage neighbour = await Put(await From("203.0.113.5"), small);
+        Assert.That(((int)neighbour.StatusCode, await Code(neighbour), neighbour.Headers.RetryAfter!.Delta),
+            Is.EqualTo((503, ErrorCodes.Busy, (TimeSpan?)TimeSpan.FromSeconds(5))));
+        using HttpResponseMessage another = await Put(await From("203.0.113.6"), small);
+        Assert.That(another.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         hangUp.Cancel();
         foreach (Task t in slow)
             Assert.CatchAsync(() => t);
         await Until(() => slots.InUse == 0);
-        using HttpResponseMessage after = await Put(http, new SaveUploadRequest { data = Convert.ToBase64String(Noise(100)) });
-        Assert.That(after.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That((await Stored(http)).Length, Is.EqualTo(100));
-        await Until(() => slots.InUse == 0);
+    }
+
+    // A save that needs minutes does not hold the server's stop for its whole thirty seconds.
+    [Test]
+    public async Task ASlowSaveDoesNotHoldTheStop()
+    {
+        await using TestHost host = await TestHost.Start();
+        var slots = host.App.Services.GetRequiredService<SaveSlots>();
+        (HttpClient http, _) = await Player(host);
+        Task slow = http.PutAsync("/v1/save", new SlowJson(new SaveUploadRequest { data = Convert.ToBase64String(Noise(200 * 1024)) }, 4000));
+        await Until(() => slots.InUse == 1);
+        var watch = Stopwatch.StartNew();
+        await host.App.StopAsync();
+        Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(20), "cut at ten seconds, not at the stop's thirty");
+        Assert.CatchAsync(() => slow);
     }
 
     private static async Task Until(Func<bool> what)
@@ -417,14 +514,26 @@ public sealed class SaveSlowNetTests
     // before and while. SLOW_OUT gets the line.
     private static async Task<(double[] before, double[] during, int slowDone, long mostMemory)> TwoHundredSlowSenders(TimeSpan each, bool toTheEnd)
     {
-        await using TestHost host = await TestHost.Start();
+        // The shipped numbers (TestHost lifts them), and a network of his own for each player.
+        Limits.Settings shipped = Limits.Settings.From(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        await using TestHost host = await TestHost.Start("Production", b =>
+        {
+            b.Configuration["Server:TrustedProxies"] = "127.0.0.1,::1";
+            b.Configuration["Server:Limits:SavesAtOnce"] = shipped.SavesAtOnce.ToString(CultureInfo.InvariantCulture);
+            b.Configuration["Server:Limits:SavesAtOncePerAddress"] = shipped.SavesAtOncePerAddress.ToString(CultureInfo.InvariantCulture);
+        });
         var slots = host.App.Services.GetRequiredService<SaveSlots>();
-        var senders = new List<HttpClient>();
-        for (int i = 0; i < 200; i++)
-            senders.Add((await Player(host)).http);
-        var players = new List<HttpClient>();
-        for (int i = 0; i < 8; i++)
-            players.Add((await Player(host)).http);
+        async Task<List<HttpClient>> Players(int count, int network)
+        {
+            var made = new List<HttpClient>();
+            for (int i = 0; i < count; i++)
+            {
+                made.Add((await Player(host)).http);
+                made[i].DefaultRequestHeaders.Add("X-Forwarded-For", $"10.{network}.{i}.1");
+            }
+            return made;
+        }
+        List<HttpClient> senders = await Players(200, 1), players = await Players(8, 2);
         byte[] small = Noise(4000);
 
         async Task<double[]> Calls()

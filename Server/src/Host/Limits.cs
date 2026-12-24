@@ -109,9 +109,11 @@ public static class Limits
 
     // The caller's address: the connection's, or - only when the connection comes from a listed proxy - the last hop of
     // X-Forwarded-For that is not a listed proxy (task 19, THREATS.md T20).
-    internal static string Address(HttpContext context, int ipv6PrefixBits = 64) =>
-        AddressKey(ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
-            context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None), ipv6PrefixBits);
+    internal static string Address(HttpContext context, int ipv6PrefixBits = 64) => AddressKey(Client(context), ipv6PrefixBits);
+
+    internal static System.Net.IPAddress? Client(HttpContext context) =>
+        ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
+            context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None);
 
     // The IPv6 network account creation also counts as one caller, with its own looser budget (T36): a /48, the block a
     // site, a rented server or a mobile carrier's region is given.
@@ -182,16 +184,21 @@ public static class Limits
 }
 
 // LIST-7 task 112: a save may take minutes, so the saves on their way at once are counted - each holds a connection and up to
-// 0.7 MB - overall, by address and by player. A player holds two: the one a lost connection left behind, and its resend.
-// Kept in memory only, like the rate limits.
+// 0.7 MB - overall, by address and by player. Kept in memory only, like the rate limits. When there is no room:
+// - A player's third takes the place of that player's oldest: a connection that died without a word would otherwise keep the
+//   player out for minutes, while the phone that sent it is already sending again.
+// - Past the overall number, the network that holds the most gives up its oldest, if it holds at least two more than the
+//   newcomer's: nobody can shut the others out by sending slowly from one place. A network is an IPv6 /48 or an IPv4 /24.
+// - Past an address's own number, the answer is "busy".
+// A slot given up has its connection cut; that phone sends again.
 public sealed class SaveSlots
 {
     public const int PerPlayer = 2;
 
     private readonly int _most;
     private readonly int _mostPerAddress;
-    private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
-    private int _all;
+    // The slots held, the oldest first.
+    private readonly List<Slot> _held = new();
 
     public SaveSlots(int most, int mostPerAddress)
     {
@@ -204,52 +211,92 @@ public sealed class SaveSlots
         get
         {
             lock (_held)
-                return _all;
+                return _held.Count;
         }
     }
 
-    // Null when there is no room; otherwise the slot, given back by its Dispose.
-    public IDisposable? TryTake(string playerId, string address)
+    // Null when there is no room; otherwise the slot, given back by its Dispose. drop cuts the connection it stands for: called
+    // at most once, by whoever takes its place or by the server's stop.
+    public IDisposable? TryTake(string playerId, System.Net.IPAddress? address, Action drop)
     {
-        string player = "p:" + playerId, from = "a:" + address;
+        string from = Limits.AddressKey(address), network = Network(address);
+        Slot? gives;
+        Slot taken;
         lock (_held)
         {
-            if (_all >= _most || _held.GetValueOrDefault(player) >= PerPlayer || _held.GetValueOrDefault(from) >= _mostPerAddress)
+            gives = _held.Count(s => s.Player == playerId) >= PerPlayer ? _held.Find(s => s.Player == playerId) : null;
+            if (_held.Count(s => s.Address == from && s != gives) >= _mostPerAddress)
                 return null;
-            _all++;
-            _held[player] = _held.GetValueOrDefault(player) + 1;
-            _held[from] = _held.GetValueOrDefault(from) + 1;
+            if (gives is null && _held.Count >= _most && (gives = OfTheBusiest(network)) is null)
+                return null;
+            if (gives is not null)
+                _held.Remove(gives);
+            taken = new Slot(this, playerId, from, network, drop);
+            _held.Add(taken);
         }
-        return new Slot(this, player, from);
+        gives?.Drop();
+        return taken;
     }
 
-    private void Give(string player, string from)
+    // Cuts every save on its way for longer than this: the server's stop does not wait for a phone that needs minutes more than
+    // it has, and the phone sends the save again.
+    public void DropOlderThan(TimeSpan age)
     {
+        Slot[] old;
         lock (_held)
         {
-            _all--;
-            foreach (string key in new[] { player, from })
-            {
-                if (--_held[key] == 0)
-                    _held.Remove(key);
-            }
+            old = _held.Where(s => s.Since.Elapsed > age).ToArray();
+            _held.RemoveAll(old.Contains);
         }
+        foreach (Slot slot in old)
+            slot.Drop();
+    }
+
+    private Slot? OfTheBusiest(string newcomer)
+    {
+        IGrouping<string, Slot> busiest = _held.GroupBy(s => s.Network).MaxBy(g => g.Count())!;
+        return busiest.Count() >= _held.Count(s => s.Network == newcomer) + 2 ? busiest.First() : null;
+    }
+
+    // Who shares a purse: a provider hands a customer up to an IPv6 /48; an IPv4 /24 is the closest to it.
+    private static string Network(System.Net.IPAddress? address)
+    {
+        string key = Limits.AddressKey(address, 48);
+        return key.Contains('/') || key.LastIndexOf('.') < 0 ? key : key[..key.LastIndexOf('.')];
+    }
+
+    private void Give(Slot slot)
+    {
+        lock (_held)
+            _held.Remove(slot);
     }
 
     private sealed class Slot : IDisposable
     {
-        private SaveSlots? _slots;
-        private readonly string _player;
-        private readonly string _from;
+        public readonly string Player;
+        public readonly string Address;
+        public readonly string Network;
+        public readonly System.Diagnostics.Stopwatch Since = System.Diagnostics.Stopwatch.StartNew();
+        private readonly SaveSlots _slots;
+        private Action? _drop;
 
-        public Slot(SaveSlots slots, string player, string from)
+        public Slot(SaveSlots slots, string player, string address, string network, Action drop)
         {
             _slots = slots;
-            _player = player;
-            _from = from;
+            Player = player;
+            Address = address;
+            Network = network;
+            _drop = drop;
         }
 
-        public void Dispose() => Interlocked.Exchange(ref _slots, null)?.Give(_player, _from);
+        public void Drop() => Interlocked.Exchange(ref _drop, null)?.Invoke();
+
+        public void Dispose()
+        {
+            // Its request is over: nothing is left to cut.
+            Interlocked.Exchange(ref _drop, null);
+            _slots.Give(this);
+        }
     }
 }
 

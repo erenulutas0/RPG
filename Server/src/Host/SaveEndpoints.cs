@@ -20,7 +20,7 @@ public static class SaveEndpoints
                 return error;
             if (storage.IsFull)
                 return Operations.StorageFull();
-            using IDisposable? slot = slots.TryTake(caller!.PlayerId, Limits.Address(context));
+            using IDisposable? slot = slots.TryTake(caller!.PlayerId, Limits.Client(context), context.Abort);
             if (slot is null)
                 return NoSlot(context);
             int uploadsPerDay = Limits.Settings.From(configuration).UploadsPerDay;
@@ -141,7 +141,7 @@ public static class SaveEndpoints
         if (error is not null)
             return error;
         // Held until the answer has left: a slow reader holds the save's bytes as a slow sender does.
-        IDisposable? slot = slots.TryTake(caller!.PlayerId, Limits.Address(context));
+        IDisposable? slot = slots.TryTake(caller!.PlayerId, Limits.Client(context), context.Abort);
         if (slot is null)
             return NoSlot(context);
         context.Response.RegisterForDispose(slot);

@@ -280,7 +280,7 @@ namespace Cryptforge.Server.Client
                     gzip.Write(save, 0, save.Length);
                 return packed.Length < save.Length ? packed.ToArray() : null;
             }
-            catch (Exception e) when (e is NotSupportedException || e is IOException || e is DllNotFoundException || e is EntryPointNotFoundException)
+            catch (Exception e) when (e is NotSupportedException || e is NotImplementedException || e is IOException || e is DllNotFoundException || e is EntryPointNotFoundException)
             {
                 return null;
             }
@@ -290,9 +290,16 @@ namespace Cryptforge.Server.Client
         private int SaveSeconds(int bytes) =>
             (int)Math.Min(_options.MostSaveSeconds, 10 + (bytes / 3 + 1) * 4L / Math.Max(1, _options.SaveBytesPerSecond));
 
-        // Its size is not known before it comes: it may take as long as the largest.
-        public Task<CallResult<SaveDownloadReply>> DownloadSave(CancellationToken cancellation = default) =>
-            Call<SaveDownloadReply>("GET", "/v1/save", null, authed: true, retry: true, cancellation, seconds: _options.MostSaveSeconds);
+        // The newest save. The headers come first, a small call: they say how large it is, so a link that stalls is told in
+        // the time this save needs and not in the largest's. With no save yet the server's own answer (not_found) comes back.
+        public async Task<CallResult<SaveDownloadReply>> DownloadSave(CancellationToken cancellation = default)
+        {
+            CallResult<SaveHistoryReply> headers = await SaveHistory(cancellation);
+            if (!headers.IsOk)
+                return CallResult<SaveDownloadReply>.Of(headers.Outcome, headers.Status, headers.ErrorCode, headers.Message);
+            int bytes = headers.Value.revisions == null || headers.Value.revisions.Length == 0 ? 0 : headers.Value.revisions[0].size;
+            return await Call<SaveDownloadReply>("GET", "/v1/save", null, authed: true, retry: true, cancellation, seconds: SaveSeconds(bytes));
+        }
 
         public Task<CallResult<SaveHistoryReply>> SaveHistory(CancellationToken cancellation = default) =>
             Call<SaveHistoryReply>("GET", "/v1/save/history", null, authed: true, retry: true, cancellation);
