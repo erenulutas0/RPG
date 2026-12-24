@@ -113,27 +113,31 @@ def check_text(path, text):
     return [(check, number, what) for number, line in enumerate(text.split("\n"), 1) for check, what in check_line(path, line)]
 
 
-# What any finding in a binary file must hold somewhere, so most files are passed by a byte search alone.
-NEEDLES = ["PRIVATE KEY", "AKIA", "ASIA", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "xox", "AIza", "k_live_",
-           "sk-ant-", "hooks.slack.com", "/api/webhooks/", "Users", "USERS", "users", "/home/", "\\home\\"]
-ASCII_NEEDLES = [n.encode("ascii") for n in NEEDLES]
-WIDE_NEEDLES = [n.encode("utf-16-le") for n in NEEDLES]
+# What each finding in a binary file must hold somewhere, in TOKEN_PATTERNS' order and then the home folders': a pattern
+# runs only over a file that holds one of its words, so most files are passed by byte searches alone.
+TOKEN_NEEDLES = [["PRIVATE KEY"], ["AKIA", "ASIA"], ["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"],
+                 ["xoxa-", "xoxb-", "xoxp-", "xoxo-", "xoxs-", "xoxr-"], ["AIza"], ["k_live_"], ["sk-ant-"],
+                 ["hooks.slack.com", "/api/webhooks/"]]
+HOME_NEEDLES = ["Users", "USERS", "users", "/home/", "\\home\\"]
 
 
 def check_binary(data):
     """A file with NUL bytes, read as ASCII and as UTF-16: the provider formats and home folders (a path a tool wrote)."""
     found = []
-    texts = []
-    if any(n in data for n in ASCII_NEEDLES):
-        texts.append(data.decode("latin-1"))
-    if any(n in data for n in WIDE_NEEDLES):
-        texts += [data.decode("utf-16-le", "ignore"), data[1:].decode("utf-16-le", "ignore")]
-    for text in texts:
-        for name, pattern in TOKEN_PATTERNS:
-            if pattern.search(text):
-                found.append(("key", 0, name + " (in a binary file)"))
-        if any(pattern.search(text) for pattern in HOME_PATTERNS):
-            found.append(("home", 0, "a home folder (in a binary file)"))
+    for encode, decode in (
+            (lambda n: n.encode("ascii"), lambda: [data.decode("latin-1")]),
+            (lambda n: n.encode("utf-16-le"), lambda: [data.decode("utf-16-le", "ignore"), data[1:].decode("utf-16-le", "ignore")])):
+        tokens = [(name, pattern) for (name, pattern), needles in zip(TOKEN_PATTERNS, TOKEN_NEEDLES)
+                  if any(encode(n) in data for n in needles)]
+        homes = any(encode(n) in data for n in HOME_NEEDLES)
+        if not tokens and not homes:
+            continue
+        for text in decode():
+            for name, pattern in tokens:
+                if pattern.search(text):
+                    found.append(("key", 0, name + " (in a binary file)"))
+            if homes and any(pattern.search(text) for pattern in HOME_PATTERNS):
+                found.append(("home", 0, "a home folder (in a binary file)"))
     return sorted(set(found))
 
 
