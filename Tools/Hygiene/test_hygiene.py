@@ -119,6 +119,7 @@ class Homes(unittest.TestCase):
             "E:/server-tmp/x",
             "/var/lib/cryptforge",
             "https://example.org/c/Users/x",
+            "`/c/Users/...`, `/mnt/c/Users/...`",
         ]:
             self.assertNotIn("home", checks(text), text)
 

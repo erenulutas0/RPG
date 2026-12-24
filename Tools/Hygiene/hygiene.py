@@ -60,7 +60,7 @@ KEY_FILES = re.compile(r"(?i)(?:\.(?:pem|key|p12|pfx|jks|keystore|mobileprovisio
 NAME = r"[^\\/\s\"'<>:*?|`]+"
 END = r"(?=[\\/\s\"'`),;:<>]|$)"
 # Shared folders, the runners', and the names that docs write for anybody.
-COMMON = r"(?:Public|Default|Default User|All Users|Shared|runneradmin|runner|user|ubuntu|deploy|admin|you|username|name)"
+COMMON = r"(?:Public|Default|Default User|All Users|Shared|runneradmin|runner|user|ubuntu|deploy|admin|you|username|name|\.\.+)"
 HOME_PATTERNS = [
     re.compile(r"(?i)\b[A-Z]:[\\/]{1,2}Users[\\/]{1,2}(?!" + COMMON + END + r"|<|\{|\$|%)(" + NAME + r")"),
     re.compile(r"(?i)(?<![\w.~:-])/(?:mnt/)?[a-z]/Users/(?!" + COMMON + END + r"|<|\{|\$|%)(" + NAME + r")"),
