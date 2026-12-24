@@ -79,3 +79,8 @@ A read-only review attacked the check as merged. Each break below was shown in a
 
 Not changed: a pull request runs its own `hygiene.py` and `allowed.txt`, so a change to `Tools/Hygiene/` must be read by
 its reviewer; an `allowed.txt` line hides every finding of its kind in its file; an LFS pointer is judged as the pointer.
+
+`--all` on main again with the new patterns (18,234 files, about 400 s; the byte reads cost the time): no new finding in
+code, docs or settings. **Home folders in 42 files** where there were 18: the same 16 under `ArtDirection/` and two
+handoff pages, and **24 Blender files** (`ArtDirection/2026-10-09/*/*.blend`), which keep the absolute path of the machine
+they were saved on. The two test files' fake secrets as before.
