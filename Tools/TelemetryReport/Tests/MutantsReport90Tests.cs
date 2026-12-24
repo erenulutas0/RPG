@@ -5,17 +5,17 @@ using NUnit.Framework;
 namespace Cryptforge.TelemetryReport.Tests;
 
 // LIST-6 task 90: the survivors that matter of a mutation run on Tools/TelemetryReport (200 of its 657 mutants, seed 90,
-// 185 built, 98 survived; E:/server-tmp/mut90-report.md on main fb3e1c234), each killed by a test that states the rule (24,
-// each applied by hand). Left alive:
+// 185 built, 98 survived, on main fb3e1c234; the run's report is kept outside the repository), each killed by a test that
+// states the rule, each applied by hand. Left alive:
 // - the page's look, read by eye on the sample page and not by a rule: the drawings' geometry (bar widths, corner radii,
-//   offsets, the scale's 100), colours, CSS, the tooltip's place and the script's passive listeners; the retention bars'
-//   colour thresholds; the unit switch at exactly 90 s; "the 8 worst, the rest in the table" at exactly 8 killers; the
-//   unknown floor's label; the health list's colour class at a count of 1;
+//   offsets, the scale's 100), colours, CSS, the tooltip's place, the retention chart's dashed target line, the unit switch
+//   at exactly 90 s, "the 8 worst, the rest in the table" at exactly 8 killers, the unknown floor's label;
+// - the page's script, which no test here runs: its passive listeners, and hide() leaving the tooltip shown
+//   (Dashboard.cs's "tip.hidden = true" -> false);
 // - equivalent: a quantile below 1 never reaches past the end (ClosedTestReport.Quantile's "- 1"); the cohort's arrays of
-//   four for three days; Sources' column counts (docs/76 and Strings.txt rows always hold more columns than the least asked);
-//   a dropped-lines line without its count (the game always writes one); Program's usage check and exit code;
-// - not killed, small: an achievement's play time starts its time away at 0 (AchievementsReport.Read's "away = 0" -> 1 moves
-//   the time to earn by a second; no test reads it to the second) and the simulated range's minutes format.
+//   four for three days;
+// - equivalent for today's files only: Sources' column counts (no docs/76 row and no Strings.txt ".name" row has as few
+//   columns as the least asked; a ".name" row of exactly three would be read by the code and dropped by both mutants).
 public sealed class MutantsReport90Tests
 {
     private static readonly DateTimeOffset Day1 = new(2027, 2, 1, 10, 0, 0, TimeSpan.Zero);
@@ -50,8 +50,8 @@ public sealed class MutantsReport90Tests
         p.Run = null;
     }
 
-    // Four phones open on day 1, each with a run ended; phones 0 and 1 play a second run in that first session and come back on
-    // day 2.
+    // Four phones open on day 1, each with a run ended; phone 0 plays a second run in that first session; phones 0 and 1 come
+    // back on day 2 for one more. Seven runs, all ended; six sessions.
     private List<Phone> FourPhones()
     {
         for (int i = 0; i < 4; i++)
@@ -59,9 +59,10 @@ public sealed class MutantsReport90Tests
             var p = new ClosedTestReportTests.PhoneWriter();
             p.Launch(Day1, first: true);
             Run(p, "defeat");
+            if (i == 0)
+                Run(p, "defeat");
             if (i < 2)
             {
-                Run(p, "defeat");
                 p.Launch(Day1.AddDays(1));
                 Run(p, "victory");
             }
@@ -84,8 +85,8 @@ public sealed class MutantsReport90Tests
     {
         string page = Dashboard.Build(FourPhones());
         Assert.That(TileOf(page, "Ertesi gün dönen (D1)"), Is.EqualTo("%50 | 2/4 telefon · hedef %30-35"));
-        Assert.That(TileOf(page, "İlk oturumda ikinci sefer"), Is.EqualTo("%50 | 2/4 telefon"));
-        Assert.That(TileOf(page, "Başlayan sefer"), Is.EqualTo("8 | telefon başına 2"), "run_start lines, not the others");
+        Assert.That(TileOf(page, "İlk oturumda ikinci sefer"), Is.EqualTo("%25 | 1/4 telefon"));
+        Assert.That(TileOf(page, "Başlayan sefer"), Is.EqualTo("7 | telefon başına 1,8"), "run_start lines, not the others");
         StringAssert.Contains("Tek bir telefon her oranı yaklaşık 25 puan oynatır", page);
     }
 
@@ -125,8 +126,39 @@ public sealed class MutantsReport90Tests
         string empty = Path.Combine(_root, "device-20270210-130000", "telemetry");
         Directory.CreateDirectory(empty);
         File.WriteAllText(Path.Combine(empty, "events.jsonl"), "cut\n");
-        DashboardNumbers n = DashboardNumbers.Read(TelemetryReader.ReadAll(_root));
+        List<Phone> phones = TelemetryReader.ReadAll(_root);
+        DashboardNumbers n = DashboardNumbers.Read(phones);
         Assert.That((n.Phones, n.Broken, n.FirstSeen), Is.EqualTo((1, 1, 1)));
+        // Its torn line is a warning in the health list, not a tick.
+        StringAssert.Contains("<span class=\"warn\" aria-hidden=\"true\">!</span><strong>1</strong> yırtık ya da bozuk satır", Dashboard.Build(phones));
+    }
+
+    [Test]
+    public void ADroppedLinesNoticeAddsItsCountAndOneWithoutACountAddsNothing()
+    {
+        var p = new ClosedTestReportTests.PhoneWriter();
+        p.Launch(Day1, first: true);
+        p.Write("telemetry_dropped", "\"count\":5");
+        p.Write("telemetry_dropped", "");
+        Save(p);
+        Assert.That(DashboardNumbers.Read(TelemetryReader.ReadAll(_root)).Dropped, Is.EqualTo(5L));
+    }
+
+    [Test]
+    public void WithoutAFolderOfPhonesTheReportSaysHowToCallItAndEndsWithTwo()
+    {
+        System.Reflection.MethodInfo main = typeof(Dashboard).Assembly.EntryPoint!;
+        TextWriter error = Console.Error;
+        try
+        {
+            Console.SetError(TextWriter.Null);
+            Assert.That(main.Invoke(null, new object[] { Array.Empty<string>() }), Is.EqualTo(2), "no folder named");
+            Assert.That(main.Invoke(null, new object[] { new[] { Path.Combine(_root, "none") } }), Is.EqualTo(2), "a folder that is not there");
+        }
+        finally
+        {
+            Console.SetError(error);
+        }
     }
 
     [Test]
@@ -134,7 +166,7 @@ public sealed class MutantsReport90Tests
     {
         // The runs' length chart has a column a bucket ("<bucket> dk: %<share> · <n>/<of> sefer"), not the empty mark.
         string page = Dashboard.Build(FourPhones());
-        Assert.That(Regex.IsMatch(page, @" dk: %\d+ · \d+/8 sefer"), Is.True);
+        Assert.That(Regex.IsMatch(page, @" dk: %\d+ · \d+/7 sefer"), Is.True);
     }
 
     // ---- The numbers -------------------------------------------------------------------------------------------------------
@@ -166,7 +198,7 @@ public sealed class MutantsReport90Tests
     }
 
     [Test]
-    public void TheFirstDeathIsADefeatNotAnyEnd()
+    public void TheFunnelStartsAtTheLaunchAndItsFirstDeathIsADefeat()
     {
         var won = new ClosedTestReportTests.PhoneWriter();
         won.Launch(Day1, first: true);
@@ -237,9 +269,33 @@ public sealed class MutantsReport90Tests
         // which reaches it by a hair; 4 of 89 gives 2.03-9.64 %, wholly below.
         string Against(int granting, int runs) =>
             AchievementsReport.Against(new AchievementsReport.Row { Id = "ach_found_not_bought", Runs = runs, RunsGranting = granting });
+        List<SimulatedCell> cells = Sources.Simulated["ach_found_not_bought"];
+        Assert.That((cells.Min(c => c.RunPercent), cells.Max(c => c.RunPercent)), Is.EqualTo((9.7, 21.9)), "the premise: docs/76's range");
         Assert.That(Against(16, 50), Is.EqualTo("more often"));
         Assert.That(Against(1, 40), Is.EqualTo("within reach"));
         Assert.That(Against(8, 22), Is.EqualTo("within reach"));
         Assert.That(Against(4, 89), Is.EqualTo("less often"));
+    }
+
+    [Test]
+    public void TheSimulatedColumnGivesThePersonsMinutes()
+    {
+        // ach_found_not_bought, the Vanguard: runs 3, 4 and 6 of the three cohorts, 42-58 simulated minutes, a person's 1.7
+        // times that (docs/76).
+        List<Phone> phones = FourPhones();
+        string section = AchievementsReport.Section(phones.Select(p => AchievementsReport.Read(p, ClosedTestReport.LastDay(phones))).ToList());
+        StringAssert.Contains($"V 9.7-21.9 % of {Sources.SimulatedRuns} runs, run 3-6, 71-99 min", section);
+    }
+
+    [Test]
+    public void ARunsPlayTimeIsItsOwnClockFromStartToEnd()
+    {
+        // One run: begun, a room 1 s later, ended 30 s after that, never left. Two such runs: twice that.
+        var p = new ClosedTestReportTests.PhoneWriter();
+        p.Launch(Day1, first: true);
+        Run(p, "defeat");
+        Save(p);
+        List<Phone> one = TelemetryReader.ReadAll(_root);
+        Assert.That(AchievementsReport.Read(one[0], ClosedTestReport.LastDay(one)).PlaySeconds, Is.EqualTo(31).Within(.01));
     }
 }

@@ -322,9 +322,11 @@ The report had grown to 657 mutants (task 70 sampled 83 of 183). First the tool 
 held its own folder, the report now compiles the game's achievement rules and embeds docs/76, docs/83 and the strings, and
 two tests read the phones' sample pulls (`Copy.ReportParts`). Then 200 of 657 (seed 90, main fb3e1c234): 185 built, 87
 killed, **98 survived**, 74 of them in `Dashboard.cs`'s drawing. `Tools/TelemetryReport/Tests/MutantsReport90Tests.cs`
-(13 tests) kills the 24 that matter, each applied by hand: the tiles' shares as count over whole (and one of one, none of
+(16 tests) kills the 30 that matter, each applied by hand: the tiles' shares as count over whole (and one of one, none of
 one), runs started counted from their own lines, the typical run as the middle one, the length chart drawn, every session
-counted once, a run left open before the next counted never closed (one interrupted is not), the funnel's first death a
-defeat and first climb a descent, a run of no active time, a phone with no line read no phone, the seventh day known on the
-day of the pull, and the Wilson interval on both sides of the simulated range. The rest are named in the file's head:
-the page's look, equivalents, and two small ones not killed. **Not begun:** the report's other 457.
+counted once, a run left open before the next counted never closed (one interrupted is not), the funnel's start, first
+death and first climb, a run of no active time, a phone with no line read no phone and its torn line a warning, a dropped
+lines notice without a count, the usage line and exit code, the seventh day known on the day of the pull, a run's play
+time, the simulated column's minutes, and the Wilson interval on both sides of the simulated range. A read-only review
+found two "equivalents" that were not; both are killed. The rest are named in the file's head: the page's look and script,
+equivalents (two only for today's files). **Not begun:** the report's other 457.
