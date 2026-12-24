@@ -369,12 +369,13 @@ public static class Copy
     public static readonly string[] ServerParts = { "Server", "Tools/UnityCompileCheck/Arena", "Assets/_Project/Scripts/Arena" };
 
     // What the telemetry report's tests build and read: the report, the game's achievement rules it compiles
-    // (AchievementRules.csproj), and the pages and strings it embeds. With its own folder alone the baseline did not build.
-    // A part may be one file.
+    // (AchievementRules.csproj), the pages and strings it embeds, and the phones' sample pulls two tests read (the README's
+    // numbers, the achievements earned from them). With its own folder alone the baseline did not build. A part may be one
+    // file.
     public static readonly string[] ReportParts =
     {
         "Tools/TelemetryReport", "Assets/_Project/Scripts/Progression/Achievements", "Assets/_Project/Resources/Localisation",
-        "docs/76_ACHIEVEMENTS.md", "docs/83_MISSING_WORDS.md"
+        "docs/76_ACHIEVEMENTS.md", "docs/83_MISSING_WORDS.md", "Tools/CombatChecks/DeviceSamples"
     };
 
     private static readonly string[] Skipped = { "bin", "obj", "TestResults" };

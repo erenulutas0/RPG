@@ -28,8 +28,9 @@ autopilot, which only the long simulations measure.
 **The project** (docs/73 task 67) is `Tools/CombatChecks` by default, the server's tests or `Tools/TelemetryReport`'s; each has its own parts in the
 work copy (`Suite.Of`). The files it may mutate are those the test project and the projects it references compile, so a
 server run also reaches the arena's core. A part may be one file: the report's copy holds `docs/76` and `docs/83`, which it
-embeds, beside the game's achievement rules it compiles (task 90: with its own folder alone the baseline no longer built).
-`SuiteTests` checks that every suite's copy holds what its projects compile and embed.
+embeds, beside the game's achievement rules it compiles and the phones' sample pulls (`Tools/CombatChecks/DeviceSamples`)
+two of its tests read (task 90: with its own folder alone the baseline no longer built). `SuiteTests` checks that every
+suite's copy holds what its projects compile and embed; what a test reads at run time shows in the baseline.
 
 **Going faster.** The baseline is built by `dotnet build`, whose log gives each project's compiler line; a mutant then runs
 that line for its own project, and for the projects after it only when the compiler's reference assembly changed (a public
