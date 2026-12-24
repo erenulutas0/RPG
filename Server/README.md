@@ -514,6 +514,76 @@ status and what it holds; the first difference is reported with its seed and ste
   own (`SaveBackup.Decide`): a fault in the rule itself would be copied, not caught. A busy answer after a write that did commit
   would be hidden for an upload, a name, a sign-in or a new account (a review of this check, 2026-12-24).
 
+## A slow net and a slow disk (LIST-6 task 86)
+
+`Server/tests/SlowNetTests.cs` puts a network between the client (`ArenaClient` over `HttpClientTransport`, its own retries and
+backoff) and the real host: half a round trip each way, 1 Mbit/s, and a share of requests or answers lost (a lost answer: the
+server did the work, the phone never hears it); every store write is held longer, as a slow disk's fsync would. One player
+plays a session: a new account, a 200 KB save, a defence, opponents, three fights, the tickets, the fights' list. The client
+gives up on a call after 10 s. `ALossyNetAndASlowDiskFightEachFightOnce` runs with the suite (200 ms, 20 % loss, 100 ms disk,
+3 s limit); the table and the slow link are explicit:
+
+    dotnet test Server/tests -c Release --filter "FullyQualifiedName~TheSlowNetsTable"      # about 7 minutes
+    dotnet test Server/tests -c Release --filter "FullyQualifiedName~TheSaveOnASlowLink"   # about 2 minutes
+
+| Round trip | loss | disk write | account | save 200 KB | fight (mean) | whole session | calls sent / lost | fights stored / tickets / heard | pending |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 ms | 0 % | 0 ms | 0.7 s | 2.5 s | 0.1 s | 4 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 50 ms | 0 % | 200 ms | 0.3 s | 2.9 s | 0.3 s | 5 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 50 ms | 10 % | 0 ms | 0.1 s | 2.5 s | 0.1 s | 24 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 50 ms | 10 % | 200 ms | 0.3 s | 13.2 s | 3.7 s | 26 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 200 ms | 0 % | 0 ms | 0.2 s | 2.8 s | 0.2 s | 5 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 200 ms | 0 % | 200 ms | 0.5 s | 3.2 s | 0.4 s | 7 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 200 ms | 10 % | 0 ms | 0.2 s | 2.8 s | 0.2 s | 16 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 200 ms | 10 % | 200 ms | 0.5 s | 3.2 s | 0.4 s | 18 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 800 ms | 0 % | 0 ms | 0.9 s | 4.0 s | 0.8 s | 13 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 800 ms | 0 % | 200 ms | 1.0 s | 4.4 s | 1.0 s | 16 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 800 ms | 10 % | 0 ms | 0.8 s | 4.0 s | 4.3 s | 23 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 800 ms | 10 % | 200 ms | 1.0 s | 14.8 s | 1.8 s | 53 s | 16 / 3 | 3 / 3 / 3 | 0 |
+| 3000 ms | 0 % | 0 ms | 3.0 s | 8.4 s | 3.0 s | 42 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 3000 ms | 0 % | 200 ms | 3.7 s | 8.8 s | 3.2 s | 45 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 3000 ms | 10 % | 0 ms | 13.5 s | 8.4 s | 3.0 s | 63 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 3000 ms | 10 % | 200 ms | 3.3 s | 19.2 s | 6.7 s | 75 s | 16 / 3 | 3 / 3 / 3 | 0 |
+
+The player's wait, measured on 2026-12-24 (one session a row, so a row with loss is one draw of the dice):
+- **Nothing was ever counted twice.** In every row the server stored three fights for three tickets and the phone heard all
+  three; a lost answer was resent with its idempotency key and found the stored fight. Nothing was left pending.
+- **Loss costs the backoff, not the round trip.** A lost call waits 0.5, then 1 s, before it is sent again, so at 10 % loss
+  a session took 16-26 s on a fast link against 4-7 s without, and 63-75 s at a 3 s round trip.
+- **A slow disk only shows with loss**: a write held 200 ms is felt where a lost answer makes the call go round again.
+- **On a slow link the server's own limit cuts the save.** At 64 kbit/s (8,000 bytes a second) a 200 KB save takes about
+  26 s to send. The host gives a request `Server:Limits:RequestSeconds` (15 s) from its headers to its answer, the body's
+  reading included, so a body that comes in slowly is cut at 15 s whatever the phone waits: four attempts, Offline after
+  67-68 s, 800 KB of the phone's data spent. With the body held and sent whole (the network's delay alone) or with the
+  server's limit at 60 s, it arrives:
+
+| Round trip | link | the body | phone's limit | server's limit | the save | calls sent | session |
+|---|---|---|---|---|---|---|---|
+| 800 ms | 64 kbit/s | held, then sent whole | 10 s | 15 s | Offline after 44 s | 16 calls sent | 55 s the session |
+| 800 ms | 64 kbit/s | held, then sent whole | 40 s | 15 s | Ok after 39 s | 13 calls sent | 50 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 40 s | 15 s | Offline after 67 s | 16 calls sent | 78 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 60 s | 15 s | Offline after 68 s | 16 calls sent | 78 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 60 s | 60 s | Ok after 48 s | 13 calls sent | 59 s the session |
+
+  The cut falls at about the save's size over 15 s: a 16 KB save (the load test's) passes down to about 9 kbit/s, a 200 KB
+  one needs about 110 kbit/s, the largest the server takes (`SaveBackup.MaxBytes`, 512 KB) about 280 kbit/s. Not changed
+  here: the save's endpoint could take its own longer limit (Kestrel's minimum body rate, 240 bytes a second after 5 s,
+  still drops a caller that sends nothing), and the game's transport (UnityWebRequest, not on main yet) should give the
+  save a limit by its size, not one limit for every call.
+
+### Each limit's reason
+
+As read on 2026-12-24 against the measurements above (the reasons are this reading's, not the original choice's):
+
+| Limit | Value | Why this value |
+|---|---|---|
+| The client's attempts (`ClientOptions.MaxAttempts`) | 4 | A lost call at 10 % loss arrives within four tries 9,999 times in 10,000; each try past that only spends the phone's data |
+| The first wait (`FirstDelay`), doubled each try, jittered half to whole | 0.5 s | Long enough that a busy server's queue moves (a fight is 2-8 ms), short enough that a lost packet costs the player under a second |
+| The longest wait (`MaxDelay`) | 8 s | A `Retry-After` past it is not waited out: the game says "no connection" rather than freeze for longer |
+| The phone's call limit (HttpClient, the test's) | 10 s | Above the server's 99th percentile under load (README "Load") and an 800 ms round trip, below a player's patience; the save is the exception above |
+| The server's request limit (`RequestSeconds`) | 15 s | Above the phone's 10 s, so the phone gives up first and resends with the same key; too short for a big save on a slow link (above) |
+| The store's patience (`StorePatienceMs`) | 10 s (300 ms in tests) | A write waiting longer is answered 503 `busy` with `Retry-After`, which the client backs off from. At 10 s it equals the phone's limit, so a phone gives up as the answer comes; harmless (the resend carries the same key) but a patience of 8 s would let the phone hear `busy` |
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
