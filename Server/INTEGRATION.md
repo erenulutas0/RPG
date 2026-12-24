@@ -16,7 +16,7 @@ The client is built once, with the game's own pieces behind four interfaces:
 
 | Piece | What the game supplies |
 |---|---|
-| `ITransport` | The HTTP call: `UnityWebRequest` on the phone (`HttpClientTransport` in tools and tests). It throws `TransportException` when nothing came back. |
+| `ITransport` | The HTTP call: `UnityWebRequest` on the phone (`HttpClientTransport` in tools and tests). It throws `TransportException` when nothing came back. **A call's own time:** `TransportRequest.TimeoutSeconds`, when above 0, is how long that one call may take, its body's sending included (`UnityWebRequest.timeout`); 0 means the transport's own limit (10 s). Only the save names one. |
 | `IJson` | `JsonUtility`. The wire objects are plain `[Serializable]` classes with public fields. |
 | `IClock` | UTC now and a delay. |
 | `IClientStore` | Four things in the game's save; see the next section. |
@@ -176,6 +176,10 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
 ## 7. The save backup
 
 **Uploading:** `UploadSave(baseRevision, bytes)`. The server never reads the bytes.
+- **It may take minutes on a slow link:** 10 s and the size at 3,000 bytes a second, at most 230 s a try, four tries. So upload in
+  the background, never behind a waiting screen, and cancel with the token when the player leaves.
+- **Packed by itself:** the client gzips the save where that makes it smaller, and sends it plain to a server that does not know
+  the field, or on a phone whose runtime cannot gzip. The game does nothing for it.
 - **First upload:** base 0.
 - **Conflict:** `Refused` `save_conflict` (409) means another phone uploaded since. `Conflict` holds both headers; show
   both and let the player choose: download theirs, or upload this one on their revision.

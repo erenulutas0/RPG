@@ -11,7 +11,8 @@ arena.example.org {
 	# /metricz is on its own loopback port (Server__MetricsPort), never proxied.
 	reverse_proxy 127.0.0.1:5080 {
 		# Caddy waits for an answer without limit by default; 30 s bounds it above the server's own 15 s request limit
-		# (Server:Limits:RequestSeconds), so the server, not the proxy, answers a slow request.
+		# (Server:Limits:RequestSeconds), so the server, not the proxy, answers a slow request. It starts once the request
+		# has been sent on whole, so a save that takes minutes to arrive (Server:Limits:SaveSeconds, 240) is not cut by it.
 		transport http {
 			response_header_timeout 30s
 		}
