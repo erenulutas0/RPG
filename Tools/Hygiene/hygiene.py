@@ -128,13 +128,20 @@ def main(argv):
     # Every file's blob and size in one call, every text in one stream (a process a file is minutes on this repository).
     wanted = set(files)
     blobs = {}
-    for entry in git("ls-tree", "-r", "-l", "-z", head).split("\0"):
+    # No sizes in the listing: in a clone without its files (CI) a size is a fetch, and only the wanted files are fetched.
+    shas = {}
+    for entry in git("ls-tree", "-r", "-z", head).split("\0"):
         if not entry:
             continue
         meta, _, path = entry.partition("\t")
-        mode, kind, sha, size = meta.split()
+        mode, kind, sha = meta.split()
         if kind == "blob" and path in wanted:
-            blobs[path] = (sha, int(size))
+            shas[path] = sha
+    if shas:
+        sized = subprocess.run(["git", "cat-file", "--batch-check"], input="\n".join(shas.values()).encode() + b"\n",
+                               capture_output=True, check=True).stdout.decode().split("\n")
+        size_of = {line.split()[0]: int(line.split()[2]) for line in sized if len(line.split()) == 3}
+        blobs = {path: (sha, size_of[sha]) for path, sha in shas.items()}
     reader = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
     def read(sha):
