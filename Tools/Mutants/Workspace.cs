@@ -206,9 +206,9 @@ public sealed record Suite(string Project, IReadOnlyList<string> Parts)
         };
     }
 
-    // The test DLL a Release build leaves.
+    // The test DLL a Release build leaves, in the folder of the framework the project targets.
     public static string TestDll(string project) =>
-        Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", "net9.0", Compiled.AssemblyName(project) + ".dll");
+        Path.Combine(Path.GetDirectoryName(project)!, "bin", "Release", Compiled.Framework(project), Compiled.AssemblyName(project) + ".dll");
 }
 
 // The source files a project compiles: its <Compile Include> items (a file, or a pattern with *, ? and **) less their
@@ -256,6 +256,14 @@ public static class Compiled
     {
         Match name = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]+)</AssemblyName>");
         return name.Success ? name.Groups[1].Value.Trim() : Path.GetFileNameWithoutExtension(project);
+    }
+
+    // The framework a project builds for: the server's projects and the game's checks may differ.
+    public static string Framework(string project)
+    {
+        Match framework = Regex.Match(File.ReadAllText(project), "<TargetFramework>([^<]+)</TargetFramework>");
+        return framework.Success ? framework.Groups[1].Value.Trim()
+            : throw new ArgumentException($"{project} names no <TargetFramework>.");
     }
 
     // A project's own files, without its references'.

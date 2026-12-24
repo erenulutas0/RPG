@@ -41,6 +41,13 @@ public sealed class SuiteTests
         }
         Assert.That(Path.GetFileName(Suite.TestDll(Path.Combine(repo, Suite.Server))), Is.EqualTo("Cryptforge.Server.Tests.dll"));
         Assert.That(Path.GetFileName(Suite.TestDll(Path.Combine(repo, Suite.CombatChecks))), Is.EqualTo("CombatChecks.dll"));
+        // The folder is the project's own framework: the server went to .NET 10 before the game's checks did.
+        foreach (string project in new[] { Suite.Server, Suite.CombatChecks, Suite.TelemetryReport })
+        {
+            string file = Path.Combine(repo, project);
+            Assert.That(File.ReadAllText(file), Does.Contain(
+                $"<TargetFramework>{Path.GetFileName(Path.GetDirectoryName(Suite.TestDll(file)))}</TargetFramework>"), project);
+        }
         Assert.Throws<ArgumentException>(() => Suite.Of("Tools/Other/Other.csproj"));
     }
 

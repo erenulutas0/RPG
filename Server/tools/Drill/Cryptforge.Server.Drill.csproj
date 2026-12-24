@@ -2,7 +2,7 @@
   <!-- The update drill (docs/73 task 21): a running server updated under load, with clients that retry. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <AssemblyName>Cryptforge.Server.Drill</AssemblyName>
     <RootNamespace>Cryptforge.Server.Drill</RootNamespace>

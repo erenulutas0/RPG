@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- The reference host (docs/73 section 2): one ASP.NET Core minimal-API process. Endpoints, the store, admin commands. -->
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Cryptforge.Server.Host</AssemblyName>
     <RootNamespace>Cryptforge.Server.Host</RootNamespace>
   </PropertyGroup>

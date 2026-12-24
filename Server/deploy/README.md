@@ -32,9 +32,9 @@ name whose DNS points at it.
    (`timedatectl set-ntp true`): the arena's days, weeks, seasons and retention read it.
 2. **The firewall.** `ufw allow 22,80,443/tcp`, `ufw allow 443/udp` (Caddy's HTTP/3), `ufw enable`. Nothing else listens on a public address: the server is on
    127.0.0.1:5080 and `/metricz` on 127.0.0.1:9180.
-3. **The runtime.** The ASP.NET Core runtime the server targets. **On Ubuntu 24.04 that cannot be .NET 9**: neither Ubuntu's
-   own feed (8.0 and 10.0) nor Microsoft's has it; only the unsupported `ppa:dotnet/backports` does, and .NET 9's support ended
-   on 2026-11-10 (docs/116). So the server moves to net10.0 first, then `apt install aspnetcore-runtime-10.0` from Ubuntu's feed.
+3. **The runtime.** The server targets .NET 10 (long-term support, to November 2028): `apt install aspnetcore-runtime-10.0`, from
+   Ubuntu 24.04's own feed. `dotnet --list-runtimes` must then name `Microsoft.AspNetCore.App 10.0.x`: a machine with another major
+   version alone does not start the server.
 4. **The user and folders.** `useradd --system --user-group --home /var/lib/cryptforge --shell /usr/sbin/nologin cryptforge`;
    `install -d -o cryptforge -g cryptforge -m 700 /var/lib/cryptforge /var/lib/cryptforge/backups`;
    `install -d -m 755 /opt/cryptforge/releases /opt/cryptforge/bin /etc/cryptforge`.

@@ -69,6 +69,28 @@ public sealed class DeployFilesTests
 
     private static int AppPort() => new Uri(Env()["ASPNETCORE_URLS"]).Port;
 
+    // LIST-7 task 111: the release is framework-dependent, so the machine starts it only with the major version the host was
+    // built for. Every project of the server, the runtime the steps install and the one the workflow tests on are the same.
+    [Test]
+    public void TheMachinesRuntimeIsTheOneTheServerTargets()
+    {
+        string server = Path.GetDirectoryName(Deploy())!;
+        string[] targets = Directory.EnumerateFiles(server, "*.csproj", SearchOption.AllDirectories)
+            .Select(file => Regex.Match(File.ReadAllText(file), "<TargetFramework>(net[0-9.]+)</TargetFramework>").Groups[1].Value)
+            .Where(target => target.Length > 0).Distinct().ToArray();
+        Assert.That(targets, Has.Length.EqualTo(1), "one framework for the host, its tests and its tools");
+        string version = targets[0]["net".Length..];
+        Assert.That(typeof(Cryptforge.Server.Host.ServerSettings).Assembly
+            .GetCustomAttributes(typeof(System.Runtime.Versioning.TargetFrameworkAttribute), false)
+            .Cast<System.Runtime.Versioning.TargetFrameworkAttribute>().Single().FrameworkName, Is.EqualTo(".NETCoreApp,Version=v" + version));
+        Assert.That(Regex.Matches(Text("README.md"), "aspnetcore-runtime-([0-9.]+[0-9])").Select(m => m.Groups[1].Value).Distinct(),
+            Is.EqualTo(new[] { version }), "the steps' runtime");
+        // The workflow's own sparse checkout leaves the workflows out.
+        string workflow = Path.Combine(Path.GetDirectoryName(server)!, ".github", "workflows", "server.yml");
+        if (File.Exists(workflow))
+            Assert.That(File.ReadAllText(workflow), Does.Contain($"dotnet-version: \"{version}.x\""));
+    }
+
     private static int Seconds(string systemd)
     {
         Match m = Regex.Match(systemd, @"^(\d+)(s|min)?$");
