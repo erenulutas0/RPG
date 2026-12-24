@@ -210,12 +210,30 @@ public sealed class SlowNetTests
         Assert.That(s.Lost, Is.GreaterThan(0), "the net lost some");
     }
 
+    // A phone on a slow link (64 kbit/s, 8,000 bytes a second): the 200 KB save takes 25 s to send, so a call's time limit
+    // decides whether it ever arrives. SLOW_OUT gets the lines.
+    [Test, Explicit("LIST-6 task 86: the save on a slow link; run it by name.")]
+    public async Task TheSaveOnASlowLink()
+    {
+        var lines = new StringBuilder();
+        foreach (int timeout in new[] { 10, 40 })
+        {
+            Session s = await Play(800, 0, 0, timeoutSeconds: timeout, bytesPerSecond: 8000, seed: 9);
+            var save = s.Calls.First(c => c.Call == "save 200 KB");
+            lines.Append(CultureInfo.InvariantCulture, $"| 800 ms | 64 kbit/s | {timeout} s | {save.Outcome} after {save.Seconds:0} s | {s.Sent} calls sent | {s.Calls.Sum(c => c.Seconds):0} s the session |\n");
+        }
+        string folder = Environment.GetEnvironmentVariable("SLOW_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "slow");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "slow-link.md"), lines.ToString());
+        TestContext.Progress.WriteLine(lines.ToString());
+    }
+
     // The table of the README: the player's wait for each kind of call, at four round trips, with and without loss, on a fast
-    // and a slow disk. SLOW_OUT (E:/server-tmp/slow) gets the table.
+    // and a slow disk. SLOW_OUT (default: the test folder's "slow") gets the table.
     [Test, Explicit("LIST-6 task 86: the slow net's table; run it by name.")]
     public async Task TheSlowNetsTable()
     {
-        string folder = Environment.GetEnvironmentVariable("SLOW_OUT") ?? "E:/server-tmp/slow";
+        string folder = Environment.GetEnvironmentVariable("SLOW_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "slow");
         Directory.CreateDirectory(folder);
         var table = new StringBuilder("| Round trip | loss | disk write | account | save 200 KB | fight (mean) | whole session | calls sent / lost | fights stored / tickets / heard | pending |\n|---|---|---|---|---|---|---|---|---|---|\n");
         foreach (int rtt in new[] { 50, 200, 800, 3000 })

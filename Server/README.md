@@ -488,6 +488,55 @@ What the first measure found:
 passes 1,000 pages. Not tried, so not claimed: turn the automatic checkpoint off during retention and run a passive
 checkpoint between batches.
 
+## A slow net and a slow disk (LIST-6 task 86)
+
+`Server/tests/SlowNetTests.cs` puts a network between the client (`ArenaClient` over `HttpClientTransport`, its own retries and
+backoff) and the real host: half a round trip each way, 1 Mbit/s, and a share of requests or answers lost (a lost answer: the
+server did the work, the phone never hears it); every store write is held longer, as a slow disk's fsync would. One player
+plays a session: a new account, a 200 KB save, a defence, opponents, three fights, the tickets, the fights' list. The client
+gives up on a call after 10 s. `ALossyNetAndASlowDiskFightEachFightOnce` runs with the suite (200 ms, 20 % loss, 100 ms disk,
+3 s limit); the table and the slow link are explicit:
+
+    dotnet test Server/tests -c Release --filter "FullyQualifiedName~TheSlowNetsTable"      # about 7 minutes
+    dotnet test Server/tests -c Release --filter "FullyQualifiedName~TheSaveOnASlowLink"   # about 2 minutes
+
+| Round trip | loss | disk write | account | save 200 KB | fight (mean) | whole session | calls sent / lost | fights stored / tickets / heard | pending |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 ms | 0 % | 0 ms | 0.7 s | 2.5 s | 0.1 s | 4 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 50 ms | 0 % | 200 ms | 0.3 s | 2.9 s | 0.3 s | 5 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 50 ms | 10 % | 0 ms | 0.1 s | 2.5 s | 0.1 s | 24 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 50 ms | 10 % | 200 ms | 0.3 s | 13.2 s | 3.7 s | 26 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 200 ms | 0 % | 0 ms | 0.2 s | 2.8 s | 0.2 s | 5 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 200 ms | 0 % | 200 ms | 0.5 s | 3.2 s | 0.4 s | 7 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 200 ms | 10 % | 0 ms | 0.2 s | 2.8 s | 0.2 s | 16 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 200 ms | 10 % | 200 ms | 0.5 s | 3.2 s | 0.4 s | 18 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 800 ms | 0 % | 0 ms | 0.9 s | 4.0 s | 0.8 s | 13 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 800 ms | 0 % | 200 ms | 1.0 s | 4.4 s | 1.0 s | 16 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 800 ms | 10 % | 0 ms | 0.8 s | 4.0 s | 4.3 s | 23 s | 14 / 1 | 3 / 3 / 3 | 0 |
+| 800 ms | 10 % | 200 ms | 1.0 s | 14.8 s | 1.8 s | 53 s | 16 / 3 | 3 / 3 / 3 | 0 |
+| 3000 ms | 0 % | 0 ms | 3.0 s | 8.4 s | 3.0 s | 42 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 3000 ms | 0 % | 200 ms | 3.7 s | 8.8 s | 3.2 s | 45 s | 13 / 0 | 3 / 3 / 3 | 0 |
+| 3000 ms | 10 % | 0 ms | 13.5 s | 8.4 s | 3.0 s | 63 s | 15 / 2 | 3 / 3 / 3 | 0 |
+| 3000 ms | 10 % | 200 ms | 3.3 s | 19.2 s | 6.7 s | 75 s | 16 / 3 | 3 / 3 / 3 | 0 |
+
+The player's wait, measured on 2026-12-24 (one session a row, so a row with loss is one draw of the dice):
+- **Nothing was ever counted twice.** In every row the server stored three fights for three tickets and the phone heard all
+  three; a lost answer was resent with its idempotency key and found the stored fight. Nothing was left pending.
+- **Loss costs the backoff, not the round trip.** A lost call waits 0.5, then 1 s, before it is sent again, so at 10 % loss
+  a session took 16-26 s on a fast link against 4-7 s without, and 63-75 s at a 3 s round trip.
+- **A slow disk only shows with loss**: a write held 200 ms is felt where a lost answer makes the call go round again.
+- **A slow link and a 10 s limit never deliver the save.** At 64 kbit/s (8,000 bytes a second) the 200 KB save takes about
+  26 s to send. With the client's limit at 10 s every attempt is cut, and after four the call reads Offline (43 s); with 40 s
+  it arrives in 39 s:
+
+| Round trip | link | limit | the save | calls sent | session |
+|---|---|---|---|---|---|
+| 800 ms | 64 kbit/s | 10 s | Offline after 43 s | 16 calls sent | 54 s the session |
+| 800 ms | 64 kbit/s | 40 s | Ok after 39 s | 13 calls sent | 49 s the session |
+
+  The game's own transport (UnityWebRequest) is not on main yet; whoever writes it should set the save's limit by its size
+  (about 2 s a 16 KB at 64 kbit/s, plus the round trip), not one limit for every call.
+
 ## Decisions log
 
 - **01.** `WebApplication.CreateSlimBuilder` and no logging providers by default: nothing personal can reach a log line
