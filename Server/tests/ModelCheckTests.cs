@@ -104,15 +104,29 @@ public sealed class ModelCheckTests
 
     private static string Sha(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
 
+    // A "busy" answer (503: the write lock was not had within Server:StorePatienceMs, 300 ms here) did nothing, as its
+    // message says; the phone tries again, as the client does. Counted, since on a loaded machine a disk's stall can cause it.
+    public static int BusyRetries;
+
     private static async Task<(HttpStatusCode Status, string Body)> Call(World w, HttpMethod method, string path, string? token, object? body)
     {
-        using var request = new HttpRequestMessage(method, path);
-        if (token is not null)
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        if (body is not null)
-            request.Content = new StringContent(JsonSerializer.Serialize(body, body.GetType(), Json), Encoding.UTF8, "application/json");
-        using HttpResponseMessage reply = await w.Client!.SendAsync(request);
-        return (reply.StatusCode, await reply.Content.ReadAsStringAsync());
+        for (int attempt = 0; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(method, path);
+            if (token is not null)
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null)
+                request.Content = new StringContent(JsonSerializer.Serialize(body, body.GetType(), Json), Encoding.UTF8, "application/json");
+            using HttpResponseMessage reply = await w.Client!.SendAsync(request);
+            string text = await reply.Content.ReadAsStringAsync();
+            if (reply.StatusCode == HttpStatusCode.ServiceUnavailable && text.Contains("\"busy\"", StringComparison.Ordinal) && attempt < 10)
+            {
+                Interlocked.Increment(ref BusyRetries);
+                await Task.Delay(50);
+                continue;
+            }
+            return (reply.StatusCode, text);
+        }
     }
 
     private static T Read<T>(string body) => JsonSerializer.Deserialize<T>(body, Json)!;
@@ -430,7 +444,7 @@ public sealed class ModelCheckTests
         string file = Path.Combine(folder, $"model-{seed}.txt");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         Outcome o = await Run(seed, steps, line => File.AppendAllText(file, $"{watch.Elapsed.TotalMinutes:0.0} min {line}\n"));
-        File.AppendAllText(file, $"{watch.Elapsed.TotalMinutes:0.0} min done: {o.Steps} steps, difference: {o.Difference ?? "none"}\n" +
+        File.AppendAllText(file, $"{watch.Elapsed.TotalMinutes:0.0} min done: {o.Steps} steps, busy answers retried {BusyRetries}, difference: {o.Difference ?? "none"}\n" +
                                  string.Join(", ", o.Calls.OrderBy(c => c.Key).Select(c => $"{c.Key} {c.Value}")) + "\n");
         Assert.That(o.Difference, Is.Null);
     }
