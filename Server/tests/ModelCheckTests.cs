@@ -21,7 +21,7 @@ namespace Cryptforge.Server.Tests;
 // answer before it comes (its status and what it holds); the first answer that differs is the finding, with its seed and
 // step, and the same seed plays the same calls again.
 //
-//   MODEL_SEED (1), MODEL_STEPS (1,000,000), MODEL_OUT (E:/server-tmp/model) for the long run.
+//   MODEL_SEED (1), MODEL_STEPS (1,000,000), MODEL_OUT (default: the test folder's "model") for the long run.
 public sealed class ModelCheckTests
 {
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
@@ -450,7 +450,7 @@ public sealed class ModelCheckTests
     {
         int seed = int.TryParse(Environment.GetEnvironmentVariable("MODEL_SEED"), out int s) ? s : 1;
         int steps = int.TryParse(Environment.GetEnvironmentVariable("MODEL_STEPS"), out int n) ? n : 1_000_000;
-        string folder = Environment.GetEnvironmentVariable("MODEL_OUT") ?? "E:/server-tmp/model";
+        string folder = Environment.GetEnvironmentVariable("MODEL_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "model");
         Directory.CreateDirectory(folder);
         string file = Path.Combine(folder, $"model-{seed}.txt");
         var watch = System.Diagnostics.Stopwatch.StartNew();
