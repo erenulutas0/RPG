@@ -1,0 +1,4 @@
+# Findings of Tools/Hygiene/hygiene.py that are meant to be there: "path<TAB>check", one a line, each with its reason above.
+# A changed file is judged on the lines it adds, so a line already on main fails nothing: this list is for new lines only,
+# and it is empty. (Two test files hold fake secrets on purpose, ReleaseBuildTests.cs and ReviewSeventyTests.cs; their
+# lines are older than the check.)
