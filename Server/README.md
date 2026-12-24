@@ -127,6 +127,9 @@ the file's high-water mark plus the WAL:
 
 ## Runbook
 
+The machine itself, from an empty Linux machine (service, proxy and certificate, daily backup, alarms, log limits, updates):
+`Server/deploy/README.md`; its cost and the law on where the data lies: docs/116.
+
 Every command runs against the database without starting the server (`--db <path>`, or `Server__Database`, or
 `.data/arena.db` in the current folder). Stop the server before a restore; everything else can run beside it.
 

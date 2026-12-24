@@ -1,0 +1,13 @@
+# /etc/systemd/system/cryptforge-arena-backup.timer - once a day, away from midnight UTC, when the day's tickets reset
+# and the most fights come (Server/deploy/README.md).
+[Unit]
+Description=Cryptforge arena daily backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=15min
+# A machine that was off at 03:30 backs up when it comes back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

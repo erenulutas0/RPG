@@ -1,0 +1,10 @@
+# /etc/systemd/system/cryptforge-arena-watch.timer - the alarms' checks every five minutes (Server/deploy/README.md).
+[Unit]
+Description=Cryptforge arena watch
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
