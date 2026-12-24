@@ -15,3 +15,5 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+# The last counters it read (arena-watch.sh STATE).
+ReadWritePaths=/var/lib/cryptforge

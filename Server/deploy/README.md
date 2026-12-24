@@ -5,7 +5,8 @@ asked for. `DeployFilesTests` reads every file below against the server they wil
 that agree from file to file, a stop that waits longer than the server's own, scripts that parse). What it costs and where
 the data may lie: docs/116.
 
-Assumed: one machine (2 cores, 4 GB, 40 GB disk is plenty up to 10,000 players a day, docs/116), Ubuntu 24.04 LTS, a
+Assumed: one machine (2 cores, 4 GB; a disk of the database's size times `KEEP_DAYS` + 3 for the local backups and the WAL,
+plus 10 GB: 40 GB to about 1,000 players a day, 160 GB at 10,000, by docs/116's 2.2 MB a daily player), Ubuntu 24.04 LTS, a
 name whose DNS points at it.
 
 ## The files
@@ -16,7 +17,7 @@ name whose DNS points at it.
 | `arena.env` | `/etc/cryptforge/arena.env` (root:cryptforge, 640) | The settings: Production, the server on 127.0.0.1:5080 only, the database's path, the JSON log, `/metricz` on 127.0.0.1:9180, the proxy trusted, the stop's seconds |
 | `cryptforge-arena.service` | `/etc/systemd/system/` | The server as user `cryptforge`, restarted on failure (at most 5 starts in 5 minutes), stopped by SIGTERM with 60 s for its 30 s stop, writing only `/var/lib/cryptforge` |
 | `Caddyfile` | `/etc/caddy/Caddyfile` | The proxy: HTTPS with a certificate Caddy gets and renews itself, gzip, bodies up to 2 MB, no access log |
-| `arena-backup.sh` | `/opt/cryptforge/bin/` | The daily backup (`admin backup`), 14 days kept, the newest restored into a scratch database and read on Sundays, an optional copy off the machine (`BACKUP_COPY`) |
+| `arena-backup.sh` | `/opt/cryptforge/bin/` | The daily backup (`admin backup`), 3 days kept (`KEEP_DAYS`; with the copies taken before updates, about 5 files), the newest restored into a scratch database and read on Sundays, an optional copy off the machine (`BACKUP_COPY`) |
 | `cryptforge-arena-backup.service`, `cryptforge-arena-backup.timer` | `/etc/systemd/system/` | The backup at 03:30 UTC (away from the tickets' midnight), caught up after the machine was off |
 | `arena-watch.sh` | `/opt/cryptforge/bin/` | The alarms: `/healthz`, `/readyz`, free disk (15 %), the database against 85 % of its ceiling, `storage_full`, failed jobs, the newest backup's age (26 h), the clock's synchronisation, the certificate's days left (`CERT_NAME`) |
 | `cryptforge-arena-watch.service`, `cryptforge-arena-watch.timer` | `/etc/systemd/system/` | The watch every 5 minutes |
@@ -29,16 +30,18 @@ name whose DNS points at it.
 
 1. **The machine.** Ubuntu 24.04 LTS, updated; `unattended-upgrades` on for security updates; the clock on NTP
    (`timedatectl set-ntp true`): the arena's days, weeks, seasons and retention read it.
-2. **The firewall.** `ufw allow 22,80,443/tcp`, `ufw enable`. Nothing else listens on a public address: the server is on
+2. **The firewall.** `ufw allow 22,80,443/tcp`, `ufw allow 443/udp` (Caddy's HTTP/3), `ufw enable`. Nothing else listens on a public address: the server is on
    127.0.0.1:5080 and `/metricz` on 127.0.0.1:9180.
-3. **The runtime.** The ASP.NET Core runtime the server targets (`Server/src/Host`: net9.0) from the distribution's or
-   Microsoft's package source. See docs/116 for .NET 9's end of support: the server should move to .NET 10 before a release.
-4. **The user and folders.** `useradd --system --home /var/lib/cryptforge --shell /usr/sbin/nologin cryptforge`;
-   `/var/lib/cryptforge` owned by it (700); `/opt/cryptforge/{releases,bin}` and `/etc/cryptforge` owned by root.
+3. **The runtime.** The ASP.NET Core runtime the server targets. **On Ubuntu 24.04 that cannot be .NET 9**: neither Ubuntu's
+   own feed (8.0 and 10.0) nor Microsoft's has it; only the unsupported `ppa:dotnet/backports` does, and .NET 9's support ended
+   on 2026-11-10 (docs/116). So the server moves to net10.0 first, then `apt install aspnetcore-runtime-10.0` from Ubuntu's feed.
+4. **The user and folders.** `useradd --system --user-group --home /var/lib/cryptforge --shell /usr/sbin/nologin cryptforge`;
+   `install -d -o cryptforge -g cryptforge -m 700 /var/lib/cryptforge /var/lib/cryptforge/backups`;
+   `install -d -m 755 /opt/cryptforge/releases /opt/cryptforge/bin /etc/cryptforge`.
 5. **The release.** `Server/deploy/publish.sh` on a computer with the SDK; copy the tarball over; unpack it under
-   `/opt/cryptforge/releases/`; link `/opt/cryptforge/current` to it; `install -m 755` its `*.sh` into `/opt/cryptforge/bin/`.
+   `/opt/cryptforge/releases/` as root with `tar --no-same-owner` (root owns the code, not the build's user); link `/opt/cryptforge/current` to it; `install -m 755` its `arena-*.sh` into `/opt/cryptforge/bin/`.
    (Every later release: `arena-update.sh <tarball>`.)
-6. **The settings.** `arena.env` to `/etc/cryptforge/`. Optional beside it: `backup.env` (`BACKUP_COPY`, `KEEP_DAYS`),
+6. **The settings.** `arena.env` to `/etc/cryptforge/`, `chown root:cryptforge` and `chmod 640` it. Optional beside it: `backup.env` (`BACKUP_COPY`, `KEEP_DAYS`),
    `watch.env` (`CERT_NAME`, `MIN_FREE_PERCENT`), `alarm.env` (`ALARM_URL`).
 7. **The units.** The six unit files to `/etc/systemd/system/`, the journal's limits to `/etc/systemd/journald.conf.d/`;
    `systemctl daemon-reload`, `systemctl restart systemd-journald`,

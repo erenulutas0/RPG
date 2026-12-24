@@ -18,19 +18,26 @@ db=$(grep '^Server__Database=' /etc/cryptforge/arena.env | cut -d= -f2)
 
 previous=""
 [ -e "$base/current" ] && previous=$(readlink -f "$base/current")
-mkdir -p "$releases" "$backups" "$base/bin"
+mkdir -p "$releases" "$base/bin"
+# The backups' folder is the service user's: made here as root, the daily backup could not write it (task 99's review).
+install -d -o cryptforge -g cryptforge -m 700 "$backups"
 
 before="$backups/before-$name-$(date -u +%Y%m%dT%H%M%SZ).db"
 if [ -n "$previous" ]; then
-  sudo -u cryptforge dotnet "$previous/Cryptforge.Server.Host.dll" admin backup "$before" --db "$db"
+  sudo -u cryptforge HOME=/var/lib/cryptforge dotnet "$previous/Cryptforge.Server.Host.dll" admin backup "$before" --db "$db"
 fi
 
-tar -C "$releases" -xzf "$tarball"
-install -m 755 "$releases/$name/"*.sh "$base/bin/"
+# Root owns the release whoever built it (tar as root keeps the archive's owners otherwise).
+tar --no-same-owner -C "$releases" -xzf "$tarball"
+install -m 755 "$releases/$name/"arena-*.sh "$base/bin/"
+
+# A build that refused to start several times leaves the unit at its start limit, which refuses a start by hand too:
+# reset it before each start (task 99's review).
+start() { systemctl reset-failed cryptforge-arena 2>/dev/null || true; systemctl start cryptforge-arena; }
 
 systemctl stop cryptforge-arena
 ln -sfn "$releases/$name" "$base/current"
-systemctl start cryptforge-arena
+start || true
 
 for _ in $(seq 1 60); do
   if curl -fsS --max-time 2 http://127.0.0.1:5080/readyz > /dev/null 2>&1; then
@@ -45,7 +52,7 @@ journalctl -u cryptforge-arena -n 30 --no-pager >&2 || true
 systemctl stop cryptforge-arena || true
 if [ -n "$previous" ]; then
   ln -sfn "$previous" "$base/current"
-  systemctl start cryptforge-arena
+  start || echo "The old build did not start either: see journalctl -u cryptforge-arena." >&2
   echo "If the old build refuses the database (a schema newer than its own), stop it and restore the backup taken first:" >&2
   echo "  sudo -u cryptforge dotnet $previous/Cryptforge.Server.Host.dll admin restore $before --db $db" >&2
 fi
