@@ -3,4 +3,3 @@
 #
 # Since c007611f: the folder's .meta is committed, the folder is not (git keeps no empty folder), so a fresh clone has an
 # orphan .meta; Tools/Verify-Project.ps1 throws on it too ("Orphan metadata"). Either delete the .meta or put a file in it.
-orphan metadata: Assets/_Project/Editor.meta
