@@ -525,17 +525,38 @@ The player's wait, measured on 2026-12-24 (one session a row, so a row with loss
 - **Loss costs the backoff, not the round trip.** A lost call waits 0.5, then 1 s, before it is sent again, so at 10 % loss
   a session took 16-26 s on a fast link against 4-7 s without, and 63-75 s at a 3 s round trip.
 - **A slow disk only shows with loss**: a write held 200 ms is felt where a lost answer makes the call go round again.
-- **A slow link and a 10 s limit never deliver the save.** At 64 kbit/s (8,000 bytes a second) the 200 KB save takes about
-  26 s to send. With the client's limit at 10 s every attempt is cut, and after four the call reads Offline (43 s); with 40 s
-  it arrives in 39 s:
+- **On a slow link the server's own limit cuts the save.** At 64 kbit/s (8,000 bytes a second) a 200 KB save takes about
+  26 s to send. The host gives a request `Server:Limits:RequestSeconds` (15 s) from its headers to its answer, the body's
+  reading included, so a body that comes in slowly is cut at 15 s whatever the phone waits: four attempts, Offline after
+  67-68 s, 800 KB of the phone's data spent. With the body held and sent whole (the network's delay alone) or with the
+  server's limit at 60 s, it arrives:
 
-| Round trip | link | limit | the save | calls sent | session |
-|---|---|---|---|---|---|
-| 800 ms | 64 kbit/s | 10 s | Offline after 43 s | 16 calls sent | 54 s the session |
-| 800 ms | 64 kbit/s | 40 s | Ok after 39 s | 13 calls sent | 49 s the session |
+| Round trip | link | the body | phone's limit | server's limit | the save | calls sent | session |
+|---|---|---|---|---|---|---|---|
+| 800 ms | 64 kbit/s | held, then sent whole | 10 s | 15 s | Offline after 44 s | 16 calls sent | 55 s the session |
+| 800 ms | 64 kbit/s | held, then sent whole | 40 s | 15 s | Ok after 39 s | 13 calls sent | 50 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 40 s | 15 s | Offline after 67 s | 16 calls sent | 78 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 60 s | 15 s | Offline after 68 s | 16 calls sent | 78 s the session |
+| 800 ms | 64 kbit/s | streamed to the server | 60 s | 60 s | Ok after 48 s | 13 calls sent | 59 s the session |
 
-  The game's own transport (UnityWebRequest) is not on main yet; whoever writes it should set the save's limit by its size
-  (about 2 s a 16 KB at 64 kbit/s, plus the round trip), not one limit for every call.
+  The cut falls at about the save's size over 15 s: a 16 KB save (the load test's) passes down to about 9 kbit/s, a 200 KB
+  one needs about 110 kbit/s, the largest the server takes (`SaveBackup.MaxBytes`, 512 KB) about 280 kbit/s. Not changed
+  here: the save's endpoint could take its own longer limit (Kestrel's minimum body rate, 240 bytes a second after 5 s,
+  still drops a caller that sends nothing), and the game's transport (UnityWebRequest, not on main yet) should give the
+  save a limit by its size, not one limit for every call.
+
+### Each limit's reason
+
+As read on 2026-12-24 against the measurements above (the reasons are this reading's, not the original choice's):
+
+| Limit | Value | Why this value |
+|---|---|---|
+| The client's attempts (`ClientOptions.MaxAttempts`) | 4 | A lost call at 10 % loss arrives within four tries 9,999 times in 10,000; each try past that only spends the phone's data |
+| The first wait (`FirstDelay`), doubled each try, jittered half to whole | 0.5 s | Long enough that a busy server's queue moves (a fight is 2-8 ms), short enough that a lost packet costs the player under a second |
+| The longest wait (`MaxDelay`) | 8 s | A `Retry-After` past it is not waited out: the game says "no connection" rather than freeze for longer |
+| The phone's call limit (HttpClient, the test's) | 10 s | Above the server's 99th percentile under load (README "Load") and an 800 ms round trip, below a player's patience; the save is the exception above |
+| The server's request limit (`RequestSeconds`) | 15 s | Above the phone's 10 s, so the phone gives up first and resends with the same key; too short for a big save on a slow link (above) |
+| The store's patience (`StorePatienceMs`) | 10 s (300 ms in tests) | A write waiting longer is answered 503 `busy` with `Retry-After`, which the client backs off from. At 10 s it equals the phone's limit, so a phone gives up as the answer comes; harmless (the resend carries the same key) but a patience of 8 s would let the phone hear `busy` |
 
 ## Decisions log
 

@@ -72,8 +72,22 @@ public sealed class SlowNetTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             Interlocked.Increment(ref Sent);
-            long up = request.Content != null ? (await request.Content.ReadAsByteArrayAsync(cancellation)).Length : 0;
-            await Task.Delay(RoundTripMs / 2 + (int)(1000 * up / BytesPerSecond), cancellation);
+            if (StreamBodies && request.Content != null)
+            {
+                // The body reaches the server as slowly as it leaves the phone: the server's own limits see it.
+                byte[] bytes = await request.Content.ReadAsByteArrayAsync(cancellation);
+                var slow = new SlowBody(bytes, BytesPerSecond);
+                foreach (var h in request.Content.Headers)
+                    if (!h.Key.Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
+                        slow.Headers.TryAddWithoutValidation(h.Key, h.Value);
+                request.Content = slow;
+                await Task.Delay(RoundTripMs / 2, cancellation);
+            }
+            else
+            {
+                long up = request.Content != null ? (await request.Content.ReadAsByteArrayAsync(cancellation)).Length : 0;
+                await Task.Delay(RoundTripMs / 2 + (int)(1000 * up / BytesPerSecond), cancellation);
+            }
             if (Roll() < LoseRequest)
             {
                 Interlocked.Increment(ref Lost);
@@ -95,6 +109,43 @@ public sealed class SlowNetTests
                 copy.Content.Headers.TryAddWithoutValidation(h.Key, h.Value);
             response.Dispose();
             return copy;
+        }
+
+        // When set, a request's body is written to the server's socket a kilobyte at a time at the bandwidth, instead of being
+        // held and then sent whole (the server then sees only the delay, never a slow body).
+        public bool StreamBodies;
+    }
+
+    // A body that writes itself a kilobyte at a time, each after the time the bandwidth gives it.
+    private sealed class SlowBody : HttpContent
+    {
+        private readonly byte[] _bytes;
+        private readonly int _bytesPerSecond;
+
+        public SlowBody(byte[] bytes, int bytesPerSecond)
+        {
+            _bytes = bytes;
+            _bytesPerSecond = bytesPerSecond;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context, CancellationToken cancellation)
+        {
+            for (int at = 0; at < _bytes.Length; at += 1024)
+            {
+                int n = Math.Min(1024, _bytes.Length - at);
+                await Task.Delay((int)(1000L * n / _bytesPerSecond), cancellation);
+                await stream.WriteAsync(_bytes.AsMemory(at, n), cancellation);
+                await stream.FlushAsync(cancellation);
+            }
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = _bytes.Length;
+            return true;
         }
     }
 
@@ -129,15 +180,18 @@ public sealed class SlowNetTests
     }
 
     // One player's session over the given network and disk; the client's HttpClient gives up on a call after timeoutSeconds.
-    public static async Task<Session> Play(int roundTripMs, double loss, int diskMs, int timeoutSeconds = 10, int bytesPerSecond = 125_000, int seed = 1)
+    public static async Task<Session> Play(int roundTripMs, double loss, int diskMs, int timeoutSeconds = 10, int bytesPerSecond = 125_000, int seed = 1,
+        bool streamBodies = false, int serverRequestSeconds = 0)
     {
         await using TestHost host = await TestHost.Start("Production", b =>
         {
             b.Configuration["Server:LeagueCloser"] = "false";
+            if (serverRequestSeconds > 0)
+                b.Configuration["Server:Limits:RequestSeconds"] = serverRequestSeconds.ToString(CultureInfo.InvariantCulture);
             b.Services.AddSingleton<IStore>(services =>
                 new SlowStore(SqliteStore.OpenAndMigrate(services.GetRequiredService<IConfiguration>()["Server:Database"]!), diskMs));
         });
-        var net = new Net(seed) { RoundTripMs = roundTripMs, BytesPerSecond = bytesPerSecond, LoseRequest = loss / 2, LoseAnswer = loss / 2 };
+        var net = new Net(seed) { RoundTripMs = roundTripMs, BytesPerSecond = bytesPerSecond, LoseRequest = loss / 2, LoseAnswer = loss / 2, StreamBodies = streamBodies };
         using var http = new HttpClient(net) { BaseAddress = host.Client.BaseAddress, Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
         var store = new MemoryStore();
         var client = new ArenaClient(new HttpClientTransport(http), new TextJson(), new RealWaits(host.Clock), store);
@@ -147,7 +201,7 @@ public sealed class SlowNetTests
         {
             var watch = Stopwatch.StartNew();
             CallResult<T> result = await call();
-            session.Calls.Add((name, watch.Elapsed.TotalSeconds, result.Outcome.ToString()));
+            session.Calls.Add((name, watch.Elapsed.TotalSeconds, result.Outcome + (string.IsNullOrEmpty(result.ErrorCode) ? "" : " " + result.ErrorCode)));
             return result;
         }
 
@@ -216,11 +270,11 @@ public sealed class SlowNetTests
     public async Task TheSaveOnASlowLink()
     {
         var lines = new StringBuilder();
-        foreach (int timeout in new[] { 10, 40 })
+        foreach ((int timeout, bool stream, int server) in new[] { (10, false, 15), (40, false, 15), (40, true, 15), (60, true, 15), (60, true, 60) })
         {
-            Session s = await Play(800, 0, 0, timeoutSeconds: timeout, bytesPerSecond: 8000, seed: 9);
+            Session s = await Play(800, 0, 0, timeoutSeconds: timeout, bytesPerSecond: 8000, seed: 9, streamBodies: stream, serverRequestSeconds: server);
             var save = s.Calls.First(c => c.Call == "save 200 KB");
-            lines.Append(CultureInfo.InvariantCulture, $"| 800 ms | 64 kbit/s | {timeout} s | {save.Outcome} after {save.Seconds:0} s | {s.Sent} calls sent | {s.Calls.Sum(c => c.Seconds):0} s the session |\n");
+            lines.Append(CultureInfo.InvariantCulture, $"| 800 ms | 64 kbit/s | {(stream ? "streamed to the server" : "held, then sent whole")} | {timeout} s | {server} s | {save.Outcome} after {save.Seconds:0} s | {s.Sent} calls sent | {s.Calls.Sum(c => c.Seconds):0} s the session |\n");
         }
         string folder = Environment.GetEnvironmentVariable("SLOW_OUT") ?? Path.Combine(TestContext.CurrentContext.TestDirectory, "slow");
         Directory.CreateDirectory(folder);
