@@ -69,7 +69,7 @@ public sealed class ModelCheckTests
                 b.Configuration["Server:RetentionJob"] = "false";
                 ServerSettings.LiftCallerLimits(b.Configuration);
                 // The day's uploads as a phone meets them (the lift above raises them for every other test).
-                b.Configuration["Server:Limits:UploadsPerDay"] = "20";
+                b.Configuration["Server:Limits:UploadsPerDay"] = Quota.ToString(CultureInfo.InvariantCulture);
                 b.WebHost.UseUrls("http://127.0.0.1:0");
                 b.Services.AddSingleton<TimeProvider>(Clock);
             });
@@ -109,6 +109,10 @@ public sealed class ModelCheckTests
     // A "busy" answer (503: the write lock was not had within Server:StorePatienceMs, 300 ms here) did nothing, as its
     // message says; the phone tries again, as the client does. Counted, since on a loaded machine a disk's stall can cause it.
     public static int BusyRetries;
+
+    // The day's upload quota in this host (Server:Limits:UploadsPerDay; 20 in production). A UTC day here is about 190 steps, a
+    // player's one or two uploads: at 20 the 429 and the day's reset never came (task 98's review); at 3 they come often.
+    private const int Quota = 3;
 
     private static async Task<(HttpStatusCode Status, string Body)> Call(World w, HttpMethod method, string path, string? token, object? body)
     {
@@ -293,9 +297,10 @@ public sealed class ModelCheckTests
                 long expectedRevision;
                 if (baseRevision == current)
                 {
-                    if (p.UploadsOn.GetValueOrDefault(day) >= 20)
+                    if (p.UploadsOn.GetValueOrDefault(day) >= Quota)
                     {
                         expected = HttpStatusCode.TooManyRequests;
+                        Count(outcome, "upload refused by the day's quota (429)");
                         expectedRevision = current;
                     }
                     else
@@ -391,6 +396,7 @@ public sealed class ModelCheckTests
                 if (should)
                 {
                     p.Deleted = true;
+                    Count(outcome, "deleted (204)");
                     p.Saves.Clear();
                 }
             }
