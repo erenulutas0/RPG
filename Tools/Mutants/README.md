@@ -312,3 +312,26 @@ always read); `ArenaResolver.cs:120:65` and `126:31` (a hero has exactly three s
 (37 cases: docs/76's table number by number, the engine's edges) and `MutantsResumeTests.cs` (11: a damaged checkpoint is refused at
 each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** the other 544 mutants of `DuelCore.cs`,
 Core's sample up to 60, Analytics' last 3, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.
+
+## Task 90 (LIST-6): all of Server/src/Rules (2026-12-24)
+
+Every mutant, not a sample: 611 (seed 67), the rules' own test classes as the filter. 585 built, 512 killed, 73 survived.
+
+| File | Killed | Survived | No build | Of the survivors, killed by `MutantsRules90Tests` |
+|---|---|---|---|---|
+| `AbuseSignals.cs` | 22 | 2 | 1 | 0 (an ordered pair of equal ids) |
+| `Accounts.cs` | 37 | 0 | 7 | - |
+| `CoreIdentity.cs` | 24 | 7 | 0 | 0 (the identity's sample duels and the development duel) |
+| `EventLogCodec.cs` | 155 | 13 | 5 | 5 (the count, the third side, the first wide event, inflating one byte) |
+| `Glicko2.cs` | 106 | 22 | 0 | 1 (a new player is the paper's); the solver's 21 reach the same root |
+| `Leagues.cs` | 103 | 8 | 12 | 2 (one league up, not below the lowest) |
+| `Matchmaking.cs` | 10 | 3 | 1 | 0 (the count of tries) |
+| `RankedBuilds.cs` | 8 | 7 | 0 | 4 (another hero's skill or weapon, an unknown line) |
+| `SaveBackup.cs`, `ServerRules.cs` | 16 | 0 | 0 | - |
+| `Storage.cs` | 0 | 3 | 0 | 0 (record defaults every caller sets) |
+| `Tickets.cs` | 0 | 4 | 0 | 4 (five a day, never below none, the next midnight) |
+| `VersionGate.cs` | 29 | 4 | 0 | 1; `HandshakeTests` (outside the filter) kill three more, the fourth is equivalent |
+
+Each mutant a test is said to kill was applied by hand and the test failed on it. The equivalent survivors, with why, are
+in the head of `Server/tests/MutantsRules90Tests.cs`. A later run should add `HandshakeTests`, `DefenceTicketTests`,
+`OfferTests`, `LeagueTests`, `HostTests`, `StoreTests` and `SupportTests` to the filter.
