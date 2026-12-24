@@ -12,14 +12,18 @@ namespace Cryptforge.Server.Host;
 // by a hash of its token; neither key is stored or logged. A limit answers 429 "rate_limited" with Retry-After.
 // Configuration "Server:Limits:*" (per minute unless named):
 //   PerAddress 300, PerToken 120, AccountsPerAddressPerHour 10 (an IPv6 caller by its /64), AccountsPerNetworkPerHour 150
-//   (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB.
+//   (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB; for the save's own path SaveSeconds
+//   240, SavesAtOnce 256 and SavesAtOncePerAddress 32 (SaveSlots, LIST-7 task 112).
 public static class Limits
 {
     public const string Accounts = "accounts";
     public const string Sessions = "sessions";
+    // The save's own time limit, upload and download (LIST-7 task 112): the only bodies that take minutes on a slow link.
+    public const string Saves = "saves";
 
     public sealed record Settings(int PerAddress, int PerToken, int AccountsPerAddressPerHour, int SessionsPerAddress,
-        int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay, int AccountsPerNetworkPerHour = 150)
+        int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay, int AccountsPerNetworkPerHour = 150,
+        int SaveSeconds = 240, int SavesAtOnce = 256, int SavesAtOncePerAddress = 32)
     {
         public static Settings From(IConfiguration configuration)
         {
@@ -27,7 +31,9 @@ public static class Limits
                 int.TryParse(configuration["Server:Limits:" + key], NumberStyles.None, CultureInfo.InvariantCulture, out int v) && v > 0 ? v : fallback;
             return new Settings(Int("PerAddress", 300), Int("PerToken", 120), Int("AccountsPerAddressPerHour", 10),
                 Int("SessionsPerAddress", 20), Int("RequestSeconds", 15), Int("MaxBodyBytes", 1024 * 1024), Int("MaxDatabaseMb", 20_480),
-                Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay), Int("AccountsPerNetworkPerHour", 150));
+                Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay), Int("AccountsPerNetworkPerHour", 150),
+                // Never shorter than any other request's.
+                Math.Max(Int("SaveSeconds", 240), Int("RequestSeconds", 15)), Int("SavesAtOnce", 256), Int("SavesAtOncePerAddress", 32));
         }
     }
 
@@ -42,13 +48,19 @@ public static class Limits
             kestrel.Limits.MaxRequestHeadersTotalSize = 16 * 1024;
             kestrel.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
         });
-        builder.Services.AddRequestTimeouts(options => options.DefaultPolicy = new RequestTimeoutPolicy
+        builder.Services.AddRequestTimeouts(options =>
         {
-            Timeout = TimeSpan.FromSeconds(limits().RequestSeconds),
-            TimeoutStatusCode = StatusCodes.Status503ServiceUnavailable,
-            // Every error is an ErrorReply; the framework's own answer has no body.
-            WriteTimeoutResponse = context => ApiErrors.Write(context, ErrorCodes.Busy, "The request took too long; try again shortly."),
+            RequestTimeoutPolicy After(int seconds) => new()
+            {
+                Timeout = TimeSpan.FromSeconds(seconds),
+                TimeoutStatusCode = StatusCodes.Status503ServiceUnavailable,
+                // Every error is an ErrorReply; the framework's own answer has no body.
+                WriteTimeoutResponse = context => ApiErrors.Write(context, ErrorCodes.Busy, "The request took too long; try again shortly."),
+            };
+            options.DefaultPolicy = After(limits().RequestSeconds);
+            options.AddPolicy(Saves, After(limits().SaveSeconds));
         });
+        builder.Services.AddSingleton(_ => new SaveSlots(limits().SavesAtOnce, limits().SavesAtOncePerAddress));
         builder.Services.AddRateLimiter(options =>
         {
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
@@ -97,7 +109,7 @@ public static class Limits
 
     // The caller's address: the connection's, or - only when the connection comes from a listed proxy - the last hop of
     // X-Forwarded-For that is not a listed proxy (task 19, THREATS.md T20).
-    private static string Address(HttpContext context, int ipv6PrefixBits = 64) =>
+    internal static string Address(HttpContext context, int ipv6PrefixBits = 64) =>
         AddressKey(ClientAddress(context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"],
             context.RequestServices.GetService<TrustedProxies>() ?? TrustedProxies.None), ipv6PrefixBits);
 
@@ -166,6 +178,78 @@ public static class Limits
         if (string.IsNullOrEmpty(header))
             return null;
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(header)))[..16];
+    }
+}
+
+// LIST-7 task 112: a save may take minutes, so the saves on their way at once are counted - each holds a connection and up to
+// 0.7 MB - overall, by address and by player. A player holds two: the one a lost connection left behind, and its resend.
+// Kept in memory only, like the rate limits.
+public sealed class SaveSlots
+{
+    public const int PerPlayer = 2;
+
+    private readonly int _most;
+    private readonly int _mostPerAddress;
+    private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
+    private int _all;
+
+    public SaveSlots(int most, int mostPerAddress)
+    {
+        _most = most;
+        _mostPerAddress = mostPerAddress;
+    }
+
+    public int InUse
+    {
+        get
+        {
+            lock (_held)
+                return _all;
+        }
+    }
+
+    // Null when there is no room; otherwise the slot, given back by its Dispose.
+    public IDisposable? TryTake(string playerId, string address)
+    {
+        string player = "p:" + playerId, from = "a:" + address;
+        lock (_held)
+        {
+            if (_all >= _most || _held.GetValueOrDefault(player) >= PerPlayer || _held.GetValueOrDefault(from) >= _mostPerAddress)
+                return null;
+            _all++;
+            _held[player] = _held.GetValueOrDefault(player) + 1;
+            _held[from] = _held.GetValueOrDefault(from) + 1;
+        }
+        return new Slot(this, player, from);
+    }
+
+    private void Give(string player, string from)
+    {
+        lock (_held)
+        {
+            _all--;
+            foreach (string key in new[] { player, from })
+            {
+                if (--_held[key] == 0)
+                    _held.Remove(key);
+            }
+        }
+    }
+
+    private sealed class Slot : IDisposable
+    {
+        private SaveSlots? _slots;
+        private readonly string _player;
+        private readonly string _from;
+
+        public Slot(SaveSlots slots, string player, string from)
+        {
+            _slots = slots;
+            _player = player;
+            _from = from;
+        }
+
+        public void Dispose() => Interlocked.Exchange(ref _slots, null)?.Give(_player, _from);
     }
 }
 

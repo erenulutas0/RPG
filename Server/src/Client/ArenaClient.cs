@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.IO;
+using System.IO.Compression;
 using System.Threading;
 using System.Threading.Tasks;
 using Cryptforge.Server.Contracts;
@@ -46,6 +48,10 @@ namespace Cryptforge.Server.Client
         public TimeSpan MaxDelay = TimeSpan.FromSeconds(8);
         // A token is renewed when it has less than this left.
         public TimeSpan RenewBefore = TimeSpan.FromMinutes(5);
+        // A save's own time (LIST-7 task 112): ten seconds and its size at this rate - below 32 kbit/s, which is 4,000 bytes a
+        // second - and never past the server's own limit for it (Server:Limits:SaveSeconds, 240).
+        public int SaveBytesPerSecond = 3000;
+        public int MostSaveSeconds = 230;
         // A fresh Play Games server auth code, from the game's Play Games plugin: asked for each new token of an account
         // signed in with Play Games (StoredAccount.playGames). Null: such an account is SignedOut until the game gives one.
         public Func<CancellationToken, Task<string>> PlayGamesCode;
@@ -244,13 +250,49 @@ namespace Cryptforge.Server.Client
         // ---- Save backup ----
 
         // A 409 answers Refused with ErrorCode "save_conflict" and Conflict set; retrying the same bytes on the same base
-        // after a lost answer is safe (the server stores them once).
-        public Task<CallResult<SaveUploadReply>> UploadSave(long baseRevision, byte[] save, CancellationToken cancellation = default) =>
-            Call<SaveUploadReply>("PUT", "/v1/save", new SaveUploadRequest { baseRevision = baseRevision, data = Convert.ToBase64String(save) },
-                authed: true, retry: true, cancellation);
+        // after a lost answer is safe (the server stores them once). The save goes packed where that makes it smaller; a server
+        // that does not know packed answers 400 (its data is empty) and gets the plain bytes.
+        public async Task<CallResult<SaveUploadReply>> UploadSave(long baseRevision, byte[] save, CancellationToken cancellation = default)
+        {
+            byte[] packed = Pack(save);
+            if (packed != null)
+            {
+                CallResult<SaveUploadReply> sent = await Upload(new SaveUploadRequest
+                {
+                    baseRevision = baseRevision, packed = Convert.ToBase64String(packed), size = save.Length,
+                }, packed.Length, cancellation);
+                if (sent.Outcome != CallOutcome.Refused || sent.ErrorCode != ErrorCodes.BadRequest)
+                    return sent;
+            }
+            return await Upload(new SaveUploadRequest { baseRevision = baseRevision, data = Convert.ToBase64String(save) }, save.Length, cancellation);
+        }
 
+        private Task<CallResult<SaveUploadReply>> Upload(SaveUploadRequest request, int bytes, CancellationToken cancellation) =>
+            Call<SaveUploadReply>("PUT", "/v1/save", request, authed: true, retry: true, cancellation, seconds: SaveSeconds(bytes));
+
+        // The save's gzip, or null where it is no smaller, or the phone's runtime cannot make one.
+        private static byte[] Pack(byte[] save)
+        {
+            try
+            {
+                using var packed = new MemoryStream();
+                using (var gzip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true))
+                    gzip.Write(save, 0, save.Length);
+                return packed.Length < save.Length ? packed.ToArray() : null;
+            }
+            catch (Exception e) when (e is NotSupportedException || e is IOException || e is DllNotFoundException || e is EntryPointNotFoundException)
+            {
+                return null;
+            }
+        }
+
+        // The time a save of this many bytes may take, in base64 on the wire.
+        private int SaveSeconds(int bytes) =>
+            (int)Math.Min(_options.MostSaveSeconds, 10 + (bytes / 3 + 1) * 4L / Math.Max(1, _options.SaveBytesPerSecond));
+
+        // Its size is not known before it comes: it may take as long as the largest.
         public Task<CallResult<SaveDownloadReply>> DownloadSave(CancellationToken cancellation = default) =>
-            Call<SaveDownloadReply>("GET", "/v1/save", null, authed: true, retry: true, cancellation);
+            Call<SaveDownloadReply>("GET", "/v1/save", null, authed: true, retry: true, cancellation, seconds: _options.MostSaveSeconds);
 
         public Task<CallResult<SaveHistoryReply>> SaveHistory(CancellationToken cancellation = default) =>
             Call<SaveHistoryReply>("GET", "/v1/save/history", null, authed: true, retry: true, cancellation);
@@ -501,7 +543,7 @@ namespace Cryptforge.Server.Client
 
         // token: a session's token to send instead of the account's (CheckAccount's look at a Play Games account).
         private async Task<CallResult<T>> Call<T>(string method, string path, object body, bool authed, bool retry,
-            CancellationToken cancellation, string idempotencyKey = null, string token = null)
+            CancellationToken cancellation, string idempotencyKey = null, string token = null, int seconds = 0)
         {
             bool renewed = false;
             int attempts = 0;
@@ -509,7 +551,7 @@ namespace Cryptforge.Server.Client
             {
                 cancellation.ThrowIfCancellationRequested();
                 attempts++;
-                var request = new TransportRequest { Method = method, Path = path, Body = body == null ? null : WriteBody(body) };
+                var request = new TransportRequest { Method = method, Path = path, Body = body == null ? null : WriteBody(body), TimeoutSeconds = seconds };
                 if (idempotencyKey != null)
                     request.Headers["Idempotency-Key"] = idempotencyKey;
                 if (authed && token != null)
