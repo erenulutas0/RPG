@@ -25,18 +25,22 @@
 
 | Check | What fails it | Files |
 |---|---|---|
-| Keys | a private key; an AWS, GitHub, Slack, Google, Stripe or Anthropic token; a `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.mobileprovision`, `.ppk`, `id_rsa`-like or `.env` file; a quoted value of eight characters or more after `password`, `secret`, `api_key`, `access_token`, `auth_token`, `client_secret` (an example, a placeholder or one repeated character passes) | `hygiene.py` |
-| Home folders | `C:\Users\<name>`, `/home/<name>/`, `/Users/<name>/` (not `Public`, `Default`, `Shared`, the runner's, or a placeholder) | `hygiene.py` |
+| Keys | a private key; an AWS, GitHub, Slack, Google, Stripe or Anthropic token; a Slack or Discord webhook; a `.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.mobileprovision`, `.ppk`, `id_rsa`-like, `.env` (and `.env.local`-like, not `.env.example`), `credentials.json`, `.netrc`, `.npmrc` or `.pypirc` file; a quoted value of eight characters or more, no space, after a name that ends in `password`, `secret`, `api_key`, `secret_key`, `private_key`, `signing_key`, `access_token`, `auth_token`, `client_secret` (JSON's `"password": "..."` too); a connection string's `Password=...;`; in a settings file (`.env`, `.ini`, `.conf`...) such a name's unquoted value. An example, a placeholder, a template's slot (`${X}`, `%X%`, `{{x}}`) or one repeated character passes | `hygiene.py` |
+| Home folders | `C:\Users\<name>`, `/c/Users/<name>` (Git Bash), `/mnt/c/Users/<name>` (WSL), `/home/<name>`, `/Users/<name>/`, `\\wsl$\<distro>\home\<name>`; a name in any alphabet (not `Public`, `Default`, `Shared`, the runners', `ubuntu`, `deploy`, `you`, or a placeholder) | `hygiene.py` |
 | Size | a file over 10 MB | `hygiene.py` |
-| Verify-Project, without Unity | a file without its `.meta` or a `.meta` without its file, a folder without its `.meta`, an invalid or repeated GUID, a repeated or dangling id in the Gameplay scene, a serialized field its script no longer has, an `.asmdef` that is not JSON, the Gameplay scene missing from the build settings | `verify_static.py` |
+| Verify-Project, without Unity | a file without its `.meta` or a `.meta` without its file, a folder without its `.meta`, an invalid or repeated GUID, a GUID that is no file of the project, no built-in and no package's listed in `package-guids.txt`, a repeated or dangling id in the Gameplay scene, a serialized field its script no longer has, an `.asmdef` that is not JSON (a byte order mark is read past), the Gameplay scene missing from the build settings | `verify_static.py` |
 
-Text is judged on the lines a change adds (`git diff -U0`), so a line already on main fails nothing; size and file names on
-every added or modified file. A finding meant to be there goes in `allowed.txt` (path and check, with the reason); a
+Every commit of the change is read, not only its two ends: what one commit adds and a later one takes away stays in the
+public history. Text is judged on the lines each commit adds (`git log -p -U0`), so a line already on main fails nothing; size
+and file names on every file a commit adds or changes. A file git shows as binary (its bytes, or a `-diff` attribute) is
+read whole: as text when it holds no NUL byte, else its bytes for keys and home folders, in ASCII and UTF-16 (a path a
+tool wrote into a model or a library). The change as a whole is read as well, for what a merge itself added. A finding meant to be there goes in `allowed.txt` (path and check, with the reason); a
 Verify problem already on main in `known-verify.txt`. `test_hygiene.py` holds the check to each finding it must and must
 not make; its fakes are built at run time.
 
-`verify_static.py` does not judge a GUID that points outside the project: `Verify-Project.ps1` resolves those against
-Unity's package cache or the Editor's built-in packages, which a runner does not have (nine on main, counted).
+A GUID outside the project: `Verify-Project.ps1` resolves those against Unity's package cache, which a runner does not
+have; `verify_static.py` takes the nine on main (uGUI's, all in the Gameplay scene) from `package-guids.txt` and fails on
+any other, as a reference to a deleted file.
 
     python3 Tools/Hygiene/test_hygiene.py
     python3 Tools/Hygiene/hygiene.py origin/main HEAD      # what this branch adds
@@ -52,3 +56,26 @@ Unity's package cache or the Editor's built-in packages, which a runner does not
 - **Six files over 10 MB**, all `ArtDirection/2026-10-08/*/map-export.png` (10.2-10.4 MB).
 - **`Assets/_Project/Editor.meta` has no folder** (git keeps no empty folder): a fresh clone has an orphan `.meta`, and
   `Tools/Verify-Project.ps1` throws on it there too. Listed in `known-verify.txt`.
+
+## Task 98: a review of this check, and what changed (2026-12-24)
+
+A read-only review attacked the check as merged. Each break below was shown in a repository made for it, and is now one of
+`test_hygiene.py`'s cases (`AChange` builds such a repository at run time):
+
+| Break | Before | Now |
+|---|---|---|
+| A path with a space (`+++ b/My Notes.txt` and a tab) or outside ASCII (git's `"b/\303\226..."`) | its added lines were filed under another name, and nothing in it was judged | git's quoting read back; a file without a text diff is read whole |
+| A key added in one commit and taken out in the next | only the two ends were compared | every commit's added lines |
+| A push's run cancelled by the next push | the next run read only from its own start | push runs are never cancelled; a branch is read from where it left main, every push |
+| A push to main whose start is gone | the range was empty, green | the last commit as its first parent sees it, with a warning |
+| JSON `"password": "..."`, `DB_PASSWORD=`, `JwtSecret`, a value with `$` or `%`, a word like "contest" | passed | found |
+| `.env.local`, `credentials.json`, a webhook in `alarm.env` | passed | found |
+| `/c/Users/...`, `/mnt/c/Users/...`, `C:\Users\` and a name outside ASCII, `/home/name` at a line's end | passed | found |
+| A file with a NUL byte (a model, a library, UTF-16 text) | never read | its bytes read for keys and home folders |
+| A form feed or a lone CR in a line | Python's line count moved the key off git's added line | lines split as git splits them |
+| A `-diff` attribute in the same change | the text was shown as binary and not read | read whole |
+| `verify_static.py`: a prefab pointing at a deleted material | counted, never failed | fails unless its GUID is a listed package's |
+| An `.asmdef` saved with a byte order mark | "not JSON" | read past the mark |
+
+Not changed: a pull request runs its own `hygiene.py` and `allowed.txt`, so a change to `Tools/Hygiene/` must be read by
+its reviewer; an `allowed.txt` line hides every finding of its kind in its file; an LFS pointer is judged as the pointer.
