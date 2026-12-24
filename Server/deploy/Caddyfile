@@ -1,0 +1,19 @@
+# /etc/caddy/Caddyfile - the proxy in front of the arena server (Server/deploy/README.md).
+# Caddy gets and renews the certificate itself (ACME, Let's Encrypt or ZeroSSL; no account is opened by hand) once the
+# name's DNS points at this machine and ports 80 and 443 are open. Replace arena.example.org with the real name.
+# No access log: Caddy writes none unless a "log" directive asks, and the server's own log holds nothing personal.
+arena.example.org {
+	encode gzip
+	request_body {
+		# Above the server's Server:Limits:MaxBodyBytes (1 MB), so the server, not the proxy, answers a large body.
+		max_size 2MB
+	}
+	# /metricz is on its own loopback port (Server__MetricsPort), never proxied.
+	reverse_proxy 127.0.0.1:5080 {
+		# Caddy waits for an answer without limit by default; 30 s bounds it above the server's own 15 s request limit
+		# (Server:Limits:RequestSeconds), so the server, not the proxy, answers a slow request.
+		transport http {
+			response_header_timeout 30s
+		}
+	}
+}

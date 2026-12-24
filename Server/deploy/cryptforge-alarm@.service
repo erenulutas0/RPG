@@ -1,0 +1,10 @@
+# /etc/systemd/system/cryptforge-alarm@.service - an alarm for the unit named after the @ (Server/deploy/README.md).
+# It writes the failed unit's last lines to the journal at priority "crit", and, when ALARM_URL is set in
+# /etc/cryptforge/alarm.env, posts them there (a chat's incoming webhook, for example; none is set up here).
+[Unit]
+Description=Cryptforge alarm for %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cryptforge/alarm.env
+ExecStart=/opt/cryptforge/bin/arena-alarm.sh %i

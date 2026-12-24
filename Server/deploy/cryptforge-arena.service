@@ -1,0 +1,41 @@
+# /etc/systemd/system/cryptforge-arena.service - the arena server (Server/deploy/README.md).
+[Unit]
+Description=Cryptforge arena server
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# The arena's days, weeks and retention read the machine's clock (Server/README.md, the runbook).
+StartLimitIntervalSec=300
+StartLimitBurst=5
+OnFailure=cryptforge-alarm@%n.service
+
+[Service]
+Type=simple
+User=cryptforge
+Group=cryptforge
+EnvironmentFile=/etc/cryptforge/arena.env
+WorkingDirectory=/opt/cryptforge/current
+ExecStart=/usr/bin/dotnet /opt/cryptforge/current/Cryptforge.Server.Host.dll
+# A refused start (a newer schema, an unreadable setting) is not retried forever: StartLimitBurst above.
+Restart=on-failure
+RestartSec=5
+# SIGTERM is a graceful stop: requests in flight finish within Server:StopSeconds (30), then the WAL is folded.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+LimitNOFILE=65536
+# Hardening: the server writes only its database's folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/var/lib/cryptforge
+# .NET's own temporary files.
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=TMPDIR=/tmp
+
+[Install]
+WantedBy=multi-user.target

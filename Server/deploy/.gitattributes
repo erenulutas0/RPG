@@ -1,0 +1,2 @@
+# The machine is Linux: its scripts, units and settings keep LF line endings on every checkout (DeployFilesTests).
+* text eol=lf
