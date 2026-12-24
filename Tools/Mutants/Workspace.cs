@@ -392,6 +392,12 @@ public static class Copy
             string from = Path.Combine(source, part), to = Path.Combine(work, part);
             if (File.Exists(from))
             {
+                // A one-file part; a folder of that name left in the copy goes first.
+                if (Directory.Exists(to))
+                {
+                    deleted += Directory.GetFiles(to, "*", SearchOption.AllDirectories).Length;
+                    Directory.Delete(to, true);
+                }
                 files++;
                 if (!Same(from, to))
                 {
@@ -403,10 +409,9 @@ public static class Copy
             }
             if (File.Exists(to))
             {
-                // A one-file part the source no longer has.
+                // A one-file part the source no longer has, or a folder there now.
                 File.Delete(to);
                 deleted++;
-                continue;
             }
             var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Directory.Exists(from))

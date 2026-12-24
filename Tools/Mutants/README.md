@@ -315,3 +315,16 @@ always read); `ArenaResolver.cs:120:65` and `126:31` (a hero has exactly three s
 (37 cases: docs/76's table number by number, the engine's edges) and `MutantsResumeTests.cs` (11: a damaged checkpoint is refused at
 each number's edge, the last allowed value is not, the ledger banks once). **Not begun:** the other 544 mutants of `DuelCore.cs`,
 Core's sample up to 60, Analytics' last 3, Progression's core. A CombatChecks mutant compiles 576 files, so it wants a machine with room.
+
+## Task 90: Tools/TelemetryReport (2026-12-24)
+
+The report had grown to 657 mutants (task 70 sampled 83 of 183). First the tool could not run it at all: the report's copy
+held its own folder, the report now compiles the game's achievement rules and embeds docs/76, docs/83 and the strings, and
+two tests read the phones' sample pulls (`Copy.ReportParts`). Then 200 of 657 (seed 90, main fb3e1c234): 185 built, 87
+killed, **98 survived**, 74 of them in `Dashboard.cs`'s drawing. `Tools/TelemetryReport/Tests/MutantsReport90Tests.cs`
+(13 tests) kills the 24 that matter, each applied by hand: the tiles' shares as count over whole (and one of one, none of
+one), runs started counted from their own lines, the typical run as the middle one, the length chart drawn, every session
+counted once, a run left open before the next counted never closed (one interrupted is not), the funnel's first death a
+defeat and first climb a descent, a run of no active time, a phone with no line read no phone, the seventh day known on the
+day of the pull, and the Wilson interval on both sides of the simulated range. The rest are named in the file's head:
+the page's look, equivalents, and two small ones not killed. **Not begun:** the report's other 457.

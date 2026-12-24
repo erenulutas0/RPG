@@ -103,6 +103,23 @@ public sealed class WorkspaceTests
     }
 
     [Test]
+    public void APartThatChangedItsKindIsMended()
+    {
+        // The source holds a folder where the copy holds a file of its name, then a file where the copy holds the folder.
+        string source = Path.Combine(_root, "source"), work = Path.Combine(_root, "work");
+        string[] parts = { "docs/76.md" };
+        Write("source/docs/76.md/A.md", "a");
+        Write("work/docs/76.md", "an old file");
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(1, 1, 1)));
+        Assert.That(File.ReadAllText(Path.Combine(work, "docs", "76.md", "A.md")), Is.EqualTo("a"));
+
+        Directory.Delete(Path.Combine(source, "docs", "76.md"), true);
+        Write("source/docs/76.md", "a file again");
+        Assert.That(Copy.Prepare(source, work, false, parts), Is.EqualTo(new Copy.Sync(1, 1, 1)));
+        Assert.That(File.ReadAllText(Path.Combine(work, "docs", "76.md")), Is.EqualTo("a file again"));
+    }
+
+    [Test]
     public void TheGuardPutsTheFileBackOnce()
     {
         string file = Write("A.cs", "mutated");
