@@ -360,26 +360,26 @@ Task 70 had run 278 of its mutants; this time all **822** were run (seed 70), wi
 
 | | Mutants |
 |---|---|
-| Killed by the tests as they were | 684 |
+| Killed by the tests as they were (one by running out of time) | 685 |
 | Survived | 137 |
-| Of those, killed by 23 new cases in `Tools/CombatChecks/MutantsDuelTests.cs` | 49 |
-| Left | 88 |
+| Of those, killed by 30 new cases in `Tools/CombatChecks/MutantsDuelTests.cs` | 52 |
+| Left | 85 |
 
-(One mutant did not count: it neither built nor failed.) What the tests did not hold, and do now: a blow for exactly the health left puts a side down, on either side,
-and one point left stands on; two who cannot hurt each other are a drawn round and five of them a drawn match, no sixth; at the limit the larger
-share of health wins; a boon already dealt gives way to the next free one; every blow beside the weapon's own (Retort, the arcs, the kindle, the mark, the mines, the
-skills) is its own in the credits and breaks on a ward as a strike, while a bleed's payment and a field's tick do not; what the plate prevents is never
-Molten Guard's; Retort banks as the rules say; a zone and a glyph end at their edge, the last point included; the glyph's slow ends one step after it; its heat
-is its own; a slow that has run out slows no more; boots of speed walk faster.
+What the tests did not hold, and do now: a blow for exactly the health left puts a side down, on either side, and one point left stands on; two who cannot
+hurt each other are a drawn round and five of them a drawn match, no sixth; at the limit the larger share of health wins; a boon already dealt gives
+way to the next free one; every blow beside the weapon's own (Retort, the arcs, the kindle, the mark, the mines, the skills) is its own in the credits and
+breaks on a ward as a strike, while a bleed's payment and a field's tick do not; what the plate prevents is never Molten Guard's; Retort banks as the rules
+say; a zone and a glyph end at their edge, the last point included; the glyph's slow ends one step after it; its heat is its own; a slow that has run
+out slows no more; a mark and a dash hold through their last tick; boots of speed walk faster.
 
-**The 88 that are left change nothing a fight can show**, read one by one:
+**The 85 that are left**, read one by one:
 
-- a clock that counts on below zero, where every reader asks "above zero" (17, most of them in `Expire`);
-- a number nothing reads: the slot of a blow that is no skill's, the stacks of a blow that is no burn, an empty first blow (22);
-- which way to step when both stand on one point, or at a distance of exactly the reach (6);
-- a limit no table comes near: sixteen blows a tick, 90 % armour, a dash of one tick, a glyph pressed again while the last one stands (7);
-- a rounding below a thousandth of a point (4);
-- a value that is set again before anybody reads it, or a test for zero before adding zero (32).
-
-Two are rules the shipped heroes cannot reach: a striding hero that steps back and closes in the same tick (no kiting weapon has the Stride), and which of two equal
-dazes gives its name to the event. They stand here so that whoever adds such a hero adds the test.
+- 22 where both ways give the same: a test for zero before adding zero, or a value set again before anybody reads it;
+- 22 on something nothing reads: the slot of a blow (nine), the stacks of a blow that is no burn (nine), the rhythm of a burn or a bleed, an empty first blow;
+- 15 clocks that count on below zero, or one past full, where every reader asks "above zero" or "at least full";
+- 10 at a limit no shipped number comes near: sixteen blows a tick, 90 % armour, a dash of one tick, a glyph pressed while the last one stands, a mark on a
+  hero without a passive, an unknown kind of skill, a side with one thousandth of a point at the time limit;
+- 7 below what is rounded away: a thousandth of a point, a millionth of a unit;
+- 5 on which way to step when both stand on the very same millionth of a unit, or exactly at the reach;
+- 4 that a new hero could show: a striding hero that steps back and closes in one tick (no kiting weapon has the Stride), and which of two equal dazes gives
+  its name to the event. Whoever adds such a hero adds the test.

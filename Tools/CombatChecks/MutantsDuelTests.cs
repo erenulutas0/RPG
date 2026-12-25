@@ -888,6 +888,33 @@ namespace Cryptforge.Tests
             Assert.That(Lane.Get<long>(lane.B, "Speed"), Is.EqualTo((long)h.SpeedPerTick * DuelCore.Precision));
         }
 
+        // A mark, a dash and a kindled strike under the mark hold through their last tick.
+        [Test]
+        public void WhatLastsHoldsThroughItsLastTick()
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            int[] Blows(int mark)
+            {
+                var lane = new Lane(Bare(rules, ArenaRules.Beaconkeeper), Bare(rules, ArenaRules.Vanguard));
+                Lane.Set(lane.B, "Armour", 0);
+                Lane.Set(lane.A, "KindleStacks", 2);
+                Lane.Set(lane.A, "MarkTicks", mark);
+                Lane.Set(lane.A, "MarkPermille", 1_500);
+                lane.Tick("StrikeExtras", lane.A, 10_000, 0);
+                lane.Tick("Land", lane.B, lane.A, 0);
+                DuelTally tally = Lane.Get<DuelTally>(lane.A, "Tally");
+                return new[] { (int)tally.Dealt[(int)ArenaEffect.Kindle], (int)tally.Dealt[(int)ArenaEffect.SignalFlare] };
+            }
+            Assert.That(Blows(1), Is.EqualTo(Blows(50)));
+            Assert.That(Blows(0)[1], Is.Zero);
+            Assert.That(Blows(1)[0], Is.GreaterThan(Blows(0)[0]));
+
+            var dash = new Lane(Bare(rules, ArenaRules.Riftblade), Bare(rules, ArenaRules.Vanguard));
+            Lane.Set(dash.A, "DashStep", 3L * Lane.Get<long>(dash.A, "Speed"));
+            Lane.Set(dash.A, "DashTicks", 1);
+            Assert.That(dash.Call("Close", dash.A, dash.B), Is.EqualTo(Lane.Get<long>(dash.A, "DashStep")));
+        }
+
         // A barrage of one shell is one blow.
         [Test]
         public void ABarrageThrowsItsShellsAndNoMore([Values(1, 3)] int shells)
