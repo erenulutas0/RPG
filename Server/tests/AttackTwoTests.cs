@@ -106,14 +106,7 @@ public sealed class AttackTwoTests
         }
     }
 
-    private static int FreePort()
-    {
-        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
-    }
+    private static int FreePort() => TestHost.FreePort();
 
     // A Play Games server auth code works once, as Google's do.
     private sealed class OneShotVerifier : IPlayGamesVerifier

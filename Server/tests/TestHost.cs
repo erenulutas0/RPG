@@ -49,13 +49,27 @@ public sealed class TestHost : IAsyncDisposable
         return new TestHost(app, new HttpClient { BaseAddress = new Uri(publicUrl) }, clock, database, metricsPort);
     }
 
-    private static int FreePort()
+    private static int _port = 20000 + Random.Shared.Next(9000);
+
+    // A port for a listener the test starts itself. One the system hands out (port 0) comes from the range it also gives to every outgoing
+    // call, and a call of another test took it before the host did (GitHub, 2026-12-24). These lie under that range on Linux (32768) and
+    // on Windows (49152), and none is given twice.
+    public static int FreePort()
     {
-        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
+        while (true)
+        {
+            int port = 20000 + Interlocked.Increment(ref _port) % 10000;
+            try
+            {
+                var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, port);
+                listener.Start();
+                listener.Stop();
+                return port;
+            }
+            catch (System.Net.Sockets.SocketException)
+            {
+            }
+        }
     }
 
     public async ValueTask DisposeAsync()
