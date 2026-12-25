@@ -62,8 +62,8 @@ days 1-2), effects that hide the foes (an opacity setting came later in two), ru
 
 ## 5. A calendar one person can keep
 
-The rule under it: **what is promised for the first 90 days is finished before day 0.** Solo developers who built live ran dry between
-week 4 and week 10 (one after 20 builds in 26 days, one after ten weeks of weekly content) [M].
+The rule under it: **what is promised for the first 90 days is finished before day 0.** Two solo developers of the
+sample who built live stopped for breath: one after 20 builds in 26 days, one after ten weeks of nearly weekly content [M].
 
 | When | What goes out | What is watched | Never |
 |---|---|---|---|
@@ -74,8 +74,6 @@ week 4 and week 10 (one after 20 builds in 26 days, one after ten weeks of weekl
 | **Days 45-60** | **A pause of one to two weeks, told beforehand.** Only crashes | - | A promised date |
 | **Days 75-90** | The second thing from the drawer. Then the decision: go on, or finish | D7 of two months; players a day; the hours it took | Deciding by feeling: the line is written before release |
 | **Month 5 or 6** | One big thing with a name | Whether the lost ones come back | - |
-
-About 10-15 hours a week in days 8-90, by the builds counted above [G].
 
 ## 6. What the project already holds for it
 
@@ -105,6 +103,6 @@ Two things follow:
 - İnsanları geri getiren küçük yamalar değil, 4-6 ay sonra gelen **büyük, adı olan** bir şey.
 - İlk hafta yalnız hata, kayıt ve zorluk. En sık bozulan şey kayıt dosyası.
 - **İlk içerik 35. günde çıksın ve çıkıştan önce bitmiş olsun.** En uygunu elimizde: Günün Denemesi.
-- 45-60. günler arası önceden duyurulan bir dinlenme. Tek kişilik ekiplerin çoğu 4-10. haftada tükenmiş.
-- Yeni içerikle zorluğu ya da fiyatı aynı sürümde değiştirme: puanı düşüren tek ortak hata bu.
+- 45-60. günler arası önceden duyurulan bir dinlenme. Hiç ara vermeden yama çıkaran iki tek kişilik ekip 4. ve 10. haftada durmak zorunda kalmış.
+- Yeni içerikle zorluğu ya da fiyatı aynı sürümde değiştirme: örneklerde puanı düşüren buydu.
 - Dördüncü kat 75. gün, beşinci kat 5-6. ay için. Arena ilk üç ayın işi değil.
