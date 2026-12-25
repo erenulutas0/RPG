@@ -85,24 +85,35 @@ public sealed class BadLuckTests
     {
         await using TestHost host = await LeagueTests.Host();
         var store = (SqliteStore)host.App.Services.GetRequiredService<IStore>();
-        string token = await PlayerWithDefence(host);
-        var offer = JsonSerializer.Deserialize<OpponentsReply>((await Send(host.Client, HttpMethod.Get, "/v1/arena/opponents", token)).body, Json)!;
-        var request = new FightRequest
-        {
-            offerId = offer.offerId, opponentId = offer.opponents[0].opponentId, build = DefenceTicketTests.Vanguard(),
-            rulesVersion = CoreIdentity.RulesVersion, rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
-        };
-        // Two hundred fights packed tight: one more, wherever its random id falls, needs a page.
         LeagueTests.PlayADay(host, LeagueTests.Players(host, 40));
-        using (var packing = new SqliteConnection($"Data Source={host.Database.Path};Pooling=False"))
+        string token;
+        FightRequest request;
+        HttpStatusCode full;
+        string said;
+        // Two hundred fights packed tight: one more needs a page, but for the few whose random id falls into a table's last page, which has
+        // room (seen once on GitHub). Such a fight is kept, as it should be, and another player tries.
+        for (int attempt = 0; ; attempt++)
         {
-            packing.Open();
-            using SqliteCommand vacuum = packing.CreateCommand();
-            vacuum.CommandText = "VACUUM;";
-            vacuum.ExecuteNonQuery();
+            token = await PlayerWithDefence(host);
+            var offer = JsonSerializer.Deserialize<OpponentsReply>((await Send(host.Client, HttpMethod.Get, "/v1/arena/opponents", token)).body, Json)!;
+            request = new FightRequest
+            {
+                offerId = offer.offerId, opponentId = offer.opponents[0].opponentId, build = DefenceTicketTests.Vanguard(),
+                rulesVersion = CoreIdentity.RulesVersion, rulesHash = CoreIdentity.Hex(CoreIdentity.RulesHash),
+            };
+            using (var packing = new SqliteConnection($"Data Source={host.Database.Path};Pooling=False"))
+            {
+                packing.Open();
+                using SqliteCommand vacuum = packing.CreateCommand();
+                vacuum.CommandText = "VACUUM;";
+                vacuum.ExecuteNonQuery();
+            }
+            store.NoRoomToGrow = true;
+            (full, said) = await Send(host.Client, HttpMethod.Post, "/v1/arena/fights", token, request, "the-same-key");
+            if (full != HttpStatusCode.OK || attempt == 5)
+                break;
+            store.NoRoomToGrow = false;
         }
-        store.NoRoomToGrow = true;
-        (HttpStatusCode full, string said) = await Send(host.Client, HttpMethod.Post, "/v1/arena/fights", token, request, "the-same-key");
         Assert.That((full, JsonSerializer.Deserialize<ErrorReply>(said, Json)!.code), Is.EqualTo((HttpStatusCode.ServiceUnavailable, ErrorCodes.StorageFull)));
         var tickets = JsonSerializer.Deserialize<TicketsReply>((await Send(host.Client, HttpMethod.Get, "/v1/arena/tickets", token)).body, Json)!;
         Assert.That(tickets.ticketsLeft, Is.EqualTo(Tickets.PerDay), "a fight that could not be kept takes no ticket");

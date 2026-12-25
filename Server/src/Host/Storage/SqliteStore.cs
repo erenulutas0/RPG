@@ -131,10 +131,10 @@ public sealed class SqliteStore : IStore
         if (!file.Exists)
             return null;
         // Empty is what a cut file or a full disk leaves, and a server that took it for a new database would greet every player as a
-        // stranger. Another copy's first start leaves it empty for a moment.
+        // stranger. Another copy's first start leaves it empty for a moment, on a slow machine for seconds (2 were too few on GitHub's): ten.
         for (int i = 0; file.Length == 0; i++)
         {
-            if (i == 40)
+            if (i == 200)
                 return "it is there but empty (a cut file, or a disk that was full): restore a backup, or delete the file if this server has never run";
             Thread.Sleep(50);
             file.Refresh();
