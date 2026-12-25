@@ -9,6 +9,7 @@ using Cryptforge.Server.Rules;
 //   loop:      writes whole fights, one transaction each, without end; prints "ready" after the first.
 //   fight-open:   a ranked fight with Idempotency-Key "k1" through FightService, waiting inside its transaction.
 //   fight-commit: the same fight, committed; prints "ready <fight id>" and waits.
+//   season-end:   prints "ready", then closes every week that has ended by 12 January 2027 and waits.
 // The test kills the process while it waits or writes.
 if (args.Length != 2)
     return 2;
@@ -50,6 +51,12 @@ switch (args[1])
                 Console.Out.Flush();
             }
         }
+    case "season-end":
+        Console.Out.WriteLine("ready");
+        Console.Out.Flush();
+        new LeagueService(store, new StoppedClock(new DateTimeOffset(2027, 1, 12, 0, 0, 0, TimeSpan.Zero))).CloseDue();
+        Thread.Sleep(Timeout.Infinite);
+        break;
     case "fight-open":
     case "fight-commit":
     {
@@ -99,3 +106,8 @@ static void WholeFight(SqliteStore store, string id, DateTimeOffset at) =>
         s.InsertFightSide(new FightSideRecord(id, 1, "{\"side\":1}"));
         return 0;
     });
+
+internal sealed class StoppedClock(DateTimeOffset at) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => at;
+}

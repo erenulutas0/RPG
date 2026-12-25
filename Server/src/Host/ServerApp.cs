@@ -31,6 +31,16 @@ public static class ServerApp
         }
     }
 
+    // The words for a start that cannot go on, when its trouble is the operator's (the store, a setting, a port in use); null for a
+    // fault of the program, whose stack is wanted.
+    public static string? StartTrouble(Exception e) => e switch
+    {
+        DatabaseNotUnderstoodException or StoreStartException => e.Message,
+        InvalidOperationException or ArgumentException when e.Message.StartsWith("Server:", StringComparison.Ordinal) => e.Message,
+        IOException when e.InnerException is Microsoft.AspNetCore.Connections.AddressInUseException => e.Message + " Another copy of the server may be running.",
+        _ => null,
+    };
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
@@ -144,7 +154,11 @@ public static class ServerApp
         }
 
         WebApplication app = builder.Build();
-        // Open and migrate the store now, not on the first request; a database it does not understand stops the start.
+        // Open and migrate the store now, not on the first request; a database it does not understand stops the start. A path where
+        // there is none is a new server's, or a mistyped setting's: the operator is told.
+        string databasePath = System.IO.Path.GetFullPath(DatabasePath(app.Configuration, app.Environment));
+        if (!File.Exists(databasePath))
+            startWarnings.Add($"there was no database at {databasePath}: a new, empty one was made");
         IStore openedStore = app.Services.GetRequiredService<IStore>();
         ILogger lifetime = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Lifetime");
         app.Lifetime.ApplicationStopping.Register(() =>

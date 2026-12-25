@@ -159,6 +159,29 @@ understands and never migrates; every other command but `restore` refuses an old
 
 **The machine's clock** is the arena's: days, weeks, seasons and retention read it. A clock set a year ahead closes weeks and
 deletes accounts. Check that it is synchronised (NTP) before the server starts, and take a backup first after moving it.
+- **A week closed early** (the clock jumped over Monday 00:00 and was set back) stays closed and has paid. What is fought in the
+  rest of it counts for the week after, and the league page shows that week.
+- **The daily deletion waits a day** when the wall clock and the machine's own counter disagree by more than ten minutes, or when
+  nobody has been here for three days or more before a start. The log has an error line and `job_failures` rises. That day is
+  for looking at the clock: once it has passed, whatever the clock then says is believed. `admin retention` by hand does not wait.
+
+**A start that is refused** says so in one line on the error stream (`error: ...`), changes nothing in the file and ends with 1:
+
+| The line says | What it is | What to do |
+| --- | --- | --- |
+| "it is there but empty" | a cut file, or a disk that was full when it was made. A server that took it for a new one would greet every player as a stranger | restore a backup; on a machine where the server has never run, delete the file |
+| "it is damaged" | pages are missing or do not hang together (`PRAGMA quick_check`, 0.7 s on a file of 440 MB in the disk's cache) | keep the file, restore a backup |
+| "newer than this server's" | an older build on a newer database | run the newer build |
+| "the disk is full" | no room for the log | make room (above) |
+| "another program keeps it locked" | an admin command, or another copy of the server | end it |
+| "address already in use" | another copy of the server | end it |
+
+A path with no file at all is a new server's: it starts, with a warning that names the path, since a mistyped setting looks the same.
+
+**What a bad evening costs** (`BadLuckTests`): a fight on a full disk is answered `storage_full`, takes no ticket and is paid once
+when it is sent again; a season's end cut by a full disk or a kill goes on at the week it had reached and pays each player once;
+two copies on one file start and close a season together without paying twice (their rate limits are each their own, so it is not
+a way to run); a backup taken in the middle of a season's end holds whole weeks.
 
 The server itself: `Server:Logging=json` writes one JSON line per request (route template, status, milliseconds;
 nothing personal) to the console; `GET /metricz` (on its own loopback port, `Server:MetricsPort`; off by default) gives the counters and the last 1,024 requests' P50
@@ -879,3 +902,11 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
   - No `delete-player --after 14d`. It needs a table of requests (a migration and one more list of players' data), and a restore
     would lose or revive requests. The daily job would then delete, with nobody looking, on the word of someone who proved
     little. By hand it is one more look and one command, for letters that should be rare. If they are not, build it then.
+- **114 (LIST-7).** Bad luck, tried one by one. Four things were wrong:
+  - A fight after a week was closed early went into the closed week, where nothing ever pays it (`LeagueService.WeekFor`).
+  - An empty file was a new database, and a cut one started and failed later, or stopped with a stack (`SqliteStore.Understands`).
+    The whole file is checked at each start: seconds, against an arena that loses some of its players without a word.
+  - A clock in the wrong year made the daily job delete every account (`ClockWatch`). A day's wait is not a cure: it is a day in
+    which the watch can call someone.
+  - `deploy/arena.env` left `Server:Rules` at its default, which is not the table the phone fights under: every phone would have
+    been told to update. It names `release` now, and `DeployFilesTests` holds it there.

@@ -238,6 +238,8 @@ public sealed class OperatorTests
         {
             for (int i = 0; i < 3; i++)
                 s.InsertPlayer(new PlayerRecord("p" + i, "Unused " + i, At.AddDays(-100)));
+            // Someone was here today: a server nobody has touched for days waits a day before it deletes (ClockWatch).
+            s.InsertPlayer(new PlayerRecord("p-today", "Today", At));
             return 0;
         });
         using var running = new ManualResetEventSlim();
@@ -354,6 +356,9 @@ public sealed class OperatorTests
         host.App.Services.GetRequiredService<Retention>().Run();
         Assert.That(Scalar(host.Database.Path, "SELECT COUNT(*) FROM tickets"), Is.EqualTo(4), "today's stay");
         Assert.That(Scalar(host.Database.Path, "SELECT COUNT(*) FROM offers"), Is.EqualTo(4), "today's stay");
+        host.Clock.Advance(TimeSpan.FromDays(1));
+        host.App.Services.GetRequiredService<Retention>().Run();
+        Assert.That(Scalar(host.Database.Path, "SELECT COUNT(*) FROM tickets"), Is.EqualTo(4), "and yesterday's: a clock set back over midnight");
         host.Clock.Advance(TimeSpan.FromDays(1));
         host.App.Services.GetRequiredService<Retention>().Run();
         Assert.That(Scalar(host.Database.Path, "SELECT COUNT(*) FROM tickets"), Is.EqualTo(0));

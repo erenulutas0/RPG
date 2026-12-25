@@ -220,7 +220,8 @@ public sealed class Retention
         if (stop.IsCancellationRequested)
             return new Result(fights, 0);
         _store.Write(s => s.DeleteSpentSessions(now));
-        _store.Write(s => s.DeletePastDays(Tickets.Day(now)));
+        // Yesterday's too are kept: set back over midnight, the clock would give a spent day's tickets again.
+        _store.Write(s => s.DeletePastDays(Tickets.Day(now.AddDays(-1))));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept));
         int accounts = 0;
         foreach (string playerId in dead)
@@ -242,10 +243,15 @@ public sealed class RetentionJob : BackgroundService
     private readonly ILogger _log;
     private readonly TimeSpan _retry;
     private readonly IHostApplicationLifetime _life;
+    private readonly IStore _store;
+    private readonly TimeProvider _clock;
+    private ClockWatch? _watch;
 
-    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration, IHostApplicationLifetime life)
+    public RetentionJob(Retention retention, ILoggerFactory logs, IConfiguration configuration, IHostApplicationLifetime life, IStore store, TimeProvider clock)
     {
         _life = life;
+        _store = store;
+        _clock = clock;
         _retention = retention;
         _log = logs.CreateLogger("Cryptforge.Jobs");
         _retry = BackgroundJob.RetryDelay(configuration);
@@ -256,8 +262,20 @@ public sealed class RetentionJob : BackgroundService
     // begins: stoppingToken comes only after the services before this one have stopped, the listener's last requests among
     // them, and retention would take the write lock from those meanwhile.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.Run(() => BackgroundJob.Loop("retention", () => _retention.Run(_life.ApplicationStopping), TimeSpan.FromDays(1), _retry, _log,
-            stoppingToken), CancellationToken.None);
+        Task.Run(() => BackgroundJob.Loop("retention", Turn, TimeSpan.FromDays(1), _retry, _log, stoppingToken), CancellationToken.None);
+
+    private void Turn()
+    {
+        _watch ??= new ClockWatch(_clock, _store.Read(s => s.LastSeen()));
+        if (_watch.MayDelete())
+        {
+            _retention.Run(_life.ApplicationStopping);
+            return;
+        }
+        Operations.CountJobFailure();
+        _log.LogError("retention waits a day: the clock jumped, or nobody has been here for {Days} days or more. The clock says {Now}; if that is wrong, " +
+                      "set it before tomorrow, or accounts are deleted as unused", (int)ClockWatch.QuietKept.TotalDays, WireTime.Format(_clock.GetUtcNow()));
+    }
 }
 
 // The loop of a background job (task 17): a failure of any kind is logged by type and stack (never its message), counted
@@ -297,5 +315,42 @@ public static class BackgroundJob
                 return;
             }
         }
+    }
+}
+
+// Whether the wall clock may be trusted with a deletion by age (LIST-7 task 114). A machine that wakes in the wrong year sees every
+// account as long unused, and the daily retention would delete them all; so after a jump - the wall clock and the machine's own
+// counter disagree about how long it has been - or a start far from the last thing anyone did here, deletions wait a day in which the
+// log says why. A server that was only off for long loses nothing but that day.
+public sealed class ClockWatch
+{
+    public static readonly TimeSpan Slack = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan QuietKept = TimeSpan.FromDays(3);
+    // An hour under the job's day, so the next daily turn finds it settled.
+    public static readonly TimeSpan Settles = TimeSpan.FromHours(23);
+
+    private readonly TimeProvider _clock;
+    private DateTimeOffset _wall;
+    private long _mark;
+    private long? _jumped;
+
+    public ClockWatch(TimeProvider clock, DateTimeOffset? lastSeen = null)
+    {
+        _clock = clock;
+        _wall = clock.GetUtcNow();
+        _mark = clock.GetTimestamp();
+        if (lastSeen is not null && (_wall - lastSeen.Value).Duration() > QuietKept)
+            _jumped = _mark;
+    }
+
+    public bool MayDelete()
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        long mark = _clock.GetTimestamp();
+        if ((now - _wall - _clock.GetElapsedTime(_mark, mark)).Duration() > Slack)
+            _jumped = mark;
+        _wall = now;
+        _mark = mark;
+        return _jumped is null || _clock.GetElapsedTime(_jumped.Value, mark) >= Settles;
     }
 }

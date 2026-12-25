@@ -17,6 +17,13 @@ public sealed class DatabaseNotUnderstoodException : InvalidOperationException
     public DatabaseNotUnderstoodException(string message) : base(message) { }
 }
 
+// The store could not be opened at the start for a reason outside the file: a full disk, a folder that cannot be written, another
+// program's lock. The message is the operator's.
+public sealed class StoreStartException : Exception
+{
+    public StoreStartException(string message, Exception inner) : base(message, inner) { }
+}
+
 // The disk (or the file's own limit) is full: SQLite's error 13. The host answers storage_full, which a phone does not retry.
 public sealed class StoreFullException : Exception
 {
@@ -72,10 +79,22 @@ public sealed class SqliteStore : IStore
         string? refused = Understands(path);
         if (refused is not null)
             throw new DatabaseNotUnderstoodException($"The database at {System.IO.Path.GetFileName(path)} is not one this server understands: {refused}");
-        var store = new SqliteStore(path, patience);
-        store.MigrateTo(Migrations.Latest);
-        return store;
+        try
+        {
+            var store = new SqliteStore(path, patience);
+            store.MigrateTo(Migrations.Latest);
+            return store;
+        }
+        catch (SqliteException e)
+        {
+            throw new StoreStartException($"The database at {System.IO.Path.GetFileName(path)} cannot be opened: " + (IsFull(e) ? "the disk is full; make room and start again"
+                : IsBusy(e) ? "another program keeps it locked (an admin command, or another copy of the server)"
+                : e.SqliteErrorCode is 8 or 14 ? "the file or its folder cannot be written (its owner, or a read-only disk)"
+                : e.Message), e);
+        }
     }
+
+    private const string Damaged = "it is damaged (a cut file, or a disk that lost a part of it): restore a backup, and keep this file beside it";
 
     private static readonly byte[] Header = "SQLite format 3\0"u8.ToArray();
 
@@ -83,8 +102,19 @@ public sealed class SqliteStore : IStore
     public static string? Understands(string path)
     {
         var file = new FileInfo(path);
-        if (!file.Exists || file.Length == 0)
+        if (!file.Exists)
             return null;
+        // Empty is what a cut file or a full disk leaves, and a server that took it for a new database would greet every player as a
+        // stranger. Another copy's first start leaves it empty for a moment.
+        for (int i = 0; file.Length == 0; i++)
+        {
+            if (i == 40)
+                return "it is there but empty (a cut file, or a disk that was full): restore a backup, or delete the file if this server has never run";
+            Thread.Sleep(50);
+            file.Refresh();
+            if (!file.Exists)
+                return null;
+        }
         var head = new byte[Header.Length];
         using (FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         {
@@ -95,11 +125,29 @@ public sealed class SqliteStore : IStore
         {
             DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false,
         }.ToString());
-        connection.Open();
-        int version = ReadVersion(connection);
+        int version;
+        string actual;
+        try
+        {
+            connection.Open();
+            using (SqliteCommand check = connection.CreateCommand())
+            {
+                // Every page is there and hangs together: a file that lost its tail opens, and fails later at the players it lost.
+                check.CommandText = "PRAGMA quick_check(1);";
+                if (!string.Equals(check.ExecuteScalar() as string, "ok", StringComparison.Ordinal))
+                    return Damaged;
+            }
+            // One look: another copy's start may be running the migrations at this moment.
+            using SqliteTransaction look = connection.BeginTransaction(deferred: true);
+            version = ReadVersion(connection, look);
+            actual = Describe(connection, look);
+        }
+        catch (SqliteException e) when (e.SqliteErrorCode is 11 /* SQLITE_CORRUPT */ or 26 /* SQLITE_NOTADB */)
+        {
+            return Damaged;
+        }
         if (version > Migrations.Latest)
             return $"its schema is {version}, newer than this server's {Migrations.Latest}; run the newer server or restore a backup";
-        string actual = Describe(connection);
         string expected;
         using (var blank = new SqliteConnection("Data Source=:memory:"))
         {
@@ -118,12 +166,13 @@ public sealed class SqliteStore : IStore
     }
 
     // Tables with their columns, and the indexes, one per line in a fixed order: what a version's migrations make.
-    private static string Describe(SqliteConnection connection)
+    private static string Describe(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
         var lines = new List<string>();
         var tables = new List<string>();
         using (SqliteCommand command = connection.CreateCommand())
         {
+            command.Transaction = transaction;
             command.CommandText = "SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type IN ('table', 'index') ORDER BY type, name;";
             using SqliteDataReader reader = command.ExecuteReader();
             while (reader.Read())
@@ -137,6 +186,7 @@ public sealed class SqliteStore : IStore
         foreach (string table in tables)
         {
             using SqliteCommand command = connection.CreateCommand();
+            command.Transaction = transaction;
             command.CommandText = "SELECT name, type, \"notnull\", pk FROM pragma_table_info($table) ORDER BY cid;";
             command.Parameters.AddWithValue("$table", table);
             using SqliteDataReader reader = command.ExecuteReader();
@@ -362,7 +412,7 @@ public sealed class SqliteStore : IStore
                 transaction.Commit();
                 return result;
             }
-            catch (SqliteException e) when (e.SqliteErrorCode == 13 /* SQLITE_FULL */)
+            catch (SqliteException e) when (IsFull(e))
             {
                 throw new StoreFullException(e);
             }
@@ -376,6 +426,12 @@ public sealed class SqliteStore : IStore
         }
     }
 
+    // Its other word is SQLITE_IOERR_SHMSIZE: the first connection after a start could not make the log's shared index.
+    internal static bool IsFull(SqliteException e) => e.SqliteErrorCode == 13 /* SQLITE_FULL */ || e.SqliteExtendedErrorCode == 4874;
+
+    // A test's full disk: the database may use the pages it has and get no new one.
+    internal bool NoRoomToGrow { get; set; }
+
     private static bool IsBusy(SqliteException e) =>
         e.SqliteErrorCode == 5 /* SQLITE_BUSY */ || e.SqliteErrorCode == 6 /* SQLITE_LOCKED */;
 
@@ -387,6 +443,8 @@ public sealed class SqliteStore : IStore
         // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
         // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
         Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250; PRAGMA secure_delete=ON;");
+        // Per connection too, and the pooled ones keep it: both ways each time.
+        Execute(connection, NoRoomToGrow ? "PRAGMA max_page_count=1;" : "PRAGMA max_page_count=4294967294;");
         return connection;
     }
 

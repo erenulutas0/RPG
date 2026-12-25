@@ -121,6 +121,8 @@ public interface IStoreSession
     // Retention: the days' own rows - tickets used, offers, uploads counted - of every UTC day before `today`; none is read
     // once its day is over. How many went.
     int DeletePastDays(string today);
+    // When anyone last did anything here: the newest fight, sign-in or account.
+    DateTimeOffset? LastSeen();
 
     // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
     // sign-in for the idle-account retention.

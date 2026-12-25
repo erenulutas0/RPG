@@ -480,6 +480,13 @@ internal sealed class SqliteSession : IStoreSession
         return command.ExecuteNonQuery();
     }
 
+    public DateTimeOffset? LastSeen()
+    {
+        using SqliteCommand command = Command("SELECT MAX(t) FROM (SELECT MAX(fought_at) AS t FROM fights UNION ALL " +
+                                              "SELECT MAX(created_at) FROM sessions UNION ALL SELECT MAX(created_at) FROM players);");
+        return command.ExecuteScalar() is string at ? ParseTime(at) : null;
+    }
+
     public int DeletePastDays(string today)
     {
         int rows = 0;
