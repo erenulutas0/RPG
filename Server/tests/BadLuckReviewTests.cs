@@ -152,12 +152,16 @@ public sealed class BadLuckReviewTests
         File.SetAttributes(db.Path, FileAttributes.ReadOnly);
         try
         {
-            Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InstanceOf<StoreStartException>().With.Message.Contains("cannot be written"));
+            Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InstanceOf<StoreStartException>().With.Message.Contains("cannot be written")
+                .And.Message.Contains("-wal"));
         }
         finally
         {
             SqliteConnection.ClearAllPools();
-            File.SetAttributes(db.Path, FileAttributes.Normal);
+            // On Linux SQLite makes the two files beside it with the database's own rights, and they stay read-only when it no longer is.
+            foreach (string file in new[] { db.Path, db.Path + "-wal", db.Path + "-shm" })
+                if (File.Exists(file))
+                    File.SetAttributes(file, FileAttributes.Normal);
         }
         Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.Nothing);
     }

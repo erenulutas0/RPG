@@ -92,7 +92,7 @@ public sealed class SqliteStore : IStore
             {
                 SqliteException s when IsFull(s) => "the disk is full; make room and start again",
                 SqliteException s when IsBusy(s) => "another program keeps it locked (an admin command, or another copy of the server)",
-                SqliteException { SqliteErrorCode: 8 or 14 } or UnauthorizedAccessException => "the file or its folder cannot be written (its owner, or a read-only disk)",
+                SqliteException { SqliteErrorCode: 8 or 14 } or UnauthorizedAccessException => "the file or its folder cannot be written (its owner, or a read-only disk; the files -wal and -shm beside it must be writable too)",
                 SqliteException { SqliteErrorCode: 10 } or IOException => "the disk does not read or write it (" + e.Message + "); look at the disk before the file",
                 _ => e.Message,
             }, e);

@@ -181,7 +181,7 @@ deletes accounts. Check that it is synchronised (NTP) before the server starts, 
 | "newer than this server's" | an older build on a newer database | run the newer build |
 | "the disk is full" | no room for the log | make room (above) |
 | "another program keeps it locked" | an admin command, or another copy of the server | end it |
-| "the file or its folder cannot be written" | the file is another user's (a restore run as root), or the disk went read-only | give the file to the server's user; look at the disk |
+| "the file or its folder cannot be written" | the file is another user's (a restore run as root), or the disk went read-only | give the file **and the `-wal` and `-shm` files beside it** to the server's user (on Linux they were made with the file's old rights); look at the disk |
 | "the disk does not read or write it" | a bad sector, a disk gone | look at the disk, then restore a backup |
 | "address already in use" | another copy of the server. If this build is the newer one, it has migrated the database already | end it, and start the newer build |
 
