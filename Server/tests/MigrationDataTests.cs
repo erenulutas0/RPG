@@ -25,7 +25,8 @@ public sealed class MigrationDataTests
             List<string> foreign = Strings(connection, $"SELECT \"from\" FROM pragma_foreign_key_list('{table}')");
             List<string> columns = Strings(connection, $"SELECT name FROM pragma_table_info('{table}') ORDER BY cid");
             List<string> types = Strings(connection, $"SELECT type FROM pragma_table_info('{table}') ORDER BY cid");
-            for (int row = 0; row < PerTable; row++)
+            // The server keeps one clock.
+            for (int row = 0; row < (table == "clock" ? 1 : PerTable); row++)
             {
                 using SqliteCommand insert = connection.CreateCommand();
                 insert.CommandText = $"INSERT INTO {table} ({string.Join(", ", columns)}) VALUES ({string.Join(", ", columns.Select((_, i) => "$" + i))});";
@@ -113,7 +114,7 @@ public sealed class MigrationDataTests
             foreach (string table in before.Keys)
                 columns[table] = Columns(connection, table);
         }
-        Assert.That(before.Values.Select(rows => rows.Count), Is.All.EqualTo(PerTable), "every table has rows");
+        Assert.That(before.Where(t => t.Key != "clock").Select(t => t.Value.Count), Is.All.EqualTo(PerTable), "every table has rows");
 
         SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
         using (SqliteConnection connection = Open(db.Path))

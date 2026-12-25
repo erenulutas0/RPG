@@ -109,7 +109,10 @@ public sealed class LeagueService
                 if (entry.IsRival)
                     continue;
                 int to = next[entry.Id];
-                s.SetLeague(entry.Id, to, season);
+                // A week of an older season closed late - fought under a clock that was years behind - must not take the league the player
+                // holds now: LeagueFor would count every season between as ended again (LIST-7 task 125).
+                if (!(s.FindLeague(entry.Id) is { } held && held.season > season))
+                    s.SetLeague(entry.Id, to, season);
                 IReadOnlyList<Leagues.Item> reward = Leagues.WeekReward(league, rank, entry.Points);
                 if (reward.Count > 0)
                     s.InsertClaim(new ClaimRecord(ClaimId(entry.Id, "week", weekKey), entry.Id, "week", weekKey, Leagues.Items(reward), now, null));

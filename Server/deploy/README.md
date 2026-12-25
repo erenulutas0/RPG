@@ -17,13 +17,13 @@ name whose DNS points at it.
 | `arena.env` | `/etc/cryptforge/arena.env` (root:cryptforge, 640) | The settings: Production, the server on 127.0.0.1:5080 only, the database's path, the JSON log, `/metricz` on 127.0.0.1:9180, the proxy trusted, the stop's seconds |
 | `cryptforge-arena.service` | `/etc/systemd/system/` | The server as user `cryptforge`, restarted on failure (at most 5 starts in 5 minutes), stopped by SIGTERM with 60 s for its 30 s stop, writing only `/var/lib/cryptforge` |
 | `Caddyfile` | `/etc/caddy/Caddyfile` | The proxy: HTTPS with a certificate Caddy gets and renews itself, gzip, bodies up to 2 MB, no access log |
-| `arena-backup.sh` | `/opt/cryptforge/bin/` | The daily backup (`admin backup`), 3 days kept (`KEEP_DAYS`; with the copies taken before updates, about 5 files), the newest restored into a scratch database and read on Sundays, an optional copy off the machine (`BACKUP_COPY`) |
+| `arena-backup.sh` | `/opt/cryptforge/bin/` | The daily backup (`admin backup`), 3 days kept, the newest three whatever their age (`KEEP_DAYS`, `KEEP_LEAST`; with the copies taken before updates, about 5 files), the newest restored into a scratch database and read on Sundays, an optional copy off the machine (`BACKUP_COPY`) |
 | `cryptforge-arena-backup.service`, `cryptforge-arena-backup.timer` | `/etc/systemd/system/` | The backup at 03:30 UTC (away from the tickets' midnight), caught up after the machine was off |
 | `arena-watch.sh` | `/opt/cryptforge/bin/` | The alarms: `/healthz`, `/readyz`, free disk (15 %), the database against 85 % of its ceiling, `storage_full`, failed jobs, the newest backup's age (26 h), the clock's synchronisation, the certificate's days left (`CERT_NAME`) |
 | `cryptforge-arena-watch.service`, `cryptforge-arena-watch.timer` | `/etc/systemd/system/` | The watch every 5 minutes |
 | `cryptforge-alarm@.service`, `arena-alarm.sh` | `/etc/systemd/system/`, `/opt/cryptforge/bin/` | Raised by `OnFailure` of the server, the backup and the watch: a "crit" line in the journal, and a post to `ALARM_URL` when one is set |
 | `journald-cryptforge.conf` | `/etc/systemd/journald.conf.d/cryptforge.conf` | The log's limits: 1 GB, 2 GB always free, 30 days |
-| `arena-update.sh` | `/opt/cryptforge/bin/` | An update: backup, unpack beside the old release, graceful stop, switch, start, `/readyz` within 60 s or back to the old release (and which backup to restore if the old build refuses the migrated schema) |
+| `arena-update.sh` | `/opt/cryptforge/bin/` | An update: backup, unpack beside the old release, graceful stop, switch, start, `/readyz` within 60 s (and as long again as the database needs to be read at 40 MB a second) or back to the old release (and which backup to restore if the old build refuses the migrated schema) |
 | `.gitattributes` | - | LF line endings for every file here, on every checkout |
 
 ## The steps

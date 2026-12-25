@@ -123,13 +123,17 @@ public sealed class BadLuckTests
         SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
         List<string> players = PlayedSeason(store, 200);
         var leagues = new LeagueService(store, new FakeClock(SeasonOver));
-        List<string> before = Paid(store, players);
+        store.Fold();
+        using var spared = new TempDatabase();
+        Copy(db.Path, spared.Path);
 
         store.NoRoomToGrow = true;
         Assert.That(() => leagues.CloseDue(), Throws.InstanceOf<StoreFullException>());
         int closed = store.Read(s => Leagues.WeeksPerSeason - s.OpenWeeks("9999").Count);
-        if (closed == 0)
-            Assert.That(Paid(store, players), Is.EqualTo(before), "half a week's end");
+        // What was closed was closed whole: a copy whose clock stood after just as many weeks paid the same.
+        SqliteStore same = SqliteStore.OpenAndMigrate(spared.Path);
+        Assert.That(new LeagueService(same, new FakeClock(SeasonOver.AddDays(-7 * (Leagues.WeeksPerSeason - closed)))).CloseDue(), Is.EqualTo(closed));
+        Assert.That(Paid(store, players), Is.EqualTo(Paid(same, players)), "half a week's end");
 
         store.NoRoomToGrow = false;
         Assert.That(leagues.CloseDue(), Is.EqualTo(Leagues.WeeksPerSeason - closed));
@@ -296,6 +300,31 @@ public sealed class BadLuckTests
         Assert.That(new LeagueService(quiet, new FakeClock(SeasonOver)).CloseDue(), Is.EqualTo(4));
         int whole = (int)watch.ElapsedMilliseconds;
 
+        // One kill at least must fall inside the season's end, or nothing is proved: the moment is searched for, each time on a fresh copy.
+        using var original = new TempDatabase();
+        Copy(db.Path, original.Path);
+        int early = 0, late = whole * 3, inside = 0;
+        for (int tries = 0; tries < 12 && inside == 0; tries++)
+        {
+            using var copy = new TempDatabase();
+            Copy(original.Path, copy.Path);
+            int at = (early + late) / 2;
+            await StoreTests.RunAndKill(copy.Path, "season-end", Math.Max(1, at));
+            int left = SqliteStore.OpenAndMigrate(copy.Path).Read(s => s.OpenWeeks("9999").Count);
+            if (left == Leagues.WeeksPerSeason)
+                early = at;
+            else if (left == 0)
+                late = at;
+            else
+            {
+                inside = left;
+                SqliteStore half = SqliteStore.OpenAndMigrate(copy.Path);
+                Assert.That(new LeagueService(half, new FakeClock(SeasonOver)).CloseDue(), Is.EqualTo(left));
+                Assert.That(Paid(half, players), Is.EqualTo(Paid(quiet, players)));
+            }
+        }
+        Assert.That(inside, Is.GreaterThan(0), "no kill fell inside the season's end");
+
         // Each kill falls at another part of a week's end; a week that was closed stays closed.
         var open = new List<int>();
         for (int kill = 1; kill <= 6; kill++)
@@ -369,12 +398,15 @@ public sealed class BadLuckTests
         } while (!closing.IsCompleted && backups.Count < 12);
         closing.Wait();
         List<string> whole = Paid(store, players);
+        int middle = 0;
         foreach (string file in backups)
         {
             // Restored, it goes on from where it was, and ends where the server did.
             SqliteStore restored = SqliteStore.OpenAndMigrate(file);
+            middle += restored.Read(s => s.OpenWeeks("9999").Count) is > 0 and < Leagues.WeeksPerSeason ? 1 : 0;
             new LeagueService(restored, new FakeClock(SeasonOver)).CloseDue();
             Assert.That(Paid(restored, players), Is.EqualTo(whole), Path.GetFileName(file));
         }
+        TestContext.Out.WriteLine($"{backups.Count} backups, {middle} of them between two weeks' ends");
     }
 }

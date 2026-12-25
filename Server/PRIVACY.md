@@ -46,7 +46,7 @@ Operators with access to the machine can read everything; that access is the own
 | defences.build_hash | The build's content hash | Audits | As the account | Yes | The player |
 | defences.rules_version | Rules it was set under | Audits | As the account | Yes | The player |
 | defences.updated_at | When it was set | Audits | As the account | Yes (activity time) | The player |
-| tickets.player_id | Whose tickets | Five fights a day | The UTC day; the row until the next daily retention | Yes | The player (as a count) |
+| tickets.player_id | Whose tickets | Five fights a day | The UTC day; the row until the daily retention after next | Yes | The player (as a count) |
 | tickets.day | The UTC day | As above | As above | Yes | The player |
 | tickets.used | Fights used that day | As above | As above | Yes (activity) | The player |
 | fights.fight_id | Random id | The fight's key | 90 days | Yes (linked to both players) | Its two players |
@@ -107,6 +107,9 @@ Operators with access to the machine can read everything; that access is the own
 | upload_days.uploads | Accepted uploads that day | As above | As above | Yes (activity) | Nobody |
 | weeks_closed.week | A closed week | Closing once | Kept (no player data) | No | Nobody |
 | weeks_closed.closed_at | When | Operations | Kept | No | Nobody |
+| clock.id | Always 1 | One row | Kept (no player data) | No | Nobody |
+| clock.trusted_at | The machine's clock at the last daily look that found nothing wrong | No deletion by a wrong clock | Kept, written over daily | No | Nobody |
+| clock.waits | Whether the deletions wait a day | As above | As above | No | Nobody |
 | claims.claim_id | A hash of the player, kind and period | Collect once | Until the account goes | Yes (linked) | The player |
 | claims.player_id | Whose reward | Rewards | As above | Yes | The player |
 | claims.kind | Week or season | Rewards | As above | No | The player |

@@ -76,30 +76,56 @@ public sealed class SqliteStore : IStore
     // server's migrations make at the file's version.
     public static SqliteStore OpenAndMigrate(string path, TimeSpan? patience = null)
     {
-        string? refused = Understands(path);
-        if (refused is not null)
-            throw new DatabaseNotUnderstoodException($"The database at {System.IO.Path.GetFileName(path)} is not one this server understands: {refused}");
         try
         {
+            string? refused = Understands(path);
+            if (refused is not null)
+                throw new DatabaseNotUnderstoodException($"The database at {System.IO.Path.GetFileName(path)} is not one this server understands: {refused}");
             var store = new SqliteStore(path, patience);
             store.MigrateTo(Migrations.Latest);
+            store.ProveWritable();
             return store;
         }
-        catch (SqliteException e)
+        catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or IOException)
         {
-            throw new StoreStartException($"The database at {System.IO.Path.GetFileName(path)} cannot be opened: " + (IsFull(e) ? "the disk is full; make room and start again"
-                : IsBusy(e) ? "another program keeps it locked (an admin command, or another copy of the server)"
-                : e.SqliteErrorCode is 8 or 14 ? "the file or its folder cannot be written (its owner, or a read-only disk)"
-                : e.Message), e);
+            throw new StoreStartException($"The database at {System.IO.Path.GetFileName(path)} cannot be opened: " + e switch
+            {
+                SqliteException s when IsFull(s) => "the disk is full; make room and start again",
+                SqliteException s when IsBusy(s) => "another program keeps it locked (an admin command, or another copy of the server)",
+                SqliteException { SqliteErrorCode: 8 or 14 } or UnauthorizedAccessException => "the file or its folder cannot be written (its owner, or a read-only disk)",
+                SqliteException { SqliteErrorCode: 10 } or IOException => "the disk does not read or write it (" + e.Message + "); look at the disk before the file",
+                _ => e.Message,
+            }, e);
+        }
+    }
+
+    // SQLite opens a file it may not write for reading, without a word: such a server would call itself ready and refuse every save. The
+    // version written over itself and taken back tells (an empty write transaction does not: SQLite makes it one that reads). A lock
+    // held by another is no answer to this question, and no trouble.
+    private void ProveWritable()
+    {
+        using SqliteConnection connection = Open();
+        try
+        {
+            using SqliteTransaction nothing = connection.BeginTransaction(deferred: false);
+            Execute(connection, $"PRAGMA user_version = {ReadVersion(connection, nothing).ToString(CultureInfo.InvariantCulture)};", nothing);
+            nothing.Rollback();
+        }
+        catch (SqliteException e) when (IsBusy(e))
+        {
         }
     }
 
     private const string Damaged = "it is damaged (a cut file, or a disk that lost a part of it): restore a backup, and keep this file beside it";
 
+    private static string Newer(int version) =>
+        $"its schema is {version}, newer than this server's {Migrations.Latest}; run the newer server or restore a backup";
+
     private static readonly byte[] Header = "SQLite format 3\0"u8.ToArray();
 
-    // Why this server must not open the file, or null when it may (a missing or empty file is a new database). Reads only.
-    public static string? Understands(string path)
+    // Why this server must not open the file, or null when it may (a missing file is a new database). Reads only. whole: every page is
+    // read too, which takes a large file as long as its disk needs; a command that only looks beside a running server leaves it out.
+    public static string? Understands(string path, bool whole = true)
     {
         var file = new FileInfo(path);
         if (!file.Exists)
@@ -130,8 +156,13 @@ public sealed class SqliteStore : IStore
         try
         {
             connection.Open();
-            using (SqliteCommand check = connection.CreateCommand())
+            // The version first: a newer server's file is newer, not damaged, and is not read whole to say so.
+            version = ReadVersion(connection);
+            if (version > Migrations.Latest)
+                return Newer(version);
+            if (whole)
             {
+                using SqliteCommand check = connection.CreateCommand();
                 // Every page is there and hangs together: a file that lost its tail opens, and fails later at the players it lost.
                 check.CommandText = "PRAGMA quick_check(1);";
                 if (!string.Equals(check.ExecuteScalar() as string, "ok", StringComparison.Ordinal))
@@ -147,7 +178,7 @@ public sealed class SqliteStore : IStore
             return Damaged;
         }
         if (version > Migrations.Latest)
-            return $"its schema is {version}, newer than this server's {Migrations.Latest}; run the newer server or restore a backup";
+            return Newer(version);
         string expected;
         using (var blank = new SqliteConnection("Data Source=:memory:"))
         {

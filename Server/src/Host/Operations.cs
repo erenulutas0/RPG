@@ -24,6 +24,7 @@ public static class Operations
     private static long _requests, _fights, _accounts, _errors, _rateLimited, _busy, _jobFailures, _storageFull;
     private static readonly double[] RecentLatency = new double[1024];
     private static long _latencyCount;
+    private static readonly long Began = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     public static void CountFight()
     {
@@ -143,6 +144,8 @@ public static class Operations
                 ["busy"] = Interlocked.Read(ref _busy),
                 ["job_failures"] = Interlocked.Read(ref _jobFailures),
                 ["storage_full"] = Interlocked.Read(ref _storageFull),
+                // When this process began (unix seconds): the counters above run from here (arena-watch.sh).
+                ["started"] = Began,
                 ["database_mb"] = Math.Round(context.RequestServices.GetRequiredService<StorageGuard>().Bytes / 1048576.0, 1),
                 ["p50_ms"] = Math.Round(Percentile(0.5), 2),
                 ["p95_ms"] = Math.Round(Percentile(0.95), 2),
@@ -184,7 +187,12 @@ public sealed class Retention
         _batch = Math.Max(1, batch);
     }
 
-    public sealed record Result(int Fights, int Accounts);
+    // Kept: accounts the rule names that this run left for the next day (MostADay).
+    public sealed record Result(int Fights, int Accounts, int Kept = 0);
+
+    // How many accounts one run may delete: a tenth of all, five at least. The rule's own work is far below it (a day's newcomers of a
+    // month ago); above it something is wrong - a clock nobody set right within the day's wait - and a wrong day costs a tenth, not all.
+    public static int MostADay(long accounts) => (int)Math.Max(5, accounts / 10);
 
     // The last run's batches and its longest, in milliseconds (for the README's measure and the tests).
     public int Batches { get; private set; }
@@ -223,16 +231,16 @@ public sealed class Retention
         // Yesterday's too are kept: set back over midnight, the clock would give a spent day's tickets again.
         _store.Write(s => s.DeletePastDays(Tickets.Day(now.AddDays(-1))));
         IReadOnlyList<string> dead = _store.Read(s => s.DeadAccounts(now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept));
-        int accounts = 0;
+        int accounts = 0, most = MostADay(_store.Read(s => s.CountPlayers()));
         foreach (string playerId in dead)
         {
-            if (stop.IsCancellationRequested)
+            if (accounts == most || stop.IsCancellationRequested)
                 break;
             BeforeDelete?.Invoke(playerId);
             if (_store.Write(s => s.DeleteDeadAccount(playerId, now - UnusedAccountKept, now - SavesOnlyAccountKept, now - IdleAccountKept)))
                 accounts++;
         }
-        return new Result(fights, accounts);
+        return new Result(fights, accounts, dead.Count - accounts);
     }
 }
 
@@ -266,10 +274,23 @@ public sealed class RetentionJob : BackgroundService
 
     private void Turn()
     {
-        _watch ??= new ClockWatch(_clock, _store.Read(s => s.LastSeen()));
-        if (_watch.MayDelete())
+        _watch ??= ClockWatch.From(_clock, _store);
+        bool may = _watch.MayDelete();
+        // Kept before anything is deleted: a process that dies here must not leave its trust in the clock behind.
+        _store.Write(s =>
         {
-            _retention.Run(_life.ApplicationStopping);
+            s.KeepClock(_watch.Trusted, _watch.Waits);
+            return 0;
+        });
+        if (may)
+        {
+            Retention.Result done = _retention.Run(_life.ApplicationStopping);
+            if (done.Kept > 0 && !_life.ApplicationStopping.IsCancellationRequested)
+            {
+                Operations.CountJobFailure();
+                _log.LogError("retention deleted {Accounts} unused accounts and left {Kept} for the next days: more than a tenth of all at once is not usual. " +
+                              "The clock says {Now}; if that is wrong, stop the server and set it", done.Accounts, done.Kept, WireTime.Format(_clock.GetUtcNow()));
+            }
             return;
         }
         Operations.CountJobFailure();
@@ -322,6 +343,10 @@ public static class BackgroundJob
 // account as long unused, and the daily retention would delete them all; so after a jump - the wall clock and the machine's own
 // counter disagree about how long it has been - or a start far from the last thing anyone did here, deletions wait a day in which the
 // log says why. A server that was only off for long loses nothing but that day.
+//
+// What it found is kept in the database (the clock table) and read by the next process: the wall clock of the last turn that found
+// nothing wrong, and whether a wait is on. The players' own rows cannot tell it: one sign-in under the wrong year, and the last thing
+// anyone did here stands beside the wrong clock. A wait begins anew in a new process, so it ends only after 23 hours without a stop.
 public sealed class ClockWatch
 {
     public static readonly TimeSpan Slack = TimeSpan.FromMinutes(10);
@@ -334,14 +359,24 @@ public sealed class ClockWatch
     private long _mark;
     private long? _jumped;
 
-    public ClockWatch(TimeProvider clock, DateTimeOffset? lastSeen = null)
+    // lastSeen: the wall clock last trusted or, before the first turn, the last thing anyone did here. waits: the process before this
+    // one was waiting.
+    public ClockWatch(TimeProvider clock, DateTimeOffset? lastSeen = null, bool waits = false)
     {
         _clock = clock;
         _wall = clock.GetUtcNow();
         _mark = clock.GetTimestamp();
-        if (lastSeen is not null && (_wall - lastSeen.Value).Duration() > QuietKept)
+        Trusted = lastSeen;
+        if (waits || lastSeen is not null && (_wall - lastSeen.Value).Duration() > QuietKept)
             _jumped = _mark;
     }
+
+    public static ClockWatch From(TimeProvider clock, IStore store) => store.Read(s =>
+        s.Clock() is { } kept ? new ClockWatch(clock, kept.Trusted ?? s.LastSeen(), kept.Waits) : new ClockWatch(clock, s.LastSeen()));
+
+    // The wall clock of the last look that found nothing wrong, and whether deletions wait.
+    public DateTimeOffset? Trusted { get; private set; }
+    public bool Waits => _jumped is not null;
 
     public bool MayDelete()
     {
@@ -351,6 +386,10 @@ public sealed class ClockWatch
             _jumped = mark;
         _wall = now;
         _mark = mark;
-        return _jumped is null || _clock.GetElapsedTime(_jumped.Value, mark) >= Settles;
+        if (_jumped is not null && _clock.GetElapsedTime(_jumped.Value, mark) < Settles)
+            return false;
+        _jumped = null;
+        Trusted = now;
+        return true;
     }
 }

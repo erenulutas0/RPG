@@ -202,6 +202,13 @@ public static class Migrations
         new Migration(11, "fight keys by fight: a fight's delete finds its key without scanning every key", """
             CREATE INDEX fight_keys_fight ON fight_keys(fight_id);
             """),
+        new Migration(12, "the clock the retention last trusted, and whether it waits: a restart must not forget it", """
+            CREATE TABLE clock (
+                id            INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                trusted_at    TEXT,
+                waits         INTEGER NOT NULL
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;

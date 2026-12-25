@@ -162,19 +162,28 @@ deletes accounts. Check that it is synchronised (NTP) before the server starts, 
 - **A week closed early** (the clock jumped over Monday 00:00 and was set back) stays closed and has paid. What is fought in the
   rest of it counts for the week after, and the league page shows that week.
 - **The daily deletion waits a day** when the wall clock and the machine's own counter disagree by more than ten minutes, or when
-  nobody has been here for three days or more before a start. The log has an error line and `job_failures` rises. That day is
-  for looking at the clock: once it has passed, whatever the clock then says is believed. `admin retention` by hand does not wait.
+  a start finds the clock three days or more from the one it trusted last (kept in the database, so a restart does not forget
+  it; a server that was off for that long waits too). The log has an error line and `job_failures` rises. The day begins anew at
+  each start. It is for looking at the clock: once it has passed, whatever the clock then says is believed. `admin retention` by
+  hand does not wait.
+- **One day deletes a tenth of the accounts at most** (five at least), by hand too. If more are due, the rest waits for the next days
+  with an error line and an alarm each day. So a wrong clock that nobody looked at costs a tenth, not all. A crowd of a month ago
+  that never played takes a few such days: then the alarm is only that.
+- **An account made while the clock stood in the past** is due as soon as the clock is right: the day's wait is all it has. Nobody has
+  met this; the machine's own time service keeps the clock from starting before the last time it knew.
 
-**A start that is refused** says so in one line on the error stream (`error: ...`), changes nothing in the file and ends with 1:
+**A start that is refused** says so in one line on the error stream (`error: ...`), ends with 1 and, but for the last line of this table, changes nothing in the file:
 
 | The line says | What it is | What to do |
 | --- | --- | --- |
 | "it is there but empty" | a cut file, or a disk that was full when it was made. A server that took it for a new one would greet every player as a stranger | restore a backup; on a machine where the server has never run, delete the file |
-| "it is damaged" | pages are missing or do not hang together (`PRAGMA quick_check`, 0.7 s on a file of 440 MB in the disk's cache) | keep the file, restore a backup |
+| "it is damaged" | pages are missing or do not hang together (`PRAGMA quick_check`: 0.7 s on a file of 440 MB in the disk's cache; a file larger than the memory takes as long as the disk needs to read it, and the log says so first) | keep the file, restore a backup |
 | "newer than this server's" | an older build on a newer database | run the newer build |
 | "the disk is full" | no room for the log | make room (above) |
 | "another program keeps it locked" | an admin command, or another copy of the server | end it |
-| "address already in use" | another copy of the server | end it |
+| "the file or its folder cannot be written" | the file is another user's (a restore run as root), or the disk went read-only | give the file to the server's user; look at the disk |
+| "the disk does not read or write it" | a bad sector, a disk gone | look at the disk, then restore a backup |
+| "address already in use" | another copy of the server. If this build is the newer one, it has migrated the database already | end it, and start the newer build |
 
 A path with no file at all is a new server's: it starts, with a warning that names the path, since a mistyped setting looks the same.
 
@@ -908,5 +917,8 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
     The whole file is checked at each start: seconds, against an arena that loses some of its players without a word.
   - A clock in the wrong year made the daily job delete every account (`ClockWatch`). A day's wait is not a cure: it is a day in
     which the watch can call someone.
+    A review (task 125) then broke the first form of it: the wait lived in the process alone, and what players did was the measure.
+    One sign-in under the wrong year and a restart, and everyone would have been deleted at once. Both are kept in the database now
+    (migration 12), and one day never takes more than a tenth.
   - `deploy/arena.env` left `Server:Rules` at its default, which is not the table the phone fights under: every phone would have
     been told to update. It names `release` now, and `DeployFilesTests` holds it there.

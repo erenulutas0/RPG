@@ -94,7 +94,8 @@ public static class Admin
                     return 2;
             }
         }
-        catch (Exception e) when (e is SqliteException or IOException or InvalidOperationException or FormatException)
+        catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException or FormatException
+                                   or StoreStartException)
         {
             output.WriteLine("failed: " + e.Message);
             return 1;
@@ -373,7 +374,7 @@ public static class Admin
     // server may be the older build, and the runbook's backup before an update must be one it can go back to.
     private static void CheckSchema(string databasePath)
     {
-        string? refused = SqliteStore.Understands(databasePath);
+        string? refused = SqliteStore.Understands(databasePath, whole: false);
         if (refused is not null)
             throw new DatabaseNotUnderstoodException(refused);
         int version = SqliteStore.VersionOf(databasePath);

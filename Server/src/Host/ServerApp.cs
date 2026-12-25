@@ -65,6 +65,14 @@ public static class ServerApp
             // How long a request waits for the write lock before it answers 503 "busy" ("Server:StorePatienceMs").
             TimeSpan patience = TimeSpan.FromMilliseconds(
                 int.TryParse(configuration["Server:StorePatienceMs"], out int ms) && ms > 0 ? ms : 10_000);
+            // Every page is read before the first request (SqliteStore.Understands): of a large file that is minutes on a slow disk, and a start
+            // that says nothing meanwhile looks like one that hangs.
+            var file = new FileInfo(path);
+            if (file.Exists && file.Length > 200L << 20)
+            {
+                services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Store")
+                    .LogInformation("reading the whole database once before the start: {Mb} MB", file.Length >> 20);
+            }
             return SqliteStore.OpenAndMigrate(path, patience);
         });
         // The Play Games link: the fake in Development runs or when "Server:FakePlayGames" is "true" (tests), otherwise
