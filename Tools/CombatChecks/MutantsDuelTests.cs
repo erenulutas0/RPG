@@ -518,34 +518,35 @@ namespace Cryptforge.Tests
             var probe = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Vanguard));
             int health = Lane.Get<int>(probe.B, "MaxHealth");
             // Both strike across the lane on every tick; A for `first`, B for `second`.
-            (DuelRoundResult round, bool crit) Fight(int first, int second, int seed)
+            (DuelRoundResult round, bool crit, int match) Fight(int first, int second, int seed, bool swapped)
             {
                 ArenaRules at = Striking(Striking(rules, ArenaRules.Sword, first), ArenaRules.EmberMines, second, ArenaWeaponPattern.DirectHit);
                 ArenaFighter a = Bare(at, ArenaRules.Vanguard), b = Bare(at, ArenaRules.Vanguard, ArenaRules.EmberMines);
                 var lane = new Lane(a, b, seed);
                 Assert.That((Lane.Get<int>(lane.B, "MaxHealth"), Lane.Get<int>(lane.A, "Damage")), Is.EqualTo((health, first)));
                 var log = new DuelLog();
-                DuelRoundResult round = DuelCore.Round(a, b, seed, log);
-                return (round, log.Events.Any(e => e.Kind == DuelEventKind.Strike && e.Aux != 0));
+                DuelRoundResult round = swapped ? DuelCore.Round(b, a, seed, log) : DuelCore.Round(a, b, seed, log);
+                int match = swapped ? DuelCore.BestOfThree(b, a, seed).Winner : DuelCore.BestOfThree(a, b, seed).Winner;
+                return (round, log.Events.Any(e => e.Kind == DuelEventKind.Strike && e.Aux != 0), match);
             }
-            int exact = 0, left = 0;
-            for (int seed = 0; seed < 40; seed++)
+            foreach (bool swapped in new[] { false, true })
             {
-                (DuelRoundResult down, bool crit) = Fight(health, 1, seed);
-                if (!crit)
+                int first = swapped ? 1 : 0, second = 1 - first, plain = 0;
+                int Second(DuelRoundResult r) => swapped ? r.HealthA : r.HealthB;
+                for (int seed = 0; seed < 40; seed++)
                 {
-                    Assert.That((down.Winner, down.Ticks, down.HealthB), Is.EqualTo((0, 1, 0)), $"seed {seed}: exactly nothing left");
-                    exact++;
+                    (DuelRoundResult down, bool crit, int match) = Fight(health, 1, seed, swapped);
+                    if (crit)
+                        continue;
+                    Assert.That((down.Winner, down.Ticks, Second(down)), Is.EqualTo((first, 1, 0)), $"seed {seed}: exactly nothing left");
+                    Assert.That(match, Is.EqualTo(first), $"seed {seed}: and so the match");
+                    (DuelRoundResult one, bool critToo, _) = Fight(health - 1, health * 2, seed, swapped);
+                    Assert.That(critToo, Is.False);
+                    Assert.That((one.Winner, one.Ticks, Second(one)), Is.EqualTo((second, 1, 1)), $"seed {seed}: one point left");
+                    plain++;
                 }
-                (DuelRoundResult one, bool critToo) = Fight(health - 1, health * 2, seed);
-                if (!critToo)
-                {
-                    Assert.That((one.Winner, one.Ticks, one.HealthB), Is.EqualTo((1, 1, 1)), $"seed {seed}: one point left");
-                    left++;
-                }
+                Assert.That(plain, Is.GreaterThan(20));
             }
-            Assert.That((exact, left), Is.EqualTo((left, exact)));
-            Assert.That(exact, Is.GreaterThan(20));
         }
 
         // A rule set whose weapon `id` strikes on every tick, across the whole lane, for `damage`, by no rhythm.
@@ -572,6 +573,28 @@ namespace Cryptforge.Tests
             Assert.That((match.Winner, match.WinsA, match.WinsB), Is.EqualTo((-1, 0, 0)));
             Assert.That(match.TotalTicks, Is.EqualTo(DuelRules.MaxRounds * DuelRules.LimitTicks));
             Assert.That(new DuelMatch().Why, Is.Empty, "no reason before there is a fight");
+        }
+
+        // At the limit the larger share of health wins, whichever side has it, however small the difference.
+        [Test]
+        public void AtTheLimitTheLargerShareWins()
+        {
+            ArenaRules rules = ArenaRules.SharedWeapons;
+            ArenaWeapon sword = rules.Weapon(ArenaRules.Sword);
+            // The Sword strikes for one point at a time, the mines' weapon for none.
+            rules = rules.WithWeapon(new ArenaWeapon(sword.Id, sword.Name, 1, 60, 2 * DuelRules.Entry, false, sword.Pattern, 0, 0, 1000));
+            rules = rules.WithWeapon(new ArenaWeapon(ArenaRules.EmberMines, "none", 1, 60, 2 * DuelRules.Entry, false, sword.Pattern, 0, 0, 1));
+            ArenaFighter pricks = Bare(rules, ArenaRules.Vanguard), idles = Bare(rules, ArenaRules.Vanguard, ArenaRules.EmberMines);
+            foreach (ArenaFighter f in new[] { pricks, idles })
+            {
+                var skills = (ArenaSkill[])f.Skills;
+                for (int i = 0; i < skills.Length; i++)
+                    skills[i] = rules.Skill(ArenaRules.IronResolve);
+            }
+            DuelRoundResult round = DuelCore.Round(pricks, idles, 3), turned = DuelCore.Round(idles, pricks, 3);
+            Assert.That((round.Ticks, turned.Ticks), Is.EqualTo((DuelRules.LimitTicks, DuelRules.LimitTicks)));
+            Assert.That(round.HealthB, Is.InRange(1, round.HealthA - 1));
+            Assert.That((round.Winner, turned.Winner), Is.EqualTo((0, 1)));
         }
 
         // The boons dealt: one drawn after another from the round's own dice, and one already dealt gives way to the next free.
@@ -671,13 +694,84 @@ namespace Cryptforge.Tests
             Assert.That(harm, Is.Positive);
             long own = source == ArenaEffect.ForgeBurst ? tally.Burst : tally.Dealt[(int)source];
             Assert.That((own, tally.Crit), Is.EqualTo(((long)harm, 0L)));
-            Assert.That(Lane.Get<int>(open.A, "PendingStacks"), Is.Zero);
+            Assert.That((Lane.Get<int>(open.A, "PendingStacks"), Lane.Get<int>(open.B, "PendingSlowTicks")), Is.EqualTo((0, 0)));
 
             Lane.Set(warded.B, "Ward", 1_000_000);
             Lane.Set(warded.B, "WardTicks", 60);
             Lane.Set(warded.B, "WardStacks", 2);
             warded.Tick("Land", warded.B, warded.A, 0);
             Assert.That((Lane.Get<int>(warded.B, "Ward"), Lane.Get<int>(warded.A, "PendingStacks")), Is.EqualTo((1_000_000 - harm, 2)));
+        }
+
+        // A bleed's payment and a field's tick are no strikes: they break on a ward without giving anything back, and no part of them is
+        // a crit's.
+        [Test]
+        public void ABleedAndAFieldGiveNoStacksForAWard([Values] bool field)
+        {
+            ArenaRules rules = ArenaRules.SixHeroes;
+            var lane = new Lane(Bare(rules, field ? ArenaRules.Voltwright : ArenaRules.Riftblade), Bare(rules, ArenaRules.Ilya));
+            void Strike()
+            {
+                Lane.Set(lane.A, "OutCount", 0);
+                if (field)
+                {
+                    Lane.Set(lane.A, "ZoneTicks", 60);
+                    Lane.Set(lane.A, "ZoneAge", 0);
+                    Lane.Set(lane.A, "ZoneRadius", 3_000L);
+                    Lane.Set(lane.A, "ZoneX", Lane.Get<long>(lane.B, "X"));
+                    Lane.Set(lane.A, "ZonePower", 1_000);
+                    lane.Call("Zone", lane.A, lane.B);
+                }
+                else
+                {
+                    lane.Wound(lane.B, lane.A, 6_000);
+                    for (int i = 0; i < DuelRules.BleedEveryTicks; i++)
+                        lane.Call("Bleed", lane.B, lane.A);
+                }
+                Assert.That(Lane.Get<int>(lane.A, "OutCount"), Is.EqualTo(1));
+                lane.Tick("Land", lane.B, lane.A, 0);
+            }
+            Strike();
+            Assert.That(Lane.Get<int>(lane.B, "Health"), Is.LessThan(Lane.Get<int>(lane.B, "MaxHealth")));
+            Assert.That(Lane.Get<DuelTally>(lane.A, "Tally").Crit, Is.Zero);
+            Lane.Set(lane.B, "Ward", 1_000_000);
+            Lane.Set(lane.B, "WardStacks", 2);
+            Strike();
+            Assert.That(Lane.Get<int>(lane.B, "Ward"), Is.LessThan(1_000_000));
+            Assert.That(Lane.Get<int>(lane.A, "PendingStacks"), Is.Zero);
+        }
+
+        // A slow that has run out slows no more, whatever its strength was.
+        [Test]
+        public void ASlowThatHasRunOutSlowsNoMore()
+        {
+            var lane = new Lane(Bare(ArenaRules.Current, ArenaRules.Vanguard), Bare(ArenaRules.Current, ArenaRules.Vanguard));
+            Lane.Set(lane.A, "SlowPermille", 400);
+            Assert.That(lane.Call("Speed", lane.A), Is.EqualTo(Lane.Get<long>(lane.A, "Speed")));
+            Lane.Set(lane.A, "SlowTicks", 1);
+            Assert.That(lane.Call("Speed", lane.A), Is.EqualTo(Lane.Get<long>(lane.A, "Speed") * 600 / 1000));
+        }
+
+        // Retort's bank under a rule set that asks for the hero's own weapon: with another's it stays empty.
+        [Test]
+        public void WhatThePlatePreventsIsBankedAsTheRulesSay([Values] bool own, [Values] bool asked)
+        {
+            ArenaRules rules = asked ? ArenaRules.SharedWeapons.WithBankOnOwnWeaponAlone() : ArenaRules.SharedWeapons;
+            var lane = new Lane(Bare(rules, ArenaRules.Vanguard), Bare(rules, ArenaRules.Bastion, own ? null : ArenaRules.GravityAnvil));
+            Assert.That(Lane.Get<bool>(lane.B, "OwnWeapon"), Is.EqualTo(own));
+            lane.Call("Queue", lane.A, ArenaEffect.Weapon, DuelEventKind.Strike, -1, 40_000, 0, false, 0, 0, true);
+            lane.Tick("Land", lane.B, lane.A, 0);
+            Assert.That(Lane.Get<int>(lane.B, "Bank") > 0, Is.EqualTo(own || !rules.BankNeedsOwnWeapon));
+        }
+
+        // Tess's arcs: none where the rules give them no share.
+        [Test]
+        public void WithoutAShareThereIsNoArc([Values(0, 1)] int permille)
+        {
+            ArenaRules rules = ArenaRules.SixHeroes.WithArcPermille(permille);
+            var lane = new Lane(Bare(rules, ArenaRules.Voltwright), Bare(rules, ArenaRules.Vanguard));
+            lane.Tick("StrikeExtras", lane.A, 10_000, 0);
+            Assert.That(Lane.Get<int>(lane.A, "OutCount"), Is.EqualTo(permille));
         }
 
         // A blow a guard takes whole never reaches the ward: the ward keeps its points and the striker catches nothing.
