@@ -284,7 +284,7 @@ public sealed class StoreTests
         }
     }
 
-    // The crash writer is built beside the tests: tests/bin/<config>/net9.0 -> tests/CrashWriter/bin/<config>/net9.0.
+    // The crash writer is built beside the tests: tests/bin/<config>/<framework> -> tests/CrashWriter/bin/<config>/<framework>.
     private static string CrashWriterPath()
     {
         string here = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

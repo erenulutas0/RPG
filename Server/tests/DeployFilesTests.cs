@@ -79,6 +79,8 @@ public sealed class DeployFilesTests
             .Select(file => Regex.Match(File.ReadAllText(file), "<TargetFramework>(net[0-9.]+)</TargetFramework>").Groups[1].Value)
             .Where(target => target.Length > 0).Distinct().ToArray();
         Assert.That(targets, Has.Length.EqualTo(1), "one framework for the host, its tests and its tools");
+        Assert.That(Directory.EnumerateFiles(server, "*.csproj", SearchOption.AllDirectories).Where(file => File.ReadAllText(file).Contains("<TargetFrameworks>")),
+            Is.Empty, "a list of frameworks would pass by unread");
         string version = targets[0]["net".Length..];
         Assert.That(typeof(Cryptforge.Server.Host.ServerSettings).Assembly
             .GetCustomAttributes(typeof(System.Runtime.Versioning.TargetFrameworkAttribute), false)

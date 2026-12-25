@@ -251,8 +251,8 @@ public sealed class RetentionJob : BackgroundService
         _retry = BackgroundJob.RetryDelay(configuration);
     }
 
-    // On a thread of its own from the first turn: the host's start waits for a job's first await, and a day of 50,000 old
-    // fights takes 20 seconds. (The league closer's first turn stays inside the start on purpose.) A run ends when a stop
+    // On a thread of its own from the first turn: a day of 50,000 old fights takes 20 seconds, and neither the start nor a
+    // stop may wait for it. (The league closer's first turn is inside the start on purpose.) A run ends when a stop
     // begins: stoppingToken comes only after the services before this one have stopped, the listener's last requests among
     // them, and retention would take the write lock from those meanwhile.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
@@ -267,35 +267,43 @@ public static class BackgroundJob
     public static TimeSpan RetryDelay(IConfiguration configuration) =>
         TimeSpan.FromSeconds(int.TryParse(configuration["Server:JobRetrySeconds"], out int s) && s > 0 ? s : 60);
 
-    public static async Task Loop(string name, Action work, TimeSpan every, TimeSpan retry, ILogger log, CancellationToken stoppingToken)
+    // One turn; false when the next one should come after the retry delay.
+    public static bool Turn(string name, Action work, ILogger log)
     {
-        // The league closer's first turn runs inside the host's start (so ended weeks close before the first request is
-        // served); a failure there is caught like any other and cannot stop the start.
+        try
+        {
+            work();
+            return true;
+        }
+        catch (StoreBusyException)
+        {
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Operations.CountJobFailure();
+            log.LogError("{Job} failed: {Type}\n{Stack}", name, e.GetType().FullName, e.StackTrace ?? "");
+        }
+        return false;
+    }
+
+    // wait: how long until the loop's first turn (none by default).
+    public static async Task Loop(string name, Action work, TimeSpan every, TimeSpan retry, ILogger log, CancellationToken stoppingToken,
+        TimeSpan wait = default)
+    {
         while (!stoppingToken.IsCancellationRequested)
         {
-            TimeSpan next = every;
-            try
+            if (wait > TimeSpan.Zero)
             {
-                work();
+                try
+                {
+                    await Task.Delay(wait, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
             }
-            catch (StoreBusyException)
-            {
-                next = retry;
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                Operations.CountJobFailure();
-                log.LogError("{Job} failed: {Type}\n{Stack}", name, e.GetType().FullName, e.StackTrace ?? "");
-                next = retry;
-            }
-            try
-            {
-                await Task.Delay(next, stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
+            wait = Turn(name, work, log) ? every : retry;
         }
     }
 }
