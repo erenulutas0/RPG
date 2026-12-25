@@ -543,6 +543,9 @@ namespace Cryptforge.Tests
                     (DuelRoundResult one, bool critToo, _) = Fight(health - 1, health * 2, seed, swapped);
                     Assert.That(critToo, Is.False);
                     Assert.That((one.Winner, one.Ticks, Second(one)), Is.EqualTo((second, 1, 1)), $"seed {seed}: one point left");
+                    (DuelRoundResult on, bool critLater, _) = Fight(health - 1, 1, seed, swapped);
+                    Assert.That((on.Winner, on.Ticks), Is.EqualTo((first, critLater ? on.Ticks : 2)), $"seed {seed}: one point left and the other stands: it goes on");
+                    Assert.That(on.Ticks, Is.GreaterThan(1));
                     plain++;
                 }
                 Assert.That(plain, Is.GreaterThan(20));
@@ -844,6 +847,45 @@ namespace Cryptforge.Tests
             lane.Settle(lane.B, 1);
             lane.Call("Expire", lane.B);
             Assert.That(Lane.Get<int>(lane.B, "SlowTicks"), Is.Zero, "out of it");
+        }
+
+        // The glyph ends at its radius, the last point included, for its slow and for its heat; the heat's part of a burn is its own in
+        // the credits.
+        [Test]
+        public void TheGlyphsEdgeIsInItAndItsHeatIsItsOwn([Values(0, 1)] int past)
+        {
+            ArenaRules rules = ArenaRules.Current;
+            var lane = new Lane(Bare(rules, ArenaRules.Ilya), Bare(rules, ArenaRules.Vanguard));
+            Lane.Set(lane.B, "Armour", 0);
+            Lane.Set(lane.A, "SigilTicks", 60);
+            Lane.Set(lane.A, "SigilRadius", 3_000L);
+            Lane.Set(lane.A, "SigilX", Lane.Get<long>(lane.B, "X") - 3_000 - past);
+            Lane.Set(lane.A, "SigilSlow", 400);
+            Lane.Set(lane.A, "SigilHeat", 500);
+            lane.Call("Glyph", lane.A, lane.B);
+            Assert.That(Lane.Get<int>(lane.B, "PendingSlowPermille"), Is.EqualTo(past == 0 ? 400 : 0));
+            Lane.Set(lane.B, "BurnStacks", 4);
+            Lane.Set(lane.B, "BurnLeft", 100);
+            Lane.Set(lane.B, "BurnClock", DuelRules.BurnTickTicks - 1);
+            lane.Tick("Burn", lane.B, lane.A, 0);
+            lane.Tick("Land", lane.B, lane.A, 0);
+            int tick = 4 * Lane.Get<int>(lane.A, "BurnTick"), heat = past == 0 ? tick / 2 : 0;
+            DuelTally tally = Lane.Get<DuelTally>(lane.A, "Tally");
+            Assert.That(tick, Is.Positive);
+            Assert.That((tally.Burn, tally.Heat, tally.Crit), Is.EqualTo(((long)tick, (long)heat, 0L)));
+        }
+
+        // Boots of speed walk faster by what they say.
+        [Test]
+        public void MoveSpeedWalksFaster()
+        {
+            ArenaRules rules = ArenaRules.Current;
+            ArenaHero h = rules.Hero(ArenaRules.Vanguard);
+            var worn = new[] { new ArenaGearPiece(0, 0, new[] { new ArenaGearLine(ArenaStat.MoveSpeed, ArenaGearTable.TierCount) }) };
+            ArenaFighter fast = ArenaResolver.Resolve(ArenaBuild.Open(h.Id, h.StartingWeaponId, h.SkillIds, ArenaPolicy.Careful, worn), rules);
+            var lane = new Lane(fast, Bare(rules, ArenaRules.Vanguard));
+            Assert.That(Lane.Get<long>(lane.A, "Speed"), Is.GreaterThan(Lane.Get<long>(lane.B, "Speed")));
+            Assert.That(Lane.Get<long>(lane.B, "Speed"), Is.EqualTo((long)h.SpeedPerTick * DuelCore.Precision));
         }
 
         // A barrage of one shell is one blow.
