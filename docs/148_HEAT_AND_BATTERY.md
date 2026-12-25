@@ -18,12 +18,12 @@ people's phones and games, the good papers ten years old: the direction holds, t
 | # | Measure | Effect | Work | Risk to look or feel | How to measure (section 3) |
 |---|---|---|---|---|---|
 | 0 | **Read first:** charge counter and heat headroom by adb, frame times from the `[Perf]` lines | None; without it nothing below can be judged | S | None | One 30-minute run on the owner's S23, one on a cheap phone |
-| 1 | **Still screens drawn less often:** home, cards, pause, results at 30 or 15 fps through `OnDemandRendering`, full rate while touched or moving | A system that skipped look-alike frames saved **21.8 %** a session (at most 34.7 %) [M: [RAVEN 2017](https://www.microsoft.com/en-us/research/?p=465777)]. Ours hangs on the share of time spent there, unknown | S | Low; animated moments stay at 60 | 10 minutes on the card screen, before and after |
+| 1 | **Still screens drawn less often:** home, cards, pause, results at 30 or 15 fps through `OnDemandRendering`, full rate while touched or moving | A system that skipped look-alike frames saved **21.8 %** a session (at most 34.7 %), but it did so all through the game [M: [RAVEN 2017](https://www.microsoft.com/en-us/research/?p=465777)]. **Ours: 2-4 % of a climb** [G: a card every 40 s, 3-5 s a card, a third saved while it is up]; home, pause and results come on top | S | Low; animated moments stay at 60 | 10 minutes on the card screen, before and after. That is the screen's saving; the climb's is too small to be seen (section 3) |
 | 2 | **A "save battery" choice: the fight drawn at 30.** `renderFrameInterval = 2` first: the rules still step 60 times a second, so no balance moves. `targetFrameRate = 30` saves more and changes the step | Whole phone **-33.3 %, 16 to 56** over ten games, 60 to 30 fps [M: [HotPower 2015](https://engineering.purdue.edu/~hotpower/HotPower_2015_paper_6.pdf)]. Interval 2 gives less, how much is unknown | S-M | **High for feel.** The player's choice, or the weak phones' default | The test without a build below, then A B B A |
 | 3 | **Resolution at 0.8** on weak phones with 1080-pixel screens (Fixed DPI, or `Screen.SetResolution`) | **-10.6 %** a frame at 0.8, -17.7 at 0.65, -24.8 at 0.5 over 14 games [M: [He 2015](https://people.csail.mit.edu/songtao/p27-heA.pdf)] | S; M to keep the HUD sharp | Medium: both ways shrink the words too. The owner's eye | A B B A |
 | 4 | **React to heat:** headroom over 0.85 lowers the resolution, over 0.95 also 30 fps; back slowly, between waves | Headroom 1.04 to 0.92 [M: [Netmarble](https://developer.android.com/stories/games/netmarble-got-adpf)]; throttling after 22 minutes instead of 16 [M: [Kakao](https://developer.android.com/stories/games/kakaogames-adaptability)]. Heavy 3D games telling their own success | M, after the owner picks a way in (section 2) | Medium: a step seen in mid-fight | A 30-minute run; `cmd thermalservice override-status 3` tests the status path on a cold phone |
 | 5 | **Follow the system's wish:** battery saver on, or Game Mode "battery", chooses 2 | About 25 % [C: Google's sample] | M | Low: the player asked for it | `adb shell cmd game mode battery <app>` |
-| 6 | **Keep 60 as the ceiling.** No 90 or 120 | Avoids up to +10.8 % (30 to 120 Hz on a Galaxy S23 Ultra) [M: [2026-04-28](https://arxiv.org/abs/2604.25587)]. Android 15 gives games 60 Hz by default [C] | None | None | The panel's rate on a 90 and a 120 Hz phone |
+| 6 | **Keep 60 as the ceiling.** No 90 or 120 | Avoids about +7 % (60 to 120 Hz on a Galaxy S23 Ultra, video and social apps, no game) [M: [2026-04-28](https://arxiv.org/abs/2604.25587)]. Android 15 gives games 60 Hz by default [C] | None | None | The panel's rate on a 90 and a 120 Hz phone |
 | 7 | **Fewer see-through layers in the horde** | Unknown. Memory traffic costs some 120 mW a GB/s [C: [Arm 2014](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/the-mali-gpu-an-abstract-machine-part-2---tile-based-rendering)] | M-L | Medium: it is the game's look | GPU time first; power only if that moves |
 | 8 | **Blit Type "Auto"** in place of "Always" | At most about 145 mW, and only on phones that run OpenGL ES [G] | S | Low; look at the colours on an old phone | The same scene on such a phone |
 | 9 | **Performance hints**, by hand or with the Adaptive Performance package | From -12 % power to +9.9 % [C: MediaTek, UNISOC] | L, or a new package | None seen | Only with a phone that reports each part's watts |
@@ -31,7 +31,8 @@ people's phones and games, the good papers ten years old: the direction holds, t
 | - | The screen's brightness | **+46 % from 0 to 50 %**, +86.5 % at full (S23 Ultra) [M, same] | None | The player's own. A game must not force it | Fix it in every test, or it hides the rest |
 
 **In which order.** 0 and the test without a build; then 1, which nobody will see; then the numbers choose between 2, 3 and 4. Row 1
-comes first because docs/23 found a paused window still drawing 59.9 fps, and because a survivor game stops for its cards every few seconds.
+comes first **because it is cheap and nobody sees it, not because it saves most**: row 2 does. docs/23 found a paused window still drawing 59.9 fps. A climb
+stops for a card about every 7 s in its first 90 seconds and every 40 s over its whole length. Rows 4 and 5 are ways to switch on 2 and 3.
 
 ## 2. The system's warnings, and the way in
 
@@ -64,11 +65,13 @@ within 30 minutes [M: [KAIST 2019](https://nmsl.kaist.ac.kr/pdf/MobiCom19_Fire.p
 **A first test without a new build** (Android 13 and later; whether a Galaxy obeys is not known):
 
     adb shell device_config get game_overlay <app>          # write the old value down
-    adb shell device_config put game_overlay <app> mode=3,fps=30,downscaleFactor=0.8
+    adb shell device_config put game_overlay <app> mode=3,fps=30                 # the first run: row 2
+    adb shell device_config put game_overlay <app> mode=3,downscaleFactor=0.8   # the second: row 3
     adb shell cmd game mode battery <app>                   # then start the game again
     adb shell cmd game mode standard <app>                  # afterwards, and put the old value back
 
-It prices rows 2 and 3 together before a line is written.
+Two runs, one for each, or the numbers cannot choose between them. The system's `fps=30` slows the whole loop, so the first is the **most** row 2 can
+save; drawing every second frame with the rules at 60 saves less.
 
 **The run.** (1) Same phone, room and place, no case, no sun; battery between 80 and 40 %; battery saver and the maker's game booster off.
 (2) Automatic brightness off, brightness fixed. (3) Airplane mode, then Wi-Fi back on for adb: **on a cable the phone charges and the
@@ -94,8 +97,8 @@ A Galaxy S23 gives one number for the whole phone. Watts for the processor, the 
 
 ## Sahip için özet
 
-- Isıyı en çok düşüren şey kare hızı: 60 yerine 30, telefonun tüm harcamasını ortalama üçte bir azaltıyor (eski ama ölçülmüş).
-- **İlk iş:** duran ekranları (kart seçimi, duraklatma, sonuç) saniyede 60 yerine 15-30 kez çizmek. Kimse fark etmez, işi az.
+- Isıyı en çok düşüren şey kare hızı: 60 yerine 30, telefonun harcamasını on oyunda %16 ile %56 arasında azaltmış (eski ama ölçülmüş). Bizimki büyük olasılıkla alt uca yakın.
+- **İlk iş:** duran ekranları (kart seçimi, duraklatma, sonuç) saniyede 60 yerine 15-30 kez çizmek. Kazancı küçük (tırmanışta tahminen %2-4) ama işi az, kimse fark etmez.
 - Sonra "pil tasarrufu" seçeneği: dövüş 30 kare çizilir, kurallar 60'ta kalır, denge değişmez.
 - Çözünürlüğü 0,8'e indirmek yaklaşık %11 kazandırır ama yazılar da yumuşar; yalnız zayıf telefonlar için.
 - Telefon ısınınca kendiliğinden düşürmek iyi fikir ama senin iznini ister: Unity'nin kapalı bir parçası açılmalı (yeni paket değil).
