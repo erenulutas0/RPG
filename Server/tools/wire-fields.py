@@ -3,7 +3,7 @@
 # A new contracts commit adds its section; WireHistoryTests then holds every later contract to it.
 import subprocess, re, sys
 repo=sys.argv[2] if len(sys.argv) > 2 else '.'
-commits=subprocess.run(['git','-C',repo,'log','--reverse','--format=%h %s','HEAD','--','Server/src/Contracts'],capture_output=True,text=True,encoding='utf-8').stdout.strip().split('\n')
+commits=subprocess.run(['git','-C',repo,'-c','core.abbrev=8','log','--reverse','--format=%h %s','HEAD','--','Server/src/Contracts'],capture_output=True,text=True,encoding='utf-8').stdout.strip().split('\n')
 out=['# The wire objects as each version of the contracts held them (LIST-6 task 87): one section a commit that changed',
      '# Server/src/Contracts, oldest first; "Type.field type" a line. A phone built at a version sends and reads these fields;',
      '# WireHistoryTests holds today\'s contracts to them. Made by reading each commit\'s Contracts sources (git show).']

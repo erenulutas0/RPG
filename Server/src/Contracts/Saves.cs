@@ -15,12 +15,16 @@ namespace Cryptforge.Server.Contracts
     }
 
     // PUT /v1/save: a new revision based on baseRevision (0 for the first). data is the save's bytes in base64, at
-    // most 512 KB before encoding.
+    // most 512 KB before encoding. On a slow net the same bytes go packed (LIST-7 task 112): packed is their gzip in base64,
+    // size their length before packing, and data stays empty. Exactly one of the two is given. A server from before the
+    // field reads an empty data and answers 400, so a packed save is never stored as if it were the save itself.
     [Serializable]
     public sealed class SaveUploadRequest
     {
         public long baseRevision;
         public string data = "";
+        public string packed = "";
+        public int size;
     }
 
     [Serializable]

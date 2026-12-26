@@ -147,7 +147,20 @@ public static class ServerApp
         // Open and migrate the store now, not on the first request; a database it does not understand stops the start.
         IStore openedStore = app.Services.GetRequiredService<IStore>();
         ILogger lifetime = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Lifetime");
-        app.Lifetime.ApplicationStopping.Register(() => lifetime.LogWarning("stopping: the requests in flight finish, then the WAL is folded"));
+        app.Lifetime.ApplicationStopping.Register(() =>
+        {
+            lifetime.LogWarning("stopping: the requests in flight finish, then the WAL is folded");
+            // LIST-7 task 112: but not a save that needs minutes. One on its way for ten seconds is cut, and the phone sends it again.
+            SaveSlots saves = app.Services.GetRequiredService<SaveSlots>();
+            _ = Task.Run(async () =>
+            {
+                for (int i = 0; i < stopSeconds * 4 && saves.InUse > 0; i++)
+                {
+                    saves.DropOlderThan(TimeSpan.FromSeconds(10));
+                    await Task.Delay(250);
+                }
+            });
+        });
         // The start's warnings (task 42d): in the log, and on the console's error stream when the log is off (the default).
         bool jsonLog = string.Equals(app.Configuration["Server:Logging"], "json", StringComparison.OrdinalIgnoreCase);
         app.Lifetime.ApplicationStarted.Register(() =>

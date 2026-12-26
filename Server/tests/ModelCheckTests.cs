@@ -56,10 +56,7 @@ public sealed class ModelCheckTests
 
         public async Task Start()
         {
-            var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            int metrics = ((IPEndPoint)listener.LocalEndpoint).Port;
-            listener.Stop();
+            int metrics = TestHost.FreePort();
             App = ServerApp.Build(Array.Empty<string>(), b =>
             {
                 b.Configuration["Server:MetricsPort"] = metrics.ToString(CultureInfo.InvariantCulture);

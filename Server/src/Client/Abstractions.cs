@@ -15,6 +15,9 @@ namespace Cryptforge.Server.Client
         public Dictionary<string, string> Headers = new Dictionary<string, string>();
         // JSON, or null for no body.
         public string Body;
+        // How long this exchange may take in whole seconds, the body's sending included; 0 for the transport's own limit. A save
+        // on a slow link takes minutes (LIST-7 task 112): a transport with one limit for every call never gets it there.
+        public int TimeoutSeconds;
     }
 
     public sealed class TransportResponse
