@@ -5,6 +5,9 @@ using Cryptforge.Server.Contracts;
 using Cryptforge.Server.Host;
 using Cryptforge.Server.Rules;
 using Microsoft.Extensions.DependencyInjection;
+using Cryptforge.Server.Host.Storage;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using NUnit.Framework;
 
 namespace Cryptforge.Server.Tests;
@@ -248,5 +251,45 @@ public sealed class LeagueTests
         Assert.That(store.Read(s => s.FindMember(players[1], week))!.Points, Is.EqualTo(Leagues.RivalDraw));
         Assert.That(store.Read(s => s.FindMember(players[2], week))!.Points, Is.EqualTo(Leagues.AttackWin + Leagues.AttackDraw));
     }
-}
 
+    // The promise of the start (task 16): ended weeks are closed before the first request, so a backlog after a night off is not a
+    // fight's to close. .NET 9 ran a job's first turn inside the host's start; .NET 10 runs it beside it, and only a slow store shows it.
+    [Test]
+    public async Task EndedWeeksAreClosedBeforeTheServerTakesARequest()
+    {
+        using var db = new TempDatabase();
+        var clock = new FakeClock(new DateTimeOffset(2026, 12, 14, 9, 30, 0, TimeSpan.Zero));
+        string week = Leagues.WeekKey(Leagues.WeekStart(clock.GetUtcNow()));
+        SqliteStore seeded = SqliteStore.OpenAndMigrate(db.Path);
+        seeded.Write(s =>
+        {
+            s.InsertPlayer(new PlayerRecord("p1", "One", clock.GetUtcNow()));
+            return s.JoinGroup("p1", week, 0, Leagues.GroupSize);
+        });
+        clock.Advance(TimeSpan.FromDays(9));
+        await using WebApplication app = ServerApp.Build(Array.Empty<string>(), b =>
+        {
+            b.WebHost.UseUrls("http://127.0.0.1:0");
+            b.Configuration["Server:Database"] = db.Path;
+            b.Configuration["Server:RetentionJob"] = "false";
+            b.Services.AddSingleton<TimeProvider>(clock);
+            b.Services.AddSingleton<IStore>(new SleepyStore(seeded));
+        });
+        await app.StartAsync();
+        Assert.That(seeded.Read(s => s.IsWeekClosed(week)), Is.True);
+        await app.StopAsync();
+    }
+
+    // Each look takes a while, as on a cold disk.
+    private sealed class SleepyStore(IStore inner) : IStore
+    {
+        public T Read<T>(Func<IStoreSession, T> work)
+        {
+            Thread.Sleep(700);
+            return inner.Read(work);
+        }
+
+        public T Write<T>(Func<IStoreSession, T> work) => inner.Write(work);
+        public Task<T> WriteAsync<T>(Func<IStoreSession, T> work, CancellationToken cancellation) => inner.WriteAsync(work, cancellation);
+    }
+}

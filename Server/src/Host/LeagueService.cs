@@ -205,6 +205,18 @@ public sealed class LeagueCloser : BackgroundService
         _retry = BackgroundJob.RetryDelay(configuration);
     }
 
+    // The first turn is the start's own, so ended weeks are closed before the first request is served: from .NET 10 on, all of
+    // ExecuteAsync runs beside the start. A failure there is caught and logged like any other and cannot stop the start.
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
+        _first = BackgroundJob.Turn(Name, () => _leagues.CloseDue(), _log) ? Every : _retry;
+        return base.StartAsync(cancellationToken);
+    }
+
+    private const string Name = "league closer";
+    private static readonly TimeSpan Every = TimeSpan.FromMinutes(1);
+    private TimeSpan _first;
+
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        BackgroundJob.Loop("league closer", () => _leagues.CloseDue(), TimeSpan.FromMinutes(1), _retry, _log, stoppingToken);
+        BackgroundJob.Loop(Name, () => _leagues.CloseDue(), Every, _retry, _log, stoppingToken, _first);
 }

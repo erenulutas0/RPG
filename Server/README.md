@@ -9,23 +9,23 @@ is deployed; it is built and tested on one machine.
 | Path | What | Target |
 |---|---|---|
 | `src/Contracts/` | the wire objects: plain classes with public camelCase fields, so Unity's `JsonUtility` reads them | netstandard2.1, C# 9 |
-| `src/Rules/` | accounts, ladder, seasons, matchmaking; no ASP.NET, no SQL. References the game's arena core, never copies it | net9.0 |
-| `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net9.0 |
+| `src/Rules/` | accounts, ladder, seasons, matchmaking; no ASP.NET, no SQL. References the game's arena core, never copies it | net10.0 |
+| `src/Host/` | the ASP.NET Core minimal-API process: endpoints, the store, migrations, admin commands | net10.0 |
 | `src/Client/` | what the game uses to talk to the server: `ArenaClient`, transport / JSON / clock / storage behind interfaces | netstandard2.1, C# 9 |
-| `tests/` | NUnit tests, including the host over real HTTP on a free local port | net9.0 |
-| `tools/Drill/` | the update drill (task 21) | net9.0 |
-| `tools/Console/` | the arena console: every screen of `INTEGRATION.md` through `ArenaClient` (task 24) | net9.0 |
-| `tools/Load/` | the load generator: whole days of play (task 14), or each endpoint on its own | net9.0 |
-| `tools/LeagueSim/` | twelve weeks of the league rules (task 18) | net9.0 |
-| `tools/BigDb/` | a database of 4.5 million fights (task 20) | net9.0 |
-| `tools/Soak/` | weeks of play at speed, looking for what grows (task 35) | net9.0 |
+| `tests/` | NUnit tests, including the host over real HTTP on a free local port | net10.0 |
+| `tools/Drill/` | the update drill (task 21) | net10.0 |
+| `tools/Console/` | the arena console: every screen of `INTEGRATION.md` through `ArenaClient` (task 24) | net10.0 |
+| `tools/Load/` | the load generator: whole days of play (task 14), or each endpoint on its own | net10.0 |
+| `tools/LeagueSim/` | twelve weeks of the league rules (task 18) | net10.0 |
+| `tools/BigDb/` | a database of 4.5 million fights (task 20) | net10.0 |
+| `tools/Soak/` | weeks of play at speed, looking for what grows (task 35) | net10.0 |
 
 The duel is the game's own: `src/Rules` references `Tools/UnityCompileCheck/Arena/Cryptforge.Arena.csproj`, which
 compiles `Assets/_Project/Scripts/Arena/` exactly as Unity does (netstandard2.1, no engine).
 
 ## Build, run, test
 
-From the repository root (the .NET 9 SDK; packages come from the machine's NuGet cache):
+From the repository root (the .NET 10 SDK; packages come from the machine's NuGet cache):
 
     dotnet test Server -p:NuGetAudit=false
     ASPNETCORE_ENVIRONMENT=Development dotnet run --project Server/src/Host
