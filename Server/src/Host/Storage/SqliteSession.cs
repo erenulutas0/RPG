@@ -480,6 +480,24 @@ internal sealed class SqliteSession : IStoreSession
         return command.ExecuteNonQuery();
     }
 
+    public DateTimeOffset? LastSeen()
+    {
+        using SqliteCommand command = Command("SELECT MAX(t) FROM (SELECT MAX(fought_at) AS t FROM fights UNION ALL " +
+                                              "SELECT MAX(created_at) FROM sessions UNION ALL SELECT MAX(created_at) FROM players);");
+        return command.ExecuteScalar() is string at ? ParseTime(at) : null;
+    }
+
+    public (DateTimeOffset? Trusted, bool Waits)? Clock()
+    {
+        using SqliteCommand command = Command("SELECT trusted_at, waits FROM clock WHERE id = 1;");
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() ? (reader.IsDBNull(0) ? null : ParseTime(reader.GetString(0)), reader.GetInt64(1) != 0) : null;
+    }
+
+    public void KeepClock(DateTimeOffset? trusted, bool waits) =>
+        Execute("INSERT INTO clock (id, trusted_at, waits) VALUES (1, $t, $w) ON CONFLICT (id) DO UPDATE SET trusted_at = $t, waits = $w;",
+            ("$t", trusted is null ? DBNull.Value : Time(trusted.Value)), ("$w", waits ? 1 : 0));
+
     public int DeletePastDays(string today)
     {
         int rows = 0;

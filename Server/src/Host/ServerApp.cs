@@ -31,6 +31,16 @@ public static class ServerApp
         }
     }
 
+    // The words for a start that cannot go on, when its trouble is the operator's (the store, a setting, a port in use); null for a
+    // fault of the program, whose stack is wanted.
+    public static string? StartTrouble(Exception e) => e switch
+    {
+        DatabaseNotUnderstoodException or StoreStartException => e.Message,
+        InvalidOperationException or ArgumentException when e.Message.StartsWith("Server:", StringComparison.Ordinal) => e.Message,
+        IOException when e.InnerException is Microsoft.AspNetCore.Connections.AddressInUseException => e.Message + " Another copy of the server may be running.",
+        _ => null,
+    };
+
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
@@ -55,6 +65,14 @@ public static class ServerApp
             // How long a request waits for the write lock before it answers 503 "busy" ("Server:StorePatienceMs").
             TimeSpan patience = TimeSpan.FromMilliseconds(
                 int.TryParse(configuration["Server:StorePatienceMs"], out int ms) && ms > 0 ? ms : 10_000);
+            // Every page is read before the first request (SqliteStore.Understands): of a large file that is minutes on a slow disk, and a start
+            // that says nothing meanwhile looks like one that hangs.
+            var file = new FileInfo(path);
+            if (file.Exists && file.Length > 200L << 20)
+            {
+                services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Store")
+                    .LogInformation("reading the whole database once before the start: {Mb} MB", file.Length >> 20);
+            }
             return SqliteStore.OpenAndMigrate(path, patience);
         });
         // The Play Games link: the fake in Development runs or when "Server:FakePlayGames" is "true" (tests), otherwise
@@ -144,7 +162,11 @@ public static class ServerApp
         }
 
         WebApplication app = builder.Build();
-        // Open and migrate the store now, not on the first request; a database it does not understand stops the start.
+        // Open and migrate the store now, not on the first request; a database it does not understand stops the start. A path where
+        // there is none is a new server's, or a mistyped setting's: the operator is told.
+        string databasePath = System.IO.Path.GetFullPath(DatabasePath(app.Configuration, app.Environment));
+        if (!File.Exists(databasePath))
+            startWarnings.Add($"there was no database at {databasePath}: a new, empty one was made");
         IStore openedStore = app.Services.GetRequiredService<IStore>();
         ILogger lifetime = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Cryptforge.Lifetime");
         app.Lifetime.ApplicationStopping.Register(() =>

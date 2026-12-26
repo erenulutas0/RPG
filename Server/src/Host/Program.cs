@@ -15,5 +15,13 @@ if (args.Length > 0 && args[0] == "admin")
     return Admin.Run(rest.ToArray(), Console.Out, database);
 }
 
-ServerApp.Build(args).Run();
-return 0;
+try
+{
+    ServerApp.Build(args).Run();
+    return 0;
+}
+catch (Exception e) when (ServerApp.StartTrouble(e) is not null)
+{
+    Console.Error.WriteLine("error: " + ServerApp.StartTrouble(e));
+    return 1;
+}

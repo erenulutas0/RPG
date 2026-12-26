@@ -39,7 +39,9 @@ systemctl stop cryptforge-arena
 ln -sfn "$releases/$name" "$base/current"
 start || true
 
-for _ in $(seq 1 60); do
+# The start reads every page of the database before it answers: a minute, and as long again as the file needs at 40 MB a second.
+wait_s=$((60 + $(stat -c %s "$db" 2>/dev/null || echo 0) / 40000000))
+for _ in $(seq 1 "$wait_s"); do
   if curl -fsS --max-time 2 http://127.0.0.1:5080/readyz > /dev/null 2>&1; then
     echo "updated to $name; the backup before it: $before"
     exit 0
@@ -47,7 +49,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-echo "$name is not ready after 60 s; going back to $previous" >&2
+echo "$name is not ready after $wait_s s; going back to $previous" >&2
 journalctl -u cryptforge-arena -n 30 --no-pager >&2 || true
 systemctl stop cryptforge-arena || true
 if [ -n "$previous" ]; then

@@ -12,7 +12,7 @@ namespace Cryptforge.Server.Tests;
 // restored weekly, every alarm is checked, the log has limits, and every script the units call ships with the release.
 public sealed class DeployFilesTests
 {
-    private static string Deploy()
+    internal static string Deploy()
     {
         string? dir = TestContext.CurrentContext.TestDirectory;
         while (dir != null && !Directory.Exists(Path.Combine(dir, "Server", "deploy")))
@@ -38,6 +38,12 @@ public sealed class DeployFilesTests
         }
         return env;
     }
+
+    // The table the released app fights under (docs/74, section 15). Left out of the file, the server ran its default, and every phone of
+    // the closed test would have been told to update.
+    [Test]
+    public void TheMachineFightsUnderTheReleasesRules() =>
+        Assert.That(Cryptforge.Server.Rules.ServerRules.Named(Env()["Server__Rules"]), Is.SameAs(Cryptforge.Arena.ArenaRules.FirstRelease));
 
     // A systemd unit: "Section.Key" to its values (a key may repeat).
     private static ILookup<string, string> Unit(string name)

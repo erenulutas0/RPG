@@ -121,6 +121,11 @@ public interface IStoreSession
     // Retention: the days' own rows - tickets used, offers, uploads counted - of every UTC day before `today`; none is read
     // once its day is over. How many went.
     int DeletePastDays(string today);
+    // When anyone last did anything here: the newest fight, sign-in or account.
+    DateTimeOffset? LastSeen();
+    // What the retention's clock watch last found (ClockWatch): the wall clock it trusted, and whether it waits; null before its first turn.
+    (DateTimeOffset? Trusted, bool Waits)? Clock();
+    void KeepClock(DateTimeOffset? trusted, bool waits);
 
     // Sessions that can never be used again (expired or signed out), except each player's newest, which dates its last
     // sign-in for the idle-account retention.

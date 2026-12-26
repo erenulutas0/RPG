@@ -41,6 +41,16 @@ public static class ConsoleTour
         public Task Delay(TimeSpan delay, CancellationToken cancellation) => Task.Delay(delay, cancellation);
     }
 
+    private static async Task<ArenaRules> RulesOf(HttpClient http, TextWriter output)
+    {
+        using var health = JsonDocument.Parse(await http.GetStringAsync("/healthz"));
+        int version = health.RootElement.GetProperty("rulesVersion").GetInt32();
+        string hash = health.RootElement.GetProperty("rulesHash").GetString()!;
+        ArenaRules? named = ServerRules.ForMatch(version, hash);
+        output.WriteLine($"the server's rules: {version} ({hash}){(named is null ? ", which this tool does not know: its fights will be refused" : "")}");
+        return named ?? ArenaRules.Current;
+    }
+
     public static async Task<int> Run(Uri? url, TextWriter output, string? folder = null)
     {
         WebApplication? server = null;
@@ -77,6 +87,8 @@ public static class ConsoleTour
         try
         {
             using var http = new HttpClient { BaseAddress = url, Timeout = TimeSpan.FromSeconds(30) };
+            // The table the server fights under, not this build's newest: "Server:Rules" may name an older one.
+            ArenaRules rules = await RulesOf(http, output);
             var transport = new HttpClientTransport(http);
             var json = new TextJson();
             var phone = new PhoneStore();
@@ -84,7 +96,7 @@ public static class ConsoleTour
             var client = new ArenaClient(transport, json, new SystemClock(), phone, new ClientOptions { PlayGamesCode = _ => Task.FromResult(playGames) });
 
             // The first visit.
-            CallResult<HandshakeReply> hello = await client.Handshake("0.1", ArenaRules.Current.Version, CoreIdentity.Hex(ArenaRules.Current.Hash));
+            CallResult<HandshakeReply> hello = await client.Handshake("0.1", rules.Version, CoreIdentity.Hex(rules.Hash));
             Step("first visit", "Handshake", hello.IsOk || hello.Outcome == CallOutcome.UpdateRequired,
                 hello.IsOk ? $"rules {hello.Value.rulesVersion} ({hello.Value.rulesHash})" : Of(hello) + ": the game shows \"update the app\"");
             AccountCheck check = await client.CheckAccount();
@@ -97,7 +109,7 @@ public static class ConsoleTour
             Step("first visit", "LinkPlayGames", linked.IsOk || !ownServer, linked.IsOk ? "linked" : Of(linked) + (ownServer ? "" : " (no fake Play Games on that server)"));
 
             // The defence.
-            BuildData build = RankedBuilds.Data(ArenaRivals.Ranked(24, 1));
+            BuildData build = RankedBuilds.Data(ArenaRivals.Ranked(24, 1, rules));
             CallResult<DefenceReply> defence = await client.SetDefence(build);
             Step("defence", "SetDefence", defence.IsOk, defence.IsOk ? $"{build.heroId}, {build.weaponId}, {string.Join("/", build.skillIds)}" : Of(defence));
             CallResult<DefenceReply> refused = await client.SetDefence(new BuildData { heroId = "hero_nobody" });
@@ -117,7 +129,7 @@ public static class ConsoleTour
                 CallResult<FightReply> fight = await client.Fight(new FightRequest
                 {
                     offerId = offer.Value.offerId, opponentId = offer.Value.opponents[0].opponentId, build = build,
-                    rulesVersion = ArenaRules.Current.Version, rulesHash = CoreIdentity.Hex(ArenaRules.Current.Hash),
+                    rulesVersion = rules.Version, rulesHash = CoreIdentity.Hex(rules.Hash),
                 });
                 Step("fight", "Fight", fight.IsOk, fight.IsOk
                     ? $"{fight.Value.winner} {fight.Value.attackerRounds}-{fight.Value.defenderRounds}, why {string.Join(", ", fight.Value.why)}, {fight.Value.ticketsLeft} tickets left"

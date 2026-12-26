@@ -37,13 +37,15 @@ if metrics=$(curl -fsS --max-time 5 "$METRICS/metricz" 2>/dev/null); then
   mb=$(number "$metrics" database_mb)
   [ "${mb:-0}" -lt $((ceiling * 85 / 100)) ] || fail "the database is ${mb} MB, past 85 % of its ceiling of $ceiling MB"
   full=$(number "$metrics" storage_full); jobs=$(number "$metrics" job_failures)
-  read -r last_full last_jobs < "$STATE" 2>/dev/null || { last_full=0; last_jobs=0; }
-  # A restart sets the counters back to 0: a smaller number than last time is a new start, not a fall.
-  [ "${full:-0}" -lt "${last_full:-0}" ] && last_full=0
-  [ "${jobs:-0}" -lt "${last_jobs:-0}" ] && last_jobs=0
+  started=$(number "$metrics" started)
+  last_full=0; last_jobs=0; last_started=0
+  read -r last_full last_jobs last_started < "$STATE" 2>/dev/null || true
+  # A restart sets the counters back to 0. The process's own start tells one from the next: a job that fails at every start
+  # counts 1 each time, and "still 1" would hide it.
+  if [ "${started:-0}" != "${last_started:-0}" ]; then last_full=0; last_jobs=0; fi
   [ "${full:-0}" -le "${last_full:-0}" ] || fail "uploads or new accounts were refused as storage_full ($((full - last_full)) since the last watch)"
   [ "${jobs:-0}" -le "${last_jobs:-0}" ] || fail "a job (retention or the league closer) failed; see the journal"
-  echo "${full:-0} ${jobs:-0}" > "$STATE" 2>/dev/null || true
+  echo "${full:-0} ${jobs:-0} ${started:-0}" > "$STATE" 2>/dev/null || true
 else
   fail "/metricz does not answer on its loopback port"
 fi

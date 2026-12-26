@@ -35,10 +35,20 @@ public sealed class LeagueService
         return league;
     }
 
+    // The week a fight at this moment counts for: this one, or the first open one after it. This week is closed already when the clock
+    // jumped over its end and was set back (LIST-7 task 114): what is fought in the rest of it was put where nothing ever pays it.
+    public static DateTimeOffset WeekFor(IStoreSession s, DateTimeOffset at)
+    {
+        DateTimeOffset week = Leagues.WeekStart(at);
+        while (s.IsWeekClosed(Leagues.WeekKey(week)))
+            week = week.AddDays(7);
+        return week;
+    }
+
     // Inside a fight's transaction: the attacker's points, and the defender's when it is playing this week.
     public static void Record(IStoreSession s, string attackerId, string? defenderId, int winner, DateTimeOffset at)
     {
-        DateTimeOffset week = Leagues.WeekStart(at);
+        DateTimeOffset week = WeekFor(s, at);
         string key = Leagues.WeekKey(week);
         if (s.FindMember(attackerId, key) is null)
         {
@@ -99,7 +109,10 @@ public sealed class LeagueService
                 if (entry.IsRival)
                     continue;
                 int to = next[entry.Id];
-                s.SetLeague(entry.Id, to, season);
+                // A week of an older season closed late - fought under a clock that was years behind - must not take the league the player
+                // holds now: LeagueFor would count every season between as ended again (LIST-7 task 125).
+                if (!(s.FindLeague(entry.Id) is { } held && held.season > season))
+                    s.SetLeague(entry.Id, to, season);
                 IReadOnlyList<Leagues.Item> reward = Leagues.WeekReward(league, rank, entry.Points);
                 if (reward.Count > 0)
                     s.InsertClaim(new ClaimRecord(ClaimId(entry.Id, "week", weekKey), entry.Id, "week", weekKey, Leagues.Items(reward), now, null));
@@ -139,10 +152,10 @@ public sealed class LeagueService
     public LeagueReply View(string playerId)
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        DateTimeOffset week = Leagues.WeekStart(now);
-        string key = Leagues.WeekKey(week);
         return _store.Read(s =>
         {
+            DateTimeOffset week = WeekFor(s, now);
+            string key = Leagues.WeekKey(week);
             LeagueMemberRecord? me = s.FindMember(playerId, key);
             var reply = new LeagueReply
             {
