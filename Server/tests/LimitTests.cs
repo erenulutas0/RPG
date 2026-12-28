@@ -70,6 +70,24 @@ public sealed class LimitTests
         Assert.That((await host.Client.PostAsync("/v1/accounts", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created));
     }
 
+    // What keeps thirty at once from being thirty every six minutes: one place comes back, and the next is refused again.
+    [Test]
+    public async Task OnePlaceIsFreedAtATimeNotTheWholeBudget()
+    {
+        // 900 an hour is one in four seconds: long enough to ask twice inside one.
+        await using TestHost host = await WithLimits(("AccountsPerAddressAtOnce", "3"), ("AccountsPerAddressPerHour", "900"));
+        for (int i = 0; i < 3; i++)
+            Assert.That((await host.Client.PostAsync("/v1/accounts", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        HttpResponseMessage refused = await host.Client.PostAsync("/v1/accounts", null);
+        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        await Task.Delay(refused.Headers.RetryAfter!.Delta!.Value + TimeSpan.FromMilliseconds(500));
+        var asked = System.Diagnostics.Stopwatch.StartNew();
+        HttpStatusCode one = (await host.Client.PostAsync("/v1/accounts", null)).StatusCode, two = (await host.Client.PostAsync("/v1/accounts", null)).StatusCode;
+        if (asked.Elapsed > TimeSpan.FromSeconds(3))
+            Assert.Inconclusive("the machine took a whole period over two calls");
+        Assert.That((one, two), Is.EqualTo((HttpStatusCode.Created, HttpStatusCode.TooManyRequests)));
+    }
+
     // T2: guessing a secret.
     [Test]
     public async Task SignInAttemptsAreLimitedPerAddress()

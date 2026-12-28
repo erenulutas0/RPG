@@ -176,7 +176,7 @@ public static class Limits
 
     // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
     // the network one machine or household is normally given, so rotating addresses inside it gains nothing. Account
-    // creation's second budget passes 48 (AccountPrefixBits); requests, sessions and account creation's own ten an hour
+    // creation's second budget passes 48 (AccountPrefixBits); requests, sessions and account creation's first budget
     // keep the /64, so the households of one provider's /48 never share them.
     public static string AddressKey(System.Net.IPAddress? address, int ipv6PrefixBits = 64)
     {

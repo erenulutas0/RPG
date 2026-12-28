@@ -878,8 +878,8 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
   - (f) The drill's "hard" stop is named for what it is: `StopAsync` with its wait cancelled, inside the process, not a
     kill.
   - (g) T36, as the lead decided:
-    - account creation counts an IPv6 caller by its /64 (ten an hour) and its /48 (`AccountsPerNetworkPerHour`, 150 an
-      hour; review of 2026-12-17); requests and sessions stay /64;
+    - account creation counts an IPv6 caller by its /64 (ten an hour; thirty at once since docs/270) and its /48
+      (`AccountsPerNetworkPerHour`, 150 an hour; review of 2026-12-17); requests and sessions stay /64;
     - an account with no defence and no fight goes after 90 days without a sign-in, its saves with it;
     - new accounts stop at 90 % of `MaxDatabaseMb`, uploads at 100 %.
   - (h) The soak's herd. The client kept a fight refused `ticket_empty` (429) pending, as if the server were busy. The
