@@ -9,7 +9,8 @@ public static class ServerSettings
 {
     private static readonly string[] CallerLimits =
     {
-        "Limits:PerAddress", "Limits:PerToken", "Limits:AccountsPerAddressPerHour", "Limits:AccountsPerNetworkPerHour",
+        "Limits:PerAddress", "Limits:PerToken", "Limits:AccountsPerAddressAtOnce", "Limits:AccountsPerAddressPerHour",
+        "Limits:AccountsPerNetworkPerHour",
         "Limits:SessionsPerAddress", "Limits:UploadsPerDay", "Limits:SavesAtOnce", "Limits:SavesAtOncePerAddress",
     };
 

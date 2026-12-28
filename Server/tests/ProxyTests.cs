@@ -57,7 +57,11 @@ public sealed class ProxyTests
     [Test]
     public async Task AForgedHeaderFromAnUnlistedAddressBuysNothing()
     {
-        await using TestHost host = await TestHost.Start("Production", b => b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "2");
+        await using TestHost host = await TestHost.Start("Production", b =>
+        {
+            b.Configuration["Server:Limits:AccountsPerAddressAtOnce"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "1";
+        });
         Assert.That(await Create(host, "1.1.1.1"), Is.EqualTo(HttpStatusCode.Created));
         Assert.That(await Create(host, "2.2.2.2"), Is.EqualTo(HttpStatusCode.Created));
         Assert.That(await Create(host, "3.3.3.3"), Is.EqualTo(HttpStatusCode.TooManyRequests), "one caller, whatever the header says");
@@ -68,7 +72,8 @@ public sealed class ProxyTests
     {
         await using TestHost host = await TestHost.Start("Production", b =>
         {
-            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressAtOnce"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "1";
             b.Configuration["Server:TrustedProxies"] = "127.0.0.1, 10.0.0.0/8";
         });
         Assert.That(await Create(host, "198.51.100.1"), Is.EqualTo(HttpStatusCode.Created));

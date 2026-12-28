@@ -1,10 +1,13 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Cryptforge.Server.Contracts;
+using Cryptforge.Server.Host;
 using Cryptforge.Server.Rules;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using NUnit.Framework;
 
 namespace Cryptforge.Server.Tests;
@@ -28,13 +31,43 @@ public sealed class LimitTests
     [Test]
     public async Task AccountCreationIsLimitedPerAddress()
     {
-        await using TestHost host = await WithLimits(("AccountsPerAddressPerHour", "3"));
+        await using TestHost host = await WithLimits(("AccountsPerAddressAtOnce", "3"), ("AccountsPerAddressPerHour", "1"));
         for (int i = 0; i < 3; i++)
             Assert.That((await host.Client.PostAsync("/v1/accounts", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created));
         HttpResponseMessage fourth = await host.Client.PostAsync("/v1/accounts", null);
         Assert.That(fourth.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(await Code(fourth), Is.EqualTo(ErrorCodes.RateLimited));
         Assert.That(fourth.Headers.RetryAfter, Is.Not.Null, "Retry-After tells the phone when");
+    }
+
+    // docs/270: a class, a dormitory, a cafe is one address. Thirty of them get in at once, and the next waits minutes, not
+    // the rest of an hour.
+    [Test]
+    public async Task AClassBehindOneAddressGetsInAndTheNextWaitsMinutes()
+    {
+        Limits.Settings shipped = Limits.Settings.From(new ConfigurationBuilder().Build());
+        await using TestHost host = await WithLimits(
+            ("AccountsPerAddressAtOnce", shipped.AccountsPerAddressAtOnce.ToString(CultureInfo.InvariantCulture)),
+            ("AccountsPerAddressPerHour", shipped.AccountsPerAddressPerHour.ToString(CultureInfo.InvariantCulture)));
+        for (int i = 0; i < 30; i++)
+            Assert.That((await host.Client.PostAsync("/v1/accounts", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created), "phone " + (i + 1));
+        HttpResponseMessage next = await host.Client.PostAsync("/v1/accounts", null);
+        Assert.That(next.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(next.Headers.RetryAfter!.Delta!.Value, Is.LessThanOrEqualTo(TimeSpan.FromMinutes(6)));
+    }
+
+    [Test]
+    public async Task APlaceIsFreedAsTheHourPassesNotAtItsEnd()
+    {
+        // 3,600 an hour is one a second.
+        await using TestHost host = await WithLimits(("AccountsPerAddressAtOnce", "2"), ("AccountsPerAddressPerHour", "3600"));
+        for (int i = 0; i < 2; i++)
+            await host.Client.PostAsync("/v1/accounts", null);
+        HttpResponseMessage refused = await host.Client.PostAsync("/v1/accounts", null);
+        if (refused.StatusCode == HttpStatusCode.Created)
+            Assert.Inconclusive("the machine took a second over two calls");
+        await Task.Delay(refused.Headers.RetryAfter!.Delta!.Value + TimeSpan.FromMilliseconds(500));
+        Assert.That((await host.Client.PostAsync("/v1/accounts", null)).StatusCode, Is.EqualTo(HttpStatusCode.Created));
     }
 
     // T2: guessing a secret.

@@ -65,7 +65,8 @@ public sealed class ReviewSeventyTests
     {
         await using TestHost host = await TestHost.Start("Production", b =>
         {
-            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressAtOnce"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "1";
             b.Configuration["Server:Limits:AccountsPerNetworkPerHour"] = "3";
             b.Configuration["Server:TrustedProxies"] = "127.0.0.1";
         });
