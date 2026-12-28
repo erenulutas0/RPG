@@ -934,3 +934,7 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
     (migration 12), and one day never takes more than a tenth.
   - `deploy/arena.env` left `Server:Rules` at its default, which is not the table the phone fights under: every phone would have
     been told to update. It names `release` now, and `DeployFilesTests` holds it there.
+- **144 (LIST-8).** The contract is closed from the first phone on (docs/273). `Golden/messages.txt` holds every message both ways and whom a break hits;
+  `GoldenMessagesTests` sends them again. `PhoneOne/` is the client library of that day under another name, never edited, and `FrozenPhoneTests` plays a week with it.
+  - A new door, code or word goes into the file first; its answer is written by the explicit test `WriteTheAnswers`, which leaves the old ones as they are.
+  - A new table (`Server:Rules`) is turned on only when an app that carries both tables has been out for some weeks: a phone with another table gets 426 and no fight.
