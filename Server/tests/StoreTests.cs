@@ -144,6 +144,32 @@ public sealed class StoreTests
         }
     }
 
+    // The same in a migration: the start fails and says why, the schema stays where it was, and the next start goes on from there.
+    [Test]
+    public void AMigrationWhoseCommitIsRefusedLeavesTheOldSchema()
+    {
+        for (int from = 0; from < Migrations.Latest; from++)
+        {
+            using var db = new TempDatabase();
+            var store = new SqliteStore(db.Path);
+            store.MigrateTo(from);
+            int commits = 0;
+            SQLitePCL.delegate_commit refuse = _ => ++commits == 1 ? 1 : 0;
+            using (var pooled = new SqliteConnection(store.ConnectionString))
+            {
+                pooled.Open();
+                SQLitePCL.raw.sqlite3_commit_hook(pooled.Handle, refuse, null);
+            }
+
+            var refused = Assert.Throws<SqliteException>(() => store.MigrateTo(Migrations.Latest));
+            Assert.That(refused!.SqliteErrorCode, Is.EqualTo(19), refused.Message);
+            Assert.That(store.SchemaVersion, Is.EqualTo(from));
+            store.MigrateTo(Migrations.Latest);
+            Assert.That(store.SchemaVersion, Is.EqualTo(Migrations.Latest), $"from {from}");
+            GC.KeepAlive(refuse);
+        }
+    }
+
     // Windows refuses an exclusive open while a handle is left; Linux allows it, and lists what a process holds.
     private static void AssertNobodyHolds(string path)
     {
