@@ -22,11 +22,15 @@ name whose DNS points at it.
 | `arena-watch.sh` | `/opt/cryptforge/bin/` | The alarms: `/healthz`, `/readyz`, free disk (15 %), the database against 85 % of its ceiling, `storage_full`, failed jobs, the newest backup's age (26 h), the clock's synchronisation, the certificate's days left (`CERT_NAME`) |
 | `cryptforge-arena-watch.service`, `cryptforge-arena-watch.timer` | `/etc/systemd/system/` | The watch every 5 minutes |
 | `cryptforge-alarm@.service`, `arena-alarm.sh` | `/etc/systemd/system/`, `/opt/cryptforge/bin/` | Raised by `OnFailure` of the server, the backup and the watch: a "crit" line in the journal, and a post to `ALARM_URL` when one is set |
+| `arena-back.sh` | (run from a checkout, or from the unpacked release) | From nothing to a running server with yesterday's players by one command: steps 4 to 7 below, the newest backup that is whole put back, the start, `/readyz`. With `--here FOLDER` the same on any computer, on 127.0.0.1 only: the way to practise it (docs/265) |
 | `journald-cryptforge.conf` | `/etc/systemd/journald.conf.d/cryptforge.conf` | The log's limits: 1 GB, 2 GB always free, 30 days |
 | `arena-update.sh` | `/opt/cryptforge/bin/` | An update: backup, unpack beside the old release, graceful stop, switch, start, `/readyz` within 60 s (and as long again as the database needs to be read at 40 MB a second) or back to the old release (and which backup to restore if the old build refuses the migrated schema) |
 | `.gitattributes` | - | LF line endings for every file here, on every checkout |
 
 ## The steps
+
+By one command, once steps 1 to 3 are done and a backup and a release lie on the machine: `sudo bash arena-back.sh arena-<commit>.tar.gz <the
+folder of the backups>` does steps 4 to 7, and says what is left. By hand, or for the first start without a backup:
 
 1. **The machine.** Ubuntu 24.04 LTS, updated; `unattended-upgrades` on for security updates; the clock on NTP
    (`timedatectl set-ntp true`): the arena's days, weeks, seasons and retention read it.
