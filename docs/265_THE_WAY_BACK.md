@@ -22,14 +22,14 @@ the backups' folder lay a newer file cut off in the middle, on purpose.
 
 | | seconds |
 |---|---|
-| the repository into an empty folder (a local clone, only the server's folders) | TIMECLONE |
-| the release built from it | TIMEBUILD |
-| the torn backup refused, the one before it put back | TIMEBACK |
-| the server answers `/readyz` | TIMEREADY |
-| **from the empty folder to the players** | **TIMEALL** |
+| the repository into an empty folder (a local clone, only the server's folders) | 6 |
+| the release built from it | 42 |
+| the torn backup refused, the one before it put back | 6 |
+| the server answers `/readyz` | 4 |
+| **from the empty folder to the players** | **61** |
 | again with the release already built | 12 |
 
-A larger database takes longer: the restore copies and checks the whole file, docs/85's runs read about 40 MB a second. A clone over the network and a backup fetched from elsewhere come on top.
+A larger database takes longer: the restore copies and checks the whole file, `arena-update.sh` reckons with 40 MB a second. A clone over the network and a backup fetched from elsewhere come on top.
 
 ## What was not done
 
@@ -47,7 +47,7 @@ A larger database takes longer: the restore copies and checks the whole file, do
 ## Özet
 
 - Makine ya da veritabanı giderse tek komut yetiyor: `arena-back.sh`. Elde olması gereken: depo (ya da hazır paket) ve dünkü yedek.
-- Burada boş bir klasörden denendi: TIMEALLTR saniyede 3.000 oyunculu sunucu ayakta. En yeni yedek bilerek bozuktu; komut onu söyledi ve bir öncekini aldı.
+- Burada boş bir klasörden denendi: 61 saniyede 3.000 oyunculu sunucu ayakta. En yeni yedek bilerek bozuktu; komut onu söyledi ve bir öncekini aldı.
 - Eksik ne varsa baştan hepsini birden söylüyor, hiçbir şey indirmiyor, eski ayarları ve eski veritabanını silmiyor.
 - Gerçek bir Linux makinesinde denenmedi: kiralık makine yok. O kısım yalnız taklit bir makinede sınandı.
 - Alan adı, sertifika ve güvenlik duvarı elle kalıyor; komut sonunda hatırlatıyor.

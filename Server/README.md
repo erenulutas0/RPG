@@ -148,6 +148,9 @@ Every command runs against the database without starting the server (`--db <path
 **Before an update, the old build's server may still be running.** `admin backup` copies any schema this build
 understands and never migrates; every other command but `restore` refuses an older schema and says so.
 
+**When the machine itself is gone:** `Server/deploy/arena-back.sh` goes from an empty machine to a running server with the newest whole backup by
+one command, and with `--here FOLDER` it does the same on any computer as practice (docs/265).
+
 **After a restore:**
 - The replaced database is kept as `<db>.before-restore` (then `-2`, `-3`): no kept copy is ever written over. It holds
   players' data; delete it once the restored one is known good. To undo a restore, restore that copy.
