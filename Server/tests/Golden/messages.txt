@@ -1,0 +1,496 @@
+# Every message between the first phone and the server (LIST-8 task 144, docs/273), as they were on 2026-12-28. GoldenMessagesTests sends the lines
+# that begin with ">" once more, in this order, to today's server, and holds its answers to those that begin with "<": the same status, every field still
+# there, each value of the same kind (a time stays a time, 16 hex digits stay 16 hex digits). New fields are free. "for" says whom a break hits.
+# The requests are what a phone in somebody's hands goes on sending for years: **never change one**. A new message is added at the end of its kind;
+# its "<" lines are written by the explicit test WriteTheAnswers, which leaves every answer that is already here as it is.
+#
+# The words a reply may say, in the fields a phone reads them from. A new word is not known by the phones already out: they show nothing, or their
+# general sentence. So it goes out in a new app first, and here with the day.
+words winner: attacker defender draw
+words side: attacker defender
+words result: win loss draw
+words kind: week season
+words league: league_0 league_1 league_2 league_3 league_4
+words policy: careful bold
+words item: forge_seal efsun_scroll
+words frame: frame_s<number>_league_<0-4>
+words why: weapon crits ability_forge_burst ability_iron_resolve ability_shield_rush ability_crucible_vent ability_flame_sigil ability_cinder_ward ember_memory damage attack_speed crit health armour burn_damage move_speed ability_cooldown boon bleed ability_phase_dash ability_quicksilver_flurry ability_mirror_riposte retort ability_molten_guard ability_groundbreak ability_halo_cast conductive ability_overclock ability_barrage ability_coil_anchor kindle ability_signal_flare ability_piercing_volley ability_scatter_shot pin mines
+# The codes of a refusal with their status. A code never changes its status or its meaning.
+code bad_request: 400 a phone that is broken
+code unauthorized: 401 the phone signs in again; if that is refused too, "signed out"
+code not_found: 404 "nothing there"
+code idempotency_conflict: 409 nobody but a broken phone
+code save_conflict: 409 the player chooses between two saves
+code play_games_taken: 409 "linked to another account"
+code payload_too_large: 413 the save is not backed up
+code upload_quota: 429 the save waits for tomorrow
+code storage_full: 503 no new account today; not tried again
+code invalid_build: 422 the build page says so
+code opponent_not_offered: 422 the phone asks for a new offer
+code no_defence: 422 the phone opens the defence page
+code update_required: 426 "update the game", the arena closed until then
+code ticket_empty: 429 "come back tomorrow"; the phone lets go of the fight
+code rate_limited: 429 tried again after Retry-After
+code busy: 503 tried again
+code internal: 500 tried again
+
+## hello
+for: every phone, each time it opens the arena
+> POST /v1/handshake
+> {"appVersion":"1.0","wireVersion":1,"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"wireVersion":1,"rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","minAppVersion":"0.1","serverTime":"2026-12-14T09:30:00Z"}
+
+## hello, but too old
+for: every phone that has not been updated: this is the one sentence by which it learns so
+> POST /v1/handshake
+> {"appVersion":"1.0","wireVersion":1,"rulesVersion":1,"rulesHash":"0000000000000000"}
+< 426
+< {"code":"update_required","message":"This app's version or arena rules are not the server's; update the app."}
+
+## hello, not readable
+for: nobody but a broken phone
+> POST /v1/handshake
+> {
+< 400
+< {"code":"bad_request","message":"The body is not valid JSON for this request."}
+
+## account made
+for: whoever opens the arena for the first time
+take: playerId=playerId secret=secret
+> POST /v1/accounts
+< 201
+< {"playerId":"p6a84da82149029aeecf9c67031f44973","secret":"f0d3297a2d40b90e49b066e6a6e25209f5354580d90c5965420fee8c19e879e2","displayName":"Brass Wren 4736"}
+
+## session opened
+for: every phone, once a day
+take: token=token
+> POST /v1/sessions
+> {"playerId":"${playerId}","secret":"${secret}"}
+< 200
+< {"token":"d75e2a8970bdd1c4238139a89773cb97223544aea7f786d8b24b429827a9aa9f","expiresAt":"2026-12-15T09:30:00Z","expiresInSeconds":86400}
+
+## session refused
+for: a phone whose account is gone or whose secret was renewed elsewhere
+> POST /v1/sessions
+> {"playerId":"${playerId}","secret":"0000000000000000000000000000000000000000000000000000000000000000"}
+< 401
+< {"code":"unauthorized","message":"Sign in again."}
+
+## account read
+for: every signed-in phone on its account page
+phone: A
+> GET /v1/account
+< 200
+< {"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Brass Wren 4736","createdAt":"2026-12-14T09:30:00Z","playGamesLinked":false}
+
+## account asked for without a token
+for: a phone whose token has run out: by this answer it signs in again
+> GET /v1/account
+< 401
+< {"code":"unauthorized","message":"Sign in again."}
+
+## name drawn again
+for: who does not like his name
+phone: A
+> POST /v1/account/name
+< 200
+< {"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","createdAt":"2026-12-14T09:30:00Z","playGamesLinked":false}
+
+## defence asked for before there is one
+for: every new player: by this code the phone opens the page where he sets one
+phone: A
+> GET /v1/arena/defence
+< 422
+< {"code":"no_defence","message":"No defence is set yet."}
+
+## defence set
+for: every player of the arena
+phone: A
+> PUT /v1/arena/defence
+> {"build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]}}
+< 200
+< {"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]},"buildHash":"0600D23ED192F059","rulesVersion":2,"updatedAt":"2026-12-14T09:30:00Z"}
+
+## defence the rules refuse
+for: a phone that offers a hero, weapon or skill the table does not have
+phone: A
+> PUT /v1/arena/defence
+> {"build":{"heroId":"hero_nobody","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]}}
+< 422
+< {"code":"invalid_build","message":"Unknown hero."}
+
+## defence read
+for: every player of the arena
+phone: A
+> GET /v1/arena/defence
+< 200
+< {"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]},"buildHash":"0600D23ED192F059","rulesVersion":2,"updatedAt":"2026-12-14T09:30:00Z"}
+
+## tickets read
+for: every player of the arena
+phone: A
+> GET /v1/arena/tickets
+< 200
+< {"ticketsLeft":5,"ticketsPerDay":5,"resetsAt":"2026-12-15T00:00:00Z"}
+
+## opponents offered
+for: every player of the arena
+phone: A
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"o83c74dd5690e8723","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-933","displayName":"Maelis","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"careful","lineTypes":["MaxHealth","CritChance","Damage"]}},{"opponentId":"rival-372","displayName":"Cael","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"careful","lineTypes":["MaxHealth","Armour","CritChance"]}},{"opponentId":"rival-655","displayName":"Ivo","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"bold","lineTypes":["Armour","BurnDamage","CritChance"]}}]}
+
+## other opponents asked for
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> POST /v1/arena/opponents/refresh
+< 200
+< {"offerId":"o08cd0c260699a26d","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-294","displayName":"Fenn","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"bold","lineTypes":["BurnDamage","Damage","Armour"]}},{"opponentId":"rival-495","displayName":"Thera","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["Damage","Armour","AttackSpeed"]}},{"opponentId":"rival-665","displayName":"Dunra","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## fight
+for: every player of the arena
+phone: A
+key: a1
+take: fightId=fightId
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"f55aca2c6442adb3b2dbef0915cacacc3","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1647917943,"fingerprint":"7EB31A358B17EA97","winner":"defender","attackerRounds":0,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Fenn","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"bold","lineTypes":["BurnDamage","Damage","Armour"]}},"why":["defender:ember_memory","defender:ability_crucible_vent","defender:ability_flame_sigil"],"eventLogVersion":2,"eventLog":"Q0ZMAgwBAACX6heLNRqzftVVPW8TQRCdndtdr8/Yya0/Yjkk/AQaBA1FJAp+BqKhQ5S0lg65wwWHDUUESCCQqChSAwUIiSIVBUJIiVKgFIiAQUCBAruzc+acM4iUpPB5dt7Mzr03z1kD6D+/8PPubiQX4emL8/17u5EWsDXeie5c1ZDAtvt2232zp4ZvEGBgwH0mov/4mgBAtfHAhUI8+XARYGSW9pcAsUWHIxP7yMq8Tvqz3o/jIFEygiJrcoR2HWNOHfl+FvTIrPoHIh3aWg40HpF8PQcGE0qlWHWfVxA296ha+pxNcnzsz+pfLkOMgvuvULQQqqUCVy3hbeaiGxJO0/geYVvUA6tcJvxhphYc/rqCZ98k9Xd/uMIzrm8owECTG58Iid5tSsCRWS4RgnXuW/dMODzRE2a0Jm/leEmjltyO/ACvjoHOdA1fS68BK5BVlPwoXLo6PAN6YGI3k41ePkKqd6+PCXjgyMD7SxC7i/wDG+NP4tZJh7x/U9AUdHqUZ0IfpYgFZm2LkYaQ+fSJj2yP7psyHI33BV1FT6wxCU0KrQi8dhmsPK8OS5yrkFOca5FUOVITpEqQkWlTzrCMdo6MkhAdrjZUXefqhHKac13KhaVByeNWC4OlGBW44K3M1GJpGawobAEu54R4+XknZregwogmyd/jSJbc0RUw/Gwm7TXxn7o2RRMYXN9SxG7Bw279DuVaqwmYymiO6rQl7El2LYuIDZZNB9kGe1VSysumCmxNzcs9DmveAj1ZpR7caTwvaVTzVkZFjszfs7Fzwv2waM2+tpVgpiQ49KBvwx3BtinGM799UdnEtkPd/mBb6vLbtnwRuzbfzPmuzS0+Y1t2zr/btlMQ0L2pzwUdD9qWXPV32/K/g8oMJVjUP2w/F3BrbPJSVMpeXi0sxdSpwTMdflVT2g3n1MlDM2n/Ag==","ticketsLeft":4}
+
+## the same fight sent again
+for: whoever lost the answer on the way: without this he pays a second ticket
+phone: A
+key: a1
+same: fight
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"f55aca2c6442adb3b2dbef0915cacacc3","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1647917943,"fingerprint":"7EB31A358B17EA97","winner":"defender","attackerRounds":0,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Fenn","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"bold","lineTypes":["BurnDamage","Damage","Armour"]}},"why":["defender:ember_memory","defender:ability_crucible_vent","defender:ability_flame_sigil"],"eventLogVersion":2,"eventLog":"Q0ZMAgwBAACX6heLNRqzftVVPW8TQRCdndtdr8/Yya0/Yjkk/AQaBA1FJAp+BqKhQ5S0lg65wwWHDUUESCCQqChSAwUIiSIVBUJIiVKgFIiAQUCBAruzc+acM4iUpPB5dt7Mzr03z1kD6D+/8PPubiQX4emL8/17u5EWsDXeie5c1ZDAtvt2232zp4ZvEGBgwH0mov/4mgBAtfHAhUI8+XARYGSW9pcAsUWHIxP7yMq8Tvqz3o/jIFEygiJrcoR2HWNOHfl+FvTIrPoHIh3aWg40HpF8PQcGE0qlWHWfVxA296ha+pxNcnzsz+pfLkOMgvuvULQQqqUCVy3hbeaiGxJO0/geYVvUA6tcJvxhphYc/rqCZ98k9Xd/uMIzrm8owECTG58Iid5tSsCRWS4RgnXuW/dMODzRE2a0Jm/leEmjltyO/ACvjoHOdA1fS68BK5BVlPwoXLo6PAN6YGI3k41ePkKqd6+PCXjgyMD7SxC7i/wDG+NP4tZJh7x/U9AUdHqUZ0IfpYgFZm2LkYaQ+fSJj2yP7psyHI33BV1FT6wxCU0KrQi8dhmsPK8OS5yrkFOca5FUOVITpEqQkWlTzrCMdo6MkhAdrjZUXefqhHKac13KhaVByeNWC4OlGBW44K3M1GJpGawobAEu54R4+XknZregwogmyd/jSJbc0RUw/Gwm7TXxn7o2RRMYXN9SxG7Bw279DuVaqwmYymiO6rQl7El2LYuIDZZNB9kGe1VSysumCmxNzcs9DmveAj1ZpR7caTwvaVTzVkZFjszfs7Fzwv2waM2+tpVgpiQ49KBvwx3BtinGM799UdnEtkPd/mBb6vLbtnwRuzbfzPmuzS0+Y1t2zr/btlMQ0L2pzwUdD9qWXPV32/K/g8oMJVjUP2w/F3BrbPJSVMpeXi0sxdSpwTMdflVT2g3n1MlDM2n/Ag==","ticketsLeft":4}
+
+## another fight under an old key
+for: nobody but a broken phone
+phone: A
+key: a1
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"somebody-else","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 409
+< {"code":"idempotency_conflict","message":"This Idempotency-Key was used with another request."}
+
+## fight against somebody not offered
+for: a phone that kept an old offer
+phone: A
+key: a2
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"somebody-else","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 422
+< {"code":"opponent_not_offered","message":"That opponent is not in the current offer."}
+
+## fight by an old table
+for: every phone that has not been updated, after each balance
+phone: A
+key: a3
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":1,"rulesHash":"0000000000000000"}
+< 426
+< {"code":"update_required","message":"This app's arena rules are not the server's; update the app."}
+
+## fight read again
+for: who watches an old fight
+phone: A
+> GET /v1/arena/fights/${fightId}
+< 200
+< {"fightId":"f55aca2c6442adb3b2dbef0915cacacc3","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1647917943,"fingerprint":"7EB31A358B17EA97","winner":"defender","attackerRounds":0,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Fenn","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"bold","lineTypes":["BurnDamage","Damage","Armour"]}},"why":["defender:ember_memory","defender:ability_crucible_vent","defender:ability_flame_sigil"],"eventLogVersion":2,"eventLog":"Q0ZMAgwBAACX6heLNRqzftVVPW8TQRCdndtdr8/Yya0/Yjkk/AQaBA1FJAp+BqKhQ5S0lg65wwWHDUUESCCQqChSAwUIiSIVBUJIiVKgFIiAQUCBAruzc+acM4iUpPB5dt7Mzr03z1kD6D+/8PPubiQX4emL8/17u5EWsDXeie5c1ZDAtvt2232zp4ZvEGBgwH0mov/4mgBAtfHAhUI8+XARYGSW9pcAsUWHIxP7yMq8Tvqz3o/jIFEygiJrcoR2HWNOHfl+FvTIrPoHIh3aWg40HpF8PQcGE0qlWHWfVxA296ha+pxNcnzsz+pfLkOMgvuvULQQqqUCVy3hbeaiGxJO0/geYVvUA6tcJvxhphYc/rqCZ98k9Xd/uMIzrm8owECTG58Iid5tSsCRWS4RgnXuW/dMODzRE2a0Jm/leEmjltyO/ACvjoHOdA1fS68BK5BVlPwoXLo6PAN6YGI3k41ePkKqd6+PCXjgyMD7SxC7i/wDG+NP4tZJh7x/U9AUdHqUZ0IfpYgFZm2LkYaQ+fSJj2yP7psyHI33BV1FT6wxCU0KrQi8dhmsPK8OS5yrkFOca5FUOVITpEqQkWlTzrCMdo6MkhAdrjZUXefqhHKac13KhaVByeNWC4OlGBW44K3M1GJpGawobAEu54R4+XknZregwogmyd/jSJbc0RUw/Gwm7TXxn7o2RRMYXN9SxG7Bw279DuVaqwmYymiO6rQl7El2LYuIDZZNB9kGe1VSysumCmxNzcs9DmveAj1ZpR7caTwvaVTzVkZFjszfs7Fzwv2waM2+tpVgpiQ49KBvwx3BtinGM799UdnEtkPd/mBb6vLbtnwRuzbfzPmuzS0+Y1t2zr/btlMQ0L2pzwUdD9qWXPV32/K/g8oMJVjUP2w/F3BrbPJSVMpeXi0sxdSpwTMdflVT2g3n1MlDM2n/Ag==","ticketsLeft":4}
+
+## fight that is not there
+for: who watches a fight that was cleared away after 90 days
+phone: A
+> GET /v1/arena/fights/nothing
+< 404
+< {"code":"not_found","message":"No such fight."}
+
+## fights listed
+for: every player of the arena
+phone: A
+> GET /v1/arena/fights
+< 200
+< {"fights":[{"fightId":"f55aca2c6442adb3b2dbef0915cacacc3","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Fenn","opponentIsRival":true}],"nextCursor":""}
+
+## league read
+for: every player of the arena
+phone: A
+> GET /v1/arena/league
+< 200
+< {"seasonId":1,"weekOfSeason":1,"weekEndsAt":"2026-12-21T00:00:00Z","league":"league_0","groupId":"g2026-12-14-0-0000","moveCount":4,"standings":[{"displayName":"Lune","isRival":true,"isMe":false,"points":2,"wins":1,"losses":0},{"displayName":"Brisa","isRival":true,"isMe":false,"points":2,"wins":1,"losses":0},{"displayName":"Dax","isRival":true,"isMe":false,"points":2,"wins":1,"losses":0},{"displayName":"Ilbet","isRival":true,"isMe":false,"points":2,"wins":1,"losses":0},{"displayName":"Lio","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Brisa","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Senn","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Garn","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Lio","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Pell","isRival":true,"isMe":false,"points":1,"wins":0,"losses":0},{"displayName":"Brann","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Garn","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Jory","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Dax","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Senn","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Vesk","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Yara","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Lune","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Ivo","isRival":true,"isMe":false,"points":0,"wins":0,"losses":0},{"displayName":"Gilded Fox 78","isRival":false,"isMe":true,"points":0,"wins":0,"losses":1}]}
+
+## opponents for the day, 2
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"o08cd0c260699a26d","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-495","displayName":"Thera","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["Damage","Armour","AttackSpeed"]}},{"opponentId":"rival-665","displayName":"Dunra","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## fight 2 of the day
+for: every player of the arena
+phone: A
+key: b0
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"f04b6787b6f47522b8b739c8640f50c70","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":637163689,"fingerprint":"29FBF37750F3789F","winner":"defender","attackerRounds":0,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Thera","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["Damage","Armour","AttackSpeed"]}},"why":["defender:attack_speed","defender:crits","defender:boon"],"eventLogVersion":2,"eventLog":"Q0ZMAtUAAACfePNQd/P7KbWUv08UQRTH37yZ3Xh7cnDjkYgHZ+RHofijMbGx4K+xkljbHRkSKhvGgAUJGkUSO6Ox1EYbCgoLKyMXCkNhNLGwBGbnO3uZPZZ4BTS7+93Z79s33/fZXSDqfnlw9PJAXhij7ruH3VcHMhW0t7Yvnz9JqUk9d7XprvS9f6uSqCm6H1cFESfvt5lIiE+/F5265ZXO/DM8B3UFavznriLW16FSv2a5Q0RPmXb/OGVYuuNyUNyAIRSbLRfzyqi2sy8r+m6dWld03y21vM2qTLnKij5sO7Xil3QD5rv/7dLKlHuSjKwpd9LtnX0mZnW4lG/5jj/pOm7OemW5gY30XohoI17p7PXb3NeC7wZUEorh7XW8fQaqDdWCmodSvrO+4ddWmr895DB2IgerOgjA3wsBZBWFLYtoBsyoyCIexW0YLpa6nIS6hDEVXfq1ostgmMYjhQFrN6Fk2YBtzQQ6sio6NvYSV2zU2y8L+vzoWXtB5NDm+Kbnhi9UCV/DU1FKllUcZKNUrBrfIcc2AVdSiqqqSyNbObAskJ+s5RTrayBuAF/cBL6GRyJg+xs5G3wx0jIY9TgVo5LhchiPCxuej8LXFOM0wPQAvlU0VnZZ4FvmfVh8DddOpSPgW3w8oVj49qTIh2hl5v9B6irC+fpXEId/HNK3agIZvXncj6iJ8UxjWFP+H+U+km8/0p3OMQ==","ticketsLeft":3}
+
+## opponents for the day, 3
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"o08cd0c260699a26d","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-665","displayName":"Dunra","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## fight 3 of the day
+for: every player of the arena
+phone: A
+key: b1
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"fb62808d72c40015ef25a3ddda18c319d","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1027384270,"fingerprint":"1DB5A0BF7B23DCA9","winner":"defender","attackerRounds":1,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Dunra","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}},"why":["defender:crits","defender:health"],"eventLogVersion":2,"eventLog":"Q0ZMAv4BAACp3CN7v6C1Hb1WTWsVMRRNbjKZefM+J6tqQdSFP0Jc9A+4duFeEPwRD6Z+gBUKI7UgUlERkUIXuhBxUURFigsR930UlP4AVy7UJDd5c2Omrd24ecybk9zMPffek7PE2PTFtd+P94WasOmbq9Mn+0Jytru2Jx7eUaxiM/O0YZ7g/GwLGON8Y23KGdPZx0uMVXz24bL5M7Z/9GR1izMFhVuoC3xHkRyRnntXUSTb3pUMdD/dIxEZtEgNYKIsA5v+yBg0UDDG7gJ7+c3GznEX4K5RuwsmeDhzC3wkmZu9y5Jt3zfQPckumHULbl0jlTRhJbuxYv7ddFBICSNUJPYQYwsS2yMDRCRF3E4oEVHJnkYUMBMM+LPbYHLI06D51+umBLXIpVmnxa2LFn93zuLmGSBzuO5TwP6CRGBggTmNXz4BofHta3co2QS4aZQcwxEYt0AgmeMq8uVziiiFKUWgKwpRjiDe1UMoxzpmSR0beSotYOlL5+LF7RgFV4iUCdL23k+w1GCvgELuvu9klrs0Hq4L7UgRjggOEOYOY09iOgwjRCBFPL0yRUocBdW+C0xGHMbzGFNDkZga+tnSITWUhCEN7sA5QziklFcQ7vsKvrzO2avFJZ7qUXFsPZrQXgqf3Pcv6Tf7wowJFOgHOuaI9KORpUjuG4GTRqhBEp3SGe09v80fTxUl1NgNSiN52sS4upajpOf1aTo1OUk0tHygIoLop3Q1IrSJ1mLgNCezM98I5YTKq0rhhr7CX4sHHRokgFcOpxkNTJC0Rw94kI4aBFL3/Cm3vONyFDobATAalAjkFMAB9gpIM9Q4CCzSGc9LND4RLz16m0VIhsiAxmtkPy2YIvx13Ti+KGeiGRdkKHV0sbqhbCAnE9W2mhs6lY6lHpJuraKrkPbxEDmSKRJ46OhiSoSKj+ApbV7us7gMDgoJdkAhi2iwQx7tIUZp+gfzAl4rfZJk2wJnvzbF3uKSWfr+ipWf4ph2yIU51A8R6YW/dZZKU7BEkWrFnsgTjo0wotIKqbrVwCkJQ3IRdJkib0JkL23knFSklirtZP/NZw82RXjsIa7I31ap6QmXFUEaAVaAatGfGyHw5kiXifk5whU1UFIdglZT5mrknJIedrgiJz0YrcsVYVI8uv4j4emyRUmX/osrwk3UgjQyx0qurBsoGCFip6VMC+n74sQRpqir+SLBmVPney/KPbiijjz+gy3yJKbIIa4I2e11WKlATlCTnc9q9eQf","ticketsLeft":2}
+
+## opponents for the day, 4
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"odd7ec7ad6caf5b46","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-175","displayName":"Ivo","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"careful","lineTypes":["MaxHealth","Damage","AttackSpeed"]}},{"opponentId":"rival-789","displayName":"Vesk","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"careful","lineTypes":["Damage","CritChance","AttackSpeed"]}},{"opponentId":"rival-52","displayName":"Yara","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## fight 4 of the day
+for: every player of the arena
+phone: A
+key: b2
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"fdb10be52b19aaab00935673154a6632b","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1604034965,"fingerprint":"87E745E68DD55F06","winner":"defender","attackerRounds":1,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Ivo","isRival":true,"build":{"heroId":"hero_cinder_arcanist","weaponId":"weapon_staff","skillIds":["ability_crucible_vent","ability_flame_sigil","ability_cinder_ward"],"policy":"careful","lineTypes":["MaxHealth","Damage","AttackSpeed"]}},"why":["defender:ember_memory","defender:ability_crucible_vent"],"eventLogVersion":2,"eventLog":"Q0ZMAqMBAAAGX9WN5kXnh51WzYscRRR//bq6uqZnZme6ZnY+djd70gQE8ZiL4IIH/wcPehFBUMST15EOexE/cNLxK+CCIQgGXDBgDqJ7iChBREFEvGTJRQ8iHiQGwY96r17N1DidPWQO0/2+ql7/3vvVqz2A2cfP/vv+L6nuw+ztp2aX3FsCNy/cSg9e0VDCsXt7z73Zs6/+hAD7Btx/mcw+eyMBwOz4Iycmyee/PQdQm/H3I0AcsbI2hiSLIU6Rbufyg6CwJR6bJNkseGi34qaY1J1HQddmlx42Dx7GeWj2qFC7/3MIs7/Yv33jcTC4K9FAki1CWEG64cUXoMC+eGyQZDvsURtLUqXcO5xTcPSue3lTwcNut0T8tzl6KFLB0RscPc9cVnA+g+t/Kt7N/bB3dFO5jz8TgYaGdbUZMUpTWSpjlNIIpSqdquMU5jrBHxUBXZvk4AEHW5tD9k2pKRAPH3HQ6MtvJQGaeZ6o3xOHIZBj+G785hkoHJL0sIbdMb96J7ly1hl7pK1QrWC5RUpE3s22OKI2A1YOJOs2r9YVWzlz2xZSmdpMWLR9/qaF1hBmLg8GsiWLC/4dVm6F2jO6m2Jrsa0r4JVsG/ulc1GCL1+5Vr7adDm6lJVZslNZOWNbGle4wiyCAns+TSMBGH9C7m1jsXEO8yxf7wW/uT1z8WoGGHpBNm3qhSbGtMVjsM6YsZjwrozxjWeSf75TcDjZS2D2xdNEebwnyn971EB5Vp5I+YOXMipVE+Ul+ATKi0dJtK5wS0r0WupsSmwnUF48GiiPKdsq1fKtc/Bh1DrWV9SuVxQ5yk5ido9ll5wgcF+xhgQa8RgyINsipWuA1GZKEMx1Lvyv0oQOBIHewUDM3zfaJWPxxiFyVxXE/zbzvw3k6CCJmV8I88+/g5+eJipERgGxwlaErIXAbnbZlAK2eLWe2Pj8QCO2kSe+FeJLupq1gTZtj11gPp+kuCOuGLHbQcm2nth6DdxFKd92Q/kS9hhIdJujtyU6ZVvAc8qS72FrmKbhTMGNCJHa9H1LZOst4RGU1KUlJgGAuCXScAzELcG0XqJwt5bADfHoM0dMxJFJAld+Ti+N9zCw2zh2336C2K3ufaDfHi8Gus2jzB28vz4Eyn0UPcJxPlhJGW895lJeHOokSQF8yq4MPzzphnZXPEqSKuxHB/AKn1GF6f71i9xP9JCBvuinLLb5o71Sg4bBYNjDD3SrZJLrqLCyj9T3fu/Yj0BzuzA8/opgd1ZOPYYHrWTcIWnpoRez2jkySioa2UL3ue4s5n/3q+eJgh+8jNfuA6uZ8w4+0ros2GikBEJMtlU4ETD/yChRGZcZ2eyWeCoO70imlm1Tf1gEwBPZ6PrfNOZ7q4hr1gbI5dYQhnfOysWtgaQlvdmmJakJ20b+6Ai3Lnap1K6v3+wTP+1JKdezQhyHHD1cvXGouBd8l1nNLv+/PXLXLG+PJDVd65btSNucCuhQF9jdcA8gSei9uGxy+U8F/mim67Uvs9dH/wE=","ticketsLeft":1}
+
+## opponents for the day, 5
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"odd7ec7ad6caf5b46","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-789","displayName":"Vesk","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"careful","lineTypes":["Damage","CritChance","AttackSpeed"]}},{"opponentId":"rival-52","displayName":"Yara","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## fight 5 of the day
+for: every player of the arena
+phone: A
+key: b3
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 200
+< {"fightId":"f99d64c8f34386f7415f96f68c4e43e34","foughtAt":"2026-12-14T09:30:00Z","rulesVersion":2,"rulesHash":"1AF9F58A1ED37422","seed":1421500248,"fingerprint":"6CBCDC8CF850CC99","winner":"defender","attackerRounds":0,"defenderRounds":2,"attacker":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","isRival":false,"build":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]}},"defender":{"playerId":"","displayName":"Vesk","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_staff","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"careful","lineTypes":["Damage","CritChance","AttackSpeed"]}},"why":["defender:attack_speed","defender:crits","defender:ability_iron_resolve"],"eventLogVersion":2,"eventLog":"Q0ZMAsgAAACZzFD4jNy8bI1Uv2tUQRCend3bI++FkFsv5PQOlPwg5Ie8Mo1F/hor/R+evIigRCEbomiREzUELYLY6zUBK7GwDOawsgjaWdjo7sy+czc50eZ2vzc733wz83EbAOWbG7+efZV62t/K5+4m4GT3i+xvaWjB0N323M2sn77QgC1Rvt0WANgYnChAId59u+nQ1eEhApiM3uAixcylH9vSxWY4tkzIorvDDsKH7+6CimIVave7iVD+9B+XAxmnLzBKyKwyyrEoOLYO3VFwzb3o0ItKaVdgU8HgiQs9pBD2KAuLhHgxJSbNVk7gUEIlhXKHubL/2veqPt32R0GHyemjxWluZPhU+A4y7uDlvn+Z8csup7cP7qEbxwqjRiDj6jlXn2fUZdRmtMpIBfE81DyeilXN83Nohzlk5+ewxFmYRTsYSafhm1nml8nEJhOVPUYXxqpMEubSBO5gbWwFco7F/K/KcCqQscdC9TVCHQGf7+Nub0NAeXTduxn/5WYS8cfNHweObeRmQiM3M6p9QsjiUiTUIMd0/1YDsMLZIPuB/9gJZGFvMVmlpsAvERRtqv8Kzy4z7C1krTAHi8UiIU5UVrLl/YuKxUrtTW0Wgpt3Hjs7YnF3K3bzZORm7FCswiY38v7Qv2wHN3Ne7WZCtZacJzbPqHYzo9onifg8zMH83xyKMcQWdeKZy9HwjQ5eS4rWbmZUmzOo5A5SlWxOnKP1nkmo3UyxtILFZvxf16NYhTIWeJFeOv+eHstH3d8=","ticketsLeft":0}
+
+## opponents when the day is spent
+for: every player of the arena
+phone: A
+take: offerId=offerId opponentId=opponents.0.opponentId
+> GET /v1/arena/opponents
+< 200
+< {"offerId":"odd7ec7ad6caf5b46","offeredAt":"2026-12-14T09:30:00Z","opponents":[{"opponentId":"rival-52","displayName":"Yara","isRival":true,"build":{"heroId":"hero_vanguard","weaponId":"weapon_daggers","skillIds":["ability_forge_burst","ability_iron_resolve","ability_shield_rush"],"policy":"bold","lineTypes":["MaxHealth","AttackSpeed","CritChance"]}}]}
+
+## sixth fight of the day
+for: every player of the arena, once a day: by this code the phone lets go of the fight
+phone: A
+key: c1
+> POST /v1/arena/fights
+> {"offerId":"${offerId}","opponentId":"${opponentId}","build":{"heroId":"${hero}","weaponId":"${weapon}","skillIds":[${skills}],"policy":"bold","lineTypes":[${lines}]},"rulesVersion":${rulesVersion},"rulesHash":"${rulesHash}"}
+< 429
+< {"code":"ticket_empty","message":"Today's tickets are spent."}
+
+## save asked for before there is one
+for: every new player
+phone: A
+> GET /v1/save
+< 404
+< {"code":"not_found","message":"No such save."}
+
+## save sent
+for: every phone that backs its save up
+phone: A
+> PUT /v1/save
+> {"baseRevision":0,"data":"eyJhIjoxfQ==","packed":"","size":0}
+< 200
+< {"header":{"revision":1,"size":7,"sha256":"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862","uploadedAt":"2026-12-14T09:30:00Z"}}
+
+## save sent packed
+for: every phone that backs its save up
+phone: A
+> PUT /v1/save
+> {"baseRevision":1,"data":"","packed":"${packed}","size":${packedSize}}
+< 200
+< {"header":{"revision":2,"size":208,"sha256":"a0bb69261332f4864e3807e38100d0bef47a31c0ec9f8c2eeae92f90bb72df83","uploadedAt":"2026-12-14T09:30:00Z"}}
+
+## save sent on an old base
+for: who plays on two phones: both saves come back and he chooses
+phone: A
+> PUT /v1/save
+> {"baseRevision":1,"data":"eyJhIjoyfQ==","packed":"","size":0}
+< 409
+< {"code":"save_conflict","message":"The save changed on another device since this one was based on it; choose which to keep.","server":{"revision":2,"size":208,"sha256":"a0bb69261332f4864e3807e38100d0bef47a31c0ec9f8c2eeae92f90bb72df83","uploadedAt":"2026-12-14T09:30:00Z"},"upload":{"revision":1,"size":7,"sha256":"7e8059f495589fcd981232cc11d00b00da3802c01d688fa1cf1f6bed6e5bb33c","uploadedAt":"2026-12-14T09:30:00Z"}}
+
+## save fetched
+for: who changes his phone: without this his climb is gone
+phone: A
+> GET /v1/save
+< 200
+< {"header":{"revision":2,"size":208,"sha256":"a0bb69261332f4864e3807e38100d0bef47a31c0ec9f8c2eeae92f90bb72df83","uploadedAt":"2026-12-14T09:30:00Z"},"data":"eyJhIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifQ=="}
+
+## save fetched by its number
+for: who wants an older save back
+phone: A
+> GET /v1/save/1
+< 200
+< {"header":{"revision":1,"size":7,"sha256":"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862","uploadedAt":"2026-12-14T09:30:00Z"},"data":"eyJhIjoxfQ=="}
+
+## saves listed
+for: who changes his phone
+phone: A
+> GET /v1/save/history
+< 200
+< {"revisions":[{"revision":2,"size":208,"sha256":"a0bb69261332f4864e3807e38100d0bef47a31c0ec9f8c2eeae92f90bb72df83","uploadedAt":"2026-12-14T09:30:00Z"},{"revision":1,"size":7,"sha256":"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862","uploadedAt":"2026-12-14T09:30:00Z"}]}
+
+## Play Games linked
+for: who wants to find his account on the next phone
+phone: A
+> POST /v1/account/play-games
+> {"authCode":"fake-play-games:first","secret":"${secret}"}
+< 200
+< {"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","createdAt":"2026-12-14T09:30:00Z","playGamesLinked":true}
+
+## session opened by Play Games
+for: who has a new phone: without this his account is gone
+> POST /v1/sessions/play-games
+> {"authCode":"fake-play-games:first"}
+< 200
+< {"token":"27ba50c48723b5fbd4ee379979173c872cccc190de2b7a68580641cd16b2d479","expiresAt":"2026-12-15T09:30:00Z","expiresInSeconds":86400}
+
+## second account made
+for: whoever opens the arena for the first time
+take: playerId2=playerId secret2=secret
+> POST /v1/accounts
+> {"appVersion":"1.0"}
+< 201
+< {"playerId":"p59256629f2a93e01b238b56074dd5ffc","secret":"ca2f292f5fab3ca948d0bceef6770753ab7cbbab01b7decec24f9105faa48232","displayName":"Lantern Torch 8925"}
+
+## second session opened
+for: every phone, once a day
+take: token2=token
+> POST /v1/sessions
+> {"playerId":"${playerId2}","secret":"${secret2}"}
+< 200
+< {"token":"68726271c9304f3ca8e3362060dd20d9513c64098b754a67ee5a4e0d82ee1011","expiresAt":"2026-12-15T09:30:00Z","expiresInSeconds":86400}
+
+## Play Games that is taken
+for: who linked another account before
+phone: B
+> POST /v1/account/play-games
+> {"authCode":"fake-play-games:first","secret":"${secret2}"}
+< 409
+< {"code":"play_games_taken","message":"This Play Games account is linked to another player, or this player to another Play Games account."}
+
+## secret renewed
+for: who signs out everywhere for fear of a stolen phone
+phone: B
+> POST /v1/account/secret
+> {"secret":"${secret2}","newSecret":"1111111111111111111111111111111111111111111111111111111111111111"}
+< 204
+
+## session opened after the week
+for: every phone, once a day
+clock: 8
+take: token=token
+> POST /v1/sessions
+> {"playerId":"${playerId}","secret":"${secret}"}
+< 200
+< {"token":"b5c9ccc4be0fca55cdaf379ceceb8749f78d3075e29125db294f40d5edd97ff0","expiresAt":"2026-12-23T09:30:00Z","expiresInSeconds":86400}
+
+## league read a week later
+for: every player of the arena
+phone: A
+> GET /v1/arena/league
+< 200
+< {"seasonId":1,"weekOfSeason":2,"weekEndsAt":"2026-12-28T00:00:00Z","league":"league_0","groupId":"","moveCount":0,"standings":[]}
+
+## rewards read
+for: whoever fought last week
+phone: A
+take: claimId=claims.0.claimId
+gift: forge_seal:1,efsun_scroll:2
+> GET /v1/arena/claims
+< 200
+< {"claims":[{"claimId":"golden-week","kind":"week","period":"2020-01-06","items":[{"id":"forge_seal","count":1},{"id":"efsun_scroll","count":2}],"createdAt":"2026-12-22T09:30:00Z","collected":false}]}
+
+## reward collected
+for: whoever fought last week
+phone: A
+> POST /v1/arena/claims/${claimId}/collect
+< 200
+< {"claimId":"golden-week","kind":"week","period":"2020-01-06","items":[{"id":"forge_seal","count":1},{"id":"efsun_scroll","count":2}],"createdAt":"2026-12-22T09:30:00Z","collected":true}
+
+## reward collected again
+for: whoever lost the answer on the way: it must be the same claim, or he is paid twice
+phone: A
+same: reward collected
+> POST /v1/arena/claims/${claimId}/collect
+< 200
+< {"claimId":"golden-week","kind":"week","period":"2020-01-06","items":[{"id":"forge_seal","count":1},{"id":"efsun_scroll","count":2}],"createdAt":"2026-12-22T09:30:00Z","collected":true}
+
+## everything exported
+for: who asks what is held of him (a duty by law)
+phone: A
+> GET /v1/account/export
+< 200
+< {"exportedAt":"2026-12-22T09:30:00Z","account":{"playerId":"p6a84da82149029aeecf9c67031f44973","displayName":"Gilded Fox 78","createdAt":"2026-12-14T09:30:00Z","playGamesLinked":true},"saves":[{"revision":2,"size":208,"sha256":"a0bb69261332f4864e3807e38100d0bef47a31c0ec9f8c2eeae92f90bb72df83","uploadedAt":"2026-12-14T09:30:00Z"},{"revision":1,"size":7,"sha256":"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862","uploadedAt":"2026-12-14T09:30:00Z"}],"hasDefence":true,"defence":{"heroId":"hero_vanguard","weaponId":"weapon_sword","skillIds":["ability_shield_rush","ability_forge_burst","ability_iron_resolve"],"policy":"bold","lineTypes":["CritChance","Damage","Armour"]},"fights":[{"fightId":"f04b6787b6f47522b8b739c8640f50c70","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Thera","opponentIsRival":true},{"fightId":"f55aca2c6442adb3b2dbef0915cacacc3","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Fenn","opponentIsRival":true},{"fightId":"f99d64c8f34386f7415f96f68c4e43e34","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Vesk","opponentIsRival":true},{"fightId":"fb62808d72c40015ef25a3ddda18c319d","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Dunra","opponentIsRival":true},{"fightId":"fdb10be52b19aaab00935673154a6632b","foughtAt":"2026-12-14T09:30:00Z","side":"attacker","result":"loss","opponentName":"Ivo","opponentIsRival":true}],"leagueWeeks":[{"week":"2026-12-14","league":"league_0","points":0,"wins":0,"losses":5,"draws":0}],"claims":[{"claimId":"golden-week","kind":"week","period":"2020-01-06","items":[{"id":"forge_seal","count":1},{"id":"efsun_scroll","count":2}],"createdAt":"2026-12-22T09:30:00Z","collected":true}]}
+
+## signed out
+for: who signs out on this phone
+phone: A
+> DELETE /v1/sessions
+< 204
+
+## session opened again
+for: every phone, once a day
+take: token=token
+> POST /v1/sessions
+> {"playerId":"${playerId}","secret":"${secret}"}
+< 200
+< {"token":"6c79e7667d16b69d3c9ea01662f0cc12be40168748d4c07ea6264faf1268d88f","expiresAt":"2026-12-23T09:30:00Z","expiresInSeconds":86400}
+
+## signed out everywhere
+for: who lost a phone
+phone: A
+> DELETE /v1/sessions/all
+< 204
+
+## session opened to leave
+for: who deletes his account
+take: token=token
+> POST /v1/sessions
+> {"playerId":"${playerId}","secret":"${secret}"}
+< 200
+< {"token":"6413236f6e3ba6edc1f0d889476684f651418cd964071be23d2b30bb33370eeb","expiresAt":"2026-12-23T09:30:00Z","expiresInSeconds":86400}
+
+## account deleted
+for: who deletes his account (a duty by law)
+phone: A
+> DELETE /v1/account
+> {"secret":"${secret}","authCode":""}
+< 204
+
+## a door that is not there
+for: a phone newer than the server
+> GET /v1/nothing
+< 404
+< {"code":"not_found","message":"No such endpoint."}
