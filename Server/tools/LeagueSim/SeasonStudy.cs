@@ -107,6 +107,9 @@ public static class SeasonStudy
         // The patient one that lets no ticket go to waste; and the old tricks where one foe is given, with a new one that the fights without pay would open.
         PlayedSo(false, true, "spends, today: only the build settled first; the patient one fights the best on offer when its asking is used up", new Ladder("the build first", BuildFirst: true), 10, (Way.Honest, 0.9), (Way.Waits, 0.9), (Way.Waits, 0.75), (Way.Waits, 0.6));
         PlayedSo(false, true, "asks, today: only the build settled first; who thinks asks for new offers too", new Ladder("the build first", BuildFirst: true), 10, (Way.Honest, 0.9), (Way.Thinks, 0.75), (Way.Thinks, 0.6));
+        // The middle rule: the build settled first, three foes, no new offer; against a program that stops for the day when only worse foes are left, and with the four rules.
+        Played(false, "middle, today: the build settled first, three foes and no new offer", new Ladder("the middle", BuildFirst: true, Asks: 0), 10, (Way.Honest, 0.9), (Way.Waits, 0.25), (Way.Waits, 0.4));
+        Played(false, "middle, under the proposal: three foes and no new offer", proposal with { Asks = 0 }, 10, (Way.Honest, 0.9), (Way.Copies, 0.9), (Way.Waits, 0), (Way.Waits, 0.4), (Way.Waits, 0.6));
         Way[] tricks = { Way.Honest, Way.OpenDoor, Way.Feeds, Way.Dives };
         Cheats("tricks, under the proposal: one foe given", proposal with { Asks = 0, Dealt = true }, 10, tricks);
         Cheats("tricks, and not by the foe: the proposal, one foe given, every win pays two", proposal with { Asks = 0, Dealt = true, ByRating = false }, 10, tricks);

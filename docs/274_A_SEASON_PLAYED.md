@@ -149,6 +149,8 @@ The program again with other bars: how sure it wants to be of a foe before it fi
 | Rules | any foe | 40 of 100 | 60 | 75 | 90 |
 |---|---|---|---|---|---|
 | today, the build settled first, three foes to choose from, up to twelve new offers: **well played** | +0.63 (±0.09), 60 won | +0.83 (±0.08), 64 won (*) | +0.98 (±0.09), 71 won | **+1.14 (±0.08), 83 won** | +0.88 (±0.11), 80 won |
+| today, the build settled first, **three foes, no new offer** | +0.63 (±0.09), 60 won | -0.38 (±0.04), 65 won | - | - | - |
+| the proposal, **three foes, no new offer** | +1.28 (±0.11), 60 won | +1.05 (±0.10), 65 won | -0.04 (±0.12), 76 won | - | - |
 | today, the build settled first, **one foe given** | +0.45 (±0.06), 56 won | -0.42 (±0.06), 67 won | -0.47 (±0.06), 78 won | -0.49 (±0.06), 86 won | -0.49 (±0.06), 96 won |
 | the proposal, **one foe given** | +0.86 (±0.11), 56 won | +0.18 (±0.14), 67 won | -0.82 (±0.12), 78 won | -1.07 (±0.10), 86 won | -1.25 (±0.11), 95 won |
 
@@ -171,10 +173,10 @@ The scrolls a month in the same order (honest: how many; the others: how many mo
   program to a fifth; that was a hasty program, and a patient one that would have nine of ten or nothing. A reader of this page saw it.
 - **The person who thinks loses by it only if he takes the first three foes**: from .83 to .20 (±.08). If he looks for new foes as patiently as the program does (up to twelve offers a day, each read and tried at home) he keeps +0.96 (±0.09), 73 won: the rule pays the asking and not the thought.
 - **What feeds the program then is the asking.** With the first foe it is given it stands +.45, with the best of three and *no new offer* +.63 (±.09), 60 won; with up to twelve new offers a day +1.14. So there is a middle rule: **the build settled first, three foes to choose from, and none asked for again.** It halves the program's lead,
-  leaves .18 between it and somebody who has only read which build is the best (+.45 ±.12), and leaves the choice among three. (The next three come when these are fought. A program that stops for the day when only bad ones are left was not played.)
+  leaves .18 between it and somebody who has only read which build is the best (+.45 ±.12), and leaves the choice among three. (The next three come when these are fought. A program that stops for the day when only bad ones are left does itself no good: content with 25 of 100 it stands +.05 (±.09), with 40 it falls to -.38. It has to take every fight.)
 - **One foe given, and the build settled first**: the programs that were tried gain no more by it than who copies, +.45 of a league either way. Every bar above "any foe" costs it: with one foe a day to look at, it passes its tickets away. The one who thinks stands +.03 (±.05): nothing is left to think about but the build.
   (With one foe given and the build sent *after* the card is seen the program answers it as it does today; that was not played, it is section 3.)
-- **Under the whole proposal, the build settled first and the foe still chosen, the program gains more than anywhere: +1.88 (±.11), 8 scrolls a month in all.** So do all who have the best build (who copies +1.24, today +.45). Part of it is the pay by the foe: without it (every win pays two) +1.44 and +.80. Which share the other three have was not separated. So the
+- **Under the whole proposal, the build settled first and the foe still chosen, the program gains more than anywhere: +1.88 (±.11), 8 scrolls a month in all.** So do all who have the best build (who copies +1.24, today +.45). Part of it is the pay by the foe: without it (every win pays two) +1.44 and +.80. Which share the other three have was not separated. **With three foes and no new offer under the same four rules it stands +1.28 (±.11), and who copies +1.24 (±.13): it gains what the best build is worth and no more.** So the
   four rules that make the ladder one of the build must not come while the foe can be asked for. (The four without the settled build were not played against a program.)
 - With one foe given under the proposal the program tried stands +.86, less than who copies (+1.13); the best one was not found. Who plays seven days has twenty tickets more than fights that count, and could pass a bad foe now and then: that was not played.
 - With two new offers a day instead of twelve, under the proposal, who takes the weakest foe, who asks until one is weak and who keeps three accounts fall from +.32, +.35 and +.20 to about a tenth of a league; the hasty program stands +1.56 (±.12) and not +1.28. The patient one was not played so.
@@ -221,7 +223,7 @@ None of them pays where one foe is given. Who dives loses .31 where a win pays b
 2. **I would take the middle one, and not before a program is seen.** It halves what a program gains and leaves something to think about; the last row takes the rest of it, and the thought too. Until then the thought before the fight is what the arena has, and its price is known: a league and four scrolls a month to whoever runs a program,
    whom the week's report names in some 60 of 100 weeks.
 3. **Only after that, if at all, the four that make it a ladder of the build**: the first fifteen fights count, a win pays by the foe, three tenths rise, no reset. They fill the leagues, and they make a good build worth more to whoever found it and to whoever copied it: +1.13 to +1.24 instead of +.45. How far the best build stands above the rest
-   (it wins 66, the ninth tenth 57) is then the thing to look at, and that is the duel's table and no rule of the league. The middle row was not played together with them.
+   (it wins 66, the ninth tenth 57) is then the thing to look at, and that is the duel's table and no rule of the league. Together with the middle row a program has no more of them than who copies (+1.28 ±.11 against +1.24 ±.13); who thinks was not played there.
 
 Three tenths rising instead of two, by itself, lets 50 instead of 29 of 100 of the once-a-day off the floor for a while, but what it pays goes to those with every ticket (scrolls 2.1 to 3.0 a month, the once-a-day still none), and the place goes a little more by time (.84 to .89). Nothing of this is applied; it is the owner's to say.
 
@@ -245,5 +247,5 @@ Three tenths rising instead of two, by itself, lets 50 instead of 29 of 100 of t
 - **"Donanım rakip görülmeden seçilsin" tek başına çare değil:** iyi oynayan bir program istediği kadar yeni rakip isteyip yine 100'de 83 kazanıyor (+1,14 lig).
 - **Orta yol:** donanım önce seçilsin, üç rakip kalsın, ama yeni rakip istenemesin. Programın üstünlüğü yarıya iniyor (+0,63), rakip seçme zevki kalıyor. Üç yerine tek rakip verilirse +0,45'e iniyor, ama düşünecek bir şey de kalmıyor.
 - En iyi donanımı bir yerden kopyalayan her durumda 0,45 lig kazançlı.
-- Ligleri dolduran dört kural (ilk 15 dövüş sayılır, güçlü rakip çok öder, onda üç yükselir, sıfırlama yok) ancak bundan sonra gelmeli.
+- Ligleri dolduran dört kural (ilk 15 dövüş sayılır, güçlü rakip çok öder, onda üç yükselir, sıfırlama yok) ancak orta yolla birlikte gelmeli: o zaman program, en iyi donanımı kopyalayandan fazlasını kazanmıyor (+1,28 ve +1,24).
 - **Önerim:** ilk program görülene kadar böyle kalsın; görülürse orta yol. Karar sizin.
