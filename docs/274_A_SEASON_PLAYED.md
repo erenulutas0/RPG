@@ -128,15 +128,16 @@ How much higher than his honest twin somebody stands, in leagues (there are five
 played three ways, and the third is the one that counts:
 
 - *hasty*: asks for new offers, up to twelve a day (the server gives twenty offers a day in all, and nobody twice), until a foe is there whom it beats nine times of ten; else it takes the best of the last three;
-- *patient*: settles the one of the sixty best that beats most of the cards it saw yesterday, asks in the same way, and **lets the ticket go** when no sure foe comes;
-- *patient and sparing*: the same, but when its asking is used up it fights the best on offer: no ticket goes to waste.
+- *patient, nine of ten*: settles the one of the sixty best that beats most of the cards it saw yesterday, asks in the same way, and lets the ticket go when no such foe comes;
+- *well played*: the same, content with a foe whom it beats 75 times of 100, and when its asking is used up it fights the best on offer: no ticket goes to waste. Where one foe is given and none asked for: whomever it is given.
 
 "The proposal" is the four rules of section 4 together (its row "+ no reset") and the build settled first.
 
-| Rules | Honest: mean league | Thinks | Copies | The program, hasty | patient | patient and sparing |
+| Rules | Honest: mean league | Thinks | Copies | The program, hasty | patient, nine of ten | well played |
 |---|---|---|---|---|---|---|
 | today | 0.52 | +0.83 (±0.09) | +0.45 (±0.12) | +1.20 (±0.08) | - | - |
 | today, **the build settled first** | 0.52 | +0.20 (±0.08) | +0.45 (±0.12) | +0.25 (±0.08) | +0.35 (±0.15) | **+1.14 (±0.08)** |
+| today, the build settled first, **three foes and no new offer** | 0.52 | +0.20 (±0.08) | +0.45 (±0.12) | - | - | +0.63 (±0.09) |
 | today, the build settled first, **one foe given** | 0.49 | +0.03 (±0.05) | +0.45 (±0.09) | - | -0.49 (±0.06) | +0.45 (±0.06) |
 | **the whole proposal** | 1.20 | +0.49 (±0.14) | +1.24 (±0.13) | +1.28 (±0.12) | +1.88 (±0.11) | - |
 | the proposal, every win pays two | 1.54 | +0.41 (±0.16) | +0.80 (±0.11) | +0.65 (±0.11) | +1.44 (±0.13) | - |
@@ -147,33 +148,36 @@ The program again with other bars: how sure it wants to be of a foe before it fi
 
 | Rules | any foe | 40 of 100 | 60 | 75 | 90 |
 |---|---|---|---|---|---|
-| today, the build settled first, three foes to choose from: **patient and sparing** | +0.63 (±0.09), 60 won | +0.83 (±0.08), 64 won (*) | +0.98 (±0.09), 71 won | **+1.14 (±0.08), 83 won** | +0.88 (±0.11), 80 won |
-| today, the build settled first, **one foe given**: patient | +0.45 (±0.06), 56 won | -0.42 (±0.06), 67 won | -0.47 (±0.06), 78 won | -0.49 (±0.06), 86 won | -0.49 (±0.06), 96 won |
-| the proposal, **one foe given**: patient | +0.86 (±0.11), 56 won | +0.18 (±0.14), 67 won | -0.82 (±0.12), 78 won | -1.07 (±0.10), 86 won | -1.25 (±0.11), 95 won |
+| today, the build settled first, three foes to choose from, up to twelve new offers: **well played** | +0.63 (±0.09), 60 won | +0.83 (±0.08), 64 won (*) | +0.98 (±0.09), 71 won | **+1.14 (±0.08), 83 won** | +0.88 (±0.11), 80 won |
+| today, the build settled first, **one foe given** | +0.45 (±0.06), 56 won | -0.42 (±0.06), 67 won | -0.47 (±0.06), 78 won | -0.49 (±0.06), 86 won | -0.49 (±0.06), 96 won |
+| the proposal, **one foe given** | +0.86 (±0.11), 56 won | +0.18 (±0.14), 67 won | -0.82 (±0.12), 78 won | -1.07 (±0.10), 86 won | -1.25 (±0.11), 95 won |
 
 (*) Played by the patient one that lets a ticket go; so low a bar is missed so seldom that it hardly matters.
 
 The scrolls a month in the same order (honest: how many; the others: how many more), and how often they win:
 
-| Rules | Honest: scrolls a month | Thinks | Copies | The program, hasty | patient | patient and sparing | Fights won of 100, in this order |
+| Rules | Honest: scrolls a month | Thinks | Copies | The program, hasty | patient, nine of ten | well played | Fights won of 100, in this order |
 |---|---|---|---|---|---|---|---|
 | today | 1.3 | +3.0 (±0.3) | +1.5 (±0.4) | +4.0 (±0.3) | - | - | 51 / 66 / 56 / 91 / - / - |
 | today, **the build settled first** | 1.3 | +0.7 (±0.3) | +1.5 (±0.4) | +0.9 (±0.3) | +1.3 (±0.5) | **+4.0 (±0.3)** | 51 / 54 / 56 / 61 / 93 / 83 |
+| today, the build settled first, **three foes and no new offer** | 1.3 | +0.7 (±0.3) | +1.5 (±0.4) | - | - | +2.2 (±0.3) | 51 / 54 / 56 / - / - / 60 |
 | today, the build settled first, **one foe given** | 1.2 | +0.1 (±0.2) | +1.6 (±0.3) | - | -1.2 (±0.2) | +1.6 (±0.2) | 51 / 51 / 56 / - / 96 / 56 |
 | **the whole proposal** | 2.3 | +1.1 (±0.3) | +2.8 (±0.3) | +3.5 (±0.3) | +5.7 (±0.3) | - | 51 / 54 / 56 / 61 / 93 / - |
 | the proposal, every win pays two | 2.9 | +1.0 (±0.3) | +1.9 (±0.2) | +2.0 (±0.3) | +4.5 (±0.2) | - | 51 / 54 / 56 / 61 / 93 / - |
 | the proposal, **one foe given** | 2.3 | +0.1 (±0.3) | +2.7 (±0.3) | - | -2.2 (±0.2) | +2.2 (±0.2) | 51 / 51 / 56 / - / 95 / 56 |
 | the proposal, one foe given, every win pays two | 3.1 | +0.0 (±0.3) | +1.8 (±0.3) | - | -3.0 (±0.2) | - | 51 / 51 / 56 / - / 95 / - |
 
-- **The build settled first does next to nothing by itself against a program that does it well.** Patient and sparing, content with a foe whom it beats 75 times of 100, it wins 83 and stands +1.14 (±.08) above its twin, with four scrolls and two seals a month more: as good as today (+1.20 ±.08). It is **the
-  person who thinks whom the rule costs his lead**: from .83 to .20 (±.08). I had written, and proposed, that this one step cuts the program to a fifth; that was a hasty program and a patient one that threw its tickets away. A reader of this page saw it.
-- **One foe given, none chosen and none asked for again, and the build settled first: together they take the program out.** What it can do then is fight whomever it is given with the best build, and that is what somebody does who has only read which build is the best: +.45 of a league either way. Every bar
-  above "any foe" costs it: with one foe a day to look at, it passes its tickets away.
-- **The choice among three is worth more than the asking**: with the best build and the best of three foes, nothing asked for again, the program stands +.63 (±.09); with the first foe it is given +.45.
-- **It costs the thought as well.** The one who thinks stands +.03 (±.05): with a build to settle and no foe to choose nothing is left to think about but the build. (With one foe given and the build sent *after* the card is seen the program answers it as it does today; that was not played, it is section 3.)
-- **Under the whole proposal, with foes to choose from, the program gains more than anywhere: +1.88 (±.11), 8 scrolls a month in all.** Where fifteen fights count, who waits loses little by waiting. So the four rules that make the ladder one of the build must not come while the foe can be chosen.
-- **Pay by the foe lifts whoever has the best build**: without it (every win pays two) who copies stands +.80 above his twin and not +1.24.
-- **Fewer new offers are no cure.** With two a day and not twelve, who takes the weakest foe, who asks until one is weak and who keeps three accounts fall from +.32, +.35 and +.20 to about a tenth of a league; the hasty program rises from +1.28 to +1.56 (±.12), probably since it no longer asks until only generated rivals are left.
+- **The build settled first does next to nothing by itself against a program that does it well.** Patient, and content with a foe whom it beats 75 times of 100, it wins 83 and stands +1.14 (±.08) above its twin, with four scrolls and two seals a month more: as good as today (+1.20 ±.08). I had written, and proposed, that this one step cuts the
+  program to a fifth; that was a hasty program, and a patient one that would have nine of ten or nothing. A reader of this page saw it.
+- **The person who thinks loses by it only if he takes the first three foes**: from .83 to .20 (±.08). If he looks for new foes as patiently as the program does (up to twelve offers a day, each read and tried at home) he keeps +0.96 (±0.09), 73 won: the rule pays the asking and not the thought.
+- **What feeds the program then is the asking.** With the first foe it is given it stands +.45, with the best of three and *no new offer* +.63 (±.09), 60 won; with up to twelve new offers a day +1.14. So there is a middle rule: **the build settled first, three foes to choose from, and none asked for again.** It halves the program's lead,
+  leaves .18 between it and somebody who has only read which build is the best (+.45 ±.12), and leaves the choice among three. (The next three come when these are fought. A program that stops for the day when only bad ones are left was not played.)
+- **One foe given, and the build settled first**: the programs that were tried gain no more by it than who copies, +.45 of a league either way. Every bar above "any foe" costs it: with one foe a day to look at, it passes its tickets away. The one who thinks stands +.03 (±.05): nothing is left to think about but the build.
+  (With one foe given and the build sent *after* the card is seen the program answers it as it does today; that was not played, it is section 3.)
+- **Under the whole proposal, the build settled first and the foe still chosen, the program gains more than anywhere: +1.88 (±.11), 8 scrolls a month in all.** So do all who have the best build (who copies +1.24, today +.45). Part of it is the pay by the foe: without it (every win pays two) +1.44 and +.80. Which share the other three have was not separated. So the
+  four rules that make the ladder one of the build must not come while the foe can be asked for. (The four without the settled build were not played against a program.)
+- With one foe given under the proposal the program tried stands +.86, less than who copies (+1.13); the best one was not found. Who plays seven days has twenty tickets more than fights that count, and could pass a bad foe now and then: that was not played.
+- With two new offers a day instead of twelve, under the proposal, who takes the weakest foe, who asks until one is weak and who keeps three accounts fall from +.32, +.35 and +.20 to about a tenth of a league; the hasty program stands +1.56 (±.12) and not +1.28. The patient one was not played so.
 - Where *everybody* has found good builds (the upper eighth) the hasty program stands 1.26 (±.12) above its twin and who only takes the weakest of three .31 (±.10).
 
 The proposal in full, with the seals and the week's report:
@@ -187,10 +191,10 @@ The proposal in full, with the seals and the week's report:
 | rises, then stays away in the season's last week | 51 | 15.1 | -3.3 (±0.4) | 1.12 | -0.08 (±0.07) | 1.7 | -0.6 (±0.1) | 0.3 | -0.2 (±0.1) | 0 |
 | three more accounts of his own that lose to him | 50 | 20.0 | +1.6 (±1.0) | 1.40 | +0.20 (±0.12) | 2.5 | +0.3 (±0.3) | 0.4 | -0.0 (±0.1) | 6 |
 | the same three, and he goes down to where they stand | 44 | 12.4 | -6.0 (±0.7) | 0.39 | -0.81 (±0.10) | 0.2 | -2.1 (±0.2) | 0.0 | -0.4 (±0.1) | 5 |
-| **no cheat: thinks.** Keeps three builds and sends the one that does best against the card | 54 | 21.9 | +3.5 (±0.9) | 1.70 | +0.49 (±0.14) | 3.4 | +1.1 (±0.3) | 0.8 | +0.4 (±0.1) | 1 |
+| **no cheat: thinks.** Settles the best of his three builds and fights the one of the three whom it beats most often | 54 | 21.9 | +3.5 (±0.9) | 1.70 | +0.49 (±0.14) | 3.4 | +1.1 (±0.3) | 0.8 | +0.4 (±0.1) | 1 |
 | **no program: copies.** Has read which build is the best and attacks with it from the first day | 56 | 26.7 | +8.3 (±0.9) | 2.45 | +1.24 (±0.13) | 5.1 | +2.8 (±0.3) | 1.5 | +1.0 (±0.2) | 1 |
-| **a program that answers the card**: plays the duel against every build on offer and sends the best answer of all | 61 | 28.8 | +10.4 (±1.0) | 2.49 | +1.28 (±0.12) | 5.8 | +3.5 (±0.3) | 1.9 | +1.4 (±0.2) | 20 |
-| **the program, patient**: settles the build that beats most of yesterday's cards and fights only where it wins nine times of ten | 93 | 38.6 | +20.2 (±1.3) | 3.08 | +1.88 (±0.11) | 8.0 | +5.7 (±0.3) | 3.7 | +3.2 (±0.2) | 54 |
+| **the program, hasty** | 61 | 28.8 | +10.4 (±1.0) | 2.49 | +1.28 (±0.12) | 5.8 | +3.5 (±0.3) | 1.9 | +1.4 (±0.2) | 20 |
+| **the program, patient, nine of ten** | 93 | 38.6 | +20.2 (±1.3) | 3.08 | +1.88 (±0.11) | 8.0 | +5.7 (±0.3) | 3.7 | +3.2 (±0.2) | 54 |
 
 - Of the old tricks the worst defence costs its owner .43 of a league here, and three accounts he sinks to .81; to choose the weakest foe, to ask until one is weak and to feed on three accounts, which pay nothing today or a tenth, bring .20 to .35.
 - Where 300 think under it, they stand .21 (±.02) above their twins (today .25).
@@ -203,28 +207,30 @@ The proposal in full, with the seals and the week's report:
 | three more accounts of his own | +0.02 (±0.13) | +0.01 (±0.12) |
 | dives | -0.31 (±0.08) (47 won) | +0.02 (±0.13) (47 won) |
 
-None of them pays where one foe is given. Who dives loses .31 where a win pays by the foe (easier foes pay less there) and gains nothing where every win pays two.
+None of them pays where one foe is given. Who dives loses .31 where a win pays by the foe (easier foes pay less there) and gains nothing where every win pays two. (He dives with an honest player's build; with the best one it was not played.)
 
 ## 6. In which order
 
-**1 and 2 belong together, or neither.**
+| | The program, well played | Who thinks | Who copies the best build | What is left to do before a fight |
+|---|---|---|---|---|
+| as it is | +1.20, 91 won | +.83 | +.45 | read three cards, choose, answer |
+| **the build settled first, three foes, no new offer** | +.63, 60 won | +.20 | +.45 | read three cards, choose |
+| the build settled first, one foe given | +.45, 56 won | +.03 | +.45 | nothing but the build |
 
-1. **The build is settled before the foes are seen, and**
-2. **one foe is given, not three to choose from, and no other is asked for.** Then a program has nothing that somebody without one has not. The first without the second takes the lead from the person who thinks and leaves it to the program (section 5); the second without the first leaves the card to be answered.
-   *The price is the thought before the fight*: reading three cards, choosing, answering. That is much of what the arena is today.
-3. **Only after both, if at all, the four that make it a ladder of the build**: the first fifteen fights count, a win pays by the foe, three tenths rise, no reset. They fill the leagues, and they make a good build worth more to whoever found it and to whoever copied it: +1.13 (±.12) instead of +.45. How far the
-   best build stands above the rest (it wins 66, the ninth tenth 57) is then the thing to look at, and that is the duel's table and no rule of the league.
+1. **The build settled first must not come alone**: with new offers for the asking whoever looks long enough keeps his lead, with a program or without. It wants one of the two lower rows with it.
+2. **I would take the middle one, and not before a program is seen.** It halves what a program gains and leaves something to think about; the last row takes the rest of it, and the thought too. Until then the thought before the fight is what the arena has, and its price is known: a league and four scrolls a month to whoever runs a program,
+   whom the week's report names in some 60 of 100 weeks.
+3. **Only after that, if at all, the four that make it a ladder of the build**: the first fifteen fights count, a win pays by the foe, three tenths rise, no reset. They fill the leagues, and they make a good build worth more to whoever found it and to whoever copied it: +1.13 to +1.24 instead of +.45. How far the best build stands above the rest
+   (it wins 66, the ninth tenth 57) is then the thing to look at, and that is the duel's table and no rule of the league. The middle row was not played together with them.
 
-**If the thought is to stay, I would change none of this**, and know its price: whoever runs a program has a league and four scrolls a month more than an honest twin, and the week's report names him in some 60 of 100 weeks. Which of the two the arena should be is the owner's to say. My own choice would be to leave it as it is until
-a program is seen; the two rules can be had then, in one release.
-
-Three tenths rising instead of two, by itself, lets 50 instead of 29 of 100 of the once-a-day off the floor for a while, but what it pays goes to those with every ticket (scrolls 2.1 to 3.0 a month, the once-a-day still none), and the place goes a little more by time (.84 to .89). Nothing of this is applied.
+Three tenths rising instead of two, by itself, lets 50 instead of 29 of 100 of the once-a-day off the floor for a while, but what it pays goes to those with every ticket (scrolls 2.1 to 3.0 a month, the once-a-day still none), and the place goes a little more by time (.84 to .89). Nothing of this is applied; it is the owner's to say.
 
 ## 7. What was not done
 
 - The people are guesses. Twenty real weeks would change the table of section 1; they would hardly change that points count fights.
 - Honest players here never read the card. Real ones do a little; every "above the twin" of this page is therefore a little too high.
 - "Thinks" and the programs know the duel's table of the first release perfectly and try each fight sixty times at home; somebody who guesses wins less than 66. The programs know all 240 builds and no others.
+- A real program can search beyond these 240 builds; none here did.
 - One set of 240 builds was drawn. Another set has another best one; how far it stands above the rest (66 to 57 for the ninth tenth) is what "copies" is worth.
 - Ten of each kind live in a world together, meet each other and share the few places of the upper leagues. One alone may stand higher, and be named less.
 - Teams who agree outside the game, bought accounts, a new offer at a price, a second season's frames as a wish of their own, time zones and the hour of day were not played.
@@ -233,11 +239,11 @@ Three tenths rising instead of two, by itself, lets 50 instead of 29 of 100 of t
 ## Özet
 
 - 1000 oyunculu, üç aylık bir sezon, sunucunun kendi kurallarıyla on altı kez oynatıldı. Oyuncuların davranışı uydurma; sunucuda hiçbir şey değişmedi.
-- **Bu bir merdiven değil:** on kişiden yedisi en alt ligde, üst iki lig neredeyse boş. Sıralama donanımı değil, dövüş sayısını ölçüyor. Günde bir dövüşüp iki ay kalan 100 kişiden 71'i en alttan hiç çıkamıyor.
+- **Bu bir merdiven değil:** on kişiden yedisi en alt ligde, üst iki lig neredeyse boş. Sıralama donanımın iyiliğini değil, dövüş sayısını ölçüyor. Günde bir dövüşüp iki ay kalan 100 kişiden 71'i en alttan hiç çıkamıyor.
 - Eski hileler (kötü savunma, yan hesaplar) neredeyse hiçbir şey kazandırmıyor.
 - **Asıl açık:** kart rakibin bütün donanımını gösteriyor, saldırı sonra seçiliyor. Evde hesap yapan bir program 100 dövüşün 91'ini kazanıp dürüst ikizinden 1,20 lig (±0,08) yukarıda duruyor; hiçbir kural bunu yasaklamıyor.
-- **"Donanım rakip görülmeden seçilsin" tek başına çare değil:** iyi yazılmış bir program yine 100'de 83 kazanıyor (+1,14 lig). Kaybeden, düşünen insan oluyor (0,83'ten 0,20'ye).
-- **Çare ikisi birden:** donanım önce seçilsin ve üç rakipten seçmek yerine bir rakip verilsin. O zaman programın kazancı, en iyi donanımı bir yerden kopyalayanınki kadar (+0,45).
-- Bedeli: dövüşten önceki düşünme zevki kalkıyor.
-- Ligleri dolduran dört kural (ilk 15 dövüş sayılır, güçlü rakip çok öder, onda üç yükselir, sıfırlama yok) ancak bundan sonra gelmeli; önce gelirse program daha da çok kazanıyor (+1,88).
-- **Önerim:** ilk program görülene kadar böyle kalsın; görülürse ilk iki kural aynı sürümde birlikte gelsin. Karar sizin.
+- **"Donanım rakip görülmeden seçilsin" tek başına çare değil:** iyi oynayan bir program istediği kadar yeni rakip isteyip yine 100'de 83 kazanıyor (+1,14 lig).
+- **Orta yol:** donanım önce seçilsin, üç rakip kalsın, ama yeni rakip istenemesin. Programın üstünlüğü yarıya iniyor (+0,63), rakip seçme zevki kalıyor. Üç yerine tek rakip verilirse +0,45'e iniyor, ama düşünecek bir şey de kalmıyor.
+- En iyi donanımı bir yerden kopyalayan her durumda 0,45 lig kazançlı.
+- Ligleri dolduran dört kural (ilk 15 dövüş sayılır, güçlü rakip çok öder, onda üç yükselir, sıfırlama yok) ancak bundan sonra gelmeli.
+- **Önerim:** ilk program görülene kadar böyle kalsın; görülürse orta yol. Karar sizin.

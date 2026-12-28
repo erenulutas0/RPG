@@ -76,7 +76,7 @@ public static class SeasonStudy
                 double all = runs[0].Weeks.Count;
                 var others = runs.SelectMany(r => r.Players.Where(p => !p.Marked && p.Owner < 0 && p.WeeksPlayed > 0)).ToList();
                 string Cell(Func<Player, double> of, string form = "0.0") => $"{N(mine.Average(of), form)} | {(way == Way.Honest ? "" : Less(runs, honest, of, form))}";
-                Console.WriteLine($"| {way}{(way == Way.Waits && sure != 0.9 ? " " + N(sure) : "")} | {N(100.0 * mine.Sum(p => p.Won) / mine.Sum(p => p.Fought), "0")} | {Cell(p => p.PointsAll / all)} | {Cell(p => p.LeagueOf.Values.Average(), "0.00")} | " +
+                Console.WriteLine($"| {way}{((way is Way.Waits or Way.Thinks) && sure != 0.9 ? " " + N(sure) : "")} | {N(100.0 * mine.Sum(p => p.Won) / mine.Sum(p => p.Fought), "0")} | {Cell(p => p.PointsAll / all)} | {Cell(p => p.LeagueOf.Values.Average(), "0.00")} | " +
                                   $"{Cell(p => 4.0 * p.Scrolls / all)} | {Cell(p => 4.0 * p.Seals / all)} | {Cell(p => p.Frames.Count == 0 ? 0 : p.Frames.Average(), "0.00")} | " +
                                   $"{N(100.0 * caught / weeks / each, "0")} | {N(wrong / (double)weeks, "0.0")} | {N(100.0 * others.Sum(p => p.Won) / others.Sum(p => p.Fought), "0")} / {N(others.Sum(p => p.PointsAll) / (double)others.Sum(p => p.WeeksPlayed), "0.0")} |");
             }
@@ -106,6 +106,7 @@ public static class SeasonStudy
         Played(false, "bars, today: only the build settled first", new Ladder("the build first", BuildFirst: true), 10, bars);
         // The patient one that lets no ticket go to waste; and the old tricks where one foe is given, with a new one that the fights without pay would open.
         PlayedSo(false, true, "spends, today: only the build settled first; the patient one fights the best on offer when its asking is used up", new Ladder("the build first", BuildFirst: true), 10, (Way.Honest, 0.9), (Way.Waits, 0.9), (Way.Waits, 0.75), (Way.Waits, 0.6));
+        PlayedSo(false, true, "asks, today: only the build settled first; who thinks asks for new offers too", new Ladder("the build first", BuildFirst: true), 10, (Way.Honest, 0.9), (Way.Thinks, 0.75), (Way.Thinks, 0.6));
         Way[] tricks = { Way.Honest, Way.OpenDoor, Way.Feeds, Way.Dives };
         Cheats("tricks, under the proposal: one foe given", proposal with { Asks = 0, Dealt = true }, 10, tricks);
         Cheats("tricks, and not by the foe: the proposal, one foe given, every win pays two", proposal with { Asks = 0, Dealt = true, ByRating = false }, 10, tricks);

@@ -45,7 +45,7 @@ public static class SeasonSimulation
     }
 
     // Sure: how often the patient program wants to beat a foe before it spends a ticket on him. Spends: it asks for one until its asking is used up, but lets no
-    // ticket go to waste: then it fights the one of the three whom it beats most often.
+    // ticket go to waste: then it fights the one of the three whom it beats most often. Who thinks asks at all only so.
     public sealed record Settings(int Seed, int Players = 1000, int Weeks = 13, int Newcomers = 0, bool NobodyStops = false, bool Settled = false,
         Way Cheat = Way.Honest, int Cheats = 0, Ladder? Ladder = null, double Sure = 0.9, bool Spends = false);
 
@@ -330,6 +330,8 @@ public static class SeasonSimulation
                     Way.Shops => !p.Offer.Any(o => o >= 0 && players[o].Defence < Builds.Count / 4),
                     Way.Reads => p.Offer.Count < 3,
                     Way.Answers => ladder.BuildFirst && !p.Offer.Any(o => o >= 0 && builds.Against(Builds.Count - 1, players[o].Defence) >= 0.9),
+                    // Who thinks asks as the sparing program does, for the best of his own three.
+                    Way.Thinks => settings.Spends && ladder.BuildFirst && !p.Offer.Any(o => o >= 0 && builds.Against(Sent(p, players[o]), players[o].Defence) >= settings.Sure),
                     Way.Waits => ladder.BuildFirst && !p.Offer.Any(o => o >= 0 && builds.Against(p.Attack, players[o].Defence) >= settings.Sure),
                     _ => false,
                 };
