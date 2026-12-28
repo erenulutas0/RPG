@@ -350,8 +350,9 @@ try {
       $baseCompressed += $packed
       $moduleRows.Add(('  base/{0,-14} {1,12:N0} bytes, {2,12:N0} compressed, {3} entries' -f $_.Name, $raw, $packed, $_.Count))
     }
-    # Play's limit on the compressed download of the base module (with install-time modules) is 200 MB.
-    Add-Check 'base module under 200 MB' ($baseCompressed -lt 200MB) ('{0:N0} bytes compressed in the bundle (bundletool get-size total gives Play''s own figure)' -f $baseCompressed)
+    # Play's limit on the compressed download of the base module is 500 MB; from 200 MB on, a player on mobile data is shown a notice of the size (docs/266).
+    Add-Check 'base module under 500 MB' ($baseCompressed -lt 500MB) ('{0:N0} bytes compressed in the bundle' -f $baseCompressed)
+    Add-Check 'base module under 200 MB' ($baseCompressed -lt 200MB) -WarnOnly ('{0:N0} bytes compressed in the bundle (bundletool get-size total gives Play''s own figure)' -f $baseCompressed)
   } finally {
     $zip.Dispose()
   }
