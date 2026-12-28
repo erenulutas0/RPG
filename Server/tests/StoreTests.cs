@@ -107,9 +107,49 @@ public sealed class StoreTests
         foreach (string beside in new[] { db.Path + "-wal", db.Path + "-shm" })
             File.Delete(beside);
         Assert.That(() => store.Read(s => s.FindPlayer("nobody")), Throws.InstanceOf<SqliteException>());
-        // The pool holds nothing of the file: it can be taken away.
         SqliteConnection.ClearAllPools();
-        Assert.That(() => new FileStream(db.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose(), Throws.Nothing);
+        AssertNobodyHolds(db.Path);
+    }
+
+    // The disk fills at the COMMIT itself: SQLite says so, has undone the transaction by itself, and the driver's own ROLLBACK then fails and its
+    // error covers the first. The first one is told, and the connection goes back to the pool. (The commit is refused by a hook here, not by a disk.)
+    [Test]
+    public void ACommitThatIsRefusedTellsWhyAndGivesTheConnectionBack()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        int commits = 0;
+        SQLitePCL.delegate_commit refuse = _ => ++commits == 1 ? 1 : 0;
+        using (var pooled = new SqliteConnection(store.ConnectionString))
+        {
+            pooled.Open();
+            SQLitePCL.raw.sqlite3_commit_hook(pooled.Handle, refuse, null);
+        }
+
+        var refused = Assert.Throws<SqliteException>(() => store.Write(s => Arrives(s, "p1")));
+        Assert.That(refused!.SqliteErrorCode, Is.EqualTo(19 /* SQLITE_CONSTRAINT, the hook's */), refused.Message);
+        Assert.That(commits, Is.EqualTo(1));
+        Assert.That(store.Read(s => s.FindPlayer("p1")), Is.Null, "nothing of it is kept");
+        Assert.That(() => store.Write(s => Arrives(s, "p2")), Throws.Nothing);
+        Assert.That(store.Read(s => s.FindPlayer("p2")), Is.Not.Null);
+        Assert.That(commits, Is.GreaterThan(1), "the same connection, taken from the pool again");
+        SqliteConnection.ClearAllPools();
+        AssertNobodyHolds(db.Path);
+        GC.KeepAlive(refuse);
+
+        static int Arrives(IStoreSession s, string id)
+        {
+            s.InsertPlayer(new PlayerRecord(id, id, At));
+            return 0;
+        }
+    }
+
+    // Windows refuses an exclusive open while a handle is left; Linux allows it, and lists what a process holds.
+    private static void AssertNobodyHolds(string path)
+    {
+        Assert.That(() => new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose(), Throws.Nothing);
+        if (OperatingSystem.IsLinux())
+            Assert.That(Directory.EnumerateFileSystemEntries("/proc/self/fd").Select(fd => new FileInfo(fd).LinkTarget), Has.None.EqualTo(Path.GetFullPath(path)));
     }
 
     // The storm that shows it, with the driver alone: six hundred threads open, ask, and close. Without the lock it says whether this driver still

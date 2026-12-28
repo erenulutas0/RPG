@@ -282,7 +282,7 @@ public sealed class SqliteStore : IStore
                 if (migration.RebuildsTables && HasRows(connection, "PRAGMA foreign_key_check;", transaction))
                     throw new InvalidOperationException($"Migration {migration.Version} broke a foreign key.");
                 Execute(connection, $"PRAGMA user_version = {migration.Version.ToString(CultureInfo.InvariantCulture)};", transaction);
-                transaction.Commit();
+                Commit(connection, transaction);
             }
             finally
             {
@@ -441,7 +441,7 @@ public sealed class SqliteStore : IStore
                 // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
                 using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
                 T result = work(new SqliteSession(connection, transaction));
-                transaction.Commit();
+                Commit(connection, transaction);
                 return result;
             }
             catch (SqliteException e) when (IsFull(e))
@@ -461,6 +461,9 @@ public sealed class SqliteStore : IStore
     // Its other word is SQLITE_IOERR_SHMSIZE: the first connection after a start could not make the log's shared index.
     internal static bool IsFull(SqliteException e) => e.SqliteErrorCode == 13 /* SQLITE_FULL */ || e.SqliteExtendedErrorCode == 4874;
 
+    // For a test that puts something on the pool's own connection.
+    internal string ConnectionString => _connectionString;
+
     // A test's full disk: the database may use the pages it has and get no new one.
     internal bool NoRoomToGrow { get; set; }
 
@@ -470,6 +473,7 @@ public sealed class SqliteStore : IStore
     // Held while a connection is taken from the driver's pool or given back. Microsoft.Data.Sqlite 8.0.0 marks a connection as taken before it notes by
     // whom, and forgets by whom before it marks it as free. A caller for whom the pool has none looks for connections that are taken and have nobody,
     // and in that moment finds this one: two requests then hold one connection, and the second one fails at its first PRAGMA or its BEGIN.
+    // The file's first opening waits under it too: a disk that stands still there holds up every opening.
     internal static readonly object PoolGate = new();
 
     // Every connection the store opens, so that none is taken or given back beside the lock, whoever writes the next `using`.
@@ -533,6 +537,22 @@ public sealed class SqliteStore : IStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    // A COMMIT that fails on a full or broken disk has undone the transaction already. The driver does not know: it would send a ROLLBACK as the
+    // transaction is let go, which fails too, covers why the commit did, and leaves the connection taken for good. So it gets one to roll back.
+    private static void Commit(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        try
+        {
+            transaction.Commit();
+        }
+        catch (SqliteException)
+        {
+            if (SQLitePCL.raw.sqlite3_get_autocommit(connection.Handle) != 0)
+                Execute(connection, "BEGIN;", transaction);
+            throw;
+        }
     }
 
     private static void Execute(SqliteConnection connection, string sql, SqliteTransaction? transaction = null)
