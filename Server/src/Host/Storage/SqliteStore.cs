@@ -240,7 +240,8 @@ public sealed class SqliteStore : IStore
         using SqliteDataReader reader = command.ExecuteReader();
         bool folded = reader.Read() && reader.GetInt64(0) == 0;
         reader.Close();
-        SqliteConnection.ClearPool(connection);
+        lock (PoolGate)
+            SqliteConnection.ClearPool(connection);
         return folded;
     }
 
@@ -281,7 +282,7 @@ public sealed class SqliteStore : IStore
                 if (migration.RebuildsTables && HasRows(connection, "PRAGMA foreign_key_check;", transaction))
                     throw new InvalidOperationException($"Migration {migration.Version} broke a foreign key.");
                 Execute(connection, $"PRAGMA user_version = {migration.Version.ToString(CultureInfo.InvariantCulture)};", transaction);
-                transaction.Commit();
+                Commit(connection, transaction);
             }
             finally
             {
@@ -440,7 +441,7 @@ public sealed class SqliteStore : IStore
                 // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
                 using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
                 T result = work(new SqliteSession(connection, transaction));
-                transaction.Commit();
+                Commit(connection, transaction);
                 return result;
             }
             catch (SqliteException e) when (IsFull(e))
@@ -460,23 +461,63 @@ public sealed class SqliteStore : IStore
     // Its other word is SQLITE_IOERR_SHMSIZE: the first connection after a start could not make the log's shared index.
     internal static bool IsFull(SqliteException e) => e.SqliteErrorCode == 13 /* SQLITE_FULL */ || e.SqliteExtendedErrorCode == 4874;
 
+    // For a test that puts something on the pool's own connection.
+    internal string ConnectionString => _connectionString;
+
     // A test's full disk: the database may use the pages it has and get no new one.
     internal bool NoRoomToGrow { get; set; }
 
     private static bool IsBusy(SqliteException e) =>
         e.SqliteErrorCode == 5 /* SQLITE_BUSY */ || e.SqliteErrorCode == 6 /* SQLITE_LOCKED */;
 
+    // Held while a connection is taken from the driver's pool or given back. Microsoft.Data.Sqlite 8.0.0 marks a connection as taken before it notes by
+    // whom, and forgets by whom before it marks it as free. A caller for whom the pool has none looks for connections that are taken and have nobody,
+    // and in that moment finds this one: two requests then hold one connection, and the second one fails at its first PRAGMA or its BEGIN.
+    // The file's first opening waits under it too: a disk that stands still there holds up every opening.
+    internal static readonly object PoolGate = new();
+
+    // Every connection the store opens, so that none is taken or given back beside the lock, whoever writes the next `using`.
+    private sealed class PooledConnection(string connectionString) : SqliteConnection(connectionString)
+    {
+        public override void Open()
+        {
+            lock (PoolGate)
+                base.Open();
+        }
+
+        // Dispose comes through here too.
+        public override void Close()
+        {
+            lock (PoolGate)
+                base.Close();
+        }
+    }
+
     private SqliteConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        var connection = new PooledConnection(_connectionString);
+        try
+        {
+            connection.Open();
+            MakeReady(connection);
+            return connection;
+        }
+        catch
+        {
+            // Not left to the pool as taken by nobody.
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    private void MakeReady(SqliteConnection connection)
+    {
         // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
         // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
         // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
         Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250; PRAGMA secure_delete=ON;");
         // Per connection too, and the pooled ones keep it: both ways each time.
         Execute(connection, NoRoomToGrow ? "PRAGMA max_page_count=1;" : "PRAGMA max_page_count=4294967294;");
-        return connection;
     }
 
     // The schema version of a database file, read without changing it.
@@ -496,6 +537,22 @@ public sealed class SqliteStore : IStore
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    // A COMMIT that fails on a full or broken disk has undone the transaction already. The driver does not know: it would send a ROLLBACK as the
+    // transaction is let go, which fails too, covers why the commit did, and leaves the connection taken for good. So it gets one to roll back.
+    private static void Commit(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        try
+        {
+            transaction.Commit();
+        }
+        catch (SqliteException)
+        {
+            if (SQLitePCL.raw.sqlite3_get_autocommit(connection.Handle) != 0)
+                Execute(connection, "BEGIN;", transaction);
+            throw;
+        }
     }
 
     private static void Execute(SqliteConnection connection, string sql, SqliteTransaction? transaction = null)

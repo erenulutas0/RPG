@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -60,6 +61,179 @@ public sealed class StoreTests
             command.ExecuteNonQuery();
         }
         Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InstanceOf<DatabaseNotUnderstoodException>(), "task 21: refused as not understood");
+    }
+
+    // The driver's pool (Microsoft.Data.Sqlite 8.0.0) gives a connection that is just being opened or closed to a second caller now and then: the
+    // second one fails before its work begins and its player gets an HTTP 500. The store takes and gives back one after another, so nobody meets it.
+    [Test]
+    public void ConnectionsAreTakenAndGivenBackOneAfterAnother()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        Task<bool> read, write;
+        lock (SqliteStore.PoolGate)
+        {
+            read = Task.Run(() => store.Read(s => s.FindPlayer("nobody") is null));
+            write = Task.Run(() => store.Write(s => s.FindPlayer("nobody") is null));
+            Assert.That(Task.WaitAny(new Task[] { read, write }, 300), Is.EqualTo(-1), "nobody opens a connection while another does");
+        }
+        Assert.That(Task.WaitAll(new Task[] { read, write }, 10_000) && read.Result && write.Result, Is.True);
+
+        using var inside = new ManualResetEventSlim();
+        using var leave = new ManualResetEventSlim();
+        read = Task.Run(() => store.Read(s =>
+        {
+            inside.Set();
+            return leave.Wait(10_000);
+        }));
+        Assert.That(inside.Wait(10_000), Is.True);
+        lock (SqliteStore.PoolGate)
+        {
+            leave.Set();
+            Assert.That(read.Wait(300), Is.False, "nor gives one back");
+        }
+        Assert.That(read.Wait(10_000) && read.Result, Is.True);
+    }
+
+    // A connection that cannot be made ready goes back to the pool and is not left there as taken by nobody.
+    [Test]
+    public void AConnectionThatCannotBeMadeReadyIsGivenBack()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        store.Read(s => s.FindPlayer("nobody"));
+        SqliteConnection.ClearAllPools();
+        File.WriteAllBytes(db.Path, new byte[4096]);
+        foreach (string beside in new[] { db.Path + "-wal", db.Path + "-shm" })
+            File.Delete(beside);
+        Assert.That(() => store.Read(s => s.FindPlayer("nobody")), Throws.InstanceOf<SqliteException>());
+        SqliteConnection.ClearAllPools();
+        AssertNobodyHolds(db.Path);
+    }
+
+    // The disk fills at the COMMIT itself: SQLite says so, has undone the transaction by itself, and the driver's own ROLLBACK then fails and its
+    // error covers the first. The first one is told, and the connection goes back to the pool. (The commit is refused by a hook here, not by a disk.)
+    [Test]
+    public void ACommitThatIsRefusedTellsWhyAndGivesTheConnectionBack()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        int commits = 0;
+        SQLitePCL.delegate_commit refuse = _ => ++commits == 1 ? 1 : 0;
+        using (var pooled = new SqliteConnection(store.ConnectionString))
+        {
+            pooled.Open();
+            SQLitePCL.raw.sqlite3_commit_hook(pooled.Handle, refuse, null);
+        }
+
+        var refused = Assert.Throws<SqliteException>(() => store.Write(s => Arrives(s, "p1")));
+        Assert.That(refused!.SqliteErrorCode, Is.EqualTo(19 /* SQLITE_CONSTRAINT, the hook's */), refused.Message);
+        Assert.That(commits, Is.EqualTo(1));
+        Assert.That(store.Read(s => s.FindPlayer("p1")), Is.Null, "nothing of it is kept");
+        Assert.That(() => store.Write(s => Arrives(s, "p2")), Throws.Nothing);
+        Assert.That(store.Read(s => s.FindPlayer("p2")), Is.Not.Null);
+        Assert.That(commits, Is.GreaterThan(1), "the same connection, taken from the pool again");
+        SqliteConnection.ClearAllPools();
+        AssertNobodyHolds(db.Path);
+        GC.KeepAlive(refuse);
+
+        static int Arrives(IStoreSession s, string id)
+        {
+            s.InsertPlayer(new PlayerRecord(id, id, At));
+            return 0;
+        }
+    }
+
+    // The same in a migration: the start fails and says why, the schema stays where it was, and the next start goes on from there.
+    [Test]
+    public void AMigrationWhoseCommitIsRefusedLeavesTheOldSchema()
+    {
+        for (int from = 0; from < Migrations.Latest; from++)
+        {
+            using var db = new TempDatabase();
+            var store = new SqliteStore(db.Path);
+            store.MigrateTo(from);
+            int commits = 0;
+            SQLitePCL.delegate_commit refuse = _ => ++commits == 1 ? 1 : 0;
+            using (var pooled = new SqliteConnection(store.ConnectionString))
+            {
+                pooled.Open();
+                SQLitePCL.raw.sqlite3_commit_hook(pooled.Handle, refuse, null);
+            }
+
+            var refused = Assert.Throws<SqliteException>(() => store.MigrateTo(Migrations.Latest));
+            Assert.That(refused!.SqliteErrorCode, Is.EqualTo(19), refused.Message);
+            Assert.That(store.SchemaVersion, Is.EqualTo(from));
+            store.MigrateTo(Migrations.Latest);
+            Assert.That(store.SchemaVersion, Is.EqualTo(Migrations.Latest), $"from {from}");
+            GC.KeepAlive(refuse);
+        }
+    }
+
+    // Windows refuses an exclusive open while a handle is left; Linux allows it, and lists what a process holds.
+    private static void AssertNobodyHolds(string path)
+    {
+        Assert.That(() => new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose(), Throws.Nothing);
+        if (OperatingSystem.IsLinux())
+            Assert.That(Directory.EnumerateFileSystemEntries("/proc/self/fd").Select(fd => new FileInfo(fd).LinkTarget), Has.None.EqualTo(Path.GetFullPath(path)));
+    }
+
+    // The storm that shows it, with the driver alone: six hundred threads open, ask, and close. Without the lock it says whether this driver still
+    // needs one: where that is red a few times running, after the package was raised, the lock may go. Under it only for opening 190 of 2.7 million were
+    // shared: giving back needs it as much.
+    [Test, Explicit("twenty seconds each with every core busy")]
+    public void AStormOnTheDriversPool([Values] bool locked)
+    {
+        using var db = new TempDatabase();
+        string text = new SqliteConnectionStringBuilder { DataSource = db.Path }.ToString();
+        using (var first = new SqliteConnection(text))
+        {
+            first.Open();
+            using SqliteCommand made = first.CreateCommand();
+            made.CommandText = "PRAGMA journal_mode=WAL; CREATE TABLE t(x); INSERT INTO t VALUES(1);";
+            made.ExecuteNonQuery();
+        }
+        var used = new ConcurrentDictionary<IntPtr, int>();
+        var gate = new object();
+        long done = 0, shared = 0, failed = 0;
+        DateTime until = DateTime.UtcNow.AddSeconds(20);
+        var threads = Enumerable.Range(0, 600).Select(n => new Thread(() =>
+        {
+            while (DateTime.UtcNow < until)
+                try
+                {
+                    var connection = new SqliteConnection(text);
+                    if (locked)
+                        lock (gate)
+                            connection.Open();
+                    else
+                        connection.Open();
+                    IntPtr handle = connection.Handle!.DangerousGetHandle();
+                    if (!used.TryAdd(handle, n))
+                        Interlocked.Increment(ref shared);
+                    using (SqliteCommand ask = connection.CreateCommand())
+                    {
+                        ask.CommandText = "SELECT x FROM t";
+                        ask.ExecuteScalar();
+                    }
+                    used.TryRemove(handle, out _);
+                    if (locked)
+                        lock (gate)
+                            connection.Dispose();
+                    else
+                        connection.Dispose();
+                    Interlocked.Increment(ref done);
+                }
+                catch (Exception)
+                {
+                    Interlocked.Increment(ref failed);
+                }
+        })).ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+        TestContext.WriteLine($"{(locked ? "under the lock" : "as it is")}: {done} done, {shared} in use twice at once, {failed} failed");
+        Assert.That(done, Is.GreaterThan(0));
+        Assert.That(shared, locked ? Is.Zero : Is.GreaterThan(0), $"of {done}");
     }
 
     [Test]
