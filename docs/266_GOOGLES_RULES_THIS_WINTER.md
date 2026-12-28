@@ -24,9 +24,10 @@ LIST-8 task 148. What a personal account must do, with sources read on **2026-12
 
 ## 2. New since docs/114
 
-1. **Memory has consequences now.** From 15 February 2027 Play looks at the memory a game holds: anonymous RSS and swap, the ninetieth of a hundred over seven days, on Android 13 and later. On a phone of 4 GB a game may hold **2.25 GB in front and 2.0 GB behind**,
-   on 6 GB 2.75 and 2.5, on 8 GB 3.5 and 2.75; below 3.2 GB of memory there is no limit [G] [mem], [vitals]. The note of 9 December names what follows: "reduced visibility, update limits, or paused new installs", after a letter [G] [enforce]. docs/121 had left open
-   from which Android version it counts: both pages of the vitals say 13 [G].
+1. **Memory has consequences now.** From 15 February 2027 Play looks at the memory a game holds: anonymous RSS and swap, the ninetieth of a hundred over seven days. On a phone of 4 GB a game may hold **2.25 GB in front and 2.0 GB behind**,
+   on 6 GB 2.75 and 2.5, on 8 GB 3.5 and 2.75; below 3.2 GB of memory there is no limit [G] [mem], [vitals]. The note of 9 December names what follows: "reduced visibility, update limits, or paused new installs", after a letter [G] [enforce]. **From which Android
+   version it counts, Google's two pages do not agree**: the developer page says "Android 13 (API level 33) and higher" [G] [vitals], the help page says the limits apply to Android 17 and the numbers are reported from Android 16 on, and that Google
+   "evaluates all of your app versions where data is available" [G] [mem]. docs/121 had seen the same; it is still open. Prepare for 13 [R].
 2. **Bitmaps 200 MB in the background.** It is about Android's own `Bitmap` objects; Unity makes next to none of them [R].
 3. **Code (DEX) over 50 MB** must be a quarter shrunk, optimised and obfuscated [G] [mem]. Ours is 0.2 MB [M] docs/121.
 4. **A base module may be 500 MB**, compressed, and all modules with their install-time packs 4 GB. From 200 MB on "users on a mobile data connection will see a non-blocking dialog" [G] [size]. docs/145 had said so; our tools had not heard (section 3).
@@ -38,23 +39,24 @@ Settled: another site gives April 2027 for Tier 3. Google's own post says screen
 
 | # | What | What to do | Who |
 |---|---|---|---|
-| 1 | `Check-Release.ps1` and `Build-Release.ps1` **refused a build of 200 MB or more**, which Google takes | mended here: from 200 MB a warning, from 500 MB a refusal. Today's build is 93.8 MB (docs/61) | done |
+| 1 | `Check-Release.ps1` and `Build-Release.ps1` **refused a build of 200 MB or more**, which Google takes | mended here: from 200 MB a warning, from 500 MB a refusal. The build measured in docs/61 is 93.8 MB | done |
 | 2 | Nobody has ever read the memory Google reads, on any phone. docs/121 counted in Unity's own words, on one flagship | five minutes with a cable (below), once before the closed test and once before 15 February | the owner's phone, best one of 4 GB |
 | 3 | The privacy policy has no public address; without it the closed track does not open | docs/145, step 4 | owner |
-| 4 | Three foldable screenshots | only needed if the store page opens after April 2027; the editor can draw them at 1:1, 3:4 and 10:16 | lead |
+| 4 | Three foldable screenshots | from April 2027 a **new game and every update** needs them [G] [fold], so also a game that is in the store by then; the editor can draw them at 1:1, 3:4 and 10:16 | lead |
 | 5 | Tier 3: the upright game must turn with the phone and stand between two bars on a wide screen | a task of its own before August 2027; docs/114 section 3.3 lists the points | lead |
 | 6 | docs/59 and docs/61 say 200 MB | a line in each; not touched here | lead |
 
 **The memory Google counts, read by cable.** In a fight on the last floor, then again one minute after going to the home screen. The build on the phone can be the release build, no root is needed:
 
     adb shell dumpsys meminfo <package>          # App Summary: TOTAL PSS, TOTAL RSS, TOTAL SWAP PSS
-    adb shell "run-as <package> cat /proc/self/status"   # a development build only: RssAnon + VmSwap is what Google adds up
+    adb shell pidof <package>                    # the game's number, for the next line
+    adb shell run-as <package> cat /proc/NUMBER/status   # a development build only: RssAnon + VmSwap is what Google adds up
 
-`TOTAL RSS` also holds what the phone shares with other apps, so it is above Google's number: **if TOTAL RSS and swap stay under 2.25 GB in front and 2.0 GB behind, the rule is met** [R]. What would have to go if not: docs/109's list of pictures.
+`TOTAL RSS` also holds what the phone shares with other apps, so it is above Google's number: **if TOTAL RSS and swap stay under 2.25 GB in front and 2.0 GB behind, the rule is met** [R]. The commands were not tried on a phone here; neither of Google's pages says how to read the number on one phone.
 
 ## 4. Not checked
 
-The console's own forms cannot be read without an account. No phone was measured. The day in August 2027 is not published for API 37 nor for Tier 3. Whether an app that sells later must change its trader declaration the same day was not found.
+The console's own forms cannot be read without an account. No phone was measured. The day in August 2027 is not published for API 37 nor for Tier 3. From which Android version the memory counts is said in two ways (section 2). Whether an app that sells later must change its trader declaration the same day was not found.
 
 ## Sources (all read 2026-12-28)
 
@@ -87,8 +89,8 @@ The console's own forms cannot be read without an account. No phone was measured
 ## Özet
 
 Google'ın kuralları 28 Aralık'ta yeniden okundu. 12 test kullanıcısı, 14 gün, API 36, 16 KB ve veri formu aynı; ağ kullanmayan oyun da formu doldurup gizlilik adresi vermek zorunda.
-Yeni: 15 Şubat 2027'den sonra oyunun tuttuğu bellek ölçülüyor. 4 GB'lık telefonda sınır önde 2,25 GB, arkada 2 GB. Aşan oyun mağazada geri plana düşebilir, güncellemesi durabilir.
+Yeni: 15 Şubat 2027'den sonra oyunun tuttuğu bellek ölçülüyor (Google'ın bir sayfası Android 13'ten, öteki 16-17'den sonra diyor). 4 GB'lık telefonda sınır önde 2,25 GB, arkada 2 GB. Aşan oyun mağazada geri plana düşebilir, güncellemesi durabilir.
 Bu belleği hiçbir telefonda ölçmedik; kabloyla beş dakikalık bir iş, komutlar yukarıda.
 Yeni hesap açılırken "tüccar mısın" sorusu hemen soruluyor; 1 Mart 2027'den sonra tüccarın iletişim bilgisi herkese görünüyor.
-Nisan 2027'den sonra en az 3 katlanabilir ekran görüntüsü, Ağustos 2027'den sonra geniş ekrana uyum şart; ikisi de bizde yok.
+Nisan 2027'den sonra yeni oyunda da güncellemede de en az 3 katlanabilir ekran görüntüsü, Ağustos 2027'den sonra geniş ekrana uyum şart; ikisi de bizde yok.
 Boyut sınırı 200 değil 500 MB. Bizim denetim betikleri 200'de reddediyordu, düzeltildi: artık 200'de uyarıyor.
