@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -60,6 +61,70 @@ public sealed class StoreTests
             command.ExecuteNonQuery();
         }
         Assert.That(() => SqliteStore.OpenAndMigrate(db.Path), Throws.InstanceOf<DatabaseNotUnderstoodException>(), "task 21: refused as not understood");
+    }
+
+    // The driver's pool (Microsoft.Data.Sqlite 8.0.0) gives a connection that is just being opened or closed to a second caller now and then: the
+    // second one's BEGIN fails and its player gets an HTTP 500. The store takes and gives back one after another, so nobody meets it.
+    [Test]
+    public void ConnectionsAreTakenAndGivenBackOneAfterAnother()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        Task<bool> read, write;
+        lock (SqliteStore.PoolGate)
+        {
+            read = Task.Run(() => store.Read(s => s.FindPlayer("nobody") is null));
+            write = Task.Run(() => store.Write(s => s.FindPlayer("nobody") is null));
+            Assert.That(Task.WaitAny(new Task[] { read, write }, 300), Is.EqualTo(-1), "nobody opens a connection while another does");
+        }
+        Assert.That(Task.WaitAll(new Task[] { read, write }, 10_000) && read.Result && write.Result, Is.True);
+
+        using var inside = new ManualResetEventSlim();
+        using var leave = new ManualResetEventSlim();
+        read = Task.Run(() => store.Read(s =>
+        {
+            inside.Set();
+            return leave.Wait(10_000);
+        }));
+        Assert.That(inside.Wait(10_000), Is.True);
+        lock (SqliteStore.PoolGate)
+        {
+            leave.Set();
+            Assert.That(read.Wait(300), Is.False, "nor gives one back");
+        }
+        Assert.That(read.Wait(10_000) && read.Result, Is.True);
+    }
+
+    // The storm that found it: six hundred threads read and write for half a minute. Without the lock a handful of a million fail with SQLite's
+    // error 1 ("cannot start a transaction within a transaction"); a writer that gives up waiting is no fault.
+    [Test, Explicit("half a minute with every core busy")]
+    public void AStormNeverSharesAConnection()
+    {
+        using var db = new TempDatabase();
+        SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
+        var wrong = new ConcurrentQueue<string>();
+        long done = 0;
+        DateTime until = DateTime.UtcNow.AddSeconds(30);
+        var threads = Enumerable.Range(0, 600).Select(n => new Thread(() =>
+        {
+            while (DateTime.UtcNow < until)
+                try
+                {
+                    _ = n % 20 == 0 ? store.Write(s => { s.SetDisplayName("nobody", "Name"); return true; }) : store.Read(s => s.FindPlayer("nobody") is null);
+                    Interlocked.Increment(ref done);
+                }
+                catch (Exception e) when (e is not StoreBusyException)
+                {
+                    wrong.Enqueue($"{e.GetType().Name}: {e.Message}");
+                }
+                catch (StoreBusyException)
+                {
+                }
+        })).ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+        TestContext.WriteLine($"{done} done, {wrong.Count} wrong");
+        Assert.That(wrong, Is.Empty);
     }
 
     [Test]

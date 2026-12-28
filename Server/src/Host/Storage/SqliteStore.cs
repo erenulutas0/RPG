@@ -436,12 +436,19 @@ public sealed class SqliteStore : IStore
         {
             try
             {
-                using SqliteConnection connection = Open();
-                // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
-                using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
-                T result = work(new SqliteSession(connection, transaction));
-                transaction.Commit();
-                return result;
+                SqliteConnection connection = Open();
+                try
+                {
+                    // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
+                    using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
+                    T result = work(new SqliteSession(connection, transaction));
+                    transaction.Commit();
+                    return result;
+                }
+                finally
+                {
+                    Close(connection);
+                }
             }
             catch (SqliteException e) when (IsFull(e))
             {
@@ -466,10 +473,22 @@ public sealed class SqliteStore : IStore
     private static bool IsBusy(SqliteException e) =>
         e.SqliteErrorCode == 5 /* SQLITE_BUSY */ || e.SqliteErrorCode == 6 /* SQLITE_LOCKED */;
 
+    // Held while a connection is taken from the driver's pool or given back. Microsoft.Data.Sqlite 8.0.0 marks a connection as taken before it notes by
+    // whom, and forgets by whom before it marks it as free. A caller for whom the pool has none looks for connections that are taken and have nobody,
+    // and in that moment finds this one: two requests then hold one connection, and the second one's BEGIN fails.
+    internal static readonly object PoolGate = new();
+
+    private static void Close(SqliteConnection connection)
+    {
+        lock (PoolGate)
+            connection.Dispose();
+    }
+
     private SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        lock (PoolGate)
+            connection.Open();
         // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
         // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
         // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
