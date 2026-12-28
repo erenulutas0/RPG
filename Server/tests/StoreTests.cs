@@ -64,7 +64,7 @@ public sealed class StoreTests
     }
 
     // The driver's pool (Microsoft.Data.Sqlite 8.0.0) gives a connection that is just being opened or closed to a second caller now and then: the
-    // second one's BEGIN fails and its player gets an HTTP 500. The store takes and gives back one after another, so nobody meets it.
+    // second one fails before its work begins and its player gets an HTTP 500. The store takes and gives back one after another, so nobody meets it.
     [Test]
     public void ConnectionsAreTakenAndGivenBackOneAfterAnother()
     {
@@ -95,36 +95,79 @@ public sealed class StoreTests
         Assert.That(read.Wait(10_000) && read.Result, Is.True);
     }
 
-    // The storm that found it: six hundred threads read and write for half a minute. Without the lock a handful of a million fail with SQLite's
-    // error 1 ("cannot start a transaction within a transaction"); a writer that gives up waiting is no fault.
-    [Test, Explicit("half a minute with every core busy")]
-    public void AStormNeverSharesAConnection()
+    // A connection that cannot be made ready goes back to the pool and is not left there as taken by nobody.
+    [Test]
+    public void AConnectionThatCannotBeMadeReadyIsGivenBack()
     {
         using var db = new TempDatabase();
         SqliteStore store = SqliteStore.OpenAndMigrate(db.Path);
-        var wrong = new ConcurrentQueue<string>();
-        long done = 0;
-        DateTime until = DateTime.UtcNow.AddSeconds(30);
+        store.Read(s => s.FindPlayer("nobody"));
+        SqliteConnection.ClearAllPools();
+        File.WriteAllBytes(db.Path, new byte[4096]);
+        foreach (string beside in new[] { db.Path + "-wal", db.Path + "-shm" })
+            File.Delete(beside);
+        Assert.That(() => store.Read(s => s.FindPlayer("nobody")), Throws.InstanceOf<SqliteException>());
+        // The pool holds nothing of the file: it can be taken away.
+        SqliteConnection.ClearAllPools();
+        Assert.That(() => new FileStream(db.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose(), Throws.Nothing);
+    }
+
+    // The storm that shows it, with the driver alone: six hundred threads open, ask, and close. Without the lock it says whether this driver still
+    // needs one: where that is red a few times running, after the package was raised, the lock may go. Under it only for opening 190 of 2.7 million were
+    // shared: giving back needs it as much.
+    [Test, Explicit("twenty seconds each with every core busy")]
+    public void AStormOnTheDriversPool([Values] bool locked)
+    {
+        using var db = new TempDatabase();
+        string text = new SqliteConnectionStringBuilder { DataSource = db.Path }.ToString();
+        using (var first = new SqliteConnection(text))
+        {
+            first.Open();
+            using SqliteCommand made = first.CreateCommand();
+            made.CommandText = "PRAGMA journal_mode=WAL; CREATE TABLE t(x); INSERT INTO t VALUES(1);";
+            made.ExecuteNonQuery();
+        }
+        var used = new ConcurrentDictionary<IntPtr, int>();
+        var gate = new object();
+        long done = 0, shared = 0, failed = 0;
+        DateTime until = DateTime.UtcNow.AddSeconds(20);
         var threads = Enumerable.Range(0, 600).Select(n => new Thread(() =>
         {
             while (DateTime.UtcNow < until)
                 try
                 {
-                    _ = n % 20 == 0 ? store.Write(s => { s.SetDisplayName("nobody", "Name"); return true; }) : store.Read(s => s.FindPlayer("nobody") is null);
+                    var connection = new SqliteConnection(text);
+                    if (locked)
+                        lock (gate)
+                            connection.Open();
+                    else
+                        connection.Open();
+                    IntPtr handle = connection.Handle!.DangerousGetHandle();
+                    if (!used.TryAdd(handle, n))
+                        Interlocked.Increment(ref shared);
+                    using (SqliteCommand ask = connection.CreateCommand())
+                    {
+                        ask.CommandText = "SELECT x FROM t";
+                        ask.ExecuteScalar();
+                    }
+                    used.TryRemove(handle, out _);
+                    if (locked)
+                        lock (gate)
+                            connection.Dispose();
+                    else
+                        connection.Dispose();
                     Interlocked.Increment(ref done);
                 }
-                catch (Exception e) when (e is not StoreBusyException)
+                catch (Exception)
                 {
-                    wrong.Enqueue($"{e.GetType().Name}: {e.Message}");
-                }
-                catch (StoreBusyException)
-                {
+                    Interlocked.Increment(ref failed);
                 }
         })).ToList();
         threads.ForEach(t => t.Start());
         threads.ForEach(t => t.Join());
-        TestContext.WriteLine($"{done} done, {wrong.Count} wrong");
-        Assert.That(wrong, Is.Empty);
+        TestContext.WriteLine($"{(locked ? "under the lock" : "as it is")}: {done} done, {shared} in use twice at once, {failed} failed");
+        Assert.That(done, Is.GreaterThan(0));
+        Assert.That(shared, locked ? Is.Zero : Is.GreaterThan(0), $"of {done}");
     }
 
     [Test]

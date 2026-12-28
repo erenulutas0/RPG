@@ -240,7 +240,8 @@ public sealed class SqliteStore : IStore
         using SqliteDataReader reader = command.ExecuteReader();
         bool folded = reader.Read() && reader.GetInt64(0) == 0;
         reader.Close();
-        SqliteConnection.ClearPool(connection);
+        lock (PoolGate)
+            SqliteConnection.ClearPool(connection);
         return folded;
     }
 
@@ -436,19 +437,12 @@ public sealed class SqliteStore : IStore
         {
             try
             {
-                SqliteConnection connection = Open();
-                try
-                {
-                    // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
-                    using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
-                    T result = work(new SqliteSession(connection, transaction));
-                    transaction.Commit();
-                    return result;
-                }
-                finally
-                {
-                    Close(connection);
-                }
+                using SqliteConnection connection = Open();
+                // A write takes the write lock at BEGIN (IMMEDIATE); a read is a deferred transaction on a WAL snapshot.
+                using SqliteTransaction transaction = connection.BeginTransaction(deferred: !write);
+                T result = work(new SqliteSession(connection, transaction));
+                transaction.Commit();
+                return result;
             }
             catch (SqliteException e) when (IsFull(e))
             {
@@ -475,27 +469,51 @@ public sealed class SqliteStore : IStore
 
     // Held while a connection is taken from the driver's pool or given back. Microsoft.Data.Sqlite 8.0.0 marks a connection as taken before it notes by
     // whom, and forgets by whom before it marks it as free. A caller for whom the pool has none looks for connections that are taken and have nobody,
-    // and in that moment finds this one: two requests then hold one connection, and the second one's BEGIN fails.
+    // and in that moment finds this one: two requests then hold one connection, and the second one fails at its first PRAGMA or its BEGIN.
     internal static readonly object PoolGate = new();
 
-    private static void Close(SqliteConnection connection)
+    // Every connection the store opens, so that none is taken or given back beside the lock, whoever writes the next `using`.
+    private sealed class PooledConnection(string connectionString) : SqliteConnection(connectionString)
     {
-        lock (PoolGate)
-            connection.Dispose();
+        public override void Open()
+        {
+            lock (PoolGate)
+                base.Open();
+        }
+
+        // Dispose comes through here too.
+        public override void Close()
+        {
+            lock (PoolGate)
+                base.Close();
+        }
     }
 
     private SqliteConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
-        lock (PoolGate)
+        var connection = new PooledConnection(_connectionString);
+        try
+        {
             connection.Open();
+            MakeReady(connection);
+            return connection;
+        }
+        catch
+        {
+            // Not left to the pool as taken by nobody.
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    private void MakeReady(SqliteConnection connection)
+    {
         // Per connection: foreign keys are off by default in SQLite; the busy handler waits briefly inside SQLite
         // before the store's own retry loop takes over. secure_delete: a deleted row's bytes are overwritten with zeros, not
         // left in the page for a backup or a disk image to carry on - a deleted account is gone from the file too.
         Execute(connection, "PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=250; PRAGMA secure_delete=ON;");
         // Per connection too, and the pooled ones keep it: both ways each time.
         Execute(connection, NoRoomToGrow ? "PRAGMA max_page_count=1;" : "PRAGMA max_page_count=4294967294;");
-        return connection;
     }
 
     // The schema version of a database file, read without changing it.
