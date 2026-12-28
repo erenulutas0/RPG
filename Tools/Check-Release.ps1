@@ -77,7 +77,8 @@ if ($Aab) {
     # The APKs a phone gets, as bundletool splits them; signed with the machine's debug key or not at all, never kept.
     Invoke-Bundletool @('build-apks', "--bundle=$Aab", "--output=$work/app.apks") | Out-Null
     $size = [long] ((Invoke-Bundletool @('get-size', 'total', "--apks=$work/app.apks")).Trim() -split "`r?`n")[-1].Split(',')[1]
-    Add-Check $(if ($size -lt 200MB) { 'PASS' } else { 'FAIL' }) 'download size' ('{0:N1} MB at most (Play allows 200 MB)' -f ($size / 1MB))
+    # Play takes a base module of up to 500 MB; from 200 MB on, a player on mobile data is shown the size and asked (docs/266).
+    Add-Check $(if ($size -ge 500MB) { 'FAIL' } elseif ($size -ge 200MB) { 'WARN' } else { 'PASS' }) 'download size' ('{0:N1} MB at most (Play allows 500 MB; from 200 MB on it asks a player on mobile data)' -f ($size / 1MB))
     [IO.Compression.ZipFile]::ExtractToDirectory("$work/app.apks", "$work/apks")
     $misaligned = @(Get-ChildItem "$work/apks/splits" -Filter *.apk | Where-Object { & "$($buildTools.FullName)/zipalign.exe" -c -P 16 4 $_.FullName | Out-Null; $LASTEXITCODE -ne 0 })
     Add-Check $(if ($misaligned) { 'FAIL' } else { 'PASS' }) '16 KB in the APKs' $(if ($misaligned) { $misaligned.Name -join ', ' } else { 'zipalign -P 16 on every split' })
