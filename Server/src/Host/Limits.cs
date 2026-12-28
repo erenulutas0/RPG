@@ -11,9 +11,9 @@ namespace Cryptforge.Server.Host;
 // Rate, size and time limits (docs/73 task 12). Rate limits are kept in memory only, keyed by the caller's address and
 // by a hash of its token; neither key is stored or logged. A limit answers 429 "rate_limited" with Retry-After.
 // Configuration "Server:Limits:*" (per minute unless named):
-//   PerAddress 300, PerToken 120, AccountsPerAddressPerHour 10 (an IPv6 caller by its /64), AccountsPerNetworkPerHour 150
-//   (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB; for the save's own path SaveSeconds
-//   240, SavesAtOnce 256 and SavesAtOncePerAddress 32 (SaveSlots, LIST-7 task 112).
+//   PerAddress 300, PerToken 120, AccountsPerAddressAtOnce 30 and AccountsPerAddressPerHour 10 (an IPv6 caller by its /64),
+//   AccountsPerNetworkPerHour 150 (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB; for
+//   the save's own path SaveSeconds 240, SavesAtOnce 256 and SavesAtOncePerAddress 32 (SaveSlots, LIST-7 task 112).
 public static class Limits
 {
     public const string Accounts = "accounts";
@@ -23,7 +23,7 @@ public static class Limits
 
     public sealed record Settings(int PerAddress, int PerToken, int AccountsPerAddressPerHour, int SessionsPerAddress,
         int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay, int AccountsPerNetworkPerHour = 150,
-        int SaveSeconds = 240, int SavesAtOnce = 256, int SavesAtOncePerAddress = 32)
+        int SaveSeconds = 240, int SavesAtOnce = 256, int SavesAtOncePerAddress = 32, int AccountsPerAddressAtOnce = 30)
     {
         public static Settings From(IConfiguration configuration)
         {
@@ -33,7 +33,8 @@ public static class Limits
                 Int("SessionsPerAddress", 20), Int("RequestSeconds", 15), Int("MaxBodyBytes", 1024 * 1024), Int("MaxDatabaseMb", 20_480),
                 Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay), Int("AccountsPerNetworkPerHour", 150),
                 // Never shorter than any other request's.
-                Math.Max(Int("SaveSeconds", 240), Int("RequestSeconds", 15)), Int("SavesAtOnce", 256), Int("SavesAtOncePerAddress", 32));
+                Math.Max(Int("SaveSeconds", 240), Int("RequestSeconds", 15)), Int("SavesAtOnce", 256), Int("SavesAtOncePerAddress", 32),
+                Int("AccountsPerAddressAtOnce", 30));
         }
     }
 
@@ -70,17 +71,17 @@ public static class Limits
                     TokenKey(context) is { } token
                         ? RateLimitPartition.GetFixedWindowLimiter("t:" + token, _ => Window(limits().PerToken, TimeSpan.FromMinutes(1)))
                         : RateLimitPartition.GetNoLimiter("none")),
-                // Account creation, first by the caller's /64 (ten an hour): asked before the /48's budget below (the
-                // endpoint's policy, which the middleware chains after this global limiter), so one /64's refused
-                // requests never spend its neighbours' share.
+                // Account creation, first by the caller's /64 (thirty at once, ten more an hour): asked before the /48's
+                // budget below (the endpoint's policy, which the middleware chains after this global limiter), so one
+                // /64's refused requests never spend its neighbours' share.
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == Accounts
-                        ? RateLimitPartition.GetFixedWindowLimiter("acc:" + Address(context), _ => Window(limits().AccountsPerAddressPerHour, TimeSpan.FromHours(1)))
+                        ? RateLimitPartition.GetTokenBucketLimiter("acc:" + Address(context), _ => Bucket(limits().AccountsPerAddressAtOnce, limits().AccountsPerAddressPerHour))
                         : RateLimitPartition.GetNoLimiter("none")));
             // Then by its /48 (task 42g, T36), a looser budget: a filler holds 65,536 /64s in one /48, but the players of
             // one mobile carrier share a /48 too.
-            options.AddPolicy(Accounts, context => RateLimitPartition.GetFixedWindowLimiter("acc48:" + Address(context, AccountPrefixBits),
-                _ => Window(limits().AccountsPerNetworkPerHour, TimeSpan.FromHours(1))));
+            options.AddPolicy(Accounts, context => RateLimitPartition.GetTokenBucketLimiter("acc48:" + Address(context, AccountPrefixBits),
+                _ => Bucket(limits().AccountsPerNetworkPerHour, limits().AccountsPerNetworkPerHour)));
             options.AddPolicy(Sessions, context => RateLimitPartition.GetFixedWindowLimiter("ses:" + Address(context),
                 _ => Window(limits().SessionsPerAddress, TimeSpan.FromMinutes(1))));
             options.OnRejected = async (rejected, cancellation) =>
@@ -106,6 +107,22 @@ public static class Limits
         QueueLimit = 0,
         AutoReplenishment = true,
     };
+
+    // So many at once, and one more as each share of the hour passes (docs/270). A school, a dormitory and a cafe are one
+    // address each: with ten in a fixed hour the eleventh phone of a class was sent away for up to an hour.
+    private static TokenBucketRateLimiterOptions Bucket(int atOnce, int perHour)
+    {
+        // Never a period under a second: above 3,600 an hour several come at a time.
+        int each = (perHour + 3599) / 3600;
+        return new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = atOnce,
+            TokensPerPeriod = each,
+            ReplenishmentPeriod = TimeSpan.FromSeconds(3600.0 * each / perHour),
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        };
+    }
 
     // The caller's address: the connection's, or - only when the connection comes from a listed proxy - the last hop of
     // X-Forwarded-For that is not a listed proxy (task 19, THREATS.md T20).
@@ -159,7 +176,7 @@ public static class Limits
 
     // One caller to the limits: an IPv4 address (also when a dual-stack socket gives it IPv4-mapped), or an IPv6 /64 -
     // the network one machine or household is normally given, so rotating addresses inside it gains nothing. Account
-    // creation's second budget passes 48 (AccountPrefixBits); requests, sessions and account creation's own ten an hour
+    // creation's second budget passes 48 (AccountPrefixBits); requests, sessions and account creation's first budget
     // keep the /64, so the households of one provider's /48 never share them.
     public static string AddressKey(System.Net.IPAddress? address, int ipv6PrefixBits = 64)
     {

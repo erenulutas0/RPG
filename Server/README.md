@@ -107,8 +107,8 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
 
 ## Limits
 
-`Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressPerHour` (10),
-`AccountsPerNetworkPerHour` (150), `SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB);
+`Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressAtOnce` (30) and
+`AccountsPerAddressPerHour` (10: one more every six minutes, docs/270), `AccountsPerNetworkPerHour` (150), `SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB);
 for the save's own path `SaveSeconds` (240), `SavesAtOnce` (256) and `SavesAtOncePerAddress` (32), see "A save at 32 kbit/s". An
 IPv6 caller is its /64. Account creation also gives each IPv6 /48 a looser budget of its own,
 `AccountsPerNetworkPerHour` (task 42, review of 2026-12-17): a mobile carrier's players share a /48. A /64's refused
@@ -311,6 +311,14 @@ machine), 2,000 players over 7 days, 70,000 fights per row, latency of the fight
   offer inside it) and to batch several fights into one transaction.
 - **Not measured:** a network between client and server (TLS, distance), a slower disk such as a small VPS, more than
   2,000 players (offers scan the nearest by rating with an index), and runs longer than a week.
+
+### The first evening (2026-12-28, docs/270)
+
+    dotnet run --project Server/tools/Load -c Release -- evening phones=5000 addresses=1000,100,30 speed=240 fights=0
+
+Phones that open the game for the first time within some hours, half of them on a bad net (800 ms, one call in ten lost), each asking for an
+account, a session, a defence and its fights; `mobile` is the share of them behind the carriers' `addresses`. The clock runs `speed` times as fast, and
+the limits with it.
 
 ### Each endpoint on its own (2026-12-22)
 
@@ -654,6 +662,7 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
 | Limit | Value | Why this value |
 |---|---|---|
 | The client's attempts (`ClientOptions.MaxAttempts`) | 4 | A lost call at 10 % loss arrives within four tries 9,999 times in 10,000; each try past that only spends the phone's data |
+| New accounts of one address (`AccountsPerAddressAtOnce`, `AccountsPerAddressPerHour`) | 30 at once, then 10 an hour | A school class, a dormitory and a cafe are one address each. With 10 in a fixed hour half of a class of twenty was sent away for up to an hour (docs/270); in a whole day an address can make 270 instead of 240 |
 | The first wait (`FirstDelay`), doubled each try, jittered half to whole | 0.5 s | Long enough that a busy server's queue moves (a fight is 2-8 ms), short enough that a lost packet costs the player under a second |
 | The longest wait (`MaxDelay`) | 8 s | A `Retry-After` past it is not waited out: the game says "no connection" rather than freeze for longer |
 | The phone's call limit (HttpClient, the test's) | 10 s | Above the server's 99th percentile under load (README "Load") and an 800 ms round trip, below a player's patience; the save is the exception above |
@@ -872,8 +881,8 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
   - (f) The drill's "hard" stop is named for what it is: `StopAsync` with its wait cancelled, inside the process, not a
     kill.
   - (g) T36, as the lead decided:
-    - account creation counts an IPv6 caller by its /64 (ten an hour) and its /48 (`AccountsPerNetworkPerHour`, 150 an
-      hour; review of 2026-12-17); requests and sessions stay /64;
+    - account creation counts an IPv6 caller by its /64 (ten an hour; thirty at once since docs/270) and its /48
+      (`AccountsPerNetworkPerHour`, 150 an hour; review of 2026-12-17); requests and sessions stay /64;
     - an account with no defence and no fight goes after 90 days without a sign-in, its saves with it;
     - new accounts stop at 90 % of `MaxDatabaseMb`, uploads at 100 %.
   - (h) The soak's herd. The client kept a fight refused `ticket_empty` (429) pending, as if the server were busy. The

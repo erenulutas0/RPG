@@ -58,14 +58,15 @@ public sealed class ReviewSeventyTests
         return (await host.Client.SendAsync(request)).StatusCode;
     }
 
-    // 1. A mobile carrier's players share one IPv6 /48: account creation keeps its ten an hour per /64 and gives the /48 a
+    // 1. A mobile carrier's players share one IPv6 /48: account creation keeps its own budget per /64 and gives the /48 a
     // looser budget of its own (AccountsPerNetworkPerHour, 150 by default). A /64's refused requests spend nothing of it.
     [Test]
     public async Task AccountCreationCountsTheSlash64AndGivesTheSlash48ALooserBudget()
     {
         await using TestHost host = await TestHost.Start("Production", b =>
         {
-            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressAtOnce"] = "2";
+            b.Configuration["Server:Limits:AccountsPerAddressPerHour"] = "1";
             b.Configuration["Server:Limits:AccountsPerNetworkPerHour"] = "3";
             b.Configuration["Server:TrustedProxies"] = "127.0.0.1";
         });
